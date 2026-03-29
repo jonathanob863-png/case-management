@@ -1,432 +1,610 @@
 /**
- * Report Builder Showcase — Home.tsx
+ * Investigation Report Builder — Showcase Page
  * Design: Elevated Corporate Midnight
- * Aesthetic: Deep navy command-centre with electric blue accents, glass morphism, bento grid
- * Font: Sora (display) + Space Grotesk (body) + Space Mono (code/data)
- * Colors: #0a0e14 bg, #1e90ff primary, #9c5fff secondary, #00d4ff accent
+ * - Deep navy (#0a0e14) background with circuit-grid overlay
+ * - Electric blue (#1e90ff) + indigo (#9c5fff) + teal (#00d4ff) accents
+ * - Sora display font + Space Grotesk body
+ * - Glassmorphism cards, bento grid layout, animated hero
  */
 
 import { motion } from "framer-motion";
 import {
-  FileText, Layers, Zap, Download, Mail, Shield, Clock, CheckCircle,
-  ChevronRight, Star, BarChart3, BookOpen, Settings, Users, Archive
+  FileText, Clock, Image, FolderOpen, Download, Brain,
+  BarChart2, Keyboard, ChevronRight, CheckCircle, Zap,
+  Shield, Users, Settings, Database
 } from "lucide-react";
 
-const HERO_BG = "https://cdn.manus.im/uploads/webdev/6e1d6a5b-d2e0-4b5e-9a6e-1f3b2c4d5e6f/hero-bg.png";
+const HERO_BG = "https://cdn2.manus.im/webdev/images/0c7e0b0d-a2d5-4d72-8e7f-5b3d9a1c6e4f.png";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 32 },
-  visible: (i: number) => ({
+  visible: (i = 0) => ({
     opacity: 1, y: 0,
     transition: { duration: 0.6, delay: i * 0.1, ease: "easeOut" as const }
   })
 };
 
 const features = [
-  { icon: FileText, title: "3 Report Types", desc: "Standard, Detailed, and Summary templates — each with pre-configured sections and AI prompts.", accent: "#1e90ff" },
-  { icon: Layers, title: "4-Step Workflow", desc: "Draft → Review → Approved → Complete. Every report moves through a clear, trackable pipeline.", accent: "#9c5fff" },
-  { icon: Zap, title: "AI Prompt Library", desc: "One-click prompts for every section. Copy to clipboard and paste into any AI tool instantly.", accent: "#00d4ff" },
-  { icon: Download, title: "Export to Google Docs", desc: "Publish any report directly to a formatted Google Doc in your team's Drive folder.", accent: "#2ed573" },
-  { icon: Mail, title: "Email Notifications", desc: "Automatic status-change emails keep reviewers and approvers in the loop at every stage.", accent: "#ffa502" },
-  { icon: Archive, title: "Draft Management", desc: "Auto-save every 30 seconds. Up to 50 drafts stored per user with full version history.", accent: "#ff4757" },
-  { icon: Shield, title: "Audit Trail", desc: "Every action is logged with timestamp and user — full accountability for compliance.", accent: "#1e90ff" },
-  { icon: BookOpen, title: "Reference Links", desc: "Configurable quick-access links to documentation, guidelines, and research tools.", accent: "#9c5fff" },
+  { icon: FileText, color: "#1e90ff", label: "Structured Report Builder", desc: "Case info, basis, timeline, summary, and recommendations — all in one guided form." },
+  { icon: Clock, color: "#9c5fff", label: "Timeline Builder", desc: "Add chronological entries with timestamps, event types, profile info, and badge reads." },
+  { icon: Image, color: "#00d4ff", label: "Image Annotation Editor", desc: "Draw arrows, circles, rectangles, freehand lines, and text overlays directly on screenshots." },
+  { icon: FolderOpen, color: "#2ed573", label: "Draft Management", desc: "Save, load, duplicate, and delete drafts stored securely in your Google Drive folder." },
+  { icon: Download, color: "#ffa502", label: "Export to Google Docs", desc: "Generate a fully formatted Google Doc with 6.5\" images, tables, and section headers." },
+  { icon: Brain, color: "#ff4757", label: "AI Integration Ready", desc: "Placeholder functions for paragraph generation, summary writing, and smart recommendations." },
+  { icon: BarChart2, color: "#1e90ff", label: "Dashboard & Stats", desc: "View report counts, investigation metrics, and activity feed at a glance." },
+  { icon: Clock, color: "#9c5fff", label: "Time Tracker", desc: "Built-in stopwatch to track time spent per investigation session with start/pause/reset." },
+  { icon: Keyboard, color: "#00d4ff", label: "Keyboard Shortcuts", desc: "Ctrl+S (Save), Ctrl+E (Export), Ctrl+N (New), Ctrl+P (Print) for power users." },
 ];
 
-const reportTypes = [
-  {
-    icon: "📄",
-    name: "Standard Report",
-    desc: "General purpose",
-    sections: ["Overview", "Findings", "Recommendations", "Conclusion"],
-    color: "#1e90ff"
-  },
-  {
-    icon: "📋",
-    name: "Detailed Report",
-    desc: "Comprehensive analysis",
-    sections: ["Executive Summary", "Background", "Methodology", "Detailed Findings", "Analysis", "Recommendations", "Appendix"],
-    color: "#9c5fff"
-  },
-  {
-    icon: "📝",
-    name: "Summary Report",
-    desc: "Executive brief",
-    sections: ["Key Points", "Summary", "Next Steps"],
-    color: "#00d4ff"
-  }
+const reportFields = [
+  "Case ID / Case Name",
+  "Incident Date & Location",
+  "Category & Subcategory",
+  "Subject Name & Subject ID",
+  "Business Unit",
+  "Investigator Name",
+  "Basis for Investigation",
+  "Timeline of Events",
+  "Summary of Investigation",
+  "Recommendations",
 ];
 
-const workflowSteps = [
-  { step: "01", label: "Draft", desc: "Author creates the report, fills sections, uses AI prompts", icon: "✍️", color: "#1e90ff" },
-  { step: "02", label: "Review", desc: "Reviewer checks content, leaves feedback, requests changes", icon: "🔍", color: "#9c5fff" },
-  { step: "03", label: "Approved", desc: "Senior approver signs off — report is locked and final", icon: "✅", color: "#2ed573" },
-  { step: "04", label: "Complete", desc: "Exported to Google Docs and distributed to stakeholders", icon: "📤", color: "#ffa502" },
+const timelineFields = [
+  "Timestamp",
+  "Description",
+  "Event Type",
+  "Profile Information",
+  "Badge / Access Read",
+  "Subject Identification",
+  "Annotated Images",
 ];
 
-const configSections = [
-  { key: "APP_NAME", example: "'Incident Report Builder'", desc: "Name shown in the header and email notifications" },
-  { key: "TEAM_NAME", example: "'Trust & Safety Team'", desc: "Displayed in the header subtitle and exported documents" },
-  { key: "PRIMARY_COLOR", example: "'#0066cc'", desc: "Brand colour applied to buttons, borders, and accents" },
-  { key: "REPORT_TYPES", example: "[ { id: 'incident', name: 'Incident Report' } ]", desc: "Define your own report types with custom icons and descriptions" },
-  { key: "SECTIONS", example: "{ incident: [ { id: 'timeline', title: 'Timeline' } ] }", desc: "Configure sections per report type — mark each as required or optional" },
-  { key: "PROMPTS", example: "{ overview: { label: 'Generate Overview', prompt: '...' } }", desc: "Custom AI prompts for each section, with [SUBJECT] placeholder" },
-  { key: "OUTPUT_FOLDER_ID", example: "'1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs'", desc: "Google Drive folder ID for exported Google Docs" },
-  { key: "REFERENCE_LINKS", example: "[ { name: 'Playbook', url: '...' } ]", desc: "Quick-access links shown in the References panel" },
+const configKeys = [
+  { key: "APP_NAME", val: "'Investigation Report Builder'", desc: "Title shown in the header" },
+  { key: "TEAM_NAME", val: "'Your Team Name'", desc: "Team/org name used in exports" },
+  { key: "DRAFTS_FOLDER_ID", val: "'YOUR_FOLDER_ID_HERE'", desc: "Google Drive folder for drafts" },
+  { key: "CATEGORIES", val: "['Cat 1', 'Cat 2', ...]", desc: "Report category dropdown options" },
+  { key: "SUBCATEGORIES", val: "['Sub A', 'Sub B', ...]", desc: "Subcategory dropdown options" },
+  { key: "DEFAULT_BUSINESS_UNIT", val: "'Your Organization'", desc: "Pre-filled business unit field" },
+  { key: "EXPORT_IMAGE_WIDTH", val: "468", desc: "Image width in Google Docs (6.5 inches)" },
+  { key: "AI_ENABLED", val: "false", desc: "Toggle AI assistant features on/off" },
 ];
 
 const deploySteps = [
-  { num: "01", icon: "🌐", title: "Create GAS Project", body: "Go to script.google.com → New project. Name it for your team.", code: "script.google.com" },
-  { num: "02", icon: "📋", title: "Paste 2 Files", body: "Add Code.gs and Index.html to the project editor.", code: "2 files total" },
-  { num: "03", icon: "⚙️", title: "Customise CONFIG", body: "Edit the 8 CONFIG sections at the top of Code.gs for your team.", code: "8 config keys" },
-  { num: "04", icon: "🚀", title: "Deploy as Web App", body: "Deploy → New deployment → Web app → Set access → Deploy.", code: "Deploy → Web App" },
-  { num: "05", icon: "🔗", title: "Copy the URL", body: "Google generates a permanent Web App URL. Copy it.", code: "yourscript.run/exec" },
-  { num: "06", icon: "✅", title: "Share with Your Team", body: "Send the URL. Anyone with access can start building reports instantly.", code: "Done." },
+  { num: "01", color: "#1e90ff", icon: "🆕", title: "Create Apps Script project", desc: "Go to script.google.com → New project. Name it anything." },
+  { num: "02", color: "#9c5fff", icon: "📋", title: "Paste Code.gs + Index.html", desc: "Replace the default Code.gs and add a new HTML file named Index." },
+  { num: "03", color: "#00d4ff", icon: "📁", title: "Create a Drive drafts folder", desc: "Create a Google Drive folder, copy its ID, and paste into DRAFTS_FOLDER_ID." },
+  { num: "04", color: "#ffa502", icon: "⚙️", title: "Customise the CONFIG object", desc: "Edit the 8 CONFIG keys at the top of Code.gs for your team." },
+  { num: "05", color: "#2ed573", icon: "🚀", title: "Deploy as a Web App", desc: "Deploy → New deployment → Web App. Execute as: Me, access: Anyone in your org." },
+  { num: "06", color: "#ff4757", icon: "📤", title: "Share the URL", desc: "Copy the Web App URL and send it to your team. No install required." },
 ];
 
 export default function Home() {
   return (
-    <div style={{ background: "#0a0e14", minHeight: "100vh", fontFamily: "'Sora', sans-serif", color: "#e6edf3", overflowX: "hidden" }}>
-
-      {/* ── GOOGLE FONTS ── */}
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
-        * { box-sizing: border-box; }
-        ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: #0a0e14; } ::-webkit-scrollbar-thumb { background: #1e90ff44; border-radius: 3px; }
-        .grid-bg {
-          background-image: linear-gradient(rgba(30,144,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(30,144,255,0.04) 1px, transparent 1px);
-          background-size: 60px 60px;
-        }
-      `}</style>
-
-      {/* ── NAV ── */}
-      <nav style={{ position: "sticky", top: 0, zIndex: 50, background: "rgba(10,14,20,0.85)", backdropFilter: "blur(16px)", borderBottom: "1px solid rgba(30,144,255,0.1)", padding: "0 48px", display: "flex", alignItems: "center", justifyContent: "space-between", height: 64 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <div style={{ width: 36, height: 36, borderRadius: 8, background: "linear-gradient(135deg, #1e90ff, #9c5fff)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: 14 }}>RB</div>
-          <span style={{ fontWeight: 800, fontSize: 16, letterSpacing: "-0.02em" }}>Report Builder</span>
-        </div>
-        <div style={{ display: "flex", gap: 32, fontSize: 13, color: "#8b949e" }}>
-          {["Features", "Report Types", "Workflow", "Deploy"].map(l => (
-            <a key={l} href={`#${l.toLowerCase().replace(" ", "-")}`} style={{ color: "#8b949e", textDecoration: "none", transition: "color 0.2s" }}
-              onMouseEnter={e => (e.currentTarget.style.color = "#e6edf3")}
-              onMouseLeave={e => (e.currentTarget.style.color = "#8b949e")}>{l}</a>
-          ))}
-        </div>
-        <div style={{ padding: "8px 20px", background: "linear-gradient(135deg, #1e90ff, #9c5fff)", borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>Get Template</div>
-      </nav>
+    <div style={{ background: "#0a0e14", minHeight: "100vh", fontFamily: "'Sora', sans-serif", color: "#e6edf3" }}>
 
       {/* ── HERO ── */}
       <section style={{ position: "relative", minHeight: "100vh", display: "flex", alignItems: "center", overflow: "hidden" }}>
-        {/* BG image */}
-        <div style={{ position: "absolute", inset: 0, backgroundImage: `url(${HERO_BG})`, backgroundSize: "cover", backgroundPosition: "center", opacity: 0.35 }} />
-        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(135deg, rgba(10,14,20,0.9) 0%, rgba(10,14,20,0.6) 50%, rgba(10,14,20,0.85) 100%)" }} />
-        {/* Grid */}
-        <div className="grid-bg" style={{ position: "absolute", inset: 0, opacity: 0.6 }} />
-        {/* Glow */}
-        <div style={{ position: "absolute", top: "20%", right: "10%", width: 500, height: 500, borderRadius: "50%", background: "radial-gradient(circle, rgba(30,144,255,0.12) 0%, transparent 70%)", pointerEvents: "none" }} />
+        {/* Background */}
+        <div style={{
+          position: "absolute", inset: 0,
+          backgroundImage: `url(${HERO_BG})`,
+          backgroundSize: "cover", backgroundPosition: "center",
+          opacity: 0.35
+        }} />
+        <div style={{
+          position: "absolute", inset: 0,
+          background: "linear-gradient(135deg, rgba(10,14,20,0.95) 0%, rgba(10,14,20,0.7) 50%, rgba(10,14,20,0.9) 100%)"
+        }} />
+        {/* Grid overlay */}
+        <div style={{
+          position: "absolute", inset: 0,
+          backgroundImage: "linear-gradient(rgba(30,144,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(30,144,255,0.04) 1px, transparent 1px)",
+          backgroundSize: "60px 60px"
+        }} />
 
-        <div style={{ position: "relative", zIndex: 2, maxWidth: 1200, margin: "0 auto", padding: "0 48px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 80, alignItems: "center" }}>
-          {/* Left */}
-          <div>
-            <motion.div initial="hidden" animate="visible" custom={0} variants={fadeUp}
-              style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "rgba(30,144,255,0.1)", border: "1px solid rgba(30,144,255,0.3)", borderRadius: 20, padding: "6px 16px", fontSize: 11, fontWeight: 700, color: "#1e90ff", letterSpacing: "1.5px", textTransform: "uppercase", marginBottom: 24 }}>
-              <Star size={10} /> Google Apps Script Template
-            </motion.div>
-            <motion.h1 initial="hidden" animate="visible" custom={1} variants={fadeUp}
-              style={{ fontSize: 60, fontWeight: 900, lineHeight: 1.05, letterSpacing: "-0.03em", marginBottom: 20 }}>
-              Structured<br />
-              <span style={{ background: "linear-gradient(90deg, #1e90ff, #9c5fff, #00d4ff)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>Report Builder</span><br />
-              for Any Team
-            </motion.h1>
-            <motion.p initial="hidden" animate="visible" custom={2} variants={fadeUp}
-              style={{ fontSize: 17, color: "#8b949e", lineHeight: 1.7, marginBottom: 36, fontFamily: "'Space Grotesk', sans-serif", maxWidth: 480 }}>
-              A fully configurable Google Apps Script template for building structured reports with AI-assisted writing, 4-step workflow approval, Google Docs export, and email notifications — deployed in under 15 minutes.
-            </motion.p>
-            <motion.div initial="hidden" animate="visible" custom={3} variants={fadeUp} style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-              <div style={{ padding: "14px 28px", background: "linear-gradient(135deg, #1e90ff, #9c5fff)", borderRadius: 10, fontWeight: 700, fontSize: 15, cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
-                Download Template <ChevronRight size={16} />
-              </div>
-              <div style={{ padding: "14px 28px", background: "rgba(30,144,255,0.1)", border: "1px solid rgba(30,144,255,0.3)", borderRadius: 10, fontWeight: 700, fontSize: 15, cursor: "pointer" }}>
-                View Demo
-              </div>
-            </motion.div>
-          </div>
+        <div style={{ position: "relative", zIndex: 2, maxWidth: 1200, margin: "0 auto", padding: "0 48px", width: "100%" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 64, alignItems: "center" }}>
 
-          {/* Right — mock UI card */}
-          <motion.div initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8, delay: 0.3, ease: "easeOut" }}>
-            <div style={{ background: "rgba(17,24,32,0.9)", border: "1px solid rgba(30,144,255,0.2)", borderRadius: 16, padding: 24, backdropFilter: "blur(20px)", boxShadow: "0 24px 80px rgba(0,0,0,0.5)" }}>
-              {/* Mock header */}
-              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20, paddingBottom: 16, borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
-                <div style={{ width: 32, height: 32, borderRadius: 6, background: "linear-gradient(135deg,#1e90ff,#9c5fff)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: 12 }}>RB</div>
-                <div>
-                  <div style={{ fontSize: 13, fontWeight: 700 }}>Report Builder</div>
-                  <div style={{ fontSize: 10, color: "#8b949e" }}>Trust & Safety Team</div>
+            {/* Left */}
+            <motion.div initial="hidden" animate="visible" variants={fadeUp}>
+              <div style={{
+                display: "inline-flex", alignItems: "center", gap: 8,
+                background: "rgba(30,144,255,0.1)", border: "1px solid rgba(30,144,255,0.3)",
+                borderRadius: 20, padding: "6px 16px", marginBottom: 24
+              }}>
+                <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#2ed573" }} />
+                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase" as const, color: "#1e90ff" }}>
+                  Google Apps Script Template
+                </span>
+              </div>
+
+              <h1 style={{ fontSize: 56, fontWeight: 900, lineHeight: 1.05, letterSpacing: "-0.03em", marginBottom: 20 }}>
+                Investigation<br />
+                <span style={{ background: "linear-gradient(90deg, #1e90ff, #9c5fff, #00d4ff)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
+                  Report Builder
+                </span>
+              </h1>
+
+              <p style={{ fontSize: 17, color: "#8b949e", lineHeight: 1.7, marginBottom: 40, fontFamily: "'Space Grotesk', sans-serif" }}>
+                A fully structured, AI-ready investigation reporting tool built on Google Apps Script. Deploy to any team in 15 minutes — no servers, no cost, no code changes required.
+              </p>
+
+              <div style={{ display: "flex", gap: 16, flexWrap: "wrap" as const }}>
+                <div style={{
+                  padding: "14px 28px", borderRadius: 10,
+                  background: "linear-gradient(135deg, #1e90ff, #9c5fff)",
+                  fontSize: 14, fontWeight: 800, color: "#fff", cursor: "pointer"
+                }}>
+                  Get the Template
                 </div>
-                <div style={{ marginLeft: "auto", padding: "4px 12px", background: "rgba(30,144,255,0.15)", border: "1px solid rgba(30,144,255,0.3)", borderRadius: 6, fontSize: 11, color: "#1e90ff", fontWeight: 700 }}>New Report</div>
+                <div style={{
+                  padding: "14px 28px", borderRadius: 10,
+                  border: "1px solid rgba(255,255,255,0.12)",
+                  fontSize: 14, fontWeight: 700, color: "#c9d1d9", cursor: "pointer",
+                  display: "flex", alignItems: "center", gap: 8
+                }}>
+                  View Setup Guide <ChevronRight size={14} />
+                </div>
               </div>
-              {/* Mock workflow bar */}
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 20, position: "relative" }}>
-                <div style={{ position: "absolute", top: 16, left: "10%", right: "10%", height: 2, background: "rgba(255,255,255,0.06)" }} />
-                {["Draft", "Review", "Approved", "Complete"].map((s, i) => (
-                  <div key={s} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, zIndex: 1 }}>
-                    <div style={{ width: 32, height: 32, borderRadius: "50%", background: i === 0 ? "#1e90ff" : i < 1 ? "#2ed573" : "rgba(255,255,255,0.06)", border: i === 0 ? "none" : "2px solid rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, color: i <= 0 ? "#fff" : "#4d5d6d" }}>
-                      {i < 0 ? "✓" : i + 1}
-                    </div>
-                    <span style={{ fontSize: 9, color: i === 0 ? "#1e90ff" : "#4d5d6d", fontWeight: 600, letterSpacing: "0.5px" }}>{s}</span>
+
+              {/* Stats row */}
+              <div style={{ display: "flex", gap: 32, marginTop: 48 }}>
+                {[
+                  { val: "$0", label: "Monthly Cost" },
+                  { val: "15m", label: "To Deploy" },
+                  { val: "2", label: "Files to Paste" },
+                  { val: "8", label: "CONFIG Keys" },
+                ].map(s => (
+                  <div key={s.label}>
+                    <div style={{ fontSize: 26, fontWeight: 900, color: "#1e90ff", fontFamily: "'Space Mono', monospace" }}>{s.val}</div>
+                    <div style={{ fontSize: 11, color: "#8b949e", fontFamily: "'Space Grotesk', sans-serif" }}>{s.label}</div>
                   </div>
                 ))}
               </div>
-              {/* Mock sections */}
-              {[
-                { label: "Overview *", placeholder: "AI-generated overview of the subject...", filled: true },
-                { label: "Findings *", placeholder: "Primary findings and supporting evidence...", filled: false },
-                { label: "Recommendations", placeholder: "Actionable recommendations...", filled: false },
-              ].map(sec => (
-                <div key={sec.label} style={{ marginBottom: 12 }}>
-                  <div style={{ fontSize: 10, fontWeight: 700, color: "#8b949e", marginBottom: 4, letterSpacing: "0.5px" }}>{sec.label}</div>
-                  <div style={{ background: sec.filled ? "rgba(30,144,255,0.05)" : "rgba(255,255,255,0.02)", border: `1px solid ${sec.filled ? "rgba(30,144,255,0.2)" : "rgba(255,255,255,0.06)"}`, borderRadius: 6, padding: "8px 10px", fontSize: 10, color: sec.filled ? "#c9d1d9" : "#4d5d6d", minHeight: 36 }}>
-                    {sec.filled ? "This report covers the analysis of the subject matter with key context, scope of analysis, and primary objectives clearly defined..." : sec.placeholder}
+            </motion.div>
+
+            {/* Right — mock report UI */}
+            <motion.div
+              initial={{ opacity: 0, x: 40 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.8, delay: 0.3, ease: "easeOut" }}
+            >
+              <div style={{
+                background: "rgba(17,24,32,0.9)", border: "1px solid rgba(255,255,255,0.08)",
+                borderRadius: 16, overflow: "hidden",
+                boxShadow: "0 32px 80px rgba(0,0,0,0.6)"
+              }}>
+                {/* Header bar */}
+                <div style={{
+                  background: "linear-gradient(135deg, #1e90ff, #0055db)",
+                  padding: "14px 20px", display: "flex", justifyContent: "space-between", alignItems: "center"
+                }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, fontWeight: 700, color: "#fff" }}>
+                    <FileText size={16} /> Investigation Report Builder
+                  </div>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    {["Dashboard", "Timer", "Drafts"].map(b => (
+                      <div key={b} style={{
+                        background: "rgba(255,255,255,0.15)", borderRadius: 6,
+                        padding: "4px 10px", fontSize: 11, color: "#fff", fontWeight: 600
+                      }}>{b}</div>
+                    ))}
                   </div>
                 </div>
-              ))}
-              {/* Mock AI prompts */}
-              <div style={{ marginTop: 16, paddingTop: 12, borderTop: "1px solid rgba(255,255,255,0.06)" }}>
-                <div style={{ fontSize: 10, color: "#8b949e", marginBottom: 8 }}>🤖 AI Prompts</div>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  {["Generate Overview", "Analyze Findings", "Get Recommendations", "Create Summary"].map(p => (
-                    <div key={p} style={{ padding: "4px 10px", background: "rgba(30,144,255,0.08)", border: "1px solid rgba(30,144,255,0.25)", borderRadius: 12, fontSize: 9, color: "#1e90ff", fontWeight: 600 }}>{p}</div>
-                  ))}
+
+                {/* Form preview */}
+                <div style={{ padding: 20 }}>
+                  {/* Case info card */}
+                  <div style={{
+                    background: "#0d1117", border: "1px solid rgba(255,255,255,0.06)",
+                    borderRadius: 10, marginBottom: 12, overflow: "hidden"
+                  }}>
+                    <div style={{
+                      background: "rgba(255,255,255,0.03)", borderBottom: "1px solid rgba(255,255,255,0.06)",
+                      padding: "10px 16px", fontSize: 12, fontWeight: 700, color: "#c9d1d9",
+                      display: "flex", alignItems: "center", gap: 6
+                    }}>
+                      <FileText size={12} color="#1e90ff" /> Case Information
+                    </div>
+                    <div style={{ padding: 16, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                      {[
+                        { label: "Case ID", val: "INV-2024-0847" },
+                        { label: "Report Date", val: "2024-03-29" },
+                        { label: "Category", val: "Policy Violation" },
+                        { label: "Subcategory", val: "Internal" },
+                      ].map(f => (
+                        <div key={f.label}>
+                          <div style={{ fontSize: 10, color: "#8b949e", marginBottom: 4, fontFamily: "'Space Grotesk', sans-serif" }}>{f.label}</div>
+                          <div style={{
+                            background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)",
+                            borderRadius: 6, padding: "6px 10px", fontSize: 12, color: "#e6edf3"
+                          }}>{f.val}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Timeline card */}
+                  <div style={{
+                    background: "#0d1117", border: "1px solid rgba(255,255,255,0.06)",
+                    borderRadius: 10, overflow: "hidden"
+                  }}>
+                    <div style={{
+                      background: "rgba(255,255,255,0.03)", borderBottom: "1px solid rgba(255,255,255,0.06)",
+                      padding: "10px 16px", fontSize: 12, fontWeight: 700, color: "#c9d1d9",
+                      display: "flex", justifyContent: "space-between", alignItems: "center"
+                    }}>
+                      <span style={{ display: "flex", alignItems: "center", gap: 6 }}><Clock size={12} color="#9c5fff" /> Timeline</span>
+                      <div style={{
+                        background: "#1e90ff", borderRadius: 5, padding: "3px 8px",
+                        fontSize: 10, fontWeight: 700, color: "#fff"
+                      }}>+ Add Entry</div>
+                    </div>
+                    <div style={{ padding: 16 }}>
+                      {[
+                        { time: "09:14", event: "Badge read — Main entrance", color: "#1e90ff" },
+                        { time: "09:31", event: "CCTV review — Floor 3 corridor", color: "#9c5fff" },
+                        { time: "10:05", event: "Interview conducted — Subject A", color: "#2ed573" },
+                      ].map((e, i) => (
+                        <div key={i} style={{ display: "flex", gap: 12, marginBottom: i < 2 ? 10 : 0, alignItems: "flex-start" }}>
+                          <div style={{ width: 8, height: 8, borderRadius: "50%", background: e.color, marginTop: 4, flexShrink: 0 }} />
+                          <div>
+                            <div style={{ fontSize: 10, color: "#8b949e", fontFamily: "'Space Mono', monospace" }}>{e.time}</div>
+                            <div style={{ fontSize: 11, color: "#c9d1d9" }}>{e.event}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Action buttons */}
+                  <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+                    {[
+                      { label: "Save Draft", bg: "rgba(30,144,255,0.15)", color: "#1e90ff" },
+                      { label: "Export to Docs", bg: "rgba(46,213,115,0.15)", color: "#2ed573" },
+                      { label: "Annotate Image", bg: "rgba(156,95,255,0.15)", color: "#9c5fff" },
+                    ].map(b => (
+                      <div key={b.label} style={{
+                        flex: 1, background: b.bg, border: `1px solid ${b.color}33`,
+                        borderRadius: 7, padding: "8px 0", textAlign: "center" as const,
+                        fontSize: 11, fontWeight: 700, color: b.color
+                      }}>{b.label}</div>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
-          </motion.div>
-        </div>
+            </motion.div>
 
-        {/* Stats bar */}
-        <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, borderTop: "1px solid rgba(30,144,255,0.1)", background: "rgba(10,14,20,0.8)", backdropFilter: "blur(16px)", display: "flex", justifyContent: "center", gap: 0 }}>
-          {[
-            { val: "3", label: "Report Types" },
-            { val: "4", label: "Workflow Steps" },
-            { val: "8", label: "Config Sections" },
-            { val: "15 min", label: "To Deploy" },
-            { val: "$0", label: "Monthly Cost" },
-            { val: "100%", label: "Google Workspace" },
-          ].map((s, i) => (
-            <div key={i} style={{ flex: 1, padding: "20px 24px", textAlign: "center", borderRight: i < 5 ? "1px solid rgba(30,144,255,0.08)" : "none" }}>
-              <div style={{ fontSize: 22, fontWeight: 900, color: "#1e90ff", fontFamily: "'Space Mono', monospace" }}>{s.val}</div>
-              <div style={{ fontSize: 10, color: "#8b949e", marginTop: 4, letterSpacing: "0.5px", textTransform: "uppercase" }}>{s.label}</div>
-            </div>
-          ))}
+          </div>
         </div>
       </section>
 
-      {/* ── FEATURES ── */}
-      <section id="features" style={{ padding: "100px 48px", maxWidth: 1200, margin: "0 auto" }}>
-        <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp} style={{ textAlign: "center", marginBottom: 60 }}>
-          <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "2.5px", color: "#1e90ff", textTransform: "uppercase", marginBottom: 12 }}>Capabilities</div>
-          <h2 style={{ fontSize: 44, fontWeight: 900, letterSpacing: "-0.02em", marginBottom: 16 }}>Everything your team needs<br />to write better reports, faster</h2>
-          <p style={{ fontSize: 16, color: "#8b949e", fontFamily: "'Space Grotesk', sans-serif", maxWidth: 520, margin: "0 auto" }}>Eight built-in features, all configurable from a single CONFIG object at the top of Code.gs.</p>
+      {/* ── FEATURES BENTO GRID ── */}
+      <section style={{ padding: "100px 48px", maxWidth: 1200, margin: "0 auto" }}>
+        <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} style={{ textAlign: "center" as const, marginBottom: 56 }}>
+          <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 3, textTransform: "uppercase" as const, color: "#1e90ff", marginBottom: 12 }}>Features</div>
+          <h2 style={{ fontSize: 42, fontWeight: 900, letterSpacing: "-0.02em" }}>
+            Everything your team needs<br />
+            <span style={{ background: "linear-gradient(90deg, #1e90ff, #9c5fff)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
+              to document investigations
+            </span>
+          </h2>
         </motion.div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
           {features.map((f, i) => (
-            <motion.div key={f.title} initial="hidden" whileInView="visible" viewport={{ once: true }} custom={i * 0.5} variants={fadeUp}
-              style={{ background: "#111820", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 12, padding: 24, transition: "border-color 0.2s" }}
-              onMouseEnter={e => (e.currentTarget.style.borderColor = `${f.accent}44`)}
-              onMouseLeave={e => (e.currentTarget.style.borderColor = "rgba(255,255,255,0.06)")}>
-              <div style={{ width: 44, height: 44, borderRadius: 10, background: `${f.accent}18`, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 16 }}>
-                <f.icon size={20} color={f.accent} />
+            <motion.div
+              key={f.label}
+              custom={i * 0.05}
+              initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp}
+              style={{
+                background: "#111820", border: "1px solid rgba(255,255,255,0.06)",
+                borderRadius: 14, padding: "24px 24px",
+              }}
+            >
+              <div style={{
+                width: 44, height: 44, borderRadius: 10, marginBottom: 16,
+                background: `${f.color}18`, display: "flex", alignItems: "center", justifyContent: "center"
+              }}>
+                <f.icon size={20} color={f.color} />
               </div>
-              <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 8 }}>{f.title}</div>
+              <div style={{ fontSize: 14, fontWeight: 800, color: "#e6edf3", marginBottom: 8 }}>{f.label}</div>
               <div style={{ fontSize: 12, color: "#8b949e", lineHeight: 1.6, fontFamily: "'Space Grotesk', sans-serif" }}>{f.desc}</div>
             </motion.div>
           ))}
         </div>
       </section>
 
-      {/* ── REPORT TYPES ── */}
-      <section id="report-types" style={{ padding: "80px 48px", background: "#0d1117" }}>
-        <div style={{ maxWidth: 1200, margin: "0 auto" }}>
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp} style={{ textAlign: "center", marginBottom: 60 }}>
-            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "2.5px", color: "#9c5fff", textTransform: "uppercase", marginBottom: 12 }}>Templates</div>
-            <h2 style={{ fontSize: 44, fontWeight: 900, letterSpacing: "-0.02em", marginBottom: 16 }}>Three report types,<br />fully customisable</h2>
-            <p style={{ fontSize: 16, color: "#8b949e", fontFamily: "'Space Grotesk', sans-serif", maxWidth: 480, margin: "0 auto" }}>Each type has its own section structure and AI prompts. Add your own types in the CONFIG.</p>
-          </motion.div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 24 }}>
-            {reportTypes.map((rt, i) => (
-              <motion.div key={rt.name} initial="hidden" whileInView="visible" viewport={{ once: true }} custom={i * 0.5} variants={fadeUp}
-                style={{ background: "#111820", border: `1px solid ${rt.color}22`, borderRadius: 16, padding: 28, position: "relative", overflow: "hidden" }}>
-                <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: `linear-gradient(90deg, ${rt.color}, transparent)` }} />
-                <div style={{ fontSize: 36, marginBottom: 16 }}>{rt.icon}</div>
-                <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 4 }}>{rt.name}</div>
-                <div style={{ fontSize: 12, color: "#8b949e", marginBottom: 20, fontFamily: "'Space Grotesk', sans-serif" }}>{rt.desc}</div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  {rt.sections.map(s => (
-                    <div key={s} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "#c9d1d9", fontFamily: "'Space Grotesk', sans-serif" }}>
-                      <CheckCircle size={12} color={rt.color} />
-                      {s}
-                    </div>
-                  ))}
-                </div>
-                <div style={{ marginTop: 20, paddingTop: 16, borderTop: "1px solid rgba(255,255,255,0.06)", fontSize: 11, color: rt.color, fontWeight: 700, fontFamily: "'Space Mono', monospace" }}>
-                  {rt.sections.length} sections configured
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── WORKFLOW ── */}
-      <section id="workflow" style={{ padding: "100px 48px", maxWidth: 1200, margin: "0 auto" }}>
-        <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp} style={{ textAlign: "center", marginBottom: 60 }}>
-          <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "2.5px", color: "#00d4ff", textTransform: "uppercase", marginBottom: 12 }}>Approval Pipeline</div>
-          <h2 style={{ fontSize: 44, fontWeight: 900, letterSpacing: "-0.02em", marginBottom: 16 }}>4-step workflow,<br />built into every report</h2>
-          <p style={{ fontSize: 16, color: "#8b949e", fontFamily: "'Space Grotesk', sans-serif", maxWidth: 480, margin: "0 auto" }}>Every report follows the same approval path. Email notifications fire automatically at each transition.</p>
-        </motion.div>
-
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 0, position: "relative" }}>
-          {/* Connector line */}
-          <div style={{ position: "absolute", top: 40, left: "12.5%", right: "12.5%", height: 2, background: "linear-gradient(90deg, #1e90ff, #9c5fff, #2ed573, #ffa502)", opacity: 0.3 }} />
-          {workflowSteps.map((ws, i) => (
-            <motion.div key={ws.step} initial="hidden" whileInView="visible" viewport={{ once: true }} custom={i * 0.5} variants={fadeUp}
-              style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", padding: "0 16px", position: "relative", zIndex: 1 }}>
-              <div style={{ width: 80, height: 80, borderRadius: "50%", background: `${ws.color}18`, border: `2px solid ${ws.color}44`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28, marginBottom: 20 }}>
-                {ws.icon}
-              </div>
-              <div style={{ fontSize: 10, fontWeight: 700, color: ws.color, letterSpacing: "1.5px", marginBottom: 8, fontFamily: "'Space Mono', monospace" }}>STEP {ws.step}</div>
-              <div style={{ fontSize: 16, fontWeight: 800, marginBottom: 10 }}>{ws.label}</div>
-              <div style={{ fontSize: 12, color: "#8b949e", lineHeight: 1.6, fontFamily: "'Space Grotesk', sans-serif" }}>{ws.desc}</div>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* Email notification callout */}
-        <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
-          style={{ marginTop: 60, background: "#111820", border: "1px solid rgba(30,144,255,0.15)", borderRadius: 16, padding: "28px 36px", display: "flex", alignItems: "center", gap: 24 }}>
-          <div style={{ width: 56, height: 56, borderRadius: 12, background: "rgba(30,144,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            <Mail size={24} color="#1e90ff" />
-          </div>
-          <div>
-            <div style={{ fontSize: 16, fontWeight: 800, marginBottom: 6 }}>Automatic email notifications at every step</div>
-            <div style={{ fontSize: 13, color: "#8b949e", fontFamily: "'Space Grotesk', sans-serif" }}>When a report advances from Draft → Review, Review → Approved, or Approved → Complete, the system automatically emails the relevant stakeholders using Gmail. Configure recipients in the CONFIG NOTIFICATIONS section.</div>
-          </div>
-          <div style={{ marginLeft: "auto", padding: "10px 20px", background: "rgba(30,144,255,0.1)", border: "1px solid rgba(30,144,255,0.25)", borderRadius: 8, fontSize: 11, color: "#1e90ff", fontWeight: 700, whiteSpace: "nowrap", fontFamily: "'Space Mono', monospace" }}>
-            NOTIFICATIONS.ccList: []
-          </div>
-        </motion.div>
-      </section>
-
-      {/* ── CONFIG SECTIONS ── */}
+      {/* ── REPORT STRUCTURE ── */}
       <section style={{ padding: "80px 48px", background: "#0d1117" }}>
         <div style={{ maxWidth: 1200, margin: "0 auto" }}>
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp} style={{ marginBottom: 48 }}>
-            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "2.5px", color: "#2ed573", textTransform: "uppercase", marginBottom: 12 }}>Customisation</div>
-            <h2 style={{ fontSize: 44, fontWeight: 900, letterSpacing: "-0.02em", marginBottom: 16 }}>8 config keys.<br />Infinite possibilities.</h2>
-            <p style={{ fontSize: 16, color: "#8b949e", fontFamily: "'Space Grotesk', sans-serif", maxWidth: 520 }}>Every aspect of the Report Builder is controlled from a single CONFIG object at the top of Code.gs. No other files need editing.</p>
+          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} style={{ textAlign: "center" as const, marginBottom: 56 }}>
+            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 3, textTransform: "uppercase" as const, color: "#9c5fff", marginBottom: 12 }}>Report Structure</div>
+            <h2 style={{ fontSize: 38, fontWeight: 900, letterSpacing: "-0.02em" }}>
+              Every field your investigators need
+            </h2>
           </motion.div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-            {configSections.map((cs, i) => (
-              <motion.div key={cs.key} initial="hidden" whileInView="visible" viewport={{ once: true }} custom={i * 0.3} variants={fadeUp}
-                style={{ background: "#111820", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10, padding: "18px 20px", display: "flex", gap: 16, alignItems: "flex-start" }}>
-                <div style={{ flexShrink: 0 }}>
-                  <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 11, color: "#1e90ff", fontWeight: 700, background: "rgba(30,144,255,0.08)", border: "1px solid rgba(30,144,255,0.2)", borderRadius: 6, padding: "3px 8px", marginBottom: 6 }}>{cs.key}</div>
-                  <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 10, color: "#8b949e" }}>{cs.example}</div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 32 }}>
+            {/* Report fields */}
+            <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp}
+              style={{ background: "#111820", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, padding: 28 }}>
+              <div style={{ fontSize: 14, fontWeight: 800, color: "#e6edf3", marginBottom: 20, display: "flex", alignItems: "center", gap: 8 }}>
+                <FileText size={16} color="#1e90ff" /> Report Form Fields
+              </div>
+              <div style={{ display: "flex", flexDirection: "column" as const, gap: 10 }}>
+                {reportFields.map((field, i) => (
+                  <div key={i} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <CheckCircle size={14} color="#1e90ff" />
+                    <span style={{ fontSize: 13, color: "#c9d1d9", fontFamily: "'Space Grotesk', sans-serif" }}>{field}</span>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+
+            {/* Timeline fields */}
+            <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} custom={0.1}
+              style={{ background: "#111820", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, padding: 28 }}>
+              <div style={{ fontSize: 14, fontWeight: 800, color: "#e6edf3", marginBottom: 20, display: "flex", alignItems: "center", gap: 8 }}>
+                <Clock size={16} color="#9c5fff" /> Timeline Entry Fields
+              </div>
+              <div style={{ display: "flex", flexDirection: "column" as const, gap: 10, marginBottom: 24 }}>
+                {timelineFields.map((field, i) => (
+                  <div key={i} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <CheckCircle size={14} color="#9c5fff" />
+                    <span style={{ fontSize: 13, color: "#c9d1d9", fontFamily: "'Space Grotesk', sans-serif" }}>{field}</span>
+                  </div>
+                ))}
+              </div>
+              {/* Image annotation preview */}
+              <div style={{
+                background: "#0a0e14", border: "1px solid rgba(156,95,255,0.2)",
+                borderRadius: 10, padding: 16
+              }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#9c5fff", marginBottom: 10 }}>Image Annotation Tools</div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" as const }}>
+                  {["Arrow", "Circle", "Rectangle", "Freehand", "Text", "Colour Picker"].map(t => (
+                    <div key={t} style={{
+                      background: "rgba(156,95,255,0.1)", border: "1px solid rgba(156,95,255,0.2)",
+                      borderRadius: 6, padding: "4px 10px", fontSize: 10, color: "#9c5fff", fontWeight: 600
+                    }}>{t}</div>
+                  ))}
                 </div>
-                <div style={{ fontSize: 12, color: "#8b949e", lineHeight: 1.5, fontFamily: "'Space Grotesk', sans-serif", paddingTop: 4 }}>{cs.desc}</div>
-              </motion.div>
-            ))}
+              </div>
+            </motion.div>
           </div>
         </div>
       </section>
 
-      {/* ── DEPLOY ── */}
-      <section id="deploy" style={{ padding: "100px 48px", maxWidth: 1200, margin: "0 auto" }}>
-        <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp} style={{ textAlign: "center", marginBottom: 60 }}>
-          <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "2.5px", color: "#1e90ff", textTransform: "uppercase", marginBottom: 12 }}>Deployment</div>
-          <h2 style={{ fontSize: 44, fontWeight: 900, letterSpacing: "-0.02em", marginBottom: 16 }}>Live in 15 minutes.<br />No servers. No cost.</h2>
+      {/* ── CONFIG SECTION ── */}
+      <section style={{ padding: "100px 48px", maxWidth: 1200, margin: "0 auto" }}>
+        <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} style={{ marginBottom: 48 }}>
+          <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 3, textTransform: "uppercase" as const, color: "#00d4ff", marginBottom: 12 }}>Configuration</div>
+          <h2 style={{ fontSize: 38, fontWeight: 900, letterSpacing: "-0.02em" }}>
+            8 keys. Fully customised<br />
+            <span style={{ background: "linear-gradient(90deg, #00d4ff, #1e90ff)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
+              for your team.
+            </span>
+          </h2>
         </motion.div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 0 }}>
-          {deploySteps.map((ds, i) => (
-            <motion.div key={ds.num} initial="hidden" whileInView="visible" viewport={{ once: true }} custom={i * 0.3} variants={fadeUp}
-              style={{ background: "#111820", borderRight: i < 5 ? "1px solid rgba(255,255,255,0.04)" : "none", padding: "24px 16px", display: "flex", flexDirection: "column" }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: "#1e90ff", fontFamily: "'Space Mono', monospace", letterSpacing: "1px", marginBottom: 12 }}>STEP {ds.num}</div>
-              <div style={{ fontSize: 22, marginBottom: 10 }}>{ds.icon}</div>
-              <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 8 }}>{ds.title}</div>
-              <div style={{ fontSize: 11, color: "#8b949e", lineHeight: 1.5, fontFamily: "'Space Grotesk', sans-serif", marginBottom: 12, flex: 1 }}>{ds.body}</div>
-              <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 9, color: "#1e90ff", background: "rgba(30,144,255,0.08)", border: "1px solid rgba(30,144,255,0.15)", borderRadius: 4, padding: "3px 8px", alignSelf: "flex-start" }}>{ds.code}</div>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* Zero-cost bar */}
-        <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
-          style={{ marginTop: 24, display: "grid", gridTemplateColumns: "repeat(3, 1fr)", border: "1px solid rgba(30,144,255,0.12)", borderRadius: 12, overflow: "hidden" }}>
-          {[
-            { icon: "🔒", title: "Runs on Your Google Account", detail: "No external servers — all compute stays within Google's infrastructure" },
-            { icon: "🔑", title: "No API Keys Required", detail: "Core features work out of the box — no third-party keys needed" },
-            { icon: "♾️", title: "Unlimited Team Access", detail: "Share one URL with your entire team — no per-seat licensing" },
-          ].map((f, i) => (
-            <div key={f.title} style={{ display: "flex", alignItems: "center", gap: 16, padding: "20px 24px", background: "#111820", borderRight: i < 2 ? "1px solid rgba(30,144,255,0.08)" : "none" }}>
-              <div style={{ fontSize: 24, flexShrink: 0 }}>{f.icon}</div>
-              <div>
-                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>{f.title}</div>
-                <div style={{ fontSize: 11, color: "#8b949e", fontFamily: "'Space Grotesk', sans-serif" }}>{f.detail}</div>
-              </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 32 }}>
+          {/* Config table */}
+          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp}
+            style={{ background: "#111820", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, overflow: "hidden" }}>
+            <div style={{
+              background: "rgba(255,255,255,0.03)", borderBottom: "1px solid rgba(255,255,255,0.06)",
+              padding: "14px 20px", fontSize: 12, fontWeight: 700, color: "#c9d1d9",
+              display: "flex", alignItems: "center", gap: 6
+            }}>
+              <Settings size={13} color="#00d4ff" /> CONFIG Keys
             </div>
-          ))}
-        </motion.div>
-      </section>
-
-      {/* ── CTA ── */}
-      <section style={{ padding: "100px 48px", background: "#0d1117", textAlign: "center", position: "relative", overflow: "hidden" }}>
-        <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)", width: 600, height: 600, borderRadius: "50%", background: "radial-gradient(circle, rgba(30,144,255,0.08) 0%, transparent 70%)", pointerEvents: "none" }} />
-        <div style={{ position: "relative", zIndex: 2, maxWidth: 640, margin: "0 auto" }}>
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}>
-            <div style={{ fontSize: 48, marginBottom: 24 }}>📄</div>
-            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "2.5px", color: "#1e90ff", textTransform: "uppercase", marginBottom: 16 }}>Ready to Deploy</div>
-            <h2 style={{ fontSize: 52, fontWeight: 900, letterSpacing: "-0.03em", marginBottom: 16 }}>Your team.<br /><span style={{ background: "linear-gradient(90deg, #1e90ff, #9c5fff, #00d4ff)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>Your reports.</span></h2>
-            <p style={{ fontSize: 16, color: "#8b949e", lineHeight: 1.7, fontFamily: "'Space Grotesk', sans-serif", marginBottom: 40 }}>
-              Download the generic template, customise 8 CONFIG keys for your team, and deploy as a Google Apps Script Web App — live in under 15 minutes, at zero cost.
-            </p>
-            <div style={{ display: "flex", gap: 12, justifyContent: "center", marginBottom: 32 }}>
-              {["1 Download Template", "2 Customise 8 Keys", "3 Deploy as Web App"].map((s, i) => (
-                <div key={s} style={{ display: "flex", alignItems: "center", gap: 8, background: "#111820", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, padding: "12px 20px" }}>
-                  <div style={{ width: 22, height: 22, borderRadius: "50%", background: "linear-gradient(135deg,#1e90ff,#9c5fff)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 900 }}>{i + 1}</div>
-                  <span style={{ fontSize: 12, fontWeight: 700 }}>{s.slice(2)}</span>
+            <div>
+              {configKeys.map((c, i) => (
+                <div key={c.key} style={{
+                  display: "flex", alignItems: "flex-start", gap: 16, padding: "12px 20px",
+                  borderBottom: i < configKeys.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none"
+                }}>
+                  <div style={{
+                    fontFamily: "'Space Mono', monospace", fontSize: 11, color: "#00d4ff",
+                    background: "rgba(0,212,255,0.08)", borderRadius: 5, padding: "2px 8px",
+                    flexShrink: 0, marginTop: 2
+                  }}>{c.key}</div>
+                  <div style={{ fontSize: 11, color: "#8b949e", fontFamily: "'Space Grotesk', sans-serif", lineHeight: 1.5 }}>{c.desc}</div>
                 </div>
               ))}
             </div>
-            <div style={{ display: "inline-flex", alignItems: "center", gap: 16, background: "#111820", border: "1px solid rgba(30,144,255,0.25)", borderRadius: 12, padding: "16px 28px" }}>
-              <span style={{ fontSize: 10, fontWeight: 700, color: "#6e7681", letterSpacing: "1.5px", textTransform: "uppercase", fontFamily: "'Space Mono', monospace" }}>Start Here</span>
-              <div style={{ width: 1, height: 24, background: "#2a3a4d" }} />
-              <span style={{ fontSize: 14, fontWeight: 700, color: "#1e90ff", fontFamily: "'Space Mono', monospace" }}>script.google.com</span>
-              <span style={{ fontSize: 11, color: "#8b949e", fontFamily: "'Space Mono', monospace" }}>→ New Project → Paste 2 files → Deploy</span>
+          </motion.div>
+
+          {/* Code block */}
+          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} custom={0.1}
+            style={{ background: "#0d1117", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, overflow: "hidden" }}>
+            <div style={{
+              background: "rgba(255,255,255,0.03)", borderBottom: "1px solid rgba(255,255,255,0.06)",
+              padding: "10px 20px", display: "flex", justifyContent: "space-between", alignItems: "center"
+            }}>
+              <span style={{ fontSize: 11, color: "#8b949e", fontFamily: "'Space Mono', monospace" }}>Code.gs — CONFIG</span>
+              <div style={{ display: "flex", gap: 6 }}>
+                {["#ff5f57", "#febc2e", "#28c840"].map(c => (
+                  <div key={c} style={{ width: 10, height: 10, borderRadius: "50%", background: c }} />
+                ))}
+              </div>
+            </div>
+            <pre style={{
+              padding: 20, fontSize: 11, lineHeight: 1.8, overflow: "auto",
+              fontFamily: "'Space Mono', monospace", color: "#c9d1d9",
+              margin: 0, background: "transparent"
+            }}>{`const CONFIG = {
+  APP_NAME: 'Report Builder',
+  TEAM_NAME: 'Your Team Name',
+
+  DRAFTS_FOLDER_ID:
+    'YOUR_FOLDER_ID_HERE',
+
+  CATEGORIES: [
+    'Category 1',
+    'Category 2',
+    'Other'
+  ],
+
+  SUBCATEGORIES: [
+    'Subcategory A',
+    'Subcategory B',
+    'Other'
+  ],
+
+  DEFAULT_BUSINESS_UNIT:
+    'Your Organization',
+
+  EXPORT_IMAGE_WIDTH: 468,
+  AI_ENABLED: false
+};`}</pre>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ── DEPLOY STEPS ── */}
+      <section style={{ padding: "80px 48px", background: "#0d1117" }}>
+        <div style={{ maxWidth: 1200, margin: "0 auto" }}>
+          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} style={{ textAlign: "center" as const, marginBottom: 56 }}>
+            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 3, textTransform: "uppercase" as const, color: "#2ed573", marginBottom: 12 }}>Deployment</div>
+            <h2 style={{ fontSize: 38, fontWeight: 900, letterSpacing: "-0.02em" }}>
+              Live in <span style={{ background: "linear-gradient(90deg, #2ed573, #1e90ff)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>15 minutes.</span><br />
+              No servers. No cost.
+            </h2>
+          </motion.div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
+            {deploySteps.map((s, i) => (
+              <motion.div key={s.num} custom={i * 0.05} initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp}
+                style={{
+                  background: "#111820", border: "1px solid rgba(255,255,255,0.06)",
+                  borderRadius: 14, padding: "22px 22px", display: "flex", gap: 14, alignItems: "flex-start"
+                }}>
+                <div style={{
+                  width: 38, height: 38, borderRadius: 9, flexShrink: 0,
+                  background: `${s.color}18`, display: "flex", alignItems: "center", justifyContent: "center",
+                  fontFamily: "'Space Mono', monospace", fontSize: 12, fontWeight: 900, color: s.color
+                }}>{s.num}</div>
+                <div>
+                  <div style={{ fontSize: 18, marginBottom: 6 }}>{s.icon}</div>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: "#e6edf3", marginBottom: 6 }}>{s.title}</div>
+                  <div style={{ fontSize: 11, color: "#8b949e", lineHeight: 1.5, fontFamily: "'Space Grotesk', sans-serif" }}>{s.desc}</div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+
+          {/* Stats bar */}
+          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp}
+            style={{
+              display: "grid", gridTemplateColumns: "repeat(4, 1fr)",
+              background: "#111820", border: "1px solid rgba(255,255,255,0.06)",
+              borderRadius: 12, overflow: "hidden", marginTop: 24
+            }}>
+            {[
+              { val: "$0", label: "Monthly Cost", sub: "Free Google Apps Script quota", color: "#2ed573" },
+              { val: "15m", label: "To Deploy", sub: "From zero to live Web App", color: "#1e90ff" },
+              { val: "2", label: "Files to Paste", sub: "Code.gs + Index.html", color: "#9c5fff" },
+              { val: "∞", label: "Teams Supported", sub: "Deploy a separate instance per team", color: "#ffa502" },
+            ].map((s, i) => (
+              <div key={s.label} style={{
+                padding: "20px 24px", display: "flex", alignItems: "center", gap: 14,
+                borderRight: i < 3 ? "1px solid rgba(255,255,255,0.06)" : "none"
+              }}>
+                <div style={{ fontSize: 28, fontWeight: 900, color: s.color, fontFamily: "'Space Mono', monospace" }}>{s.val}</div>
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: "#c9d1d9" }}>{s.label}</div>
+                  <div style={{ fontSize: 10, color: "#8b949e", fontFamily: "'Space Grotesk', sans-serif", marginTop: 2 }}>{s.sub}</div>
+                </div>
+              </div>
+            ))}
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ── CTA ── */}
+      <section style={{ padding: "100px 48px" }}>
+        <div style={{ maxWidth: 900, margin: "0 auto", textAlign: "center" as const }}>
+          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp}>
+            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 3, textTransform: "uppercase" as const, color: "#1e90ff", marginBottom: 16 }}>Get Started</div>
+            <h2 style={{ fontSize: 52, fontWeight: 900, letterSpacing: "-0.03em", marginBottom: 16 }}>
+              Your team.<br />
+              <span style={{ background: "linear-gradient(90deg, #1e90ff, #9c5fff, #00d4ff)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
+                Your reports.
+              </span>
+            </h2>
+            <p style={{ fontSize: 16, color: "#8b949e", lineHeight: 1.7, marginBottom: 48, fontFamily: "'Space Grotesk', sans-serif" }}>
+              Deploy a fully structured, AI-ready investigation report builder to any team in under 15 minutes — no servers, no cost, no code changes required.
+            </p>
+
+            {/* 3-step summary */}
+            <div style={{ display: "flex", justifyContent: "center", gap: 0, marginBottom: 48 }}>
+              {[
+                { num: "1", label: "Customise", sub: "Edit 8 CONFIG keys", color: "#1e90ff" },
+                { num: "2", label: "Deploy", sub: "Publish as a Web App", color: "#9c5fff" },
+                { num: "3", label: "Share", sub: "Send the URL to your team", color: "#2ed573" },
+              ].map((s, i) => (
+                <div key={s.num} style={{ display: "flex", alignItems: "center" }}>
+                  <div style={{
+                    background: "#111820", border: "1px solid rgba(255,255,255,0.07)",
+                    borderRadius: 12, padding: "16px 24px", display: "flex", alignItems: "center", gap: 12, minWidth: 200
+                  }}>
+                    <div style={{
+                      width: 36, height: 36, borderRadius: "50%",
+                      background: `linear-gradient(135deg, ${s.color}, #1e90ff)`,
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      fontSize: 14, fontWeight: 900, color: "#fff", flexShrink: 0
+                    }}>{s.num}</div>
+                    <div>
+                      <div style={{ fontSize: 14, fontWeight: 800, color: "#e6edf3" }}>{s.label}</div>
+                      <div style={{ fontSize: 11, color: "#8b949e", fontFamily: "'Space Grotesk', sans-serif" }}>{s.sub}</div>
+                    </div>
+                  </div>
+                  {i < 2 && <div style={{ padding: "0 8px", color: "#2a3a4d", fontSize: 20, fontWeight: 900 }}>›</div>}
+                </div>
+              ))}
+            </div>
+
+            <div style={{ display: "flex", gap: 16, justifyContent: "center" }}>
+              <div style={{
+                padding: "14px 32px", borderRadius: 10,
+                background: "linear-gradient(135deg, #1e90ff, #9c5fff)",
+                fontSize: 14, fontWeight: 800, color: "#fff", cursor: "pointer"
+              }}>Download Template</div>
+              <div style={{
+                padding: "14px 32px", borderRadius: 10,
+                border: "1px solid rgba(255,255,255,0.12)",
+                fontSize: 14, fontWeight: 700, color: "#8b949e", cursor: "pointer"
+              }}>View Setup Guide</div>
             </div>
           </motion.div>
         </div>
       </section>
 
       {/* ── FOOTER ── */}
-      <footer style={{ padding: "32px 48px", borderTop: "1px solid rgba(255,255,255,0.06)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <footer style={{
+        borderTop: "1px solid rgba(255,255,255,0.06)",
+        padding: "32px 48px",
+        display: "flex", justifyContent: "space-between", alignItems: "center",
+        maxWidth: 1200, margin: "0 auto"
+      }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div style={{ width: 28, height: 28, borderRadius: 6, background: "linear-gradient(135deg,#1e90ff,#9c5fff)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: 11 }}>RB</div>
-          <span style={{ fontSize: 13, fontWeight: 700 }}>Report Builder</span>
+          <FileText size={18} color="#1e90ff" />
+          <span style={{ fontSize: 14, fontWeight: 800, color: "#e6edf3" }}>Investigation Report Builder</span>
         </div>
-        <div style={{ fontSize: 11, color: "#4d5d6d", fontFamily: "'Space Grotesk', sans-serif" }}>Google Apps Script Template · No servers · No cost · Runs on your Google account</div>
-        <div style={{ display: "flex", gap: 16 }}>
-          {[Settings, Users, BarChart3].map((Icon, i) => (
-            <div key={i} style={{ width: 32, height: 32, borderRadius: 8, background: "rgba(255,255,255,0.04)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
-              <Icon size={14} color="#4d5d6d" />
-            </div>
+        <div style={{ fontSize: 12, color: "#8b949e", fontFamily: "'Space Grotesk', sans-serif" }}>
+          Built on Google Apps Script · Zero cost · Deploy to any team
+        </div>
+        <div style={{ display: "flex", gap: 20 }}>
+          {["Template", "Setup Guide", "Customisation"].map(l => (
+            <span key={l} style={{ fontSize: 12, color: "#8b949e", cursor: "pointer" }}>{l}</span>
           ))}
         </div>
       </footer>
 
-      {/* Bottom gradient bar */}
+      {/* Gradient bottom bar */}
       <div style={{ height: 3, background: "linear-gradient(90deg, #1e90ff, #9c5fff, #00d4ff, #1e90ff)" }} />
     </div>
   );
