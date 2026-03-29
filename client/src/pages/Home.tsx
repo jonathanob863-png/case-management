@@ -1,464 +1,464 @@
 /**
- * Case Management System — Showcase Landing Page
- * Design: Deep-space command centre — dark navy, indigo/cyan glow, glass morphism
- * Typography: Sora (headings) + Inter (body)
+ * Global Monitor — Showcase Landing Page
+ * Design: Elevated Corporate Midnight
+ * Aesthetic: Deep-space command-centre — dark navy base, electric cyan/indigo accents,
+ * glass-morphism panels, bento-grid feature layout, monospace data readouts.
  */
 
-import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
+import {
+  Globe,
+  Tv2,
+  Rss,
+  Brain,
+  ShieldAlert,
+  Map,
+  Zap,
+  Settings,
+  ArrowRight,
+  Radio,
+  Eye,
+  BarChart3,
+  AlertTriangle,
+  Layers,
+  Terminal,
+  ChevronRight,
+} from "lucide-react";
 
-const HERO_BG = "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/hero-bg_71e2db02.png";
+const HERO_BG =
+  "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/hero-bg_30e0261a.png";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 28 },
-  visible: (i = 0) => ({
+  visible: (i: number) => ({
     opacity: 1,
     y: 0,
-    transition: { delay: i * 0.12, duration: 0.55 },
+    transition: { delay: i * 0.1, duration: 0.55, ease: [0.25, 0.1, 0.25, 1] as [number, number, number, number] },
   }),
 };
 
-const MODULES = [
-  { icon: "⚙️", color: "#a78bfa", title: "Admin Dashboard", desc: "Assign work to team members, manage capacity, and view full team oversight with role-based access controls." },
-  { icon: "🌐", color: "#22d3ee", title: "Team Overview", desc: "View team schedules, who's working today, regional coverage, and shift handovers at a glance." },
-  { icon: "📋", color: "#4ade80", title: "Work Management", desc: "Track work items from creation to completion. Filter by status, region, priority, and assignee." },
-  { icon: "👤", color: "#60a5fa", title: "My Portal", desc: "Personal queue, weekly assignments, and individual performance metrics in one private view." },
-  { icon: "📊", color: "#fb923c", title: "Analytics", desc: "Performance metrics, capacity utilisation, trends by region and type, and weekly recap reports." },
-  { icon: "👔", color: "#c084fc", title: "Manager Dashboard", desc: "Passdown notes, shift handovers, and manager oversight tools for seamless team transitions." },
-  { icon: "📖", color: "#94a3b8", title: "Reference", desc: "Product types, skills matrix, and documentation resources accessible to every team member." },
-  { icon: "🗄️", color: "#64748b", title: "Archive", desc: "Search completed work and historical data with date, assignee, and region filters." },
+const features = [
+  {
+    icon: <Map className="w-6 h-6" />,
+    title: "Interactive World Map",
+    desc: "Leaflet.js dark-theme map auto-plots incidents from RSS feeds. Click markers for full details, zoom to extracted locations, and overlay your org's offices and data centres.",
+    accent: "#1e90ff",
+    size: "col-span-2",
+  },
+  {
+    icon: <Tv2 className="w-6 h-6" />,
+    title: "Live News Channels",
+    desc: "22 global YouTube live streams organised by region — US, UK, EU, APAC, LATAM, and International. One-click switching with HLS fallback.",
+    accent: "#9c5fff",
+    size: "col-span-1",
+  },
+  {
+    icon: <Rss className="w-6 h-6" />,
+    title: "RSS Feed Aggregation",
+    desc: "Fetches and merges up to 100 articles from configurable RSS feeds via Google Apps Script. Supports both RSS 2.0 and Atom formats.",
+    accent: "#2ed573",
+    size: "col-span-1",
+  },
+  {
+    icon: <Brain className="w-6 h-6" />,
+    title: "Maven Intelligence Analysis",
+    desc: "Auto-classifies articles into 6 threat categories, calculates a live threat level (LOW → CRITICAL), extracts entities (locations, orgs, events), and detects emerging patterns with confidence scores.",
+    accent: "#00d4ff",
+    size: "col-span-2",
+  },
+  {
+    icon: <Layers className="w-6 h-6" />,
+    title: "Live Feed Board",
+    desc: "7-column feed board with topic-filter pills. Each column maps to a keyword set you define — articles are auto-distributed in real time.",
+    accent: "#ffa502",
+    size: "col-span-1",
+  },
+  {
+    icon: <ShieldAlert className="w-6 h-6" />,
+    title: "Priority Alert Queue",
+    desc: "Scores every article by severity, category count, and recency. Surfaces the top threats in a ranked queue with risk scores and category badges.",
+    accent: "#ff4757",
+    size: "col-span-1",
+  },
+  {
+    icon: <BarChart3 className="w-6 h-6" />,
+    title: "Strategic Risk Gauge",
+    desc: "Conic-gradient ring gauge that reflects the live threat score. Updates automatically as new articles are ingested.",
+    accent: "#1e90ff",
+    size: "col-span-1",
+  },
+  {
+    icon: <Eye className="w-6 h-6" />,
+    title: "Entity Extraction",
+    desc: "Scans article text for locations, organisations, and event types. Tags are clickable to filter the feed board.",
+    accent: "#9c5fff",
+    size: "col-span-1",
+  },
 ];
 
-const FEATURES = [
-  { icon: "🔒", title: "Privacy-First Consent Flow", desc: "Built-in privacy notice and consent modal on first login. Fully configurable notice text." },
-  { icon: "📝", title: "Full Audit Logging", desc: "Every action — view, create, assign, update — is logged with timestamp, user, and event type." },
-  { icon: "🔐", title: "Role-Based Access", desc: "Admin and analyst roles enforced server-side. Admin-only modules hidden from standard users." },
-  { icon: "⚡", title: "Live KPI Status Bar", desc: "Real-time counts of assigned, in-progress, in-review, and working-today — always visible." },
-  { icon: "🔍", title: "Global Search (Ctrl+K)", desc: "Instant keyboard-triggered search across all work items, team members, and modules." },
-  { icon: "↩️", title: "Undo Actions", desc: "Undo the last status update or assignment with a single click — no accidental permanent changes." },
-  { icon: "📧", title: "Email Notifications", desc: "Optional email alerts for assignments and status changes. Toggle on/off per deployment." },
-  { icon: "📅", title: "Week Navigation", desc: "Browse forward and back through weekly schedules with region-based filtering." },
+const steps = [
+  { n: "01", title: "Create GAS Project", body: "Go to script.google.com → New project → paste the 4 files." },
+  { n: "02", title: "Add RSS Feeds", body: "Edit the RSS_FEEDS array in Code.gs with feeds relevant to your team." },
+  { n: "03", title: "Set Your Topics", body: "Update FEED_TOPICS and FEED_COLUMNS in GlobalMonitor.html." },
+  { n: "04", title: "Add Org Locations", body: "Populate YOUR_ORG_OFFICES and YOUR_ORG_DATA_CENTERS arrays." },
+  { n: "05", title: "Deploy as Web App", body: "Deploy → New deployment → Web app → set access → Deploy." },
+  { n: "06", title: "Share the URL", body: "Copy the deployment URL and share with your team. Done." },
 ];
 
-const STEPS = [
-  { num: "01", title: "Create an Apps Script project", desc: "Go to script.google.com → New Project → paste in the 5 provided files." },
-  { num: "02", title: "Set your Sheet IDs", desc: "Replace YOUR_SCHEDULE_SHEET_ID and YOUR_WORK_DATA_SHEET_ID in Code.gs." },
-  { num: "03", title: "Configure team & regions", desc: "Update TEAM_NAME, REGIONS, ADMINS, CAPACITY, and WORK_TYPES in the CONFIG block." },
-  { num: "04", title: "Set up your Google Sheets", desc: "Create sheets with tabs: Schedule, Team Overview, Scheduled Work, Assigned Work, Passdowns, Archive." },
-  { num: "05", title: "Deploy as a Web App", desc: "Execute as Me · Anyone in your org · Click Deploy · Authorize permissions." },
-  { num: "06", title: "Share the URL", desc: "One link, shared once — your whole team has a fully functional case management system." },
+const customPoints = [
+  { label: "Branding", detail: "Update CSS variables for your team's colour palette" },
+  { label: "RSS Feeds", detail: "Add any RSS 2.0 or Atom feed to Code.gs" },
+  { label: "Topics & Columns", detail: "Define your own feed columns and keyword mappings" },
+  { label: "News Channels", detail: "Swap in YouTube live stream IDs for your regions" },
+  { label: "Map Locations", detail: "Add your org's offices and data centres to the map" },
+  { label: "Intelligence Categories", detail: "Extend CATEGORY_KEYWORDS for your threat domain" },
 ];
 
-const SHEET_TABS = [
-  { name: "Schedule", desc: "Date, Analyst, Region, Assignment, Status, Notes" },
-  { name: "Team Overview", desc: "Name, Email, Region, Role, Active" },
-  { name: "Scheduled Work", desc: "Title, Created, DueDate, Priority, Status, Assignee, Region, Hours, Notes" },
-  { name: "Assigned Work", desc: "Same columns as Scheduled Work" },
-  { name: "Passdowns", desc: "Date, Author, Content, Region" },
-  { name: "Archive", desc: "Completed work items moved here automatically" },
-  { name: "Audit_Log", desc: "Timestamp, User, Action, Level, Details, Metadata" },
+const stats = [
+  { value: "22", label: "Live News Channels" },
+  { value: "100+", label: "RSS Articles / Refresh" },
+  { value: "6", label: "Threat Categories" },
+  { value: "0", label: "Lines of Backend Code" },
 ];
 
 export default function Home() {
-  const [activeTab, setActiveTab] = useState(0);
-
   return (
-    <div className="min-h-screen" style={{ background: "#0a0e1a", fontFamily: "'Inter', sans-serif", color: "#e2e8f0" }}>
+    <div
+      className="min-h-screen text-white"
+      style={{ background: "#0a0e14", fontFamily: "'Sora', 'Inter', sans-serif" }}
+    >
+      {/* ── NAV ─────────────────────────────────────────────────────────── */}
+      <nav
+        className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-8 py-4"
+        style={{ background: "rgba(10,14,20,0.85)", backdropFilter: "blur(12px)", borderBottom: "1px solid rgba(30,144,255,0.15)" }}
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "linear-gradient(135deg,#1e90ff,#9c5fff)" }}>
+            <Globe className="w-4 h-4 text-white" />
+          </div>
+          <span className="font-bold text-sm tracking-widest uppercase" style={{ color: "#e6edf3" }}>Global Monitor</span>
+        </div>
+        <div className="hidden md:flex items-center gap-8 text-xs font-semibold tracking-widest uppercase" style={{ color: "#8b949e" }}>
+          <a href="#features" className="hover:text-white transition-colors">Features</a>
+          <a href="#how-it-works" className="hover:text-white transition-colors">How It Works</a>
+          <a href="#customize" className="hover:text-white transition-colors">Customize</a>
+          <a href="#deploy" className="hover:text-white transition-colors">Deploy</a>
+        </div>
+        <a
+          href="#deploy"
+          className="hidden md:flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold tracking-widest uppercase transition-all"
+          style={{ background: "linear-gradient(135deg,#1e90ff,#0668E1)", color: "#fff" }}
+        >
+          Get Started <ArrowRight className="w-3 h-3" />
+        </a>
+      </nav>
 
-      {/* ── HERO ─────────────────────────────────────────────────────────── */}
+      {/* ── HERO ────────────────────────────────────────────────────────── */}
       <section
-        className="relative overflow-hidden"
+        className="relative min-h-screen flex flex-col items-center justify-center text-center px-6 pt-24 pb-16"
         style={{
-          minHeight: "100vh",
           backgroundImage: `url(${HERO_BG})`,
           backgroundSize: "cover",
           backgroundPosition: "center top",
         }}
       >
-        {/* Dark overlay */}
-        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(10,14,26,0.55) 0%, rgba(10,14,26,0.85) 60%, #0a0e1a 100%)" }} />
+        <div className="absolute inset-0" style={{ background: "linear-gradient(to bottom, rgba(10,14,20,0.55) 0%, rgba(10,14,20,0.75) 60%, rgba(10,14,20,1) 100%)" }} />
 
-        <div className="relative container" style={{ paddingTop: "120px", paddingBottom: "100px" }}>
-          <motion.div variants={fadeUp} initial="hidden" animate="visible" custom={0}>
-            <div style={{
-              display: "inline-flex", alignItems: "center", gap: "8px",
-              background: "rgba(99,102,241,0.15)", border: "1px solid rgba(99,102,241,0.4)",
-              borderRadius: "999px", padding: "6px 16px", marginBottom: "28px",
-              fontSize: "13px", color: "#a5b4fc", fontFamily: "'JetBrains Mono', monospace",
-            }}>
-              <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#4ade80", display: "inline-block", boxShadow: "0 0 6px #4ade80" }} />
-              Google Apps Script · Zero Infrastructure
-            </div>
+        <div className="relative z-10 max-w-4xl mx-auto">
+          <motion.div
+            initial="hidden" animate="visible" custom={0} variants={fadeUp}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold tracking-widest uppercase mb-8"
+            style={{ background: "rgba(30,144,255,0.15)", border: "1px solid rgba(30,144,255,0.4)", color: "#1e90ff" }}
+          >
+            <Radio className="w-3 h-3 animate-pulse" /> Live Intelligence Dashboard
           </motion.div>
 
           <motion.h1
-            variants={fadeUp} initial="hidden" animate="visible" custom={1}
-            style={{ fontFamily: "'Sora', sans-serif", fontSize: "clamp(2.4rem, 5vw, 4.2rem)", fontWeight: 800, lineHeight: 1.1, marginBottom: "24px", maxWidth: "820px" }}
+            initial="hidden" animate="visible" custom={1} variants={fadeUp}
+            className="font-black leading-none mb-6"
+            style={{ fontSize: "clamp(2.5rem, 7vw, 5rem)", letterSpacing: "-0.03em" }}
           >
-            Case Management,{" "}
-            <span style={{ background: "linear-gradient(90deg, #6366f1, #22d3ee)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
-              Built for Any Team.
+            <span style={{ color: "#e6edf3" }}>Real-Time Global</span>
+            <br />
+            <span style={{ background: "linear-gradient(90deg,#1e90ff,#9c5fff,#00d4ff)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
+              Situation Monitor
             </span>
           </motion.h1>
 
           <motion.p
-            variants={fadeUp} initial="hidden" animate="visible" custom={2}
-            style={{ fontSize: "1.15rem", color: "#94a3b8", maxWidth: "600px", lineHeight: 1.7, marginBottom: "40px" }}
+            initial="hidden" animate="visible" custom={2} variants={fadeUp}
+            className="text-lg leading-relaxed max-w-2xl mx-auto mb-10"
+            style={{ color: "#8b949e" }}
           >
-            A full-featured case management and team operations system built on Google Apps Script.
-            Work tracking, scheduling, analytics, passdown notes, audit logging — all in one URL,
-            deployable to any team in under 15 minutes.
+            A zero-backend intelligence dashboard built entirely on Google Apps Script. Interactive world map, live news streams, RSS aggregation, and an AI-style Maven analysis system — deployed in under 15 minutes.
           </motion.p>
 
-          <motion.div variants={fadeUp} initial="hidden" animate="visible" custom={3} style={{ display: "flex", gap: "12px", flexWrap: "wrap", marginBottom: "60px" }}>
-            <a href="#modules" style={{
-              background: "linear-gradient(135deg, #6366f1, #4f46e5)", color: "#fff",
-              padding: "14px 32px", borderRadius: "10px", fontWeight: 600, fontSize: "15px",
-              textDecoration: "none", fontFamily: "'Sora', sans-serif",
-              boxShadow: "0 0 24px rgba(99,102,241,0.4)",
-            }}>
-              Explore Modules →
+          <motion.div initial="hidden" animate="visible" custom={3} variants={fadeUp} className="flex flex-wrap items-center justify-center gap-4">
+            <a
+              href="#deploy"
+              className="flex items-center gap-2 px-8 py-4 rounded-xl font-bold text-sm tracking-wide transition-all"
+              style={{ background: "linear-gradient(135deg,#1e90ff,#0668E1)", color: "#fff", boxShadow: "0 0 30px rgba(30,144,255,0.35)" }}
+            >
+              Deploy in 15 Minutes <ArrowRight className="w-4 h-4" />
             </a>
-            <a href="#deploy" style={{
-              background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.15)",
-              color: "#e2e8f0", padding: "14px 32px", borderRadius: "10px",
-              fontWeight: 600, fontSize: "15px", textDecoration: "none",
-            }}>
-              Deploy in 15 min
+            <a
+              href="#features"
+              className="flex items-center gap-2 px-8 py-4 rounded-xl font-bold text-sm tracking-wide transition-all"
+              style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.15)", color: "#e6edf3" }}
+            >
+              Explore Features
             </a>
           </motion.div>
-
-          {/* Stat pills */}
-          <motion.div variants={fadeUp} initial="hidden" animate="visible" custom={4} style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-            {[
-              { label: "8 Modules", sub: "out of the box" },
-              { label: "Zero Infrastructure", sub: "Google-hosted" },
-              { label: "Full Audit Log", sub: "every action tracked" },
-              { label: "Role-Based Access", sub: "admin & analyst" },
-            ].map((s) => (
-              <div key={s.label} style={{
-                background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)",
-                borderRadius: "10px", padding: "12px 20px", backdropFilter: "blur(8px)",
-              }}>
-                <div style={{ fontFamily: "'Sora', sans-serif", fontWeight: 700, fontSize: "15px", color: "#fff" }}>{s.label}</div>
-                <div style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>{s.sub}</div>
-              </div>
-            ))}
-          </motion.div>
         </div>
-      </section>
 
-      {/* ── MODULES GRID ─────────────────────────────────────────────────── */}
-      <section id="modules" style={{ padding: "100px 0", background: "#0a0e1a" }}>
-        <div className="container">
-          <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }}>
-            <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: "12px", color: "#6366f1", letterSpacing: "2px", marginBottom: "12px" }}>MODULES</div>
-            <h2 style={{ fontFamily: "'Sora', sans-serif", fontSize: "clamp(1.8rem, 3vw, 2.6rem)", fontWeight: 800, marginBottom: "16px" }}>
-              Eight Modules. One System.
-            </h2>
-            <p style={{ color: "#64748b", maxWidth: "520px", lineHeight: 1.7, marginBottom: "56px" }}>
-              Every module is live and accessible from a single dashboard. Role-based visibility ensures each team member sees exactly what they need.
-            </p>
-          </motion.div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "20px" }}>
-            {MODULES.map((m, i) => (
-              <motion.div
-                key={m.title}
-                variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }} custom={i * 0.05}
-                style={{
-                  background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)",
-                  borderRadius: "14px", padding: "28px", transition: "border-color 0.2s",
-                }}
-                whileHover={{ borderColor: m.color + "66", y: -2 }}
-              >
-                <div style={{
-                  width: 48, height: 48, borderRadius: "12px", display: "flex", alignItems: "center",
-                  justifyContent: "center", fontSize: "22px", marginBottom: "16px",
-                  background: m.color + "22", border: `1px solid ${m.color}44`,
-                }}>
-                  {m.icon}
-                </div>
-                <h3 style={{ fontFamily: "'Sora', sans-serif", fontWeight: 700, fontSize: "16px", marginBottom: "8px", color: "#f1f5f9" }}>{m.title}</h3>
-                <p style={{ color: "#64748b", fontSize: "14px", lineHeight: 1.6 }}>{m.desc}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── KPI BAR DEMO ─────────────────────────────────────────────────── */}
-      <section style={{ padding: "0 0 80px 0", background: "#0a0e1a" }}>
-        <div className="container">
-          <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }}>
-            <div style={{
-              background: "rgba(99,102,241,0.06)", border: "1px solid rgba(99,102,241,0.2)",
-              borderRadius: "16px", padding: "28px 32px",
-            }}>
-              <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: "11px", color: "#6366f1", letterSpacing: "2px", marginBottom: "20px" }}>LIVE KPI STATUS BAR — ALWAYS VISIBLE</div>
-              <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-                {[
-                  { label: "Assigned", count: "24", color: "#6366f1", icon: "≡" },
-                  { label: "In Progress", count: "11", color: "#22d3ee", icon: "⟳" },
-                  { label: "In Review", count: "6", color: "#f59e0b", icon: "⚲" },
-                  { label: "Working Today", count: "18", color: "#4ade80", icon: "👥" },
-                ].map((k) => (
-                  <div key={k.label} style={{
-                    background: k.color + "18", border: `1px solid ${k.color}44`,
-                    borderRadius: "999px", padding: "8px 20px", display: "flex", alignItems: "center", gap: "8px",
-                  }}>
-                    <span style={{ color: k.color, fontSize: "16px" }}>{k.icon}</span>
-                    <span style={{ fontFamily: "'Sora', sans-serif", fontWeight: 700, color: k.color, fontSize: "18px" }}>{k.count}</span>
-                    <span style={{ color: "#94a3b8", fontSize: "13px" }}>{k.label}</span>
-                  </div>
-                ))}
-              </div>
+        {/* Live stats bar */}
+        <motion.div
+          initial="hidden" animate="visible" custom={5} variants={fadeUp}
+          className="relative z-10 mt-20 w-full max-w-3xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-px rounded-2xl overflow-hidden"
+          style={{ border: "1px solid rgba(30,144,255,0.2)", background: "rgba(30,144,255,0.1)" }}
+        >
+          {stats.map((s) => (
+            <div key={s.label} className="flex flex-col items-center justify-center py-6 px-4" style={{ background: "rgba(10,14,20,0.7)" }}>
+              <span className="font-black text-3xl" style={{ color: "#1e90ff" }}>{s.value}</span>
+              <span className="text-xs font-semibold tracking-widest uppercase mt-1" style={{ color: "#6e7681" }}>{s.label}</span>
             </div>
-          </motion.div>
-        </div>
+          ))}
+        </motion.div>
       </section>
 
-      {/* ── FEATURES ─────────────────────────────────────────────────────── */}
-      <section style={{ padding: "80px 0", background: "rgba(99,102,241,0.03)", borderTop: "1px solid rgba(255,255,255,0.05)" }}>
-        <div className="container">
-          <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }}>
-            <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: "12px", color: "#22d3ee", letterSpacing: "2px", marginBottom: "12px" }}>BUILT-IN FEATURES</div>
-            <h2 style={{ fontFamily: "'Sora', sans-serif", fontSize: "clamp(1.8rem, 3vw, 2.4rem)", fontWeight: 800, marginBottom: "48px" }}>
-              Everything Your Team Needs, Out of the Box.
-            </h2>
-          </motion.div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: "16px" }}>
-            {FEATURES.map((f, i) => (
-              <motion.div
-                key={f.title}
-                variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }} custom={i * 0.05}
-                style={{
-                  background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)",
-                  borderRadius: "12px", padding: "24px",
-                }}
+      {/* ── FEATURES BENTO GRID ─────────────────────────────────────────── */}
+      <section id="features" className="py-24 px-6 max-w-6xl mx-auto">
+        <motion.div
+          initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
+          className="text-center mb-16"
+        >
+          <p className="text-xs font-bold tracking-widest uppercase mb-3" style={{ color: "#1e90ff" }}>Capabilities</p>
+          <h2 className="font-black text-4xl md:text-5xl" style={{ color: "#e6edf3", letterSpacing: "-0.02em" }}>
+            Everything your team needs<br />
+            <span style={{ color: "#8b949e" }}>to monitor the world</span>
+          </h2>
+        </motion.div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {features.map((f, i) => (
+            <motion.div
+              key={f.title}
+              initial="hidden" whileInView="visible" viewport={{ once: true }} custom={i * 0.5} variants={fadeUp}
+              className={`rounded-2xl p-6 ${f.size}`}
+              style={{
+                background: "linear-gradient(135deg,#111820,#1a2332)",
+                border: `1px solid rgba(${f.accent === "#1e90ff" ? "30,144,255" : f.accent === "#9c5fff" ? "156,95,255" : f.accent === "#2ed573" ? "46,213,115" : f.accent === "#00d4ff" ? "0,212,255" : f.accent === "#ffa502" ? "255,165,2" : f.accent === "#ff4757" ? "255,71,87" : "30,144,255"},0.25)`,
+              }}
+            >
+              <div
+                className="w-12 h-12 rounded-xl flex items-center justify-center mb-4"
+                style={{ background: `${f.accent}22`, color: f.accent }}
               >
-                <div style={{ fontSize: "24px", marginBottom: "12px" }}>{f.icon}</div>
-                <h4 style={{ fontFamily: "'Sora', sans-serif", fontWeight: 600, fontSize: "15px", marginBottom: "6px", color: "#f1f5f9" }}>{f.title}</h4>
-                <p style={{ color: "#64748b", fontSize: "13px", lineHeight: 1.6 }}>{f.desc}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── SHEET STRUCTURE ──────────────────────────────────────────────── */}
-      <section style={{ padding: "80px 0", background: "#0a0e1a" }}>
-        <div className="container">
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "60px", alignItems: "start" }}>
-            <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }}>
-              <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: "12px", color: "#6366f1", letterSpacing: "2px", marginBottom: "12px" }}>DATA STRUCTURE</div>
-              <h2 style={{ fontFamily: "'Sora', sans-serif", fontSize: "clamp(1.6rem, 2.5vw, 2.2rem)", fontWeight: 800, marginBottom: "16px" }}>
-                Two Google Sheets Power Everything.
-              </h2>
-              <p style={{ color: "#64748b", lineHeight: 1.7, marginBottom: "28px" }}>
-                All data lives in your own Google Drive. One sheet for scheduling and team data, one for work items and audit logs. No external databases, no vendor lock-in.
-              </p>
-              <div style={{ display: "flex", gap: "12px" }}>
-                <div style={{ background: "rgba(99,102,241,0.1)", border: "1px solid rgba(99,102,241,0.3)", borderRadius: "10px", padding: "16px 20px", flex: 1 }}>
-                  <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: "12px", color: "#a5b4fc", marginBottom: "4px" }}>SCHEDULE_SHEET_ID</div>
-                  <div style={{ fontSize: "13px", color: "#64748b" }}>Schedule, Team Overview</div>
-                </div>
-                <div style={{ background: "rgba(34,211,238,0.08)", border: "1px solid rgba(34,211,238,0.25)", borderRadius: "10px", padding: "16px 20px", flex: 1 }}>
-                  <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: "12px", color: "#67e8f9", marginBottom: "4px" }}>WORK_DATA_SHEET_ID</div>
-                  <div style={{ fontSize: "13px", color: "#64748b" }}>Work, Passdowns, Archive, Audit</div>
-                </div>
+                {f.icon}
               </div>
+              <h3 className="font-bold text-base mb-2" style={{ color: "#e6edf3" }}>{f.title}</h3>
+              <p className="text-sm leading-relaxed" style={{ color: "#8b949e" }}>{f.desc}</p>
             </motion.div>
-
-            <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }} custom={1}>
-              <div style={{
-                background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)",
-                borderRadius: "14px", overflow: "hidden",
-              }}>
-                <div style={{ padding: "14px 20px", borderBottom: "1px solid rgba(255,255,255,0.06)", fontFamily: "'JetBrains Mono', monospace", fontSize: "12px", color: "#6366f1" }}>
-                  REQUIRED SHEET TABS
-                </div>
-                {SHEET_TABS.map((t, i) => (
-                  <div key={t.name} style={{
-                    padding: "14px 20px", borderBottom: i < SHEET_TABS.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
-                    display: "flex", alignItems: "flex-start", gap: "12px",
-                  }}>
-                    <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: "12px", color: "#22d3ee", minWidth: "130px", paddingTop: "1px" }}>{t.name}</span>
-                    <span style={{ color: "#475569", fontSize: "12px", lineHeight: 1.5 }}>{t.desc}</span>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          </div>
+          ))}
         </div>
       </section>
 
-      {/* ── DEPLOY STEPS ─────────────────────────────────────────────────── */}
-      <section id="deploy" style={{ padding: "80px 0", background: "rgba(99,102,241,0.03)", borderTop: "1px solid rgba(255,255,255,0.05)" }}>
-        <div className="container">
-          <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }}>
-            <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: "12px", color: "#6366f1", letterSpacing: "2px", marginBottom: "12px" }}>DEPLOYMENT</div>
-            <h2 style={{ fontFamily: "'Sora', sans-serif", fontSize: "clamp(1.8rem, 3vw, 2.4rem)", fontWeight: 800, marginBottom: "8px" }}>
-              Live in 15 Minutes. No DevOps Required.
+      {/* ── HOW IT WORKS ────────────────────────────────────────────────── */}
+      <section id="how-it-works" className="py-24 px-6" style={{ background: "#0d1117" }}>
+        <div className="max-w-6xl mx-auto">
+          <motion.div
+            initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
+            className="text-center mb-16"
+          >
+            <p className="text-xs font-bold tracking-widest uppercase mb-3" style={{ color: "#2ed573" }}>Architecture</p>
+            <h2 className="font-black text-4xl md:text-5xl" style={{ color: "#e6edf3", letterSpacing: "-0.02em" }}>
+              Zero backend.<br />
+              <span style={{ color: "#8b949e" }}>100% Google Apps Script.</span>
             </h2>
-            <p style={{ color: "#64748b", marginBottom: "48px" }}>Six steps from zero to a fully operational case management system.</p>
           </motion.div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "16px" }}>
-            {STEPS.map((s, i) => (
-              <motion.div
-                key={s.num}
-                variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }} custom={i * 0.08}
-                style={{
-                  background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)",
-                  borderRadius: "12px", padding: "24px", display: "flex", gap: "16px",
-                }}
-              >
-                <div style={{
-                  fontFamily: "'JetBrains Mono', monospace", fontSize: "13px", color: "#6366f1",
-                  background: "rgba(99,102,241,0.12)", border: "1px solid rgba(99,102,241,0.3)",
-                  borderRadius: "8px", padding: "6px 10px", height: "fit-content", whiteSpace: "nowrap",
-                }}>
-                  {s.num}
-                </div>
-                <div>
-                  <h4 style={{ fontFamily: "'Sora', sans-serif", fontWeight: 600, fontSize: "14px", marginBottom: "6px", color: "#f1f5f9" }}>{s.title}</h4>
-                  <p style={{ color: "#64748b", fontSize: "13px", lineHeight: 1.6 }}>{s.desc}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-
-          <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }} custom={6}>
-            <div style={{
-              marginTop: "40px", background: "rgba(99,102,241,0.08)", border: "1px solid rgba(99,102,241,0.25)",
-              borderRadius: "12px", padding: "24px 28px", display: "flex", alignItems: "center", gap: "16px",
-            }}>
-              <span style={{ fontSize: "28px" }}>⚡</span>
-              <div>
-                <div style={{ fontFamily: "'Sora', sans-serif", fontWeight: 700, color: "#a5b4fc", marginBottom: "4px" }}>What you need</div>
-                <div style={{ color: "#64748b", fontSize: "14px" }}>
-                  A Google Account · Two Google Sheets · 15 minutes · No servers, no databases, no engineering tickets
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ── CONFIG REFERENCE ─────────────────────────────────────────────── */}
-      <section style={{ padding: "80px 0", background: "#0a0e1a" }}>
-        <div className="container">
-          <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }}>
-            <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: "12px", color: "#22d3ee", letterSpacing: "2px", marginBottom: "12px" }}>CONFIGURATION</div>
-            <h2 style={{ fontFamily: "'Sora', sans-serif", fontSize: "clamp(1.8rem, 3vw, 2.4rem)", fontWeight: 800, marginBottom: "16px" }}>
-              One CONFIG Block. Fully Customisable.
-            </h2>
-            <p style={{ color: "#64748b", maxWidth: "560px", lineHeight: 1.7, marginBottom: "40px" }}>
-              Every team-specific setting lives in a single CONFIG object at the top of Code.gs. Change the team name, regions, work types, and admin list — no other code changes needed.
-            </p>
-          </motion.div>
-
-          <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }} custom={1}>
-            <div style={{
-              background: "#0d1117", border: "1px solid rgba(255,255,255,0.08)",
-              borderRadius: "14px", overflow: "hidden",
-            }}>
-              <div style={{ padding: "12px 20px", borderBottom: "1px solid rgba(255,255,255,0.06)", display: "flex", gap: "8px" }}>
-                <span style={{ width: 12, height: 12, borderRadius: "50%", background: "#ff5f57", display: "inline-block" }} />
-                <span style={{ width: 12, height: 12, borderRadius: "50%", background: "#febc2e", display: "inline-block" }} />
-                <span style={{ width: 12, height: 12, borderRadius: "50%", background: "#28c840", display: "inline-block" }} />
-                <span style={{ marginLeft: "8px", fontFamily: "'JetBrains Mono', monospace", fontSize: "12px", color: "#475569" }}>Code.gs — CONFIG</span>
-              </div>
-              <pre style={{
-                padding: "24px", margin: 0, overflowX: "auto",
-                fontFamily: "'JetBrains Mono', monospace", fontSize: "13px", lineHeight: 1.7,
-                color: "#e2e8f0",
-              }}>
-{`const CONFIG = {
-  TEAM_NAME: 'Your Team Name',        // rename this
-  TEAM_DESCRIPTION: 'Brief description',
-
-  SCHEDULE_SHEET_ID: 'YOUR_SCHEDULE_SHEET_ID',
-  WORK_DATA_SHEET_ID: 'YOUR_WORK_DATA_SHEET_ID',
-
-  REGIONS: ['Region A', 'Region B', 'Region C'],
-
-  ADMINS: [
-    'admin@yourorg.com',
-    'lead@yourorg.com'
-  ],
-
-  WORK_TYPES: [
-    { name: 'Type A', priority: 1, color: '#FF6B6B' },
-    ...
-  ],
-
-  STATUSES: ['Scheduled', 'In Progress', 'Complete'],
-  PRIORITIES: ['Low', 'Regular', 'High', 'Critical']
-};`}
-              </pre>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ── CTA ──────────────────────────────────────────────────────────── */}
-      <section style={{
-        padding: "100px 0",
-        background: "linear-gradient(to bottom, rgba(99,102,241,0.08), rgba(10,14,26,0))",
-        borderTop: "1px solid rgba(99,102,241,0.2)",
-      }}>
-        <div className="container" style={{ textAlign: "center" }}>
-          <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }}>
-            <div style={{
-              width: 64, height: 64, borderRadius: "16px", background: "linear-gradient(135deg, #6366f1, #4f46e5)",
-              display: "flex", alignItems: "center", justifyContent: "center", fontSize: "28px",
-              margin: "0 auto 24px", boxShadow: "0 0 32px rgba(99,102,241,0.5)",
-            }}>⚙️</div>
-            <h2 style={{ fontFamily: "'Sora', sans-serif", fontSize: "clamp(2rem, 4vw, 3rem)", fontWeight: 800, marginBottom: "16px" }}>
-              Your Team's System Is Ready.
-            </h2>
-            <p style={{ color: "#64748b", fontSize: "1.1rem", marginBottom: "40px", maxWidth: "480px", margin: "0 auto 40px" }}>
-              All five files are included. Follow the 6-step guide. Your team has a fully operational case management system in 15 minutes.
-            </p>
-            <div style={{ display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap" }}>
+          {/* Architecture diagram */}
+          <motion.div
+            initial="hidden" whileInView="visible" viewport={{ once: true }} custom={1} variants={fadeUp}
+            className="rounded-2xl p-8 mb-16"
+            style={{ background: "linear-gradient(135deg,#111820,#1a2332)", border: "1px solid rgba(30,144,255,0.2)" }}
+          >
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
               {[
-                { label: "🚀 Deploy It Yourself", sub: "15 minutes", color: "#6366f1" },
-                { label: "🤝 Request a Setup", sub: "Hands-off", color: "#22d3ee" },
-                { label: "⚙️ Customize & Extend", sub: "Full control", color: "#4ade80" },
-              ].map((c) => (
-                <div key={c.label} style={{
-                  background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.1)",
-                  borderRadius: "12px", padding: "20px 28px", minWidth: "180px",
-                }}>
-                  <div style={{ fontFamily: "'Sora', sans-serif", fontWeight: 600, fontSize: "15px", marginBottom: "6px" }}>{c.label}</div>
-                  <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: "11px", color: c.color }}>{c.sub}</div>
+                { icon: <Rss className="w-8 h-8" />, label: "Data Sources", items: ["BBC World RSS", "NYT World RSS", "Reuters RSS", "+ Your custom feeds"], color: "#1e90ff" },
+                { icon: <Terminal className="w-8 h-8" />, label: "Google Apps Script", items: ["fetchAllRSSFeeds()", "parseRSSItem()", "parseAtomItem()", "doGet() router"], color: "#9c5fff" },
+                { icon: <Globe className="w-8 h-8" />, label: "Browser Dashboard", items: ["Leaflet.js Map", "HLS / YouTube Player", "Maven Intelligence AI", "Live Feed Board"], color: "#00d4ff" },
+              ].map((col, i) => (
+                <div key={col.label}>
+                  <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4" style={{ background: `${col.color}22`, color: col.color }}>
+                    {col.icon}
+                  </div>
+                  <p className="font-bold text-sm tracking-widest uppercase mb-3" style={{ color: col.color }}>{col.label}</p>
+                  <div className="space-y-2">
+                    {col.items.map((item) => (
+                      <div key={item} className="text-xs px-3 py-2 rounded-lg" style={{ background: "rgba(0,0,0,0.3)", color: "#8b949e", fontFamily: "monospace" }}>
+                        {item}
+                      </div>
+                    ))}
+                  </div>
+                  {i < 2 && (
+                    <div className="hidden md:flex items-center justify-center mt-4">
+                      <ChevronRight className="w-5 h-5" style={{ color: "#2a3a4d" }} />
+                    </div>
+                  )}
                 </div>
-              ))}
-            </div>
-
-            <div style={{ marginTop: "48px", display: "flex", gap: "8px", justifyContent: "center", flexWrap: "wrap" }}>
-              {["Code.gs", "Index.html", "JavaScript.html", "Styles.html", "appsscript.json"].map((f) => (
-                <span key={f} style={{
-                  fontFamily: "'JetBrains Mono', monospace", fontSize: "12px", color: "#6366f1",
-                  background: "rgba(99,102,241,0.1)", border: "1px solid rgba(99,102,241,0.25)",
-                  borderRadius: "6px", padding: "4px 10px",
-                }}>{f}</span>
               ))}
             </div>
           </motion.div>
         </div>
       </section>
 
-      {/* ── FOOTER ───────────────────────────────────────────────────────── */}
-      <footer style={{ padding: "32px 0", borderTop: "1px solid rgba(255,255,255,0.06)", background: "#0a0e1a" }}>
-        <div className="container" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
-          <div style={{ fontFamily: "'Sora', sans-serif", fontWeight: 700, color: "#6366f1" }}>⚙️ Case Management System</div>
-          <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: "12px", color: "#334155" }}>
-            Zero Infrastructure · Secure & Compliant · Powered by Google Apps Script
-          </div>
+      {/* ── CUSTOMIZE ───────────────────────────────────────────────────── */}
+      <section id="customize" className="py-24 px-6 max-w-6xl mx-auto">
+        <motion.div
+          initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
+          className="text-center mb-16"
+        >
+          <p className="text-xs font-bold tracking-widest uppercase mb-3" style={{ color: "#ffa502" }}>Customization</p>
+          <h2 className="font-black text-4xl md:text-5xl" style={{ color: "#e6edf3", letterSpacing: "-0.02em" }}>
+            Built for any team.<br />
+            <span style={{ color: "#8b949e" }}>Configured in minutes.</span>
+          </h2>
+        </motion.div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Left: customize points */}
+          <motion.div
+            initial="hidden" whileInView="visible" viewport={{ once: true }} custom={1} variants={fadeUp}
+            className="space-y-3"
+          >
+            {customPoints.map((p) => (
+              <div
+                key={p.label}
+                className="flex items-start gap-4 p-4 rounded-xl"
+                style={{ background: "linear-gradient(135deg,#111820,#1a2332)", border: "1px solid rgba(255,165,2,0.15)" }}
+              >
+                <div className="w-2 h-2 rounded-full mt-2 flex-shrink-0" style={{ background: "#ffa502" }} />
+                <div>
+                  <p className="font-bold text-sm" style={{ color: "#e6edf3" }}>{p.label}</p>
+                  <p className="text-xs mt-1" style={{ color: "#8b949e" }}>{p.detail}</p>
+                </div>
+              </div>
+            ))}
+          </motion.div>
+
+          {/* Right: code snippet */}
+          <motion.div
+            initial="hidden" whileInView="visible" viewport={{ once: true }} custom={2} variants={fadeUp}
+            className="rounded-2xl overflow-hidden"
+            style={{ background: "#0d1117", border: "1px solid rgba(30,144,255,0.2)" }}
+          >
+            <div className="flex items-center gap-2 px-4 py-3" style={{ background: "#161b22", borderBottom: "1px solid rgba(30,144,255,0.1)" }}>
+              <div className="w-3 h-3 rounded-full bg-red-500 opacity-70" />
+              <div className="w-3 h-3 rounded-full bg-yellow-500 opacity-70" />
+              <div className="w-3 h-3 rounded-full bg-green-500 opacity-70" />
+              <span className="ml-2 text-xs font-mono" style={{ color: "#6e7681" }}>GlobalMonitor.html — CUSTOMIZE</span>
+            </div>
+            <pre className="p-5 text-xs leading-relaxed overflow-x-auto" style={{ color: "#e6edf3", fontFamily: "monospace" }}>
+{`// CUSTOMIZE: Your team's topics
+var FEED_TOPICS = [
+  'CONFLICT',
+  'CYBER',
+  'TRAVEL WARNINGS',
+  'ELECTIONS',
+  'NATURAL DISASTERS',
+  'UNREST',
+  'INFRASTRUCTURE'
+];
+
+// CUSTOMIZE: Your org's offices
+var YOUR_ORG_OFFICES = [
+  { code: 'HQ',  n: 'Headquarters',
+    lat: 37.77, lng: -122.41,
+    region: 'NORAM' },
+  { code: 'LON', n: 'London',
+    lat: 51.50, lng: -0.12,
+    region: 'EMEA' },
+];
+
+// CUSTOMIZE: RSS feeds
+var RSS_FEEDS = [
+  { url: 'https://feeds.bbci.co.uk/...',
+    name: 'BBC World',
+    category: 'World News' },
+  // Add your feeds here...
+];`}
+            </pre>
+          </motion.div>
         </div>
+      </section>
+
+      {/* ── DEPLOY ──────────────────────────────────────────────────────── */}
+      <section id="deploy" className="py-24 px-6" style={{ background: "#0d1117" }}>
+        <div className="max-w-5xl mx-auto">
+          <motion.div
+            initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
+            className="text-center mb-16"
+          >
+            <p className="text-xs font-bold tracking-widest uppercase mb-3" style={{ color: "#1e90ff" }}>Deployment</p>
+            <h2 className="font-black text-4xl md:text-5xl" style={{ color: "#e6edf3", letterSpacing: "-0.02em" }}>
+              Live in 15 minutes.<br />
+              <span style={{ color: "#8b949e" }}>No servers. No cost.</span>
+            </h2>
+          </motion.div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {steps.map((s, i) => (
+              <motion.div
+                key={s.n}
+                initial="hidden" whileInView="visible" viewport={{ once: true }} custom={i * 0.5} variants={fadeUp}
+                className="rounded-2xl p-6"
+                style={{ background: "linear-gradient(135deg,#111820,#1a2332)", border: "1px solid rgba(30,144,255,0.15)" }}
+              >
+                <div className="font-black text-4xl mb-4" style={{ color: "rgba(30,144,255,0.25)", fontFamily: "monospace" }}>{s.n}</div>
+                <h3 className="font-bold text-sm mb-2" style={{ color: "#e6edf3" }}>{s.title}</h3>
+                <p className="text-xs leading-relaxed" style={{ color: "#8b949e" }}>{s.body}</p>
+              </motion.div>
+            ))}
+          </div>
+
+          {/* CTA */}
+          <motion.div
+            initial="hidden" whileInView="visible" viewport={{ once: true }} custom={4} variants={fadeUp}
+            className="mt-16 rounded-2xl p-10 text-center"
+            style={{ background: "linear-gradient(135deg,rgba(30,144,255,0.12),rgba(156,95,255,0.08))", border: "1px solid rgba(30,144,255,0.25)" }}
+          >
+            <Zap className="w-10 h-10 mx-auto mb-4" style={{ color: "#1e90ff" }} />
+            <h3 className="font-black text-2xl mb-3" style={{ color: "#e6edf3" }}>Ready to deploy to your team?</h3>
+            <p className="text-sm mb-8 max-w-xl mx-auto" style={{ color: "#8b949e" }}>
+              Download the generic template, customise the 6 CUSTOMIZE sections, deploy as a Google Apps Script Web App, and share the URL with your team.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-4">
+              <div
+                className="flex items-center gap-2 px-8 py-4 rounded-xl font-bold text-sm tracking-wide"
+                style={{ background: "linear-gradient(135deg,#1e90ff,#0668E1)", color: "#fff", boxShadow: "0 0 30px rgba(30,144,255,0.3)" }}
+              >
+                <Globe className="w-4 h-4" /> script.google.com → New Project
+              </div>
+            </div>
+            <p className="text-xs mt-6" style={{ color: "#6e7681" }}>
+              Runs entirely on your Google account. No external servers, no API keys required for core features.
+            </p>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ── FOOTER ──────────────────────────────────────────────────────── */}
+      <footer className="py-10 px-6 text-center" style={{ borderTop: "1px solid rgba(255,255,255,0.06)" }}>
+        <div className="flex items-center justify-center gap-3 mb-3">
+          <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ background: "linear-gradient(135deg,#1e90ff,#9c5fff)" }}>
+            <Globe className="w-3 h-3 text-white" />
+          </div>
+          <span className="font-bold text-sm tracking-widest uppercase" style={{ color: "#8b949e" }}>Global Monitor Template</span>
+        </div>
+        <p className="text-xs" style={{ color: "#6e7681" }}>
+          Template v1.0 · Built on Google Apps Script · Customise freely for your team's needs
+        </p>
       </footer>
     </div>
   );
