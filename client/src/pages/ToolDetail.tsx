@@ -43,7 +43,7 @@ const TOOLS: Record<string, Tool> = {
     ],
     steps: [
       { num: "01", icon: "📂", title: "Create Apps Script Project", description: "Open script.google.com and create a new project. Paste Code.gs and Index.html — that's the entire application." },
-      { num: "02", icon: "⚙️", title: "Edit the APP_META Block", description: "Define your team's apps, categories, icons, and URLs in the APP_META array at the top of Code.gs. No other code changes needed." },
+      { num: "02", icon: "⚙️", title: "Edit the APP_CONFIG Block", description: "Define your team's apps, categories, icons, and URLs in the APP_CONFIG array at the top of Code.gs. No other code changes needed." },
       { num: "03", icon: "👤", title: "Set Admin Emails", description: "Add admin email addresses to the ADMINS array. Admins get access to the settings panel and can manage apps for the team." },
       { num: "04", icon: "🎨", title: "Customise Branding", description: "Set your TEAM_NAME, TEAM_SUB (subtitle), and THEME_COLOR in the CONFIG block. The portal header and favicon update automatically." },
       { num: "05", icon: "🤖", title: "Configure AI Assistant", description: "Add your Llama API key to Script Properties. The AI assistant will answer team questions using your app catalogue as context." },
@@ -53,7 +53,7 @@ const TOOLS: Record<string, Tool> = {
       { key: "TEAM_NAME", desc: "Team display name shown in the header" },
       { key: "TEAM_SUB", desc: "Subtitle shown below the team name" },
       { key: "ADMINS", desc: "Array of admin email addresses" },
-      { key: "APP_META", desc: "Array of app objects with name, icon, url, category" },
+      { key: "APP_CONFIG", desc: "Array of app objects with name, icon, url, category" },
       { key: "THEME_COLOR", desc: "Primary accent colour (hex)" },
       { key: "AI_API_KEY", desc: "Llama API key for the AI assistant" },
     ],
