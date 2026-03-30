@@ -39,7 +39,6 @@ const TOOLS: Record<string, Tool> = {
       { val: "2", label: "Files" },
       { val: "15 min", label: "Deploy" },
       { val: "$0", label: "Cost" },
-      { val: "∞", label: "Users" },
     ],
     steps: [
       { num: "01", icon: "📂", title: "Create Apps Script Project", description: "Open script.google.com and create a new project. Paste Code.gs and Index.html — that's the entire application." },
@@ -71,7 +70,6 @@ const TOOLS: Record<string, Tool> = {
       { val: "8", label: "Modules" },
       { val: "15 min", label: "Deploy" },
       { val: "$0", label: "Cost" },
-      { val: "∞", label: "Cases" },
     ],
     steps: [
       { num: "01", icon: "📊", title: "Set Up Your Tracker Sheet", description: "Create a Google Sheet with the required tabs: Cases, Schedule, Passdown, Archive. Column headers are listed in the README." },

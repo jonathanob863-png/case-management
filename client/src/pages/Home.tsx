@@ -132,7 +132,7 @@ export default function Home() {
             </div>
             {/* Stats row */}
             <div style={{ display: "flex", gap: 32 }}>
-              {[["9", "Dashboard Tabs"], ["$0", "Monthly Cost"], ["15 min", "To Deploy"], ["∞", "Team Members"]].map(([val, label]) => (
+              {[["9", "Dashboard Tabs"], ["$0", "Monthly Cost"], ["15 min", "To Deploy"]].map(([val, label]) => (
                 <div key={label}>
                   <div style={{ fontSize: 28, fontWeight: 900, fontFamily: "'Space Mono', monospace", background: "linear-gradient(135deg,#1e90ff,#9c5fff)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{val}</div>
                   <div style={{ fontSize: 11, color: "#8b949e", marginTop: 2 }}>{label}</div>
@@ -323,8 +323,8 @@ export default function Home() {
 
       {/* ── STATS BAR ── */}
       <section style={{ background: "#0d1117", borderTop: "1px solid rgba(255,255,255,0.05)", borderBottom: "1px solid rgba(255,255,255,0.05)", padding: "32px 60px" }}>
-        <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(5,1fr)", gap: 0 }}>
-          {[["2", "Source Files"], ["9", "Dashboard Tabs"], ["$0", "Monthly Cost"], ["15 min", "Deploy Time"], ["∞", "Team Size"]].map(([val, label], i) => (
+        <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 0 }}>
+          {[["2", "Source Files"], ["9", "Dashboard Tabs"], ["$0", "Monthly Cost"], ["15 min", "Deploy Time"]].map(([val, label], i) => (
             <div key={label} style={{ textAlign: "center" as const, borderRight: i < 4 ? "1px solid rgba(255,255,255,0.06)" : "none", padding: "8px 0" }}>
               <div style={{ fontSize: 32, fontWeight: 900, fontFamily: "'Space Mono',monospace", background: "linear-gradient(135deg,#1e90ff,#9c5fff)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{val}</div>
               <div style={{ fontSize: 11, color: "#8b949e", marginTop: 4 }}>{label}</div>
