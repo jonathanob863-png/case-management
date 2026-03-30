@@ -277,7 +277,6 @@ export default function Hub() {
               { val: "9", label: "Portals" },
               { val: "15 min", label: "Deploy Time" },
               { val: "$0", label: "Monthly Cost" },
-              { val: "∞", label: "Teams" },
             ].map((s) => (
               <div key={s.label}>
                 <div
