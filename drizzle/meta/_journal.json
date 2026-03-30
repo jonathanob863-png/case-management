@@ -15,6 +15,13 @@
       "when": 1774888498178,
       "tag": "0001_nervous_madelyne_pryor",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1774890930237,
+      "tag": "0002_normal_sinister_six",
+      "breakpoints": true
     }
   ]
 }

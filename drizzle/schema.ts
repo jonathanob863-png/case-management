@@ -210,3 +210,50 @@ export const scorecardMetrics = mysqlTable("scorecard_metrics", {
   notes: text("notes"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
+// ─── TOOL 9: ONLINE RISK PROFILE ─────────────────────────────────────────────
+export const orpProfiles = mysqlTable("orp_profiles", {
+  id: int("id").autoincrement().primaryKey(),
+  profileRef: varchar("profileRef", { length: 64 }).notNull().unique(),
+  subjectName: varchar("subjectName", { length: 512 }).notNull(),
+  titleCompany: varchar("titleCompany", { length: 512 }),
+  caseRef: varchar("caseRef", { length: 128 }),
+  riskCategory: mysqlEnum("riskCategory", ["UNASSESSED", "LOW", "MEDIUM", "HIGH", "CRITICAL"]).default("UNASSESSED"),
+  mediaProfileLevel: mysqlEnum("mediaProfileLevel", ["Low", "Average", "High"]).default("Low"),
+  workflowStatus: mysqlEnum("workflowStatus", ["analyst_draft", "sme_review", "analyst_accept", "ready"]).default("analyst_draft"),
+  // Section content
+  execSummary: text("execSummary"),
+  subjectNotes: text("subjectNotes"),
+  addressNotes: text("addressNotes"),
+  socialMediaNotes: text("socialMediaNotes"),
+  mediaNegative: text("mediaNegative"),
+  mediaAffiliations: text("mediaAffiliations"),
+  familyNotes: text("familyNotes"),
+  cyberNotes: text("cyberNotes"),
+  // PII (stored as text — encrypt at application layer)
+  piiAka: text("piiAka"),
+  piiDob: text("piiDob"),
+  piiResAddress: text("piiResAddress"),
+  piiBusAddress: text("piiBusAddress"),
+  piiPhones: text("piiPhones"),
+  piiEmails: text("piiEmails"),
+  piiSpouse: text("piiSpouse"),
+  piiChildren: text("piiChildren"),
+  // Section completion flags
+  doneExec: boolean("doneExec").default(false),
+  doneSubject: boolean("doneSubject").default(false),
+  doneAddress: boolean("doneAddress").default(false),
+  doneSocial: boolean("doneSocial").default(false),
+  doneMedia: boolean("doneMedia").default(false),
+  doneFamily: boolean("doneFamily").default(false),
+  doneCyber: boolean("doneCyber").default(false),
+  // Meta
+  analyst: varchar("analyst", { length: 256 }),
+  timeSpentSeconds: int("timeSpentSeconds").default(0),
+  reportUrl: varchar("reportUrl", { length: 1024 }),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type OrpProfile = typeof orpProfiles.$inferSelect;
+export type InsertOrpProfile = typeof orpProfiles.$inferInsert;

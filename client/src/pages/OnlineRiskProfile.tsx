@@ -1,0 +1,710 @@
+import { useState, useEffect, useRef, useCallback } from "react";
+import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
+import {
+  Shield, FileText, IdCard, MapPin, Share2, Newspaper,
+  Users, ShieldAlert, BookOpen, ChevronDown, ChevronRight,
+  Plus, Search, Clock, CheckCircle, Circle, ExternalLink,
+  Bot, Trash2, AlertTriangle, Loader2, RefreshCw, Send
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+
+// ── Types ──────────────────────────────────────────────────────────────────────
+type RiskCategory = "UNASSESSED" | "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+type WorkflowStatus = "analyst_draft" | "sme_review" | "analyst_accept" | "ready";
+
+interface Profile {
+  id: number;
+  profileRef: string;
+  subjectName: string;
+  titleCompany: string | null;
+  caseRef: string | null;
+  riskCategory: RiskCategory;
+  workflowStatus: WorkflowStatus;
+  execSummary: string | null;
+  subjectNotes: string | null;
+  addressNotes: string | null;
+  socialMediaNotes: string | null;
+  mediaNegative: string | null;
+  mediaAffiliations: string | null;
+  familyNotes: string | null;
+  cyberNotes: string | null;
+  piiAka: string | null;
+  piiDob: string | null;
+  piiResAddress: string | null;
+  piiBusAddress: string | null;
+  piiPhones: string | null;
+  piiEmails: string | null;
+  piiSpouse: string | null;
+  piiChildren: string | null;
+  doneExec: boolean | null;
+  doneSubject: boolean | null;
+  doneAddress: boolean | null;
+  doneSocial: boolean | null;
+  doneMedia: boolean | null;
+  doneFamily: boolean | null;
+  doneCyber: boolean | null;
+  timeSpentSeconds: number | null;
+  analyst: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// ── Constants ─────────────────────────────────────────────────────────────────
+const RISK_COLORS: Record<RiskCategory, { bg: string; text: string; border: string }> = {
+  UNASSESSED: { bg: "bg-slate-100", text: "text-slate-600", border: "border-slate-300" },
+  LOW:        { bg: "bg-green-100", text: "text-green-700", border: "border-green-400" },
+  MEDIUM:     { bg: "bg-amber-100", text: "text-amber-700", border: "border-amber-400" },
+  HIGH:       { bg: "bg-red-100",   text: "text-red-700",   border: "border-red-400" },
+  CRITICAL:   { bg: "bg-red-600",   text: "text-white",     border: "border-red-700" },
+};
+
+const WF_STEPS: { key: WorkflowStatus; label: string }[] = [
+  { key: "analyst_draft", label: "Analyst Draft" },
+  { key: "sme_review",    label: "SME Review" },
+  { key: "analyst_accept", label: "Analyst Accept" },
+  { key: "ready",         label: "Ready for Completion" },
+];
+
+const OSINT_LIBRARY = [
+  { cat: "PEOPLE SEARCH", items: [
+    { label: "TruePeopleSearch", url: "https://www.truepeoplesearch.com" },
+    { label: "WhitePages", url: "https://www.whitepages.com" },
+    { label: "FastPeopleSearch", url: "https://www.fastpeoplesearch.com" },
+    { label: "PeekYou", url: "https://www.peekyou.com" },
+    { label: "Spokeo", url: "https://www.spokeo.com" },
+    { label: "FamilyTreeNow", url: "https://www.familytreenow.com" },
+    { label: "WebMii", url: "https://webmii.com" },
+  ]},
+  { cat: "SOCIAL MEDIA", items: [
+    { label: "Facebook", url: "https://www.facebook.com" },
+    { label: "Instagram", url: "https://www.instagram.com" },
+    { label: "LinkedIn", url: "https://www.linkedin.com" },
+    { label: "Twitter / X", url: "https://x.com" },
+    { label: "TikTok", url: "https://www.tiktok.com" },
+    { label: "Sherlock (username)", url: "https://sherlock-project.github.io" },
+  ]},
+  { cat: "NEGATIVE MEDIA", items: [
+    { label: "Google News", url: "https://news.google.com" },
+    { label: "Factiva", url: "https://www.factiva.com" },
+    { label: "LexisNexis", url: "https://www.lexisnexis.com" },
+    { label: "PACER (US courts)", url: "https://pacer.uscourts.gov" },
+  ]},
+  { cat: "PROPERTY", items: [
+    { label: "Zillow", url: "https://www.zillow.com" },
+    { label: "Rehold", url: "https://rehold.com" },
+    { label: "Homemetry", url: "https://homemetry.com" },
+    { label: "Trulia", url: "https://www.trulia.com" },
+  ]},
+  { cat: "CYBER / BREACH", items: [
+    { label: "HaveIBeenPwned", url: "https://haveibeenpwned.com" },
+    { label: "IntelligenceX", url: "https://intelx.io" },
+    { label: "Dehashed", url: "https://dehashed.com" },
+    { label: "WiGLE.net", url: "https://wigle.net" },
+    { label: "Shodan", url: "https://www.shodan.io" },
+    { label: "WHOIS", url: "https://who.is" },
+  ]},
+];
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function formatTime(secs: number) {
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = secs % 60;
+  return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+}
+
+// ── Sub-components ────────────────────────────────────────────────────────────
+function ComplianceItem({ done, label, desc, onClick }: { done: boolean; label: string; desc: string; onClick: () => void }) {
+  return (
+    <div className="flex items-start gap-2 p-2 rounded-lg cursor-pointer hover:bg-slate-50 transition-colors" onClick={onClick}>
+      <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 mt-0.5 ${done ? "bg-green-500 border-green-500" : "border-red-400"}`}>
+        {done && <CheckCircle size={12} className="text-white" />}
+      </div>
+      <div>
+        <div className="text-xs font-semibold text-slate-700">{label}</div>
+        <div className="text-[10px] text-slate-500">{desc}</div>
+      </div>
+    </div>
+  );
+}
+
+function SearchButton({ label, url, icon }: { label: string; url: string; icon?: React.ReactNode }) {
+  return (
+    <a
+      href={url} target="_blank" rel="noreferrer"
+      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-blue-50 hover:border-blue-400 hover:text-blue-700 transition-all cursor-pointer no-underline"
+    >
+      {icon}
+      {label}
+      <ExternalLink size={10} className="opacity-50" />
+    </a>
+  );
+}
+
+function Section({
+  id, icon, title, done, defaultOpen, children,
+  onToggleDone
+}: {
+  id: string; icon: React.ReactNode; title: string; done: boolean;
+  defaultOpen?: boolean; children: React.ReactNode; onToggleDone: () => void;
+}) {
+  const [open, setOpen] = useState(defaultOpen ?? false);
+  return (
+    <div className="bg-white rounded-xl border border-slate-200 mb-3 overflow-hidden shadow-sm" id={`s-${id}`}>
+      <div
+        className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-slate-50 transition-colors"
+        onClick={() => setOpen(o => !o)}
+      >
+        <div className="flex items-center gap-2.5 text-sm font-semibold text-slate-800">
+          <span className="text-blue-600">{icon}</span>
+          {title}
+          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${done ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}`}>
+            {done ? "Complete" : "Pending"}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            className={`text-[10px] font-bold px-2 py-0.5 rounded border transition-colors ${done ? "border-green-400 text-green-700 hover:bg-green-50" : "border-slate-300 text-slate-500 hover:bg-slate-100"}`}
+            onClick={e => { e.stopPropagation(); onToggleDone(); }}
+          >
+            {done ? "✓ Done" : "Mark Done"}
+          </button>
+          {open ? <ChevronDown size={16} className="text-slate-400" /> : <ChevronRight size={16} className="text-slate-400" />}
+        </div>
+      </div>
+      {open && <div className="px-4 pb-4 pt-1 border-t border-slate-100">{children}</div>}
+    </div>
+  );
+}
+
+// ── Dashboard (profile list) ──────────────────────────────────────────────────
+function ProfileDashboard({ onOpen }: { onOpen: (p: Profile) => void }) {
+  const [search, setSearch] = useState("");
+  const [showCreate, setShowCreate] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newTitle, setNewTitle] = useState("");
+  const [newCase, setNewCase] = useState("");
+
+  const { data: profiles = [], refetch } = trpc.orp.list.useQuery({ search });
+  const createMutation = trpc.orp.create.useMutation({
+    onSuccess: (p) => { refetch(); setShowCreate(false); setNewName(""); setNewTitle(""); setNewCase(""); if (p) onOpen(p as Profile); },
+    onError: (e) => toast.error(e.message),
+  });
+  const deleteMutation = trpc.orp.delete.useMutation({
+    onSuccess: () => { refetch(); toast.success("Profile deleted"); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const riskBadge = (r: RiskCategory) => {
+    const c = RISK_COLORS[r];
+    return <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${c.bg} ${c.text} ${c.border}`}>{r}</span>;
+  };
+
+  return (
+    <div className="p-6 max-w-5xl mx-auto">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
+            <Shield size={24} className="text-blue-600" /> Online Risk Profile
+          </h1>
+          <p className="text-sm text-slate-500 mt-0.5">Global Security Intelligence & Investigations</p>
+        </div>
+        <Button onClick={() => setShowCreate(true)} className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5">
+          <Plus size={16} /> New Profile
+        </Button>
+      </div>
+
+      {/* Search */}
+      <div className="relative mb-4">
+        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <Input
+          className="pl-9 bg-white border-slate-200"
+          placeholder="Search by subject name or case reference..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-4 gap-3 mb-6">
+        {[
+          { label: "Total Profiles", value: profiles.length, color: "text-blue-600" },
+          { label: "Draft", value: profiles.filter(p => p.workflowStatus === "analyst_draft").length, color: "text-amber-600" },
+          { label: "In Review", value: profiles.filter(p => p.workflowStatus === "sme_review" || p.workflowStatus === "analyst_accept").length, color: "text-purple-600" },
+          { label: "Ready", value: profiles.filter(p => p.workflowStatus === "ready").length, color: "text-green-600" },
+        ].map(s => (
+          <div key={s.label} className="bg-white rounded-xl border border-slate-200 p-4 text-center shadow-sm">
+            <div className={`text-2xl font-bold ${s.color}`}>{s.value}</div>
+            <div className="text-xs text-slate-500 mt-0.5">{s.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Table */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-slate-100 bg-slate-50">
+              <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Subject</th>
+              <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Case Ref</th>
+              <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Risk</th>
+              <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Workflow</th>
+              <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Analyst</th>
+              <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Updated</th>
+              <th className="px-4 py-3"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {profiles.length === 0 && (
+              <tr><td colSpan={7} className="text-center py-12 text-slate-400 text-sm">No profiles yet — create one to get started</td></tr>
+            )}
+            {(profiles as Profile[]).map(p => (
+              <tr key={p.id} className="border-b border-slate-50 hover:bg-slate-50 transition-colors cursor-pointer" onClick={() => onOpen(p)}>
+                <td className="px-4 py-3">
+                  <div className="font-semibold text-slate-800">{p.subjectName}</div>
+                  {p.titleCompany && <div className="text-xs text-slate-500">{p.titleCompany}</div>}
+                </td>
+                <td className="px-4 py-3 text-xs text-slate-600 font-mono">{p.caseRef || "—"}</td>
+                <td className="px-4 py-3">{riskBadge(p.riskCategory as RiskCategory)}</td>
+                <td className="px-4 py-3">
+                  <span className="text-xs text-slate-600 capitalize">{p.workflowStatus.replace(/_/g, " ")}</span>
+                </td>
+                <td className="px-4 py-3 text-xs text-slate-500">{p.analyst || "—"}</td>
+                <td className="px-4 py-3 text-xs text-slate-400">{new Date(p.updatedAt).toLocaleDateString()}</td>
+                <td className="px-4 py-3">
+                  <button
+                    className="p-1.5 rounded hover:bg-red-50 text-slate-400 hover:text-red-500 transition-colors"
+                    onClick={e => { e.stopPropagation(); deleteMutation.mutate({ id: p.id }); }}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Create Dialog */}
+      <Dialog open={showCreate} onOpenChange={setShowCreate}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>New Risk Profile</DialogTitle></DialogHeader>
+          <div className="space-y-3 py-2">
+            <div><Label className="text-xs font-semibold text-slate-600 uppercase">Subject Name *</Label>
+              <Input className="mt-1" placeholder="Full name..." value={newName} onChange={e => setNewName(e.target.value)} /></div>
+            <div><Label className="text-xs font-semibold text-slate-600 uppercase">Title / Company</Label>
+              <Input className="mt-1" placeholder="VP Engineering | Meta" value={newTitle} onChange={e => setNewTitle(e.target.value)} /></div>
+            <div><Label className="text-xs font-semibold text-slate-600 uppercase">Case Reference</Label>
+              <Input className="mt-1" placeholder="CASE-2026-XXX" value={newCase} onChange={e => setNewCase(e.target.value)} /></div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowCreate(false)}>Cancel</Button>
+            <Button
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+              disabled={!newName.trim() || createMutation.isPending}
+              onClick={() => createMutation.mutate({ subjectName: newName.trim(), titleCompany: newTitle, caseRef: newCase })}
+            >
+              {createMutation.isPending ? <Loader2 size={14} className="animate-spin mr-1" /> : null}
+              Create Profile
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+// ── Profile Editor ────────────────────────────────────────────────────────────
+function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; onBack: () => void }) {
+  const [profile, setProfile] = useState<Profile>(initialProfile);
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({ exec: true });
+  const [timerSecs, setTimerSecs] = useState(initialProfile.timeSpentSeconds ?? 0);
+  const [osintFilter, setOsintFilter] = useState("");
+  const [searchResults, setSearchResults] = useState<{ category: string; source: string; url: string }[]>([]);
+  const [showSearchPanel, setShowSearchPanel] = useState(false);
+  const saveTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const updateMutation = trpc.orp.update.useMutation();
+  const searchMutation = trpc.orp.generateSearchUrls.useMutation({
+    onSuccess: (results) => { setSearchResults(results); setShowSearchPanel(true); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  // Timer
+  useEffect(() => {
+    const interval = setInterval(() => setTimerSecs(s => s + 1), 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Auto-save with debounce
+  const save = useCallback((updates: Partial<Profile>) => {
+    if (saveTimeout.current) clearTimeout(saveTimeout.current);
+    saveTimeout.current = setTimeout(() => {
+      updateMutation.mutate({ id: profile.id, ...updates, timeSpentSeconds: timerSecs } as Parameters<typeof updateMutation.mutate>[0]);
+    }, 1200);
+  }, [profile.id, timerSecs, updateMutation]);
+
+  const update = (field: keyof Profile, value: string | boolean) => {
+    const updated = { ...profile, [field]: value };
+    setProfile(updated);
+    save({ [field]: value });
+  };
+
+  // Risk auto-calc
+  const calcRisk = (): RiskCategory => {
+    let score = 0;
+    const neg = profile.mediaNegative ?? "";
+    const cyber = profile.cyberNotes ?? "";
+    const social = profile.socialMediaNotes ?? "";
+    if (neg.length > 20) score += 3;
+    if (/lawsuit|arrest|fraud/i.test(neg)) score += 5;
+    if (cyber.length > 20) score += 2;
+    if (/breach|exposed/i.test(cyber)) score += 4;
+    if (social.length > 50) score += 1;
+    if (/public/i.test(social)) score += 1;
+    if (score >= 8) return "CRITICAL";
+    if (score >= 5) return "HIGH";
+    if (score >= 3) return "MEDIUM";
+    if (score >= 1) return "LOW";
+    return "UNASSESSED";
+  };
+
+  const risk = calcRisk();
+  const riskColors = RISK_COLORS[risk];
+
+  const completedSections = [
+    profile.doneExec, profile.doneSubject, profile.doneAddress,
+    profile.doneSocial, profile.doneMedia, profile.doneFamily, profile.doneCyber
+  ].filter(Boolean).length;
+  const progress = Math.round((completedSections / 7) * 100);
+
+  const wfIndex = WF_STEPS.findIndex(s => s.key === profile.workflowStatus);
+
+  const runAllSearches = () => {
+    searchMutation.mutate({
+      subjectName: profile.subjectName,
+      phones: profile.piiPhones ?? "",
+      emails: profile.piiEmails ?? "",
+    });
+  };
+
+  const openSearch = (url: string) => window.open(url, "_blank");
+
+  const buildSearchUrl = (type: string) => {
+    const parts = profile.subjectName.trim().split(" ");
+    const f = encodeURIComponent(parts[0] ?? "");
+    const l = encodeURIComponent(parts[parts.length - 1] ?? "");
+    const name = encodeURIComponent(profile.subjectName.trim());
+    const neg = "Lawsuit OR Fraud OR Accused OR Warrant OR Crime OR Settlement OR Sued OR Corruption OR Arrest OR Investigation OR Alleged OR Charged OR Scam OR Embezzlement OR Guilty OR Jail OR Laundering OR Bankruptcy OR Resigned OR Suspicion OR Conviction OR Bribe OR DUI OR DWI OR Divorce";
+    switch (type) {
+      case "google": return `https://www.google.com/search?q=${name}`;
+      case "googlenews": return `https://news.google.com/search?q=${name}`;
+      case "negative": return `https://www.google.com/search?q=${encodeURIComponent('"' + profile.subjectName + '" ' + neg)}`;
+      case "people": return `https://www.truepeoplesearch.com/results?name=${f}-${l}`;
+      case "facebook": return `https://www.google.com/search?q=%22${name}%22+site%3Afacebook.com`;
+      case "instagram": return `https://www.google.com/search?q=%22${name}%22+site%3Ainstagram.com`;
+      case "linkedin": return `https://www.linkedin.com/search/results/people/?keywords=${name}`;
+      case "twitter": return `https://x.com/search?q=${name}`;
+      case "breach": return `https://haveibeenpwned.com`;
+      case "family": return `https://www.google.com/search?q=${encodeURIComponent('"' + profile.subjectName + '" Wife OR Husband OR Child OR Family')}`;
+      default: return `https://www.google.com/search?q=${name}`;
+    }
+  };
+
+  const filteredOsint = OSINT_LIBRARY.map(cat => ({
+    ...cat,
+    items: cat.items.filter(i => i.label.toLowerCase().includes(osintFilter.toLowerCase()))
+  })).filter(cat => cat.items.length > 0);
+
+  const searchResultsByCategory = searchResults.reduce((acc, r) => {
+    if (!acc[r.category]) acc[r.category] = [];
+    acc[r.category].push(r);
+    return acc;
+  }, {} as Record<string, typeof searchResults>);
+
+  return (
+    <div className="flex flex-col h-screen bg-slate-100">
+      {/* Top header */}
+      <div className="bg-gradient-to-r from-indigo-900 to-blue-800 text-white px-4 py-3 flex items-center justify-between flex-shrink-0 shadow-lg">
+        <div className="flex items-center gap-3">
+          <button onClick={onBack} className="text-white/70 hover:text-white text-sm flex items-center gap-1 transition-colors">
+            ← Back
+          </button>
+          <div className="w-px h-5 bg-white/20" />
+          <Shield size={20} />
+          <div>
+            <div className="font-bold text-base leading-tight">{profile.subjectName}</div>
+            <div className="text-xs text-white/70">{profile.titleCompany || "Online Risk Profile"}</div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          {/* Workflow steps */}
+          <div className="hidden lg:flex items-center gap-1">
+            {WF_STEPS.map((step, i) => (
+              <div key={step.key} className="flex items-center gap-1">
+                <button
+                  onClick={() => { update("workflowStatus", step.key); }}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold transition-all ${
+                    i < wfIndex ? "bg-green-500 text-white" :
+                    i === wfIndex ? "bg-white text-blue-800" :
+                    "bg-white/10 text-white/60 hover:bg-white/20"
+                  }`}
+                >
+                  {step.label}
+                </button>
+                {i < WF_STEPS.length - 1 && <span className="text-white/30 text-xs">›</span>}
+              </div>
+            ))}
+          </div>
+          {/* Risk badge */}
+          <span className={`px-3 py-1 rounded-full text-xs font-bold border ${riskColors.bg} ${riskColors.text} ${riskColors.border}`}>
+            {risk}
+          </span>
+          {/* Timer */}
+          <span className="font-mono text-xs bg-black/30 px-3 py-1 rounded-lg flex items-center gap-1">
+            <Clock size={12} /> {formatTime(timerSecs)}
+          </span>
+          <Button
+            size="sm"
+            className="bg-blue-500 hover:bg-blue-400 text-white text-xs gap-1"
+            onClick={() => { updateMutation.mutate({ id: profile.id, timeSpentSeconds: timerSecs }); toast.success("Saved"); }}
+          >
+            Save
+          </Button>
+        </div>
+      </div>
+
+      {/* Subject bar */}
+      <div className="bg-white border-b border-slate-200 px-4 py-3 flex-shrink-0">
+        <div className="grid grid-cols-4 gap-3 max-w-5xl">
+          <div>
+            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Subject Name</label>
+            <Input className="mt-0.5 h-8 text-sm" value={profile.subjectName} onChange={e => update("subjectName", e.target.value)} />
+          </div>
+          <div>
+            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Title / Company</label>
+            <Input className="mt-0.5 h-8 text-sm" value={profile.titleCompany ?? ""} onChange={e => update("titleCompany", e.target.value)} />
+          </div>
+          <div>
+            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Case Reference</label>
+            <Input className="mt-0.5 h-8 text-sm" value={profile.caseRef ?? ""} onChange={e => update("caseRef", e.target.value)} />
+          </div>
+          <div className="flex items-end">
+            <Button
+              className="w-full h-8 text-xs bg-indigo-700 hover:bg-indigo-800 text-white gap-1"
+              onClick={runAllSearches}
+              disabled={searchMutation.isPending}
+            >
+              {searchMutation.isPending ? <Loader2 size={12} className="animate-spin" /> : <Search size={12} />}
+              Run All Searches
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* 3-column layout */}
+      <div className="flex flex-1 overflow-hidden">
+        {/* LEFT SIDEBAR — Compliance Checklist */}
+        <aside className="w-52 bg-white border-r border-slate-200 flex-shrink-0 overflow-y-auto p-3">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-50 rounded-lg px-2.5 py-2 mb-3">
+            <AlertTriangle size={13} /> Compliance Checklist
+          </div>
+          <ComplianceItem done={!!profile.doneExec} label="Executive Summary" desc="Complete summary" onClick={() => {}} />
+          <ComplianceItem done={!!profile.doneSubject} label="Subject Profile" desc="Complete PII details" onClick={() => {}} />
+          <ComplianceItem done={!!profile.doneAddress} label="Associated Address" desc="Property research" onClick={() => {}} />
+          <ComplianceItem done={!!profile.doneSocial} label="Social Media" desc="Assess presence" onClick={() => {}} />
+          <ComplianceItem done={!!profile.doneMedia} label="Media & Affiliations" desc="Check mentions" onClick={() => {}} />
+          <ComplianceItem done={!!profile.doneFamily} label="Family Connections" desc="Identify family" onClick={() => {}} />
+          <ComplianceItem done={!!profile.doneCyber} label="Cyber Risk" desc="Router, breaches" onClick={() => {}} />
+          {/* Progress bar */}
+          <div className="mt-4 px-1">
+            <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div className="h-full bg-green-500 rounded-full transition-all" style={{ width: `${progress}%` }} />
+            </div>
+            <div className="text-[10px] text-slate-500 text-center mt-1">{progress}% Complete</div>
+          </div>
+        </aside>
+
+        {/* MAIN CONTENT */}
+        <main className="flex-1 overflow-y-auto p-4">
+          <div className="max-w-2xl">
+
+            {/* Search Results Panel */}
+            {showSearchPanel && searchResults.length > 0 && (
+              <div className="bg-white rounded-xl border border-blue-200 mb-4 shadow-sm overflow-hidden">
+                <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-indigo-900 to-blue-800 text-white">
+                  <span className="text-sm font-bold flex items-center gap-2"><Search size={14} /> Search Results — {searchResults.length} links generated</span>
+                  <button onClick={() => setShowSearchPanel(false)} className="text-white/70 hover:text-white text-xs">✕ Close</button>
+                </div>
+                <div className="p-4 space-y-3 max-h-64 overflow-y-auto">
+                  {Object.entries(searchResultsByCategory).map(([cat, items]) => (
+                    <div key={cat}>
+                      <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">{cat}</div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {items.map((item, i) => (
+                          <a key={i} href={item.url} target="_blank" rel="noreferrer"
+                            className="text-xs px-2.5 py-1 rounded-full border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 transition-all cursor-pointer no-underline text-slate-700">
+                            {item.source} <ExternalLink size={9} className="inline ml-0.5 opacity-50" />
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* EXECUTIVE SUMMARY */}
+            <Section id="exec" icon={<FileText size={15} />} title="Executive Summary" done={!!profile.doneExec} defaultOpen onToggleDone={() => update("doneExec", !profile.doneExec)}>
+              <div className="flex flex-wrap gap-1.5 mb-3 pt-2">
+                <SearchButton label="Google" url={buildSearchUrl("google")} icon={<Search size={11} />} />
+                <SearchButton label="Google News" url={buildSearchUrl("googlenews")} icon={<Newspaper size={11} />} />
+                <SearchButton label="Negative Mentions" url={buildSearchUrl("negative")} icon={<AlertTriangle size={11} />} />
+              </div>
+              <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Research Findings / AI Response</label>
+              <Textarea
+                className="text-sm min-h-[140px] resize-y"
+                placeholder="Paste AI response or enter your executive summary findings here..."
+                value={profile.execSummary ?? ""}
+                onChange={e => update("execSummary", e.target.value)}
+              />
+            </Section>
+
+            {/* SUBJECT PROFILE */}
+            <Section id="subject" icon={<IdCard size={15} />} title="Subject Profile" done={!!profile.doneSubject} onToggleDone={() => update("doneSubject", !profile.doneSubject)}>
+              <div className="flex flex-wrap gap-1.5 mb-3 pt-2">
+                <SearchButton label="People Search" url={buildSearchUrl("people")} icon={<Search size={11} />} />
+                <SearchButton label="Facebook" url={buildSearchUrl("facebook")} />
+                <SearchButton label="LinkedIn" url={buildSearchUrl("linkedin")} />
+                <SearchButton label="Twitter/X" url={buildSearchUrl("twitter")} />
+              </div>
+              <div className="grid grid-cols-2 gap-2.5 mb-3">
+                {[
+                  { label: "AKA / Aliases", field: "piiAka" as keyof Profile, placeholder: "Known aliases..." },
+                  { label: "DOB (Age)", field: "piiDob" as keyof Profile, placeholder: "15 Mar 1980 (46)" },
+                  { label: "Residential Address", field: "piiResAddress" as keyof Profile, placeholder: "Home address..." },
+                  { label: "Business Address", field: "piiBusAddress" as keyof Profile, placeholder: "Work address..." },
+                  { label: "Phone(s)", field: "piiPhones" as keyof Profile, placeholder: "Semicolon separated..." },
+                  { label: "Email(s)", field: "piiEmails" as keyof Profile, placeholder: "Semicolon separated..." },
+                  { label: "Spouse / Partner", field: "piiSpouse" as keyof Profile, placeholder: "Name; source" },
+                  { label: "Children", field: "piiChildren" as keyof Profile, placeholder: "Names; source" },
+                ].map(({ label, field, placeholder }) => (
+                  <div key={field}>
+                    <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">{label}</label>
+                    <Input className="mt-0.5 h-8 text-sm" placeholder={placeholder} value={(profile[field] as string) ?? ""} onChange={e => update(field, e.target.value)} />
+                  </div>
+                ))}
+              </div>
+              <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Additional Notes</label>
+              <Textarea className="text-sm min-h-[80px] resize-y" placeholder="Additional profile notes..." value={profile.subjectNotes ?? ""} onChange={e => update("subjectNotes", e.target.value)} />
+            </Section>
+
+            {/* ASSOCIATED ADDRESS */}
+            <Section id="address" icon={<MapPin size={15} />} title="Associated Address" done={!!profile.doneAddress} onToggleDone={() => update("doneAddress", !profile.doneAddress)}>
+              <div className="flex flex-wrap gap-1.5 mb-3 pt-2">
+                <SearchButton label="Zillow" url="https://www.zillow.com" />
+                <SearchButton label="Rehold" url="https://rehold.com" />
+                <SearchButton label="Homemetry" url="https://homemetry.com" />
+                <SearchButton label="Trulia" url="https://www.trulia.com" />
+              </div>
+              <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Address Details & Property Research</label>
+              <Textarea className="text-sm min-h-[120px] resize-y" placeholder="Property details, lot size, bed/bath, taxes, crime data..." value={profile.addressNotes ?? ""} onChange={e => update("addressNotes", e.target.value)} />
+            </Section>
+
+            {/* SOCIAL MEDIA */}
+            <Section id="social" icon={<Share2 size={15} />} title="Social Media Presence" done={!!profile.doneSocial} onToggleDone={() => update("doneSocial", !profile.doneSocial)}>
+              <div className="flex flex-wrap gap-1.5 mb-3 pt-2">
+                <SearchButton label="Facebook" url={buildSearchUrl("facebook")} />
+                <SearchButton label="Instagram" url={buildSearchUrl("instagram")} />
+                <SearchButton label="LinkedIn" url={buildSearchUrl("linkedin")} />
+                <SearchButton label="Twitter/X" url={buildSearchUrl("twitter")} />
+              </div>
+              <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Social Media Findings (Platform / Presence / Sentiment / Privacy)</label>
+              <Textarea className="text-sm min-h-[160px] resize-y" placeholder="Document each platform: handle, followers, sentiment, privacy settings..." value={profile.socialMediaNotes ?? ""} onChange={e => { update("socialMediaNotes", e.target.value); }} />
+            </Section>
+
+            {/* MEDIA & AFFILIATIONS */}
+            <Section id="media" icon={<Newspaper size={15} />} title="Media Presence & Affiliations" done={!!profile.doneMedia} onToggleDone={() => update("doneMedia", !profile.doneMedia)}>
+              <div className="flex flex-wrap gap-1.5 mb-3 pt-2">
+                <SearchButton label="Negative Dork" url={buildSearchUrl("negative")} icon={<AlertTriangle size={11} />} />
+                <SearchButton label="Google News" url={buildSearchUrl("googlenews")} icon={<Newspaper size={11} />} />
+                <SearchButton label="Factiva" url="https://www.factiva.com" />
+                <SearchButton label="LexisNexis" url="https://www.lexisnexis.com" />
+              </div>
+              <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Negative Media Mentions</label>
+              <Textarea className="text-sm min-h-[100px] resize-y mb-3" placeholder="Document negative media mentions..." value={profile.mediaNegative ?? ""} onChange={e => { update("mediaNegative", e.target.value); }} />
+              <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Affiliations (Business, Political, Licenses, Publications, Patents)</label>
+              <Textarea className="text-sm min-h-[100px] resize-y" placeholder="Document affiliations..." value={profile.mediaAffiliations ?? ""} onChange={e => update("mediaAffiliations", e.target.value)} />
+            </Section>
+
+            {/* FAMILY CONNECTIONS */}
+            <Section id="family" icon={<Users size={15} />} title="Family Connections" done={!!profile.doneFamily} onToggleDone={() => update("doneFamily", !profile.doneFamily)}>
+              <div className="flex flex-wrap gap-1.5 mb-3 pt-2">
+                <SearchButton label="Family Dork" url={buildSearchUrl("family")} />
+                <SearchButton label="People Search" url={buildSearchUrl("people")} />
+              </div>
+              <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Family Members (Name / Relationship / DOB / Address / Social Media)</label>
+              <Textarea className="text-sm min-h-[160px] resize-y" placeholder="Document family connections..." value={profile.familyNotes ?? ""} onChange={e => update("familyNotes", e.target.value)} />
+            </Section>
+
+            {/* CYBER RISK */}
+            <Section id="cyber" icon={<ShieldAlert size={15} />} title="Cyber Risk" done={!!profile.doneCyber} onToggleDone={() => update("doneCyber", !profile.doneCyber)}>
+              <div className="flex flex-wrap gap-1.5 mb-3 pt-2">
+                <SearchButton label="WiGLE.net" url="https://wigle.net" />
+                <SearchButton label="Breach Check" url={buildSearchUrl("breach")} />
+                <SearchButton label="Shodan" url="https://www.shodan.io" />
+                <SearchButton label="WHOIS" url="https://who.is" />
+              </div>
+              <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Cyber Risk Findings (Router info, breaches, network analysis)</label>
+              <Textarea className="text-sm min-h-[140px] resize-y" placeholder="Document router information (WiGLE), data breaches, exposed credentials..." value={profile.cyberNotes ?? ""} onChange={e => { update("cyberNotes", e.target.value); }} />
+            </Section>
+
+          </div>
+        </main>
+
+        {/* RIGHT SIDEBAR — OSINT Reference Library */}
+        <aside className="w-56 bg-white border-l border-slate-200 flex-shrink-0 overflow-y-auto p-3 hidden xl:block">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-blue-700 mb-2">
+            <BookOpen size={13} /> OSINT Reference Library
+          </div>
+          <Input
+            className="h-7 text-xs mb-3"
+            placeholder="Search sources..."
+            value={osintFilter}
+            onChange={e => setOsintFilter(e.target.value)}
+          />
+          {filteredOsint.map(cat => (
+            <div key={cat.cat} className="mb-3">
+              <div className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">{cat.cat}</div>
+              {cat.items.map(item => (
+                <a key={item.label} href={item.url} target="_blank" rel="noreferrer"
+                  className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition-colors cursor-pointer no-underline">
+                  <ExternalLink size={10} className="text-slate-400 flex-shrink-0" />
+                  {item.label}
+                </a>
+              ))}
+            </div>
+          ))}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+// ── Main export ───────────────────────────────────────────────────────────────
+export default function OnlineRiskProfile() {
+  const [activeProfile, setActiveProfile] = useState<Profile | null>(null);
+
+  if (activeProfile) {
+    return <ProfileEditor profile={activeProfile} onBack={() => setActiveProfile(null)} />;
+  }
+  return <ProfileDashboard onOpen={setActiveProfile} />;
+}

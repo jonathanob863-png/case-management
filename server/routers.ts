@@ -8,7 +8,8 @@ import {
   sops, monitoringSearches, escalations,
   tdTasks, tdQcStatus, tdPto, tdHours,
   trainees, traineeProgress,
-  reports, cases, caseNotes, scorecardMetrics
+  reports, cases, caseNotes, scorecardMetrics,
+  orpProfiles
 } from "../drizzle/schema";
 import { eq, like, or, desc, and } from "drizzle-orm";
 import { z } from "zod";
@@ -450,6 +451,161 @@ export const appRouter = router({
       return unique;
     }),
   }),
-});
 
+  // ─── TOOL 9: ONLINE RISK PROFILE ──────────────────────────────────────────
+  orp: router({
+    list: protectedProcedure
+      .input(z.object({ search: z.string().optional() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        if (input.search) {
+          return db.select().from(orpProfiles).where(
+            or(
+              like(orpProfiles.subjectName, `%${input.search}%`),
+              like(orpProfiles.caseRef, `%${input.search}%`)
+            )
+          ).orderBy(desc(orpProfiles.updatedAt));
+        }
+        return db.select().from(orpProfiles).orderBy(desc(orpProfiles.updatedAt));
+      }),
+    get: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return null;
+        const rows = await db.select().from(orpProfiles).where(eq(orpProfiles.id, input.id)).limit(1);
+        return rows[0] ?? null;
+      }),
+    create: protectedProcedure
+      .input(z.object({
+        subjectName: z.string().min(1),
+        titleCompany: z.string().optional(),
+        caseRef: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error('DB unavailable');
+        const profileRef = 'ORP_' + nanoid(8).toUpperCase();
+        await db.insert(orpProfiles).values({
+          profileRef,
+          subjectName: input.subjectName,
+          titleCompany: input.titleCompany ?? '',
+          caseRef: input.caseRef ?? '',
+          analyst: ctx.user?.email ?? ctx.user?.name ?? 'unknown',
+          createdBy: ctx.user?.id,
+        });
+        const rows = await db.select().from(orpProfiles).where(eq(orpProfiles.profileRef, profileRef)).limit(1);
+        return rows[0];
+      }),
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        subjectName: z.string().optional(),
+        titleCompany: z.string().optional(),
+        caseRef: z.string().optional(),
+        riskCategory: z.enum(['UNASSESSED','LOW','MEDIUM','HIGH','CRITICAL']).optional(),
+        mediaProfileLevel: z.enum(['Low','Average','High']).optional(),
+        workflowStatus: z.enum(['analyst_draft','sme_review','analyst_accept','ready']).optional(),
+        execSummary: z.string().optional(),
+        subjectNotes: z.string().optional(),
+        addressNotes: z.string().optional(),
+        socialMediaNotes: z.string().optional(),
+        mediaNegative: z.string().optional(),
+        mediaAffiliations: z.string().optional(),
+        familyNotes: z.string().optional(),
+        cyberNotes: z.string().optional(),
+        piiAka: z.string().optional(),
+        piiDob: z.string().optional(),
+        piiResAddress: z.string().optional(),
+        piiBusAddress: z.string().optional(),
+        piiPhones: z.string().optional(),
+        piiEmails: z.string().optional(),
+        piiSpouse: z.string().optional(),
+        piiChildren: z.string().optional(),
+        doneExec: z.boolean().optional(),
+        doneSubject: z.boolean().optional(),
+        doneAddress: z.boolean().optional(),
+        doneSocial: z.boolean().optional(),
+        doneMedia: z.boolean().optional(),
+        doneFamily: z.boolean().optional(),
+        doneCyber: z.boolean().optional(),
+        timeSpentSeconds: z.number().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error('DB unavailable');
+        const { id, ...updates } = input;
+        await db.update(orpProfiles).set(updates).where(eq(orpProfiles.id, id));
+        const rows = await db.select().from(orpProfiles).where(eq(orpProfiles.id, id)).limit(1);
+        return rows[0];
+      }),
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error('DB unavailable');
+        await db.delete(orpProfiles).where(eq(orpProfiles.id, input.id));
+        return { success: true };
+      }),
+    generateSearchUrls: protectedProcedure
+      .input(z.object({
+        subjectName: z.string(),
+        phones: z.string().optional(),
+        emails: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const parts = input.subjectName.trim().split(' ');
+        const first = encodeURIComponent(parts[0] ?? '');
+        const last = encodeURIComponent(parts[parts.length - 1] ?? '');
+        const name = encodeURIComponent(input.subjectName.trim());
+        const neg = 'Lawsuit OR Fraud OR Accused OR Warrant OR Crime OR Settlement OR Sued OR Corruption OR Arrest OR Investigation OR Alleged OR Charged OR Scam OR Embezzlement OR Guilty OR Jail OR Laundering OR Bankruptcy OR Resigned OR Suspicion OR Conviction OR Bribe OR DUI OR DWI OR Divorce';
+        const fam = 'Wife OR Husband OR Child OR Children OR Father OR Mother OR Family OR Brother OR Sister OR Cousin OR Uncle OR Daughter OR Nephew OR Niece';
+        const searches: { category: string; source: string; url: string }[] = [
+          // People Search
+          { category: 'People Search', source: 'TruePeopleSearch', url: `https://www.truepeoplesearch.com/results?name=${first}-${last}` },
+          { category: 'People Search', source: 'WhitePages', url: `https://www.whitepages.com/name/${first}-${last}` },
+          { category: 'People Search', source: 'FastPeopleSearch', url: `https://www.fastpeoplesearch.com/name/${first}-${last}` },
+          { category: 'People Search', source: 'Spokeo', url: `https://www.spokeo.com/${first}-${last}` },
+          { category: 'People Search', source: 'PeekYou', url: `https://www.peekyou.com/${first}_${last}` },
+          { category: 'People Search', source: 'WebMii', url: `https://webmii.com/people?n=%22${first}+${last}%22` },
+          { category: 'People Search', source: 'FamilyTreeNow', url: `https://www.familytreenow.com/search/genealogy/results?first=${first}&last=${last}` },
+          // Social Media Dorks
+          { category: 'Social Media', source: 'Facebook Dork', url: `https://www.google.com/search?q=%22${name}%22+%22Facebook%22` },
+          { category: 'Social Media', source: 'Instagram Dork', url: `https://www.google.com/search?q=%22${name}%22+%22Instagram%22` },
+          { category: 'Social Media', source: 'LinkedIn Dork', url: `https://www.google.com/search?q=%22${name}%22+%22LinkedIn%22` },
+          { category: 'Social Media', source: 'Twitter/X Dork', url: `https://www.google.com/search?q=%22${name}%22+%22Twitter%22` },
+          // Negative
+          { category: 'Negative Mentions', source: 'Google Dork', url: `https://www.google.com/search?q=${encodeURIComponent('"' + input.subjectName + '" ' + neg)}` },
+          { category: 'Negative Mentions', source: 'Google News', url: `https://news.google.com/search?q=${name}` },
+          // Family
+          { category: 'Family Search', source: 'Google Dork', url: `https://www.google.com/search?q=${encodeURIComponent('"' + input.subjectName + '" ' + fam)}` },
+          // Cyber
+          { category: 'Cyber Risk', source: 'WiGLE.net', url: 'https://wigle.net' },
+          { category: 'Cyber Risk', source: 'Shodan', url: 'https://www.shodan.io' },
+          { category: 'Cyber Risk', source: 'WHOIS', url: 'https://who.is' },
+        ];
+        // Phone searches
+        if (input.phones) {
+          const phones = input.phones.split(';').map(p => p.trim()).filter(Boolean);
+          for (const ph of phones) {
+            const clean = ph.replace(/[\-\(\)\s]/g, '');
+            searches.push({ category: 'Phone Search', source: 'TruePeopleSearch', url: `https://www.truepeoplesearch.com/results?phoneno=${encodeURIComponent(ph)}` });
+            searches.push({ category: 'Phone Search', source: 'WhitePages', url: `https://www.whitepages.com/phone/${clean}` });
+            searches.push({ category: 'Phone Search', source: 'TrueCaller', url: `https://www.truecaller.com/search/us/${encodeURIComponent(ph)}` });
+          }
+        }
+        // Email searches
+        if (input.emails) {
+          const emails = input.emails.split(';').map(e => e.trim()).filter(Boolean);
+          for (const em of emails) {
+            searches.push({ category: 'Email Search', source: 'HaveIBeenPwned', url: `https://haveibeenpwned.com/account/${encodeURIComponent(em)}` });
+            searches.push({ category: 'Email Search', source: 'IntelligenceX', url: `https://intelx.io/?s=${encodeURIComponent(em)}` });
+            searches.push({ category: 'Email Search', source: 'Dehashed', url: `https://dehashed.com/search?query=${encodeURIComponent(em)}` });
+          }
+        }
+        return searches;
+      }),
+  }),
+});
 export type AppRouter = typeof appRouter;
