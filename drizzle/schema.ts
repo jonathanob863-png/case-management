@@ -1,0 +1,212 @@
+import {
+  int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean, json, float
+} from "drizzle-orm/mysql-core";
+
+/**
+ * Core user table backing auth flow.
+ * Extend this file with additional tables as your product grows.
+ * Columns use camelCase to match both database fields and generated types.
+ */
+export const users = mysqlTable("users", {
+  /**
+   * Surrogate primary key. Auto-incremented numeric value managed by the database.
+   * Use this for relations between tables.
+   */
+  id: int("id").autoincrement().primaryKey(),
+  /** Manus OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
+  openId: varchar("openId", { length: 64 }).notNull().unique(),
+  name: text("name"),
+  email: varchar("email", { length: 320 }),
+  loginMethod: varchar("loginMethod", { length: 64 }),
+  role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
+});
+
+export type User = typeof users.$inferSelect;
+export type InsertUser = typeof users.$inferInsert;
+
+// ─── TOOL 1: SOP BOT ─────────────────────────────────────────────────────────
+export const sops = mysqlTable("sops", {
+  id: int("id").autoincrement().primaryKey(),
+  title: varchar("title", { length: 512 }).notNull(),
+  category: varchar("category", { length: 128 }),
+  content: text("content"),
+  tags: varchar("tags", { length: 512 }),
+  driveUrl: varchar("driveUrl", { length: 1024 }),
+  version: varchar("version", { length: 32 }),
+  owner: varchar("owner", { length: 128 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+// ─── TOOL 2: MONITORING SEARCHES ─────────────────────────────────────────────
+export const monitoringSearches = mysqlTable("monitoring_searches", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 256 }).notNull(),
+  query: text("query").notNull(),
+  platforms: json("platforms").$type<string[]>(),
+  category: varchar("category", { length: 128 }),
+  description: text("description"),
+  isActive: boolean("isActive").default(true),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+// ─── TOOL 3: MONITORING ESCALATION ───────────────────────────────────────────
+export const escalations = mysqlTable("escalations", {
+  id: int("id").autoincrement().primaryKey(),
+  subject: varchar("subject", { length: 512 }).notNull(),
+  description: text("description"),
+  severity: mysqlEnum("severity", ["low", "medium", "high", "critical"]).default("medium"),
+  status: mysqlEnum("status", ["open", "in_progress", "escalated", "closed"]).default("open"),
+  platform: varchar("platform", { length: 128 }),
+  sourceUrl: varchar("sourceUrl", { length: 1024 }),
+  assignedTo: varchar("assignedTo", { length: 128 }),
+  butterflyRef: varchar("butterflyRef", { length: 256 }),
+  notes: text("notes"),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+// ─── TOOL 4: T&D TASK DASHBOARD ──────────────────────────────────────────────
+export const tdTasks = mysqlTable("td_tasks", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 512 }).notNull(),
+  assignee: varchar("assignee", { length: 128 }),
+  status: mysqlEnum("status", ["not_started", "in_progress", "on_hold", "completed"]).default("not_started"),
+  priority: mysqlEnum("priority", ["low", "medium", "high", "critical"]).default("medium"),
+  areaOfFocus: varchar("areaOfFocus", { length: 256 }),
+  dueDate: timestamp("dueDate"),
+  completedDate: timestamp("completedDate"),
+  hoursSpent: float("hoursSpent").default(0),
+  estimatedHours: float("estimatedHours").default(0),
+  notes: text("notes"),
+  smsLink: varchar("smsLink", { length: 1024 }),
+  weekKey: varchar("weekKey", { length: 16 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const tdQcStatus = mysqlTable("td_qc_status", {
+  id: int("id").autoincrement().primaryKey(),
+  product: varchar("product", { length: 256 }).notNull(),
+  status: mysqlEnum("status", ["pass", "fail", "pending", "na"]).default("pending"),
+  notes: text("notes"),
+  link: varchar("link", { length: 1024 }),
+  weekKey: varchar("weekKey", { length: 16 }),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const tdPto = mysqlTable("td_pto", {
+  id: int("id").autoincrement().primaryKey(),
+  coordinator: varchar("coordinator", { length: 128 }).notNull(),
+  startDate: timestamp("startDate").notNull(),
+  endDate: timestamp("endDate").notNull(),
+  type: mysqlEnum("type", ["annual", "sick", "public_holiday", "other"]).default("annual"),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const tdHours = mysqlTable("td_hours", {
+  id: int("id").autoincrement().primaryKey(),
+  coordinator: varchar("coordinator", { length: 128 }).notNull(),
+  weekKey: varchar("weekKey", { length: 16 }).notNull(),
+  hours: float("hours").default(0),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+// ─── TOOL 5: IIC NEW HIRE ONBOARDING PORTAL ──────────────────────────────────
+export const trainees = mysqlTable("trainees", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 256 }).notNull(),
+  email: varchar("email", { length: 320 }),
+  region: varchar("region", { length: 64 }),
+  coordinator: varchar("coordinator", { length: 128 }),
+  startDate: timestamp("startDate"),
+  currentWeek: int("currentWeek").default(1),
+  status: mysqlEnum("status", ["active", "completed", "on_hold", "withdrawn"]).default("active"),
+  readinessScore: float("readinessScore").default(0),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const traineeProgress = mysqlTable("trainee_progress", {
+  id: int("id").autoincrement().primaryKey(),
+  traineeId: int("traineeId").notNull(),
+  week: int("week").notNull(),
+  day: int("day").notNull(),
+  taskName: varchar("taskName", { length: 512 }).notNull(),
+  taskType: mysqlEnum("taskType", ["quiz", "reflection", "meeting", "document"]).default("quiz"),
+  status: mysqlEnum("status", ["not_started", "in_progress", "completed", "skipped"]).default("not_started"),
+  score: float("score"),
+  notes: text("notes"),
+  completedAt: timestamp("completedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+// ─── TOOL 6: REPORTS DASHBOARD ───────────────────────────────────────────────
+export const reports = mysqlTable("reports", {
+  id: int("id").autoincrement().primaryKey(),
+  title: varchar("title", { length: 512 }).notNull(),
+  type: mysqlEnum("type", ["orp", "ddrs", "era", "tra", "intel", "investigation", "other"]).default("other"),
+  status: mysqlEnum("status", ["draft", "in_review", "approved", "published", "archived"]).default("draft"),
+  subject: varchar("subject", { length: 512 }),
+  region: varchar("region", { length: 128 }),
+  priority: mysqlEnum("priority", ["low", "medium", "high", "critical"]).default("medium"),
+  content: text("content"),
+  summary: text("summary"),
+  assignedTo: varchar("assignedTo", { length: 128 }),
+  reviewedBy: varchar("reviewedBy", { length: 128 }),
+  docsUrl: varchar("docsUrl", { length: 1024 }),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+// ─── TOOL 7: IIC CASE MANAGEMENT ─────────────────────────────────────────────
+export const cases = mysqlTable("cases", {
+  id: int("id").autoincrement().primaryKey(),
+  caseRef: varchar("caseRef", { length: 64 }).notNull().unique(),
+  title: varchar("title", { length: 512 }).notNull(),
+  type: mysqlEnum("type", ["monitoring", "investigation", "due_diligence", "era", "tra", "orp", "other"]).default("other"),
+  status: mysqlEnum("status", ["open", "in_progress", "pending_review", "closed", "archived"]).default("open"),
+  priority: mysqlEnum("priority", ["low", "medium", "high", "critical"]).default("medium"),
+  region: varchar("region", { length: 128 }),
+  assignedTo: varchar("assignedTo", { length: 128 }),
+  description: text("description"),
+  notes: text("notes"),
+  dueDate: timestamp("dueDate"),
+  closedAt: timestamp("closedAt"),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const caseNotes = mysqlTable("case_notes", {
+  id: int("id").autoincrement().primaryKey(),
+  caseId: int("caseId").notNull(),
+  content: text("content").notNull(),
+  type: mysqlEnum("type", ["note", "passdown", "update", "escalation"]).default("note"),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+// ─── TOOL 8: MONITORING & SCORECARD DASHBOARD ────────────────────────────────
+export const scorecardMetrics = mysqlTable("scorecard_metrics", {
+  id: int("id").autoincrement().primaryKey(),
+  weekKey: varchar("weekKey", { length: 16 }).notNull(),
+  analyst: varchar("analyst", { length: 128 }),
+  region: varchar("region", { length: 64 }),
+  metricType: varchar("metricType", { length: 128 }).notNull(),
+  value: float("value").default(0),
+  target: float("target"),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});

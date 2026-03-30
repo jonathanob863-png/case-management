@@ -1,0 +1,455 @@
+import { COOKIE_NAME } from "@shared/const";
+import { getSessionCookieOptions } from "./_core/cookies";
+import { systemRouter } from "./_core/systemRouter";
+import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import { invokeLLM } from "./_core/llm";
+import { getDb } from "./db";
+import {
+  sops, monitoringSearches, escalations,
+  tdTasks, tdQcStatus, tdPto, tdHours,
+  trainees, traineeProgress,
+  reports, cases, caseNotes, scorecardMetrics
+} from "../drizzle/schema";
+import { eq, like, or, desc, and } from "drizzle-orm";
+import { z } from "zod";
+import { nanoid } from "nanoid";
+
+export const appRouter = router({
+  system: systemRouter,
+  auth: router({
+    me: publicProcedure.query(opts => opts.ctx.user),
+    logout: publicProcedure.mutation(({ ctx }) => {
+      const cookieOptions = getSessionCookieOptions(ctx.req);
+      ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
+      return { success: true } as const;
+    }),
+  }),
+
+  // ─── TOOL 1: SOP BOT ────────────────────────────────────────────────────────
+  sop: router({
+    list: protectedProcedure
+      .input(z.object({ search: z.string().optional(), category: z.string().optional() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        let query = db.select().from(sops);
+        if (input.search) {
+          return db.select().from(sops).where(
+            or(
+              like(sops.title, `%${input.search}%`),
+              like(sops.content, `%${input.search}%`),
+              like(sops.tags, `%${input.search}%`)
+            )
+          ).orderBy(desc(sops.updatedAt));
+        }
+        if (input.category) {
+          return db.select().from(sops).where(eq(sops.category, input.category)).orderBy(desc(sops.updatedAt));
+        }
+        return db.select().from(sops).orderBy(desc(sops.updatedAt));
+      }),
+    create: protectedProcedure
+      .input(z.object({
+        title: z.string().min(1),
+        category: z.string().optional(),
+        content: z.string().optional(),
+        tags: z.string().optional(),
+        driveUrl: z.string().optional(),
+        version: z.string().optional(),
+        owner: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        await db.insert(sops).values(input);
+        return { success: true };
+      }),
+    update: protectedProcedure
+      .input(z.object({ id: z.number(), title: z.string().optional(), category: z.string().optional(), content: z.string().optional(), tags: z.string().optional(), driveUrl: z.string().optional(), version: z.string().optional(), owner: z.string().optional() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const { id, ...rest } = input;
+        await db.update(sops).set(rest).where(eq(sops.id, id));
+        return { success: true };
+      }),
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        await db.delete(sops).where(eq(sops.id, input.id));
+        return { success: true };
+      }),
+    askAI: protectedProcedure
+      .input(z.object({ question: z.string(), context: z.string().optional() }))
+      .mutation(async ({ input }) => {
+        const response = await invokeLLM({
+          messages: [
+            { role: "system", content: "You are the IIC SOP BOT. You help team members find and understand standard operating procedures. Answer concisely and accurately based on the provided context. If you don't have enough information, say so clearly." },
+            { role: "user", content: input.context ? `Context from SOPs:\n${input.context}\n\nQuestion: ${input.question}` : input.question },
+          ],
+        });
+        return { answer: response.choices[0]?.message?.content ?? "No response" };
+      }),
+  }),
+
+  // ─── TOOL 2: MONITORING SEARCHES ────────────────────────────────────────────
+  monitoringSearch: router({
+    list: protectedProcedure
+      .input(z.object({ category: z.string().optional() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        if (input.category) {
+          return db.select().from(monitoringSearches).where(and(eq(monitoringSearches.category, input.category), eq(monitoringSearches.isActive, true))).orderBy(monitoringSearches.name);
+        }
+        return db.select().from(monitoringSearches).where(eq(monitoringSearches.isActive, true)).orderBy(monitoringSearches.name);
+      }),
+    create: protectedProcedure
+      .input(z.object({ name: z.string().min(1), query: z.string().min(1), platforms: z.array(z.string()).optional(), category: z.string().optional(), description: z.string().optional() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        await db.insert(monitoringSearches).values({ ...input, createdBy: ctx.user.id });
+        return { success: true };
+      }),
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        await db.update(monitoringSearches).set({ isActive: false }).where(eq(monitoringSearches.id, input.id));
+        return { success: true };
+      }),
+  }),
+
+  // ─── TOOL 3: MONITORING ESCALATION ──────────────────────────────────────────
+  escalation: router({
+    list: protectedProcedure
+      .input(z.object({ status: z.string().optional() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        if (input.status) {
+          return db.select().from(escalations).where(eq(escalations.status, input.status as any)).orderBy(desc(escalations.createdAt));
+        }
+        return db.select().from(escalations).orderBy(desc(escalations.createdAt));
+      }),
+    create: protectedProcedure
+      .input(z.object({
+        subject: z.string().min(1),
+        description: z.string().optional(),
+        severity: z.enum(["low", "medium", "high", "critical"]).optional(),
+        platform: z.string().optional(),
+        sourceUrl: z.string().optional(),
+        assignedTo: z.string().optional(),
+        butterflyRef: z.string().optional(),
+        notes: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        await db.insert(escalations).values({ ...input, createdBy: ctx.user.id });
+        return { success: true };
+      }),
+    update: protectedProcedure
+      .input(z.object({ id: z.number(), status: z.enum(["open", "in_progress", "escalated", "closed"]).optional(), assignedTo: z.string().optional(), butterflyRef: z.string().optional(), notes: z.string().optional() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const { id, ...rest } = input;
+        await db.update(escalations).set(rest).where(eq(escalations.id, id));
+        return { success: true };
+      }),
+  }),
+
+  // ─── TOOL 4: T&D TASK DASHBOARD ─────────────────────────────────────────────
+  tdTask: router({
+    list: protectedProcedure
+      .input(z.object({ weekKey: z.string().optional(), assignee: z.string().optional(), status: z.string().optional() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        let conditions: any[] = [];
+        if (input.weekKey) conditions.push(eq(tdTasks.weekKey, input.weekKey));
+        if (input.assignee) conditions.push(eq(tdTasks.assignee, input.assignee));
+        if (input.status) conditions.push(eq(tdTasks.status, input.status as any));
+        if (conditions.length > 0) {
+          return db.select().from(tdTasks).where(and(...conditions)).orderBy(desc(tdTasks.createdAt));
+        }
+        return db.select().from(tdTasks).orderBy(desc(tdTasks.createdAt));
+      }),
+    create: protectedProcedure
+      .input(z.object({ name: z.string().min(1), assignee: z.string().optional(), priority: z.enum(["low", "medium", "high", "critical"]).optional(), areaOfFocus: z.string().optional(), dueDate: z.date().optional(), estimatedHours: z.number().optional(), notes: z.string().optional(), smsLink: z.string().optional(), weekKey: z.string().optional() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        await db.insert(tdTasks).values(input);
+        return { success: true };
+      }),
+    update: protectedProcedure
+      .input(z.object({ id: z.number(), status: z.enum(["not_started", "in_progress", "on_hold", "completed"]).optional(), hoursSpent: z.number().optional(), notes: z.string().optional(), assignee: z.string().optional(), priority: z.enum(["low", "medium", "high", "critical"]).optional() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const { id, ...rest } = input;
+        const updateData: any = { ...rest };
+        if (rest.status === "completed") updateData.completedDate = new Date();
+        await db.update(tdTasks).set(updateData).where(eq(tdTasks.id, id));
+        return { success: true };
+      }),
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        await db.delete(tdTasks).where(eq(tdTasks.id, input.id));
+        return { success: true };
+      }),
+    generateRecap: protectedProcedure
+      .input(z.object({ weekKey: z.string(), tasks: z.array(z.any()) }))
+      .mutation(async ({ input }) => {
+        const taskSummary = input.tasks.map((t: any) =>
+          `- ${t.name} (${t.assignee ?? "unassigned"}) — Status: ${t.status}, Hours: ${t.hoursSpent ?? 0}h`
+        ).join("\n");
+        const response = await invokeLLM({
+          messages: [
+            { role: "system", content: "You are an IIC T&D operations assistant. Generate a concise, professional weekly recap summary for the team manager based on the task data provided. Format it clearly with sections for completed work, in-progress items, and any blockers." },
+            { role: "user", content: `Week: ${input.weekKey}\n\nTasks:\n${taskSummary}\n\nGenerate a weekly recap.` },
+          ],
+        });
+        return { recap: response.choices[0]?.message?.content ?? "" };
+      }),
+    qcList: protectedProcedure
+      .input(z.object({ weekKey: z.string().optional() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        if (input.weekKey) return db.select().from(tdQcStatus).where(eq(tdQcStatus.weekKey, input.weekKey));
+        return db.select().from(tdQcStatus).orderBy(desc(tdQcStatus.updatedAt));
+      }),
+    qcUpdate: protectedProcedure
+      .input(z.object({ id: z.number().optional(), product: z.string(), status: z.enum(["pass", "fail", "pending", "na"]), notes: z.string().optional(), link: z.string().optional(), weekKey: z.string().optional() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        if (input.id) {
+          const { id, ...rest } = input;
+          await db.update(tdQcStatus).set(rest).where(eq(tdQcStatus.id, id));
+        } else {
+          await db.insert(tdQcStatus).values(input);
+        }
+        return { success: true };
+      }),
+    ptoList: protectedProcedure.query(async () => {
+      const db = await getDb();
+      if (!db) return [];
+      return db.select().from(tdPto).orderBy(tdPto.startDate);
+    }),
+    ptoCreate: protectedProcedure
+      .input(z.object({ coordinator: z.string(), startDate: z.date(), endDate: z.date(), type: z.enum(["annual", "sick", "public_holiday", "other"]).optional(), notes: z.string().optional() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        await db.insert(tdPto).values(input);
+        return { success: true };
+      }),
+    hoursList: protectedProcedure
+      .input(z.object({ weekKey: z.string().optional() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        if (input.weekKey) return db.select().from(tdHours).where(eq(tdHours.weekKey, input.weekKey));
+        return db.select().from(tdHours).orderBy(desc(tdHours.createdAt));
+      }),
+    hoursUpdate: protectedProcedure
+      .input(z.object({ coordinator: z.string(), weekKey: z.string(), hours: z.number(), notes: z.string().optional() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        await db.insert(tdHours).values(input);
+        return { success: true };
+      }),
+  }),
+
+  // ─── TOOL 5: ONBOARDING PORTAL ──────────────────────────────────────────────
+  onboarding: router({
+    listTrainees: protectedProcedure.query(async () => {
+      const db = await getDb();
+      if (!db) return [];
+      return db.select().from(trainees).orderBy(desc(trainees.createdAt));
+    }),
+    createTrainee: protectedProcedure
+      .input(z.object({ name: z.string().min(1), email: z.string().optional(), region: z.string().optional(), coordinator: z.string().optional(), startDate: z.date().optional() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        await db.insert(trainees).values(input);
+        return { success: true };
+      }),
+    updateTrainee: protectedProcedure
+      .input(z.object({ id: z.number(), currentWeek: z.number().optional(), status: z.enum(["active", "completed", "on_hold", "withdrawn"]).optional(), readinessScore: z.number().optional(), notes: z.string().optional() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const { id, ...rest } = input;
+        await db.update(trainees).set(rest).where(eq(trainees.id, id));
+        return { success: true };
+      }),
+    getProgress: protectedProcedure
+      .input(z.object({ traineeId: z.number() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        return db.select().from(traineeProgress).where(eq(traineeProgress.traineeId, input.traineeId)).orderBy(traineeProgress.week, traineeProgress.day);
+      }),
+    updateProgress: protectedProcedure
+      .input(z.object({ traineeId: z.number(), week: z.number(), day: z.number(), taskName: z.string(), taskType: z.enum(["quiz", "reflection", "meeting", "document"]).optional(), status: z.enum(["not_started", "in_progress", "completed", "skipped"]), score: z.number().optional(), notes: z.string().optional() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const existing = await db.select().from(traineeProgress).where(
+          and(eq(traineeProgress.traineeId, input.traineeId), eq(traineeProgress.week, input.week), eq(traineeProgress.day, input.day))
+        ).limit(1);
+        if (existing.length > 0) {
+          await db.update(traineeProgress).set({ status: input.status, score: input.score, notes: input.notes, completedAt: input.status === "completed" ? new Date() : undefined }).where(eq(traineeProgress.id, existing[0].id));
+        } else {
+          await db.insert(traineeProgress).values({ ...input, completedAt: input.status === "completed" ? new Date() : undefined });
+        }
+        return { success: true };
+      }),
+  }),
+
+  // ─── TOOL 6: REPORTS DASHBOARD ──────────────────────────────────────────────
+  report: router({
+    list: protectedProcedure
+      .input(z.object({ status: z.string().optional(), type: z.string().optional(), assignedTo: z.string().optional() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        let conditions: any[] = [];
+        if (input.status) conditions.push(eq(reports.status, input.status as any));
+        if (input.type) conditions.push(eq(reports.type, input.type as any));
+        if (input.assignedTo) conditions.push(eq(reports.assignedTo, input.assignedTo));
+        if (conditions.length > 0) return db.select().from(reports).where(and(...conditions)).orderBy(desc(reports.updatedAt));
+        return db.select().from(reports).orderBy(desc(reports.updatedAt));
+      }),
+    create: protectedProcedure
+      .input(z.object({ title: z.string().min(1), type: z.enum(["orp", "ddrs", "era", "tra", "intel", "investigation", "other"]).optional(), subject: z.string().optional(), region: z.string().optional(), priority: z.enum(["low", "medium", "high", "critical"]).optional(), content: z.string().optional(), summary: z.string().optional(), assignedTo: z.string().optional(), docsUrl: z.string().optional() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        await db.insert(reports).values({ ...input, createdBy: ctx.user.id });
+        return { success: true };
+      }),
+    update: protectedProcedure
+      .input(z.object({ id: z.number(), status: z.enum(["draft", "in_review", "approved", "published", "archived"]).optional(), reviewedBy: z.string().optional(), summary: z.string().optional(), content: z.string().optional() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const { id, ...rest } = input;
+        await db.update(reports).set(rest).where(eq(reports.id, id));
+        return { success: true };
+      }),
+    generateSummary: protectedProcedure
+      .input(z.object({ content: z.string(), type: z.string() }))
+      .mutation(async ({ input }) => {
+        const response = await invokeLLM({
+          messages: [
+            { role: "system", content: `You are an IIC intelligence analyst. Generate a concise executive summary for a ${input.type.toUpperCase()} report. Be precise, professional, and highlight key findings.` },
+            { role: "user", content: input.content },
+          ],
+        });
+        return { summary: response.choices[0]?.message?.content ?? "" };
+      }),
+  }),
+
+  // ─── TOOL 7: CASE MANAGEMENT ────────────────────────────────────────────────
+  case: router({
+    list: protectedProcedure
+      .input(z.object({ status: z.string().optional(), assignedTo: z.string().optional(), type: z.string().optional() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        let conditions: any[] = [];
+        if (input.status) conditions.push(eq(cases.status, input.status as any));
+        if (input.assignedTo) conditions.push(eq(cases.assignedTo, input.assignedTo));
+        if (input.type) conditions.push(eq(cases.type, input.type as any));
+        if (conditions.length > 0) return db.select().from(cases).where(and(...conditions)).orderBy(desc(cases.updatedAt));
+        return db.select().from(cases).orderBy(desc(cases.updatedAt));
+      }),
+    create: protectedProcedure
+      .input(z.object({ title: z.string().min(1), type: z.enum(["monitoring", "investigation", "due_diligence", "era", "tra", "orp", "other"]).optional(), priority: z.enum(["low", "medium", "high", "critical"]).optional(), region: z.string().optional(), assignedTo: z.string().optional(), description: z.string().optional(), dueDate: z.date().optional() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const year = new Date().getFullYear();
+        const ref = `IIC-${year}-${nanoid(6).toUpperCase()}`;
+        await db.insert(cases).values({ ...input, caseRef: ref, createdBy: ctx.user.id });
+        return { success: true, caseRef: ref };
+      }),
+    update: protectedProcedure
+      .input(z.object({ id: z.number(), status: z.enum(["open", "in_progress", "pending_review", "closed", "archived"]).optional(), assignedTo: z.string().optional(), notes: z.string().optional(), priority: z.enum(["low", "medium", "high", "critical"]).optional() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const { id, ...rest } = input;
+        const updateData: any = { ...rest };
+        if (rest.status === "closed") updateData.closedAt = new Date();
+        await db.update(cases).set(updateData).where(eq(cases.id, id));
+        return { success: true };
+      }),
+    getNotes: protectedProcedure
+      .input(z.object({ caseId: z.number() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        return db.select().from(caseNotes).where(eq(caseNotes.caseId, input.caseId)).orderBy(desc(caseNotes.createdAt));
+      }),
+    addNote: protectedProcedure
+      .input(z.object({ caseId: z.number(), content: z.string().min(1), type: z.enum(["note", "passdown", "update", "escalation"]).optional() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        await db.insert(caseNotes).values({ ...input, createdBy: ctx.user.id });
+        return { success: true };
+      }),
+  }),
+
+  // ─── TOOL 8: SCORECARD DASHBOARD ────────────────────────────────────────────
+  scorecard: router({
+    list: protectedProcedure
+      .input(z.object({ weekKey: z.string().optional(), analyst: z.string().optional(), region: z.string().optional() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        let conditions: any[] = [];
+        if (input.weekKey) conditions.push(eq(scorecardMetrics.weekKey, input.weekKey));
+        if (input.analyst) conditions.push(eq(scorecardMetrics.analyst, input.analyst));
+        if (input.region) conditions.push(eq(scorecardMetrics.region, input.region));
+        if (conditions.length > 0) return db.select().from(scorecardMetrics).where(and(...conditions)).orderBy(scorecardMetrics.metricType);
+        return db.select().from(scorecardMetrics).orderBy(desc(scorecardMetrics.createdAt));
+      }),
+    upsert: protectedProcedure
+      .input(z.object({ weekKey: z.string(), analyst: z.string().optional(), region: z.string().optional(), metricType: z.string(), value: z.number(), target: z.number().optional(), notes: z.string().optional() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        await db.insert(scorecardMetrics).values(input);
+        return { success: true };
+      }),
+    getWeeks: protectedProcedure.query(async () => {
+      const db = await getDb();
+      if (!db) return [];
+      const rows = await db.select({ weekKey: scorecardMetrics.weekKey }).from(scorecardMetrics).orderBy(desc(scorecardMetrics.weekKey));
+      const seen = new Set<string>();
+      const unique: string[] = [];
+      for (const r of rows) {
+        if (r.weekKey && !seen.has(r.weekKey)) { seen.add(r.weekKey); unique.push(r.weekKey); }
+      }
+      return unique;
+    }),
+  }),
+});
+
+export type AppRouter = typeof appRouter;

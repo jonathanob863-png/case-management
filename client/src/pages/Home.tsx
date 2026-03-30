@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useAuth } from "@/_core/hooks/useAuth";
 import {
   CheckSquare, Users, BarChart2, Calendar, Clock, FileText,
   Shield, Zap, Star, ChevronRight, ArrowRight, RefreshCw,
@@ -87,6 +88,10 @@ const fadeUp = {
 };
 
 export default function Home() {
+  // The userAuth hooks provides authentication state
+  // To implement login/logout functionality, simply call logout() or redirect to getLoginUrl()
+  let { user, loading, error, isAuthenticated, logout } = useAuth();
+
   return (
     <div className="min-h-screen" style={{ background: "#0a0e14", color: "#e6edf3", fontFamily: "'Sora', sans-serif" }}>
 

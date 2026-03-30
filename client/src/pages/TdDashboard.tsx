@@ -1,0 +1,190 @@
+import { useState } from "react";
+import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toast } from "sonner";
+import { CheckSquare, Plus, Loader2, Bot, RefreshCw, Trash2 } from "lucide-react";
+import { Streamdown } from "streamdown";
+import { useAuth } from "@/_core/hooks/useAuth";
+
+const TEAM = ["Daryl Lim", "MichaelJohn Carroll", "Moses Crasto"];
+const STATUSES = ["not_started", "in_progress", "on_hold", "completed"] as const;
+const PRIORITIES = ["low", "medium", "high", "critical"] as const;
+const AREAS = ["Monitoring", "Training", "Reporting", "Case Management", "Admin", "QC", "Other"];
+
+const STATUS_LABELS: Record<string, string> = { not_started: "Not Started", in_progress: "In Progress", on_hold: "On Hold", completed: "Completed" };
+const STATUS_COLORS: Record<string, string> = { not_started: "#8b949e", in_progress: "#1e90ff", on_hold: "#ffa502", completed: "#2ed573" };
+const PRIORITY_COLORS: Record<string, string> = { low: "#2ed573", medium: "#ffa502", high: "#ff4757", critical: "#ff0000" };
+
+export default function TdDashboard() {
+  const { user } = useAuth();
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [assigneeFilter, setAssigneeFilter] = useState("all");
+  const [addOpen, setAddOpen] = useState(false);
+  const [recapText, setRecapText] = useState("");
+  const [form, setForm] = useState({ name: "", assignee: "", status: "not_started" as typeof STATUSES[number], priority: "medium" as typeof PRIORITIES[number], areaOfFocus: "", dueDate: "", estimatedHours: "", notes: "" });
+
+  const { data: tasks, refetch } = trpc.tdTask.list.useQuery({
+    status: statusFilter === "all" ? undefined : statusFilter,
+    assignee: assigneeFilter === "all" ? undefined : assigneeFilter,
+  });
+  const createMut = trpc.tdTask.create.useMutation({ onSuccess: () => { refetch(); setAddOpen(false); setForm({ name: "", assignee: "", status: "not_started", priority: "medium", areaOfFocus: "", dueDate: "", estimatedHours: "", notes: "" }); toast.success("Task added"); } });
+  const updateMut = trpc.tdTask.update.useMutation({ onSuccess: () => { refetch(); toast.success("Task updated"); } });
+  const deleteMut = trpc.tdTask.delete.useMutation({ onSuccess: () => { refetch(); toast.success("Task removed"); } });
+  const recapMut = trpc.tdTask.generateRecap.useMutation({ onSuccess: (d) => setRecapText(String(d.recap)) });
+
+  const stats = {
+    total: tasks?.length ?? 0,
+    completed: tasks?.filter(t => t.status === "completed").length ?? 0,
+    inProgress: tasks?.filter(t => t.status === "in_progress").length ?? 0,
+    overdue: tasks?.filter(t => t.dueDate && new Date(t.dueDate) < new Date() && t.status !== "completed").length ?? 0,
+  };
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "rgba(255,165,2,0.15)", border: "1px solid rgba(255,165,2,0.3)" }}>
+            <CheckSquare className="w-5 h-5" style={{ color: "#ffa502" }} />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-foreground">T&D Task Dashboard</h1>
+            <p className="text-xs text-muted-foreground">IIC Training & Development — task tracking and weekly recap</p>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={() => recapMut.mutate({ weekKey: new Date().toISOString().slice(0,10), tasks: tasks?.map(t => ({ name: t.name, assignee: t.assignee ?? "", status: t.status ?? "not_started", areaOfFocus: t.areaOfFocus ?? "" })) ?? [] })} disabled={recapMut.isPending}>
+            {recapMut.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <RefreshCw className="w-4 h-4 mr-1" />} Generate Recap
+          </Button>
+          <Dialog open={addOpen} onOpenChange={setAddOpen}>
+            <DialogTrigger asChild>
+              <Button size="sm" style={{ background: "linear-gradient(135deg,#ffa502,#ff4757)", border: "none" }}>
+                <Plus className="w-4 h-4 mr-1" /> Add Task
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-lg">
+              <DialogHeader><DialogTitle>Add Task</DialogTitle></DialogHeader>
+              <div className="space-y-3">
+                <Input placeholder="Task name *" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
+                <div className="grid grid-cols-2 gap-2">
+                  <Select value={form.assignee} onValueChange={v => setForm(f => ({ ...f, assignee: v }))}>
+                    <SelectTrigger><SelectValue placeholder="Assignee" /></SelectTrigger>
+                    <SelectContent>{TEAM.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <Select value={form.areaOfFocus} onValueChange={v => setForm(f => ({ ...f, areaOfFocus: v }))}>
+                    <SelectTrigger><SelectValue placeholder="Area of focus" /></SelectTrigger>
+                    <SelectContent>{AREAS.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <Select value={form.status} onValueChange={v => setForm(f => ({ ...f, status: v as typeof STATUSES[number] }))}>
+                    <SelectTrigger><SelectValue placeholder="Status" /></SelectTrigger>
+                    <SelectContent>{STATUSES.map(s => <SelectItem key={s} value={s}>{STATUS_LABELS[s]}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <Select value={form.priority} onValueChange={v => setForm(f => ({ ...f, priority: v as typeof PRIORITIES[number] }))}>
+                    <SelectTrigger><SelectValue placeholder="Priority" /></SelectTrigger>
+                    <SelectContent>{PRIORITIES.map(p => <SelectItem key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <Input type="date" placeholder="Due date" value={form.dueDate} onChange={e => setForm(f => ({ ...f, dueDate: e.target.value }))} />
+                  <Input type="number" placeholder="Est. hours" value={form.estimatedHours} onChange={e => setForm(f => ({ ...f, estimatedHours: e.target.value }))} />
+                </div>
+                <Textarea placeholder="Notes" rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} />
+                <Button className="w-full" disabled={!form.name || createMut.isPending} onClick={() => createMut.mutate({ ...form, estimatedHours: form.estimatedHours ? parseFloat(form.estimatedHours) : undefined, dueDate: form.dueDate ? new Date(form.dueDate) : undefined })}>
+                  {createMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Add Task"}
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-4 gap-3">
+        {[
+          { label: "Total Tasks", value: stats.total, color: "#8b949e" },
+          { label: "In Progress", value: stats.inProgress, color: "#1e90ff" },
+          { label: "Completed", value: stats.completed, color: "#2ed573" },
+          { label: "Overdue", value: stats.overdue, color: "#ff4757" },
+        ].map(s => (
+          <div key={s.label} className="rounded-xl p-4 text-center" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
+            <div className="text-2xl font-black font-mono" style={{ color: s.color }}>{s.value}</div>
+            <div className="text-xs text-muted-foreground mt-1">{s.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* AI Recap */}
+      {recapText && (
+        <div className="rounded-xl p-4 space-y-2" style={{ background: "rgba(156,95,255,0.08)", border: "1px solid rgba(156,95,255,0.2)" }}>
+          <div className="flex items-center gap-2">
+            <Bot className="w-4 h-4" style={{ color: "#9c5fff" }} />
+            <span className="text-sm font-semibold" style={{ color: "#9c5fff" }}>Weekly Recap</span>
+          </div>
+          <div className="text-sm">
+            <Streamdown>{recapText}</Streamdown>
+          </div>
+        </div>
+      )}
+
+      {/* Filters */}
+      <div className="flex gap-3">
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-40"><SelectValue placeholder="All statuses" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All statuses</SelectItem>
+            {STATUSES.map(s => <SelectItem key={s} value={s}>{STATUS_LABELS[s]}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={assigneeFilter} onValueChange={setAssigneeFilter}>
+          <SelectTrigger className="w-44"><SelectValue placeholder="All assignees" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All assignees</SelectItem>
+            {TEAM.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Task list */}
+      {!tasks ? (
+        <div className="flex items-center justify-center h-32"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
+      ) : tasks.length === 0 ? (
+        <div className="text-center py-12 text-muted-foreground">
+          <CheckSquare className="w-10 h-10 mx-auto mb-3 opacity-30" />
+          <p className="text-sm">No tasks found. Add a task to get started.</p>
+        </div>
+      ) : (
+        <div className="grid gap-2">
+          {tasks.map(task => (
+            <div key={task.id} className="rounded-xl p-4 flex items-center gap-4" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
+              <div className="w-2 h-2 rounded-full shrink-0" style={{ background: STATUS_COLORS[task.status ?? "not_started"] }} />
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-medium text-sm text-foreground">{task.name}</span>
+                  {task.assignee && <span className="text-xs text-muted-foreground">{task.assignee}</span>}
+                  {task.areaOfFocus && <Badge variant="outline" className="text-xs">{task.areaOfFocus}</Badge>}
+                  {task.priority && <span className="text-xs font-semibold px-1.5 py-0.5 rounded" style={{ background: `${PRIORITY_COLORS[task.priority]}22`, color: PRIORITY_COLORS[task.priority] }}>{task.priority}</span>}
+                  {task.dueDate && <span className="text-xs text-muted-foreground">Due {new Date(task.dueDate).toLocaleDateString()}</span>}
+                </div>
+                {task.notes && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{task.notes}</p>}
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Select value={task.status ?? "not_started"} onValueChange={v => updateMut.mutate({ id: task.id, status: v as typeof STATUSES[number] })}>
+                  <SelectTrigger className="h-7 text-xs w-32" style={{ borderColor: `${STATUS_COLORS[task.status ?? "not_started"]}44`, color: STATUS_COLORS[task.status ?? "not_started"] }}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>{STATUSES.map(s => <SelectItem key={s} value={s}>{STATUS_LABELS[s]}</SelectItem>)}</SelectContent>
+                </Select>
+                <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => deleteMut.mutate({ id: task.id })}>
+                  <Trash2 className="w-3 h-3" />
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
