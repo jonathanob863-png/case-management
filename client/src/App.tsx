@@ -14,11 +14,13 @@ import Onboarding from "./pages/Onboarding";
 import Reports from "./pages/Reports";
 import Cases from "./pages/Cases";
 import Scorecard from "./pages/Scorecard";
+import OnlineRiskProfile from "./pages/OnlineRiskProfile";
 
 function Router() {
   return (
     <DashboardLayout>
       <Switch>
+        {/* Primary routes */}
         <Route path={"/"} component={Hub} />
         <Route path={"/sop-bot"} component={SopBot} />
         <Route path={"/monitoring-searches"} component={MonitoringSearches} />
@@ -28,6 +30,18 @@ function Router() {
         <Route path={"/reports"} component={Reports} />
         <Route path={"/cases"} component={Cases} />
         <Route path={"/scorecard"} component={Scorecard} />
+        <Route path={"/online-risk-profile"} component={OnlineRiskProfile} />
+        {/* /tool/* aliases — used by visual editor preview and external links */}
+        <Route path={"/tool/sop-bot"} component={SopBot} />
+        <Route path={"/tool/monitoring-searches"} component={MonitoringSearches} />
+        <Route path={"/tool/monitoring-escalation"} component={MonitoringEscalation} />
+        <Route path={"/tool/td-dashboard"} component={TdDashboard} />
+        <Route path={"/tool/onboarding-portal"} component={Onboarding} />
+        <Route path={"/tool/onboarding"} component={Onboarding} />
+        <Route path={"/tool/reports"} component={Reports} />
+        <Route path={"/tool/cases"} component={Cases} />
+        <Route path={"/tool/scorecard"} component={Scorecard} />
+        <Route path={"/tool/online-risk-profile"} component={OnlineRiskProfile} />
         <Route path={"/404"} component={NotFound} />
         <Route component={NotFound} />
       </Switch>
