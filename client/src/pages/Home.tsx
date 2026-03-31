@@ -129,7 +129,7 @@ export default function Home() {
             </p>
             <div style={{ display: "flex", gap: 14, flexWrap: "wrap" as const, marginBottom: 44 }}>
               <button style={{ background: "linear-gradient(135deg,#1e90ff,#9c5fff)", border: "none", borderRadius: 10, padding: "14px 28px", fontSize: 14, fontWeight: 800, color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
-                <Zap size={16} /> Deploy in 15 Minutes
+                <Zap size={16} /> Rapid Deployment
               </button>
               <button style={{ background: "transparent", border: "1px solid rgba(255,255,255,0.15)", borderRadius: 10, padding: "14px 28px", fontSize: 14, fontWeight: 700, color: "#8b949e", cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
                 <FileText size={16} /> View Setup Guide
@@ -137,7 +137,7 @@ export default function Home() {
             </div>
             {/* Stats row */}
             <div style={{ display: "flex", gap: 32 }}>
-              {[["9", "Dashboard Tabs"], ["$0", "Monthly Cost"], ["15 min", "To Deploy"]].map(([val, label]) => (
+              {[["9", "Dashboard Tabs"], ["Minimal", "Running Cost"], ["Rapid", "Deployment"]].map(([val, label]) => (
                 <div key={label}>
                   <div style={{ fontSize: 28, fontWeight: 900, fontFamily: "'Space Mono', monospace", background: "linear-gradient(135deg,#1e90ff,#9c5fff)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{val}</div>
                   <div style={{ fontSize: 11, color: "#8b949e", marginTop: 2 }}>{label}</div>
@@ -286,7 +286,7 @@ export default function Home() {
       <section style={{ padding: "100px 60px", maxWidth: 1280, margin: "0 auto" }}>
         <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} custom={0} style={{ textAlign: "center" as const, marginBottom: 56 }}>
           <div style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "rgba(46,213,115,0.1)", border: "1px solid rgba(46,213,115,0.2)", borderRadius: 20, padding: "5px 18px", marginBottom: 16 }}>
-            <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase" as const, color: "#2ed573" }}>Deploy in 15 Minutes</span>
+            <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase" as const, color: "#2ed573" }}>Rapid Deployment</span>
           </div>
           <h2 style={{ fontSize: 42, fontWeight: 900, letterSpacing: "-0.03em", marginBottom: 12 }}>Six Steps to Live</h2>
           <p style={{ fontSize: 16, color: "#8b949e", maxWidth: 540, margin: "0 auto" }}>No servers. No databases. No subscriptions. Just Google Apps Script and a Google Sheet.</p>
@@ -329,7 +329,7 @@ export default function Home() {
       {/* ── STATS BAR ── */}
       <section style={{ background: "#0d1117", borderTop: "1px solid rgba(255,255,255,0.05)", borderBottom: "1px solid rgba(255,255,255,0.05)", padding: "32px 60px" }}>
         <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 0 }}>
-          {[["2", "Source Files"], ["9", "Dashboard Tabs"], ["$0", "Monthly Cost"], ["15 min", "Deploy Time"]].map(([val, label], i) => (
+          {[["2", "Source Files"], ["9", "Dashboard Tabs"], ["Minimal", "Running Cost"], ["Rapid", "Deployment"]].map(([val, label], i) => (
             <div key={label} style={{ textAlign: "center" as const, borderRight: i < 4 ? "1px solid rgba(255,255,255,0.06)" : "none", padding: "8px 0" }}>
               <div style={{ fontSize: 32, fontWeight: 900, fontFamily: "'Space Mono',monospace", background: "linear-gradient(135deg,#1e90ff,#9c5fff)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{val}</div>
               <div style={{ fontSize: 11, color: "#8b949e", marginTop: 4 }}>{label}</div>
@@ -353,7 +353,7 @@ export default function Home() {
             </span>
           </h2>
           <p style={{ fontSize: 16, color: "#8b949e", lineHeight: 1.7, marginBottom: 40 }}>
-            Any team. Any tasks. Any QC products. Deploy your own T&D Task Dashboard in 15 minutes — no servers, no subscriptions, no engineering required.
+            Any team. Any tasks. Any QC products. Deploy your own T&D Task Dashboard rapidly — no servers, no subscriptions, no engineering required.
           </p>
           <div style={{ display: "flex", gap: 14, justifyContent: "center", flexWrap: "wrap" as const }}>
             <button style={{ background: "linear-gradient(135deg,#1e90ff,#9c5fff)", border: "none", borderRadius: 10, padding: "16px 36px", fontSize: 15, fontWeight: 800, color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>

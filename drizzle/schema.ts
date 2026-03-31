@@ -318,3 +318,36 @@ export const monitoringAuditLog = mysqlTable("monitoring_audit_log", {
   detail: text("detail"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
+
+// ─── MONITORING DASHBOARD: Categories & Alerts ───────────────────────────────
+export const monitoringCategories = mysqlTable("monitoring_categories", {
+  id: int("id").autoincrement().primaryKey(),
+  key: varchar("key", { length: 64 }).notNull().unique(),
+  name: varchar("name", { length: 128 }).notNull(),
+  description: text("description"),
+  icon: varchar("icon", { length: 8 }),
+  color: varchar("color", { length: 32 }),
+  sortOrder: int("sort_order").default(0),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const monitoringAlerts = mysqlTable("monitoring_alerts", {
+  id: int("id").autoincrement().primaryKey(),
+  categoryKey: varchar("category_key", { length: 64 }).notNull(),
+  title: text("title").notNull(),
+  summary: text("summary"),
+  severity: mysqlEnum("severity", ["low", "medium", "high", "critical"]).default("medium").notNull(),
+  status: mysqlEnum("status", ["pending", "reviewed", "escalated", "closed"]).default("pending").notNull(),
+  sourceUrl: text("source_url"),
+  sourceLabel: varchar("source_label", { length: 128 }),
+  region: varchar("region", { length: 64 }),
+  assignedTo: varchar("assigned_to", { length: 128 }),
+  escalationRef: varchar("escalation_ref", { length: 64 }),
+  createdBy: int("created_by"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type MonitoringCategory = typeof monitoringCategories.$inferSelect;
+export type MonitoringAlert = typeof monitoringAlerts.$inferSelect;

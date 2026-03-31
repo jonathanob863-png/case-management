@@ -10,7 +10,8 @@ import {
   trainees, traineeProgress,
   reports, cases, caseNotes, scorecardMetrics,
   orpProfiles,
-  poiProfiles, poiCitations, watchlist, monitoringAuditLog
+  poiProfiles, poiCitations, watchlist, monitoringAuditLog,
+  monitoringCategories, monitoringAlerts
 } from "../drizzle/schema";
 import { eq, like, or, desc, and } from "drizzle-orm";
 import { z } from "zod";
@@ -727,5 +728,108 @@ export const appRouter = router({
     }),
   }),
 
+  // ─── TOOL 3: MONITORING ESCALATION ────────────────────────────────────────
+  monitorEscalation: router({
+    // Get all category stats (total/pending/escalated per category)
+    categoryStats: protectedProcedure.query(async () => {
+      const db = await getDb(); if (!db) return [];
+      const alerts = await db.select().from(monitoringAlerts);
+      const CATEGORIES = [
+        { key: 'idc', name: 'IDC Threat & Anti-DC', icon: '🏢', color: '#e91e63' },
+        { key: 'protest', name: 'Protest Monitoring', icon: '✊', color: '#f5576c' },
+        { key: 'marketplace', name: 'Marketplace & eBay', icon: '🛒', color: '#ff9800' },
+        { key: 'worldleaders', name: 'World Leaders', icon: '🌍', color: '#2196f3' },
+        { key: 'elections', name: 'EU Elections', icon: '🗳️', color: '#9c27b0' },
+        { key: 'schoolthreats', name: 'Bay Area Schools', icon: '🏫', color: '#f44336' },
+        { key: 'insider', name: 'Insider Protection', icon: '🔐', color: '#607d8b' },
+        { key: 'weather', name: 'DC Weather', icon: '⛈️', color: '#00bcd4' },
+        { key: 'criticalevents', name: 'VCC Critical Events', icon: '🚨', color: '#ff5722' },
+      ];
+      return CATEGORIES.map(cat => {
+        const catAlerts = alerts.filter(a => a.categoryKey === cat.key);
+        return {
+          ...cat,
+          total: catAlerts.length,
+          pending: catAlerts.filter(a => a.status === 'pending').length,
+          escalated: catAlerts.filter(a => a.status === 'escalated').length,
+        };
+      });
+    }),
+
+    // Get alerts for a specific category
+    listAlerts: protectedProcedure
+      .input(z.object({ categoryKey: z.string(), status: z.string().optional() }))
+      .query(async ({ input }) => {
+        const db = await getDb(); if (!db) return [];
+        if (input.status) {
+          return db.select().from(monitoringAlerts)
+            .where(and(eq(monitoringAlerts.categoryKey, input.categoryKey), eq(monitoringAlerts.status, input.status as any)))
+            .orderBy(desc(monitoringAlerts.createdAt)).limit(100);
+        }
+        return db.select().from(monitoringAlerts)
+          .where(eq(monitoringAlerts.categoryKey, input.categoryKey))
+          .orderBy(desc(monitoringAlerts.createdAt)).limit(100);
+      }),
+
+    // Create a new alert/escalation
+    createAlert: protectedProcedure
+      .input(z.object({
+        categoryKey: z.string(),
+        title: z.string().min(1),
+        summary: z.string().optional(),
+        severity: z.enum(['low','medium','high','critical']).default('medium'),
+        status: z.enum(['pending','reviewed','escalated','closed']).default('pending'),
+        sourceUrl: z.string().optional(),
+        sourceLabel: z.string().optional(),
+        region: z.string().optional(),
+        assignedTo: z.string().optional(),
+        escalationRef: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        await db.insert(monitoringAlerts).values({
+          ...input,
+          createdBy: ctx.user?.id ?? null,
+        });
+        await db.insert(monitoringAuditLog).values({
+          userEmail: ctx.user?.email ?? '',
+          userName: ctx.user?.name ?? '',
+          action: 'CREATE_ALERT',
+          detail: `Created ${input.severity} alert in ${input.categoryKey}: ${input.title}`,
+        });
+        return { success: true };
+      }),
+
+    // Update alert status
+    updateStatus: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        status: z.enum(['pending','reviewed','escalated','closed']),
+        escalationRef: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        await db.update(monitoringAlerts)
+          .set({ status: input.status, escalationRef: input.escalationRef, updatedAt: new Date() })
+          .where(eq(monitoringAlerts.id, input.id));
+        await db.insert(monitoringAuditLog).values({
+          userEmail: ctx.user?.email ?? '',
+          userName: ctx.user?.name ?? '',
+          action: 'UPDATE_ALERT_STATUS',
+          detail: `Alert #${input.id} status → ${input.status}`,
+        });
+        return { success: true };
+      }),
+
+    // Get all alerts (global view)
+    allAlerts: protectedProcedure
+      .input(z.object({ limit: z.number().default(200) }))
+      .query(async ({ input }) => {
+        const db = await getDb(); if (!db) return [];
+        return db.select().from(monitoringAlerts)
+          .orderBy(desc(monitoringAlerts.createdAt))
+          .limit(input.limit);
+      }),
+  }),
 });
 export type AppRouter = typeof appRouter;
