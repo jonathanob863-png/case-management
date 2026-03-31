@@ -1,202 +1,341 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import {
-  Building2, TrendingDown, Scale, Newspaper, AlertTriangle, Users, Globe, ShieldAlert,
-  FileText, ChevronDown, ChevronRight, Plus, Search, Clock, CheckCircle, Circle,
-  ExternalLink, Bot, Trash2, Loader2, RefreshCw, Send, ArrowLeft
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
+import { useLocation } from "wouter";
 
-type WorkflowStatus = "analyst_draft" | "sme_review" | "analyst_accept" | "ready";
-type RiskRating = "Low" | "Medium" | "High" | "Critical";
-type ReportType = "Standard" | "Enhanced" | "Expedited" | "Continuous";
+// ─── Types ───────────────────────────────────────────────────────────────────
+type ReportType = "entity" | "individual" | "hrsa" | "affiliations";
+type WorkflowStage = "analyst_draft" | "sme_review_1" | "finalized";
 
-interface DdrsReport {
-  id: number;
-  reportRef: string;
-  subjectName: string;
-  reportType: ReportType;
-  company: string | null;
-  region: string | null;
-  workflowStatus: WorkflowStatus;
-  riskRating: RiskRating;
-  corporateNotes: string | null;
-  financialNotes: string | null;
-  legalNotes: string | null;
-  reputationalNotes: string | null;
-  sanctionsNotes: string | null;
-  adverseMediaNotes: string | null;
-  pepsNotes: string | null;
-  cyberNotes: string | null;
-  execSummary: string | null;
-  doneCorporate: boolean | null;
-  doneFinancial: boolean | null;
-  doneLegal: boolean | null;
-  doneReputational: boolean | null;
-  doneSanctions: boolean | null;
-  doneAdverseMedia: boolean | null;
-  donePeps: boolean | null;
-  doneCyber: boolean | null;
-  analyst: string | null;
-  timeSpentSeconds: number | null;
-  createdAt: Date;
-  updatedAt: Date;
-}
+interface Section { id: string; title: string; icon: string; }
+interface OsintSource { id: string; icon: string; label: string; url: string; }
 
-const WF_STEPS: { key: WorkflowStatus; label: string }[] = [
-  { key: "analyst_draft", label: "Analyst Draft" },
-  { key: "sme_review", label: "SME Review" },
-  { key: "analyst_accept", label: "Analyst Accept" },
-  { key: "ready", label: "Ready for Completion" },
-];
-
-const RISK_COLORS: Record<RiskRating, { bg: string; text: string }> = {
-  Low: { bg: "bg-green-100", text: "text-green-700" },
-  Medium: { bg: "bg-yellow-100", text: "text-yellow-700" },
-  High: { bg: "bg-red-100", text: "text-red-700" },
-  Critical: { bg: "bg-red-600", text: "text-white" },
+// ─── Config (mirrors source JS exactly) ──────────────────────────────────────
+const SECTIONS_CONFIG: Record<ReportType, Section[]> = {
+  entity: [
+    { id: "executive", title: "Executive Summary", icon: "📄" },
+    { id: "profile", title: "Company Profile", icon: "🏢" },
+    { id: "riskprofile", title: "Risk Profile", icon: "⚠️" },
+  ],
+  individual: [
+    { id: "executive", title: "Executive Summary", icon: "📄" },
+    { id: "profile", title: "Individual Profile", icon: "👤" },
+    { id: "riskprofile", title: "Risk Profile", icon: "⚠️" },
+  ],
+  hrsa: [
+    { id: "executive", title: "Executive Summary", icon: "📄" },
+    { id: "profile", title: "Company Profile", icon: "🏢" },
+    { id: "humanrights", title: "Human Rights Specialized Analysis", icon: "🤝" },
+    { id: "hrissues", title: "Human Rights Related Issues", icon: "❗" },
+    { id: "riskprofile", title: "Risk Profile", icon: "⚠️" },
+  ],
+  affiliations: [
+    { id: "current", title: "Current Affiliations", icon: "💼" },
+    { id: "past", title: "Past Affiliations", icon: "🕐" },
+    { id: "notorious", title: "Past Notorious Affiliations", icon: "⚠️" },
+    { id: "linkedin", title: "LinkedIn Appendix", icon: "🔗" },
+  ],
 };
 
-const DDRS_SOURCES = [
-  { cat: "CORPORATE", items: [
-    { label: "Companies House (UK)", url: "https://find-and-update.company-information.service.gov.uk" },
-    { label: "SEC EDGAR", url: "https://www.sec.gov/cgi-bin/browse-edgar" },
-    { label: "OpenCorporates", url: "https://opencorporates.com" },
-    { label: "Dun & Bradstreet", url: "https://www.dnb.com" },
-  ]},
-  { cat: "FINANCIAL", items: [
-    { label: "Bloomberg", url: "https://www.bloomberg.com" },
-    { label: "Reuters", url: "https://www.reuters.com" },
-    { label: "Crunchbase", url: "https://www.crunchbase.com" },
-  ]},
-  { cat: "LEGAL / COURTS", items: [
-    { label: "PACER (US)", url: "https://pacer.uscourts.gov" },
-    { label: "CourtListener", url: "https://www.courtlistener.com" },
-    { label: "Justia", url: "https://www.justia.com" },
-  ]},
-  { cat: "SANCTIONS", items: [
-    { label: "OFAC SDN List", url: "https://sanctionssearch.ofac.treas.gov" },
-    { label: "EU Sanctions", url: "https://eeas.europa.eu/headquarters/headquarters-homepage/8442/consolidated-list-sanctions_en" },
-    { label: "UN Sanctions", url: "https://scsanctions.un.org" },
-    { label: "World-Check", url: "https://www.refinitiv.com/en/financial-crime-and-risk-management/world-check" },
-  ]},
-  { cat: "ADVERSE MEDIA", items: [
-    { label: "Google News", url: "https://news.google.com" },
-    { label: "LexisNexis", url: "https://www.lexisnexis.com" },
-    { label: "Factiva", url: "https://www.factiva.com" },
-  ]},
-  { cat: "PEPs", items: [
-    { label: "Interpol Notices", url: "https://www.interpol.int/en/How-we-work/Notices/View-Red-Notices" },
-    { label: "OpenSanctions", url: "https://www.opensanctions.org" },
-  ]},
+const OSINT_SOURCES: Record<string, OsintSource[]> = {
+  executive: [
+    { id: "google", icon: "🔍", label: "Google", url: "https://www.google.com/search?q={{QUERY}}" },
+    { id: "meta-search", icon: "🔵", label: "Meta Search", url: "https://www.internalfb.com/search?q={{QUERY}}" },
+  ],
+  profile: [
+    { id: "google", icon: "🔍", label: "Google", url: "https://www.google.com/search?q={{QUERY}}" },
+    { id: "linkedin", icon: "💼", label: "LinkedIn", url: "https://www.linkedin.com/search/results/all/?keywords={{QUERY}}" },
+    { id: "opencorp", icon: "🏛️", label: "OpenCorp", url: "https://opencorporates.com/companies?q={{QUERY}}" },
+    { id: "crunchbase", icon: "🚀", label: "Crunchbase", url: "https://www.crunchbase.com/textsearch?q={{QUERY}}" },
+  ],
+  riskprofile: [
+    { id: "google-news", icon: "📰", label: "News", url: "https://news.google.com/search?q={{QUERY}}" },
+    { id: "ofac", icon: "🇺🇸", label: "OFAC", url: "https://sanctionssearch.ofac.treas.gov/" },
+    { id: "pacer", icon: "⚖️", label: "PACER", url: "https://pacer.uscourts.gov/" },
+  ],
+  humanrights: [
+    { id: "google", icon: "🔍", label: "Google", url: "https://www.google.com/search?q={{QUERY}}+human+rights+policy" },
+    { id: "hrw", icon: "🤝", label: "HRW", url: "https://www.hrw.org/sitesearch?search={{QUERY}}" },
+  ],
+  hrissues: [
+    { id: "google-news", icon: "📰", label: "News", url: "https://news.google.com/search?q={{QUERY}}+human+rights" },
+    { id: "hrw", icon: "🤝", label: "HRW", url: "https://www.hrw.org/sitesearch?search={{QUERY}}" },
+  ],
+  current: [
+    { id: "linkedin", icon: "💼", label: "LinkedIn", url: "https://www.linkedin.com/search/results/all/?keywords={{QUERY}}" },
+    { id: "opencorp", icon: "🏛️", label: "OpenCorp", url: "https://opencorporates.com/companies?q={{QUERY}}" },
+  ],
+  past: [
+    { id: "linkedin", icon: "💼", label: "LinkedIn", url: "https://www.linkedin.com/search/results/all/?keywords={{QUERY}}" },
+    { id: "google", icon: "🔍", label: "Google", url: "https://www.google.com/search?q={{QUERY}}" },
+  ],
+  notorious: [
+    { id: "google-news", icon: "📰", label: "News", url: "https://news.google.com/search?q={{QUERY}}" },
+    { id: "ofac", icon: "🇺🇸", label: "OFAC", url: "https://sanctionssearch.ofac.treas.gov/" },
+  ],
+  linkedin: [
+    { id: "linkedin", icon: "💼", label: "LinkedIn", url: "https://www.linkedin.com/search/results/all/?keywords={{QUERY}}" },
+  ],
+};
+
+const PROMPTS: Record<string, Record<string, string[]>> = {
+  entity: {
+    executive: [
+      "Provide an executive summary for {{COMPANY_NAME}} noting any derogatory findings.",
+      "Did internal Meta searches show a relationship with {{COMPANY_NAME}}?",
+      "Identify any adverse media references for {{COMPANY_NAME}}.",
+      "What global compliance findings exist about {{COMPANY_NAME}}?",
+      "What global compliance findings about {{COMPANY_NAME}}'s key personnel?",
+      "Summarize findings for GSIDD executive summary format.",
+      "Draft: 'GSIDD identified no/derogatory findings about {{COMPANY_NAME}}.'",
+    ],
+    profile: [
+      "What is the registered company name and headquarters of {{COMPANY_NAME}}?",
+      "When was {{COMPANY_NAME}} founded?",
+      "What industry does {{COMPANY_NAME}} operate in?",
+      "Is {{COMPANY_NAME}} publicly or privately owned?",
+      "Who are the key personnel of {{COMPANY_NAME}}?",
+      "What is the company status?",
+      "Compile a company profile in GSIDD format.",
+    ],
+    riskprofile: [
+      "Search for adverse media references naming {{COMPANY_NAME}}.",
+      "Check global sanctions and compliance lists for {{COMPANY_NAME}} or its key personnel.",
+      "Are there any regulatory actions against {{COMPANY_NAME}}?",
+      "Summarize Adverse Media findings.",
+      "Summarize Global Compliance findings.",
+      "Draft GSIDD Risk Profile section.",
+      "Provide final risk assessment.",
+    ],
+  },
+  individual: {
+    executive: [
+      "Provide an executive summary for {{PERSON_NAME}} noting any derogatory findings.",
+      "Did internal Meta searches show a relationship with {{PERSON_NAME}}?",
+      "Identify any adverse media references for {{PERSON_NAME}}.",
+      "What global compliance findings exist about {{PERSON_NAME}}?",
+      "What global compliance findings about {{PERSON_NAME}}'s affiliate companies?",
+      "Summarize findings for GSIDD executive summary format.",
+      "Draft: 'GSIDD identified no/derogatory findings about {{PERSON_NAME}}.'",
+    ],
+    profile: [
+      "What is {{PERSON_NAME}}'s current position and affiliated company?",
+      "What is {{PERSON_NAME}}'s public profile level?",
+      "List notable current affiliations.",
+      "List notable former affiliations.",
+      "What are key roles and responsibilities?",
+      "Compile an individual profile in GSIDD format.",
+      "Create hyperlinks for affiliated companies.",
+    ],
+    riskprofile: [
+      "Search for adverse media references naming {{PERSON_NAME}}.",
+      "Check global sanctions and compliance lists.",
+      "Are there any regulatory actions against {{PERSON_NAME}}?",
+      "Summarize Adverse Media findings.",
+      "Summarize Global Compliance findings.",
+      "Draft GSIDD Risk Profile section.",
+      "Provide final risk assessment.",
+    ],
+  },
+  hrsa: {
+    executive: [
+      "Provide an executive summary for {{COMPANY_NAME}} noting any derogatory findings.",
+      "Did internal Meta searches show a relationship?",
+      "Identify any adverse media references.",
+      "What global compliance findings exist?",
+      "What findings about key personnel?",
+      "Summarize for GSIDD HRSA format.",
+      "Draft: 'GSIDD identified no/derogatory findings about {{COMPANY_NAME}}.'",
+    ],
+    profile: [
+      "What is the registered company name and headquarters?",
+      "When was {{COMPANY_NAME}} founded?",
+      "What industry does it operate in?",
+      "Is it publicly or privately owned?",
+      "Who are the key personnel?",
+      "What is the company status?",
+      "Compile profile in GSIDD HRSA format.",
+    ],
+    humanrights: [
+      "Does {{COMPANY_NAME}} have a public commitment to UN Guiding Principles?",
+      "Does it have a Sustainability Policy?",
+      "Does it have a Human Rights Policy?",
+      "Does it have a Data Protection Policy?",
+      "Does it have a Privacy Policy and Code of Conduct?",
+      "Does it have a human rights reporting mechanism?",
+      "Has it acted contrary to its policies?",
+    ],
+    hrissues: [
+      "Are there human rights red flags associated with {{COMPANY_NAME}}?",
+      "Has it engaged in or implemented remediation measures?",
+      "Does it operate in human rights red zones?",
+      "What jurisdictions have HR concerns?",
+      "What do HRW or Freedom House say about its jurisdictions?",
+      "Summarize Human Rights Related Issues.",
+      "Draft GSIDD Human Rights section.",
+    ],
+    riskprofile: [
+      "Search for adverse media references.",
+      "Check global sanctions and compliance lists.",
+      "Summarize Adverse Media findings.",
+      "Summarize Global Compliance findings.",
+      "Draft GSIDD Risk Profile.",
+      "Provide final HRSA risk assessment.",
+      "Complete GSIDD HRSA report summary.",
+    ],
+  },
+  affiliations: {
+    current: [
+      "List all current affiliations for {{PERSON_NAME}} with dates.",
+      "Describe main activities for each current role.",
+      "Can we verify current roles via open-source research?",
+      "Can GSIDD order corporate registration records?",
+      "Format: 'Legal Company Name, MMM YYYY - Present'.",
+      "Add verification notes for each affiliation.",
+      "Compile current affiliations in GSIDD format.",
+    ],
+    past: [
+      "List all past affiliations with date ranges.",
+      "Describe main activities for each past role.",
+      "Can we verify past roles?",
+      "Format: 'Legal Company Name, MMM YYYY - MMM YYYY'.",
+      "Add verification notes.",
+      "Identify gaps or inconsistencies in employment history.",
+      "Compile past affiliations in GSIDD format.",
+    ],
+    notorious: [
+      "Are any affiliations with notorious or controversial entities?",
+      "List past notorious affiliations with dates.",
+      "Describe activities and concerns.",
+      "What verification exists?",
+      "Format notorious affiliations.",
+      "Add context about why each is notorious.",
+      "Compile Past Notorious Affiliations in GSIDD format.",
+    ],
+    linkedin: [
+      "Extract LinkedIn About section content.",
+      "List Experience entries.",
+      "List Organizations entries.",
+      "List Volunteering entries.",
+      "Note where to insert screenshots.",
+      "Cross-reference LinkedIn data with other sources.",
+      "Compile LinkedIn Appendix in GSIDD format.",
+    ],
+  },
+};
+
+const WORKFLOW_STAGES: { id: WorkflowStage; label: string }[] = [
+  { id: "analyst_draft", label: "Analyst Draft" },
+  { id: "sme_review_1", label: "SME Review" },
+  { id: "finalized", label: "Finalized" },
 ];
 
-function openUrl(url: string) { window.open(url, "_blank", "noopener"); }
+const REPORT_TYPE_CARDS = [
+  { type: "entity" as ReportType, icon: "🏢", label: "Entity" },
+  { type: "individual" as ReportType, icon: "👤", label: "Individual" },
+  { type: "hrsa" as ReportType, icon: "🏥", label: "HRSA Entity" },
+  { type: "affiliations" as ReportType, icon: "🔗", label: "Affiliations" },
+];
 
-function Section({ id, icon, title, done, children }: {
-  id: string; icon: React.ReactNode; title: string; done: boolean; children: React.ReactNode;
-}) {
-  const [open, setOpen] = useState(id === "exec");
-  return (
-    <div className="bg-white rounded-lg border border-gray-200 mb-4 overflow-hidden shadow-sm">
-      <div className="flex items-center justify-between px-5 py-4 cursor-pointer hover:bg-gray-50 transition-colors" onClick={() => setOpen(o => !o)}>
-        <div className="flex items-center gap-3 font-semibold text-gray-800">
-          <span className="text-purple-600">{icon}</span>
-          {title}
-          {done
-            ? <Badge className="bg-green-100 text-green-700 border-0 text-xs">Complete</Badge>
-            : <Badge className="bg-orange-100 text-orange-700 border-0 text-xs">Pending</Badge>}
-        </div>
-        {open ? <ChevronDown size={16} className="text-gray-400" /> : <ChevronRight size={16} className="text-gray-400" />}
-      </div>
-      {open && <div className="px-5 pb-5 pt-1 border-t border-gray-100">{children}</div>}
-    </div>
-  );
-}
-
-function ComplianceItem({ done, label, desc }: { done: boolean; label: string; desc: string }) {
-  return (
-    <div className="flex items-start gap-2.5 py-2">
-      {done ? <CheckCircle size={18} className="text-green-500 mt-0.5 flex-shrink-0" /> : <Circle size={18} className="text-gray-300 mt-0.5 flex-shrink-0" />}
-      <div>
-        <div className="text-sm font-medium text-gray-800">{label}</div>
-        <div className="text-xs text-gray-500">{desc}</div>
-      </div>
-    </div>
-  );
-}
-
-function ReportDashboard({ onOpen, onCreate }: { onOpen: (r: DdrsReport) => void; onCreate: () => void }) {
+// ─── Dashboard List View ──────────────────────────────────────────────────────
+function DdrsDashboard({ onOpen, onNew }: { onOpen: (r: any) => void; onNew: () => void }) {
   const [search, setSearch] = useState("");
-  const { data: reports = [], isLoading, refetch } = trpc.ddrs.list.useQuery({ search: search || undefined });
+  const { data, isLoading, refetch } = trpc.ddrs.list.useQuery({ search: search || undefined });
   const deleteMut = trpc.ddrs.delete.useMutation({ onSuccess: () => { refetch(); toast.success("Report deleted"); } });
 
-  const wfColor: Record<WorkflowStatus, string> = {
-    analyst_draft: "bg-blue-100 text-blue-700", sme_review: "bg-yellow-100 text-yellow-700",
-    analyst_accept: "bg-purple-100 text-purple-700", ready: "bg-green-100 text-green-700",
+  const stageColor: Record<string, string> = {
+    analyst_draft: "#1a5fb4",
+    sme_review_1: "#FF6B35",
+    finalized: "#34a853",
   };
-  const wfLabel: Record<WorkflowStatus, string> = {
-    analyst_draft: "Analyst Draft", sme_review: "SME Review", analyst_accept: "Analyst Accept", ready: "Ready",
+  const stageLabel: Record<string, string> = {
+    analyst_draft: "Analyst Draft",
+    sme_review_1: "SME Review",
+    finalized: "Finalized",
   };
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
+    <div style={{ maxWidth: 1200, margin: "0 auto", padding: "24px" }}>
+      {/* Header */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <Building2 size={24} className="text-purple-600" /> DDRS Report Builder
+          <h1 style={{ fontSize: 24, fontWeight: 700, color: "#1a3c6e", margin: 0 }}>
+            🛡️ DDRS — Due Diligence Risk Scanner
           </h1>
-          <p className="text-gray-500 text-sm mt-1">Due Diligence Risk Scanner — corporate, financial, legal, sanctions, and adverse media research</p>
+          <p style={{ color: "#65676b", fontSize: 14, marginTop: 4 }}>
+            Global Security Intelligence Due Diligence Reports
+          </p>
         </div>
-        <Button onClick={onCreate} className="bg-purple-600 hover:bg-purple-700 text-white gap-2">
-          <Plus size={16} /> New DDRS Report
-        </Button>
+        <button
+          onClick={onNew}
+          style={{ background: "#1a5fb4", color: "#fff", border: "none", borderRadius: 8, padding: "10px 20px", fontSize: 14, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}
+        >
+          + New Report
+        </button>
       </div>
 
-      <div className="flex gap-3 mb-5">
-        <div className="relative flex-1">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <Input placeholder="Search by subject or company..." className="pl-9" value={search} onChange={e => setSearch(e.target.value)} />
-        </div>
-        <Button variant="outline" onClick={() => refetch()} className="gap-2"><RefreshCw size={14} /> Refresh</Button>
+      {/* Search */}
+      <div style={{ marginBottom: 20 }}>
+        <input
+          type="text"
+          placeholder="Search by subject name or company..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          style={{ width: "100%", padding: "10px 14px", border: "1px solid #ced0d4", borderRadius: 8, fontSize: 14 }}
+        />
       </div>
 
+      {/* Reports list */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-purple-500" size={32} /></div>
-      ) : reports.length === 0 ? (
-        <div className="text-center py-16 text-gray-400">
-          <Building2 size={48} className="mx-auto mb-3 opacity-30" />
-          <p className="font-medium">No DDRS reports yet</p>
-          <p className="text-sm mt-1">Click "New DDRS Report" to begin due diligence research</p>
+        <div style={{ textAlign: "center", padding: 60, color: "#65676b" }}>Loading reports...</div>
+      ) : !data || data.length === 0 ? (
+        <div style={{ textAlign: "center", padding: 60, color: "#65676b", background: "#fff", borderRadius: 12, border: "1px solid #e4e6eb" }}>
+          <div style={{ fontSize: 48, marginBottom: 12 }}>🛡️</div>
+          <h3 style={{ margin: 0, marginBottom: 8 }}>No reports yet</h3>
+          <p style={{ margin: 0, marginBottom: 20 }}>Create your first DDRS report to get started</p>
+          <button onClick={onNew} style={{ background: "#1a5fb4", color: "#fff", border: "none", borderRadius: 8, padding: "10px 20px", cursor: "pointer", fontWeight: 600 }}>
+            + New Report
+          </button>
         </div>
       ) : (
-        <div className="space-y-3">
-          {reports.map(r => (
-            <div key={r.id} className="bg-white border border-gray-200 rounded-lg p-4 flex items-center justify-between hover:border-purple-300 transition-colors shadow-sm">
-              <div className="flex-1 min-w-0 cursor-pointer" onClick={() => onOpen(r as DdrsReport)}>
-                <div className="flex items-center gap-3 mb-1">
-                  <span className="font-semibold text-gray-900">{r.subjectName}</span>
-                  <Badge className={`text-xs border-0 ${wfColor[r.workflowStatus as WorkflowStatus]}`}>{wfLabel[r.workflowStatus as WorkflowStatus]}</Badge>
-                  <Badge className={`text-xs border-0 ${RISK_COLORS[r.riskRating as RiskRating]?.bg} ${RISK_COLORS[r.riskRating as RiskRating]?.text}`}>{r.riskRating}</Badge>
+        <div style={{ display: "grid", gap: 12 }}>
+          {(data as any[]).map((r: any) => (
+            <div
+              key={r.id}
+              onClick={() => onOpen(r)}
+              style={{ background: "#fff", border: "1px solid #e4e6eb", borderRadius: 12, padding: "16px 20px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", transition: "box-shadow 0.2s" }}
+              onMouseEnter={e => (e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.1)")}
+              onMouseLeave={e => (e.currentTarget.style.boxShadow = "none")}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+                <div style={{ width: 44, height: 44, borderRadius: 10, background: "#ebf5ff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>
+                  🛡️
                 </div>
-                <div className="flex items-center gap-4 text-xs text-gray-500">
-                  <span className="font-mono text-purple-600">{r.reportRef}</span>
-                  {r.company && <span>{r.company}</span>}
-                  {r.region && <span>{r.region}</span>}
-                  <span>{r.reportType}</span>
-                  <span>{new Date(r.createdAt).toLocaleDateString()}</span>
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: 15, color: "#050505" }}>{r.subjectName}</div>
+                  <div style={{ fontSize: 13, color: "#65676b", marginTop: 2 }}>
+                    {r.company && <span>{r.company} · </span>}
+                    {r.region && <span>{r.region} · </span>}
+                    <span>{r.reportRef}</span>
+                  </div>
                 </div>
               </div>
-              <div className="flex items-center gap-2 ml-4">
-                <Button size="sm" variant="outline" onClick={() => onOpen(r as DdrsReport)} className="gap-1.5"><FileText size={13} /> Open</Button>
-                <Button size="sm" variant="outline" className="text-red-500 hover:bg-red-50 border-red-200" onClick={() => { if (confirm("Delete this report?")) deleteMut.mutate({ id: r.id }); }}><Trash2 size={13} /></Button>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <span style={{ padding: "4px 10px", borderRadius: 12, fontSize: 12, fontWeight: 600, background: "#ebf5ff", color: stageColor[r.workflowStatus] || "#1a5fb4" }}>
+                  {stageLabel[r.workflowStatus] || r.workflowStatus}
+                </span>
+                <span style={{ padding: "4px 10px", borderRadius: 12, fontSize: 12, fontWeight: 600, background: r.riskRating === "High" || r.riskRating === "Critical" ? "#ffebe9" : "#e7f3e9", color: r.riskRating === "High" || r.riskRating === "Critical" ? "#e02c2d" : "#31a24c" }}>
+                  {r.riskRating || "TBD"}
+                </span>
+                <span style={{ fontSize: 12, color: "#8a8d91" }}>
+                  {new Date(r.updatedAt).toLocaleDateString()}
+                </span>
+                <button
+                  onClick={e => { e.stopPropagation(); if (confirm("Delete this report?")) deleteMut.mutate({ id: r.id }); }}
+                  style={{ background: "none", border: "none", color: "#e02c2d", cursor: "pointer", padding: "4px 8px", borderRadius: 6 }}
+                >
+                  🗑️
+                </button>
               </div>
             </div>
           ))}
@@ -206,313 +345,374 @@ function ReportDashboard({ onOpen, onCreate }: { onOpen: (r: DdrsReport) => void
   );
 }
 
-function ReportEditor({ report, onBack }: { report: DdrsReport; onBack: () => void }) {
-  const utils = trpc.useUtils();
-  const [local, setLocal] = useState<DdrsReport>(report);
-  const [saving, setSaving] = useState(false);
-  const [elapsed, setElapsed] = useState(report.timeSpentSeconds ?? 0);
+// ─── Research Section Component ───────────────────────────────────────────────
+function ResearchSection({
+  section,
+  subjectName,
+  prompts,
+  osintSources,
+  response,
+  onResponseChange,
+  isComplete,
+  onToggleComplete,
+}: {
+  section: Section;
+  subjectName: string;
+  prompts: string[];
+  osintSources: OsintSource[];
+  response: string;
+  onResponseChange: (v: string) => void;
+  isComplete: boolean;
+  onToggleComplete: () => void;
+}) {
+  const [collapsed, setCollapsed] = useState(false);
+  const [promptsOpen, setPromptsOpen] = useState(false);
 
-  const updateMut = trpc.ddrs.update.useMutation({
-    onSuccess: () => { utils.ddrs.list.invalidate(); setSaving(false); toast.success("Saved"); },
-    onError: () => { setSaving(false); toast.error("Save failed"); },
-  });
-
-  useEffect(() => {
-    const t = setInterval(() => setElapsed(e => e + 1), 1000);
-    return () => clearInterval(t);
-  }, []);
-
-  const formatTime = (s: number) => {
-    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
-    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+  const replaceQuery = (url: string) => {
+    const q = encodeURIComponent(subjectName || "");
+    return url.replace(/{{QUERY}}/g, q).replace(/{{COMPANY_NAME}}/g, q).replace(/{{PERSON_NAME}}/g, q);
   };
 
-  const save = useCallback(() => {
-    setSaving(true);
-    updateMut.mutate({
-      id: local.id,
-      subjectName: local.subjectName,
-      company: local.company ?? undefined,
-      region: local.region ?? undefined,
-      reportType: local.reportType,
-      riskRating: local.riskRating,
-      workflowStatus: local.workflowStatus,
-      execSummary: local.execSummary ?? undefined,
-      corporateNotes: local.corporateNotes ?? undefined,
-      financialNotes: local.financialNotes ?? undefined,
-      legalNotes: local.legalNotes ?? undefined,
-      reputationalNotes: local.reputationalNotes ?? undefined,
-      sanctionsNotes: local.sanctionsNotes ?? undefined,
-      adverseMediaNotes: local.adverseMediaNotes ?? undefined,
-      pepsNotes: local.pepsNotes ?? undefined,
-      cyberNotes: local.cyberNotes ?? undefined,
-      doneCorporate: local.doneCorporate ?? undefined,
-      doneFinancial: local.doneFinancial ?? undefined,
-      doneLegal: local.doneLegal ?? undefined,
-      doneReputational: local.doneReputational ?? undefined,
-      doneSanctions: local.doneSanctions ?? undefined,
-      doneAdverseMedia: local.doneAdverseMedia ?? undefined,
-      donePeps: local.donePeps ?? undefined,
-      doneCyber: local.doneCyber ?? undefined,
-      timeSpentSeconds: elapsed,
-    });
-  }, [local, elapsed]);
-
-  useEffect(() => {
-    const t = setInterval(save, 60000);
-    return () => clearInterval(t);
-  }, [save]);
-
-  const set = (field: keyof DdrsReport, value: string | boolean) => setLocal(l => ({ ...l, [field]: value }));
-
-  const progress = [local.doneCorporate, local.doneFinancial, local.doneLegal, local.doneReputational, local.doneSanctions, local.doneAdverseMedia, local.donePeps, local.doneCyber].filter(Boolean).length;
-  const pct = Math.round((progress / 8) * 100);
+  const replacePrompt = (p: string) => {
+    const n = subjectName || "Subject";
+    return p.replace(/{{COMPANY_NAME}}/g, n).replace(/{{PERSON_NAME}}/g, n).replace(/{{QUERY}}/g, n);
+  };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-purple-900 to-purple-700 text-white px-6 py-3 flex items-center justify-between sticky top-0 z-40 shadow-lg">
-        <div className="flex items-center gap-3">
-          <button onClick={() => { save(); onBack(); }} className="flex items-center gap-1.5 text-sm opacity-80 hover:opacity-100">
-            <ArrowLeft size={16} /> Back
-          </button>
-          <div className="w-px h-5 bg-white/30" />
-          <Building2 size={20} />
-          <div>
-            <div className="font-bold text-base">{local.subjectName}</div>
-            <div className="text-xs opacity-75">{local.reportRef} · DDRS · {local.reportType}</div>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 text-xs bg-white/10 px-3 py-1.5 rounded-full font-mono">
-            <Clock size={12} /> {formatTime(elapsed)}
-          </div>
-          <Select value={local.riskRating} onValueChange={v => set("riskRating", v)}>
-            <SelectTrigger className={`w-32 h-8 text-xs border-white/30 ${RISK_COLORS[local.riskRating]?.bg} ${RISK_COLORS[local.riskRating]?.text}`}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {(["Low","Medium","High","Critical"] as RiskRating[]).map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <Select value={local.workflowStatus} onValueChange={v => set("workflowStatus", v)}>
-            <SelectTrigger className="w-44 h-8 text-xs bg-white/10 border-white/30 text-white"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {WF_STEPS.map(s => <SelectItem key={s.key} value={s.key}>{s.label}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <Button size="sm" onClick={save} disabled={saving} className="bg-white text-purple-800 hover:bg-purple-50 gap-1.5">
-            {saving ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} Save
-          </Button>
+    <div style={{ background: "#fff", border: "1px solid #e4e6eb", borderRadius: 12, marginBottom: 16, overflow: "hidden" }}>
+      {/* Section header */}
+      <div
+        onClick={() => setCollapsed(!collapsed)}
+        style={{ padding: "14px 20px", background: "#f0f2f5", borderBottom: collapsed ? "none" : "1px solid #e4e6eb", display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}
+      >
+        <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, display: "flex", alignItems: "center", gap: 10 }}>
+          <span>{section.icon}</span> {section.title}
+        </h3>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <span style={{ padding: "3px 10px", borderRadius: 12, fontSize: 11, fontWeight: 600, background: isComplete ? "#d4edda" : "#fef3cd", color: isComplete ? "#155724" : "#856404" }}>
+            {isComplete ? "✓ Complete" : "Pending"}
+          </span>
+          <span style={{ fontSize: 16, transform: collapsed ? "rotate(-90deg)" : "none", transition: "transform 0.2s" }}>⌄</span>
         </div>
       </div>
 
-      {/* Workflow bar */}
-      <div className="bg-white border-b border-gray-200 px-6 py-2 flex items-center gap-2 overflow-x-auto">
-        {WF_STEPS.map((s, i) => (
-          <div key={s.key} className="flex items-center gap-2">
-            {i > 0 && <ChevronRight size={14} className="text-gray-300 flex-shrink-0" />}
-            <button onClick={() => set("workflowStatus", s.key)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${local.workflowStatus === s.key ? "bg-purple-600 text-white" : WF_STEPS.indexOf(WF_STEPS.find(x => x.key === local.workflowStatus)!) > i ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
-              {s.label}
+      {!collapsed && (
+        <div style={{ padding: 20 }}>
+          {/* OSINT Tabs */}
+          {osintSources.length > 0 && (
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
+              {osintSources.map(s => (
+                <a
+                  key={s.id}
+                  href={replaceQuery(s.url)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 13px", background: "#f0f2f5", border: "1px solid #e4e6eb", borderRadius: 8, fontSize: 12, fontWeight: 500, color: "#65676b", textDecoration: "none", cursor: "pointer" }}
+                  onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = "#1a5fb4"; (e.currentTarget as HTMLElement).style.color = "#1a5fb4"; }}
+                  onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = "#e4e6eb"; (e.currentTarget as HTMLElement).style.color = "#65676b"; }}
+                >
+                  {s.icon} {s.label}
+                </a>
+              ))}
+            </div>
+          )}
+
+          {/* Prompt Library */}
+          {prompts.length > 0 && (
+            <div style={{ background: "#f8f9fa", border: "1px solid #e4e6eb", borderRadius: 8, marginBottom: 14 }}>
+              <div
+                onClick={() => setPromptsOpen(!promptsOpen)}
+                style={{ padding: "11px 15px", display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", borderBottom: promptsOpen ? "1px solid #e4e6eb" : "none" }}
+              >
+                <h4 style={{ margin: 0, fontSize: 13, fontWeight: 600, color: "#65676b", display: "flex", alignItems: "center", gap: 8 }}>
+                  📚 Prompt Library ({prompts.length} prompts)
+                </h4>
+                <span>{promptsOpen ? "▲" : "▼"}</span>
+              </div>
+              {promptsOpen && (
+                <div style={{ padding: "12px 15px", maxHeight: 360, overflowY: "auto" }}>
+                  {prompts.map((p, i) => (
+                    <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "10px 12px", background: "#fff", border: "1px solid #e4e6eb", borderRadius: 8, marginBottom: 8 }}>
+                      <div style={{ width: 24, height: 24, borderRadius: "50%", background: "#9b51e0", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 600, flexShrink: 0 }}>
+                        {i + 1}
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: 13, color: "#050505", marginBottom: 8, lineHeight: 1.5 }}>{replacePrompt(p)}</div>
+                        <div style={{ display: "flex", gap: 6 }}>
+                          <button
+                            onClick={() => { navigator.clipboard.writeText(replacePrompt(p)); toast.success("Prompt copied!"); }}
+                            style={{ padding: "4px 10px", border: "1px solid #e4e6eb", borderRadius: 4, fontSize: 11, cursor: "pointer", background: "#fff", color: "#1a5fb4" }}
+                          >
+                            📋 Copy
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Response textarea */}
+          <div>
+            <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#65676b", marginBottom: 8 }}>Research Findings</label>
+            <textarea
+              value={response}
+              onChange={e => onResponseChange(e.target.value)}
+              placeholder="Paste Metamate response or enter your research findings here..."
+              style={{ width: "100%", minHeight: 140, padding: "10px 12px", border: "1px solid #e4e6eb", borderRadius: 8, fontSize: 14, resize: "vertical", fontFamily: "inherit", lineHeight: 1.5 }}
+            />
+          </div>
+
+          {/* Mark complete */}
+          <div style={{ marginTop: 12, display: "flex", justifyContent: "flex-end" }}>
+            <button
+              onClick={onToggleComplete}
+              style={{ padding: "7px 16px", borderRadius: 8, border: "none", background: isComplete ? "#d4edda" : "#1a5fb4", color: isComplete ? "#155724" : "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
+            >
+              {isComplete ? "✓ Marked Complete" : "Mark as Complete"}
             </button>
           </div>
-        ))}
-        <div className="ml-auto flex items-center gap-2 text-xs text-gray-500">
-          <span className="font-medium text-purple-600">{pct}% complete</span>
-          <div className="w-24 h-1.5 bg-gray-200 rounded-full overflow-hidden">
-            <div className="h-full bg-green-500 rounded-full transition-all" style={{ width: `${pct}%` }} />
-          </div>
         </div>
-      </div>
-
-      <div className="flex">
-        {/* Left sidebar */}
-        <aside className="w-52 bg-white border-r border-gray-200 p-4 sticky top-24 h-[calc(100vh-6rem)] overflow-y-auto flex-shrink-0">
-          <div className="text-xs font-bold text-orange-600 mb-3 flex items-center gap-1.5 bg-orange-50 px-2 py-1.5 rounded">✓ Compliance Checklist</div>
-          <ComplianceItem done={!!local.doneCorporate} label="Corporate Structure" desc="Ownership, directors" />
-          <ComplianceItem done={!!local.doneFinancial} label="Financial Standing" desc="Financials, credit" />
-          <ComplianceItem done={!!local.doneLegal} label="Legal & Litigation" desc="Lawsuits, judgments" />
-          <ComplianceItem done={!!local.doneReputational} label="Reputational Risk" desc="Controversies" />
-          <ComplianceItem done={!!local.doneSanctions} label="Sanctions & Watchlists" desc="OFAC, EU, UN" />
-          <ComplianceItem done={!!local.doneAdverseMedia} label="Adverse Media" desc="Negative press" />
-          <ComplianceItem done={!!local.donePeps} label="PEPs & Interpol" desc="Political exposure" />
-          <ComplianceItem done={!!local.doneCyber} label="Cyber Risk" desc="Digital exposure" />
-        </aside>
-
-        {/* Main content */}
-        <main className="flex-1 p-6 max-w-3xl">
-          {/* Subject bar */}
-          <div className="bg-white rounded-lg border border-gray-200 p-4 mb-5 grid grid-cols-2 gap-4 shadow-sm">
-            <div><Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Subject / Entity Name</Label><Input value={local.subjectName} onChange={e => set("subjectName", e.target.value)} placeholder="Person or company name" className="mt-1" /></div>
-            <div><Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Company</Label><Input value={local.company ?? ""} onChange={e => set("company", e.target.value)} placeholder="Associated company" className="mt-1" /></div>
-            <div><Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Region</Label><Input value={local.region ?? ""} onChange={e => set("region", e.target.value)} placeholder="EMEA, APAC, NA..." className="mt-1" /></div>
-            <div>
-              <Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Report Type</Label>
-              <Select value={local.reportType} onValueChange={v => set("reportType", v)}>
-                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {(["Standard","Enhanced","Expedited","Continuous"] as ReportType[]).map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {/* Executive Summary */}
-          <Section id="exec" icon={<FileText size={16} />} title="Executive Summary" done={false}>
-            <Textarea value={local.execSummary ?? ""} onChange={e => set("execSummary", e.target.value)} placeholder="Overall risk summary and key findings..." className="min-h-[140px]" />
-          </Section>
-
-          {/* Corporate Structure */}
-          <Section id="corporate" icon={<Building2 size={16} />} title="Corporate Structure" done={!!local.doneCorporate}>
-            <div className="flex flex-wrap gap-2 mb-3">
-              {[["Companies House","https://find-and-update.company-information.service.gov.uk"],["OpenCorporates","https://opencorporates.com"],["SEC EDGAR","https://www.sec.gov/cgi-bin/browse-edgar"],["D&B","https://www.dnb.com"]].map(([l,u]) => (
-                <button key={l} onClick={() => openUrl(u)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-full bg-white hover:bg-purple-50 hover:border-purple-400 hover:text-purple-700 transition-colors"><ExternalLink size={11} /> {l}</button>
-              ))}
-            </div>
-            <Textarea value={local.corporateNotes ?? ""} onChange={e => set("corporateNotes", e.target.value)} placeholder="Ownership structure, directors, subsidiaries, incorporation details..." className="min-h-[120px] mb-3" />
-            <div className="flex items-center gap-2"><input type="checkbox" id="doneCorporate" checked={!!local.doneCorporate} onChange={e => set("doneCorporate", e.target.checked)} /><label htmlFor="doneCorporate" className="text-sm text-gray-600">Mark as complete</label></div>
-          </Section>
-
-          {/* Financial Standing */}
-          <Section id="financial" icon={<TrendingDown size={16} />} title="Financial Standing" done={!!local.doneFinancial}>
-            <div className="flex flex-wrap gap-2 mb-3">
-              {[["Bloomberg","https://www.bloomberg.com"],["Reuters","https://www.reuters.com"],["Crunchbase","https://www.crunchbase.com"]].map(([l,u]) => (
-                <button key={l} onClick={() => openUrl(u)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-full bg-white hover:bg-purple-50 hover:border-purple-400 hover:text-purple-700 transition-colors"><ExternalLink size={11} /> {l}</button>
-              ))}
-            </div>
-            <Textarea value={local.financialNotes ?? ""} onChange={e => set("financialNotes", e.target.value)} placeholder="Revenue, credit rating, financial statements, bankruptcy history..." className="min-h-[120px] mb-3" />
-            <div className="flex items-center gap-2"><input type="checkbox" id="doneFinancial" checked={!!local.doneFinancial} onChange={e => set("doneFinancial", e.target.checked)} /><label htmlFor="doneFinancial" className="text-sm text-gray-600">Mark as complete</label></div>
-          </Section>
-
-          {/* Legal & Litigation */}
-          <Section id="legal" icon={<Scale size={16} />} title="Legal & Litigation" done={!!local.doneLegal}>
-            <div className="flex flex-wrap gap-2 mb-3">
-              {[["PACER","https://pacer.uscourts.gov"],["CourtListener","https://www.courtlistener.com"],["Justia","https://www.justia.com"]].map(([l,u]) => (
-                <button key={l} onClick={() => openUrl(u)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-full bg-white hover:bg-purple-50 hover:border-purple-400 hover:text-purple-700 transition-colors"><ExternalLink size={11} /> {l}</button>
-              ))}
-            </div>
-            <Textarea value={local.legalNotes ?? ""} onChange={e => set("legalNotes", e.target.value)} placeholder="Lawsuits, judgments, regulatory actions, criminal proceedings..." className="min-h-[120px] mb-3" />
-            <div className="flex items-center gap-2"><input type="checkbox" id="doneLegal" checked={!!local.doneLegal} onChange={e => set("doneLegal", e.target.checked)} /><label htmlFor="doneLegal" className="text-sm text-gray-600">Mark as complete</label></div>
-          </Section>
-
-          {/* Reputational Risk */}
-          <Section id="reputational" icon={<Newspaper size={16} />} title="Reputational Risk" done={!!local.doneReputational}>
-            <Textarea value={local.reputationalNotes ?? ""} onChange={e => set("reputationalNotes", e.target.value)} placeholder="Controversies, public scandals, ESG concerns, executive misconduct..." className="min-h-[120px] mb-3" />
-            <div className="flex items-center gap-2"><input type="checkbox" id="doneReputational" checked={!!local.doneReputational} onChange={e => set("doneReputational", e.target.checked)} /><label htmlFor="doneReputational" className="text-sm text-gray-600">Mark as complete</label></div>
-          </Section>
-
-          {/* Sanctions */}
-          <Section id="sanctions" icon={<AlertTriangle size={16} />} title="Sanctions & Watchlists" done={!!local.doneSanctions}>
-            <div className="flex flex-wrap gap-2 mb-3">
-              {[["OFAC SDN","https://sanctionssearch.ofac.treas.gov"],["EU Sanctions","https://eeas.europa.eu"],["UN Sanctions","https://scsanctions.un.org"],["OpenSanctions","https://www.opensanctions.org"]].map(([l,u]) => (
-                <button key={l} onClick={() => openUrl(u)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-full bg-white hover:bg-purple-50 hover:border-purple-400 hover:text-purple-700 transition-colors"><ExternalLink size={11} /> {l}</button>
-              ))}
-            </div>
-            <Textarea value={local.sanctionsNotes ?? ""} onChange={e => set("sanctionsNotes", e.target.value)} placeholder="OFAC, EU, UN, HMT sanctions checks; watchlist results..." className="min-h-[120px] mb-3" />
-            <div className="flex items-center gap-2"><input type="checkbox" id="doneSanctions" checked={!!local.doneSanctions} onChange={e => set("doneSanctions", e.target.checked)} /><label htmlFor="doneSanctions" className="text-sm text-gray-600">Mark as complete</label></div>
-          </Section>
-
-          {/* Adverse Media */}
-          <Section id="adverseMedia" icon={<Newspaper size={16} />} title="Adverse Media" done={!!local.doneAdverseMedia}>
-            <div className="flex flex-wrap gap-2 mb-3">
-              {[["Google News","https://news.google.com"],["LexisNexis","https://www.lexisnexis.com"],["Factiva","https://www.factiva.com"]].map(([l,u]) => (
-                <button key={l} onClick={() => openUrl(u)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-full bg-white hover:bg-purple-50 hover:border-purple-400 hover:text-purple-700 transition-colors"><ExternalLink size={11} /> {l}</button>
-              ))}
-            </div>
-            <Textarea value={local.adverseMediaNotes ?? ""} onChange={e => set("adverseMediaNotes", e.target.value)} placeholder="Negative media coverage, fraud allegations, corruption reports..." className="min-h-[120px] mb-3" />
-            <div className="flex items-center gap-2"><input type="checkbox" id="doneAdverseMedia" checked={!!local.doneAdverseMedia} onChange={e => set("doneAdverseMedia", e.target.checked)} /><label htmlFor="doneAdverseMedia" className="text-sm text-gray-600">Mark as complete</label></div>
-          </Section>
-
-          {/* PEPs */}
-          <Section id="peps" icon={<Users size={16} />} title="PEPs & Interpol Notices" done={!!local.donePeps}>
-            <div className="flex flex-wrap gap-2 mb-3">
-              {[["Interpol Notices","https://www.interpol.int/en/How-we-work/Notices/View-Red-Notices"],["OpenSanctions","https://www.opensanctions.org"]].map(([l,u]) => (
-                <button key={l} onClick={() => openUrl(u)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-full bg-white hover:bg-purple-50 hover:border-purple-400 hover:text-purple-700 transition-colors"><ExternalLink size={11} /> {l}</button>
-              ))}
-            </div>
-            <Textarea value={local.pepsNotes ?? ""} onChange={e => set("pepsNotes", e.target.value)} placeholder="Politically exposed person status, Interpol notices, government connections..." className="min-h-[120px] mb-3" />
-            <div className="flex items-center gap-2"><input type="checkbox" id="donePeps" checked={!!local.donePeps} onChange={e => set("donePeps", e.target.checked)} /><label htmlFor="donePeps" className="text-sm text-gray-600">Mark as complete</label></div>
-          </Section>
-
-          {/* Cyber Risk */}
-          <Section id="cyber" icon={<ShieldAlert size={16} />} title="Cyber Risk" done={!!local.doneCyber}>
-            <div className="flex flex-wrap gap-2 mb-3">
-              {[["Shodan","https://www.shodan.io"],["WHOIS","https://who.is"],["HaveIBeenPwned","https://haveibeenpwned.com"]].map(([l,u]) => (
-                <button key={l} onClick={() => openUrl(u)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-full bg-white hover:bg-purple-50 hover:border-purple-400 hover:text-purple-700 transition-colors"><ExternalLink size={11} /> {l}</button>
-              ))}
-            </div>
-            <Textarea value={local.cyberNotes ?? ""} onChange={e => set("cyberNotes", e.target.value)} placeholder="Digital footprint, data breaches, exposed infrastructure, domain registrations..." className="min-h-[120px] mb-3" />
-            <div className="flex items-center gap-2"><input type="checkbox" id="doneCyber" checked={!!local.doneCyber} onChange={e => set("doneCyber", e.target.checked)} /><label htmlFor="doneCyber" className="text-sm text-gray-600">Mark as complete</label></div>
-          </Section>
-        </main>
-
-        {/* Right sidebar - sources */}
-        <aside className="w-56 bg-white border-l border-gray-200 p-4 sticky top-24 h-[calc(100vh-6rem)] overflow-y-auto flex-shrink-0">
-          <div className="flex items-center gap-2 font-bold text-sm text-purple-700 mb-3"><Globe size={15} /> Research Sources</div>
-          {DDRS_SOURCES.map(cat => (
-            <div key={cat.cat} className="mb-4">
-              <div className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">{cat.cat}</div>
-              {cat.items.map(item => (
-                <button key={item.label} onClick={() => openUrl(item.url)} className="flex items-center gap-2 w-full text-left px-2 py-1.5 text-xs text-gray-700 rounded hover:bg-purple-50 hover:text-purple-700 transition-colors">
-                  <ExternalLink size={11} className="flex-shrink-0" /> {item.label}
-                </button>
-              ))}
-            </div>
-          ))}
-        </aside>
-      </div>
+      )}
     </div>
   );
 }
 
-function NewReportDialog({ open, onClose, onCreate }: { open: boolean; onClose: () => void; onCreate: (r: DdrsReport) => void }) {
-  const [subjectName, setSubjectName] = useState("");
-  const [company, setCompany] = useState("");
-  const [region, setRegion] = useState("");
-  const [reportType, setReportType] = useState<ReportType>("Standard");
-  const createMut = trpc.ddrs.create.useMutation({
-    onSuccess: (r) => { if (r) onCreate(r as DdrsReport); onClose(); toast.success("DDRS report created"); },
-    onError: () => toast.error("Failed to create report"),
+// ─── Builder View ─────────────────────────────────────────────────────────────
+function DdrsBuilder({
+  initial,
+  onBack,
+  onSaved,
+}: {
+  initial: any | null;
+  onBack: () => void;
+  onSaved: (r: any) => void;
+}) {
+  const [reportType, setReportType] = useState<ReportType>(initial?.reportType || "entity");
+  const [subjectName, setSubjectName] = useState(initial?.subjectName || "");
+  const [subjectWebsite, setSubjectWebsite] = useState(initial?.subjectWebsite || "");
+  const [subjectCountry, setSubjectCountry] = useState(initial?.region || "");
+  const [reportDate, setReportDate] = useState(initial?.reportDate || new Date().toISOString().split("T")[0]);
+  const [workflowStage, setWorkflowStage] = useState<WorkflowStage>(initial?.workflowStatus || "analyst_draft");
+  const [activeView, setActiveView] = useState<"research" | "template">("research");
+  const [responses, setResponses] = useState<Record<string, string>>({});
+  const [completedSections, setCompletedSections] = useState<Record<string, boolean>>({});
+  const [savedId, setSavedId] = useState<number | undefined>(initial?.id);
+  const [lastSaved, setLastSaved] = useState<Date | null>(null);
+  const autoSaveRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const saveMut = trpc.ddrs.save.useMutation({
+    onSuccess: (result: any) => {
+      if (result?.report) { onSaved(result.report); setSavedId(result.report.id); }
+      setLastSaved(new Date());
+      toast.success("Draft saved!");
+    },
+    onError: () => toast.error("Save failed"),
   });
+
+  const sections = SECTIONS_CONFIG[reportType] || SECTIONS_CONFIG.entity;
+  const completedCount = sections.filter(s => completedSections[s.id]).length;
+
+  const save = () => {
+    saveMut.mutate({
+      report: {
+        id: savedId,
+        reportType,
+        subjectName,
+        subjectWebsite,
+        subjectCountry,
+        reportDate,
+        workflowStage,
+        responses,
+        completedSections,
+      },
+    });
+  };
+
+  // Auto-save every 60s
+  useEffect(() => {
+    if (autoSaveRef.current) clearTimeout(autoSaveRef.current);
+    autoSaveRef.current = setTimeout(() => { if (subjectName) save(); }, 60000);
+    return () => { if (autoSaveRef.current) clearTimeout(autoSaveRef.current); };
+  }, [subjectName, responses, completedSections, workflowStage]);
+
+  const advanceStage = () => {
+    const idx = WORKFLOW_STAGES.findIndex(s => s.id === workflowStage);
+    if (idx < WORKFLOW_STAGES.length - 1) setWorkflowStage(WORKFLOW_STAGES[idx + 1].id);
+  };
+  const revertStage = () => {
+    const idx = WORKFLOW_STAGES.findIndex(s => s.id === workflowStage);
+    if (idx > 0) setWorkflowStage(WORKFLOW_STAGES[idx - 1].id);
+  };
+
+  const stageColors: Record<WorkflowStage, string> = {
+    analyst_draft: "#1a5fb4",
+    sme_review_1: "#FF6B35",
+    finalized: "#34a853",
+  };
+
   return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent>
-        <DialogHeader><DialogTitle>New DDRS Report</DialogTitle></DialogHeader>
-        <div className="space-y-3">
-          <div><Label>Subject / Entity Name *</Label><Input value={subjectName} onChange={e => setSubjectName(e.target.value)} placeholder="Person or company name" className="mt-1" /></div>
-          <div><Label>Company</Label><Input value={company} onChange={e => setCompany(e.target.value)} placeholder="Associated company" className="mt-1" /></div>
-          <div><Label>Region</Label><Input value={region} onChange={e => setRegion(e.target.value)} placeholder="EMEA, APAC, NA..." className="mt-1" /></div>
-          <div>
-            <Label>Report Type</Label>
-            <Select value={reportType} onValueChange={v => setReportType(v as ReportType)}>
-              <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {(["Standard","Enhanced","Expedited","Continuous"] as ReportType[]).map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
+    <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px 40px" }}>
+      {/* Top nav bar */}
+      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 0", borderBottom: "1px solid #e4e6eb", marginBottom: 20, flexWrap: "wrap" }}>
+        <button onClick={onBack} style={{ padding: "8px 14px", border: "1px solid #e4e6eb", borderRadius: 8, background: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 500 }}>
+          ← Back
+        </button>
+        <button onClick={save} disabled={saveMut.isPending} style={{ padding: "8px 14px", border: "none", borderRadius: 8, background: "#1a5fb4", color: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 600 }}>
+          {saveMut.isPending ? "Saving..." : "💾 Save Draft"}
+        </button>
+        {lastSaved && <span style={{ fontSize: 12, color: "#34a853" }}>✓ Saved {lastSaved.toLocaleTimeString()}</span>}
+        <div style={{ flex: 1 }} />
+        <span style={{ fontSize: 13, color: "#65676b" }}>
+          {completedCount}/{sections.length} sections complete
+        </span>
+        <div style={{ width: 120, height: 6, background: "#e4e6eb", borderRadius: 3, overflow: "hidden" }}>
+          <div style={{ width: `${(completedCount / sections.length) * 100}%`, height: "100%", background: "#34a853", borderRadius: 3, transition: "width 0.3s" }} />
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={() => createMut.mutate({ subjectName, company, region, reportType })} disabled={!subjectName.trim() || createMut.isPending} className="gap-2">
-            {createMut.isPending && <Loader2 size={14} className="animate-spin" />} Create Report
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </div>
+
+      {/* Workflow bar */}
+      <div style={{ background: "#fff", border: "1px solid #e4e6eb", borderRadius: 12, padding: "14px 20px", marginBottom: 20, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          {WORKFLOW_STAGES.map((s, i) => (
+            <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <div
+                style={{ padding: "6px 14px", borderRadius: 20, fontSize: 13, fontWeight: 600, background: workflowStage === s.id ? stageColors[s.id] : "#f0f2f5", color: workflowStage === s.id ? "#fff" : "#65676b", cursor: "pointer" }}
+                onClick={() => setWorkflowStage(s.id)}
+              >
+                {s.label}
+              </div>
+              {i < WORKFLOW_STAGES.length - 1 && <span style={{ color: "#ced0d4" }}>›</span>}
+            </div>
+          ))}
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button onClick={revertStage} disabled={workflowStage === "analyst_draft"} style={{ padding: "7px 14px", border: "1px solid #e4e6eb", borderRadius: 8, background: "#fff", cursor: "pointer", fontSize: 13, opacity: workflowStage === "analyst_draft" ? 0.4 : 1 }}>
+            ← Previous
+          </button>
+          <button onClick={advanceStage} disabled={workflowStage === "finalized"} style={{ padding: "7px 14px", border: "none", borderRadius: 8, background: "#1a5fb4", color: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 600, opacity: workflowStage === "finalized" ? 0.4 : 1 }}>
+            Advance →
+          </button>
+        </div>
+      </div>
+
+      {/* Report type cards */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 14, marginBottom: 20 }}>
+        {REPORT_TYPE_CARDS.map(c => (
+          <div
+            key={c.type}
+            onClick={() => setReportType(c.type)}
+            style={{ background: reportType === c.type ? "#ebf5ff" : "#fff", border: `2px solid ${reportType === c.type ? "#1a5fb4" : "#e4e6eb"}`, borderRadius: 12, padding: "18px 16px", textAlign: "center", cursor: "pointer" } as any}
+          >
+            <div style={{ fontSize: 28, marginBottom: 8 }}>{c.icon}</div>
+            <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, color: reportType === c.type ? "#1a5fb4" : "#050505" }}>{c.label}</h3>
+          </div>
+        ))}
+      </div>
+
+      {/* Subject bar */}
+      <div style={{ background: "#fff", border: "1px solid #e4e6eb", borderRadius: 12, padding: 20, marginBottom: 20, display: "grid", gridTemplateColumns: "2fr 2fr 1fr 1fr", gap: 16 }}>
+        <div>
+          <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#65676b", marginBottom: 6 }}>Subject Name</label>
+          <input type="text" value={subjectName} onChange={e => setSubjectName(e.target.value)} placeholder="Enter company or person name" style={{ width: "100%", padding: "10px 12px", border: "1px solid #e4e6eb", borderRadius: 8, fontSize: 14 }} />
+        </div>
+        <div>
+          <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#65676b", marginBottom: 6 }}>Website</label>
+          <input type="text" value={subjectWebsite} onChange={e => setSubjectWebsite(e.target.value)} placeholder="https://example.com" style={{ width: "100%", padding: "10px 12px", border: "1px solid #e4e6eb", borderRadius: 8, fontSize: 14 }} />
+        </div>
+        <div>
+          <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#65676b", marginBottom: 6 }}>Country</label>
+          <input type="text" value={subjectCountry} onChange={e => setSubjectCountry(e.target.value)} placeholder="Enter country" style={{ width: "100%", padding: "10px 12px", border: "1px solid #e4e6eb", borderRadius: 8, fontSize: 14 }} />
+        </div>
+        <div>
+          <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#65676b", marginBottom: 6 }}>Date</label>
+          <input type="date" value={reportDate} onChange={e => setReportDate(e.target.value)} style={{ width: "100%", padding: "10px 12px", border: "1px solid #e4e6eb", borderRadius: 8, fontSize: 14 }} />
+        </div>
+      </div>
+
+      {/* View toggle */}
+      <div style={{ display: "flex", background: "#fff", border: "1px solid #e4e6eb", borderRadius: 12, overflow: "hidden", marginBottom: 20 }}>
+        <button
+          onClick={() => setActiveView("research")}
+          style={{ flex: 1, padding: 16, border: "none", background: activeView === "research" ? "#1a5fb4" : "transparent", color: activeView === "research" ? "#fff" : "#65676b", fontSize: 15, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}
+        >
+          🔍 Research
+        </button>
+        <button
+          onClick={() => setActiveView("template")}
+          style={{ flex: 1, padding: 16, border: "none", background: activeView === "template" ? "#1a5fb4" : "transparent", color: activeView === "template" ? "#fff" : "#65676b", fontSize: 15, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}
+        >
+          📄 Template Preview
+        </button>
+      </div>
+
+      {/* Research view */}
+      {activeView === "research" && (
+        <div>
+          {sections.map(section => (
+            <ResearchSection
+              key={section.id}
+              section={section}
+              subjectName={subjectName}
+              prompts={(PROMPTS[reportType] || {})[section.id] || []}
+              osintSources={OSINT_SOURCES[section.id] || []}
+              response={responses[section.id] || ""}
+              onResponseChange={v => setResponses(prev => ({ ...prev, [section.id]: v }))}
+              isComplete={!!completedSections[section.id]}
+              onToggleComplete={() => setCompletedSections(prev => ({ ...prev, [section.id]: !prev[section.id] }))}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Template preview */}
+      {activeView === "template" && (
+        <div style={{ background: "#fff", border: "1px solid #e4e6eb", borderRadius: 12, padding: 32 }}>
+          {/* Report header */}
+          <div style={{ display: "flex", alignItems: "center", padding: "16px 0", borderBottom: "1px solid #e0e0e0", marginBottom: 24 }}>
+            <div style={{ width: 40, height: 45, marginRight: 12, fontSize: 32 }}>🛡️</div>
+            <span style={{ fontSize: 18, fontWeight: 500, color: "#1a5fb4", letterSpacing: "0.5px" }}>Global Security</span>
+            <div style={{ flex: 1, height: 20, background: "linear-gradient(90deg,#1a5fb4 0%,#4a90d9 100%)", marginLeft: 20, borderRadius: 2 }} />
+          </div>
+          <h2 style={{ color: "#1a3c6e", fontSize: 20, fontWeight: 700, marginBottom: 4 }}>{subjectName || "Company / Individual Name"}</h2>
+          <p style={{ fontStyle: "italic", color: "#666", marginBottom: 4, fontSize: 13 }}>Information current as of {reportDate}</p>
+          <p style={{ color: "#1a5fb4", marginBottom: 24, fontSize: 13 }}>
+            Due Diligence | Level 1 Risk Scanner | {subjectCountry || "Country"}
+          </p>
+          {sections.map(s => (
+            <div key={s.id} style={{ marginBottom: 24 }}>
+              <h3 style={{ color: "#c65911", fontSize: 14, fontWeight: 600, marginBottom: 10, borderBottom: "1px solid #e4e6eb", paddingBottom: 8 }}>{s.title}</h3>
+              <div style={{ fontSize: 13, lineHeight: 1.7, color: "#050505", whiteSpace: "pre-wrap", minHeight: 60, padding: "10px 12px", background: "#f8f9fa", borderRadius: 6 }}>
+                {responses[s.id] || <span style={{ color: "#8a8d91", fontStyle: "italic" }}>No content yet — complete the research section above.</span>}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
+// ─── Main Page ────────────────────────────────────────────────────────────────
 export default function DdrsReport() {
-  const [activeReport, setActiveReport] = useState<DdrsReport | null>(null);
-  const [newOpen, setNewOpen] = useState(false);
+  const [view, setView] = useState<"dashboard" | "builder">("dashboard");
+  const [editingReport, setEditingReport] = useState<any | null>(null);
+  const [, navigate] = useLocation();
 
-  if (activeReport) return <ReportEditor report={activeReport} onBack={() => setActiveReport(null)} />;
+  const handleOpen = (r: any) => { setEditingReport(r); setView("builder"); };
+  const handleNew = () => { setEditingReport(null); setView("builder"); };
+  const handleBack = () => { setEditingReport(null); setView("dashboard"); };
+  const handleSaved = (r: any) => { setEditingReport(r); };
 
   return (
-    <>
-      <ReportDashboard onOpen={setActiveReport} onCreate={() => setNewOpen(true)} />
-      <NewReportDialog open={newOpen} onClose={() => setNewOpen(false)} onCreate={r => { setNewOpen(false); setActiveReport(r); }} />
-    </>
+    <div style={{ minHeight: "100vh", background: "#f0f2f5", fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" }}>
+      {view === "dashboard" ? (
+        <DdrsDashboard onOpen={handleOpen} onNew={handleNew} />
+      ) : (
+        <DdrsBuilder initial={editingReport} onBack={handleBack} onSaved={handleSaved} />
+      )}
+    </div>
   );
 }

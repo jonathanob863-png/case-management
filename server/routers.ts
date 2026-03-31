@@ -896,7 +896,7 @@ export const appRouter = router({
         const db = await getDb(); if (!db) return [];
         if (input.search) {
           return db.select().from(irReports).where(
-            or(like(irReports.subjectName, `%${input.search}%`), like(irReports.caseRef, `%${input.search}%`))
+            or(like(irReports.caseName, `%${input.search}%`), like(irReports.ccnGsoc, `%${input.search}%`), like(irReports.investigator, `%${input.search}%`))
           ).orderBy(desc(irReports.updatedAt));
         }
         return db.select().from(irReports).orderBy(desc(irReports.updatedAt));
@@ -908,36 +908,63 @@ export const appRouter = router({
         const rows = await db.select().from(irReports).where(eq(irReports.id, input.id)).limit(1);
         return rows[0] ?? null;
       }),
-    create: protectedProcedure
-      .input(z.object({ subjectName: z.string().min(1), titleCompany: z.string().optional(), caseRef: z.string().optional() }))
+    save: protectedProcedure
+      .input(z.object({
+        id: z.number().optional(),
+        caseName: z.string().min(1),
+        incidentDate: z.string().optional(),
+        businessUnit: z.string().optional(),
+        ccnGsoc: z.string().optional(),
+        ccnGsii: z.string().optional(),
+        incidentLocation: z.string().optional(),
+        investigator: z.string().optional(),
+        department: z.string().optional(),
+        category: z.string().optional(),
+        subcategory: z.string().optional(),
+        workflowStatus: z.enum(['analyst_draft','sme_review_1','rtl_review','finalized']).optional(),
+        isHighPriority: z.boolean().optional(),
+        basisOfInvestigation: z.string().optional(),
+        summaryOfInvestigation: z.string().optional(),
+        findings: z.string().optional(),
+        timeline: z.string().optional(),
+        timelineDescription: z.string().optional(),
+        evidence: z.string().optional(),
+        additionalEvidence: z.string().optional(),
+      }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new Error('DB unavailable');
-        const reportRef = 'IR_' + nanoid(8).toUpperCase();
-        await db.insert(irReports).values({ reportRef, subjectName: input.subjectName, titleCompany: input.titleCompany ?? '', caseRef: input.caseRef ?? '', analyst: ctx.user?.email ?? ctx.user?.name ?? 'unknown', createdBy: ctx.user?.id });
-        const rows = await db.select().from(irReports).where(eq(irReports.reportRef, reportRef)).limit(1);
-        return rows[0];
+        const { id, ...data } = input;
+        const saveData: any = { ...data, analyst: ctx.user?.email ?? ctx.user?.name ?? 'unknown' };
+        if (id) {
+          await db.update(irReports).set(saveData).where(eq(irReports.id, id));
+          const rows = await db.select().from(irReports).where(eq(irReports.id, id)).limit(1);
+          return rows[0];
+        } else {
+          await db.insert(irReports).values({ ...saveData, caseName: saveData.caseName || 'Untitled', createdBy: ctx.user?.id });
+          const rows = await db.select().from(irReports).orderBy(desc(irReports.createdAt)).limit(1);
+          return rows[0];
+        }
       }),
-    update: protectedProcedure
-      .input(z.object({
-        id: z.number(),
-        subjectName: z.string().optional(), titleCompany: z.string().optional(), caseRef: z.string().optional(), reportDate: z.string().optional(),
-        workflowStatus: z.enum(['analyst_draft','sme_review','analyst_accept','ready']).optional(),
-        execSummary: z.string().optional(), subjectNotes: z.string().optional(), addressNotes: z.string().optional(),
-        socialMediaNotes: z.string().optional(), mediaNegative: z.string().optional(), mediaAffiliations: z.string().optional(),
-        familyNotes: z.string().optional(), cyberNotes: z.string().optional(),
-        piiAka: z.string().optional(), piiDob: z.string().optional(), piiResAddress: z.string().optional(),
-        piiBusAddress: z.string().optional(), piiPhones: z.string().optional(), piiEmails: z.string().optional(),
-        piiSpouse: z.string().optional(), piiChildren: z.string().optional(),
-        doneExec: z.boolean().optional(), doneSubject: z.boolean().optional(), doneAddress: z.boolean().optional(),
-        doneSocial: z.boolean().optional(), doneMedia: z.boolean().optional(), doneFamily: z.boolean().optional(),
-        doneCyber: z.boolean().optional(), timeSpentSeconds: z.number().optional(),
-      }))
+    aiAssist: protectedProcedure
+      .input(z.object({ fieldId: z.string(), notes: z.string() }))
       .mutation(async ({ input }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
-        const { id, ...updates } = input;
-        await db.update(irReports).set(updates).where(eq(irReports.id, id));
-        const rows = await db.select().from(irReports).where(eq(irReports.id, id)).limit(1);
-        return rows[0];
+        const prompts: Record<string, string> = {
+          basisOfInvestigation: 'You are a professional security investigator. Write a formal Basis of Investigation paragraph based on these notes. Use professional language suitable for an official investigation report.',
+          summaryOfInvestigation: 'You are a professional security investigator. Write a formal Summary of Investigation based on these notes. Use professional language suitable for an official investigation report.',
+          findings: 'You are a professional security investigator. Write a formal IIC Findings section based on these notes. Use professional language suitable for an official investigation report.',
+        };
+        const systemPrompt = prompts[input.fieldId] || 'You are a professional security investigator. Write formal prose based on these notes.';
+        const resp = await invokeLLM({ messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: input.notes }] });
+        return { text: resp.choices?.[0]?.message?.content ?? '' };
+      }),
+    generatePlan: protectedProcedure
+      .input(z.object({ caseSummary: z.string() }))
+      .mutation(async ({ input }) => {
+        const resp = await invokeLLM({ messages: [
+          { role: 'system', content: "You are a professional security investigator. Generate a structured investigation plan using the 5 W's framework (Who, What, When, Where, Why/How). Format with clear headings and bullet points." },
+          { role: 'user', content: `Case Summary: ${input.caseSummary}` },
+        ]});
+        return { plan: resp.choices?.[0]?.message?.content ?? '' };
       }),
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
@@ -1005,6 +1032,42 @@ export const appRouter = router({
         await db.delete(ddrsReports).where(eq(ddrsReports.id, input.id));
         return { success: true };
       }),
+    save: protectedProcedure
+      .input(z.object({
+        report: z.object({
+          id: z.number().optional(),
+          reportType: z.string().optional(),
+          subjectName: z.string().optional(),
+          subjectWebsite: z.string().optional(),
+          subjectCountry: z.string().optional(),
+          reportDate: z.string().optional(),
+          workflowStage: z.string().optional(),
+          responses: z.record(z.string(), z.string()).optional(),
+          completedSections: z.record(z.string(), z.boolean()).optional(),
+        })
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const { id, subjectName, subjectCountry, workflowStage, responses } = input.report;
+        const extras = {
+          company: subjectName ?? '',
+          region: subjectCountry ?? '',
+          execSummary: String(responses?.executive ?? ''),
+          corporateNotes: String(responses?.profile ?? ''),
+          reputationalNotes: String(responses?.riskprofile ?? ''),
+          workflowStatus: (workflowStage ?? 'analyst_draft') as any,
+        };
+        if (id) {
+          await db.update(ddrsReports).set({ subjectName: subjectName ?? '', ...extras, updatedAt: new Date() }).where(eq(ddrsReports.id, id));
+          const rows = await db.select().from(ddrsReports).where(eq(ddrsReports.id, id)).limit(1);
+          return { report: rows[0] };
+        } else {
+          const reportRef = 'DDRS_' + nanoid(8).toUpperCase();
+          await db.insert(ddrsReports).values({ reportRef, subjectName: subjectName ?? 'Untitled', analyst: ctx.user?.email ?? 'unknown', createdBy: ctx.user?.id, ...extras });
+          const rows = await db.select().from(ddrsReports).where(eq(ddrsReports.reportRef, reportRef)).limit(1);
+          return { report: rows[0] };
+        }
+      }),
   }),
 
   // ─── RISK ASSESSMENT REPORTS ────────────────────────────────────────────────
@@ -1070,6 +1133,39 @@ export const appRouter = router({
         const db = await getDb(); if (!db) throw new Error('DB unavailable');
         await db.delete(raReports).where(eq(raReports.id, input.id));
         return { success: true };
+      }),
+    save: protectedProcedure
+      .input(z.object({
+        report: z.object({
+          id: z.number().optional(),
+          reportType: z.string().optional(),
+          subjectName: z.string().optional(),
+          subjectCountry: z.string().optional(),
+          reportDate: z.string().optional(),
+          workflowStage: z.string().optional(),
+          responses: z.record(z.string(), z.string()).optional(),
+          completedSections: z.record(z.string(), z.boolean()).optional(),
+        })
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const { id, reportType, subjectName, subjectCountry, workflowStage, responses } = input.report;
+        const extras = {
+          location: subjectName ?? '',
+          country: subjectCountry ?? '',
+          execSummary: String(responses?.executive ?? responses?.exec ?? ''),
+          workflowStatus: (workflowStage ?? 'analyst_draft') as any,
+        };
+        if (id) {
+          await db.update(raReports).set({ reportType: (reportType ?? 'TRA') as any, ...extras, updatedAt: new Date() }).where(eq(raReports.id, id));
+          const rows = await db.select().from(raReports).where(eq(raReports.id, id)).limit(1);
+          return { report: rows[0] };
+        } else {
+          const reportRef = (reportType === 'ERA' ? 'ERA_' : 'TRA_') + nanoid(8).toUpperCase();
+          await db.insert(raReports).values({ reportRef, reportType: (reportType ?? 'TRA') as any, analyst: ctx.user?.email ?? 'unknown', createdBy: ctx.user?.id, ...extras });
+          const rows = await db.select().from(raReports).where(eq(raReports.reportRef, reportRef)).limit(1);
+          return { report: rows[0] };
+        }
       }),
   }),
 });
