@@ -1,167 +1,530 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { FileText, Plus, Loader2, ExternalLink, Archive } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { useLocation } from "wouter";
+import {
+  FileText, Search, Shield, Globe, AlertTriangle,
+  Plus, ArrowRight, ExternalLink, Loader2,
+  Clock, CheckCircle2, FileEdit, Archive,
+  BarChart2, Zap, BookOpen, TrendingUp
+} from "lucide-react";
 
 const REPORT_TYPES = ["orp", "ddrs", "era", "tra", "intel", "investigation", "other"] as const;
 const STATUSES = ["draft", "in_review", "approved", "published", "archived"] as const;
 const PRIORITIES = ["low", "medium", "high", "critical"] as const;
-const ANALYSTS = ["Daryl Lim", "MichaelJohn Carroll", "Moses Crasto"];
 
-const TYPE_COLORS: Record<string, string> = { orp: "#1e90ff", ddrs: "#9c5fff", era: "#ffa502", tra: "#ff4757", intel: "#2ed573", investigation: "#00d4ff", other: "#8b949e" };
-const STATUS_COLORS: Record<string, string> = { draft: "#8b949e", in_review: "#ffa502", approved: "#2ed573", published: "#1e90ff", archived: "#444" };
+const STATUS_COLORS: Record<string, string> = {
+  draft: "#8b949e",
+  in_review: "#ffa502",
+  approved: "#2ed573",
+  published: "#1e90ff",
+  archived: "#444",
+};
+
+const TYPE_LABELS: Record<string, string> = {
+  investigation: "Investigation",
+  ddrs: "DDRS",
+  orp: "ORP",
+  tra: "TRA",
+  era: "ERA",
+  intel: "Intel",
+  other: "Other",
+};
+
+const TYPE_COLORS: Record<string, string> = {
+  investigation: "#1e90ff",
+  ddrs: "#1a3c6e",
+  orp: "#7c3aed",
+  tra: "#FF6B35",
+  era: "#FF6B35",
+  intel: "#2ed573",
+  other: "#8b949e",
+};
+
+interface ReportCard {
+  id: string;
+  title: string;
+  description: string;
+  icon: React.ReactNode;
+  accentClass: string;
+  accentColor: string;
+  iconBg: string;
+  iconColor: string;
+  features: string[];
+  statsKey: "investigation" | "ddrs" | "orp" | "ra";
+  newType: typeof REPORT_TYPES[number];
+  toolPath: string;
+}
+
+const REPORT_CARDS: ReportCard[] = [
+  {
+    id: "investigation",
+    title: "Investigation Report",
+    description: "Build comprehensive investigation reports with CCTV timeline, badge access analysis, AI-generated executive summaries, and Google Docs export.",
+    icon: <Search className="w-7 h-7" />,
+    accentClass: "investigation",
+    accentColor: "linear-gradient(90deg, #1a5fb4, #4a90d9)",
+    iconBg: "linear-gradient(135deg, #e8f0fe, #d0e1fd)",
+    iconColor: "#1a5fb4",
+    features: [
+      "Timeline builder from CCTV notes",
+      "AI executive summary generation",
+      "Grammar & tone checker",
+      "Google Docs export",
+      "Workflow: Draft → Review → Complete",
+      "Collaborator management",
+    ],
+    statsKey: "investigation",
+    newType: "investigation",
+    toolPath: "/tool/investigation-report",
+  },
+  {
+    id: "ddrs",
+    title: "DDRS Report",
+    description: "Due Diligence Risk Scanner — structured research tool with AI-powered prompts, OSINT search launchers, and professional report export.",
+    icon: <Shield className="w-7 h-7" />,
+    accentClass: "ddrs",
+    accentColor: "linear-gradient(90deg, #1a3c6e, #1a5fb4)",
+    iconBg: "linear-gradient(135deg, #e8f0fe, #c5d9f5)",
+    iconColor: "#1a3c6e",
+    features: [
+      "Entity & individual due diligence",
+      "AI research prompt library",
+      "OSINT search launchers",
+      "Adverse media screening",
+      "Workflow: Draft → SME Review → Final",
+      "Google Docs export with GSIDD branding",
+    ],
+    statsKey: "ddrs",
+    newType: "ddrs",
+    toolPath: "/tool/ddrs-report",
+  },
+  {
+    id: "orp",
+    title: "Online Risk Profile",
+    description: "Comprehensive online presence assessment — social media, negative media, family connections, cyber risks, and PII management with compliance checklist.",
+    icon: <Globe className="w-7 h-7" />,
+    accentClass: "orp",
+    accentColor: "linear-gradient(90deg, #7c3aed, #a78bfa)",
+    iconBg: "linear-gradient(135deg, #f3e8ff, #e0cffc)",
+    iconColor: "#7c3aed",
+    features: [
+      "7-section compliance checklist",
+      "PII management (encrypted)",
+      "50+ OSINT search launchers",
+      "Risk badge auto-calculation",
+      "Workflow timer & audit log",
+      "Google Docs export",
+    ],
+    statsKey: "orp",
+    newType: "orp",
+    toolPath: "/tool/online-risk-profile",
+  },
+  {
+    id: "ra",
+    title: "Risk Assessment",
+    description: "Travel Risk Assessment (TRA) and Event Risk Assessment (ERA) — structured threat analysis with AI-powered risk scoring and professional report generation.",
+    icon: <AlertTriangle className="w-7 h-7" />,
+    accentClass: "ra",
+    accentColor: "linear-gradient(90deg, #FF6B35, #ff9f6b)",
+    iconBg: "linear-gradient(135deg, #fff0e8, #ffe0cc)",
+    iconColor: "#FF6B35",
+    features: [
+      "TRA: Travel Risk Assessment",
+      "ERA: Event Risk Assessment",
+      "AI threat analysis prompts",
+      "Risk rating: Low → Critical",
+      "Workflow: Draft → Review → Final",
+      "Google Docs export with branding",
+    ],
+    statsKey: "ra",
+    newType: "tra",
+    toolPath: "/tool/risk-assessment",
+  },
+];
+
+const QUICK_ACTIONS = [
+  { label: "New Investigation", icon: <Search className="w-4 h-4" />, type: "investigation", path: "/tool/investigation-report" },
+  { label: "New DDRS", icon: <Shield className="w-4 h-4" />, type: "ddrs", path: "/tool/ddrs-report" },
+  { label: "New ORP", icon: <Globe className="w-4 h-4" />, type: "orp", path: "/tool/online-risk-profile" },
+  { label: "New TRA", icon: <AlertTriangle className="w-4 h-4" />, type: "tra", path: "/tool/risk-assessment" },
+];
 
 export default function Reports() {
   const { user } = useAuth();
+  const [, navigate] = useLocation();
   const [addOpen, setAddOpen] = useState(false);
-  const [typeFilter, setTypeFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [newType, setNewType] = useState<typeof REPORT_TYPES[number]>("investigation");
   const [form, setForm] = useState({
-    title: "", type: "investigation" as typeof REPORT_TYPES[number],
-    subject: "", region: "", priority: "medium" as typeof PRIORITIES[number],
-    summary: "", assignedTo: user?.name ?? "", docsUrl: ""
+    title: "",
+    type: "investigation" as typeof REPORT_TYPES[number],
+    subject: "",
+    region: "",
+    priority: "medium" as typeof PRIORITIES[number],
+    summary: "",
+    assignedTo: user?.name ?? "",
+    docsUrl: "",
   });
 
-  const { data: reports, refetch } = trpc.report.list.useQuery({
-    type: typeFilter === "all" ? undefined : typeFilter,
-    status: statusFilter === "all" ? undefined : statusFilter
-  });
+  const { data: stats, isLoading: statsLoading } = trpc.report.stats.useQuery();
+  const { data: recentReports, refetch } = trpc.report.recent.useQuery({ limit: 8 });
+
   const createMut = trpc.report.create.useMutation({
     onSuccess: () => {
       refetch();
       setAddOpen(false);
       setForm({ title: "", type: "investigation", subject: "", region: "", priority: "medium", summary: "", assignedTo: user?.name ?? "", docsUrl: "" });
-      toast.success("Report created");
-    }
+      toast.success("Report created successfully");
+    },
+    onError: () => toast.error("Failed to create report"),
   });
-  const updateMut = trpc.report.update.useMutation({ onSuccess: () => { refetch(); toast.success("Report updated"); } });
-  // Note: report router has no delete procedure - archive instead
+
+  const handleQuickAction = (path: string) => {
+    navigate(path);
+  };
+
+  const getStatsForCard = (key: ReportCard["statsKey"]) => {
+    if (!stats) return { drafts: 0, pending: 0, completed: 0 };
+    return stats[key];
+  };
+
+  const formatDate = (d: Date | string) => {
+    const date = new Date(d);
+    return date.toLocaleDateString("en-IE", { day: "2-digit", month: "short", year: "numeric" });
+  };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "rgba(30,144,255,0.15)", border: "1px solid rgba(30,144,255,0.3)" }}>
-            <FileText className="w-5 h-5" style={{ color: "#1e90ff" }} />
+    <div className="max-w-6xl mx-auto space-y-6 pb-8">
+
+      {/* ── Header ─────────────────────────────────────────────────────────── */}
+      <div
+        className="rounded-2xl overflow-hidden relative"
+        style={{
+          background: "linear-gradient(135deg, #1a3c6e 0%, #1a5fb4 50%, #4a90d9 100%)",
+          padding: "48px 40px 56px",
+        }}
+      >
+        {/* decorative circles */}
+        <div className="absolute top-0 right-0 w-96 h-96 rounded-full opacity-10"
+          style={{ background: "radial-gradient(circle, white 0%, transparent 70%)", transform: "translate(30%, -30%)" }} />
+        <div className="absolute bottom-0 left-10 w-72 h-72 rounded-full opacity-5"
+          style={{ background: "radial-gradient(circle, white 0%, transparent 70%)", transform: "translateY(40%)" }} />
+
+        <div className="relative z-10 text-center">
+          <div className="flex items-center justify-center gap-4 mb-5">
+            <div className="w-16 h-16 rounded-2xl flex items-center justify-center"
+              style={{ background: "rgba(255,255,255,0.15)", border: "1px solid rgba(255,255,255,0.2)", backdropFilter: "blur(10px)" }}>
+              <FileText className="w-8 h-8 text-white" />
+            </div>
+            <div className="text-left">
+              <h1 className="text-3xl font-extrabold text-white tracking-tight">IIC Report Builder Suite</h1>
+              <p className="text-sm text-white/80 mt-1">Intelligence & Investigations Center — Global Security</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl font-bold text-foreground">Reports Dashboard</h1>
-            <p className="text-xs text-muted-foreground">IIC investigation and intelligence reports</p>
+          <p className="text-white/75 text-sm max-w-xl mx-auto leading-relaxed">
+            Build, manage, and export professional security reports — Investigation, Due Diligence, Online Risk Profile, and Risk Assessment.
+          </p>
+          <div className="inline-flex items-center gap-2 mt-4 px-4 py-1.5 rounded-full text-xs font-medium text-white"
+            style={{ background: "rgba(255,255,255,0.15)", border: "1px solid rgba(255,255,255,0.2)" }}>
+            <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+            {statsLoading ? "Loading…" : `${stats?.total ?? 0} total reports in system`}
           </div>
         </div>
-        <Dialog open={addOpen} onOpenChange={setAddOpen}>
-          <DialogTrigger asChild>
-            <Button size="sm" style={{ background: "linear-gradient(135deg,#1e90ff,#9c5fff)", border: "none" }}>
-              <Plus className="w-4 h-4 mr-1" /> New Report
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-lg">
-            <DialogHeader><DialogTitle>New Report</DialogTitle></DialogHeader>
-            <div className="space-y-3">
-              <Input placeholder="Report title *" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
-              <div className="grid grid-cols-2 gap-2">
-                <Select value={form.type} onValueChange={v => setForm(f => ({ ...f, type: v as typeof REPORT_TYPES[number] }))}>
-                  <SelectTrigger><SelectValue placeholder="Type" /></SelectTrigger>
-                  <SelectContent>{REPORT_TYPES.map(t => <SelectItem key={t} value={t}>{t.toUpperCase()}</SelectItem>)}</SelectContent>
-                </Select>
-                <Select value={form.priority} onValueChange={v => setForm(f => ({ ...f, priority: v as typeof PRIORITIES[number] }))}>
-                  <SelectTrigger><SelectValue placeholder="Priority" /></SelectTrigger>
-                  <SelectContent>{PRIORITIES.map(p => <SelectItem key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</SelectItem>)}</SelectContent>
-                </Select>
-                <Input placeholder="Subject / entity" value={form.subject} onChange={e => setForm(f => ({ ...f, subject: e.target.value }))} />
-                <Input placeholder="Region" value={form.region} onChange={e => setForm(f => ({ ...f, region: e.target.value }))} />
-                <Select value={form.assignedTo} onValueChange={v => setForm(f => ({ ...f, assignedTo: v }))}>
-                  <SelectTrigger><SelectValue placeholder="Assigned to" /></SelectTrigger>
-                  <SelectContent>{ANALYSTS.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent>
-                </Select>
-                <Input placeholder="Google Docs URL" value={form.docsUrl} onChange={e => setForm(f => ({ ...f, docsUrl: e.target.value }))} />
-              </div>
-              <Textarea placeholder="Summary" rows={3} value={form.summary} onChange={e => setForm(f => ({ ...f, summary: e.target.value }))} />
-              <Button className="w-full" disabled={!form.title || createMut.isPending} onClick={() => createMut.mutate(form)}>
-                {createMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Create Report"}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
       </div>
 
-      {/* Type stats */}
-      <div className="grid grid-cols-7 gap-2">
-        {REPORT_TYPES.map(t => (
-          <div key={t} className="rounded-xl p-3 text-center cursor-pointer transition-all"
-            style={{ background: typeFilter === t ? `${TYPE_COLORS[t]}22` : "rgba(255,255,255,0.04)", border: `1px solid ${typeFilter === t ? TYPE_COLORS[t] : "rgba(255,255,255,0.08)"}` }}
-            onClick={() => setTypeFilter(typeFilter === t ? "all" : t)}>
-            <div className="text-lg font-black font-mono" style={{ color: TYPE_COLORS[t] }}>{reports?.filter(r => r.type === t).length ?? 0}</div>
-            <div className="text-xs text-muted-foreground mt-0.5 uppercase">{t}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* Filters */}
-      <div className="flex gap-3">
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-40"><SelectValue placeholder="All statuses" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All statuses</SelectItem>
-            {STATUSES.map(s => <SelectItem key={s} value={s}>{s.replace("_", " ")}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger className="w-36"><SelectValue placeholder="All types" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All types</SelectItem>
-            {REPORT_TYPES.map(t => <SelectItem key={t} value={t}>{t.toUpperCase()}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Report list */}
-      {!reports ? (
-        <div className="flex items-center justify-center h-32"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
-      ) : reports.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground">
-          <FileText className="w-10 h-10 mx-auto mb-3 opacity-30" />
-          <p className="text-sm">No reports found. Create your first report above.</p>
-        </div>
-      ) : (
-        <div className="grid gap-2">
-          {reports.map(r => (
-            <div key={r.id} className="rounded-xl p-4" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap mb-1">
-                    {r.type && <span className="text-xs font-bold px-2 py-0.5 rounded" style={{ background: `${TYPE_COLORS[r.type] ?? "#8b949e"}22`, color: TYPE_COLORS[r.type] ?? "#8b949e" }}>{r.type.toUpperCase()}</span>}
-                    <span className="font-semibold text-sm text-foreground">{r.title}</span>
-                    {r.status && <span className="text-xs px-2 py-0.5 rounded" style={{ background: `${STATUS_COLORS[r.status] ?? "#8b949e"}22`, color: STATUS_COLORS[r.status] ?? "#8b949e" }}>{r.status.replace("_", " ")}</span>}
-                    {r.priority && <Badge variant="outline" className="text-xs">{r.priority}</Badge>}
-                    {r.region && <Badge variant="secondary" className="text-xs">{r.region}</Badge>}
-                  </div>
-                  {r.summary && <p className="text-xs text-muted-foreground line-clamp-2 mb-1">{r.summary}</p>}
-                  <p className="text-xs text-muted-foreground">
-                    {r.assignedTo && <span>{r.assignedTo} · </span>}
-                    {r.updatedAt ? new Date(r.updatedAt).toLocaleDateString() : ""}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  {r.docsUrl && <a href={r.docsUrl} target="_blank" rel="noreferrer"><Button size="sm" variant="outline" className="h-7 text-xs"><ExternalLink className="w-3 h-3 mr-1" /> Docs</Button></a>}
-                  <Select value={r.status ?? "draft"} onValueChange={v => updateMut.mutate({ id: r.id, status: v as typeof STATUSES[number] })}>
-                    <SelectTrigger className="h-7 text-xs w-28"><SelectValue /></SelectTrigger>
-                    <SelectContent>{STATUSES.map(s => <SelectItem key={s} value={s}>{s.replace("_", " ")}</SelectItem>)}</SelectContent>
-                  </Select>
-                  <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground" onClick={() => updateMut.mutate({ id: r.id, status: "archived" })} title="Archive"><Archive className="w-3 h-3" /></Button>
-                </div>
-              </div>
-            </div>
+      {/* ── Quick Actions ──────────────────────────────────────────────────── */}
+      <div className="bg-card rounded-2xl border border-border p-6">
+        <h3 className="text-sm font-semibold text-muted-foreground mb-4 flex items-center gap-2">
+          <Zap className="w-4 h-4 text-blue-500" />
+          Quick Actions
+        </h3>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {QUICK_ACTIONS.map(action => (
+            <button
+              key={action.type}
+              onClick={() => handleQuickAction(action.path)}
+              className="flex items-center gap-3 px-4 py-3 rounded-xl border border-border bg-muted/40 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 transition-all text-sm font-medium text-foreground group"
+            >
+              <span className="text-muted-foreground group-hover:text-blue-600 transition-colors">{action.icon}</span>
+              {action.label}
+            </button>
           ))}
         </div>
-      )}
+      </div>
+
+      {/* ── 4 Report-Type Cards ────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-7">
+        {REPORT_CARDS.map(card => {
+          const s = getStatsForCard(card.statsKey);
+          return (
+            <div
+              key={card.id}
+              className="bg-card rounded-2xl border-2 border-border overflow-hidden hover:border-blue-400 hover:shadow-xl transition-all duration-300 cursor-pointer group"
+              onClick={() => navigate(card.toolPath)}
+            >
+              {/* accent bar */}
+              <div className="h-1.5 w-full" style={{ background: card.accentColor }} />
+
+              <div className="p-8">
+                {/* icon row */}
+                <div className="flex items-start justify-between mb-5">
+                  <div className="w-16 h-16 rounded-2xl flex items-center justify-center"
+                    style={{ background: card.iconBg, color: card.iconColor }}>
+                    {card.icon}
+                  </div>
+                  <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center group-hover:bg-blue-600 transition-colors">
+                    <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-white transition-colors" />
+                  </div>
+                </div>
+
+                {/* title + description */}
+                <h2 className="text-xl font-bold text-foreground mb-2">{card.title}</h2>
+                <p className="text-sm text-muted-foreground leading-relaxed mb-6">{card.description}</p>
+
+                {/* feature grid */}
+                <div className="grid grid-cols-2 gap-2 mb-6">
+                  {card.features.map(f => (
+                    <div key={f} className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/50 rounded-lg px-3 py-2">
+                      <CheckCircle2 className="w-3 h-3 text-green-500 flex-shrink-0" />
+                      {f}
+                    </div>
+                  ))}
+                </div>
+
+                {/* stats bar */}
+                <div className="flex gap-4 pt-5 border-t border-border">
+                  <div className="flex-1 text-center">
+                    <div className="text-2xl font-bold" style={{ color: card.iconColor }}>{s.drafts}</div>
+                    <div className="text-xs text-muted-foreground uppercase tracking-wide mt-0.5">Drafts</div>
+                  </div>
+                  <div className="flex-1 text-center">
+                    <div className="text-2xl font-bold text-amber-500">{s.pending}</div>
+                    <div className="text-xs text-muted-foreground uppercase tracking-wide mt-0.5">Pending</div>
+                  </div>
+                  <div className="flex-1 text-center">
+                    <div className="text-2xl font-bold text-green-500">{s.completed}</div>
+                    <div className="text-xs text-muted-foreground uppercase tracking-wide mt-0.5">Completed</div>
+                  </div>
+                  {card.statsKey === "ra" && "tra" in s && (
+                    <>
+                      <div className="flex-1 text-center">
+                        <div className="text-2xl font-bold text-orange-400">{(s as any).tra}</div>
+                        <div className="text-xs text-muted-foreground uppercase tracking-wide mt-0.5">TRA</div>
+                      </div>
+                      <div className="flex-1 text-center">
+                        <div className="text-2xl font-bold text-orange-600">{(s as any).era}</div>
+                        <div className="text-xs text-muted-foreground uppercase tracking-wide mt-0.5">ERA</div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* ── Recent Activity + Add Report ──────────────────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        {/* Recent Reports */}
+        <div className="lg:col-span-2 bg-card rounded-2xl border border-border overflow-hidden">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+            <h3 className="font-semibold text-foreground flex items-center gap-2">
+              <Clock className="w-4 h-4 text-blue-500" />
+              Recent Reports
+            </h3>
+            <Dialog open={addOpen} onOpenChange={setAddOpen}>
+              <DialogTrigger asChild>
+                <Button size="sm" className="gap-1.5">
+                  <Plus className="w-3.5 h-3.5" />
+                  Log Report
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-lg">
+                <DialogHeader>
+                  <DialogTitle>Log New Report</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4 pt-2">
+                  <div>
+                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">Title *</label>
+                    <Input placeholder="Report title" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">Type</label>
+                      <Select value={form.type} onValueChange={v => setForm(f => ({ ...f, type: v as any }))}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {REPORT_TYPES.map(t => <SelectItem key={t} value={t}>{TYPE_LABELS[t] ?? t}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">Priority</label>
+                      <Select value={form.priority} onValueChange={v => setForm(f => ({ ...f, priority: v as any }))}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {PRIORITIES.map(p => <SelectItem key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">Subject</label>
+                      <Input placeholder="Subject name" value={form.subject} onChange={e => setForm(f => ({ ...f, subject: e.target.value }))} />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">Region</label>
+                      <Input placeholder="e.g. EMEA" value={form.region} onChange={e => setForm(f => ({ ...f, region: e.target.value }))} />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">Assigned To</label>
+                    <Input placeholder="Analyst name" value={form.assignedTo} onChange={e => setForm(f => ({ ...f, assignedTo: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">Summary</label>
+                    <Textarea placeholder="Brief summary…" rows={3} value={form.summary} onChange={e => setForm(f => ({ ...f, summary: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">Google Docs URL</label>
+                    <Input placeholder="https://docs.google.com/…" value={form.docsUrl} onChange={e => setForm(f => ({ ...f, docsUrl: e.target.value }))} />
+                  </div>
+                  <Button
+                    className="w-full"
+                    disabled={!form.title || createMut.isPending}
+                    onClick={() => createMut.mutate(form)}
+                  >
+                    {createMut.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                    Create Report
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          <div className="divide-y divide-border">
+            {!recentReports || recentReports.length === 0 ? (
+              <div className="px-6 py-12 text-center">
+                <FileEdit className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
+                <p className="text-sm text-muted-foreground">No reports logged yet.</p>
+                <p className="text-xs text-muted-foreground/60 mt-1">Use the builder tools above or click "Log Report" to add one.</p>
+              </div>
+            ) : (
+              recentReports.map(r => (
+                <div key={r.id} className="flex items-center gap-4 px-6 py-3.5 hover:bg-muted/30 transition-colors">
+                  <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+                    style={{ background: `${TYPE_COLORS[r.type ?? "other"]}18`, color: TYPE_COLORS[r.type ?? "other"] }}>
+                    <FileText className="w-4 h-4" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-foreground truncate">{r.title}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {r.subject ? `${r.subject} · ` : ""}{r.assignedTo ?? "Unassigned"} · {formatDate(r.updatedAt)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <Badge variant="outline" className="text-xs" style={{ borderColor: TYPE_COLORS[r.type ?? "other"], color: TYPE_COLORS[r.type ?? "other"] }}>
+                      {TYPE_LABELS[r.type ?? "other"]}
+                    </Badge>
+                    <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
+                      style={{ background: `${STATUS_COLORS[r.status ?? "draft"]}20`, color: STATUS_COLORS[r.status ?? "draft"] }}>
+                      {r.status?.replace("_", " ")}
+                    </span>
+                    {r.docsUrl && (
+                      <a href={r.docsUrl} target="_blank" rel="noopener noreferrer"
+                        onClick={e => e.stopPropagation()}
+                        className="text-muted-foreground hover:text-blue-500 transition-colors">
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Summary sidebar */}
+        <div className="space-y-4">
+          {/* Total stats */}
+          <div className="bg-card rounded-2xl border border-border p-5">
+            <h3 className="font-semibold text-foreground flex items-center gap-2 mb-4">
+              <BarChart2 className="w-4 h-4 text-blue-500" />
+              Report Summary
+            </h3>
+            <div className="space-y-3">
+              {[
+                { label: "Investigation", key: "investigation", color: "#1a5fb4" },
+                { label: "DDRS", key: "ddrs", color: "#1a3c6e" },
+                { label: "ORP", key: "orp", color: "#7c3aed" },
+                { label: "Risk Assessments", key: "ra", color: "#FF6B35" },
+              ].map(row => {
+                const s = getStatsForCard(row.key as ReportCard["statsKey"]);
+                const total = s.drafts + s.pending + s.completed;
+                return (
+                  <div key={row.key} className="flex items-center gap-3">
+                    <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: row.color }} />
+                    <span className="text-sm text-foreground flex-1">{row.label}</span>
+                    <span className="text-sm font-bold text-foreground">{statsLoading ? "…" : total}</span>
+                  </div>
+                );
+              })}
+              <div className="pt-3 mt-3 border-t border-border flex items-center justify-between">
+                <span className="text-sm font-semibold text-foreground">Total</span>
+                <span className="text-lg font-extrabold text-blue-600">{statsLoading ? "…" : stats?.total ?? 0}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Builder shortcuts */}
+          <div className="bg-card rounded-2xl border border-border p-5">
+            <h3 className="font-semibold text-foreground flex items-center gap-2 mb-4">
+              <BookOpen className="w-4 h-4 text-purple-500" />
+              Open Builder
+            </h3>
+            <div className="space-y-2">
+              {REPORT_CARDS.map(card => (
+                <button
+                  key={card.id}
+                  onClick={() => navigate(card.toolPath)}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-muted/50 transition-colors text-left group"
+                >
+                  <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+                    style={{ background: card.iconBg, color: card.iconColor }}>
+                    <span className="scale-75">{card.icon}</span>
+                  </div>
+                  <span className="text-sm font-medium text-foreground flex-1">{card.title}</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-foreground transition-colors" />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Tips */}
+          <div className="bg-blue-50 dark:bg-blue-950/20 rounded-2xl border border-blue-200 dark:border-blue-800 p-5">
+            <h3 className="font-semibold text-blue-800 dark:text-blue-300 flex items-center gap-2 mb-3">
+              <TrendingUp className="w-4 h-4" />
+              Workflow Tips
+            </h3>
+            <ul className="space-y-2 text-xs text-blue-700 dark:text-blue-400">
+              <li className="flex gap-2"><span className="font-bold">1.</span> Open the builder tool for your report type</li>
+              <li className="flex gap-2"><span className="font-bold">2.</span> Complete all sections using AI-assisted prompts</li>
+              <li className="flex gap-2"><span className="font-bold">3.</span> Export to Google Docs with one click</li>
+              <li className="flex gap-2"><span className="font-bold">4.</span> Log the completed report here for tracking</li>
+            </ul>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

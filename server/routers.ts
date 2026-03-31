@@ -365,6 +365,61 @@ export const appRouter = router({
         });
         return { summary: response.choices[0]?.message?.content ?? "" };
       }),
+    stats: protectedProcedure.query(async () => {
+      const db = await getDb();
+      if (!db) return {
+        investigation: { drafts: 0, pending: 0, completed: 0 },
+        ddrs: { drafts: 0, pending: 0, completed: 0 },
+        orp: { drafts: 0, pending: 0, completed: 0 },
+        ra: { drafts: 0, pending: 0, completed: 0, tra: 0, era: 0 },
+        total: 0,
+      };
+      const all = await db.select().from(reports).orderBy(desc(reports.updatedAt));
+      const count = (type: string, status: string) =>
+        all.filter(r => r.type === type && r.status === status).length;
+      const countType = (type: string) => all.filter(r => r.type === type).length;
+      return {
+        investigation: {
+          drafts: count("investigation", "draft"),
+          pending: count("investigation", "in_review"),
+          completed: count("investigation", "approved") + count("investigation", "published"),
+        },
+        ddrs: {
+          drafts: count("ddrs", "draft"),
+          pending: count("ddrs", "in_review"),
+          completed: count("ddrs", "approved") + count("ddrs", "published"),
+        },
+        orp: {
+          drafts: count("orp", "draft"),
+          pending: count("orp", "in_review"),
+          completed: count("orp", "approved") + count("orp", "published"),
+        },
+        ra: {
+          drafts: count("tra", "draft") + count("era", "draft"),
+          pending: count("tra", "in_review") + count("era", "in_review"),
+          completed: count("tra", "approved") + count("tra", "published") + count("era", "approved") + count("era", "published"),
+          tra: countType("tra"),
+          era: countType("era"),
+        },
+        total: all.length,
+      };
+    }),
+    recent: protectedProcedure
+      .input(z.object({ limit: z.number().default(8) }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        return db.select().from(reports).orderBy(desc(reports.updatedAt)).limit(input.limit);
+      }),
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const { eq: eqFn } = await import("drizzle-orm");
+        await db.delete(reports).where(eqFn(reports.id, input.id));
+        return { success: true };
+      }),
   }),
 
   // ─── TOOL 7: CASE MANAGEMENT ────────────────────────────────────────────────
