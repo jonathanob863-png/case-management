@@ -15,6 +15,9 @@ import Reports from "./pages/Reports";
 import Cases from "./pages/Cases";
 import Scorecard from "./pages/Scorecard";
 import OnlineRiskProfile from "./pages/OnlineRiskProfile";
+import InvestigationReport from "./pages/InvestigationReport";
+import DdrsReport from "./pages/DdrsReport";
+import RiskAssessment from "./pages/RiskAssessment";
 
 function Router() {
   return (
@@ -42,6 +45,12 @@ function Router() {
         <Route path={"/tool/cases"} component={Cases} />
         <Route path={"/tool/scorecard"} component={Scorecard} />
         <Route path={"/tool/online-risk-profile"} component={OnlineRiskProfile} />
+        <Route path={"/investigation-report"} component={InvestigationReport} />
+        <Route path={"/tool/investigation-report"} component={InvestigationReport} />
+        <Route path={"/ddrs-report"} component={DdrsReport} />
+        <Route path={"/tool/ddrs-report"} component={DdrsReport} />
+        <Route path={"/risk-assessment"} component={RiskAssessment} />
+        <Route path={"/tool/risk-assessment"} component={RiskAssessment} />
         <Route path={"/404"} component={NotFound} />
         <Route component={NotFound} />
       </Switch>

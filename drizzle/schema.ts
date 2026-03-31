@@ -351,3 +351,139 @@ export const monitoringAlerts = mysqlTable("monitoring_alerts", {
 
 export type MonitoringCategory = typeof monitoringCategories.$inferSelect;
 export type MonitoringAlert = typeof monitoringAlerts.$inferSelect;
+
+// ─── INVESTIGATION REPORTS ────────────────────────────────────────────────────
+export const irReports = mysqlTable("ir_reports", {
+  id: int("id").autoincrement().primaryKey(),
+  reportRef: varchar("reportRef", { length: 64 }).notNull().unique(),
+  subjectName: varchar("subjectName", { length: 512 }).notNull(),
+  titleCompany: varchar("titleCompany", { length: 512 }),
+  caseRef: varchar("caseRef", { length: 128 }),
+  reportDate: varchar("reportDate", { length: 32 }),
+  workflowStatus: mysqlEnum("workflowStatus", ["analyst_draft", "sme_review", "analyst_accept", "ready"]).default("analyst_draft"),
+  // Section content
+  execSummary: text("execSummary"),
+  subjectNotes: text("subjectNotes"),
+  addressNotes: text("addressNotes"),
+  socialMediaNotes: text("socialMediaNotes"),
+  mediaNegative: text("mediaNegative"),
+  mediaAffiliations: text("mediaAffiliations"),
+  familyNotes: text("familyNotes"),
+  cyberNotes: text("cyberNotes"),
+  // PII
+  piiAka: text("piiAka"),
+  piiDob: text("piiDob"),
+  piiResAddress: text("piiResAddress"),
+  piiBusAddress: text("piiBusAddress"),
+  piiPhones: text("piiPhones"),
+  piiEmails: text("piiEmails"),
+  piiSpouse: text("piiSpouse"),
+  piiChildren: text("piiChildren"),
+  // Section completion flags
+  doneExec: boolean("doneExec").default(false),
+  doneSubject: boolean("doneSubject").default(false),
+  doneAddress: boolean("doneAddress").default(false),
+  doneSocial: boolean("doneSocial").default(false),
+  doneMedia: boolean("doneMedia").default(false),
+  doneFamily: boolean("doneFamily").default(false),
+  doneCyber: boolean("doneCyber").default(false),
+  // Meta
+  analyst: varchar("analyst", { length: 256 }),
+  timeSpentSeconds: int("timeSpentSeconds").default(0),
+  reportUrl: varchar("reportUrl", { length: 1024 }),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type IrReport = typeof irReports.$inferSelect;
+export type InsertIrReport = typeof irReports.$inferInsert;
+
+// ─── DDRS REPORTS ─────────────────────────────────────────────────────────────
+export const ddrsReports = mysqlTable("ddrs_reports", {
+  id: int("id").autoincrement().primaryKey(),
+  reportRef: varchar("reportRef", { length: 64 }).notNull().unique(),
+  subjectName: varchar("subjectName", { length: 512 }).notNull(),
+  reportType: mysqlEnum("reportType", ["Standard", "Enhanced", "Expedited", "Continuous"]).default("Standard"),
+  company: varchar("company", { length: 512 }),
+  region: varchar("region", { length: 128 }),
+  workflowStatus: mysqlEnum("workflowStatus", ["analyst_draft", "sme_review", "analyst_accept", "ready"]).default("analyst_draft"),
+  riskRating: mysqlEnum("riskRating", ["Low", "Medium", "High", "Critical"]).default("Medium"),
+  // Section content (JSON stored as text)
+  corporateNotes: text("corporateNotes"),
+  financialNotes: text("financialNotes"),
+  legalNotes: text("legalNotes"),
+  reputationalNotes: text("reputationalNotes"),
+  sanctionsNotes: text("sanctionsNotes"),
+  adverseMediaNotes: text("adverseMediaNotes"),
+  pepsNotes: text("pepsNotes"),
+  cyberNotes: text("cyberNotes"),
+  execSummary: text("execSummary"),
+  // Section completion flags
+  doneCorporate: boolean("doneCorporate").default(false),
+  doneFinancial: boolean("doneFinancial").default(false),
+  doneLegal: boolean("doneLegal").default(false),
+  doneReputational: boolean("doneReputational").default(false),
+  doneSanctions: boolean("doneSanctions").default(false),
+  doneAdverseMedia: boolean("doneAdverseMedia").default(false),
+  donePeps: boolean("donePeps").default(false),
+  doneCyber: boolean("doneCyber").default(false),
+  // Meta
+  analyst: varchar("analyst", { length: 256 }),
+  timeSpentSeconds: int("timeSpentSeconds").default(0),
+  reportUrl: varchar("reportUrl", { length: 1024 }),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type DdrsReport = typeof ddrsReports.$inferSelect;
+export type InsertDdrsReport = typeof ddrsReports.$inferInsert;
+
+// ─── RISK ASSESSMENT REPORTS ──────────────────────────────────────────────────
+export const raReports = mysqlTable("ra_reports", {
+  id: int("id").autoincrement().primaryKey(),
+  reportRef: varchar("reportRef", { length: 64 }).notNull().unique(),
+  reportType: mysqlEnum("reportType", ["TRA", "ERA"]).default("TRA"),
+  // TRA fields
+  location: varchar("location", { length: 512 }),
+  country: varchar("country", { length: 256 }),
+  // ERA fields
+  eventName: varchar("eventName", { length: 512 }),
+  venue: varchar("venue", { length: 512 }),
+  eventDate: varchar("eventDate", { length: 64 }),
+  // Common
+  pubDate: varchar("pubDate", { length: 32 }),
+  asOfDate: varchar("asOfDate", { length: 32 }),
+  riskRating: mysqlEnum("riskRating", ["Low", "Medium", "High", "Critical"]).default("Medium"),
+  workflowStatus: mysqlEnum("workflowStatus", ["analyst_draft", "sme_review", "analyst_accept", "ready"]).default("analyst_draft"),
+  // Section content
+  execSummary: text("execSummary"),
+  countryOverview: text("countryOverview"),
+  securityEnvironment: text("securityEnvironment"),
+  terrorismNotes: text("terrorismNotes"),
+  crimeNotes: text("crimeNotes"),
+  civilUnrestNotes: text("civilUnrestNotes"),
+  healthNotes: text("healthNotes"),
+  naturalDisasterNotes: text("naturalDisasterNotes"),
+  transportNotes: text("transportNotes"),
+  recommendations: text("recommendations"),
+  // Section completion flags
+  doneExec: boolean("doneExec").default(false),
+  doneCountry: boolean("doneCountry").default(false),
+  doneSecurity: boolean("doneSecurity").default(false),
+  doneTerrorism: boolean("doneTerrorism").default(false),
+  doneCrime: boolean("doneCrime").default(false),
+  doneCivilUnrest: boolean("doneCivilUnrest").default(false),
+  doneHealth: boolean("doneHealth").default(false),
+  doneNaturalDisaster: boolean("doneNaturalDisaster").default(false),
+  doneTransport: boolean("doneTransport").default(false),
+  doneRecommendations: boolean("doneRecommendations").default(false),
+  // Meta
+  analyst: varchar("analyst", { length: 256 }),
+  timeSpentSeconds: int("timeSpentSeconds").default(0),
+  reportUrl: varchar("reportUrl", { length: 1024 }),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type RaReport = typeof raReports.$inferSelect;
+export type InsertRaReport = typeof raReports.$inferInsert;

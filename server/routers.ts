@@ -10,6 +10,7 @@ import {
   trainees, traineeProgress,
   reports, cases, caseNotes, scorecardMetrics,
   orpProfiles,
+  irReports, ddrsReports, raReports,
   poiProfiles, poiCitations, watchlist, monitoringAuditLog,
   monitoringCategories, monitoringAlerts
 } from "../drizzle/schema";
@@ -884,6 +885,191 @@ export const appRouter = router({
         return db.select().from(monitoringAlerts)
           .orderBy(desc(monitoringAlerts.createdAt))
           .limit(input.limit);
+      }),
+  }),
+
+  // ─── INVESTIGATION REPORTS ──────────────────────────────────────────────────
+  ir: router({
+    list: protectedProcedure
+      .input(z.object({ search: z.string().optional() }))
+      .query(async ({ input }) => {
+        const db = await getDb(); if (!db) return [];
+        if (input.search) {
+          return db.select().from(irReports).where(
+            or(like(irReports.subjectName, `%${input.search}%`), like(irReports.caseRef, `%${input.search}%`))
+          ).orderBy(desc(irReports.updatedAt));
+        }
+        return db.select().from(irReports).orderBy(desc(irReports.updatedAt));
+      }),
+    get: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        const db = await getDb(); if (!db) return null;
+        const rows = await db.select().from(irReports).where(eq(irReports.id, input.id)).limit(1);
+        return rows[0] ?? null;
+      }),
+    create: protectedProcedure
+      .input(z.object({ subjectName: z.string().min(1), titleCompany: z.string().optional(), caseRef: z.string().optional() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const reportRef = 'IR_' + nanoid(8).toUpperCase();
+        await db.insert(irReports).values({ reportRef, subjectName: input.subjectName, titleCompany: input.titleCompany ?? '', caseRef: input.caseRef ?? '', analyst: ctx.user?.email ?? ctx.user?.name ?? 'unknown', createdBy: ctx.user?.id });
+        const rows = await db.select().from(irReports).where(eq(irReports.reportRef, reportRef)).limit(1);
+        return rows[0];
+      }),
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        subjectName: z.string().optional(), titleCompany: z.string().optional(), caseRef: z.string().optional(), reportDate: z.string().optional(),
+        workflowStatus: z.enum(['analyst_draft','sme_review','analyst_accept','ready']).optional(),
+        execSummary: z.string().optional(), subjectNotes: z.string().optional(), addressNotes: z.string().optional(),
+        socialMediaNotes: z.string().optional(), mediaNegative: z.string().optional(), mediaAffiliations: z.string().optional(),
+        familyNotes: z.string().optional(), cyberNotes: z.string().optional(),
+        piiAka: z.string().optional(), piiDob: z.string().optional(), piiResAddress: z.string().optional(),
+        piiBusAddress: z.string().optional(), piiPhones: z.string().optional(), piiEmails: z.string().optional(),
+        piiSpouse: z.string().optional(), piiChildren: z.string().optional(),
+        doneExec: z.boolean().optional(), doneSubject: z.boolean().optional(), doneAddress: z.boolean().optional(),
+        doneSocial: z.boolean().optional(), doneMedia: z.boolean().optional(), doneFamily: z.boolean().optional(),
+        doneCyber: z.boolean().optional(), timeSpentSeconds: z.number().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const { id, ...updates } = input;
+        await db.update(irReports).set(updates).where(eq(irReports.id, id));
+        const rows = await db.select().from(irReports).where(eq(irReports.id, id)).limit(1);
+        return rows[0];
+      }),
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        await db.delete(irReports).where(eq(irReports.id, input.id));
+        return { success: true };
+      }),
+  }),
+
+  // ─── DDRS REPORTS ───────────────────────────────────────────────────────────
+  ddrs: router({
+    list: protectedProcedure
+      .input(z.object({ search: z.string().optional() }))
+      .query(async ({ input }) => {
+        const db = await getDb(); if (!db) return [];
+        if (input.search) {
+          return db.select().from(ddrsReports).where(
+            or(like(ddrsReports.subjectName, `%${input.search}%`), like(ddrsReports.company, `%${input.search}%`))
+          ).orderBy(desc(ddrsReports.updatedAt));
+        }
+        return db.select().from(ddrsReports).orderBy(desc(ddrsReports.updatedAt));
+      }),
+    get: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        const db = await getDb(); if (!db) return null;
+        const rows = await db.select().from(ddrsReports).where(eq(ddrsReports.id, input.id)).limit(1);
+        return rows[0] ?? null;
+      }),
+    create: protectedProcedure
+      .input(z.object({ subjectName: z.string().min(1), company: z.string().optional(), region: z.string().optional(), reportType: z.enum(['Standard','Enhanced','Expedited','Continuous']).optional() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const reportRef = 'DDRS_' + nanoid(8).toUpperCase();
+        await db.insert(ddrsReports).values({ reportRef, subjectName: input.subjectName, company: input.company ?? '', region: input.region ?? '', reportType: input.reportType ?? 'Standard', analyst: ctx.user?.email ?? ctx.user?.name ?? 'unknown', createdBy: ctx.user?.id });
+        const rows = await db.select().from(ddrsReports).where(eq(ddrsReports.reportRef, reportRef)).limit(1);
+        return rows[0];
+      }),
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        subjectName: z.string().optional(), company: z.string().optional(), region: z.string().optional(),
+        reportType: z.enum(['Standard','Enhanced','Expedited','Continuous']).optional(),
+        riskRating: z.enum(['Low','Medium','High','Critical']).optional(),
+        workflowStatus: z.enum(['analyst_draft','sme_review','analyst_accept','ready']).optional(),
+        corporateNotes: z.string().optional(), financialNotes: z.string().optional(), legalNotes: z.string().optional(),
+        reputationalNotes: z.string().optional(), sanctionsNotes: z.string().optional(), adverseMediaNotes: z.string().optional(),
+        pepsNotes: z.string().optional(), cyberNotes: z.string().optional(), execSummary: z.string().optional(),
+        doneCorporate: z.boolean().optional(), doneFinancial: z.boolean().optional(), doneLegal: z.boolean().optional(),
+        doneReputational: z.boolean().optional(), doneSanctions: z.boolean().optional(), doneAdverseMedia: z.boolean().optional(),
+        donePeps: z.boolean().optional(), doneCyber: z.boolean().optional(), timeSpentSeconds: z.number().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const { id, ...updates } = input;
+        await db.update(ddrsReports).set(updates).where(eq(ddrsReports.id, id));
+        const rows = await db.select().from(ddrsReports).where(eq(ddrsReports.id, id)).limit(1);
+        return rows[0];
+      }),
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        await db.delete(ddrsReports).where(eq(ddrsReports.id, input.id));
+        return { success: true };
+      }),
+  }),
+
+  // ─── RISK ASSESSMENT REPORTS ────────────────────────────────────────────────
+  ra: router({
+    list: protectedProcedure
+      .input(z.object({ search: z.string().optional(), reportType: z.enum(['TRA','ERA']).optional() }))
+      .query(async ({ input }) => {
+        const db = await getDb(); if (!db) return [];
+        let q = db.select().from(raReports);
+        if (input.reportType) {
+          return db.select().from(raReports).where(eq(raReports.reportType, input.reportType)).orderBy(desc(raReports.updatedAt));
+        }
+        if (input.search) {
+          return db.select().from(raReports).where(
+            or(like(raReports.location, `%${input.search}%`), like(raReports.eventName, `%${input.search}%`), like(raReports.country, `%${input.search}%`))
+          ).orderBy(desc(raReports.updatedAt));
+        }
+        return db.select().from(raReports).orderBy(desc(raReports.updatedAt));
+      }),
+    get: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        const db = await getDb(); if (!db) return null;
+        const rows = await db.select().from(raReports).where(eq(raReports.id, input.id)).limit(1);
+        return rows[0] ?? null;
+      }),
+    create: protectedProcedure
+      .input(z.object({ reportType: z.enum(['TRA','ERA']).default('TRA'), location: z.string().optional(), country: z.string().optional(), eventName: z.string().optional(), venue: z.string().optional() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const reportRef = (input.reportType === 'ERA' ? 'ERA_' : 'TRA_') + nanoid(8).toUpperCase();
+        await db.insert(raReports).values({ reportRef, reportType: input.reportType, location: input.location ?? '', country: input.country ?? '', eventName: input.eventName ?? '', venue: input.venue ?? '', analyst: ctx.user?.email ?? ctx.user?.name ?? 'unknown', createdBy: ctx.user?.id });
+        const rows = await db.select().from(raReports).where(eq(raReports.reportRef, reportRef)).limit(1);
+        return rows[0];
+      }),
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        reportType: z.enum(['TRA','ERA']).optional(),
+        location: z.string().optional(), country: z.string().optional(), eventName: z.string().optional(),
+        venue: z.string().optional(), eventDate: z.string().optional(), pubDate: z.string().optional(), asOfDate: z.string().optional(),
+        riskRating: z.enum(['Low','Medium','High','Critical']).optional(),
+        workflowStatus: z.enum(['analyst_draft','sme_review','analyst_accept','ready']).optional(),
+        execSummary: z.string().optional(), countryOverview: z.string().optional(), securityEnvironment: z.string().optional(),
+        terrorismNotes: z.string().optional(), crimeNotes: z.string().optional(), civilUnrestNotes: z.string().optional(),
+        healthNotes: z.string().optional(), naturalDisasterNotes: z.string().optional(), transportNotes: z.string().optional(),
+        recommendations: z.string().optional(),
+        doneExec: z.boolean().optional(), doneCountry: z.boolean().optional(), doneSecurity: z.boolean().optional(),
+        doneTerrorism: z.boolean().optional(), doneCrime: z.boolean().optional(), doneCivilUnrest: z.boolean().optional(),
+        doneHealth: z.boolean().optional(), doneNaturalDisaster: z.boolean().optional(), doneTransport: z.boolean().optional(),
+        doneRecommendations: z.boolean().optional(), timeSpentSeconds: z.number().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const { id, ...updates } = input;
+        await db.update(raReports).set(updates).where(eq(raReports.id, id));
+        const rows = await db.select().from(raReports).where(eq(raReports.id, id)).limit(1);
+        return rows[0];
+      }),
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        await db.delete(raReports).where(eq(raReports.id, input.id));
+        return { success: true };
       }),
   }),
 });
