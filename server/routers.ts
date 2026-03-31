@@ -9,7 +9,8 @@ import {
   tdTasks, tdQcStatus, tdPto, tdHours,
   trainees, traineeProgress,
   reports, cases, caseNotes, scorecardMetrics,
-  orpProfiles
+  orpProfiles,
+  poiProfiles, poiCitations, watchlist, monitoringAuditLog
 } from "../drizzle/schema";
 import { eq, like, or, desc, and } from "drizzle-orm";
 import { z } from "zod";
@@ -607,5 +608,124 @@ export const appRouter = router({
         return searches;
       }),
   }),
+
+  // ─── POI PROFILES ─────────────────────────────────────────────────────────
+  poi: router({
+    list: protectedProcedure.query(async () => {
+      const db = await getDb(); if (!db) return [];
+      return db.select().from(poiProfiles).orderBy(desc(poiProfiles.createdAt));
+    }),
+    create: protectedProcedure
+      .input(z.object({
+        subjectName: z.string().min(1),
+        caseRef: z.string().optional(),
+        reportDate: z.string().optional(),
+        employer: z.string().optional(),
+        jobTitle: z.string().optional(),
+        email: z.string().optional(),
+        phone: z.string().optional(),
+        address: z.string().optional(),
+        twitterHandle: z.string().optional(),
+        instagramHandle: z.string().optional(),
+        linkedInProfile: z.string().optional(),
+        tiktokHandle: z.string().optional(),
+        youtubeChannel: z.string().optional(),
+        telegramHandle: z.string().optional(),
+        organizations: z.string().optional(),
+        associates: z.string().optional(),
+        keywords: z.string().optional(),
+        excludeTerms: z.string().optional(),
+        notes: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        await db.insert(poiProfiles).values({ ...input, analystName: ctx.user?.name ?? '' });
+        await db.insert(monitoringAuditLog).values({ userEmail: ctx.user?.email ?? '', userName: ctx.user?.name ?? '', action: 'CREATE_POI', detail: `Created POI profile for ${input.subjectName}` });
+        return { success: true };
+      }),
+    update: protectedProcedure
+      .input(z.object({ id: z.number(), notes: z.string().optional(), status: z.enum(['draft','active','closed']).optional() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const { id, ...rest } = input;
+        await db.update(poiProfiles).set(rest).where(eq(poiProfiles.id, id));
+        await db.insert(monitoringAuditLog).values({ userEmail: ctx.user?.email ?? '', userName: ctx.user?.name ?? '', action: 'UPDATE_POI', detail: `Updated POI profile ID ${id}` });
+        return { success: true };
+      }),
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        await db.delete(poiProfiles).where(eq(poiProfiles.id, input.id));
+        await db.insert(monitoringAuditLog).values({ userEmail: ctx.user?.email ?? '', userName: ctx.user?.name ?? '', action: 'DELETE_POI', detail: `Deleted POI profile ID ${input.id}` });
+        return { success: true };
+      }),
+  }),
+
+  // ─── CITATIONS ────────────────────────────────────────────────────────────
+  citation: router({
+    list: protectedProcedure
+      .input(z.object({ poiProfileId: z.number().optional() }))
+      .query(async ({ input }) => {
+        const db = await getDb(); if (!db) return [];
+        if (input.poiProfileId) {
+          return db.select().from(poiCitations).where(eq(poiCitations.poiProfileId, input.poiProfileId)).orderBy(desc(poiCitations.createdAt));
+        }
+        return db.select().from(poiCitations).orderBy(desc(poiCitations.createdAt));
+      }),
+    create: protectedProcedure
+      .input(z.object({ poiProfileId: z.number().optional(), url: z.string().min(1), section: z.string().optional(), notes: z.string().optional() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        await db.insert(poiCitations).values({ ...input, addedBy: ctx.user?.name ?? '' });
+        return { success: true };
+      }),
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        await db.delete(poiCitations).where(eq(poiCitations.id, input.id));
+        return { success: true };
+      }),
+  }),
+
+  // ─── WATCHLIST ────────────────────────────────────────────────────────────
+  watchlistRouter: router({
+    list: protectedProcedure.query(async () => {
+      const db = await getDb(); if (!db) return [];
+      return db.select().from(watchlist).orderBy(desc(watchlist.createdAt));
+    }),
+    create: protectedProcedure
+      .input(z.object({ name: z.string().min(1), company: z.string().optional(), reason: z.string().optional() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        await db.insert(watchlist).values({ ...input, addedBy: ctx.user?.name ?? '' });
+        await db.insert(monitoringAuditLog).values({ userEmail: ctx.user?.email ?? '', userName: ctx.user?.name ?? '', action: 'ADD_WATCHLIST', detail: `Added ${input.name} to watchlist` });
+        return { success: true };
+      }),
+    updateSentiment: protectedProcedure
+      .input(z.object({ id: z.number(), sentiment: z.enum(['positive','negative','neutral']) }))
+      .mutation(async ({ input }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        await db.update(watchlist).set({ sentiment: input.sentiment }).where(eq(watchlist.id, input.id));
+        return { success: true };
+      }),
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        await db.delete(watchlist).where(eq(watchlist.id, input.id));
+        return { success: true };
+      }),
+  }),
+
+  // ─── AUDIT LOG ────────────────────────────────────────────────────────────
+  auditLog: router({
+    list: protectedProcedure.query(async () => {
+      const db = await getDb(); if (!db) return [];
+      return db.select().from(monitoringAuditLog).orderBy(desc(monitoringAuditLog.createdAt)).limit(200);
+    }),
+  }),
+
 });
 export type AppRouter = typeof appRouter;

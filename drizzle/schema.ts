@@ -257,3 +257,64 @@ export const orpProfiles = mysqlTable("orp_profiles", {
 
 export type OrpProfile = typeof orpProfiles.$inferSelect;
 export type InsertOrpProfile = typeof orpProfiles.$inferInsert;
+
+// ─── MONITORING: POI PROFILES ─────────────────────────────────────────────────
+export const poiProfiles = mysqlTable("poi_profiles", {
+  id: int("id").autoincrement().primaryKey(),
+  subjectName: varchar("subjectName", { length: 256 }).notNull(),
+  caseRef: varchar("caseRef", { length: 128 }),
+  reportDate: varchar("reportDate", { length: 32 }),
+  employer: varchar("employer", { length: 256 }),
+  jobTitle: varchar("jobTitle", { length: 256 }),
+  email: varchar("email", { length: 320 }),
+  phone: varchar("phone", { length: 64 }),
+  address: text("address"),
+  twitterHandle: varchar("twitterHandle", { length: 128 }),
+  instagramHandle: varchar("instagramHandle", { length: 128 }),
+  linkedInProfile: varchar("linkedInProfile", { length: 256 }),
+  tiktokHandle: varchar("tiktokHandle", { length: 128 }),
+  youtubeChannel: varchar("youtubeChannel", { length: 256 }),
+  telegramHandle: varchar("telegramHandle", { length: 128 }),
+  organizations: text("organizations"),
+  associates: text("associates"),
+  keywords: text("keywords"),
+  excludeTerms: text("excludeTerms"),
+  notes: text("notes"),
+  status: mysqlEnum("status", ["draft", "active", "closed"]).default("draft").notNull(),
+  analystName: varchar("analystName", { length: 128 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+// ─── MONITORING: CITATIONS ────────────────────────────────────────────────────
+export const poiCitations = mysqlTable("poi_citations", {
+  id: int("id").autoincrement().primaryKey(),
+  poiProfileId: int("poiProfileId"),
+  url: text("url").notNull(),
+  section: varchar("section", { length: 128 }),
+  notes: text("notes"),
+  addedBy: varchar("addedBy", { length: 128 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+// ─── MONITORING: WATCHLIST ────────────────────────────────────────────────────
+export const watchlist = mysqlTable("watchlist", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 256 }).notNull(),
+  company: varchar("company", { length: 256 }),
+  reason: text("reason"),
+  sentiment: mysqlEnum("sentiment", ["positive", "negative", "neutral"]).default("neutral"),
+  addedBy: varchar("addedBy", { length: 128 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+// ─── MONITORING: AUDIT LOG ────────────────────────────────────────────────────
+export const monitoringAuditLog = mysqlTable("monitoring_audit_log", {
+  id: int("id").autoincrement().primaryKey(),
+  userEmail: varchar("userEmail", { length: 320 }),
+  userName: varchar("userName", { length: 128 }),
+  action: varchar("action", { length: 256 }).notNull(),
+  detail: text("detail"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
