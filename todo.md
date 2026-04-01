@@ -6,3 +6,22 @@
 - [x] Add Google Docs export button to Online Risk Profile builder
 - [x] Add Google Docs export button to Risk Assessment builder
 - [x] Add Google Docs export for T&D Weekly Recap generator in TdDashboard
+
+## Case Management System
+- [x] Design and migrate database schema (cases, team_members, case_templates, case_archive, pto_requests, som_passdowns, audit_logs)
+- [x] Backend: cases tRPC procedures (list, get, create, update, delete, updateStatus, archive)
+- [x] Backend: team tRPC procedures (list, get, workload, capacity)
+- [x] Backend: templates tRPC procedures (list, get, create, update)
+- [x] Backend: archive tRPC procedures (list, analytics, filterOptions)
+- [x] Backend: PTO tRPC procedures (list, create, approve, reject, calendar)
+- [x] Backend: SOM tRPC procedures (dashboard, passdowns, functions, performance)
+- [x] Backend: admin tRPC procedures (roles, auditLogs, productTypes, aiAssign)
+- [x] Frontend: Case Dashboard page (kanban board with status columns)
+- [x] Frontend: Case Detail/Edit modal
+- [x] Frontend: Analyst Portal page (personal KPIs + weekly/upcoming/previous tabs)
+- [x] Frontend: Team Overview page (workload distribution by region)
+- [x] Frontend: Archive Analytics page (charts + filters)
+- [x] Frontend: PTO Calendar page (leave management)
+- [x] Frontend: SOM Dashboard page (passdowns + performance)
+- [x] Frontend: Admin page (roles, audit logs, product templates)
+- [x] Wire Case Management nav into DashboardLayout sidebar

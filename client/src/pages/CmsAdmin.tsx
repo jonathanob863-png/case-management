@@ -1,0 +1,215 @@
+import { useState } from "react";
+import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
+import { ArrowLeft, Plus, Trash2, Settings, FileText, Clock, Shield } from "lucide-react";
+import { Link } from "wouter";
+
+export default function CmsAdmin() {
+  const utils = trpc.useUtils();
+  const [activeTab, setActiveTab] = useState<"templates" | "audit">("templates");
+  const [addTemplateOpen, setAddTemplateOpen] = useState(false);
+  const [tplForm, setTplForm] = useState({
+    name: "", category: "", defaultPhc: "", defaultAhc: "",
+    description: "", region: "all" as "all" | "EMEA" | "APAC" | "MPK",
+  });
+
+  const { data: templates = [], isLoading: tplLoading } = trpc.cms.templates.list.useQuery();
+  const { data: auditLog = [], isLoading: auditLoading } = trpc.cms.admin.auditLog.useQuery({ limit: 100 });
+
+  const createTplMut = trpc.cms.templates.create.useMutation({
+    onSuccess: () => {
+      toast.success("Template created");
+      setAddTemplateOpen(false);
+      setTplForm({ name: "", category: "", defaultPhc: "", defaultAhc: "", description: "", region: "all" });
+      utils.cms.templates.list.invalidate();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const deleteTplMut = trpc.cms.templates.update.useMutation({
+    onSuccess: () => { toast.success("Template deactivated"); utils.cms.templates.list.invalidate(); },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const categories = Array.from(new Set(templates.map(t => t.category).filter(Boolean)));
+
+  return (
+    <div className="min-h-screen bg-[#0d1117] text-white p-6">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <Link href="/cms">
+            <Button variant="outline" size="sm" className="border-[#30363d] text-gray-400 hover:text-white bg-transparent h-8 w-8 p-0">
+              <ArrowLeft size={14} />
+            </Button>
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-white">CMS Admin</h1>
+            <p className="text-sm text-gray-400 mt-0.5">Templates, configuration, and audit logs</p>
+          </div>
+        </div>
+        {activeTab === "templates" && (
+          <Button size="sm" onClick={() => setAddTemplateOpen(true)} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-white">
+            <Plus size={14} className="mr-1.5" /> New Template
+          </Button>
+        )}
+      </div>
+
+      {/* Tabs */}
+      <div className="flex gap-1 mb-5 border-b border-[#30363d]">
+        {([
+          { id: "templates", label: "Case Templates", icon: <FileText size={13} /> },
+          { id: "audit", label: "Audit Log", icon: <Clock size={13} /> },
+        ] as const).map(tab => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+              activeTab === tab.id
+                ? "border-[#1e90ff] text-[#1e90ff]"
+                : "border-transparent text-gray-400 hover:text-white"
+            }`}
+          >
+            {tab.icon} {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Templates Tab */}
+      {activeTab === "templates" && (
+        <>
+          {tplLoading && <div className="text-center py-8 text-gray-400">Loading templates...</div>}
+          {!tplLoading && templates.length === 0 && (
+            <div className="text-center py-12 text-gray-500">
+              <FileText size={32} className="mx-auto mb-3 opacity-40" />
+              <p>No templates yet. Create one to get started.</p>
+            </div>
+          )}
+          {/* Group by category */}
+          {Array.from(new Set(["", ...categories])).map(cat => {
+            const group = templates.filter(t => (cat === "" ? !t.category : t.category === cat));
+            if (group.length === 0) return null;
+            return (
+              <div key={cat || "uncategorized"} className="mb-5">
+                <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                  {cat || "Uncategorized"}
+                </h3>
+                <div className="grid grid-cols-2 gap-3">
+                  {group.map(t => (
+                    <div key={t.id} className="bg-[#161b22] border border-[#30363d] rounded-lg p-4 flex items-start justify-between">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="font-medium text-white text-sm">{t.name}</span>
+
+                          {t.isActive === false && (
+                            <Badge variant="outline" className="text-xs h-4 px-1.5 text-gray-500">Inactive</Badge>
+                          )}
+                        </div>
+                        {t.description && <p className="text-xs text-gray-400 mb-1.5 line-clamp-2">{t.description}</p>}
+                        <div className="flex items-center gap-3 text-xs text-gray-500">
+                          {t.defaultPhc != null && <span>PHC: {t.defaultPhc}h</span>}
+                          {t.reviewPhc != null && <span>Review PHC: {t.reviewPhc}h</span>}
+                        </div>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => { if (confirm(`Deactivate template "${t.name}"?`)) deleteTplMut.mutate({ id: t.id, isActive: false }); }}
+                        className="h-7 w-7 p-0 border-[#30363d] text-gray-500 hover:text-red-400 hover:border-red-900/50 bg-transparent ml-2 flex-shrink-0"
+                      >
+                        <Trash2 size={12} />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </>
+      )}
+
+      {/* Audit Log Tab */}
+      {activeTab === "audit" && (
+        <>
+          {auditLoading && <div className="text-center py-8 text-gray-400">Loading audit log...</div>}
+          {!auditLoading && auditLog.length === 0 && (
+            <div className="text-center py-12 text-gray-500">
+              <Clock size={32} className="mx-auto mb-3 opacity-40" />
+              <p>No audit log entries yet.</p>
+            </div>
+          )}
+          <div className="space-y-1.5">
+            {auditLog.map(entry => (
+              <div key={entry.id} className="bg-[#161b22] border border-[#30363d] rounded-lg px-4 py-2.5 flex items-center gap-3">
+                <div className="w-2 h-2 rounded-full flex-shrink-0 bg-[#1e90ff]" />
+                <span className="text-xs text-gray-500 w-36 flex-shrink-0">{new Date(entry.createdAt).toLocaleString()}</span>
+                <span className="text-xs font-medium text-gray-300 w-24 flex-shrink-0">{entry.action}</span>
+                <span className="text-xs text-gray-400 flex-1 truncate">{entry.detail}</span>
+                <span className="text-xs text-gray-500 w-32 truncate text-right">{entry.userEmail ?? entry.userName ?? "system"}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {/* Add Template Dialog */}
+      <Dialog open={addTemplateOpen} onOpenChange={setAddTemplateOpen}>
+        <DialogContent className="bg-[#161b22] border-[#30363d] text-white">
+          <DialogHeader>
+            <DialogTitle>New Case Template</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 mt-2">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs text-gray-400">Template Name *</Label>
+                <Input value={tplForm.name} onChange={e => setTplForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. Due Diligence" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+              </div>
+              <div>
+                <Label className="text-xs text-gray-400">Category</Label>
+                <Input value={tplForm.category} onChange={e => setTplForm(f => ({ ...f, category: e.target.value }))} placeholder="e.g. Investigations" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <Label className="text-xs text-gray-400">Default PHC (hrs)</Label>
+                <Input type="number" value={tplForm.defaultPhc} onChange={e => setTplForm(f => ({ ...f, defaultPhc: e.target.value }))} placeholder="0" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+              </div>
+              <div>
+                <Label className="text-xs text-gray-400">Review PHC (hrs)</Label>
+                <Input type="number" value={tplForm.defaultAhc} onChange={e => setTplForm(f => ({ ...f, defaultAhc: e.target.value }))} placeholder="0" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+              </div>
+
+            </div>
+            <div>
+              <Label className="text-xs text-gray-400">Description</Label>
+              <Textarea value={tplForm.description} onChange={e => setTplForm(f => ({ ...f, description: e.target.value }))} placeholder="Template description..." rows={2} className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={() => setAddTemplateOpen(false)} className="border-[#30363d] text-gray-400 bg-transparent">Cancel</Button>
+              <Button onClick={() => {
+                if (!tplForm.name.trim()) return toast.error("Name required");
+                createTplMut.mutate({
+                  name: tplForm.name,
+                  category: tplForm.category || undefined,
+                  defaultPhc: tplForm.defaultPhc ? parseFloat(tplForm.defaultPhc) : undefined,
+                  reviewPhc: tplForm.defaultAhc ? parseFloat(tplForm.defaultAhc) : undefined,
+                  description: tplForm.description || undefined,
+
+                });
+              }} disabled={createTplMut.isPending} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-white">
+                {createTplMut.isPending ? "Creating..." : "Create Template"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

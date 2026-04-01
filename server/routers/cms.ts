@@ -1,0 +1,742 @@
+/**
+ * IIC Case Management System — tRPC Router
+ * Covers: cases, team, templates, archive, PTO, SOM passdowns, admin
+ */
+import { protectedProcedure, router } from "../_core/trpc";
+import { notifyOwner } from "../_core/notification";
+import { invokeLLM } from "../_core/llm";
+import { getDb } from "../db";
+import {
+  cases, caseNotes, caseArchive, caseTemplates,
+  teamMembers, ptoRequests, somPassdowns, caseAuditLog,
+} from "../../drizzle/schema";
+import { eq, desc, and, sql, like, or, gte, lte, count } from "drizzle-orm";
+import { z } from "zod";
+import { nanoid } from "nanoid";
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function getWeekKey(date: Date = new Date()): string {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+}
+
+function generateCaseRef(): string {
+  const year = new Date().getFullYear();
+  return `IIC-${year}-${nanoid(6).toUpperCase()}`;
+}
+
+async function logAudit(db: any, action: string, userEmail: string, userName: string, caseRef?: string, detail?: string) {
+  try {
+    await db.insert(caseAuditLog).values({ action, userEmail, userName, caseRef: caseRef ?? null, detail: detail ?? null, level: "INFO" });
+  } catch {}
+}
+
+// ─── Cases Router ─────────────────────────────────────────────────────────────
+
+export const cmsRouter = router({
+
+  // ── Cases ──────────────────────────────────────────────────────────────────
+  cases: router({
+    list: protectedProcedure
+      .input(z.object({
+        status: z.enum(["new", "in_progress", "in_review", "on_hold", "completed"]).optional(),
+        region: z.enum(["EMEA", "APAC", "MPK"]).optional(),
+        analyst: z.string().optional(),
+        priority: z.enum(["regular", "high"]).optional(),
+        template: z.string().optional(),
+        search: z.string().optional(),
+      }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        const conditions: any[] = [];
+        if (input.status) conditions.push(eq(cases.status, input.status));
+        if (input.region) conditions.push(eq(cases.region, input.region));
+        if (input.analyst) conditions.push(eq(cases.analyst, input.analyst));
+        if (input.priority) conditions.push(eq(cases.priority, input.priority));
+        if (input.template) conditions.push(eq(cases.template, input.template));
+        if (input.search) conditions.push(
+          or(
+            like(cases.title, `%${input.search}%`),
+            like(cases.caseRef, `%${input.search}%`),
+            like(cases.analyst, `%${input.search}%`)
+          )
+        );
+        if (conditions.length > 0) {
+          return db.select().from(cases).where(and(...conditions)).orderBy(desc(cases.updatedAt));
+        }
+        return db.select().from(cases).orderBy(desc(cases.updatedAt));
+      }),
+
+    get: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return null;
+        const rows = await db.select().from(cases).where(eq(cases.id, input.id)).limit(1);
+        return rows[0] ?? null;
+      }),
+
+    create: protectedProcedure
+      .input(z.object({
+        title: z.string().min(1),
+        template: z.string().optional(),
+        priority: z.enum(["regular", "high"]).optional(),
+        region: z.enum(["EMEA", "APAC", "MPK"]),
+        analyst: z.string().optional(),
+        analystEmail: z.string().optional(),
+        supporting: z.string().optional(),
+        reviewer: z.string().optional(),
+        phc: z.number().optional(),
+        ahc: z.number().optional(),
+        dueDate: z.date().optional(),
+        notes: z.string().optional(),
+        isMonitoring: z.boolean().optional(),
+        isLis: z.boolean().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const caseRef = generateCaseRef();
+        await db.insert(cases).values({
+          ...input,
+          caseRef,
+          status: "new",
+          createdBy: ctx.user.id,
+        });
+        await logAudit(db, "CASE_CREATED", ctx.user.email ?? "", ctx.user.name ?? "", caseRef, `Created case: ${input.title}`);
+        return { success: true, caseRef };
+      }),
+
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        title: z.string().optional(),
+        template: z.string().optional(),
+        status: z.enum(["new", "in_progress", "in_review", "on_hold", "completed"]).optional(),
+        priority: z.enum(["regular", "high"]).optional(),
+        region: z.enum(["EMEA", "APAC", "MPK"]).optional(),
+        analyst: z.string().optional(),
+        analystEmail: z.string().optional(),
+        supporting: z.string().optional(),
+        reviewer: z.string().optional(),
+        phc: z.number().optional(),
+        ahc: z.number().optional(),
+        dueDate: z.date().optional(),
+        notes: z.string().optional(),
+        isMonitoring: z.boolean().optional(),
+        isLis: z.boolean().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const { id, ...rest } = input;
+        const updateData: any = { ...rest };
+        if (rest.status === "completed") updateData.completedDate = new Date();
+        await db.update(cases).set(updateData).where(eq(cases.id, id));
+        const rows = await db.select().from(cases).where(eq(cases.id, id)).limit(1);
+        if (rows[0]) {
+          await logAudit(db, "CASE_UPDATED", ctx.user.email ?? "", ctx.user.name ?? "", rows[0].caseRef, `Updated fields: ${Object.keys(rest).join(", ")}`);
+        }
+        return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const rows = await db.select().from(cases).where(eq(cases.id, input.id)).limit(1);
+        if (rows[0]) {
+          await logAudit(db, "CASE_DELETED", ctx.user.email ?? "", ctx.user.name ?? "", rows[0].caseRef, `Deleted: ${rows[0].title}`);
+        }
+        await db.delete(caseNotes).where(eq(caseNotes.caseId, input.id));
+        await db.delete(cases).where(eq(cases.id, input.id));
+        return { success: true };
+      }),
+
+    archive: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const rows = await db.select().from(cases).where(eq(cases.id, input.id)).limit(1);
+        if (!rows[0]) throw new Error("Case not found");
+        const c = rows[0];
+        await db.insert(caseArchive).values({
+          caseRef: c.caseRef,
+          title: c.title,
+          template: c.template ?? undefined,
+          priority: c.priority ?? "regular",
+          region: c.region,
+          analyst: c.analyst ?? undefined,
+          analystEmail: c.analystEmail ?? undefined,
+          supporting: c.supporting ?? undefined,
+          reviewer: c.reviewer ?? undefined,
+          phc: c.phc ?? 0,
+          ahc: c.ahc ?? 0,
+          isMonitoring: c.isMonitoring ?? false,
+          isLis: c.isLis ?? false,
+          notes: c.notes ?? undefined,
+          completedDate: c.completedDate ?? new Date(),
+          weekKey: getWeekKey(),
+          createdAt: c.createdAt,
+        });
+        await db.delete(caseNotes).where(eq(caseNotes.caseId, input.id));
+        await db.delete(cases).where(eq(cases.id, input.id));
+        await logAudit(db, "CASE_ARCHIVED", ctx.user.email ?? "", ctx.user.name ?? "", c.caseRef, `Archived: ${c.title}`);
+        return { success: true };
+      }),
+
+    // Dashboard summary stats
+    stats: protectedProcedure
+      .input(z.object({ region: z.enum(["EMEA", "APAC", "MPK"]).optional() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return { new: 0, in_progress: 0, in_review: 0, on_hold: 0, completed: 0, total: 0, highPriority: 0 };
+        const allCases = await db.select().from(cases).where(
+          input.region ? eq(cases.region, input.region) : sql`1=1`
+        );
+        const stats = { new: 0, in_progress: 0, in_review: 0, on_hold: 0, completed: 0, total: allCases.length, highPriority: 0 };
+        for (const c of allCases) {
+          if (c.status) stats[c.status as keyof typeof stats] = (stats[c.status as keyof typeof stats] as number) + 1;
+          if (c.priority === "high") stats.highPriority++;
+        }
+        return stats;
+      }),
+  }),
+
+  // ── Case Notes ─────────────────────────────────────────────────────────────
+  notes: router({
+    list: protectedProcedure
+      .input(z.object({ caseId: z.number() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        return db.select().from(caseNotes).where(eq(caseNotes.caseId, input.caseId)).orderBy(desc(caseNotes.createdAt));
+      }),
+
+    add: protectedProcedure
+      .input(z.object({
+        caseId: z.number(),
+        content: z.string().min(1),
+        type: z.enum(["note", "passdown", "update", "escalation", "mention"]).optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        await db.insert(caseNotes).values({
+          ...input,
+          authorName: ctx.user.name ?? undefined,
+          authorEmail: ctx.user.email ?? undefined,
+          createdBy: ctx.user.id,
+        });
+        return { success: true };
+      }),
+  }),
+
+  // ── Team Members ───────────────────────────────────────────────────────────
+  team: router({
+    list: protectedProcedure
+      .input(z.object({ region: z.enum(["EMEA", "APAC", "MPK"]).optional(), role: z.string().optional() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        const conditions: any[] = [eq(teamMembers.isActive, true)];
+        if (input.region) conditions.push(eq(teamMembers.region, input.region));
+        if (input.role) conditions.push(eq(teamMembers.role, input.role as any));
+        return db.select().from(teamMembers).where(and(...conditions)).orderBy(teamMembers.name);
+      }),
+
+    get: protectedProcedure
+      .input(z.object({ email: z.string() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return null;
+        const rows = await db.select().from(teamMembers).where(eq(teamMembers.email, input.email)).limit(1);
+        return rows[0] ?? null;
+      }),
+
+    create: protectedProcedure
+      .input(z.object({
+        name: z.string().min(1),
+        email: z.string().email(),
+        region: z.enum(["EMEA", "APAC", "MPK"]),
+        role: z.enum(["analyst", "som", "admin"]).optional(),
+        smeProducts: z.string().optional(),
+        ptoAllowance: z.number().optional(),
+        weeklyCapacityHours: z.number().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        await db.insert(teamMembers).values(input);
+        return { success: true };
+      }),
+
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        name: z.string().optional(),
+        region: z.enum(["EMEA", "APAC", "MPK"]).optional(),
+        role: z.enum(["analyst", "som", "admin"]).optional(),
+        smeProducts: z.string().optional(),
+        ptoAllowance: z.number().optional(),
+        ptoUsed: z.number().optional(),
+        weeklyCapacityHours: z.number().optional(),
+        isActive: z.boolean().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const { id, ...rest } = input;
+        await db.update(teamMembers).set(rest).where(eq(teamMembers.id, id));
+        return { success: true };
+      }),
+
+    // Workload view — cases per analyst
+    workload: protectedProcedure
+      .input(z.object({ region: z.enum(["EMEA", "APAC", "MPK"]).optional() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        const conditions: any[] = [eq(teamMembers.isActive, true)];
+        if (input.region) conditions.push(eq(teamMembers.region, input.region));
+        const members = await db.select().from(teamMembers).where(and(...conditions)).orderBy(teamMembers.name);
+        const activeCases = await db.select().from(cases).where(
+          input.region ? eq(cases.region, input.region) : sql`1=1`
+        );
+
+        return members.map(m => {
+          const leadCases = activeCases.filter(c => c.analyst === m.name || c.analystEmail === m.email);
+          const supportCases = activeCases.filter(c => c.supporting?.includes(m.name));
+          const reviewCases = activeCases.filter(c => c.reviewer === m.name);
+          const totalPhc = leadCases.reduce((sum, c) => sum + (c.phc ?? 0), 0);
+          const totalAhc = leadCases.reduce((sum, c) => sum + (c.ahc ?? 0), 0);
+          const efficiency = totalAhc > 0 ? Math.round((totalPhc / totalAhc) * 100) : 0;
+          const ptoRemaining = (m.ptoAllowance ?? 25) - (m.ptoUsed ?? 0);
+          return {
+            ...m,
+            leadCases: leadCases.length,
+            supportCases: supportCases.length,
+            reviewCases: reviewCases.length,
+            totalPhc: Math.round(totalPhc * 10) / 10,
+            totalAhc: Math.round(totalAhc * 10) / 10,
+            efficiency,
+            ptoRemaining,
+            activeCasesList: leadCases.slice(0, 5),
+          };
+        });
+      }),
+
+    // Analyst portal — personal data
+    myPortal: protectedProcedure
+      .input(z.object({ targetEmail: z.string().optional() }))
+      .query(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) return null;
+        const email = input.targetEmail ?? ctx.user.email ?? "";
+        const memberRows = await db.select().from(teamMembers).where(eq(teamMembers.email, email)).limit(1);
+        const member = memberRows[0];
+        if (!member) return { error: "Analyst not found in team roster" };
+
+        const allCases = await db.select().from(cases);
+        const leadCases = allCases.filter(c => c.analyst === member.name || c.analystEmail === member.email);
+        const supportCases = allCases.filter(c => c.supporting?.includes(member.name));
+        const reviewCases = allCases.filter(c => c.reviewer === member.name);
+
+        const now = new Date();
+        const weekStart = new Date(now);
+        weekStart.setDate(now.getDate() - now.getDay());
+        weekStart.setHours(0, 0, 0, 0);
+
+        const upcomingCases = leadCases.filter(c => c.dueDate && new Date(c.dueDate) > now && c.status !== "completed");
+        const currentWeekCases = leadCases.filter(c => c.updatedAt >= weekStart);
+        const completedCases = leadCases.filter(c => c.status === "completed");
+
+        const totalPhc = leadCases.reduce((sum, c) => sum + (c.phc ?? 0), 0);
+        const totalAhc = leadCases.reduce((sum, c) => sum + (c.ahc ?? 0), 0);
+        const efficiency = totalAhc > 0 ? Math.round((totalPhc / totalAhc) * 100) : 0;
+
+        return {
+          member,
+          totals: {
+            leadCases: leadCases.length,
+            supportCases: supportCases.length,
+            reviewCases: reviewCases.length,
+            totalPhc: Math.round(totalPhc * 10) / 10,
+            totalAhc: Math.round(totalAhc * 10) / 10,
+            efficiency,
+            ptoRemaining: (member.ptoAllowance ?? 25) - (member.ptoUsed ?? 0),
+          },
+          currentWeek: currentWeekCases,
+          upcoming: upcomingCases.slice(0, 10),
+          completed: completedCases.slice(0, 20),
+        };
+      }),
+  }),
+
+  // ── Templates ──────────────────────────────────────────────────────────────
+  templates: router({
+    list: protectedProcedure.query(async () => {
+      const db = await getDb();
+      if (!db) return [];
+      return db.select().from(caseTemplates).where(eq(caseTemplates.isActive, true)).orderBy(caseTemplates.name);
+    }),
+
+    create: protectedProcedure
+      .input(z.object({
+        name: z.string().min(1),
+        category: z.string().optional(),
+        description: z.string().optional(),
+        defaultPhc: z.number().optional(),
+        reviewPhc: z.number().optional(),
+        slaNormalPri: z.string().optional(),
+        slaHiPri: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        await db.insert(caseTemplates).values(input);
+        return { success: true };
+      }),
+
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        name: z.string().optional(),
+        category: z.string().optional(),
+        description: z.string().optional(),
+        defaultPhc: z.number().optional(),
+        reviewPhc: z.number().optional(),
+        slaNormalPri: z.string().optional(),
+        slaHiPri: z.string().optional(),
+        isActive: z.boolean().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const { id, ...rest } = input;
+        await db.update(caseTemplates).set(rest).where(eq(caseTemplates.id, id));
+        return { success: true };
+      }),
+  }),
+
+  // ── Archive ────────────────────────────────────────────────────────────────
+  archive: router({
+    list: protectedProcedure
+      .input(z.object({
+        region: z.enum(["EMEA", "APAC", "MPK"]).optional(),
+        analyst: z.string().optional(),
+        template: z.string().optional(),
+        weekKey: z.string().optional(),
+        search: z.string().optional(),
+        limit: z.number().optional(),
+      }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        const conditions: any[] = [];
+        if (input.region) conditions.push(eq(caseArchive.region, input.region));
+        if (input.analyst) conditions.push(eq(caseArchive.analyst, input.analyst));
+        if (input.template) conditions.push(eq(caseArchive.template, input.template));
+        if (input.weekKey) conditions.push(eq(caseArchive.weekKey, input.weekKey));
+        if (input.search) conditions.push(
+          or(like(caseArchive.title, `%${input.search}%`), like(caseArchive.caseRef, `%${input.search}%`))
+        );
+        const query = db.select().from(caseArchive);
+        if (conditions.length > 0) query.where(and(...conditions));
+        return query.orderBy(desc(caseArchive.archivedAt)).limit(input.limit ?? 200);
+      }),
+
+    analytics: protectedProcedure
+      .input(z.object({
+        timeFilter: z.enum(["week", "month", "quarter", "year", "all"]).optional(),
+        region: z.enum(["EMEA", "APAC", "MPK"]).optional(),
+      }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return null;
+        const now = new Date();
+        let since: Date | null = null;
+        if (input.timeFilter === "week") { since = new Date(now); since.setDate(now.getDate() - 7); }
+        else if (input.timeFilter === "month") { since = new Date(now); since.setMonth(now.getMonth() - 1); }
+        else if (input.timeFilter === "quarter") { since = new Date(now); since.setMonth(now.getMonth() - 3); }
+        else if (input.timeFilter === "year") { since = new Date(now); since.setFullYear(now.getFullYear() - 1); }
+
+        const conditions: any[] = [];
+        if (since) conditions.push(gte(caseArchive.archivedAt, since));
+        if (input.region) conditions.push(eq(caseArchive.region, input.region));
+
+        const archived = conditions.length > 0
+          ? await db.select().from(caseArchive).where(and(...conditions))
+          : await db.select().from(caseArchive);
+
+        const regionStats: Record<string, { tasks: number; phc: number; ahc: number; hiPri: number; monitoring: number; lis: number }> = {
+          EMEA: { tasks: 0, phc: 0, ahc: 0, hiPri: 0, monitoring: 0, lis: 0 },
+          APAC: { tasks: 0, phc: 0, ahc: 0, hiPri: 0, monitoring: 0, lis: 0 },
+          MPK: { tasks: 0, phc: 0, ahc: 0, hiPri: 0, monitoring: 0, lis: 0 },
+        };
+        const templateCounts: Record<string, { name: string; count: number; phc: number; ahc: number }> = {};
+        const analystCounts: Record<string, number> = {};
+        let totalPhc = 0, totalAhc = 0, hiPriTotal = 0;
+
+        for (const item of archived) {
+          const r = item.region;
+          if (regionStats[r]) {
+            regionStats[r].tasks++;
+            regionStats[r].phc += item.phc ?? 0;
+            regionStats[r].ahc += item.ahc ?? 0;
+            if (item.priority === "high") { regionStats[r].hiPri++; hiPriTotal++; }
+            if (item.isMonitoring) regionStats[r].monitoring++;
+            if (item.isLis) regionStats[r].lis++;
+          }
+          totalPhc += item.phc ?? 0;
+          totalAhc += item.ahc ?? 0;
+          const tpl = item.template ?? "Unknown";
+          if (!templateCounts[tpl]) templateCounts[tpl] = { name: tpl, count: 0, phc: 0, ahc: 0 };
+          templateCounts[tpl].count++;
+          templateCounts[tpl].phc += item.phc ?? 0;
+          templateCounts[tpl].ahc += item.ahc ?? 0;
+          if (item.analyst) analystCounts[item.analyst] = (analystCounts[item.analyst] ?? 0) + 1;
+        }
+
+        const topTemplates = Object.values(templateCounts).sort((a, b) => b.count - a.count).slice(0, 10);
+        const topAnalysts = Object.entries(analystCounts).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([name, count]) => ({ name, count }));
+        const efficiency = totalAhc > 0 ? Math.round((totalPhc / totalAhc) * 100) : 0;
+
+        return {
+          total: archived.length,
+          totalPhc: Math.round(totalPhc * 10) / 10,
+          totalAhc: Math.round(totalAhc * 10) / 10,
+          efficiency,
+          hiPriTotal,
+          regionStats,
+          topTemplates,
+          topAnalysts,
+          timeFilter: input.timeFilter ?? "all",
+        };
+      }),
+
+    filterOptions: protectedProcedure.query(async () => {
+      const db = await getDb();
+      if (!db) return { templates: [], analysts: [], regions: [] };
+      const archived = await db.select({ template: caseArchive.template, analyst: caseArchive.analyst, region: caseArchive.region }).from(caseArchive);
+        const templates = Array.from(new Set(archived.map(a => a.template).filter((t): t is string => !!t))).sort();
+        const analysts = Array.from(new Set(archived.map(a => a.analyst).filter((a): a is string => !!a))).sort();
+      const regions = ["EMEA", "APAC", "MPK"];
+      return { templates, analysts, regions };
+    }),
+  }),
+
+  // ── PTO Requests ───────────────────────────────────────────────────────────
+  pto: router({
+    list: protectedProcedure
+      .input(z.object({
+        region: z.enum(["EMEA", "APAC", "MPK"]).optional(),
+        status: z.enum(["pending", "approved", "rejected"]).optional(),
+        memberEmail: z.string().optional(),
+      }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        const conditions: any[] = [];
+        if (input.region) conditions.push(eq(ptoRequests.region, input.region));
+        if (input.status) conditions.push(eq(ptoRequests.status, input.status));
+        if (input.memberEmail) conditions.push(eq(ptoRequests.memberEmail, input.memberEmail));
+        if (conditions.length > 0) return db.select().from(ptoRequests).where(and(...conditions)).orderBy(desc(ptoRequests.startDate));
+        return db.select().from(ptoRequests).orderBy(desc(ptoRequests.startDate));
+      }),
+
+    create: protectedProcedure
+      .input(z.object({
+        memberEmail: z.string(),
+        memberName: z.string().optional(),
+        region: z.enum(["EMEA", "APAC", "MPK"]).optional(),
+        startDate: z.date(),
+        endDate: z.date(),
+        days: z.number().optional(),
+        type: z.enum(["annual", "sick", "public_holiday", "wfh", "other"]).optional(),
+        notes: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        await db.insert(ptoRequests).values(input);
+        return { success: true };
+      }),
+
+    approve: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const rows = await db.select().from(ptoRequests).where(eq(ptoRequests.id, input.id)).limit(1);
+        if (!rows[0]) throw new Error("PTO request not found");
+        await db.update(ptoRequests).set({ status: "approved", approvedBy: ctx.user.name ?? ctx.user.email ?? "Admin" }).where(eq(ptoRequests.id, input.id));
+        // Update team member PTO used
+        const req = rows[0];
+        if (req.memberEmail && req.days) {
+          const memberRows = await db.select().from(teamMembers).where(eq(teamMembers.email, req.memberEmail)).limit(1);
+          if (memberRows[0]) {
+            await db.update(teamMembers).set({ ptoUsed: (memberRows[0].ptoUsed ?? 0) + req.days }).where(eq(teamMembers.id, memberRows[0].id));
+          }
+        }
+        return { success: true };
+      }),
+
+    reject: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        await db.update(ptoRequests).set({ status: "rejected", approvedBy: ctx.user.name ?? ctx.user.email ?? "Admin" }).where(eq(ptoRequests.id, input.id));
+        return { success: true };
+      }),
+
+    // Calendar view — all approved PTO in date range
+    calendar: protectedProcedure
+      .input(z.object({
+        startDate: z.date(),
+        endDate: z.date(),
+        region: z.enum(["EMEA", "APAC", "MPK"]).optional(),
+      }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        const conditions: any[] = [
+          eq(ptoRequests.status, "approved"),
+          gte(ptoRequests.startDate, input.startDate),
+          lte(ptoRequests.endDate, input.endDate),
+        ];
+        if (input.region) conditions.push(eq(ptoRequests.region, input.region));
+        return db.select().from(ptoRequests).where(and(...conditions)).orderBy(ptoRequests.startDate);
+      }),
+  }),
+
+  // ── SOM Passdowns ──────────────────────────────────────────────────────────
+  som: router({
+    passdowns: router({
+      list: protectedProcedure
+        .input(z.object({
+          region: z.enum(["EMEA", "APAC", "MPK"]).optional(),
+          weekKey: z.string().optional(),
+        }))
+        .query(async ({ input }) => {
+          const db = await getDb();
+          if (!db) return [];
+          const conditions: any[] = [];
+          if (input.region) conditions.push(eq(somPassdowns.region, input.region));
+          if (input.weekKey) conditions.push(eq(somPassdowns.weekKey, input.weekKey));
+          if (conditions.length > 0) return db.select().from(somPassdowns).where(and(...conditions)).orderBy(desc(somPassdowns.createdAt));
+          return db.select().from(somPassdowns).orderBy(desc(somPassdowns.createdAt)).limit(50);
+        }),
+
+      save: protectedProcedure
+        .input(z.object({
+          id: z.number().optional(),
+          somName: z.string(),
+          somEmail: z.string().optional(),
+          region: z.enum(["EMEA", "APAC", "MPK"]),
+          weekKey: z.string().optional(),
+          content: z.string().min(1),
+          highlights: z.string().optional(),
+          escalations: z.string().optional(),
+          staffingNotes: z.string().optional(),
+        }))
+        .mutation(async ({ input }) => {
+          const db = await getDb();
+          if (!db) throw new Error("DB unavailable");
+          const weekKey = input.weekKey ?? getWeekKey();
+          if (input.id) {
+            const { id, ...rest } = input;
+            await db.update(somPassdowns).set({ ...rest, weekKey }).where(eq(somPassdowns.id, id));
+          } else {
+            await db.insert(somPassdowns).values({ ...input, weekKey });
+          }
+          return { success: true };
+        }),
+    }),
+
+    // SOM performance — cases handled per SOM
+    performance: protectedProcedure
+      .input(z.object({ weekKey: z.string().optional() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        const soms = await db.select().from(teamMembers).where(eq(teamMembers.role, "som"));
+        const allCases = await db.select().from(cases);
+        const archiveCases = input.weekKey
+          ? await db.select().from(caseArchive).where(eq(caseArchive.weekKey, input.weekKey))
+          : await db.select().from(caseArchive);
+
+        return soms.map(som => {
+          const somRegionCases = allCases.filter(c => c.region === som.region);
+          const somArchiveCases = archiveCases.filter(c => c.region === som.region);
+          const totalPhc = somArchiveCases.reduce((s, c) => s + (c.phc ?? 0), 0);
+          const totalAhc = somArchiveCases.reduce((s, c) => s + (c.ahc ?? 0), 0);
+          return {
+            ...som,
+            activeCases: somRegionCases.length,
+            archivedCases: somArchiveCases.length,
+            totalPhc: Math.round(totalPhc * 10) / 10,
+            totalAhc: Math.round(totalAhc * 10) / 10,
+            efficiency: totalAhc > 0 ? Math.round((totalPhc / totalAhc) * 100) : 0,
+          };
+        });
+      }),
+  }),
+
+  // ── Admin ──────────────────────────────────────────────────────────────────
+  admin: router({
+    auditLog: protectedProcedure
+      .input(z.object({
+        caseRef: z.string().optional(),
+        userEmail: z.string().optional(),
+        limit: z.number().optional(),
+      }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        const conditions: any[] = [];
+        if (input.caseRef) conditions.push(eq(caseAuditLog.caseRef, input.caseRef));
+        if (input.userEmail) conditions.push(eq(caseAuditLog.userEmail, input.userEmail));
+        if (conditions.length > 0) return db.select().from(caseAuditLog).where(and(...conditions)).orderBy(desc(caseAuditLog.createdAt)).limit(input.limit ?? 100);
+        return db.select().from(caseAuditLog).orderBy(desc(caseAuditLog.createdAt)).limit(input.limit ?? 100);
+      }),
+
+    // AI-powered case assignment suggestion
+    suggestAssignment: protectedProcedure
+      .input(z.object({
+        title: z.string(),
+        template: z.string().optional(),
+        region: z.enum(["EMEA", "APAC", "MPK"]),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const members = await db.select().from(teamMembers).where(and(eq(teamMembers.region, input.region), eq(teamMembers.isActive, true)));
+        const activeCases = await db.select().from(cases).where(eq(cases.region, input.region));
+
+        const workloadSummary = members.map(m => {
+          const leadCount = activeCases.filter(c => c.analyst === m.name).length;
+          return `${m.name} (${m.role}): ${leadCount} active cases, SME: ${m.smeProducts ?? "none"}`;
+        }).join("\n");
+
+        const response = await invokeLLM({
+          messages: [
+            { role: "system", content: "You are an IIC case assignment assistant. Suggest the best analyst for a case based on workload and expertise. Reply with JSON: { analyst: string, reason: string }" },
+            { role: "user", content: `Case: "${input.title}" (Template: ${input.template ?? "Unknown"})\nRegion: ${input.region}\n\nTeam workload:\n${workloadSummary}` },
+          ],
+          response_format: { type: "json_schema", json_schema: { name: "assignment", strict: true, schema: { type: "object", properties: { analyst: { type: "string" }, reason: { type: "string" } }, required: ["analyst", "reason"], additionalProperties: false } } },
+        });
+        const result = JSON.parse(response.choices[0].message.content as string);
+        return result as { analyst: string; reason: string };
+      }),
+  }),
+});

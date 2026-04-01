@@ -13,6 +13,13 @@ import TdDashboard from "./pages/TdDashboard";
 import Onboarding from "./pages/Onboarding";
 import Reports from "./pages/Reports";
 import Cases from "./pages/Cases";
+import CmsDashboard from "./pages/CmsDashboard";
+import CmsTeam from "./pages/CmsTeam";
+import CmsAnalystPortal from "./pages/CmsAnalystPortal";
+import CmsArchive from "./pages/CmsArchive";
+import CmsPto from "./pages/CmsPto";
+import CmsSom from "./pages/CmsSom";
+import CmsAdmin from "./pages/CmsAdmin";
 import Scorecard from "./pages/Scorecard";
 import OnlineRiskProfile from "./pages/OnlineRiskProfile";
 import InvestigationReport from "./pages/InvestigationReport";
@@ -51,6 +58,14 @@ function Router() {
         <Route path={"/tool/ddrs-report"} component={DdrsReport} />
         <Route path={"/risk-assessment"} component={RiskAssessment} />
         <Route path={"/tool/risk-assessment"} component={RiskAssessment} />
+        {/* CMS Routes */}
+        <Route path={"/cms"} component={CmsDashboard} />
+        <Route path={"/cms/team"} component={CmsTeam} />
+        <Route path={"/cms/analyst"} component={CmsAnalystPortal} />
+        <Route path={"/cms/archive"} component={CmsArchive} />
+        <Route path={"/cms/pto"} component={CmsPto} />
+        <Route path={"/cms/som"} component={CmsSom} />
+        <Route path={"/cms/admin"} component={CmsAdmin} />
         <Route path={"/404"} component={NotFound} />
         <Route component={NotFound} />
       </Switch>

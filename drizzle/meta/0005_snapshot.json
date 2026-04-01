@@ -6,6 +6,7 @@
   "tables": {
     "case_notes": {
       "name": "case_notes",
+      "schema": "",
       "columns": {
         "id": {
           "name": "id",
@@ -30,11 +31,25 @@
         },
         "type": {
           "name": "type",
-          "type": "enum('note','passdown','update','escalation')",
+          "type": "enum('note','passdown','update','escalation','mention')",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false,
           "default": "'note'"
+        },
+        "authorName": {
+          "name": "authorName",
+          "type": "varchar(256)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "authorEmail": {
+          "name": "authorEmail",
+          "type": "varchar(320)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         },
         "createdBy": {
           "name": "createdBy",
@@ -54,19 +69,13 @@
       },
       "indexes": {},
       "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "case_notes_id": {
-          "name": "case_notes_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraint": {}
+      "checkConstraints": {}
     },
     "cases": {
       "name": "cases",
+      "schema": "",
       "columns": {
         "id": {
           "name": "id",
@@ -89,47 +98,90 @@
           "notNull": true,
           "autoincrement": false
         },
-        "type": {
-          "name": "type",
-          "type": "enum('monitoring','investigation','due_diligence','era','tra','orp','other')",
+        "template": {
+          "name": "template",
+          "type": "varchar(256)",
           "primaryKey": false,
           "notNull": false,
-          "autoincrement": false,
-          "default": "'other'"
+          "autoincrement": false
         },
         "status": {
           "name": "status",
-          "type": "enum('open','in_progress','pending_review','closed','archived')",
+          "type": "enum('new','in_progress','in_review','on_hold','completed')",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false,
-          "default": "'open'"
+          "default": "'new'"
         },
         "priority": {
           "name": "priority",
-          "type": "enum('low','medium','high','critical')",
+          "type": "enum('regular','high')",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false,
-          "default": "'medium'"
+          "default": "'regular'"
         },
         "region": {
           "name": "region",
-          "type": "varchar(128)",
+          "type": "enum('EMEA','APAC','MPK')",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "analyst": {
+          "name": "analyst",
+          "type": "varchar(256)",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
-        "assignedTo": {
-          "name": "assignedTo",
-          "type": "varchar(128)",
+        "analystEmail": {
+          "name": "analystEmail",
+          "type": "varchar(320)",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
-        "description": {
-          "name": "description",
+        "supporting": {
+          "name": "supporting",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "reviewer": {
+          "name": "reviewer",
+          "type": "varchar(256)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "phc": {
+          "name": "phc",
+          "type": "float",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": "0"
+        },
+        "ahc": {
+          "name": "ahc",
+          "type": "float",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": "0"
+        },
+        "dueDate": {
+          "name": "dueDate",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "completedDate": {
+          "name": "completedDate",
+          "type": "timestamp",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -141,19 +193,21 @@
           "notNull": false,
           "autoincrement": false
         },
-        "dueDate": {
-          "name": "dueDate",
-          "type": "timestamp",
+        "isMonitoring": {
+          "name": "isMonitoring",
+          "type": "boolean",
           "primaryKey": false,
           "notNull": false,
-          "autoincrement": false
+          "autoincrement": false,
+          "default": "false"
         },
-        "closedAt": {
-          "name": "closedAt",
-          "type": "timestamp",
+        "isLis": {
+          "name": "isLis",
+          "type": "boolean",
           "primaryKey": false,
           "notNull": false,
-          "autoincrement": false
+          "autoincrement": false,
+          "default": "false"
         },
         "createdBy": {
           "name": "createdBy",
@@ -176,20 +230,13 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
-          "onUpdate": true,
-          "default": "(now())"
+          "default": "(now())",
+          "onUpdate": "(now())"
         }
       },
       "indexes": {},
       "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "cases_id": {
-          "name": "cases_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "cases_caseRef_unique": {
           "name": "cases_caseRef_unique",
@@ -198,7 +245,7 @@
           ]
         }
       },
-      "checkConstraint": {}
+      "checkConstraints": {}
     },
     "ddrs_reports": {
       "name": "ddrs_reports",

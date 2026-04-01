@@ -46,7 +46,7 @@ const menuItems = [
   { icon: BarChart2, label: "T&D Task Dashboard", path: "/td-dashboard" },
   { icon: Users, label: "Onboarding Portal", path: "/onboarding" },
   { icon: FileText, label: "Reports Dashboard", path: "/reports" },
-  { icon: Briefcase, label: "Case Management", path: "/cases" },
+  { icon: Briefcase, label: "Case Management", path: "/cms" },
   { icon: BarChart2, label: "Scorecard Dashboard", path: "/scorecard" },
 ];
 
@@ -197,7 +197,9 @@ function DashboardLayoutContent({
           <SidebarContent className="gap-0">
             <SidebarMenu className="px-2 py-1">
               {menuItems.map((item) => {
-                const isActive = location === item.path;
+                const isActive = item.path === "/cms"
+                  ? location === "/cms" || location.startsWith("/cms/")
+                  : location === item.path;
                 return (
                   <SidebarMenuItem key={item.path}>
                     <SidebarMenuButton

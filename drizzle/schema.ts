@@ -170,33 +170,156 @@ export const reports = mysqlTable("reports", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
-// ─── TOOL 7: IIC CASE MANAGEMENT ─────────────────────────────────────────────
+// ─── IIC CASE MANAGEMENT SYSTEM ──────────────────────────────────────────────
+
+// Case Templates (product types with default PHC/AHC)
+export const caseTemplates = mysqlTable("case_templates", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 256 }).notNull().unique(),
+  category: varchar("category", { length: 128 }),
+  description: text("description"),
+  defaultPhc: float("defaultPhc").default(0),    // Projected Hours to Complete
+  reviewPhc: float("reviewPhc").default(0),       // Review hours
+  slaNormalPri: varchar("slaNormalPri", { length: 64 }),
+  slaHiPri: varchar("slaHiPri", { length: 64 }),
+  isActive: boolean("isActive").default(true),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type CaseTemplate = typeof caseTemplates.$inferSelect;
+export type InsertCaseTemplate = typeof caseTemplates.$inferInsert;
+
+// Team Members (analyst roster)
+export const teamMembers = mysqlTable("team_members", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 256 }).notNull(),
+  email: varchar("email", { length: 320 }).notNull().unique(),
+  region: mysqlEnum("region", ["EMEA", "APAC", "MPK"]).notNull(),
+  role: mysqlEnum("role", ["analyst", "som", "admin"]).default("analyst"),
+  smeProducts: text("smeProducts"),               // comma-separated SME product names
+  ptoAllowance: float("ptoAllowance").default(25),
+  ptoUsed: float("ptoUsed").default(0),
+  isActive: boolean("isActive").default(true),
+  weeklyCapacityHours: float("weeklyCapacityHours").default(36),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type TeamMember = typeof teamMembers.$inferSelect;
+export type InsertTeamMember = typeof teamMembers.$inferInsert;
+
+// Main Cases (Assigned Work)
 export const cases = mysqlTable("cases", {
   id: int("id").autoincrement().primaryKey(),
   caseRef: varchar("caseRef", { length: 64 }).notNull().unique(),
   title: varchar("title", { length: 512 }).notNull(),
-  type: mysqlEnum("type", ["monitoring", "investigation", "due_diligence", "era", "tra", "orp", "other"]).default("other"),
-  status: mysqlEnum("status", ["open", "in_progress", "pending_review", "closed", "archived"]).default("open"),
-  priority: mysqlEnum("priority", ["low", "medium", "high", "critical"]).default("medium"),
-  region: varchar("region", { length: 128 }),
-  assignedTo: varchar("assignedTo", { length: 128 }),
-  description: text("description"),
-  notes: text("notes"),
+  template: varchar("template", { length: 256 }),   // links to caseTemplates.name
+  status: mysqlEnum("status", ["new", "in_progress", "in_review", "on_hold", "completed"]).default("new"),
+  priority: mysqlEnum("priority", ["regular", "high"]).default("regular"),
+  region: mysqlEnum("region", ["EMEA", "APAC", "MPK"]).notNull(),
+  analyst: varchar("analyst", { length: 256 }),       // lead analyst name
+  analystEmail: varchar("analystEmail", { length: 320 }),
+  supporting: text("supporting"),                    // comma-separated supporting analyst names
+  reviewer: varchar("reviewer", { length: 256 }),
+  phc: float("phc").default(0),                      // Projected Hours to Complete
+  ahc: float("ahc").default(0),                      // Actual Hours to Complete
   dueDate: timestamp("dueDate"),
-  closedAt: timestamp("closedAt"),
+  completedDate: timestamp("completedDate"),
+  notes: text("notes"),
+  isMonitoring: boolean("isMonitoring").default(false),
+  isLis: boolean("isLis").default(false),             // Legal Information Sharing
   createdBy: int("createdBy"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
+export type Case = typeof cases.$inferSelect;
+export type InsertCase = typeof cases.$inferInsert;
 
+// Case Comments / Activity
 export const caseNotes = mysqlTable("case_notes", {
   id: int("id").autoincrement().primaryKey(),
   caseId: int("caseId").notNull(),
   content: text("content").notNull(),
-  type: mysqlEnum("type", ["note", "passdown", "update", "escalation"]).default("note"),
+  type: mysqlEnum("type", ["note", "passdown", "update", "escalation", "mention"]).default("note"),
+  authorName: varchar("authorName", { length: 256 }),
+  authorEmail: varchar("authorEmail", { length: 320 }),
   createdBy: int("createdBy"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
+export type CaseNote = typeof caseNotes.$inferSelect;
+
+// Archive (completed cases)
+export const caseArchive = mysqlTable("case_archive", {
+  id: int("id").autoincrement().primaryKey(),
+  caseRef: varchar("caseRef", { length: 64 }).notNull(),
+  title: varchar("title", { length: 512 }).notNull(),
+  template: varchar("template", { length: 256 }),
+  priority: mysqlEnum("priority", ["regular", "high"]).default("regular"),
+  region: mysqlEnum("region", ["EMEA", "APAC", "MPK"]).notNull(),
+  analyst: varchar("analyst", { length: 256 }),
+  analystEmail: varchar("analystEmail", { length: 320 }),
+  supporting: text("supporting"),
+  reviewer: varchar("reviewer", { length: 256 }),
+  phc: float("phc").default(0),
+  ahc: float("ahc").default(0),
+  isMonitoring: boolean("isMonitoring").default(false),
+  isLis: boolean("isLis").default(false),
+  notes: text("notes"),
+  completedDate: timestamp("completedDate"),
+  archivedAt: timestamp("archivedAt").defaultNow().notNull(),
+  weekKey: varchar("weekKey", { length: 16 }),       // e.g. "2025-W14"
+  createdAt: timestamp("createdAt").notNull(),
+});
+export type CaseArchive = typeof caseArchive.$inferSelect;
+
+// PTO Requests
+export const ptoRequests = mysqlTable("pto_requests", {
+  id: int("id").autoincrement().primaryKey(),
+  memberEmail: varchar("memberEmail", { length: 320 }).notNull(),
+  memberName: varchar("memberName", { length: 256 }),
+  region: mysqlEnum("region", ["EMEA", "APAC", "MPK"]),
+  startDate: timestamp("startDate").notNull(),
+  endDate: timestamp("endDate").notNull(),
+  days: float("days").default(1),
+  type: mysqlEnum("type", ["annual", "sick", "public_holiday", "wfh", "other"]).default("annual"),
+  status: mysqlEnum("status", ["pending", "approved", "rejected"]).default("pending"),
+  notes: text("notes"),
+  approvedBy: varchar("approvedBy", { length: 256 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type PtoRequest = typeof ptoRequests.$inferSelect;
+export type InsertPtoRequest = typeof ptoRequests.$inferInsert;
+
+// SOM Passdowns
+export const somPassdowns = mysqlTable("som_passdowns", {
+  id: int("id").autoincrement().primaryKey(),
+  somName: varchar("somName", { length: 256 }).notNull(),
+  somEmail: varchar("somEmail", { length: 320 }),
+  region: mysqlEnum("region", ["EMEA", "APAC", "MPK"]).notNull(),
+  weekKey: varchar("weekKey", { length: 16 }).notNull(),
+  content: text("content").notNull(),              // passdown text / notes
+  highlights: text("highlights"),                  // JSON: key highlights array
+  escalations: text("escalations"),                // JSON: active escalations
+  staffingNotes: text("staffingNotes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type SomPassdown = typeof somPassdowns.$inferSelect;
+export type InsertSomPassdown = typeof somPassdowns.$inferInsert;
+
+// Case Audit Log
+export const caseAuditLog = mysqlTable("case_audit_log", {
+  id: int("id").autoincrement().primaryKey(),
+  caseRef: varchar("caseRef", { length: 64 }),
+  userEmail: varchar("userEmail", { length: 320 }),
+  userName: varchar("userName", { length: 256 }),
+  action: varchar("action", { length: 256 }).notNull(),
+  level: mysqlEnum("level", ["INFO", "WARN", "ERROR", "SECURITY"]).default("INFO"),
+  detail: text("detail"),
+  metadata: text("metadata"),                      // JSON
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type CaseAuditEntry = typeof caseAuditLog.$inferSelect;
 
 // ─── TOOL 8: MONITORING & SCORECARD DASHBOARD ────────────────────────────────
 export const scorecardMetrics = mysqlTable("scorecard_metrics", {

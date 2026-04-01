@@ -1,4 +1,5 @@
 import { COOKIE_NAME } from "@shared/const";
+import { cmsRouter } from "./routers/cms";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -9,7 +10,7 @@ import {
   sops, monitoringSearches, escalations,
   tdTasks, tdQcStatus, tdPto, tdHours,
   trainees, traineeProgress,
-  reports, cases, caseNotes, scorecardMetrics,
+  reports, scorecardMetrics,
   orpProfiles,
   irReports, ddrsReports, raReports,
   poiProfiles, poiCitations, watchlist, monitoringAuditLog,
@@ -438,56 +439,7 @@ export const appRouter = router({
   }),
 
   // ─── TOOL 7: CASE MANAGEMENT ────────────────────────────────────────────────
-  case: router({
-    list: protectedProcedure
-      .input(z.object({ status: z.string().optional(), assignedTo: z.string().optional(), type: z.string().optional() }))
-      .query(async ({ input }) => {
-        const db = await getDb();
-        if (!db) return [];
-        let conditions: any[] = [];
-        if (input.status) conditions.push(eq(cases.status, input.status as any));
-        if (input.assignedTo) conditions.push(eq(cases.assignedTo, input.assignedTo));
-        if (input.type) conditions.push(eq(cases.type, input.type as any));
-        if (conditions.length > 0) return db.select().from(cases).where(and(...conditions)).orderBy(desc(cases.updatedAt));
-        return db.select().from(cases).orderBy(desc(cases.updatedAt));
-      }),
-    create: protectedProcedure
-      .input(z.object({ title: z.string().min(1), type: z.enum(["monitoring", "investigation", "due_diligence", "era", "tra", "orp", "other"]).optional(), priority: z.enum(["low", "medium", "high", "critical"]).optional(), region: z.string().optional(), assignedTo: z.string().optional(), description: z.string().optional(), dueDate: z.date().optional() }))
-      .mutation(async ({ input, ctx }) => {
-        const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
-        const year = new Date().getFullYear();
-        const ref = `IIC-${year}-${nanoid(6).toUpperCase()}`;
-        await db.insert(cases).values({ ...input, caseRef: ref, createdBy: ctx.user.id });
-        return { success: true, caseRef: ref };
-      }),
-    update: protectedProcedure
-      .input(z.object({ id: z.number(), status: z.enum(["open", "in_progress", "pending_review", "closed", "archived"]).optional(), assignedTo: z.string().optional(), notes: z.string().optional(), priority: z.enum(["low", "medium", "high", "critical"]).optional() }))
-      .mutation(async ({ input }) => {
-        const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
-        const { id, ...rest } = input;
-        const updateData: any = { ...rest };
-        if (rest.status === "closed") updateData.closedAt = new Date();
-        await db.update(cases).set(updateData).where(eq(cases.id, id));
-        return { success: true };
-      }),
-    getNotes: protectedProcedure
-      .input(z.object({ caseId: z.number() }))
-      .query(async ({ input }) => {
-        const db = await getDb();
-        if (!db) return [];
-        return db.select().from(caseNotes).where(eq(caseNotes.caseId, input.caseId)).orderBy(desc(caseNotes.createdAt));
-      }),
-    addNote: protectedProcedure
-      .input(z.object({ caseId: z.number(), content: z.string().min(1), type: z.enum(["note", "passdown", "update", "escalation"]).optional() }))
-      .mutation(async ({ input, ctx }) => {
-        const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
-        await db.insert(caseNotes).values({ ...input, createdBy: ctx.user.id });
-        return { success: true };
-      }),
-  }),
+  // case router replaced by cms.cases — see cmsRouter below
 
   // ─── TOOL 8: SCORECARD DASHBOARD ────────────────────────────────────────────
   scorecard: router({
@@ -1268,5 +1220,6 @@ export const appRouter = router({
         }
       }),
   }),
+  cms: cmsRouter,
 });
 export type AppRouter = typeof appRouter;
