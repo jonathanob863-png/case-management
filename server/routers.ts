@@ -1,5 +1,7 @@
 import { COOKIE_NAME } from "@shared/const";
 import { cmsRouter } from "./routers/cms";
+import { scheduleRouter } from "./routers/schedule";
+import { razorRouter } from "./routers/razor";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -1425,5 +1427,7 @@ export const appRouter = router({
       }),
   }),
   cms: cmsRouter,
+  schedule: scheduleRouter,
+  razor: razorRouter,
 });
 export type AppRouter = typeof appRouter;

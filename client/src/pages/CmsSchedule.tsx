@@ -1,0 +1,347 @@
+import { useState, useMemo } from "react";
+import { trpc } from "@/lib/trpc";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Users, Calendar, Search, Clock, ChevronLeft, ChevronRight } from "lucide-react";
+import { useLocation } from "wouter";
+
+const REGIONS = ["ALL", "APAC", "EMEA", "MPK", "SOM"];
+
+const SHIFT_COLORS: Record<string, string> = {
+  "7am-5pm":   "bg-blue-600 text-white",
+  "12pm-10pm": "bg-purple-600 text-white",
+  "6am-4pm":   "bg-cyan-600 text-white",
+  "8am-6pm":   "bg-indigo-600 text-white",
+  "9am-7pm":   "bg-teal-600 text-white",
+  "10am-8pm":  "bg-sky-600 text-white",
+  "OFF":       "bg-gray-700 text-gray-400",
+  "PTO":       "bg-amber-600 text-white",
+  "LOA":       "bg-orange-700 text-white",
+  "Sick":      "bg-red-700 text-white",
+  "Training":  "bg-green-600 text-white",
+  "Holiday":   "bg-pink-600 text-white",
+};
+
+function shiftColor(shift: string): string {
+  for (const [key, cls] of Object.entries(SHIFT_COLORS)) {
+    if (shift.toLowerCase().includes(key.toLowerCase())) return cls;
+  }
+  if (shift === "OFF") return "bg-gray-700 text-gray-400";
+  return "bg-blue-600 text-white";
+}
+
+function shiftLabel(shift: string): string {
+  if (shift.length > 10) return shift.substring(0, 9) + "…";
+  return shift;
+}
+
+export default function CmsSchedule() {
+  const [, navigate] = useLocation();
+  const [selectedMonth, setSelectedMonth] = useState<string>("");
+  const [selectedRegion, setSelectedRegion] = useState("ALL");
+  const [searchAnalyst, setSearchAnalyst] = useState("");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+
+  const { data: months = [] } = trpc.schedule.getMonths.useQuery();
+
+  // Auto-select current month when months load
+  useMemo(() => {
+    if (months.length > 0 && !selectedMonth) {
+      const now = new Date();
+      const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const currentMonthStr = `${monthNames[now.getMonth()]} ${now.getFullYear()}`;
+      const match = months.find((m: string) => m === currentMonthStr) ?? months[0];
+      setSelectedMonth(match);
+    }
+  }, [months]);
+
+  const { data: scheduleRows = [], isLoading } = trpc.schedule.getMonthSchedule.useQuery(
+    { monthSheet: selectedMonth, region: selectedRegion === "ALL" ? undefined : selectedRegion },
+    { enabled: !!selectedMonth }
+  );
+
+  const { data: holidays = [] } = trpc.schedule.getHolidays.useQuery();
+  const { data: todayShift = [] } = trpc.schedule.getTodayShift.useQuery();
+  const { data: coverageStats = [] } = trpc.schedule.getCoverageStats.useQuery(
+    { monthSheet: selectedMonth },
+    { enabled: !!selectedMonth }
+  );
+
+  // Build pivot: analyst -> date -> shift
+  const { analysts, dates, pivot, regionMap } = useMemo(() => {
+    const analystSet = new Set<string>();
+    const dateSet = new Set<string>();
+    const pivot: Record<string, Record<string, string>> = {};
+    const regionMap: Record<string, string> = {};
+
+    for (const row of scheduleRows) {
+      const name = row.analyst_name;
+      const dateStr = typeof row.entry_date === 'string'
+        ? row.entry_date.substring(0, 10)
+        : new Date(row.entry_date as any).toISOString().substring(0, 10);
+
+      if (searchAnalyst && !name.toLowerCase().includes(searchAnalyst.toLowerCase())) continue;
+
+      analystSet.add(name);
+      dateSet.add(dateStr);
+      regionMap[name] = row.region;
+      if (!pivot[name]) pivot[name] = {};
+      pivot[name][dateStr] = row.shift;
+    }
+
+    const analysts = Array.from(analystSet).sort((a, b) => {
+      const ra = regionMap[a] ?? "";
+      const rb = regionMap[b] ?? "";
+      if (ra !== rb) return ra.localeCompare(rb);
+      return a.localeCompare(b);
+    });
+    const dates = Array.from(dateSet).sort();
+    return { analysts, dates, pivot, regionMap };
+  }, [scheduleRows, searchAnalyst]);
+
+  // Holiday lookup
+  const holidayMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const h of holidays) {
+      const d = typeof h.holiday_date === 'string'
+        ? h.holiday_date.substring(0, 10)
+        : new Date(h.holiday_date as any).toISOString().substring(0, 10);
+      map[d] = h.holiday_name;
+    }
+    return map;
+  }, [holidays]);
+
+  // Coverage map: date -> region -> on_shift count
+  const coverageMap = useMemo(() => {
+    const map: Record<string, Record<string, number>> = {};
+    for (const s of coverageStats) {
+      const d = typeof s.entry_date === 'string'
+        ? s.entry_date.substring(0, 10)
+        : new Date(s.entry_date as any).toISOString().substring(0, 10);
+      if (!map[d]) map[d] = {};
+      map[d][s.region] = Number(s.on_shift);
+    }
+    return map;
+  }, [coverageStats]);
+
+  const today = new Date().toISOString().split('T')[0];
+
+  // Month navigation
+  const currentMonthIdx = months.indexOf(selectedMonth);
+  const prevMonth = currentMonthIdx > 0 ? months[currentMonthIdx - 1] : null;
+  const nextMonth = currentMonthIdx < months.length - 1 ? months[currentMonthIdx + 1] : null;
+
+  // Group analysts by region
+  const analystsByRegion = useMemo(() => {
+    const groups: Record<string, string[]> = {};
+    for (const a of analysts) {
+      const r = regionMap[a] ?? "OTHER";
+      if (!groups[r]) groups[r] = [];
+      groups[r].push(a);
+    }
+    return groups;
+  }, [analysts, regionMap]);
+
+  const regionColors: Record<string, string> = {
+    APAC: "text-blue-400",
+    EMEA: "text-green-400",
+    MPK: "text-purple-400",
+    SOM: "text-amber-400",
+    OTHER: "text-gray-400",
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-950 text-gray-100">
+      {/* Header */}
+      <div className="bg-gray-900 border-b border-gray-800 px-6 py-4">
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <div className="flex items-center gap-3">
+            <button onClick={() => navigate("/cms")} className="text-gray-400 hover:text-white">
+              <ChevronLeft size={20} />
+            </button>
+            <Calendar className="text-blue-400" size={22} />
+            <div>
+              <h1 className="text-xl font-bold text-white">IIC Schedule 2026</h1>
+              <p className="text-xs text-gray-400">Shift assignments across all regions</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 flex-wrap">
+            {/* Month navigation */}
+            <div className="flex items-center gap-1">
+              <Button variant="outline" size="sm" disabled={!prevMonth} onClick={() => prevMonth && setSelectedMonth(prevMonth)}>
+                <ChevronLeft size={14} />
+              </Button>
+              <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                <SelectTrigger className="w-36 bg-gray-800 border-gray-700 text-white text-sm">
+                  <SelectValue placeholder="Select month" />
+                </SelectTrigger>
+                <SelectContent className="bg-gray-800 border-gray-700">
+                  {months.map(m => (
+                    <SelectItem key={m} value={m} className="text-white hover:bg-gray-700">{m}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button variant="outline" size="sm" disabled={!nextMonth} onClick={() => nextMonth && setSelectedMonth(nextMonth)}>
+                <ChevronRight size={14} />
+              </Button>
+            </div>
+            {/* Region filter */}
+            <Select value={selectedRegion} onValueChange={setSelectedRegion}>
+              <SelectTrigger className="w-28 bg-gray-800 border-gray-700 text-white text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="bg-gray-800 border-gray-700">
+                {REGIONS.map(r => (
+                  <SelectItem key={r} value={r} className="text-white hover:bg-gray-700">{r}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {/* Analyst search */}
+            <div className="relative">
+              <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Input
+                placeholder="Search analyst…"
+                value={searchAnalyst}
+                onChange={e => setSearchAnalyst(e.target.value)}
+                className="pl-8 w-44 bg-gray-800 border-gray-700 text-white text-sm h-9"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="p-6 space-y-6">
+        {/* Today's On-Shift Panel */}
+        {todayShift.length > 0 && (
+          <div className="bg-gray-900 border border-blue-800/40 rounded-lg p-4">
+            <div className="flex items-center gap-2 mb-3">
+              <Clock size={16} className="text-blue-400" />
+              <h2 className="text-sm font-semibold text-blue-300">Today's On-Shift Analysts</h2>
+              <Badge className="bg-blue-600 text-white text-xs">{todayShift.length}</Badge>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {todayShift.map((a, i) => (
+                <div key={i} className="flex items-center gap-1.5 bg-gray-800 rounded px-2.5 py-1.5">
+                  <span className={`text-xs font-semibold ${regionColors[a.region] ?? "text-gray-400"}`}>{a.region}</span>
+                  <span className="text-sm text-white">{a.analyst_name}</span>
+                  <span className="text-xs text-gray-400">{a.shift}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Schedule Grid */}
+        {isLoading ? (
+          <div className="text-center py-20 text-gray-400">Loading schedule…</div>
+        ) : analysts.length === 0 ? (
+          <div className="text-center py-20 text-gray-400">No schedule data for this month.</div>
+        ) : (
+          <div className="bg-gray-900 border border-gray-800 rounded-lg overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs border-collapse" style={{ minWidth: `${Math.max(800, dates.length * 38 + 200)}px` }}>
+                <thead>
+                  {/* Date header row */}
+                  <tr className="bg-gray-800">
+                    <th className="sticky left-0 z-10 bg-gray-800 px-3 py-2 text-left text-gray-300 font-semibold w-44 border-r border-gray-700">
+                      Analyst
+                    </th>
+                    {dates.map(d => {
+                      const dayNum = parseInt(d.split('-')[2]);
+                      const dayOfWeek = new Date(d).toLocaleDateString('en-US', { weekday: 'short' });
+                      const isToday = d === today;
+                      const isWeekend = new Date(d).getDay() === 0 || new Date(d).getDay() === 6;
+                      const isHoliday = !!holidayMap[d];
+                      return (
+                        <th key={d} className={`px-1 py-2 text-center border-r border-gray-700/50 min-w-[36px] ${isToday ? 'bg-blue-900/40' : isHoliday ? 'bg-pink-900/20' : isWeekend ? 'bg-gray-750' : ''}`}>
+                          <div className={`font-bold ${isToday ? 'text-blue-300' : isHoliday ? 'text-pink-400' : 'text-gray-300'}`}>{dayNum}</div>
+                          <div className={`text-gray-500 text-[10px] ${isToday ? 'text-blue-400' : ''}`}>{dayOfWeek}</div>
+                        </th>
+                      );
+                    })}
+                  </tr>
+                </thead>
+                <tbody>
+                  {Object.entries(analystsByRegion).map(([region, regionAnalysts]) => (
+                    <>
+                      {/* Region separator row */}
+                      <tr key={`region-${region}`} className="bg-gray-800/60">
+                        <td colSpan={dates.length + 1} className="px-3 py-1">
+                          <span className={`text-xs font-bold uppercase tracking-widest ${regionColors[region] ?? 'text-gray-400'}`}>
+                            {region} — {regionAnalysts.length} analysts
+                          </span>
+                        </td>
+                      </tr>
+                      {regionAnalysts.map((analyst, ai) => (
+                        <tr key={analyst} className={`border-b border-gray-800/50 hover:bg-gray-800/30 ${ai % 2 === 0 ? 'bg-gray-900' : 'bg-gray-900/60'}`}>
+                          <td className="sticky left-0 z-10 bg-inherit px-3 py-1 border-r border-gray-700 font-medium text-gray-200 whitespace-nowrap">
+                            {analyst}
+                          </td>
+                          {dates.map(d => {
+                            const shift = pivot[analyst]?.[d] ?? "";
+                            const isToday = d === today;
+                            const isHoliday = !!holidayMap[d];
+                            return (
+                              <td key={d} className={`px-0.5 py-0.5 text-center border-r border-gray-800/30 ${isToday ? 'bg-blue-900/20' : isHoliday ? 'bg-pink-900/10' : ''}`}>
+                                {shift ? (
+                                  <span className={`inline-block rounded px-1 py-0.5 text-[10px] font-medium leading-tight ${shiftColor(shift)}`} title={shift}>
+                                    {shiftLabel(shift)}
+                                  </span>
+                                ) : (
+                                  <span className="text-gray-700">—</span>
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* Coverage Summary */}
+        {coverageStats.length > 0 && (
+          <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+            <h2 className="text-sm font-semibold text-gray-300 mb-3 flex items-center gap-2">
+              <Users size={14} className="text-green-400" />
+              Coverage Summary — {selectedMonth}
+            </h2>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              {REGIONS.filter(r => r !== 'ALL').map(region => {
+                const regionStats = coverageStats.filter(s => s.region === region);
+                const avgOnShift = regionStats.length > 0
+                  ? Math.round(regionStats.reduce((sum, s) => sum + Number(s.on_shift), 0) / regionStats.length * 10) / 10
+                  : 0;
+                const totalPto = regionStats.reduce((sum, s) => sum + Number(s.pto_count), 0);
+                return (
+                  <div key={region} className="bg-gray-800 rounded-lg p-3">
+                    <div className={`text-xs font-bold uppercase mb-1 ${regionColors[region] ?? 'text-gray-400'}`}>{region}</div>
+                    <div className="text-2xl font-bold text-white">{avgOnShift}</div>
+                    <div className="text-xs text-gray-400">avg on-shift/day</div>
+                    <div className="text-xs text-amber-400 mt-1">{totalPto} PTO days</div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Legend */}
+        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+          <h3 className="text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">Shift Legend</h3>
+          <div className="flex flex-wrap gap-2">
+            {Object.entries(SHIFT_COLORS).map(([shift, cls]) => (
+              <span key={shift} className={`inline-block rounded px-2 py-1 text-[10px] font-medium ${cls}`}>{shift}</span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

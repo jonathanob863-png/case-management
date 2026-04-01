@@ -1,0 +1,779 @@
+import { useState, useRef, useEffect } from "react";
+import { trpc } from "@/lib/trpc";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { toast } from "sonner";
+import {
+  Shield, AlertTriangle, Eye, Search, Bot, FileText, List,
+  Plus, RefreshCw, ChevronRight, MapPin, Clock, Globe,
+  TrendingUp, Zap, Target, Radio, X, ExternalLink, Send
+} from "lucide-react";
+
+// ── Types ────────────────────────────────────────────────────────────────────
+type View = "central" | "monitors" | "search" | "sentinel" | "escalations" | "brief" | "watchlist";
+
+const SEVERITY_COLORS: Record<string, string> = {
+  critical: "bg-red-600 text-white",
+  high: "bg-orange-500 text-white",
+  medium: "bg-yellow-500 text-black",
+  low: "bg-gray-600 text-gray-200",
+};
+
+const SEVERITY_DOT: Record<string, string> = {
+  critical: "bg-red-500",
+  high: "bg-orange-500",
+  medium: "bg-yellow-500",
+  low: "bg-gray-500",
+};
+
+const REGION_COLORS: Record<string, string> = {
+  GLOBAL: "text-blue-400",
+  APAC: "text-cyan-400",
+  EMEA: "text-green-400",
+  MPK: "text-purple-400",
+};
+
+function timeAgo(ts: number): string {
+  const diff = Date.now() - ts;
+  const mins = Math.floor(diff / 60000);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+
+// ── Sub-views ────────────────────────────────────────────────────────────────
+
+function CentralCommand({ stats, feed, onRefresh }: {
+  stats: any;
+  feed: any[];
+  onRefresh: () => void;
+}) {
+  return (
+    <div className="space-y-6">
+      {/* Stats bar */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        {[
+          { label: "Total Entries", value: stats?.totalEntries ?? 0, icon: <List size={14} />, color: "text-blue-400" },
+          { label: "Last 24h", value: stats?.entries24h ?? 0, icon: <Clock size={14} />, color: "text-cyan-400" },
+          { label: "Active Escalations", value: stats?.activeEscalations ?? 0, icon: <AlertTriangle size={14} />, color: "text-red-400" },
+          { label: "Critical", value: stats?.criticalCount ?? 0, icon: <Zap size={14} />, color: "text-red-500" },
+          { label: "High", value: stats?.highCount ?? 0, icon: <TrendingUp size={14} />, color: "text-orange-400" },
+          { label: "Watchlist Active", value: stats?.activeWatchlist ?? 0, icon: <Target size={14} />, color: "text-purple-400" },
+        ].map((s, i) => (
+          <div key={i} className="bg-gray-900 border border-gray-800 rounded-lg p-3">
+            <div className={`flex items-center gap-1.5 text-xs mb-1 ${s.color}`}>{s.icon}{s.label}</div>
+            <div className="text-2xl font-bold text-white">{s.value}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Live OSINT feed */}
+      <div className="bg-gray-900 border border-gray-800 rounded-lg overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-800">
+          <div className="flex items-center gap-2">
+            <Radio size={14} className="text-green-400 animate-pulse" />
+            <span className="text-sm font-semibold text-white">Live Intelligence Feed</span>
+            <Badge className="bg-green-900 text-green-300 text-xs">LIVE</Badge>
+          </div>
+          <Button variant="ghost" size="sm" onClick={onRefresh} className="text-gray-400 hover:text-white h-7">
+            <RefreshCw size={13} className="mr-1" /> Refresh
+          </Button>
+        </div>
+        <div className="divide-y divide-gray-800 max-h-[500px] overflow-y-auto">
+          {feed.length === 0 ? (
+            <div className="text-center py-10 text-gray-500">No intelligence entries yet.</div>
+          ) : feed.map((entry: any) => (
+            <div key={entry.id} className={`px-4 py-3 hover:bg-gray-800/50 ${entry.dismissed ? 'opacity-40' : ''}`}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <div className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 ${SEVERITY_DOT[entry.severity] ?? 'bg-gray-500'}`} />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-medium text-white">{entry.title}</span>
+                      {entry.escalated ? <Badge className="bg-red-900 text-red-300 text-[10px] px-1.5">ESCALATED</Badge> : null}
+                    </div>
+                    <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">{entry.summary}</p>
+                    <div className="flex items-center gap-3 mt-1.5 flex-wrap">
+                      <span className={`text-[10px] font-semibold uppercase ${SEVERITY_COLORS[entry.severity]?.split(' ')[1] ?? 'text-gray-400'} ${SEVERITY_COLORS[entry.severity]?.split(' ')[0] ?? ''} px-1.5 py-0.5 rounded`}>
+                        {entry.severity}
+                      </span>
+                      <span className="text-[10px] text-gray-500 bg-gray-800 px-1.5 py-0.5 rounded">{entry.monitor_id}</span>
+                      {entry.region && <span className={`text-[10px] ${REGION_COLORS[entry.region] ?? 'text-gray-400'}`}>{entry.region}</span>}
+                      {entry.location && <span className="text-[10px] text-gray-500 flex items-center gap-0.5"><MapPin size={9} />{entry.location}</span>}
+                      <span className="text-[10px] text-gray-600">{timeAgo(Number(entry.created_at))}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MonitorGrid({ configs, feed, onSelectMonitor }: {
+  configs: any[];
+  feed: any[];
+  onSelectMonitor: (id: string) => void;
+}) {
+  // Count entries per monitor
+  const counts: Record<string, { total: number; critical: number; high: number; escalated: number }> = {};
+  for (const e of feed) {
+    if (!counts[e.monitor_id]) counts[e.monitor_id] = { total: 0, critical: 0, high: 0, escalated: 0 };
+    counts[e.monitor_id].total++;
+    if (e.severity === 'critical') counts[e.monitor_id].critical++;
+    if (e.severity === 'high') counts[e.monitor_id].high++;
+    if (e.escalated) counts[e.monitor_id].escalated++;
+  }
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {configs.map((cfg: any) => {
+        const c = counts[cfg.id] ?? { total: 0, critical: 0, high: 0, escalated: 0 };
+        const hasAlert = c.critical > 0 || c.escalated > 0;
+        return (
+          <button
+            key={cfg.id}
+            onClick={() => onSelectMonitor(cfg.id)}
+            className={`text-left bg-gray-900 border rounded-lg p-4 hover:border-blue-600 transition-colors ${hasAlert ? 'border-red-700' : 'border-gray-800'}`}
+          >
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <span className="text-2xl">{cfg.icon}</span>
+                <div>
+                  <div className="text-sm font-semibold text-white">{cfg.name}</div>
+                  <div className={`text-xs ${REGION_COLORS[cfg.region] ?? 'text-gray-400'}`}>{cfg.region} · {cfg.category}</div>
+                </div>
+              </div>
+              {hasAlert && <AlertTriangle size={16} className="text-red-400" />}
+            </div>
+            <div className="flex gap-3 text-xs">
+              <span className="text-gray-400">{c.total} entries</span>
+              {c.critical > 0 && <span className="text-red-400 font-semibold">{c.critical} critical</span>}
+              {c.high > 0 && <span className="text-orange-400">{c.high} high</span>}
+              {c.escalated > 0 && <span className="text-red-300">🚨 {c.escalated} escalated</span>}
+            </div>
+            <div className="mt-2 flex items-center gap-1 text-xs text-blue-400">
+              <span>View feed</span><ChevronRight size={12} />
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
+  monitorId: string;
+  configs: any[];
+  feed: any[];
+  onBack: () => void;
+  onAddEntry: () => void;
+}) {
+  const cfg = configs.find((c: any) => c.id === monitorId);
+  const entries = feed.filter((e: any) => e.monitor_id === monitorId);
+  const updateEntry = trpc.razor.updateOsintEntry.useMutation();
+  const utils = trpc.useUtils();
+
+  const handleEscalate = async (id: number) => {
+    await updateEntry.mutateAsync({ id, escalated: true });
+    utils.razor.getOsintFeed.invalidate();
+  };
+  const handleDismiss = async (id: number) => {
+    await updateEntry.mutateAsync({ id, dismissed: true });
+    utils.razor.getOsintFeed.invalidate();
+  };
+
+  return (
+    <div>
+      <div className="flex items-center gap-3 mb-4">
+        <button onClick={onBack} className="text-gray-400 hover:text-white text-sm flex items-center gap-1">
+          ← Back
+        </button>
+        <span className="text-2xl">{cfg?.icon}</span>
+        <div>
+          <h2 className="text-lg font-bold text-white">{cfg?.name}</h2>
+          <p className="text-xs text-gray-400">{cfg?.region} · {cfg?.category} · {entries.length} entries</p>
+        </div>
+        <Button size="sm" onClick={onAddEntry} className="ml-auto bg-blue-600 hover:bg-blue-700 text-white">
+          <Plus size={14} className="mr-1" /> Add Entry
+        </Button>
+      </div>
+      <div className="space-y-2">
+        {entries.length === 0 ? (
+          <div className="text-center py-10 text-gray-500">No entries for this monitor.</div>
+        ) : entries.map((e: any) => (
+          <div key={e.id} className={`bg-gray-900 border border-gray-800 rounded-lg p-3 ${e.dismissed ? 'opacity-40' : ''}`}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${SEVERITY_COLORS[e.severity] ?? ''}`}>{e.severity}</span>
+                  <span className="text-sm font-medium text-white">{e.title}</span>
+                  {e.escalated && <Badge className="bg-red-900 text-red-300 text-[10px]">ESCALATED</Badge>}
+                </div>
+                <p className="text-xs text-gray-400 mt-1">{e.summary}</p>
+                <div className="flex items-center gap-3 mt-1.5 text-[10px] text-gray-500 flex-wrap">
+                  {e.source && <span>Source: {e.source}</span>}
+                  {e.location && <span className="flex items-center gap-0.5"><MapPin size={9} />{e.location}</span>}
+                  <span>{timeAgo(Number(e.created_at))}</span>
+                  <span>by {e.analyst}</span>
+                </div>
+              </div>
+              {!e.dismissed && (
+                <div className="flex gap-1.5 flex-shrink-0">
+                  {!e.escalated && (
+                    <Button size="sm" variant="outline" onClick={() => handleEscalate(e.id)}
+                      className="h-7 text-xs border-red-700 text-red-400 hover:bg-red-900/20">
+                      Escalate
+                    </Button>
+                  )}
+                  <Button size="sm" variant="ghost" onClick={() => handleDismiss(e.id)}
+                    className="h-7 text-xs text-gray-500 hover:text-white">
+                    <X size={12} />
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SearchBuilder() {
+  const [query, setQuery] = useState("");
+  const [region, setRegion] = useState("ALL");
+  const [severity, setSeverity] = useState("ALL");
+  const { data: results = [], isLoading, refetch } = trpc.razor.getOsintFeed.useQuery(
+    {
+      region: region === "ALL" ? undefined : region,
+      severity: severity === "ALL" ? undefined : severity,
+      limit: 100,
+    },
+    { enabled: false }
+  );
+
+  const filtered = results.filter((e: any) =>
+    !query || e.title?.toLowerCase().includes(query.toLowerCase()) || e.summary?.toLowerCase().includes(query.toLowerCase())
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+        <h2 className="text-sm font-semibold text-white mb-3 flex items-center gap-2"><Search size={14} className="text-blue-400" /> RAZOR Search Builder</h2>
+        <div className="flex gap-3 flex-wrap">
+          <Input
+            placeholder="Search keyword, title, or summary…"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            className="flex-1 min-w-48 bg-gray-800 border-gray-700 text-white"
+          />
+          <Select value={region} onValueChange={setRegion}>
+            <SelectTrigger className="w-32 bg-gray-800 border-gray-700 text-white">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="bg-gray-800 border-gray-700">
+              {["ALL", "GLOBAL", "APAC", "EMEA", "MPK"].map(r => (
+                <SelectItem key={r} value={r} className="text-white">{r}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={severity} onValueChange={setSeverity}>
+            <SelectTrigger className="w-32 bg-gray-800 border-gray-700 text-white">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="bg-gray-800 border-gray-700">
+              {["ALL", "critical", "high", "medium", "low"].map(s => (
+                <SelectItem key={s} value={s} className="text-white capitalize">{s}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button onClick={() => refetch()} className="bg-blue-600 hover:bg-blue-700 text-white">
+            <Search size={14} className="mr-1" /> Search
+          </Button>
+        </div>
+      </div>
+      {isLoading ? (
+        <div className="text-center py-10 text-gray-400">Searching…</div>
+      ) : filtered.length > 0 ? (
+        <div className="space-y-2">
+          <p className="text-xs text-gray-400">{filtered.length} results</p>
+          {filtered.map((e: any) => (
+            <div key={e.id} className="bg-gray-900 border border-gray-800 rounded-lg p-3">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${SEVERITY_COLORS[e.severity] ?? ''}`}>{e.severity}</span>
+                <span className="text-sm font-medium text-white">{e.title}</span>
+                <span className="text-[10px] text-gray-500 bg-gray-800 px-1.5 py-0.5 rounded">{e.monitor_id}</span>
+                {e.region && <span className={`text-[10px] ${REGION_COLORS[e.region] ?? 'text-gray-400'}`}>{e.region}</span>}
+              </div>
+              <p className="text-xs text-gray-400 mt-1">{e.summary}</p>
+              <div className="text-[10px] text-gray-600 mt-1">{timeAgo(Number(e.created_at))}</div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function SentinelAI() {
+  const [messages, setMessages] = useState<Array<{ role: "user" | "assistant"; content: string }>>([
+    { role: "assistant", content: "RAZOR Sentinel online. I'm your AI intelligence analyst. Ask me to assess threats, analyse patterns, or synthesise intelligence from the feed." }
+  ]);
+  const [input, setInput] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const askSentinel = trpc.razor.askSentinel.useMutation();
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  const handleSend = async () => {
+    if (!input.trim() || isLoading) return;
+    const question = input.trim();
+    setInput("");
+    setMessages(prev => [...prev, { role: "user" as const, content: question }]);
+    setIsLoading(true);
+    try {
+      const result = await askSentinel.mutateAsync({ question });
+      setMessages(prev => [...prev, { role: "assistant" as const, content: String(result.answer) }]);
+    } catch {
+      setMessages(prev => [...prev, { role: "assistant" as const, content: "Sentinel encountered an error. Please try again." }]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="bg-gray-900 border border-gray-800 rounded-lg flex flex-col" style={{ minHeight: 500 }}>
+      <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-800">
+        <Bot size={16} className="text-blue-400" />
+        <span className="text-sm font-semibold text-white">RAZOR Sentinel — AI Intelligence Analyst</span>
+        <Badge className="bg-blue-900 text-blue-300 text-[10px] ml-auto">ONLINE</Badge>
+      </div>
+      <div className="flex-1 overflow-y-auto p-4 space-y-3" style={{ maxHeight: 420 }}>
+        {messages.map((m, i) => (
+          <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+            <div className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${m.role === "user" ? "bg-blue-600 text-white" : "bg-gray-800 text-gray-100"}`}>
+              {m.role === "assistant" && <div className="text-[10px] text-blue-400 font-semibold mb-1">SENTINEL</div>}
+              <p className="whitespace-pre-wrap">{m.content}</p>
+            </div>
+          </div>
+        ))}
+        {isLoading && (
+          <div className="flex justify-start">
+            <div className="bg-gray-800 rounded-lg px-3 py-2 text-sm text-gray-400">
+              <div className="text-[10px] text-blue-400 font-semibold mb-1">SENTINEL</div>
+              Analysing…
+            </div>
+          </div>
+        )}
+        <div ref={bottomRef} />
+      </div>
+      <div className="p-3 border-t border-gray-800 flex gap-2">
+        <Input
+          value={input}
+          onChange={e => setInput(e.target.value)}
+          onKeyDown={e => e.key === "Enter" && !e.shiftKey && handleSend()}
+          placeholder="Ask Sentinel about threats, patterns, or intelligence…"
+          className="flex-1 bg-gray-800 border-gray-700 text-white text-sm"
+          disabled={isLoading}
+        />
+        <Button onClick={handleSend} disabled={isLoading || !input.trim()} className="bg-blue-600 hover:bg-blue-700 text-white">
+          <Send size={14} />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function EscalationsView({ feed, onRefresh }: { feed: any[]; onRefresh: () => void }) {
+  const escalated = feed.filter((e: any) => e.escalated && !e.dismissed);
+  const updateEntry = trpc.razor.updateOsintEntry.useMutation();
+  const utils = trpc.useUtils();
+
+  const handleDismiss = async (id: number) => {
+    await updateEntry.mutateAsync({ id, dismissed: true });
+    utils.razor.getOsintFeed.invalidate();
+    utils.razor.getDashboardStats.invalidate();
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <AlertTriangle size={16} className="text-red-400" />
+          <h2 className="text-sm font-semibold text-white">Active Escalations</h2>
+          <Badge className="bg-red-900 text-red-300">{escalated.length}</Badge>
+        </div>
+        <Button variant="ghost" size="sm" onClick={onRefresh} className="text-gray-400 hover:text-white h-7">
+          <RefreshCw size={13} className="mr-1" /> Refresh
+        </Button>
+      </div>
+      {escalated.length === 0 ? (
+        <div className="text-center py-16 text-gray-500">
+          <AlertTriangle size={32} className="mx-auto mb-2 opacity-30" />
+          No active escalations.
+        </div>
+      ) : escalated.map((e: any) => (
+        <div key={e.id} className="bg-gray-900 border border-red-800/50 rounded-lg p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap mb-1">
+                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${SEVERITY_COLORS[e.severity] ?? ''}`}>{e.severity?.toUpperCase()}</span>
+                <span className="text-sm font-bold text-white">{e.title}</span>
+              </div>
+              <p className="text-xs text-gray-300">{e.summary}</p>
+              <div className="flex items-center gap-3 mt-2 text-[10px] text-gray-500 flex-wrap">
+                <span className="bg-gray-800 px-1.5 py-0.5 rounded">{e.monitor_id}</span>
+                {e.region && <span className={REGION_COLORS[e.region] ?? 'text-gray-400'}>{e.region}</span>}
+                {e.location && <span className="flex items-center gap-0.5"><MapPin size={9} />{e.location}</span>}
+                <span>{timeAgo(Number(e.created_at))}</span>
+                <span>Logged by {e.analyst}</span>
+              </div>
+            </div>
+            <Button size="sm" variant="outline" onClick={() => handleDismiss(e.id)}
+              className="flex-shrink-0 h-7 text-xs border-gray-600 text-gray-400 hover:bg-gray-800">
+              Close
+            </Button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ShiftBriefView() {
+  const { data: briefs = [], refetch } = trpc.razor.getShiftBriefs.useQuery({ limit: 5 });
+  const generateBrief = trpc.razor.generateShiftBrief.useMutation();
+  const [shiftType, setShiftType] = useState("Day Shift");
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  const handleGenerate = async () => {
+    setIsGenerating(true);
+    try {
+      await generateBrief.mutateAsync({ shiftType });
+      await refetch();
+      toast.success("Shift brief generated", { description: `${shiftType} brief is ready.` });
+    } catch {
+      toast.error("Failed to generate brief.");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+        <div className="flex items-center gap-3 flex-wrap">
+          <Select value={shiftType} onValueChange={setShiftType}>
+            <SelectTrigger className="w-40 bg-gray-800 border-gray-700 text-white">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="bg-gray-800 border-gray-700">
+              {["Day Shift", "Night Shift", "Morning Shift", "Evening Shift"].map(s => (
+                <SelectItem key={s} value={s} className="text-white">{s}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button onClick={handleGenerate} disabled={isGenerating} className="bg-blue-600 hover:bg-blue-700 text-white">
+            {isGenerating ? <><RefreshCw size={14} className="mr-1 animate-spin" />Generating…</> : <><FileText size={14} className="mr-1" />Generate Shift Brief</>}
+          </Button>
+        </div>
+      </div>
+      {briefs.length === 0 ? (
+        <div className="text-center py-16 text-gray-500">No shift briefs generated yet. Click "Generate Shift Brief" to create one.</div>
+      ) : briefs.map((b: any) => (
+        <div key={b.id} className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <FileText size={14} className="text-blue-400" />
+              <span className="text-sm font-semibold text-white">{b.shift_type}</span>
+            </div>
+            <div className="text-xs text-gray-500">{timeAgo(Number(b.created_at))} · by {b.generated_by}</div>
+          </div>
+          <pre className="text-xs text-gray-300 whitespace-pre-wrap font-mono bg-gray-800/50 rounded p-3 max-h-80 overflow-y-auto">{b.content}</pre>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function WatchlistView() {
+  const { data: watchlist = [], refetch } = trpc.razor.getWatchlist.useQuery({});
+  const createEntry = trpc.razor.createWatchlistEntry.useMutation();
+  const updateEntry = trpc.razor.updateWatchlistEntry.useMutation();
+  const [showAdd, setShowAdd] = useState(false);
+  const [form, setForm] = useState({ subject: "", category: "person" as any, description: "", region: "", priority: "medium" as any });
+
+  const handleAdd = async () => {
+    if (!form.subject.trim()) return;
+    try {
+      await createEntry.mutateAsync(form);
+      await refetch();
+      setShowAdd(false);
+      setForm({ subject: "", category: "person", description: "", region: "", priority: "medium" });
+      toast.success("Watchlist entry added");
+    } catch {
+      toast.error("Failed to add entry.");
+    }
+  };
+
+  const handleArchive = async (id: number) => {
+    await updateEntry.mutateAsync({ id, status: "archived" });
+    await refetch();
+  };
+
+  const CATEGORY_ICONS: Record<string, string> = {
+    person: "👤", location: "📍", organisation: "🏢", keyword: "🔑", vessel: "⚓", vehicle: "🚗"
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Target size={16} className="text-purple-400" />
+          <h2 className="text-sm font-semibold text-white">Watchlist</h2>
+          <Badge className="bg-purple-900 text-purple-300">{watchlist.filter((w: any) => w.status === 'active').length} active</Badge>
+        </div>
+        <Button size="sm" onClick={() => setShowAdd(!showAdd)} className="bg-purple-600 hover:bg-purple-700 text-white">
+          <Plus size={14} className="mr-1" /> Add Entry
+        </Button>
+      </div>
+
+      {showAdd && (
+        <div className="bg-gray-900 border border-purple-800/50 rounded-lg p-4 space-y-3">
+          <h3 className="text-sm font-semibold text-white">New Watchlist Entry</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <Input placeholder="Subject name *" value={form.subject} onChange={e => setForm(f => ({ ...f, subject: e.target.value }))} className="bg-gray-800 border-gray-700 text-white" />
+            <Select value={form.category} onValueChange={v => setForm(f => ({ ...f, category: v }))}>
+              <SelectTrigger className="bg-gray-800 border-gray-700 text-white"><SelectValue /></SelectTrigger>
+              <SelectContent className="bg-gray-800 border-gray-700">
+                {["person", "location", "organisation", "keyword", "vessel", "vehicle"].map(c => (
+                  <SelectItem key={c} value={c} className="text-white capitalize">{c}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={form.priority} onValueChange={v => setForm(f => ({ ...f, priority: v }))}>
+              <SelectTrigger className="bg-gray-800 border-gray-700 text-white"><SelectValue /></SelectTrigger>
+              <SelectContent className="bg-gray-800 border-gray-700">
+                {["low", "medium", "high", "critical"].map(p => (
+                  <SelectItem key={p} value={p} className="text-white capitalize">{p}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Input placeholder="Region (optional)" value={form.region} onChange={e => setForm(f => ({ ...f, region: e.target.value }))} className="bg-gray-800 border-gray-700 text-white" />
+          </div>
+          <Textarea placeholder="Description (optional)" value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} className="bg-gray-800 border-gray-700 text-white text-sm" rows={2} />
+          <div className="flex gap-2">
+            <Button onClick={handleAdd} className="bg-purple-600 hover:bg-purple-700 text-white">Add to Watchlist</Button>
+            <Button variant="ghost" onClick={() => setShowAdd(false)} className="text-gray-400">Cancel</Button>
+          </div>
+        </div>
+      )}
+
+      <div className="space-y-2">
+        {watchlist.length === 0 ? (
+          <div className="text-center py-16 text-gray-500">No watchlist entries.</div>
+        ) : watchlist.map((w: any) => (
+          <div key={w.id} className={`bg-gray-900 border border-gray-800 rounded-lg p-3 ${w.status !== 'active' ? 'opacity-50' : ''}`}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-base">{CATEGORY_ICONS[w.category] ?? '📌'}</span>
+                  <span className="text-sm font-semibold text-white">{w.subject}</span>
+                  <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${SEVERITY_COLORS[w.priority] ?? ''}`}>{w.priority}</span>
+                  <span className="text-[10px] text-gray-500 capitalize">{w.category}</span>
+                  {w.region && <span className={`text-[10px] ${REGION_COLORS[w.region] ?? 'text-gray-400'}`}>{w.region}</span>}
+                </div>
+                {w.description && <p className="text-xs text-gray-400 mt-1">{w.description}</p>}
+                {w.linked_monitors && <p className="text-[10px] text-blue-400 mt-1">Monitors: {w.linked_monitors}</p>}
+                <div className="text-[10px] text-gray-600 mt-1">Added by {w.created_by} · {timeAgo(Number(w.created_at))}</div>
+              </div>
+              {w.status === 'active' && (
+                <Button size="sm" variant="ghost" onClick={() => handleArchive(w.id)} className="h-7 text-xs text-gray-500 hover:text-white flex-shrink-0">
+                  Archive
+                </Button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ── Add OSINT Entry Dialog ────────────────────────────────────────────────────
+function AddEntryDialog({ monitorId, configs, onSuccess }: { monitorId?: string; configs: any[]; onSuccess: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({
+    monitorId: monitorId ?? "",
+    title: "", summary: "", source: "", sourceUrl: "",
+    region: "GLOBAL", severity: "low" as any,
+    category: "", location: "", escalated: false,
+  });
+  const createEntry = trpc.razor.createOsintEntry.useMutation();
+
+  const handleSubmit = async () => {
+    if (!form.title.trim() || !form.monitorId) return;
+    try {
+      await createEntry.mutateAsync(form);
+      setOpen(false);
+      onSuccess();
+      toast.success(form.escalated ? "Entry added — escalation notification sent." : "Entry added");
+    } catch {
+      toast.error("Failed to add entry.");
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white">
+          <Plus size={14} className="mr-1" /> Add Entry
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="bg-gray-900 border-gray-700 text-white max-w-lg">
+        <DialogHeader>
+          <DialogTitle>New OSINT Entry</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3">
+          <Select value={form.monitorId} onValueChange={v => setForm(f => ({ ...f, monitorId: v }))}>
+            <SelectTrigger className="bg-gray-800 border-gray-700 text-white"><SelectValue placeholder="Select monitor *" /></SelectTrigger>
+            <SelectContent className="bg-gray-800 border-gray-700">
+              {configs.map((c: any) => (
+                <SelectItem key={c.id} value={c.id} className="text-white">{c.icon} {c.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Input placeholder="Title *" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} className="bg-gray-800 border-gray-700 text-white" />
+          <Textarea placeholder="Summary" value={form.summary} onChange={e => setForm(f => ({ ...f, summary: e.target.value }))} className="bg-gray-800 border-gray-700 text-white text-sm" rows={3} />
+          <div className="grid grid-cols-2 gap-2">
+            <Input placeholder="Source" value={form.source} onChange={e => setForm(f => ({ ...f, source: e.target.value }))} className="bg-gray-800 border-gray-700 text-white text-sm" />
+            <Select value={form.region} onValueChange={v => setForm(f => ({ ...f, region: v }))}>
+              <SelectTrigger className="bg-gray-800 border-gray-700 text-white text-sm"><SelectValue /></SelectTrigger>
+              <SelectContent className="bg-gray-800 border-gray-700">
+                {["GLOBAL", "APAC", "EMEA", "MPK"].map(r => <SelectItem key={r} value={r} className="text-white">{r}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={form.severity} onValueChange={v => setForm(f => ({ ...f, severity: v }))}>
+              <SelectTrigger className="bg-gray-800 border-gray-700 text-white text-sm"><SelectValue /></SelectTrigger>
+              <SelectContent className="bg-gray-800 border-gray-700">
+                {["low", "medium", "high", "critical"].map(s => <SelectItem key={s} value={s} className="text-white capitalize">{s}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Input placeholder="Location" value={form.location} onChange={e => setForm(f => ({ ...f, location: e.target.value }))} className="bg-gray-800 border-gray-700 text-white text-sm" />
+          </div>
+          <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
+            <input type="checkbox" checked={form.escalated} onChange={e => setForm(f => ({ ...f, escalated: e.target.checked }))} className="rounded" />
+            Escalate immediately (sends notification)
+          </label>
+          <Button onClick={handleSubmit} className="w-full bg-blue-600 hover:bg-blue-700 text-white">Add Entry</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ── Main Component ────────────────────────────────────────────────────────────
+export default function Razor() {
+  const [activeView, setActiveView] = useState<View>("central");
+  const [selectedMonitor, setSelectedMonitor] = useState<string | null>(null);
+
+  const { data: stats, refetch: refetchStats } = trpc.razor.getDashboardStats.useQuery();
+  const { data: configs = [] } = trpc.razor.getMonitorConfigs.useQuery();
+  const { data: feed = [], refetch: refetchFeed } = trpc.razor.getOsintFeed.useQuery({ limit: 100 });
+
+  const handleRefresh = () => {
+    refetchFeed();
+    refetchStats();
+  };
+
+  const utils = trpc.useUtils();
+  const onEntryAdded = () => {
+    utils.razor.getOsintFeed.invalidate();
+    utils.razor.getDashboardStats.invalidate();
+  };
+
+  const NAV_ITEMS: Array<{ id: View; label: string; icon: React.ReactNode; badge?: number }> = [
+    { id: "central", label: "Central Command", icon: <Globe size={14} /> },
+    { id: "monitors", label: "Monitors", icon: <Eye size={14} />, badge: configs.length },
+    { id: "search", label: "Search Builder", icon: <Search size={14} /> },
+    { id: "sentinel", label: "RAZOR AI", icon: <Bot size={14} /> },
+    { id: "escalations", label: "Escalations", icon: <AlertTriangle size={14} />, badge: stats?.activeEscalations },
+    { id: "brief", label: "Shift Brief", icon: <FileText size={14} /> },
+    { id: "watchlist", label: "Watchlist", icon: <Target size={14} />, badge: stats?.activeWatchlist },
+  ];
+
+  return (
+    <div className="min-h-screen bg-gray-950 text-gray-100">
+      {/* Header */}
+      <div className="bg-gray-900 border-b border-gray-800 px-6 py-3">
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <div className="flex items-center gap-3">
+            <Shield className="text-blue-400" size={22} />
+            <div>
+              <h1 className="text-xl font-bold text-white tracking-wide">RAZOR Intelligence</h1>
+              <p className="text-xs text-gray-400">IIC Threat Monitoring & Analysis Platform</p>
+            </div>
+            <Badge className="bg-green-900 text-green-300 text-[10px] ml-2">OPERATIONAL</Badge>
+          </div>
+          <div className="flex items-center gap-2">
+            <AddEntryDialog configs={configs} onSuccess={onEntryAdded} />
+          </div>
+        </div>
+        {/* Nav tabs */}
+        <div className="flex gap-1 mt-3 overflow-x-auto pb-1">
+          {NAV_ITEMS.map(item => (
+            <button
+              key={item.id}
+              onClick={() => { setActiveView(item.id); setSelectedMonitor(null); }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium whitespace-nowrap transition-colors ${activeView === item.id ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-800'}`}
+            >
+              {item.icon}
+              {item.label}
+              {item.badge !== undefined && item.badge > 0 && (
+                <span className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${item.id === 'escalations' ? 'bg-red-600 text-white' : 'bg-gray-700 text-gray-300'}`}>
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="p-6">
+        {activeView === "central" && (
+          <CentralCommand stats={stats} feed={feed} onRefresh={handleRefresh} />
+        )}
+        {activeView === "monitors" && !selectedMonitor && (
+          <MonitorGrid configs={configs} feed={feed} onSelectMonitor={id => setSelectedMonitor(id)} />
+        )}
+        {activeView === "monitors" && selectedMonitor && (
+          <MonitorDetail
+            monitorId={selectedMonitor}
+            configs={configs}
+            feed={feed}
+            onBack={() => setSelectedMonitor(null)}
+            onAddEntry={() => {}}
+          />
+        )}
+        {activeView === "search" && <SearchBuilder />}
+        {activeView === "sentinel" && <SentinelAI />}
+        {activeView === "escalations" && <EscalationsView feed={feed} onRefresh={handleRefresh} />}
+        {activeView === "brief" && <ShiftBriefView />}
+        {activeView === "watchlist" && <WatchlistView />}
+      </div>
+    </div>
+  );
+}

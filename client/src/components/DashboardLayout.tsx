@@ -26,11 +26,13 @@ import {
   BarChart2,
   BookOpen,
   Briefcase,
+  Calendar,
   FileText,
   LayoutDashboard,
   LogOut,
   PanelLeft,
   Search,
+  Shield,
   Users,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
@@ -47,6 +49,8 @@ const menuItems = [
   { icon: Users, label: "Onboarding Portal", path: "/onboarding" },
   { icon: FileText, label: "Reports Dashboard", path: "/reports" },
   { icon: Briefcase, label: "Case Management", path: "/cms" },
+  { icon: Calendar, label: "IIC Schedule", path: "/cms/schedule" },
+  { icon: Shield, label: "RAZOR Intelligence", path: "/razor" },
   { icon: BarChart2, label: "Scorecard Dashboard", path: "/scorecard" },
 ];
 

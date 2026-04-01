@@ -57,3 +57,21 @@
 - [x] Add underperforming region detection (3+ KPIs below 70% of target)
 - [x] Add "Alert SOM" button on underperforming region cards using notifyOwner()
 - [x] Add Scorecard history table below trend charts showing all logged weeks
+
+## CMS Schedule (IIC 2026 Schedule)
+- [ ] Parse IIC Schedule Excel and import all months into schedule_entries DB table
+- [ ] Build CmsSchedule.tsx with month selector, region filter, and analyst shift grid
+- [ ] Add schedule nav link under Case Management in sidebar
+- [ ] Wire /cms/schedule route in App.tsx
+
+## RAZOR Intelligence Dashboard
+- [ ] Build RAZOR backend router (monitor configs, OSINT feed, escalations, watchlist, shift brief)
+- [ ] Build RAZOR frontend - Central Command view (stats bar, live map, OSINT feed)
+- [ ] Build RAZOR frontend - Monitors view (9 monitor data feeds)
+- [ ] Build RAZOR frontend - Search Builder view
+- [ ] Build RAZOR frontend - RAZOR AI view (Sentinel chat)
+- [ ] Build RAZOR frontend - Escalations view
+- [ ] Build RAZOR frontend - Shift Brief view
+- [ ] Build RAZOR frontend - Watchlist view
+- [ ] Add RAZOR nav link in DashboardLayout sidebar
+- [ ] Wire /razor route in App.tsx

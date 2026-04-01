@@ -20,6 +20,8 @@ import CmsArchive from "./pages/CmsArchive";
 import CmsPto from "./pages/CmsPto";
 import CmsSom from "./pages/CmsSom";
 import CmsAdmin from "./pages/CmsAdmin";
+import CmsSchedule from "./pages/CmsSchedule";
+import Razor from "./pages/Razor";
 import Scorecard from "./pages/Scorecard";
 import OnlineRiskProfile from "./pages/OnlineRiskProfile";
 import InvestigationReport from "./pages/InvestigationReport";
@@ -66,6 +68,8 @@ function Router() {
         <Route path={"/cms/pto"} component={CmsPto} />
         <Route path={"/cms/som"} component={CmsSom} />
         <Route path={"/cms/admin"} component={CmsAdmin} />
+        <Route path={"/cms/schedule"} component={CmsSchedule} />
+        <Route path={"/razor"} component={Razor} />
         <Route path={"/404"} component={NotFound} />
         <Route component={NotFound} />
       </Switch>
