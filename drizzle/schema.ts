@@ -625,3 +625,16 @@ export const reportExports = mysqlTable("report_exports", {
 });
 export type ReportExport = typeof reportExports.$inferSelect;
 export type InsertReportExport = typeof reportExports.$inferInsert;
+// ─── IN-APP NOTIFICATIONS ─────────────────────────────────────────────────────
+export const inAppNotifications = mysqlTable("in_app_notifications", {
+  id: int("id").autoincrement().primaryKey(),
+  type: varchar("type", { length: 64 }).notNull(), // "sla_alert", "weekly_recap", "case_update", "smart_assign", "export"
+  title: varchar("title", { length: 256 }).notNull(),
+  message: text("message").notNull(),
+  severity: varchar("severity", { length: 16 }).default("info"), // "info", "warning", "error", "success"
+  read: boolean("read").default(false).notNull(),
+  link: varchar("link", { length: 512 }), // optional deep link
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type InAppNotification = typeof inAppNotifications.$inferSelect;
+export type InsertInAppNotification = typeof inAppNotifications.$inferInsert;

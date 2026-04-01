@@ -40,6 +40,7 @@ import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from "./DashboardLayoutSkeleton";
 import { Button } from "./ui/button";
+import NotificationBell from "./NotificationBell";
 
 const menuItems = [
   { icon: LayoutDashboard, label: "Hub", path: "/" },
@@ -193,10 +194,11 @@ function DashboardLayoutContent({
                 <PanelLeft className="h-4 w-4 text-muted-foreground" />
               </button>
               {!isCollapsed && (
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
                   <span className="font-bold tracking-tight truncate text-sm">Operations Portal</span>
                 </div>
               )}
+              <NotificationBell />
             </div>
           </SidebarHeader>
 
@@ -267,6 +269,7 @@ function DashboardLayoutContent({
                 {activeMenuItem?.label ?? "Operations Portal"}
               </span>
             </div>
+            <NotificationBell />
           </div>
         )}
         <main className="flex-1 p-4">{children}</main>

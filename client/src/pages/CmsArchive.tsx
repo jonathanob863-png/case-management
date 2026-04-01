@@ -17,6 +17,9 @@ export default function CmsArchive() {
   const [search, setSearch] = useState("");
   const [analystFilter, setAnalystFilter] = useState<string>("all");
   const [templateFilter, setTemplateFilter] = useState<string>("all");
+  const [priorityFilter, setPriorityFilter] = useState<string>("all");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [view, setView] = useState<"analytics" | "list">("analytics");
 
   const { data: analytics, isLoading: analyticsLoading } = trpc.cms.archive.analytics.useQuery({
@@ -30,6 +33,9 @@ export default function CmsArchive() {
     region: regionFilter !== "all" ? regionFilter as any : undefined,
     analyst: analystFilter !== "all" ? analystFilter : undefined,
     template: templateFilter !== "all" ? templateFilter : undefined,
+    priority: priorityFilter !== "all" ? priorityFilter as any : undefined,
+    dateFrom: dateFrom ? new Date(dateFrom) : undefined,
+    dateTo: dateTo ? new Date(dateTo + "T23:59:59") : undefined,
     search: search || undefined,
     limit: 100,
   }, { enabled: view === "list" });
@@ -108,6 +114,24 @@ export default function CmsArchive() {
                 {(filterOptions?.templates ?? []).map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
               </SelectContent>
             </Select>
+            <Select value={priorityFilter} onValueChange={setPriorityFilter}>
+              <SelectTrigger className="w-32 bg-[#161b22] border-[#30363d] text-gray-300 h-9">
+                <SelectValue placeholder="Priority" />
+              </SelectTrigger>
+              <SelectContent className="bg-[#161b22] border-[#30363d]">
+                <SelectItem value="all">All Priority</SelectItem>
+                <SelectItem value="regular">Regular</SelectItem>
+                <SelectItem value="high">High Priority</SelectItem>
+              </SelectContent>
+            </Select>
+            <div className="flex items-center gap-1.5">
+              <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="bg-[#161b22] border-[#30363d] text-gray-300 h-9 w-36 text-xs" placeholder="From" />
+              <span className="text-gray-500 text-xs">–</span>
+              <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="bg-[#161b22] border-[#30363d] text-gray-300 h-9 w-36 text-xs" placeholder="To" />
+              {(dateFrom || dateTo) && (
+                <button onClick={() => { setDateFrom(""); setDateTo(""); }} className="text-xs text-gray-500 hover:text-gray-300 px-1">✕</button>
+              )}
+            </div>
           </>
         )}
       </div>

@@ -105,3 +105,25 @@
 - [x] Replace real names with sample names in the DB (10,980 rows updated across 30 analysts)
 - [x] Update any hardcoded names in frontend/config files
 - [x] Embed Schedule video on the Videos page (updated URL with new recording showing sample names)
+
+## 12 Portal Improvements (Apr 2026)
+
+### HIGH IMPACT
+- [x] Due Date field on Cases — date picker in New/Edit Case form + Case Edit dialog
+- [x] Scorecard Trend Charts — team aggregate toggle (All Regions Combined line)
+- [x] Batch Report Export — multi-select recent reports, open all in tabs + batch log
+
+### MEDIUM IMPACT
+- [x] Video Thumbnails — real screenshot thumbnails on Videos page cards
+- [x] Case Edit Form — full edit dialog for title, template, region, analyst, due date
+- [x] Smart Assign Workload Detail — workload table (open/overdue/capacity) alongside suggestion
+
+### MEDIUM/LOW IMPACT
+- [x] Empty State Designs — richer empty states with CTAs on CMS dashboard
+- [x] Archive Search & Filters — date range (from/to) and priority filters on Archive page
+- [x] Export History Enhancements — exact timestamps, exporter name on Recent Exports panel
+
+### LOW IMPACT
+- [x] In-App Notification Centre — bell icon in sidebar header with unread badge, mark-read, delete
+- [ ] Theme Toggle — dark/light toggle in sidebar footer (deferred)
+- [ ] Mobile Responsiveness — collapsible mobile layout for CMS and Scorecard pages (deferred)

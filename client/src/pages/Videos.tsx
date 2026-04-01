@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { Play, ExternalLink } from "lucide-react";
 
+const CDN = "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo";
+
 const OVERVIEW_VIDEO = {
   url: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663363847833/FzSxvuJHIWhxyEdg.mp4",
+  thumbnail: `${CDN}/01_hub_9d8a0146.jpg`,
   title: "Full Portal Overview",
   description:
     "A complete walkthrough of the Operations Portal — navigating through all 10 dashboards including Case Management, RAZOR Intelligence, T&D, Reports, Scorecard, and more.",
@@ -15,6 +18,7 @@ const DASHBOARD_VIDEOS = [
     title: "Operations Hub",
     description: "Central command — all tools, status indicators, and quick-access cards in one place.",
     url: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663363847833/OHLkoqRvnWyRscBn.mp4",
+    thumbnail: `${CDN}/01_hub_9d8a0146.jpg`,
     duration: "~25 sec",
     tag: "CORE",
     tagColor: "bg-blue-500/20 text-blue-400 border-blue-500/30",
@@ -24,6 +28,7 @@ const DASHBOARD_VIDEOS = [
     title: "Case Management",
     description: "Full case lifecycle — create, assign, track, and close cases with kanban board and analyst workload views.",
     url: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663363847833/XatRyNUMBcBbZSCF.mp4",
+    thumbnail: `${CDN}/02_cms_case_management_b0562d04.jpg`,
     duration: "~18 sec",
     tag: "CORE",
     tagColor: "bg-blue-500/20 text-blue-400 border-blue-500/30",
@@ -33,6 +38,7 @@ const DASHBOARD_VIDEOS = [
     title: "Team Schedule",
     description: "Monthly shift calendar with region filters, analyst assignments, and PTO/LOA tracking.",
     url: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663363847833/dZYbXtHXyiAbRuoP.mp4",
+    thumbnail: `${CDN}/03_cms_schedule_5807a187.jpg`,
     duration: "~25 sec",
     tag: "CORE",
     tagColor: "bg-blue-500/20 text-blue-400 border-blue-500/30",
@@ -42,6 +48,7 @@ const DASHBOARD_VIDEOS = [
     title: "RAZOR Intelligence",
     description: "Live open source intelligence feed — monitors, escalations, watchlist, shift brief, and AI-powered Sentinel chat.",
     url: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663363847833/nvAbyyvYwKokDygC.mp4",
+    thumbnail: `${CDN}/04_razor_intelligence_9ba8b01e.jpg`,
     duration: "~18 sec",
     tag: "AI POWERED",
     tagColor: "bg-purple-500/20 text-purple-400 border-purple-500/30",
@@ -51,6 +58,7 @@ const DASHBOARD_VIDEOS = [
     title: "T&D Task Dashboard",
     description: "Track coordinator tasks, workload distribution, and generate AI-powered weekly recap reports.",
     url: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663363847833/AtivNSIeMaTNvOIW.mp4",
+    thumbnail: `${CDN}/05_td_dashboard_3a80db50.jpg`,
     duration: "~18 sec",
     tag: "ANALYTICS",
     tagColor: "bg-green-500/20 text-green-400 border-green-500/30",
@@ -60,6 +68,7 @@ const DASHBOARD_VIDEOS = [
     title: "Reports Dashboard",
     description: "Build and export Investigation Reports, DDRS, Online Risk Profiles, and Risk Assessments to Google Docs.",
     url: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663363847833/XVypYzZBSxOUtUIe.mp4",
+    thumbnail: `${CDN}/06_reports_fd705c9e.jpg`,
     duration: "~18 sec",
     tag: "EXPORT",
     tagColor: "bg-orange-500/20 text-orange-400 border-orange-500/30",
@@ -69,6 +78,7 @@ const DASHBOARD_VIDEOS = [
     title: "Scorecard Dashboard",
     description: "Regional KPI scorecards with trend charts, target tracking, analyst drill-down, and weekly summary emails.",
     url: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663363847833/zkqNccHsivULwRxJ.mp4",
+    thumbnail: `${CDN}/07_scorecard_99435455.jpg`,
     duration: "~18 sec",
     tag: "ANALYTICS",
     tagColor: "bg-green-500/20 text-green-400 border-green-500/30",
@@ -78,6 +88,7 @@ const DASHBOARD_VIDEOS = [
     title: "Monitoring Searches",
     description: "One-click OSINT search launcher across 25+ sources — Google, LinkedIn, dark web, and 6 browser options.",
     url: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663363847833/mKrOGNJYYrSHxhGZ.mp4",
+    thumbnail: `${CDN}/08_monitoring_searches_b990e56b.jpg`,
     duration: "~18 sec",
     tag: "OSINT",
     tagColor: "bg-cyan-500/20 text-cyan-400 border-cyan-500/30",
@@ -87,6 +98,7 @@ const DASHBOARD_VIDEOS = [
     title: "Online Risk Profile",
     description: "Structured report builder for online risk assessments with Google Docs export.",
     url: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663363847833/AFEtcBSNHmWDvhRc.mp4",
+    thumbnail: `${CDN}/09_online_risk_profile_ed02b5ef.jpg`,
     duration: "~18 sec",
     tag: "REPORTS",
     tagColor: "bg-orange-500/20 text-orange-400 border-orange-500/30",
@@ -96,6 +108,7 @@ const DASHBOARD_VIDEOS = [
     title: "SOP Knowledge Bot",
     description: "AI-powered Q&A across all SOPs, Work Instructions, and Procedures — voice input, fuzzy search, and source citations.",
     url: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663363847833/MJbfqLZOOavwLSuV.mp4",
+    thumbnail: `${CDN}/10_sop_bot_277af8f7.jpg`,
     duration: "~18 sec",
     tag: "AI POWERED",
     tagColor: "bg-purple-500/20 text-purple-400 border-purple-500/30",
@@ -106,7 +119,7 @@ function VideoCard({
   video,
   featured = false,
 }: {
-  video: (typeof DASHBOARD_VIDEOS)[0];
+  video: (typeof DASHBOARD_VIDEOS)[0] & { thumbnail?: string };
   featured?: boolean;
 }) {
   const [playing, setPlaying] = useState(false);
@@ -118,9 +131,7 @@ function VideoCard({
       }`}
     >
       {/* Video player */}
-      <div
-        className={`relative bg-black ${featured ? "aspect-video" : "aspect-video"}`}
-      >
+      <div className={`relative bg-black ${featured ? "aspect-video" : "aspect-video"}`}>
         {playing ? (
           <video
             className="w-full h-full object-contain"
@@ -131,19 +142,30 @@ function VideoCard({
           />
         ) : (
           <div
-            className="w-full h-full flex items-center justify-center cursor-pointer group relative"
+            className="w-full h-full flex items-center justify-center cursor-pointer group relative overflow-hidden"
             onClick={() => setPlaying(true)}
           >
-            {/* Thumbnail placeholder */}
-            <div className="absolute inset-0 bg-gradient-to-br from-[#0f172a] to-[#1e293b]" />
+            {/* Real thumbnail */}
+            {video.thumbnail ? (
+              <img
+                src={video.thumbnail}
+                alt={video.title}
+                className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              />
+            ) : (
+              <div className="absolute inset-0 bg-gradient-to-br from-[#0f172a] to-[#1e293b]" />
+            )}
+            {/* Dark overlay on hover */}
+            <div className="absolute inset-0 bg-black/30 group-hover:bg-black/50 transition-colors" />
+            {/* Play button */}
             <div className="relative z-10 flex flex-col items-center gap-3">
-              <div className="w-16 h-16 rounded-full bg-white/10 border border-white/20 flex items-center justify-center group-hover:bg-white/20 transition-all">
+              <div className="w-16 h-16 rounded-full bg-white/20 border border-white/40 flex items-center justify-center group-hover:bg-white/30 group-hover:scale-110 transition-all duration-200 backdrop-blur-sm">
                 <Play className="w-7 h-7 text-white ml-1" fill="white" />
               </div>
-              <span className="text-white/60 text-sm">{video.duration}</span>
+              <span className="text-white/80 text-sm font-medium bg-black/40 px-2 py-0.5 rounded-full backdrop-blur-sm">{video.duration}</span>
             </div>
             {/* Title overlay */}
-            <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent">
+            <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/90 via-black/40 to-transparent">
               <p className="text-white font-semibold text-sm">{video.title}</p>
             </div>
           </div>
@@ -200,66 +222,57 @@ export default function Videos() {
           </p>
         </div>
 
-        {/* Overview video — full width hero */}
-        <div className="mb-12">
-          <div className="flex items-center gap-3 mb-4">
-            <span className="text-xs font-bold px-2 py-0.5 rounded-full border bg-yellow-500/20 text-yellow-400 border-yellow-500/30">
-              FULL TOUR
-            </span>
-            <h2 className="text-lg font-semibold text-white">Portal Overview</h2>
-            <span className="text-white/40 text-sm">{OVERVIEW_VIDEO.duration}</span>
-          </div>
-          <div className="rounded-xl overflow-hidden border border-white/10 bg-[#111827]">
-            <div className="relative aspect-video bg-black">
-              {overviewPlaying ? (
-                <video
-                  className="w-full h-full object-contain"
-                  src={OVERVIEW_VIDEO.url}
-                  autoPlay
-                  controls
-                  onEnded={() => setOverviewPlaying(false)}
+        {/* Overview hero */}
+        <div className="mb-12 rounded-2xl overflow-hidden border border-white/10 bg-[#111827]">
+          <div className="relative aspect-video bg-black cursor-pointer group" onClick={() => setOverviewPlaying(v => !v)}>
+            {overviewPlaying ? (
+              <video
+                className="w-full h-full object-contain"
+                src={OVERVIEW_VIDEO.url}
+                autoPlay
+                controls
+                onEnded={() => setOverviewPlaying(false)}
+              />
+            ) : (
+              <>
+                <img
+                  src={OVERVIEW_VIDEO.thumbnail}
+                  alt="Full Portal Overview"
+                  className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
-              ) : (
-                <div
-                  className="w-full h-full flex items-center justify-center cursor-pointer group"
-                  onClick={() => setOverviewPlaying(true)}
-                >
-                  <div className="absolute inset-0 bg-gradient-to-br from-[#0f172a] to-[#1a2744]" />
-                  <div className="relative z-10 flex flex-col items-center gap-4">
-                    <div className="w-20 h-20 rounded-full bg-white/10 border border-white/20 flex items-center justify-center group-hover:bg-white/20 transition-all">
-                      <Play className="w-9 h-9 text-white ml-1" fill="white" />
-                    </div>
-                    <div className="text-center">
-                      <p className="text-white font-semibold text-lg">{OVERVIEW_VIDEO.title}</p>
-                      <p className="text-white/50 text-sm mt-1">{OVERVIEW_VIDEO.duration} · All 10 dashboards</p>
-                    </div>
+                <div className="absolute inset-0 bg-black/40 group-hover:bg-black/55 transition-colors" />
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
+                  <div className="w-20 h-20 rounded-full bg-white/20 border-2 border-white/50 flex items-center justify-center group-hover:bg-white/30 group-hover:scale-110 transition-all duration-200 backdrop-blur-sm">
+                    <Play className="w-9 h-9 text-white ml-1" fill="white" />
+                  </div>
+                  <div className="text-center">
+                    <p className="text-white font-bold text-xl">{OVERVIEW_VIDEO.title}</p>
+                    <p className="text-white/60 text-sm mt-1">{OVERVIEW_VIDEO.duration}</p>
                   </div>
                 </div>
-              )}
-            </div>
-            <div className="p-5">
-              <p className="text-white/60 text-sm leading-relaxed">{OVERVIEW_VIDEO.description}</p>
-              <a
-                href={OVERVIEW_VIDEO.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-3 text-xs text-white/40 hover:text-white/70 flex items-center gap-1 transition-colors w-fit"
-              >
-                <ExternalLink className="w-3 h-3" />
-                Open in new tab
-              </a>
-            </div>
+                <div className="absolute top-4 left-4">
+                  <span className="text-xs font-bold px-3 py-1 rounded-full bg-white/10 border border-white/20 text-white/80 backdrop-blur-sm">
+                    FULL WALKTHROUGH
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
+          <div className="p-6">
+            <h2 className="text-xl font-bold text-white mb-2">{OVERVIEW_VIDEO.title}</h2>
+            <p className="text-white/55 text-sm leading-relaxed">{OVERVIEW_VIDEO.description}</p>
           </div>
         </div>
 
-        {/* Individual clips grid */}
-        <div>
-          <h2 className="text-lg font-semibold text-white mb-4">Individual Dashboard Clips</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-            {DASHBOARD_VIDEOS.map((v) => (
-              <VideoCard key={v.id} video={v} />
-            ))}
-          </div>
+        {/* Individual clips */}
+        <div className="mb-6">
+          <h2 className="text-xl font-bold text-white mb-1">Individual Dashboards</h2>
+          <p className="text-white/40 text-sm">Click any card to play the walkthrough.</p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          {DASHBOARD_VIDEOS.map(video => (
+            <VideoCard key={video.id} video={video} />
+          ))}
         </div>
       </div>
     </div>

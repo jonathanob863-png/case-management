@@ -117,10 +117,18 @@ function ScorecardChart({
 }) {
   const chartRef = useRef<Chart | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [showAggregate, setShowAggregate] = useState(false);
 
   useEffect(() => {
     if (!canvasRef.current || allWeeksData.length === 0) return;
     if (chartRef.current) chartRef.current.destroy();
+
+    // Compute team aggregate: average of APAC, EMEA, MPK per week
+    const aggregateData = allWeeksData.map(w => {
+      const regionKeys = ["APAC", "EMEA", "MPK"];
+      const vals = regionKeys.map(r => w.data[r]?.[metricKey]).filter((v): v is number => v != null);
+      return vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+    });
 
     const primaryDatasets = REGIONS.map(region => ({
       label: region,
@@ -128,7 +136,16 @@ function ScorecardChart({
       borderColor: REGION_CHART_COLORS[region],
       backgroundColor: REGION_CHART_COLORS[region] + "33",
       tension: 0.3, fill: false, pointRadius: 4, pointHoverRadius: 6, borderWidth: 2,
+      hidden: showAggregate,
     }));
+
+    const aggregateDataset = showAggregate ? [{
+      label: "Team Aggregate (avg)",
+      data: aggregateData,
+      borderColor: "#2ed573",
+      backgroundColor: "rgba(46,213,115,0.12)",
+      tension: 0.3, fill: true, pointRadius: 5, pointHoverRadius: 7, borderWidth: 2.5,
+    }] : [];
 
     const compareDatasets = compareWeek && compareWeeksData && compareWeeksData.length > 0
       ? REGIONS.map(region => ({
@@ -138,12 +155,13 @@ function ScorecardChart({
           backgroundColor: "transparent",
           tension: 0.3, fill: false, pointRadius: 3, pointHoverRadius: 5,
           borderWidth: 1.5, borderDash: [5, 4],
+          hidden: showAggregate,
         }))
       : [];
 
     chartRef.current = new Chart(canvasRef.current, {
       type: "line",
-      data: { labels: allWeeksData.map(w => w.week), datasets: [...primaryDatasets, ...compareDatasets] },
+      data: { labels: allWeeksData.map(w => w.week), datasets: [...primaryDatasets, ...aggregateDataset, ...compareDatasets] },
       options: {
         responsive: true, maintainAspectRatio: false,
         plugins: {
@@ -156,11 +174,23 @@ function ScorecardChart({
       },
     });
     return () => { chartRef.current?.destroy(); };
-  }, [allWeeksData, compareWeeksData, metricKey, compareWeek]);
+  }, [allWeeksData, compareWeeksData, metricKey, compareWeek, showAggregate]);
 
   return (
     <div className="rounded-xl p-4" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
-      <h3 className="text-sm font-semibold text-foreground mb-3">{title}</h3>
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+        <button
+          onClick={() => setShowAggregate(a => !a)}
+          className={`text-xs px-2 py-0.5 rounded border transition-colors ${
+            showAggregate
+              ? "bg-green-500/20 text-green-400 border-green-500/40"
+              : "bg-white/5 text-muted-foreground border-white/10 hover:text-foreground"
+          }`}
+        >
+          {showAggregate ? "Team Agg" : "Per Region"}
+        </button>
+      </div>
       <div style={{ height: 220 }}><canvas ref={canvasRef} id={canvasId} /></div>
     </div>
   );

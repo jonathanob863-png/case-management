@@ -173,9 +173,26 @@ export default function Reports() {
     docsUrl: "",
   });
 
+  const [selectedReports, setSelectedReports] = useState<Set<number>>(new Set());
+  const [batchExporting, setBatchExporting] = useState(false);
   const { data: stats, isLoading: statsLoading } = trpc.report.stats.useQuery();
   const { data: recentReports, refetch } = trpc.report.recent.useQuery({ limit: 8 });
   const { data: recentExports = [], refetch: refetchExports } = trpc.exports.list.useQuery({ limit: 10 });
+  const logExportMut = trpc.exports.log.useMutation({ onSuccess: () => refetchExports() });
+
+  const handleBatchOpen = async () => {
+    if (selectedReports.size === 0) return;
+    setBatchExporting(true);
+    const selected = (recentReports ?? []).filter(r => selectedReports.has(r.id) && r.docsUrl);
+    if (selected.length === 0) { toast.error("No selected reports have a Google Docs URL."); setBatchExporting(false); return; }
+    selected.forEach(r => window.open(r.docsUrl!, "_blank"));
+    for (const r of selected) {
+      await logExportMut.mutateAsync({ reportType: r.type ?? "other", title: r.title, docsUrl: r.docsUrl!, fileCount: 1 });
+    }
+    toast.success(`Opened ${selected.length} report${selected.length > 1 ? "s" : ""} in new tabs`);
+    setSelectedReports(new Set());
+    setBatchExporting(false);
+  };
 
   const createMut = trpc.report.create.useMutation({
     onSuccess: () => {
@@ -338,10 +355,22 @@ export default function Reports() {
         {/* Recent Reports */}
         <div className="lg:col-span-2 bg-card rounded-2xl border border-border overflow-hidden">
           <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-            <h3 className="font-semibold text-foreground flex items-center gap-2">
-              <Clock className="w-4 h-4 text-blue-500" />
-              Recent Reports
-            </h3>
+            <div className="flex items-center gap-3">
+              <h3 className="font-semibold text-foreground flex items-center gap-2">
+                <Clock className="w-4 h-4 text-blue-500" />
+                Recent Reports
+              </h3>
+              {selectedReports.size > 0 && (
+                <button
+                  onClick={handleBatchOpen}
+                  disabled={batchExporting}
+                  className="flex items-center gap-1.5 text-xs px-3 py-1 rounded-lg font-medium bg-blue-500/10 text-blue-400 border border-blue-500/30 hover:bg-blue-500/20 transition-colors disabled:opacity-50"
+                >
+                  {batchExporting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
+                  Open {selectedReports.size} in Docs
+                </button>
+              )}
+            </div>
             <Dialog open={addOpen} onOpenChange={setAddOpen}>
               <DialogTrigger asChild>
                 <Button size="sm" className="gap-1.5">
@@ -422,7 +451,24 @@ export default function Reports() {
               </div>
             ) : (
               recentReports.map(r => (
-                <div key={r.id} className="flex items-center gap-4 px-6 py-3.5 hover:bg-muted/30 transition-colors">
+                <div
+                  key={r.id}
+                  className={`flex items-center gap-4 px-6 py-3.5 hover:bg-muted/30 transition-colors cursor-pointer ${
+                    selectedReports.has(r.id) ? "bg-blue-500/5 border-l-2 border-blue-500" : ""
+                  }`}
+                  onClick={() => setSelectedReports(prev => {
+                    const next = new Set(prev);
+                    next.has(r.id) ? next.delete(r.id) : next.add(r.id);
+                    return next;
+                  })}
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedReports.has(r.id)}
+                    onChange={() => {}}
+                    className="w-3.5 h-3.5 rounded accent-blue-500 flex-shrink-0"
+                    onClick={e => e.stopPropagation()}
+                  />
                   <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
                     style={{ background: `${TYPE_COLORS[r.type ?? "other"]}18`, color: TYPE_COLORS[r.type ?? "other"] }}>
                     <FileText className="w-4 h-4" />

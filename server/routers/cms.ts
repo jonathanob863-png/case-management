@@ -438,6 +438,9 @@ export const cmsRouter = router({
         weekKey: z.string().optional(),
         search: z.string().optional(),
         limit: z.number().optional(),
+        dateFrom: z.date().optional(),
+        dateTo: z.date().optional(),
+        priority: z.enum(["regular", "high"]).optional(),
       }))
       .query(async ({ input }) => {
         const db = await getDb();
@@ -447,6 +450,9 @@ export const cmsRouter = router({
         if (input.analyst) conditions.push(eq(caseArchive.analyst, input.analyst));
         if (input.template) conditions.push(eq(caseArchive.template, input.template));
         if (input.weekKey) conditions.push(eq(caseArchive.weekKey, input.weekKey));
+        if (input.priority) conditions.push(eq(caseArchive.priority, input.priority));
+        if (input.dateFrom) conditions.push(gte(caseArchive.archivedAt, input.dateFrom));
+        if (input.dateTo) conditions.push(lte(caseArchive.archivedAt, input.dateTo));
         if (input.search) conditions.push(
           or(like(caseArchive.title, `%${input.search}%`), like(caseArchive.caseRef, `%${input.search}%`))
         );
@@ -778,14 +784,13 @@ export const cmsRouter = router({
       .mutation(async ({ input }) => {
         const db = await getDb();
         if (!db) throw new Error("DB unavailable");
-        const members = await db.select().from(teamMembers).where(and(eq(teamMembers.region, input.region), eq(teamMembers.isActive, true)));
-        const activeCases = await db.select().from(cases).where(eq(cases.region, input.region));
-
-        const workloadSummary = members.map(m => {
-          const leadCount = activeCases.filter(c => c.analyst === m.name).length;
-          return `${m.name} (${m.role}): ${leadCount} active cases, SME: ${m.smeProducts ?? "none"}`;
-        }).join("\n");
-
+         const members = await db.select().from(teamMembers).where(and(eq(teamMembers.region, input.region), eq(teamMembers.isActive, true)));
+        const activeCases = await db.select().from(cases).where(and(eq(cases.region, input.region)));
+        const workloadData = members.map(m => {
+          const leadCount = activeCases.filter(c => c.analyst === m.name && c.status !== 'completed').length;
+          return { name: m.name, role: m.role ?? 'Analyst', activeCases: leadCount, sme: m.smeProducts ?? 'none' };
+        });
+        const workloadSummary = workloadData.map(m => `${m.name} (${m.role}): ${m.activeCases} active cases, SME: ${m.sme}`).join("\n");
         const response = await invokeLLM({
           messages: [
             { role: "system", content: "You are an IIC case assignment assistant. Suggest the best analyst for a case based on workload and expertise. Reply with JSON: { analyst: string, reason: string }" },
@@ -794,7 +799,7 @@ export const cmsRouter = router({
           response_format: { type: "json_schema", json_schema: { name: "assignment", strict: true, schema: { type: "object", properties: { analyst: { type: "string" }, reason: { type: "string" } }, required: ["analyst", "reason"], additionalProperties: false } } },
         });
         const result = JSON.parse(response.choices[0].message.content as string);
-        return result as { analyst: string; reason: string };
+        return { analyst: result.analyst as string, reason: result.reason as string, workload: workloadData };
       }),
   }),
 });

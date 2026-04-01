@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Plus, Search, RefreshCw, Archive, Trash2, ChevronDown, ChevronUp, ExternalLink, Users, BarChart2, Calendar, FileText, Shield, Settings, Zap, Sparkles } from "lucide-react";
+import { Plus, Search, RefreshCw, Archive, Trash2, ChevronDown, ChevronUp, ExternalLink, Users, BarChart2, Calendar, FileText, Shield, Settings, Zap, Sparkles, Pencil } from "lucide-react";
 import { Link, useLocation } from "wouter";
 
 const STATUS_COLORS: Record<string, string> = {
@@ -48,7 +48,7 @@ export default function CmsDashboard() {
   const [noteType, setNoteType] = useState<"note" | "passdown" | "update" | "escalation">("note");
 
   const [smartAssignOpen, setSmartAssignOpen] = useState(false);
-  const [smartAssignResult, setSmartAssignResult] = useState<{ analyst: string; reason: string } | null>(null);
+  const [smartAssignResult, setSmartAssignResult] = useState<{ analyst: string; reason: string; workload?: { name: string; role: string; activeCases: number; sme: string }[] } | null>(null);
 
   const [form, setForm] = useState({
     title: "",
@@ -60,10 +60,71 @@ export default function CmsDashboard() {
     reviewer: "",
     phc: "",
     ahc: "",
+    dueDate: "",
     notes: "",
     isMonitoring: false,
     isLis: false,
   });
+
+  // Edit case state
+  const [editOpen, setEditOpen] = useState(false);
+  const [editCase, setEditCase] = useState<typeof cases[0] | null>(null);
+  const [editForm, setEditForm] = useState({
+    title: "",
+    template: "",
+    priority: "regular" as "regular" | "high",
+    region: "EMEA" as "EMEA" | "APAC" | "MPK",
+    analyst: "",
+    analystEmail: "",
+    reviewer: "",
+    phc: "",
+    ahc: "",
+    dueDate: "",
+    notes: "",
+    isMonitoring: false,
+    isLis: false,
+  });
+
+  function openEdit(c: typeof cases[0]) {
+    setEditCase(c);
+    setEditForm({
+      title: c.title ?? "",
+      template: c.template ?? "",
+      priority: (c.priority as any) ?? "regular",
+      region: (c.region as any) ?? "EMEA",
+      analyst: c.analyst ?? "",
+      analystEmail: c.analystEmail ?? "",
+      reviewer: c.reviewer ?? "",
+      phc: c.phc != null ? String(c.phc) : "",
+      ahc: c.ahc != null ? String(c.ahc) : "",
+      dueDate: c.dueDate ? new Date(c.dueDate).toISOString().split("T")[0] : "",
+      notes: c.notes ?? "",
+      isMonitoring: c.isMonitoring ?? false,
+      isLis: c.isLis ?? false,
+    });
+    setEditOpen(true);
+  }
+
+  function handleEdit() {
+    if (!editCase || !editForm.title.trim()) return toast.error("Title required");
+    updateMut.mutate({
+      id: editCase.id,
+      title: editForm.title,
+      template: editForm.template || undefined,
+      priority: editForm.priority,
+      region: editForm.region,
+      analyst: editForm.analyst || undefined,
+      analystEmail: editForm.analystEmail || undefined,
+      reviewer: editForm.reviewer || undefined,
+      phc: editForm.phc ? parseFloat(editForm.phc) : undefined,
+      ahc: editForm.ahc ? parseFloat(editForm.ahc) : undefined,
+      dueDate: editForm.dueDate ? new Date(editForm.dueDate) : undefined,
+      notes: editForm.notes || undefined,
+      isMonitoring: editForm.isMonitoring,
+      isLis: editForm.isLis,
+    });
+    setEditOpen(false);
+  }
 
   const { data: cases = [], isLoading, refetch } = trpc.cms.cases.list.useQuery({
     status: statusFilter !== "all" ? statusFilter as any : undefined,
@@ -90,7 +151,7 @@ export default function CmsDashboard() {
     onSuccess: () => {
       toast.success("Case created");
       setCreateOpen(false);
-      setForm({ title: "", template: "", priority: "regular", region: "EMEA", analyst: "", analystEmail: "", reviewer: "", phc: "", ahc: "", notes: "", isMonitoring: false, isLis: false });
+      setForm({ title: "", template: "", priority: "regular", region: "EMEA", analyst: "", analystEmail: "", reviewer: "", phc: "", ahc: "", dueDate: "", notes: "", isMonitoring: false, isLis: false });
       utils.cms.cases.list.invalidate();
       utils.cms.cases.stats.invalidate();
     },
@@ -179,6 +240,7 @@ export default function CmsDashboard() {
       phc: form.phc ? parseFloat(form.phc) : undefined,
       ahc: form.ahc ? parseFloat(form.ahc) : undefined,
       notes: form.notes || undefined,
+      dueDate: form.dueDate ? new Date(form.dueDate) : undefined,
       isMonitoring: form.isMonitoring,
       isLis: form.isLis,
     });
@@ -296,9 +358,26 @@ export default function CmsDashboard() {
       <div className="space-y-2">
         {isLoading && <div className="text-center py-8 text-gray-400">Loading cases...</div>}
         {!isLoading && cases.length === 0 && (
-          <div className="text-center py-12 text-gray-500">
-            <FileText size={32} className="mx-auto mb-3 opacity-40" />
-            <p>No cases found. Create one to get started.</p>
+          <div className="text-center py-16 text-gray-500 border border-dashed border-[#30363d] rounded-xl bg-[#0d1117]">
+            <div className="w-16 h-16 rounded-full bg-[#161b22] border border-[#30363d] flex items-center justify-center mx-auto mb-4">
+              <FileText size={28} className="opacity-40" />
+            </div>
+            <p className="text-white/70 font-medium mb-1">
+              {search || statusFilter !== 'all' || regionFilter !== 'all' ? 'No cases match your filters' : 'No cases yet'}
+            </p>
+            <p className="text-xs text-gray-600 mb-4">
+              {search || statusFilter !== 'all' || regionFilter !== 'all'
+                ? 'Try adjusting your search or filter criteria'
+                : 'Create your first case to get started tracking investigations'}
+            </p>
+            {!(search || statusFilter !== 'all' || regionFilter !== 'all') && (
+              <button
+                onClick={() => setCreateOpen(true)}
+                className="text-xs text-blue-400 hover:text-blue-300 underline underline-offset-2"
+              >
+                + Create a case
+              </button>
+            )}
           </div>
         )}
         {cases.map(c => (
@@ -424,6 +503,9 @@ export default function CmsDashboard() {
 
                 {/* Actions */}
                 <div className="flex items-center gap-2 pt-2 border-t border-[#30363d]">
+                  <Button size="sm" variant="outline" className="h-7 text-xs border-[#30363d] text-blue-400 hover:bg-blue-900/20 bg-transparent" onClick={() => openEdit(c)}>
+                    <Pencil size={12} className="mr-1" /> Edit
+                  </Button>
                   {c.status === "completed" && (
                     <Button size="sm" variant="outline" className="h-7 text-xs border-[#30363d] text-gray-400 hover:text-white bg-transparent" onClick={() => archiveMut.mutate({ id: c.id })}>
                       <Archive size={12} className="mr-1" /> Archive
@@ -521,9 +603,38 @@ export default function CmsDashboard() {
                   </Button>
                 </div>
                 {smartAssignResult && (
-                  <p className="text-xs text-purple-400 mt-1 leading-tight">
-                    <Sparkles size={10} className="inline mr-1" />{smartAssignResult.reason}
-                  </p>
+                  <div className="mt-2 space-y-2">
+                    <p className="text-xs text-purple-400 leading-tight">
+                      <Sparkles size={10} className="inline mr-1" />{smartAssignResult.reason}
+                    </p>
+                    {smartAssignResult.workload && smartAssignResult.workload.length > 0 && (
+                      <div className="rounded border border-[#30363d] overflow-hidden">
+                        <table className="w-full text-[10px]">
+                          <thead>
+                            <tr className="bg-[#161b22] text-gray-400">
+                              <th className="text-left px-2 py-1 font-medium">Analyst</th>
+                              <th className="text-center px-2 py-1 font-medium">Cases</th>
+                              <th className="text-left px-2 py-1 font-medium">SME</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {[...smartAssignResult.workload].sort((a, b) => a.activeCases - b.activeCases).map((m) => (
+                              <tr key={m.name} className={`border-t border-[#30363d] ${m.name === smartAssignResult.analyst ? 'bg-purple-900/20' : ''}`}>
+                                <td className="px-2 py-1 text-white">
+                                  {m.name === smartAssignResult.analyst && <span className="text-purple-400 mr-1">★</span>}
+                                  {m.name}
+                                </td>
+                                <td className="px-2 py-1 text-center">
+                                  <span className={`font-bold ${m.activeCases === 0 ? 'text-green-400' : m.activeCases <= 2 ? 'text-yellow-400' : 'text-red-400'}`}>{m.activeCases}</span>
+                                </td>
+                                <td className="px-2 py-1 text-gray-400 truncate max-w-[80px]">{m.sme}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
               <div>
@@ -553,6 +664,15 @@ export default function CmsDashboard() {
                 <Input type="number" value={form.ahc} onChange={e => setForm(f => ({ ...f, ahc: e.target.value }))} placeholder="0" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
               </div>
             </div>
+            <div>
+              <Label className="text-xs text-gray-400">Due Date <span className="text-gray-600 font-normal">(SLA tracking)</span></Label>
+              <Input
+                type="date"
+                value={form.dueDate}
+                onChange={e => setForm(f => ({ ...f, dueDate: e.target.value }))}
+                className="mt-1 bg-[#0d1117] border-[#30363d] text-white [color-scheme:dark]"
+              />
+            </div>
             <div className="flex items-center gap-4">
               <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
                 <input type="checkbox" checked={form.isMonitoring} onChange={e => setForm(f => ({ ...f, isMonitoring: e.target.checked }))} className="rounded" />
@@ -571,6 +691,101 @@ export default function CmsDashboard() {
               <Button variant="outline" onClick={() => setCreateOpen(false)} className="border-[#30363d] text-gray-400 bg-transparent">Cancel</Button>
               <Button onClick={handleCreate} disabled={createMut.isPending} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-white">
                 {createMut.isPending ? "Creating..." : "Create Case"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Case Dialog */}
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent className="bg-[#161b22] border-[#30363d] text-white max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Case — {editCase?.caseRef}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 mt-2">
+            <div>
+              <Label className="text-xs text-gray-400">Title</Label>
+              <Input value={editForm.title} onChange={e => setEditForm(f => ({ ...f, title: e.target.value }))} placeholder="Case title" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs text-gray-400">Template</Label>
+                <Select value={editForm.template} onValueChange={v => setEditForm(f => ({ ...f, template: v }))}>
+                  <SelectTrigger className="mt-1 bg-[#0d1117] border-[#30363d] text-gray-300">
+                    <SelectValue placeholder="Select template" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-[#161b22] border-[#30363d]">
+                    {templates.map((t: any) => <SelectItem key={t.id} value={t.name}>{t.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs text-gray-400">Region</Label>
+                <Select value={editForm.region} onValueChange={v => setEditForm(f => ({ ...f, region: v as any }))}>
+                  <SelectTrigger className="mt-1 bg-[#0d1117] border-[#30363d] text-gray-300">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-[#161b22] border-[#30363d]">
+                    {["EMEA", "APAC", "MPK"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs text-gray-400">Analyst</Label>
+                <Input value={editForm.analyst} onChange={e => setEditForm(f => ({ ...f, analyst: e.target.value }))} placeholder="Name" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+              </div>
+              <div>
+                <Label className="text-xs text-gray-400">Reviewer</Label>
+                <Input value={editForm.reviewer} onChange={e => setEditForm(f => ({ ...f, reviewer: e.target.value }))} placeholder="Name" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <Label className="text-xs text-gray-400">Priority</Label>
+                <Select value={editForm.priority} onValueChange={v => setEditForm(f => ({ ...f, priority: v as any }))}>
+                  <SelectTrigger className="mt-1 bg-[#0d1117] border-[#30363d] text-gray-300">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-[#161b22] border-[#30363d]">
+                    <SelectItem value="regular">Regular</SelectItem>
+                    <SelectItem value="high">High</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs text-gray-400">PHC (hrs)</Label>
+                <Input type="number" value={editForm.phc} onChange={e => setEditForm(f => ({ ...f, phc: e.target.value }))} placeholder="0" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+              </div>
+              <div>
+                <Label className="text-xs text-gray-400">AHC (hrs)</Label>
+                <Input type="number" value={editForm.ahc} onChange={e => setEditForm(f => ({ ...f, ahc: e.target.value }))} placeholder="0" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+              </div>
+            </div>
+            <div>
+              <Label className="text-xs text-gray-400">Due Date <span className="text-gray-600 font-normal">(SLA tracking)</span></Label>
+              <Input type="date" value={editForm.dueDate} onChange={e => setEditForm(f => ({ ...f, dueDate: e.target.value }))} className="mt-1 bg-[#0d1117] border-[#30363d] text-white [color-scheme:dark]" />
+            </div>
+            <div className="flex items-center gap-4">
+              <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
+                <input type="checkbox" checked={editForm.isMonitoring} onChange={e => setEditForm(f => ({ ...f, isMonitoring: e.target.checked }))} className="rounded" />
+                Monitoring
+              </label>
+              <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
+                <input type="checkbox" checked={editForm.isLis} onChange={e => setEditForm(f => ({ ...f, isLis: e.target.checked }))} className="rounded" />
+                LIS
+              </label>
+            </div>
+            <div>
+              <Label className="text-xs text-gray-400">Notes</Label>
+              <Textarea value={editForm.notes} onChange={e => setEditForm(f => ({ ...f, notes: e.target.value }))} placeholder="Notes..." rows={3} className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={() => setEditOpen(false)} className="border-[#30363d] text-gray-400 bg-transparent">Cancel</Button>
+              <Button onClick={handleEdit} disabled={updateMut.isPending} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-white">
+                {updateMut.isPending ? "Saving..." : "Save Changes"}
               </Button>
             </div>
           </div>
