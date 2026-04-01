@@ -42,3 +42,10 @@
 - [x] Add bulk CSV import UI button and upload flow in Scorecard.tsx
 - [x] Add per-analyst drill-down toggle on each region card
 - [x] Add analyst-level backend procedure (scorecard.getAnalystBreakdown)
+
+## Scorecard Follow-ups Round 2
+- [x] Add target progress bars on each KPI row in region cards with colour-coded status
+- [x] Add regional target defaults and allow per-metric target configuration
+- [x] Add compare-weeks mode with second week selector overlaid on trend charts
+- [x] Add sendScorecardSummary backend procedure (HTML email for all 4 regions)
+- [x] Add "Send Summary Email" button in Scorecard header

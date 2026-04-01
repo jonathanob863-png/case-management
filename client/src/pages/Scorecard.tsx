@@ -7,12 +7,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import {
   BarChart2, Plus, Loader2, TrendingUp, TrendingDown,
-  Download, Upload, ChevronDown, ChevronRight, User
+  Download, Upload, ChevronDown, ChevronRight, User, Mail, GitCompare
 } from "lucide-react";
 import { Chart, registerables } from "chart.js";
 
 Chart.register(...registerables);
 
+// ─── Constants ────────────────────────────────────────────────────────────────
 const REGIONS = ["Global", "APAC", "EMEA", "MPK"];
 const REGION_CONFIG: Record<string, { icon: string; color: string; borderColor: string }> = {
   Global: { icon: "🌐", color: "rgba(248,81,73,0.12)",   borderColor: "#f85149" },
@@ -34,14 +35,24 @@ const IIC_METRICS: { key: string; label: string; suffix?: string; higherIsBetter
   { key: "threatsEscalated",      label: "Threats Escalated",        higherIsBetter: false },
 ];
 
+// Default targets for each KPI
+const DEFAULT_TARGETS: Record<string, number> = {
+  highPriorityCompleted: 25,
+  avgTimeHighPriority:   2.0,
+  avgTimeToComplete:     3.5,
+  avgTimeAllProducts:    4.5,
+  customerSatisfaction:  90,
+  threatsReviewed:       50,
+  threatsEscalated:      10,
+};
+
 const CHART_CONFIGS = [
-  { key: "highPriorityCompleted", title: "📈 High Priority Completed — Week over Week" },
-  { key: "avgTimeToComplete",     title: "⏱️ Avg Time to Complete — Week over Week"    },
-  { key: "threatsReviewed",       title: "🛡️ Threats Reviewed — Week over Week"        },
-  { key: "customerSatisfaction",  title: "⭐ Customer Satisfaction — Week over Week"   },
+  { key: "highPriorityCompleted", title: "📈 High Priority Completed" },
+  { key: "avgTimeToComplete",     title: "⏱️ Avg Time to Complete"    },
+  { key: "threatsReviewed",       title: "🛡️ Threats Reviewed"        },
+  { key: "customerSatisfaction",  title: "⭐ Customer Satisfaction"   },
 ];
 
-// ─── CSV template header ──────────────────────────────────────────────────────
 const CSV_TEMPLATE = `weekKey,region,metricType,value,analyst,target
 2026-W15,Global,highPriorityCompleted,30,,
 2026-W15,APAC,avgTimeToComplete,3.5,,
@@ -60,11 +71,35 @@ function TrendBadge({ direction, percentChange }: { direction: string; percentCh
   );
 }
 
-function ScorecardChart({ canvasId, allWeeksData, metricKey, title }: {
+function TargetBar({ value, target, higherIsBetter }: { value: number; target: number; higherIsBetter?: boolean }) {
+  if (!target) return null;
+  const pct = Math.min(100, Math.round(
+    (higherIsBetter ? value / target : target / Math.max(value, 0.01)) * 100
+  ));
+  const barColor = pct >= 90 ? "#3fb950" : pct >= 70 ? "#f0883e" : "#f85149";
+  return (
+    <div className="mt-1">
+      <div className="flex justify-between items-center mb-0.5">
+        <span className="text-xs" style={{ color: barColor }}>{pct}% of target</span>
+        <span className="text-xs text-muted-foreground">Target: {target % 1 === 0 ? target : target.toFixed(1)}</span>
+      </div>
+      <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.08)" }}>
+        <div className="h-full rounded-full transition-all duration-500" style={{ width: `${pct}%`, background: barColor }} />
+      </div>
+    </div>
+  );
+}
+
+// ─── Trend Chart (supports compare mode) ─────────────────────────────────────
+function ScorecardChart({
+  canvasId, allWeeksData, compareWeeksData, metricKey, title, compareWeek
+}: {
   canvasId: string;
   allWeeksData: { week: string; data: Record<string, Record<string, number>> }[];
+  compareWeeksData?: { week: string; data: Record<string, Record<string, number>> }[];
   metricKey: string;
   title: string;
+  compareWeek?: string;
 }) {
   const chartRef = useRef<Chart | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -72,22 +107,46 @@ function ScorecardChart({ canvasId, allWeeksData, metricKey, title }: {
   useEffect(() => {
     if (!canvasRef.current || allWeeksData.length === 0) return;
     if (chartRef.current) chartRef.current.destroy();
+
+    const primaryDatasets = REGIONS.map(region => ({
+      label: region,
+      data: allWeeksData.map(w => w.data[region]?.[metricKey] ?? 0),
+      borderColor: REGION_CHART_COLORS[region],
+      backgroundColor: REGION_CHART_COLORS[region] + "33",
+      tension: 0.3, fill: false, pointRadius: 4, pointHoverRadius: 6,
+      borderWidth: 2,
+    }));
+
+    // Compare datasets — dashed lines
+    const compareDatasets = compareWeek && compareWeeksData && compareWeeksData.length > 0
+      ? REGIONS.map(region => ({
+          label: `${region} (${compareWeek})`,
+          data: compareWeeksData.map(w => w.data[region]?.[metricKey] ?? 0),
+          borderColor: REGION_CHART_COLORS[region],
+          backgroundColor: "transparent",
+          tension: 0.3, fill: false, pointRadius: 3, pointHoverRadius: 5,
+          borderWidth: 1.5, borderDash: [5, 4],
+        }))
+      : [];
+
     chartRef.current = new Chart(canvasRef.current, {
       type: "line",
       data: {
         labels: allWeeksData.map(w => w.week),
-        datasets: REGIONS.map(region => ({
-          label: region,
-          data: allWeeksData.map(w => w.data[region]?.[metricKey] ?? 0),
-          borderColor: REGION_CHART_COLORS[region],
-          backgroundColor: REGION_CHART_COLORS[region] + "33",
-          tension: 0.3, fill: false, pointRadius: 4, pointHoverRadius: 6,
-        })),
+        datasets: [...primaryDatasets, ...compareDatasets],
       },
       options: {
         responsive: true, maintainAspectRatio: false,
         plugins: {
-          legend: { position: "bottom", labels: { color: "#8b949e", padding: 12, usePointStyle: true, font: { size: 11 } } },
+          legend: {
+            position: "bottom",
+            labels: { color: "#8b949e", padding: 10, usePointStyle: true, font: { size: 10 } },
+          },
+          tooltip: {
+            callbacks: {
+              title: (items) => items[0]?.label ?? "",
+            },
+          },
         },
         scales: {
           x: { grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#8b949e", font: { size: 10 } } },
@@ -96,7 +155,7 @@ function ScorecardChart({ canvasId, allWeeksData, metricKey, title }: {
       },
     });
     return () => { chartRef.current?.destroy(); };
-  }, [allWeeksData, metricKey]);
+  }, [allWeeksData, compareWeeksData, metricKey, compareWeek]);
 
   return (
     <div className="rounded-xl p-4" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
@@ -145,15 +204,25 @@ function AnalystDrilldown({ weekKey, region }: { weekKey: string; region: string
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function Scorecard() {
   const [selectedWeek, setSelectedWeek] = useState<string | undefined>(undefined);
+  const [compareWeek, setCompareWeek] = useState<string>("none");
+  const [compareMode, setCompareMode] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [importText, setImportText] = useState("");
   const [expandedRegions, setExpandedRegions] = useState<Set<string>>(new Set());
+  const [targets, setTargets] = useState<Record<string, number>>(DEFAULT_TARGETS);
+  const [targetsOpen, setTargetsOpen] = useState(false);
   const [form, setForm] = useState({ weekKey: "", region: "Global", metricType: IIC_METRICS[0]!.key, value: "" });
 
   const { data: dashboard, isLoading, refetch } = trpc.scorecard.getDashboard.useQuery(
     { selectedWeek },
     { refetchOnWindowFocus: false }
+  );
+
+  // Compare week data — reuse getDashboard with compareWeek as selectedWeek
+  const { data: compareDashboard } = trpc.scorecard.getDashboard.useQuery(
+    { selectedWeek: compareWeek === "none" ? undefined : compareWeek },
+    { enabled: compareMode && compareWeek !== "none", refetchOnWindowFocus: false }
   );
 
   const upsertMut = trpc.scorecard.upsert.useMutation({
@@ -164,11 +233,14 @@ export default function Scorecard() {
   const bulkImportMut = trpc.scorecard.bulkImport.useMutation({
     onSuccess: (res) => {
       toast.success(`Imported ${res.imported} rows${res.skipped > 0 ? `, skipped ${res.skipped}` : ""}`);
-      setImportOpen(false);
-      setImportText("");
-      refetch();
+      setImportOpen(false); setImportText(""); refetch();
     },
     onError: () => toast.error("Import failed — check CSV format"),
+  });
+
+  const sendSummaryMut = trpc.scorecard.sendScorecardSummary.useMutation({
+    onSuccess: () => toast.success("Scorecard summary sent to owner!"),
+    onError: () => toast.error("Failed to send summary"),
   });
 
   useEffect(() => {
@@ -185,19 +257,12 @@ export default function Scorecard() {
 
   function parseAndImport() {
     const lines = importText.trim().split("\n").filter(l => l.trim());
-    // Skip header if present
     const dataLines = lines[0]?.toLowerCase().includes("weekkey") ? lines.slice(1) : lines;
     const rows = dataLines.map(line => {
       const [weekKey, region, metricType, value, analyst, target] = line.split(",").map(s => s.trim().replace(/^"|"$/g, ""));
       if (!weekKey || !region || !metricType || !value) return null;
-      return {
-        weekKey, region, metricType,
-        value: parseFloat(value),
-        analyst: analyst || undefined,
-        target: target ? parseFloat(target) : undefined,
-      };
+      return { weekKey, region, metricType, value: parseFloat(value), analyst: analyst || undefined, target: target ? parseFloat(target) : undefined };
     }).filter(Boolean) as any[];
-
     if (rows.length === 0) { toast.error("No valid rows found in CSV"); return; }
     bulkImportMut.mutate({ rows });
   }
@@ -228,6 +293,7 @@ export default function Scorecard() {
   const currentData = dashboard?.currentData ?? {};
   const trends = dashboard?.trends ?? {};
   const allWeeksData = dashboard?.allWeeksData ?? [];
+  const compareAllWeeksData = compareDashboard?.allWeeksData ?? [];
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
@@ -243,9 +309,50 @@ export default function Scorecard() {
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          {/* Export CSV */}
           <button onClick={exportCSV} className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium text-muted-foreground hover:text-foreground transition-colors border border-border">
             <Download className="w-3.5 h-3.5" /> Export CSV
           </button>
+
+          {/* Send Summary Email */}
+          <button
+            onClick={() => selectedWeek && sendSummaryMut.mutate({ weekKey: selectedWeek })}
+            disabled={!selectedWeek || sendSummaryMut.isPending}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors border border-border disabled:opacity-40"
+            style={{ color: "#58a6ff", borderColor: "rgba(88,166,255,0.3)" }}
+          >
+            {sendSummaryMut.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
+            Send Summary
+          </button>
+
+          {/* Set Targets */}
+          <Dialog open={targetsOpen} onOpenChange={setTargetsOpen}>
+            <DialogTrigger asChild>
+              <button className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium text-muted-foreground hover:text-foreground transition-colors border border-border">
+                🎯 Targets
+              </button>
+            </DialogTrigger>
+            <DialogContent className="max-w-sm">
+              <DialogHeader><DialogTitle>Set KPI Targets</DialogTitle></DialogHeader>
+              <div className="space-y-3">
+                <p className="text-xs text-muted-foreground">These targets are used for progress bars on region cards and the summary email.</p>
+                {IIC_METRICS.map(m => (
+                  <div key={m.key} className="flex items-center justify-between gap-3">
+                    <label className="text-xs text-foreground flex-1">{m.label}</label>
+                    <Input
+                      type="number"
+                      className="w-24 text-xs"
+                      value={targets[m.key] ?? ""}
+                      onChange={e => setTargets(t => ({ ...t, [m.key]: parseFloat(e.target.value) || 0 }))}
+                    />
+                  </div>
+                ))}
+                <Button className="w-full" size="sm" onClick={() => { setTargetsOpen(false); toast.success("Targets updated"); }}>
+                  Apply Targets
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
 
           {/* Bulk Import */}
           <Dialog open={importOpen} onOpenChange={setImportOpen}>
@@ -257,14 +364,11 @@ export default function Scorecard() {
             <DialogContent className="max-w-lg">
               <DialogHeader><DialogTitle>Bulk Import Scorecard Data</DialogTitle></DialogHeader>
               <div className="space-y-3">
-                <p className="text-xs text-muted-foreground">Paste CSV data below. Required columns: <code className="bg-muted px-1 rounded">weekKey, region, metricType, value</code>. Optional: <code className="bg-muted px-1 rounded">analyst, target</code>.</p>
-                <p className="text-xs text-muted-foreground">Valid regions: <strong>Global, APAC, EMEA, MPK</strong>. Valid metrics: <strong>highPriorityCompleted, avgTimeHighPriority, avgTimeToComplete, avgTimeAllProducts, customerSatisfaction, threatsReviewed, threatsEscalated</strong>.</p>
-                <button onClick={downloadTemplate} className="text-xs text-blue-400 hover:text-blue-300 underline">
-                  Download CSV template
-                </button>
+                <p className="text-xs text-muted-foreground">Paste CSV data. Required: <code className="bg-muted px-1 rounded">weekKey, region, metricType, value</code>. Optional: <code className="bg-muted px-1 rounded">analyst, target</code>.</p>
+                <button onClick={downloadTemplate} className="text-xs text-blue-400 hover:text-blue-300 underline">Download CSV template</button>
                 <textarea
                   className="w-full h-48 rounded-md border border-border bg-background text-xs font-mono p-2 resize-none focus:outline-none focus:ring-1 focus:ring-ring"
-                  placeholder={"weekKey,region,metricType,value\n2026-W15,Global,highPriorityCompleted,32\n2026-W15,APAC,customerSatisfaction,91"}
+                  placeholder={"weekKey,region,metricType,value\n2026-W15,Global,highPriorityCompleted,32"}
                   value={importText}
                   onChange={e => setImportText(e.target.value)}
                 />
@@ -317,17 +421,39 @@ export default function Scorecard() {
         </div>
       </div>
 
-      {/* ── Week selector ── */}
+      {/* ── Week selector + Compare toggle ── */}
       <div className="flex items-center gap-3 flex-wrap">
-        <label className="text-sm text-muted-foreground">Select Week:</label>
+        <label className="text-sm text-muted-foreground">Week:</label>
         <Select value={selectedWeek ?? ""} onValueChange={setSelectedWeek}>
-          <SelectTrigger className="w-44">
-            <SelectValue placeholder={isLoading ? "Loading..." : "No data yet"} />
+          <SelectTrigger className="w-40">
+            <SelectValue placeholder={isLoading ? "Loading..." : "No data"} />
           </SelectTrigger>
           <SelectContent>
             {weeks.map(w => <SelectItem key={w} value={w}>{w}</SelectItem>)}
           </SelectContent>
         </Select>
+
+        {/* Compare mode toggle */}
+        <button
+          onClick={() => { setCompareMode(m => !m); setCompareWeek("none"); }}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors border ${compareMode ? "border-blue-500 text-blue-400" : "border-border text-muted-foreground hover:text-foreground"}`}
+        >
+          <GitCompare className="w-3.5 h-3.5" />
+          Compare Weeks
+        </button>
+
+        {compareMode && (
+          <Select value={compareWeek} onValueChange={setCompareWeek}>
+            <SelectTrigger className="w-40">
+              <SelectValue placeholder="Compare with..." />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">None</SelectItem>
+              {weeks.filter(w => w !== selectedWeek).map(w => <SelectItem key={w} value={w}>{w}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        )}
+
         {weeks.length > 0 && (
           <span className="px-3 py-1 rounded-full text-xs font-medium" style={{ background: "rgba(102,126,234,0.2)", color: "#667eea" }}>
             {weeks.length} week{weeks.length !== 1 ? "s" : ""} tracked
@@ -368,19 +494,25 @@ export default function Scorecard() {
                     <span className="text-sm font-bold uppercase tracking-wider flex-1" style={{ color: cfg.borderColor }}>{region}</span>
                   </div>
 
-                  {/* KPI rows */}
-                  <div className="space-y-2">
+                  {/* KPI rows with progress bars */}
+                  <div className="space-y-3">
                     {IIC_METRICS.map(m => {
                       const val = regionData[m.key] ?? 0;
                       const trend = regionTrends[m.key];
                       const displayVal = val % 1 === 0 ? val : val.toFixed(1);
+                      const target = targets[m.key] ?? 0;
                       return (
-                        <div key={m.key} className="flex items-center justify-between px-2 py-1.5 rounded-md" style={{ background: "rgba(0,0,0,0.2)" }}>
-                          <span className="text-xs text-muted-foreground truncate flex-1 mr-2">{m.label}</span>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <span className="text-sm font-bold text-foreground">{displayVal}{m.suffix ?? ""}</span>
-                            {trend && <TrendBadge direction={trend.direction} percentChange={trend.percentChange} />}
+                        <div key={m.key} className="px-2 py-2 rounded-md" style={{ background: "rgba(0,0,0,0.2)" }}>
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs text-muted-foreground truncate flex-1 mr-2">{m.label}</span>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <span className="text-sm font-bold text-foreground">{displayVal}{m.suffix ?? ""}</span>
+                              {trend && <TrendBadge direction={trend.direction} percentChange={trend.percentChange} />}
+                            </div>
                           </div>
+                          {target > 0 && (
+                            <TargetBar value={val} target={target} higherIsBetter={m.higherIsBetter} />
+                          )}
                         </div>
                       );
                     })}
@@ -407,15 +539,24 @@ export default function Scorecard() {
           {/* ── Trend Charts ── */}
           {allWeeksData.length > 1 && (
             <div>
-              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Week-over-Week Trends</h2>
+              <div className="flex items-center gap-3 mb-3">
+                <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Week-over-Week Trends</h2>
+                {compareMode && compareWeek !== "none" && (
+                  <span className="px-2 py-0.5 rounded text-xs font-medium" style={{ background: "rgba(88,166,255,0.15)", color: "#58a6ff" }}>
+                    Comparing: solid = current filter · dashed = {compareWeek}
+                  </span>
+                )}
+              </div>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {CHART_CONFIGS.map((cfg, i) => (
                   <ScorecardChart
                     key={cfg.key}
                     canvasId={`scorecard-chart-${i}`}
                     allWeeksData={allWeeksData}
+                    compareWeeksData={compareMode && compareWeek !== "none" ? compareAllWeeksData : undefined}
                     metricKey={cfg.key}
                     title={cfg.title}
+                    compareWeek={compareMode && compareWeek !== "none" ? compareWeek : undefined}
                   />
                 ))}
               </div>
