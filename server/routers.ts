@@ -3,6 +3,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { invokeLLM } from "./_core/llm";
+import { notifyOwner } from "./_core/notification";
 import { getDb } from "./db";
 import {
   sops, monitoringSearches, escalations,
@@ -606,6 +607,23 @@ export const appRouter = router({
         await db.delete(orpProfiles).where(eq(orpProfiles.id, input.id));
         return { success: true };
       }),
+    exportToGoogleDocs: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const [report] = await db.select().from(orpProfiles).where(eq(orpProfiles.id, input.id)).limit(1);
+        if (!report) throw new Error('Report not found');
+        
+        const { execSync } = await import('child_process');
+        const reportJson = JSON.stringify(report);
+        const result = execSync(
+          `cd /home/ubuntu/team-portal-showcase && python3 scripts/export_report_to_gdocs.py orp '${reportJson.replace(/'/g, "'\\''")}' 2>&1`,
+          { encoding: 'utf-8', maxBuffer: 10 * 1024 * 1024 }
+        );
+        
+        const response = JSON.parse(result);
+        return { url: response.url };
+      }),
     generateSearchUrls: protectedProcedure
       .input(z.object({
         subjectName: z.string(),
@@ -853,6 +871,13 @@ export const appRouter = router({
           action: 'CREATE_ALERT',
           detail: `Created ${input.severity} alert in ${input.categoryKey}: ${input.title}`,
         });
+        // Send notification to owner when alert is created
+        const categoryName = input.categoryKey.toUpperCase();
+        const severityEmoji = { low: '🟢', medium: '🟡', high: '🟠', critical: '🔴' }[input.severity] || '⚠️';
+        await notifyOwner({
+          title: `${severityEmoji} New ${input.severity.toUpperCase()} Alert: ${categoryName}`,
+          content: `**Alert Title:** ${input.title}\n\n**Category:** ${categoryName}\n**Severity:** ${input.severity}\n**Region:** ${input.region || 'N/A'}\n**Assigned To:** ${input.assignedTo || 'Unassigned'}\n\n**Summary:**\n${input.summary || 'No summary provided'}\n\n**Source:** ${input.sourceLabel || 'N/A'}\n**Created by:** ${ctx.user?.name || 'Unknown'}`,
+        }).catch(err => console.warn('[Monitoring] Failed to send alert notification:', err));
         return { success: true };
       }),
 
@@ -865,6 +890,8 @@ export const appRouter = router({
       }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        // Get the alert details before updating for notification
+        const [alert] = await db.select().from(monitoringAlerts).where(eq(monitoringAlerts.id, input.id)).limit(1);
         await db.update(monitoringAlerts)
           .set({ status: input.status, escalationRef: input.escalationRef, updatedAt: new Date() })
           .where(eq(monitoringAlerts.id, input.id));
@@ -874,6 +901,15 @@ export const appRouter = router({
           action: 'UPDATE_ALERT_STATUS',
           detail: `Alert #${input.id} status → ${input.status}`,
         });
+        // Send notification when alert is escalated
+        if (input.status === 'escalated' && alert) {
+          const categoryName = alert.categoryKey?.toUpperCase() || 'UNKNOWN';
+          const severityEmoji = { low: '🟢', medium: '🟡', high: '🟠', critical: '🔴' }[alert.severity || 'medium'] || '⚠️';
+          await notifyOwner({
+            title: `🚨 Alert ESCALATED: ${categoryName} — ${alert.title}`,
+            content: `**Alert #${input.id} has been escalated**\n\n**Title:** ${alert.title}\n**Category:** ${categoryName}\n**Severity:** ${severityEmoji} ${alert.severity?.toUpperCase() || 'MEDIUM'}\n**Region:** ${alert.region || 'N/A'}\n**Assigned To:** ${alert.assignedTo || 'Unassigned'}\n**Escalation Ref:** ${input.escalationRef || 'N/A'}\n\n**Summary:**\n${alert.summary || 'No summary provided'}\n\n**Escalated by:** ${ctx.user?.name || 'Unknown'}`,
+          }).catch(err => console.warn('[Monitoring] Failed to send escalation notification:', err));
+        }
         return { success: true };
       }),
 
@@ -973,6 +1009,23 @@ export const appRouter = router({
         await db.delete(irReports).where(eq(irReports.id, input.id));
         return { success: true };
       }),
+    exportToGoogleDocs: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const [report] = await db.select().from(irReports).where(eq(irReports.id, input.id)).limit(1);
+        if (!report) throw new Error('Report not found');
+        
+        const { execSync } = await import('child_process');
+        const reportJson = JSON.stringify(report);
+        const result = execSync(
+          `cd /home/ubuntu/team-portal-showcase && python3 scripts/export_report_to_gdocs.py ir '${reportJson.replace(/'/g, "'\\''")}' 2>&1`,
+          { encoding: 'utf-8', maxBuffer: 10 * 1024 * 1024 }
+        );
+        
+        const response = JSON.parse(result);
+        return { url: response.url };
+      }),
   }),
 
   // ─── DDRS REPORTS ───────────────────────────────────────────────────────────
@@ -1031,6 +1084,23 @@ export const appRouter = router({
         const db = await getDb(); if (!db) throw new Error('DB unavailable');
         await db.delete(ddrsReports).where(eq(ddrsReports.id, input.id));
         return { success: true };
+      }),
+    exportToGoogleDocs: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const [report] = await db.select().from(ddrsReports).where(eq(ddrsReports.id, input.id)).limit(1);
+        if (!report) throw new Error('Report not found');
+        
+        const { execSync } = await import('child_process');
+        const reportJson = JSON.stringify(report);
+        const result = execSync(
+          `cd /home/ubuntu/team-portal-showcase && python3 scripts/export_report_to_gdocs.py ddrs '${reportJson.replace(/'/g, "'\\''")}' 2>&1`,
+          { encoding: 'utf-8', maxBuffer: 10 * 1024 * 1024 }
+        );
+        
+        const response = JSON.parse(result);
+        return { url: response.url };
       }),
     save: protectedProcedure
       .input(z.object({
@@ -1133,6 +1203,23 @@ export const appRouter = router({
         const db = await getDb(); if (!db) throw new Error('DB unavailable');
         await db.delete(raReports).where(eq(raReports.id, input.id));
         return { success: true };
+      }),
+    exportToGoogleDocs: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const [report] = await db.select().from(raReports).where(eq(raReports.id, input.id)).limit(1);
+        if (!report) throw new Error('Report not found');
+        
+        const { execSync } = await import('child_process');
+        const reportJson = JSON.stringify(report);
+        const result = execSync(
+          `cd /home/ubuntu/team-portal-showcase && python3 scripts/export_report_to_gdocs.py ra '${reportJson.replace(/'/g, "'\\''")}' 2>&1`,
+          { encoding: 'utf-8', maxBuffer: 10 * 1024 * 1024 }
+        );
+        
+        const response = JSON.parse(result);
+        return { url: response.url };
       }),
     save: protectedProcedure
       .input(z.object({

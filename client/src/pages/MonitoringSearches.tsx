@@ -262,12 +262,18 @@ export default function MonitoringSearches() {
         edge: "start msedge",
         brave: 'start "" "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\Application\\brave.exe"',
         opera: 'start "" "%LOCALAPPDATA%\\Programs\\Opera\\opera.exe"',
+        tor: 'start "" "%USERPROFILE%\\Desktop\\Tor Browser\\Browser\\firefox.exe" -no-remote',
       };
-      const browserNames: Record<string, string> = { firefox: "Firefox", chrome: "Chrome", edge: "Edge", brave: "Brave", opera: "Opera" };
+      const browserNames: Record<string, string> = { firefox: "Firefox", chrome: "Chrome", edge: "Edge", brave: "Brave", opera: "Opera", tor: "Tor Browser" };
       const cmd = browserCmds[selectedBrowser] || "start";
       const name = browserNames[selectedBrowser] || selectedBrowser;
-      let bat = `@echo off\r\nREM IIC Monitoring Searches — ${label}\r\nREM Generated: ${new Date().toISOString()}\r\nREM Browser: ${name}\r\n\r\n`;
-      urls.forEach(url => { bat += `${cmd} "${url}"\r\ntimeout /t 1 /nobreak >nul\r\n`; });
+      // For Tor, add SOCKS5 proxy note and open one URL at a time (no parallel tabs)
+      const isTor = selectedBrowser === "tor";
+      let bat = `@echo off\r\nREM Monitoring Searches — ${label}\r\nREM Generated: ${new Date().toISOString()}\r\nREM Browser: ${name}\r\n`;
+      if (isTor) bat += `REM NOTE: Tor Browser must already be running and connected to the Tor network.\r\nREM Each URL opens with a 3-second delay to avoid circuit overload.\r\n`;
+      bat += `\r\n`;
+      const delaySeconds = isTor ? 3 : 1;
+      urls.forEach(url => { bat += `${cmd} "${url}"\r\ntimeout /t ${delaySeconds} /nobreak >nul\r\n`; });
       bat += `\r\necho.\r\necho Opened ${urls.length} searches in ${name}\r\npause\r\n`;
       const blob = new Blob([bat], { type: "application/octet-stream" });
       const a = document.createElement("a");
@@ -373,6 +379,7 @@ export default function MonitoringSearches() {
                     <SelectItem value="edge">🔵 Edge (.bat)</SelectItem>
                     <SelectItem value="brave">🦁 Brave (.bat)</SelectItem>
                     <SelectItem value="opera">🔴 Opera (.bat)</SelectItem>
+                    <SelectItem value="tor">🧅 Tor Browser (.bat)</SelectItem>
                   </SelectContent>
                 </Select>
                 <Button onClick={launchAll} style={{ background: "#4f8ef7", color: "#fff", fontWeight: 600 }}>

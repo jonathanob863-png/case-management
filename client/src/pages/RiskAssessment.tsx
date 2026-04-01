@@ -233,6 +233,14 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
     onError: () => { setSaving(false); toast.error("Save failed"); },
   });
 
+  const exportDocsMut = trpc.ra.exportToGoogleDocs.useMutation({
+    onSuccess: (data) => {
+      toast.success("Exported to Google Docs — opening now");
+      window.open(data.url, "_blank");
+    },
+    onError: (err) => toast.error("Export failed: " + err.message),
+  });
+
   useEffect(() => {
     const t = setInterval(() => setElapsed(e => e + 1), 1000);
     return () => clearInterval(t);
@@ -328,6 +336,17 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
           </Select>
           <Button size="sm" onClick={save} disabled={saving} className="bg-white text-orange-800 hover:bg-orange-50 gap-1.5">
             {saving ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} Save
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => {
+              toast.loading("Exporting to Google Docs...");
+              exportDocsMut.mutate({ id: local.id });
+            }}
+            disabled={exportDocsMut.isPending}
+            className="bg-green-700 hover:bg-green-600 text-white gap-1.5 text-xs"
+          >
+            📄 Export to Docs
           </Button>
         </div>
       </div>

@@ -144,6 +144,14 @@ export default function InvestigationReport() {
     onError: (err) => toast.error("Plan generation failed: " + err.message),
   });
 
+  const exportDocsMut = trpc.ir.exportToGoogleDocs.useMutation({
+    onSuccess: (data) => {
+      toast.success("Exported to Google Docs — opening now");
+      window.open(data.url, "_blank");
+    },
+    onError: (err) => toast.error("Export failed: " + err.message),
+  });
+
   // Load report when selected
   useEffect(() => {
     if (getQuery.data && selectedId) {
@@ -389,6 +397,19 @@ export default function InvestigationReport() {
           >
             {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
             Save Draft
+          </Button>
+          <Button
+            onClick={() => {
+              if (!report.id) { toast.error("Save the report first"); return; }
+              toast.loading("Exporting to Google Docs...");
+              exportDocsMut.mutate({ id: report.id! });
+            }}
+            disabled={!report.id || exportDocsMut.isPending}
+            variant="outline"
+            className="border-green-500/30 text-green-400 hover:bg-green-500/10"
+          >
+            <FileText className="w-4 h-4 mr-2" />
+            Export to Google Docs
           </Button>
         </div>
       </div>

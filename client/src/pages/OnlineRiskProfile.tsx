@@ -338,6 +338,14 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
     onError: (e) => toast.error(e.message),
   });
 
+  const exportDocsMut = trpc.orp.exportToGoogleDocs.useMutation({
+    onSuccess: (data) => {
+      toast.success("Exported to Google Docs — opening now");
+      window.open(data.url, "_blank");
+    },
+    onError: (err) => toast.error("Export failed: " + err.message),
+  });
+
   // Timer
   useEffect(() => {
     const interval = setInterval(() => setTimerSecs(s => s + 1), 1000);
@@ -478,6 +486,18 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
             onClick={() => { updateMutation.mutate({ id: profile.id, timeSpentSeconds: timerSecs }); toast.success("Saved"); }}
           >
             Save
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-green-500/50 text-green-700 hover:bg-green-50 text-xs gap-1"
+            onClick={() => {
+              toast.loading("Exporting to Google Docs...");
+              exportDocsMut.mutate({ id: profile.id });
+            }}
+            disabled={exportDocsMut.isPending}
+          >
+            📄 Export to Docs
           </Button>
         </div>
       </div>

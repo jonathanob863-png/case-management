@@ -516,6 +516,14 @@ function DdrsBuilder({
     onError: () => toast.error("Save failed"),
   });
 
+  const exportDocsMut = trpc.ddrs.exportToGoogleDocs.useMutation({
+    onSuccess: (data) => {
+      toast.success("Exported to Google Docs — opening now");
+      window.open(data.url, "_blank");
+    },
+    onError: (err) => toast.error("Export failed: " + err.message),
+  });
+
   const sections = SECTIONS_CONFIG[reportType] || SECTIONS_CONFIG.entity;
   const completedCount = sections.filter(s => completedSections[s.id]).length;
 
@@ -566,6 +574,17 @@ function DdrsBuilder({
         </button>
         <button onClick={save} disabled={saveMut.isPending} style={{ padding: "8px 14px", border: "none", borderRadius: 8, background: "#1a5fb4", color: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 600 }}>
           {saveMut.isPending ? "Saving..." : "💾 Save Draft"}
+        </button>
+        <button
+          onClick={() => {
+            if (!savedId) { toast.error("Save the report first"); return; }
+            toast.loading("Exporting to Google Docs...");
+            exportDocsMut.mutate({ id: savedId });
+          }}
+          disabled={!savedId || exportDocsMut.isPending}
+          style={{ padding: "8px 14px", border: "1px solid #34a853", borderRadius: 8, background: "transparent", color: "#34a853", cursor: !savedId ? "not-allowed" : "pointer", fontSize: 13, fontWeight: 600, opacity: !savedId ? 0.5 : 1 }}
+        >
+          {exportDocsMut.isPending ? "⏳ Exporting..." : "📄 Export to Google Docs"}
         </button>
         {lastSaved && <span style={{ fontSize: 12, color: "#34a853" }}>✓ Saved {lastSaved.toLocaleTimeString()}</span>}
         <div style={{ flex: 1 }} />
