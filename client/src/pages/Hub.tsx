@@ -1,4 +1,4 @@
-// Hub.tsx — IIC Operations Hub (redesigned)
+// Hub.tsx — Operations Hub (redesigned)
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { useLocation } from "wouter";
@@ -179,7 +179,6 @@ export default function Hub() {
           </div>
 
           <h1 style={{ fontSize: 52, fontWeight: 900, letterSpacing: "-0.03em", lineHeight: 1.05, marginBottom: 14, maxWidth: 700 }}>
-            IIC{" "}
             <span style={{ background: "linear-gradient(90deg,#1e90ff,#9c5fff,#00d4ff)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
               Operations Hub
             </span>

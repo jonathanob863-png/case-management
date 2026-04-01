@@ -75,3 +75,10 @@
 - [ ] Build RAZOR frontend - Watchlist view
 - [ ] Add RAZOR nav link in DashboardLayout sidebar
 - [ ] Wire /razor route in App.tsx
+
+## Branding & RAZOR Follow-ups
+- [ ] Remove "IIC" from Hub landing page text
+- [ ] Remove "IIC" from Schedule page title/labels
+- [ ] Sync Schedule PTO/LOA entries to CMS PTO calendar with conflict detection
+- [ ] Add RAZOR Central Command auto-refresh polling (configurable interval)
+- [ ] Add "Escalate to RAZOR" button on CMS case cards

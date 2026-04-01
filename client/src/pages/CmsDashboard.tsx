@@ -9,8 +9,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Plus, Search, RefreshCw, Archive, Trash2, ChevronDown, ChevronUp, ExternalLink, Users, BarChart2, Calendar, FileText, Shield, Settings } from "lucide-react";
-import { Link } from "wouter";
+import { Plus, Search, RefreshCw, Archive, Trash2, ChevronDown, ChevronUp, ExternalLink, Users, BarChart2, Calendar, FileText, Shield, Settings, Zap } from "lucide-react";
+import { Link, useLocation } from "wouter";
 
 const STATUS_COLORS: Record<string, string> = {
   new: "#8b949e",
@@ -121,6 +121,27 @@ export default function CmsDashboard() {
     },
     onError: (e) => toast.error(e.message),
   });
+
+  const [, navigate] = useLocation();
+  const escalateToRazorMut = trpc.razor.createOsintEntry.useMutation({
+    onSuccess: () => {
+      toast.success("Case escalated to RAZOR — redirecting…");
+      setTimeout(() => navigate("/razor"), 1200);
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  function handleEscalateToRazor(c: typeof cases[0]) {
+    escalateToRazorMut.mutate({
+      monitorId: "IDC",
+      title: `[CMS] ${c.caseRef}: ${c.title}`,
+      summary: `Case escalated from CMS. Analyst: ${c.analyst ?? "Unassigned"}. Region: ${c.region ?? "Unknown"}. Status: ${c.status ?? "new"}.${c.notes ? ` Notes: ${c.notes}` : ""}`,
+      region: c.region ?? undefined,
+      severity: c.priority === "high" ? "high" : "medium",
+      category: c.template ?? undefined,
+      escalated: true,
+    });
+  }
 
   const { data: notes = [] } = trpc.cms.notes.list.useQuery(
     { caseId: expandedCase! },
@@ -381,6 +402,19 @@ export default function CmsDashboard() {
                       <Archive size={12} className="mr-1" /> Archive
                     </Button>
                   )}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs border-orange-900/50 text-orange-400 hover:bg-orange-900/20 bg-transparent"
+                    disabled={escalateToRazorMut.isPending}
+                    onClick={() => {
+                      if (confirm(`Escalate "${c.caseRef}" to RAZOR Intelligence? This will create a new OSINT entry.`)) {
+                        handleEscalateToRazor(c);
+                      }
+                    }}
+                  >
+                    <Zap size={12} className="mr-1" /> Escalate to RAZOR
+                  </Button>
                   <Button size="sm" variant="outline" className="h-7 text-xs border-red-900/50 text-red-400 hover:bg-red-900/20 bg-transparent ml-auto" onClick={() => {
                     if (confirm(`Delete case ${c.caseRef}?`)) deleteMut.mutate({ id: c.id });
                   }}>

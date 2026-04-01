@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { Users, Calendar, Search, Clock, ChevronLeft, ChevronRight } from "lucide-react";
+import { Users, Calendar, Search, Clock, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { useLocation } from "wouter";
 
 const REGIONS = ["ALL", "APAC", "EMEA", "MPK", "SOM"];
@@ -43,6 +43,14 @@ export default function CmsSchedule() {
   const [selectedRegion, setSelectedRegion] = useState("ALL");
   const [searchAnalyst, setSearchAnalyst] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [syncResult, setSyncResult] = useState<{ synced: number; conflicts: number; conflictList: string[] } | null>(null);
+
+  const syncPtoMutation = trpc.schedule.syncPtoFromSchedule.useMutation({
+    onSuccess: (data) => {
+      setSyncResult(data);
+      setTimeout(() => setSyncResult(null), 8000);
+    },
+  });
 
   const { data: months = [] } = trpc.schedule.getMonths.useQuery();
 
@@ -163,11 +171,22 @@ export default function CmsSchedule() {
             </button>
             <Calendar className="text-blue-400" size={22} />
             <div>
-              <h1 className="text-xl font-bold text-white">IIC Schedule 2026</h1>
+              <h1 className="text-xl font-bold text-white">Team Schedule 2026</h1>
               <p className="text-xs text-gray-400">Shift assignments across all regions</p>
             </div>
           </div>
           <div className="flex items-center gap-3 flex-wrap">
+            {/* Sync PTO button */}
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-amber-400 border-amber-600/40 hover:bg-amber-900/20 text-xs"
+              onClick={() => syncPtoMutation.mutate({ monthSheet: selectedMonth || undefined })}
+              disabled={syncPtoMutation.isPending}
+            >
+              <RefreshCw size={13} className={syncPtoMutation.isPending ? "animate-spin" : ""} />
+              <span className="ml-1">{syncPtoMutation.isPending ? "Syncing…" : "Sync PTO to CMS"}</span>
+            </Button>
             {/* Month navigation */}
             <div className="flex items-center gap-1">
               <Button variant="outline" size="sm" disabled={!prevMonth} onClick={() => prevMonth && setSelectedMonth(prevMonth)}>
@@ -211,6 +230,16 @@ export default function CmsSchedule() {
           </div>
         </div>
       </div>
+
+      {/* Sync result banner */}
+      {syncResult && (
+        <div className={`px-6 py-3 flex items-center gap-3 text-sm ${syncResult.conflicts > 0 ? 'bg-amber-900/30 border-b border-amber-700/40 text-amber-300' : 'bg-green-900/30 border-b border-green-700/40 text-green-300'}`}>
+          <RefreshCw size={14} />
+          <span>Synced <strong>{syncResult.synced}</strong> PTO/LOA entries to CMS calendar.</span>
+          {syncResult.conflicts > 0 && <span className="text-amber-400">{syncResult.conflicts} conflicts skipped (already exist).</span>}
+          <button onClick={() => setSyncResult(null)} className="ml-auto text-gray-400 hover:text-white">×</button>
+        </div>
+      )}
 
       <div className="p-6 space-y-6">
         {/* Today's On-Shift Panel */}

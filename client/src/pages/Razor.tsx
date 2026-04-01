@@ -684,24 +684,42 @@ function AddEntryDialog({ monitorId, configs, onSuccess }: { monitorId?: string;
   );
 }
 
+const REFRESH_OPTIONS = [
+  { label: "Off", value: 0 },
+  { label: "1 min", value: 60000 },
+  { label: "2 min", value: 120000 },
+  { label: "5 min", value: 300000 },
+  { label: "10 min", value: 600000 },
+];
+
 // ── Main Component ────────────────────────────────────────────────────────────
 export default function Razor() {
   const [activeView, setActiveView] = useState<View>("central");
   const [selectedMonitor, setSelectedMonitor] = useState<string | null>(null);
+  const [refreshInterval, setRefreshInterval] = useState(300000);
+  const [lastRefreshed, setLastRefreshed] = useState<Date>(new Date());
 
-  const { data: stats, refetch: refetchStats } = trpc.razor.getDashboardStats.useQuery();
+  const { data: stats, refetch: refetchStats } = trpc.razor.getDashboardStats.useQuery(
+    undefined,
+    { refetchInterval: refreshInterval > 0 ? refreshInterval : false }
+  );
   const { data: configs = [] } = trpc.razor.getMonitorConfigs.useQuery();
-  const { data: feed = [], refetch: refetchFeed } = trpc.razor.getOsintFeed.useQuery({ limit: 100 });
+  const { data: feed = [], refetch: refetchFeed } = trpc.razor.getOsintFeed.useQuery(
+    { limit: 100 },
+    { refetchInterval: refreshInterval > 0 ? refreshInterval : false }
+  );
 
   const handleRefresh = () => {
     refetchFeed();
     refetchStats();
+    setLastRefreshed(new Date());
   };
 
   const utils = trpc.useUtils();
   const onEntryAdded = () => {
     utils.razor.getOsintFeed.invalidate();
     utils.razor.getDashboardStats.invalidate();
+    setLastRefreshed(new Date());
   };
 
   const NAV_ITEMS: Array<{ id: View; label: string; icon: React.ReactNode; badge?: number }> = [
@@ -727,7 +745,27 @@ export default function Razor() {
             </div>
             <Badge className="bg-green-900 text-green-300 text-[10px] ml-2">OPERATIONAL</Badge>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Auto-refresh controls */}
+            <div className="flex items-center gap-1.5 text-xs text-gray-400">
+              <RefreshCw size={12} className={refreshInterval > 0 ? "text-green-400 animate-spin" : ""} style={refreshInterval > 0 ? { animationDuration: '3s' } : {}} />
+              <span className="hidden sm:inline">Auto:</span>
+              <select
+                value={refreshInterval}
+                onChange={e => setRefreshInterval(Number(e.target.value))}
+                className="bg-gray-800 border border-gray-700 text-gray-300 text-xs rounded px-1.5 py-0.5 cursor-pointer"
+              >
+                {REFRESH_OPTIONS.map(o => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            </div>
+            <span className="text-[10px] text-gray-600 hidden sm:inline">
+              Updated {lastRefreshed.toLocaleTimeString()}
+            </span>
+            <Button variant="ghost" size="sm" onClick={handleRefresh} className="text-gray-400 hover:text-white h-7 text-xs">
+              <RefreshCw size={12} className="mr-1" /> Refresh
+            </Button>
             <AddEntryDialog configs={configs} onSuccess={onEntryAdded} />
           </div>
         </div>
