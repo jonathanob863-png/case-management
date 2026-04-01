@@ -225,6 +225,19 @@ export const appRouter = router({
         });
         return { recap: response.choices[0]?.message?.content ?? "" };
       }),
+    exportRecapToGoogleDocs: protectedProcedure
+      .input(z.object({ weekKey: z.string(), recapText: z.string() }))
+      .mutation(async ({ input }) => {
+        const { execSync } = await import('child_process');
+        // Escape single quotes in the recap text for shell safety
+        const safeRecap = input.recapText.replace(/'/g, "'\\''" );
+        const result = execSync(
+          `cd /home/ubuntu/team-portal-showcase && python3 scripts/export_td_recap_to_gdocs.py '${input.weekKey}' '${safeRecap}' 2>&1`,
+          { encoding: 'utf-8', maxBuffer: 10 * 1024 * 1024 }
+        );
+        const response = JSON.parse(result);
+        return { url: response.url };
+      }),
     qcList: protectedProcedure
       .input(z.object({ weekKey: z.string().optional() }))
       .query(async ({ input }) => {

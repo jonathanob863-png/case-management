@@ -5,3 +5,4 @@
 - [x] Add Google Docs export button to DDRS Report builder
 - [x] Add Google Docs export button to Online Risk Profile builder
 - [x] Add Google Docs export button to Risk Assessment builder
+- [x] Add Google Docs export for T&D Weekly Recap generator in TdDashboard

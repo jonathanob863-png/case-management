@@ -39,6 +39,14 @@ export default function TdDashboard() {
   const deleteMut = trpc.tdTask.delete.useMutation({ onSuccess: () => { refetch(); toast.success("Task removed"); } });
   const recapMut = trpc.tdTask.generateRecap.useMutation({ onSuccess: (d) => setRecapText(String(d.recap)) });
 
+  const exportRecapMut = trpc.tdTask.exportRecapToGoogleDocs.useMutation({
+    onSuccess: (data) => {
+      toast.success("Exported to Google Docs — opening now");
+      window.open(data.url, "_blank");
+    },
+    onError: (err) => toast.error("Export failed: " + err.message),
+  });
+
   const stats = {
     total: tasks?.length ?? 0,
     completed: tasks?.filter(t => t.status === "completed").length ?? 0,
@@ -121,9 +129,23 @@ export default function TdDashboard() {
       {/* AI Recap */}
       {recapText && (
         <div className="rounded-xl p-4 space-y-2" style={{ background: "rgba(156,95,255,0.08)", border: "1px solid rgba(156,95,255,0.2)" }}>
-          <div className="flex items-center gap-2">
-            <Bot className="w-4 h-4" style={{ color: "#9c5fff" }} />
-            <span className="text-sm font-semibold" style={{ color: "#9c5fff" }}>Weekly Recap</span>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Bot className="w-4 h-4" style={{ color: "#9c5fff" }} />
+              <span className="text-sm font-semibold" style={{ color: "#9c5fff" }}>Weekly Recap</span>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-green-500/50 text-green-700 hover:bg-green-50 text-xs gap-1.5"
+              onClick={() => {
+                toast.loading("Exporting to Google Docs...");
+                exportRecapMut.mutate({ weekKey: new Date().toISOString().slice(0,10), recapText });
+              }}
+              disabled={exportRecapMut.isPending}
+            >
+              📄 Export to Google Docs
+            </Button>
           </div>
           <div className="text-sm">
             <Streamdown>{recapText}</Streamdown>
