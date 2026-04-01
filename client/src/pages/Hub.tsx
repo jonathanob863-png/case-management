@@ -4,8 +4,9 @@ import { motion } from "framer-motion";
 import { useLocation } from "wouter";
 import {
   Search, BarChart2, Star, ArrowRight,
-  TrendingUp, CheckCircle, ChevronRight, Zap
+  TrendingUp, CheckCircle, ChevronRight, Zap, AlertTriangle
 } from "lucide-react";
+import { trpc } from "@/lib/trpc";
 
 // ── Tool definitions ────────────────────────────────────────────────────────
 const FEATURED = [
@@ -125,6 +126,32 @@ const TOOLS = [
     accentBorder: "rgba(255,165,2,0.2)",
     badge: null,
   },
+  {
+    id: "razor",
+    path: "/razor",
+    emoji: "🔪",
+    title: "RAZOR Intelligence",
+    subtitle: "Real-time threat intelligence & OSINT",
+    description: "Central Command with live OSINT feed, 9 monitor data feeds, Sentinel AI chat, Search Builder, Escalations, Shift Brief generator, and Watchlist management.",
+    tags: ["Central Command", "Sentinel AI", "9 Monitors", "Escalations", "Watchlist"],
+    accent: "#ff4757",
+    accentBg: "rgba(255,71,87,0.1)",
+    accentBorder: "rgba(255,71,87,0.2)",
+    badge: "Live",
+  },
+  {
+    id: "schedule",
+    path: "/cms/schedule",
+    emoji: "📅",
+    title: "Team Schedule",
+    subtitle: "2026 analyst shift schedule",
+    description: "Full year shift schedule for all analysts across APAC, EMEA, and MPK regions — month view, region filters, coverage stats, and PTO sync.",
+    tags: ["Shift Grid", "Region Filter", "Coverage Stats", "PTO Sync"],
+    accent: "#9c5fff",
+    accentBg: "rgba(156,95,255,0.1)",
+    accentBorder: "rgba(156,95,255,0.2)",
+    badge: null,
+  },
 ];
 
 const fadeUp = {
@@ -135,6 +162,9 @@ const fadeUp = {
 export default function Hub() {
   const [, navigate] = useLocation();
   const [search, setSearch] = useState("");
+  // Live RAZOR escalation badge count
+  const { data: razorStats } = trpc.razor.getDashboardStats.useQuery(undefined, { refetchInterval: 60000 });
+  const openEscalationCount = razorStats?.activeEscalations ?? 0;
 
   const allTools = [
     ...FEATURED.map(t => ({ ...t, isFeatured: true })),
@@ -168,13 +198,20 @@ export default function Hub() {
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 6, color: "#8b949e", fontSize: 12 }}>
               <Zap size={12} color="#ffa502" />
-              <span>8 tools active</span>
+              <span>10 tools active</span>
               <span style={{ color: "#30363d" }}>·</span>
               <CheckCircle size={12} color="#2ed573" />
               <span>Google Docs export on all report builders</span>
               <span style={{ color: "#30363d" }}>·</span>
               <Star size={12} color="#9c5fff" />
               <span>Case Management System live</span>
+              {openEscalationCount > 0 && (
+                <>
+                  <span style={{ color: "#30363d" }}>·</span>
+                  <AlertTriangle size={12} color="#ff4757" />
+                  <span style={{ color: "#ff4757", fontWeight: 700 }}>{openEscalationCount} RAZOR escalation{openEscalationCount !== 1 ? "s" : ""} open</span>
+                </>
+              )}
             </div>
           </div>
 

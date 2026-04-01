@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Plus, Search, RefreshCw, Archive, Trash2, ChevronDown, ChevronUp, ExternalLink, Users, BarChart2, Calendar, FileText, Shield, Settings, Zap } from "lucide-react";
+import { Plus, Search, RefreshCw, Archive, Trash2, ChevronDown, ChevronUp, ExternalLink, Users, BarChart2, Calendar, FileText, Shield, Settings, Zap, Sparkles } from "lucide-react";
 import { Link, useLocation } from "wouter";
 
 const STATUS_COLORS: Record<string, string> = {
@@ -47,6 +47,9 @@ export default function CmsDashboard() {
   const [noteContent, setNoteContent] = useState("");
   const [noteType, setNoteType] = useState<"note" | "passdown" | "update" | "escalation">("note");
 
+  const [smartAssignOpen, setSmartAssignOpen] = useState(false);
+  const [smartAssignResult, setSmartAssignResult] = useState<{ analyst: string; reason: string } | null>(null);
+
   const [form, setForm] = useState({
     title: "",
     template: "",
@@ -74,6 +77,14 @@ export default function CmsDashboard() {
   });
 
   const { data: templates = [] } = trpc.cms.templates.list.useQuery();
+
+  const smartAssignMut = trpc.cms.admin.suggestAssignment.useMutation({
+    onSuccess: (data) => {
+      setSmartAssignResult(data);
+      setForm(f => ({ ...f, analyst: data.analyst }));
+    },
+    onError: (e) => toast.error(`Smart Assign failed: ${e.message}`),
+  });
 
   const createMut = trpc.cms.cases.create.useMutation({
     onSuccess: () => {
@@ -124,7 +135,11 @@ export default function CmsDashboard() {
 
   const [, navigate] = useLocation();
   const escalateToRazorMut = trpc.razor.createOsintEntry.useMutation({
-    onSuccess: () => {
+    onSuccess: (data, variables) => {
+      // Store the RAZOR entry ID on the case for persistent linking
+      if (data.id) {
+        updateMut.mutate({ id: (variables as any)._caseId, razorEntryId: data.id });
+      }
       toast.success("Case escalated to RAZOR — redirecting…");
       setTimeout(() => navigate("/razor"), 1200);
     },
@@ -132,7 +147,7 @@ export default function CmsDashboard() {
   });
 
   function handleEscalateToRazor(c: typeof cases[0]) {
-    escalateToRazorMut.mutate({
+    const payload: any = {
       monitorId: "IDC",
       title: `[CMS] ${c.caseRef}: ${c.title}`,
       summary: `Case escalated from CMS. Analyst: ${c.analyst ?? "Unassigned"}. Region: ${c.region ?? "Unknown"}. Status: ${c.status ?? "new"}.${c.notes ? ` Notes: ${c.notes}` : ""}`,
@@ -140,7 +155,9 @@ export default function CmsDashboard() {
       severity: c.priority === "high" ? "high" : "medium",
       category: c.template ?? undefined,
       escalated: true,
-    });
+      _caseId: c.id, // passed through to onSuccess
+    };
+    escalateToRazorMut.mutate(payload);
   }
 
   const { data: notes = [] } = trpc.cms.notes.list.useQuery(
@@ -309,6 +326,15 @@ export default function CmsDashboard() {
                 {c.isLis && (
                   <Badge className="text-xs h-5 px-1.5 bg-purple-500/20 text-purple-400 border-purple-500/30">LIS</Badge>
                 )}
+                {c.razorEntryId && (
+                  <Badge
+                    className="text-xs h-5 px-1.5 bg-orange-500/20 text-orange-400 border-orange-500/30 cursor-pointer hover:bg-orange-500/30"
+                    onClick={(e) => { e.stopPropagation(); navigate("/razor"); }}
+                    title={`View RAZOR entry #${c.razorEntryId}`}
+                  >
+                    <Zap size={9} className="mr-0.5" /> RAZOR
+                  </Badge>
+                )}
                 <Badge className="text-xs h-5 px-1.5" style={{ background: `${STATUS_COLORS[c.status ?? "new"]}22`, color: STATUS_COLORS[c.status ?? "new"], borderColor: `${STATUS_COLORS[c.status ?? "new"]}44` }}>
                   {STATUS_LABELS[c.status ?? "new"]}
                 </Badge>
@@ -402,19 +428,30 @@ export default function CmsDashboard() {
                       <Archive size={12} className="mr-1" /> Archive
                     </Button>
                   )}
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-7 text-xs border-orange-900/50 text-orange-400 hover:bg-orange-900/20 bg-transparent"
-                    disabled={escalateToRazorMut.isPending}
-                    onClick={() => {
-                      if (confirm(`Escalate "${c.caseRef}" to RAZOR Intelligence? This will create a new OSINT entry.`)) {
-                        handleEscalateToRazor(c);
-                      }
-                    }}
-                  >
-                    <Zap size={12} className="mr-1" /> Escalate to RAZOR
-                  </Button>
+                  {c.razorEntryId ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 text-xs border-orange-500/40 text-orange-400 hover:bg-orange-900/20 bg-transparent"
+                      onClick={() => navigate("/razor")}
+                    >
+                      <Zap size={12} className="mr-1" /> View in RAZOR #{c.razorEntryId}
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 text-xs border-orange-900/50 text-orange-400 hover:bg-orange-900/20 bg-transparent"
+                      disabled={escalateToRazorMut.isPending}
+                      onClick={() => {
+                        if (confirm(`Escalate "${c.caseRef}" to RAZOR Intelligence? This will create a new OSINT entry.`)) {
+                          handleEscalateToRazor(c);
+                        }
+                      }}
+                    >
+                      <Zap size={12} className="mr-1" /> Escalate to RAZOR
+                    </Button>
+                  )}
                   <Button size="sm" variant="outline" className="h-7 text-xs border-red-900/50 text-red-400 hover:bg-red-900/20 bg-transparent ml-auto" onClick={() => {
                     if (confirm(`Delete case ${c.caseRef}?`)) deleteMut.mutate({ id: c.id });
                   }}>
@@ -468,7 +505,25 @@ export default function CmsDashboard() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-gray-400">Analyst</Label>
-                <Input value={form.analyst} onChange={e => setForm(f => ({ ...f, analyst: e.target.value }))} placeholder="Name" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+                <div className="flex gap-1.5 mt-1">
+                  <Input value={form.analyst} onChange={e => setForm(f => ({ ...f, analyst: e.target.value }))} placeholder="Name" className="bg-[#0d1117] border-[#30363d] text-white" />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="border-purple-700 text-purple-400 hover:bg-purple-900/20 bg-transparent px-2 flex-shrink-0"
+                    disabled={smartAssignMut.isPending || !form.title}
+                    title="AI Smart Assign"
+                    onClick={() => smartAssignMut.mutate({ title: form.title, template: form.template || undefined, region: form.region })}
+                  >
+                    {smartAssignMut.isPending ? <RefreshCw size={12} className="animate-spin" /> : <Sparkles size={12} />}
+                  </Button>
+                </div>
+                {smartAssignResult && (
+                  <p className="text-xs text-purple-400 mt-1 leading-tight">
+                    <Sparkles size={10} className="inline mr-1" />{smartAssignResult.reason}
+                  </p>
+                )}
               </div>
               <div>
                 <Label className="text-xs text-gray-400">Reviewer</Label>

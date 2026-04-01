@@ -73,7 +73,7 @@ export const razorRouter = router({
     .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
-        await conn.execute(`
+        const [result] = await conn.execute(`
           INSERT INTO razor_osint_entries
             (monitor_id, title, summary, source, source_url, region, severity, category, location, lat, lng, escalated, dismissed, analyst, created_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -84,14 +84,15 @@ export const razorRouter = router({
           input.lat ?? null, input.lng ?? null,
           input.escalated ? 1 : 0, input.dismissed ? 1 : 0,
           ctx.user.name ?? ctx.user.email ?? "Unknown", Date.now()
-        ]);
+        ]) as any[];
+        const newId = (result as any).insertId as number;
         if (input.escalated) {
           await notifyOwner({
             title: `🚨 RAZOR Escalation: ${input.title}`,
             content: `Monitor: ${input.monitorId}\nSeverity: ${input.severity}\nRegion: ${input.region ?? "Unknown"}\nSummary: ${input.summary}`,
           });
         }
-        return { success: true };
+        return { success: true, id: newId };
       } finally {
         await conn.end();
       }

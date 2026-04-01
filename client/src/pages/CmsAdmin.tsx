@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { ArrowLeft, Plus, Trash2, Settings, FileText, Clock, Shield } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Settings, FileText, Clock, Shield, AlertTriangle } from "lucide-react";
 import { Link } from "wouter";
 
 export default function CmsAdmin() {
@@ -38,6 +38,17 @@ export default function CmsAdmin() {
     onError: (e: any) => toast.error(e.message),
   });
 
+  const slaAlertMut = trpc.cms.admin.checkSlaAlerts.useMutation({
+    onSuccess: (data) => {
+      if (data.notified) {
+        toast.success(`SLA alert sent: ${data.overdue} overdue, ${data.critical} critical, ${data.warning} warning`);
+      } else {
+        toast.info("No SLA breaches detected — all cases are on track.");
+      }
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
   const categories = Array.from(new Set(templates.map(t => t.category).filter(Boolean)));
 
   return (
@@ -55,11 +66,23 @@ export default function CmsAdmin() {
             <p className="text-sm text-gray-400 mt-0.5">Templates, configuration, and audit logs</p>
           </div>
         </div>
-        {activeTab === "templates" && (
-          <Button size="sm" onClick={() => setAddTemplateOpen(true)} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-white">
-            <Plus size={14} className="mr-1.5" /> New Template
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-yellow-700 text-yellow-400 hover:bg-yellow-900/20 bg-transparent"
+            disabled={slaAlertMut.isPending}
+            onClick={() => slaAlertMut.mutate()}
+          >
+            <AlertTriangle size={14} className="mr-1.5" />
+            {slaAlertMut.isPending ? "Checking..." : "Check SLA Alerts"}
           </Button>
-        )}
+          {activeTab === "templates" && (
+            <Button size="sm" onClick={() => setAddTemplateOpen(true)} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-white">
+              <Plus size={14} className="mr-1.5" /> New Template
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Tabs */}

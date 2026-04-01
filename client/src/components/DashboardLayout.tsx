@@ -49,7 +49,7 @@ const menuItems = [
   { icon: Users, label: "Onboarding Portal", path: "/onboarding" },
   { icon: FileText, label: "Reports Dashboard", path: "/reports" },
   { icon: Briefcase, label: "Case Management", path: "/cms" },
-  { icon: Calendar, label: "IIC Schedule", path: "/cms/schedule" },
+  { icon: Calendar, label: "Schedule", path: "/cms/schedule" },
   { icon: Shield, label: "RAZOR Intelligence", path: "/razor" },
   { icon: BarChart2, label: "Scorecard Dashboard", path: "/scorecard" },
 ];
@@ -93,10 +93,10 @@ export default function DashboardLayout({
               <span style={{ fontSize: 28 }}>🔒</span>
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-center text-white">
-              IIC Operations Portal
+              Operations Portal
             </h1>
             <p className="text-sm text-center max-w-sm" style={{ color: "#8b949e" }}>
-              This portal is restricted to IIC team members. Sign in with your Meta account to continue.
+              This portal is restricted to team members. Sign in with your Meta account to continue.
             </p>
           </div>
           <Button
@@ -192,7 +192,7 @@ function DashboardLayoutContent({
               </button>
               {!isCollapsed && (
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="font-bold tracking-tight truncate text-sm">IIC Operations</span>
+                  <span className="font-bold tracking-tight truncate text-sm">Operations Portal</span>
                 </div>
               )}
             </div>
@@ -262,7 +262,7 @@ function DashboardLayoutContent({
             <div className="flex items-center gap-2">
               <SidebarTrigger className="h-9 w-9 rounded-lg bg-background" />
               <span className="text-sm font-medium tracking-tight text-foreground">
-                {activeMenuItem?.label ?? "IIC Operations"}
+                {activeMenuItem?.label ?? "Operations Portal"}
               </span>
             </div>
           </div>

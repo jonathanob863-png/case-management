@@ -131,6 +131,7 @@ export const cmsRouter = router({
         notes: z.string().optional(),
         isMonitoring: z.boolean().optional(),
         isLis: z.boolean().optional(),
+        razorEntryId: z.number().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
@@ -708,6 +709,63 @@ export const cmsRouter = router({
         if (input.userEmail) conditions.push(eq(caseAuditLog.userEmail, input.userEmail));
         if (conditions.length > 0) return db.select().from(caseAuditLog).where(and(...conditions)).orderBy(desc(caseAuditLog.createdAt)).limit(input.limit ?? 100);
         return db.select().from(caseAuditLog).orderBy(desc(caseAuditLog.createdAt)).limit(input.limit ?? 100);
+      }),
+
+    // SLA deadline alerts — check cases approaching SLA and notify owner
+    checkSlaAlerts: protectedProcedure
+      .mutation(async ({ ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+
+        const now = new Date();
+        const in24h = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+        const in48h = new Date(now.getTime() + 48 * 60 * 60 * 1000);
+
+        // Get all active (non-completed) cases with due dates
+        const activeCases = await db.select().from(cases).where(
+          and(
+            sql`status NOT IN ('completed')`,
+            sql`dueDate IS NOT NULL`
+          )
+        );
+
+        const overdue: string[] = [];
+        const critical: string[] = []; // due within 24h
+        const warning: string[] = [];  // due within 48h
+
+        for (const c of activeCases) {
+          if (!c.dueDate) continue;
+          const due = new Date(c.dueDate);
+          const label = `${c.caseRef} — ${c.title} (${c.analyst ?? "Unassigned"}, ${c.region})`;
+          if (due < now) {
+            overdue.push(label);
+          } else if (due <= in24h) {
+            critical.push(label);
+          } else if (due <= in48h) {
+            warning.push(label);
+          }
+        }
+
+        const alerts: string[] = [];
+        if (overdue.length > 0) alerts.push(`🔴 OVERDUE (${overdue.length}):\n${overdue.join("\n")}`);
+        if (critical.length > 0) alerts.push(`🟠 DUE WITHIN 24H (${critical.length}):\n${critical.join("\n")}`);
+        if (warning.length > 0) alerts.push(`🟡 DUE WITHIN 48H (${warning.length}):\n${warning.join("\n")}`);
+
+        if (alerts.length > 0) {
+          await notifyOwner({
+            title: `⚠️ CMS SLA Alert — ${overdue.length + critical.length} cases need attention`,
+            content: alerts.join("\n\n"),
+          });
+          await logAudit(db, "SLA_ALERT_SENT", ctx.user.email ?? "", ctx.user.name ?? "", undefined,
+            `Sent SLA alert: ${overdue.length} overdue, ${critical.length} critical, ${warning.length} warning`);
+        }
+
+        return {
+          overdue: overdue.length,
+          critical: critical.length,
+          warning: warning.length,
+          notified: alerts.length > 0,
+        };
       }),
 
     // AI-powered case assignment suggestion

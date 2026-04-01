@@ -227,6 +227,7 @@ export const cases = mysqlTable("cases", {
   notes: text("notes"),
   isMonitoring: boolean("isMonitoring").default(false),
   isLis: boolean("isLis").default(false),             // Legal Information Sharing
+  razorEntryId: int("razor_entry_id"),               // RAZOR OSINT entry ID if escalated
   createdBy: int("createdBy"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
@@ -610,3 +611,17 @@ export const scorecardTargets = mysqlTable("scorecard_targets", {
   updatedAt: int("updatedAt").notNull().default(0),
 });
 export type ScorecardTarget = typeof scorecardTargets.$inferSelect;
+
+// ─── REPORT EXPORTS HISTORY ──────────────────────────────────────────────────
+export const reportExports = mysqlTable("report_exports", {
+  id: int("id").autoincrement().primaryKey(),
+  reportType: varchar("reportType", { length: 64 }).notNull(), // "ir", "ddrs", "orp", "ra", "td_recap", "batch"
+  title: varchar("title", { length: 512 }).notNull(),
+  docsUrl: varchar("docsUrl", { length: 1024 }).notNull(),
+  exportedBy: varchar("exportedBy", { length: 256 }),
+  exportedByEmail: varchar("exportedByEmail", { length: 320 }),
+  fileCount: int("fileCount").default(1),  // for batch exports
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type ReportExport = typeof reportExports.$inferSelect;
+export type InsertReportExport = typeof reportExports.$inferInsert;

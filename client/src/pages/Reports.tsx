@@ -13,7 +13,7 @@ import {
   FileText, Search, Shield, Globe, AlertTriangle,
   Plus, ArrowRight, ExternalLink, Loader2,
   Clock, CheckCircle2, FileEdit, Archive,
-  BarChart2, Zap, BookOpen, TrendingUp
+  BarChart2, Zap, BookOpen, TrendingUp, Download
 } from "lucide-react";
 
 const REPORT_TYPES = ["orp", "ddrs", "era", "tra", "intel", "investigation", "other"] as const;
@@ -175,6 +175,7 @@ export default function Reports() {
 
   const { data: stats, isLoading: statsLoading } = trpc.report.stats.useQuery();
   const { data: recentReports, refetch } = trpc.report.recent.useQuery({ limit: 8 });
+  const { data: recentExports = [], refetch: refetchExports } = trpc.exports.list.useQuery({ limit: 10 });
 
   const createMut = trpc.report.create.useMutation({
     onSuccess: () => {
@@ -507,6 +508,45 @@ export default function Reports() {
                   <ArrowRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-foreground transition-colors" />
                 </button>
               ))}
+            </div>
+          </div>
+
+          {/* Recent Exports History */}
+          <div className="bg-card rounded-2xl border border-border overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-border">
+              <h3 className="font-semibold text-foreground flex items-center gap-2 text-sm">
+                <Download className="w-4 h-4 text-green-500" />
+                Recent Exports
+              </h3>
+              <button onClick={() => refetchExports()} className="text-xs text-muted-foreground hover:text-foreground">
+                Refresh
+              </button>
+            </div>
+            <div className="divide-y divide-border">
+              {recentExports.length === 0 ? (
+                <div className="px-5 py-6 text-center">
+                  <Download className="w-8 h-8 text-muted-foreground/30 mx-auto mb-2" />
+                  <p className="text-xs text-muted-foreground">No exports yet.</p>
+                </div>
+              ) : (
+                recentExports.map(ex => (
+                  <div key={ex.id} className="flex items-center gap-3 px-5 py-2.5 hover:bg-muted/30 transition-colors">
+                    <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 bg-green-500/10">
+                      <FileText className="w-3.5 h-3.5 text-green-500" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-medium text-foreground truncate">{ex.title}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {ex.reportType.toUpperCase()} · {ex.exportedBy ?? "Unknown"} · {new Date(ex.createdAt).toLocaleDateString("en-IE", { day: "2-digit", month: "short" })}
+                      </p>
+                    </div>
+                    <a href={ex.docsUrl} target="_blank" rel="noopener noreferrer"
+                      className="text-muted-foreground hover:text-green-500 transition-colors flex-shrink-0">
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                ))
+              )}
             </div>
           </div>
 

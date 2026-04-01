@@ -82,3 +82,15 @@
 - [ ] Sync Schedule PTO/LOA entries to CMS PTO calendar with conflict detection
 - [ ] Add RAZOR Central Command auto-refresh polling (configurable interval)
 - [ ] Add "Escalate to RAZOR" button on CMS case cards
+
+## 9-Feature Batch (Apr 2026)
+- [ ] Rename "IIC Schedule" sidebar label to "Schedule"
+- [ ] Add RAZOR escalation badge count on Hub RAZOR Intelligence card
+- [x] Add "View in RAZOR" link on escalated CMS case rows
+- [x] AI Smart Assign — auto-assign cases to best analyst by region/capacity/SME
+- [x] SLA Deadline Alerts — notify on-call when cases approach SLA breach
+- [x] Scheduled Weekly Recap — auto-generate T&D recap every Friday 5pm via email
+- [x] Recent Exports History — show last 10 Google Docs exports across all report types (Reports sidebar panel)
+- [x] Export history logging — all IR/DDRS/ORP/RA/T&D exports now tracked in report_exports DB table
+- [ ] Batch Report Export — select multiple reports and export as combined Google Doc (deferred: needs Python script extension)
+- [ ] Scorecard Trend Charts — team aggregate view and trend lines

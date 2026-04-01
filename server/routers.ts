@@ -16,7 +16,8 @@ import {
   orpProfiles,
   irReports, ddrsReports, raReports,
   poiProfiles, poiCitations, watchlist, monitoringAuditLog,
-  monitoringCategories, monitoringAlerts
+  monitoringCategories, monitoringAlerts,
+  reportExports
 } from "../drizzle/schema";
 import { eq, like, or, desc, and } from "drizzle-orm";
 import { z } from "zod";
@@ -230,15 +231,25 @@ export const appRouter = router({
       }),
     exportRecapToGoogleDocs: protectedProcedure
       .input(z.object({ weekKey: z.string(), recapText: z.string() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const { execSync } = await import('child_process');
         // Escape single quotes in the recap text for shell safety
-        const safeRecap = input.recapText.replace(/'/g, "'\\''" );
+        const safeRecap = input.recapText.replace(/'/g, "'\\''");
         const result = execSync(
           `cd /home/ubuntu/team-portal-showcase && python3 scripts/export_td_recap_to_gdocs.py '${input.weekKey}' '${safeRecap}' 2>&1`,
           { encoding: 'utf-8', maxBuffer: 10 * 1024 * 1024 }
         );
         const response = JSON.parse(result);
+        const db = await getDb();
+        if (db) {
+          await db.insert(reportExports).values({
+            reportType: 'td_recap',
+            title: `T&D Weekly Recap — ${input.weekKey}`,
+            docsUrl: response.url,
+            exportedBy: ctx.user.name ?? undefined,
+            exportedByEmail: ctx.user.email ?? undefined,
+          }).catch(() => {});
+        }
         return { url: response.url };
       }),
     qcList: protectedProcedure
@@ -780,7 +791,7 @@ export const appRouter = router({
       }),
     exportToGoogleDocs: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new Error('DB unavailable');
         const [report] = await db.select().from(orpProfiles).where(eq(orpProfiles.id, input.id)).limit(1);
         if (!report) throw new Error('Report not found');
@@ -788,11 +799,18 @@ export const appRouter = router({
         const { execSync } = await import('child_process');
         const reportJson = JSON.stringify(report);
         const result = execSync(
-          `cd /home/ubuntu/team-portal-showcase && python3 scripts/export_report_to_gdocs.py orp '${reportJson.replace(/'/g, "'\\''")}' 2>&1`,
+          `cd /home/ubuntu/team-portal-showcase && python3 scripts/export_report_to_gdocs.py orp '${reportJson.replace(/'/g, "'\\''")}'  2>&1`,
           { encoding: 'utf-8', maxBuffer: 10 * 1024 * 1024 }
         );
         
         const response = JSON.parse(result);
+        await db.insert(reportExports).values({
+          reportType: 'orp',
+          title: report.subjectName ?? `ORP #${report.id}`,
+          docsUrl: response.url,
+          exportedBy: ctx.user.name ?? undefined,
+          exportedByEmail: ctx.user.email ?? undefined,
+        }).catch(() => {});
         return { url: response.url };
       }),
     generateSearchUrls: protectedProcedure
@@ -1179,10 +1197,9 @@ export const appRouter = router({
         const db = await getDb(); if (!db) throw new Error('DB unavailable');
         await db.delete(irReports).where(eq(irReports.id, input.id));
         return { success: true };
-      }),
-    exportToGoogleDocs: protectedProcedure
+      }),    exportToGoogleDocs: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new Error('DB unavailable');
         const [report] = await db.select().from(irReports).where(eq(irReports.id, input.id)).limit(1);
         if (!report) throw new Error('Report not found');
@@ -1190,11 +1207,19 @@ export const appRouter = router({
         const { execSync } = await import('child_process');
         const reportJson = JSON.stringify(report);
         const result = execSync(
-          `cd /home/ubuntu/team-portal-showcase && python3 scripts/export_report_to_gdocs.py ir '${reportJson.replace(/'/g, "'\\''")}' 2>&1`,
+          `cd /home/ubuntu/team-portal-showcase && python3 scripts/export_report_to_gdocs.py ir '${reportJson.replace(/'/g, "'\\''")}'  2>&1`,
           { encoding: 'utf-8', maxBuffer: 10 * 1024 * 1024 }
         );
         
         const response = JSON.parse(result);
+        // Log export to history
+        await db.insert(reportExports).values({
+          reportType: 'ir',
+          title: report.caseName ?? `IR #${report.id}`,
+          docsUrl: response.url,
+          exportedBy: ctx.user.name ?? undefined,
+          exportedByEmail: ctx.user.email ?? undefined,
+        }).catch(() => {});
         return { url: response.url };
       }),
   }),
@@ -1258,7 +1283,7 @@ export const appRouter = router({
       }),
     exportToGoogleDocs: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new Error('DB unavailable');
         const [report] = await db.select().from(ddrsReports).where(eq(ddrsReports.id, input.id)).limit(1);
         if (!report) throw new Error('Report not found');
@@ -1266,11 +1291,18 @@ export const appRouter = router({
         const { execSync } = await import('child_process');
         const reportJson = JSON.stringify(report);
         const result = execSync(
-          `cd /home/ubuntu/team-portal-showcase && python3 scripts/export_report_to_gdocs.py ddrs '${reportJson.replace(/'/g, "'\\''")}' 2>&1`,
+          `cd /home/ubuntu/team-portal-showcase && python3 scripts/export_report_to_gdocs.py ddrs '${reportJson.replace(/'/g, "'\\''")}'  2>&1`,
           { encoding: 'utf-8', maxBuffer: 10 * 1024 * 1024 }
         );
         
         const response = JSON.parse(result);
+        await db.insert(reportExports).values({
+          reportType: 'ddrs',
+          title: report.subjectName ?? `DDRS #${report.id}`,
+          docsUrl: response.url,
+          exportedBy: ctx.user.name ?? undefined,
+          exportedByEmail: ctx.user.email ?? undefined,
+        }).catch(() => {});
         return { url: response.url };
       }),
     save: protectedProcedure
@@ -1377,7 +1409,7 @@ export const appRouter = router({
       }),
     exportToGoogleDocs: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new Error('DB unavailable');
         const [report] = await db.select().from(raReports).where(eq(raReports.id, input.id)).limit(1);
         if (!report) throw new Error('Report not found');
@@ -1385,11 +1417,18 @@ export const appRouter = router({
         const { execSync } = await import('child_process');
         const reportJson = JSON.stringify(report);
         const result = execSync(
-          `cd /home/ubuntu/team-portal-showcase && python3 scripts/export_report_to_gdocs.py ra '${reportJson.replace(/'/g, "'\\''")}' 2>&1`,
+          `cd /home/ubuntu/team-portal-showcase && python3 scripts/export_report_to_gdocs.py ra '${reportJson.replace(/'/g, "'\\''")}'  2>&1`,
           { encoding: 'utf-8', maxBuffer: 10 * 1024 * 1024 }
         );
         
         const response = JSON.parse(result);
+        await db.insert(reportExports).values({
+          reportType: report.reportType?.toLowerCase() ?? 'ra',
+          title: report.location ?? `RA #${report.id}`,
+          docsUrl: response.url,
+          exportedBy: ctx.user.name ?? undefined,
+          exportedByEmail: ctx.user.email ?? undefined,
+        }).catch(() => {});
         return { url: response.url };
       }),
     save: protectedProcedure
@@ -1429,5 +1468,37 @@ export const appRouter = router({
   cms: cmsRouter,
   schedule: scheduleRouter,
   razor: razorRouter,
+
+  // ─── REPORT EXPORTS HISTORY ──────────────────────────────────────────────────────────
+  exports: router({
+    list: protectedProcedure
+      .input(z.object({ limit: z.number().optional() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        return db.select().from(reportExports).orderBy(desc(reportExports.createdAt)).limit(input.limit ?? 20);
+      }),
+
+    log: protectedProcedure
+      .input(z.object({
+        reportType: z.string(),
+        title: z.string(),
+        docsUrl: z.string(),
+        fileCount: z.number().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error('DB unavailable');
+        await db.insert(reportExports).values({
+          reportType: input.reportType,
+          title: input.title,
+          docsUrl: input.docsUrl,
+          exportedBy: ctx.user.name ?? undefined,
+          exportedByEmail: ctx.user.email ?? undefined,
+          fileCount: input.fileCount ?? 1,
+        });
+        return { success: true };
+      }),
+  }),
 });
 export type AppRouter = typeof appRouter;

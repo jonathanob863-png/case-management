@@ -63,3 +63,72 @@ async function startServer() {
 }
 
 startServer().catch(console.error);
+
+// ─── Scheduled Jobs ──────────────────────────────────────────────────────────
+
+/**
+ * Weekly Recap Scheduler — runs every Friday at 17:00 server time.
+ * Generates a T&D weekly recap from this week's tasks and sends it via notifyOwner.
+ */
+function getWeekKey(date: Date = new Date()): string {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+
+async function sendWeeklyRecap() {
+  try {
+    const { getDb } = await import('../db');
+    const { tdTasks } = await import('../../drizzle/schema');
+    const { invokeLLM } = await import('./llm');
+    const { notifyOwner } = await import('./notification');
+    const { eq } = await import('drizzle-orm');
+
+    const db = await getDb();
+    if (!db) return;
+
+    const weekKey = getWeekKey();
+    const tasks = await db.select().from(tdTasks).where(eq(tdTasks.weekKey, weekKey));
+
+    if (tasks.length === 0) {
+      console.log('[Scheduler] No tasks found for weekly recap, skipping.');
+      return;
+    }
+
+    const taskSummary = tasks.map((t: any) =>
+      `- ${t.name} (${t.assignee ?? 'unassigned'}) — Status: ${t.status}, Hours: ${t.hoursSpent ?? 0}h`
+    ).join('\n');
+
+    const response = await invokeLLM({
+      messages: [
+        { role: 'system', content: 'You are a T&D operations assistant. Generate a concise, professional weekly recap summary for the team manager based on the task data provided. Format it clearly with sections for completed work, in-progress items, and any blockers.' },
+        { role: 'user', content: `Week: ${weekKey}\n\nTasks:\n${taskSummary}\n\nGenerate a weekly recap.` },
+      ],
+    });
+
+    const recap = (response.choices[0]?.message?.content as string) ?? 'No recap generated.';
+
+    await notifyOwner({
+      title: `📊 T&D Weekly Recap — ${weekKey}`,
+      content: recap,
+    });
+
+    console.log(`[Scheduler] Weekly recap sent for ${weekKey}`);
+  } catch (err) {
+    console.error('[Scheduler] Weekly recap failed:', err);
+  }
+}
+
+// Check every minute if it's Friday 17:00 (±1 min window)
+setInterval(() => {
+  const now = new Date();
+  const isFriday = now.getDay() === 5;
+  const isRecapTime = now.getHours() === 17 && now.getMinutes() === 0;
+  if (isFriday && isRecapTime) {
+    console.log('[Scheduler] Friday 17:00 — triggering weekly recap...');
+    sendWeeklyRecap();
+  }
+}, 60 * 1000);
