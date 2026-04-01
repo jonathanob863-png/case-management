@@ -12,9 +12,10 @@ export const scheduleRouter = router({
     const conn = await getRawConn();
     try {
       const [rows] = await conn.execute(`
-        SELECT DISTINCT month_sheet
+        SELECT month_sheet, MIN(entry_date) as first_date
         FROM schedule_entries
-        ORDER BY MIN(entry_date) ASC
+        GROUP BY month_sheet
+        ORDER BY first_date ASC
       `) as any[];
       return (rows as any[]).map((r: any) => r.month_sheet as string);
     } finally {

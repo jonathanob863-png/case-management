@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -134,20 +134,23 @@ export default function CmsDashboard() {
   });
 
   const [, navigate] = useLocation();
+  const pendingEscalateCaseIdRef = useRef<number | null>(null);
   const escalateToRazorMut = trpc.razor.createOsintEntry.useMutation({
-    onSuccess: (data, variables) => {
+    onSuccess: (data) => {
       // Store the RAZOR entry ID on the case for persistent linking
-      if (data.id) {
-        updateMut.mutate({ id: (variables as any)._caseId, razorEntryId: data.id });
+      if (data.id && pendingEscalateCaseIdRef.current !== null) {
+        updateMut.mutate({ id: pendingEscalateCaseIdRef.current, razorEntryId: data.id });
+        pendingEscalateCaseIdRef.current = null;
       }
       toast.success("Case escalated to RAZOR — redirecting…");
       setTimeout(() => navigate("/razor"), 1200);
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => { pendingEscalateCaseIdRef.current = null; toast.error(e.message); },
   });
 
   function handleEscalateToRazor(c: typeof cases[0]) {
-    const payload: any = {
+    pendingEscalateCaseIdRef.current = c.id;
+    escalateToRazorMut.mutate({
       monitorId: "IDC",
       title: `[CMS] ${c.caseRef}: ${c.title}`,
       summary: `Case escalated from CMS. Analyst: ${c.analyst ?? "Unassigned"}. Region: ${c.region ?? "Unknown"}. Status: ${c.status ?? "new"}.${c.notes ? ` Notes: ${c.notes}` : ""}`,
@@ -155,9 +158,7 @@ export default function CmsDashboard() {
       severity: c.priority === "high" ? "high" : "medium",
       category: c.template ?? undefined,
       escalated: true,
-      _caseId: c.id, // passed through to onSuccess
-    };
-    escalateToRazorMut.mutate(payload);
+    });
   }
 
   const { data: notes = [] } = trpc.cms.notes.list.useQuery(

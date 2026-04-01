@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -55,7 +55,7 @@ export default function CmsSchedule() {
   const { data: months = [] } = trpc.schedule.getMonths.useQuery();
 
   // Auto-select current month when months load
-  useMemo(() => {
+  useEffect(() => {
     if (months.length > 0 && !selectedMonth) {
       const now = new Date();
       const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -63,7 +63,7 @@ export default function CmsSchedule() {
       const match = months.find((m: string) => m === currentMonthStr) ?? months[0];
       setSelectedMonth(match);
     }
-  }, [months]);
+  }, [months, selectedMonth]);
 
   const { data: scheduleRows = [], isLoading } = trpc.schedule.getMonthSchedule.useQuery(
     { monthSheet: selectedMonth, region: selectedRegion === "ALL" ? undefined : selectedRegion },
