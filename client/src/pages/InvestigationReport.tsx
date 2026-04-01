@@ -604,7 +604,7 @@ export default function InvestigationReport() {
             onChange={e => handleFieldChange("basisOfInvestigation", e.target.value)}
           />
           <div className="text-right text-xs text-muted-foreground mt-1">
-            {(report.basisOfInvestigation || "").length} characters
+            <button onClick={()=>{navigator.clipboard.writeText(report.basisOfInvestigation||"");}} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"><Copy className="w-3 h-3"/>Copy</button><span className="text-xs text-muted-foreground">{(report.basisOfInvestigation||"").trim().split(/\s+/).filter(Boolean).length} words</span>
           </div>
         </div>
 
@@ -658,7 +658,7 @@ export default function InvestigationReport() {
             onChange={e => handleFieldChange("summaryOfInvestigation", e.target.value)}
           />
           <div className="text-right text-xs text-muted-foreground mt-1">
-            {(report.summaryOfInvestigation || "").length} characters
+            <button onClick={()=>{navigator.clipboard.writeText(report.summaryOfInvestigation||"");}} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"><Copy className="w-3 h-3"/>Copy</button><span className="text-xs text-muted-foreground">{(report.summaryOfInvestigation||"").trim().split(/\s+/).filter(Boolean).length} words</span>
           </div>
         </div>
 
@@ -782,7 +782,7 @@ export default function InvestigationReport() {
             onChange={e => handleFieldChange("findings", e.target.value)}
           />
           <div className="text-right text-xs text-muted-foreground mt-1">
-            {(report.findings || "").length} characters
+            <button onClick={()=>{navigator.clipboard.writeText(report.findings||"");}} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"><Copy className="w-3 h-3"/>Copy</button><span className="text-xs text-muted-foreground">{(report.findings||"").trim().split(/\s+/).filter(Boolean).length} words</span>
           </div>
         </div>
 

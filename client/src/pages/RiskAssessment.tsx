@@ -399,6 +399,7 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
           {/* Executive Summary */}
           <Section id="exec" icon={<FileText size={16} />} title="Executive Summary" done={!!local.doneExec}>
             <Textarea value={local.execSummary ?? ""} onChange={e => set("execSummary", e.target.value)} placeholder="Overall risk rating justification and key findings..." className="min-h-[140px] mb-3" />
+            <WordCount text={local.execSummary ?? ""} onCopy={()=>navigator.clipboard.writeText(local.execSummary ?? "")} />
             <div className="flex items-center gap-2"><input type="checkbox" id="doneExec" checked={!!local.doneExec} onChange={e => set("doneExec", e.target.checked)} /><label htmlFor="doneExec" className="text-sm text-gray-600">Mark as complete</label></div>
           </Section>
 
@@ -410,12 +411,14 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
               ))}
             </div>
             <Textarea value={local.countryOverview ?? ""} onChange={e => set("countryOverview", e.target.value)} placeholder="Political stability, government type, economic situation, cultural context..." className="min-h-[120px] mb-3" />
+            <WordCount text={local.countryOverview ?? ""} onCopy={()=>navigator.clipboard.writeText(local.countryOverview ?? "")} />
             <div className="flex items-center gap-2"><input type="checkbox" id="doneCountry" checked={!!local.doneCountry} onChange={e => set("doneCountry", e.target.checked)} /><label htmlFor="doneCountry" className="text-sm text-gray-600">Mark as complete</label></div>
           </Section>
 
           {/* Security Environment */}
           <Section id="security" icon={<Shield size={16} />} title="Security Environment" done={!!local.doneSecurity}>
             <Textarea value={local.securityEnvironment ?? ""} onChange={e => set("securityEnvironment", e.target.value)} placeholder="Armed forces capability, police effectiveness, private security, conflict zones..." className="min-h-[120px] mb-3" />
+            <WordCount text={local.securityEnvironment ?? ""} onCopy={()=>navigator.clipboard.writeText(local.securityEnvironment ?? "")} />
             <div className="flex items-center gap-2"><input type="checkbox" id="doneSecurity" checked={!!local.doneSecurity} onChange={e => set("doneSecurity", e.target.checked)} /><label htmlFor="doneSecurity" className="text-sm text-gray-600">Mark as complete</label></div>
           </Section>
 
@@ -427,6 +430,7 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
               ))}
             </div>
             <Textarea value={local.terrorismNotes ?? ""} onChange={e => set("terrorismNotes", e.target.value)} placeholder="Active groups, recent incidents, threat level, target types..." className="min-h-[120px] mb-3" />
+            <WordCount text={local.terrorismNotes ?? ""} onCopy={()=>navigator.clipboard.writeText(local.terrorismNotes ?? "")} />
             <div className="flex items-center gap-2"><input type="checkbox" id="doneTerrorism" checked={!!local.doneTerrorism} onChange={e => set("doneTerrorism", e.target.checked)} /><label htmlFor="doneTerrorism" className="text-sm text-gray-600">Mark as complete</label></div>
           </Section>
 
@@ -438,12 +442,14 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
               ))}
             </div>
             <Textarea value={local.crimeNotes ?? ""} onChange={e => set("crimeNotes", e.target.value)} placeholder="Violent crime rates, petty crime, kidnapping, cybercrime, organised crime..." className="min-h-[120px] mb-3" />
+            <WordCount text={local.crimeNotes ?? ""} onCopy={()=>navigator.clipboard.writeText(local.crimeNotes ?? "")} />
             <div className="flex items-center gap-2"><input type="checkbox" id="doneCrime" checked={!!local.doneCrime} onChange={e => set("doneCrime", e.target.checked)} /><label htmlFor="doneCrime" className="text-sm text-gray-600">Mark as complete</label></div>
           </Section>
 
           {/* Civil Unrest */}
           <Section id="civilUnrest" icon={<Activity size={16} />} title="Civil Unrest" done={!!local.doneCivilUnrest}>
             <Textarea value={local.civilUnrestNotes ?? ""} onChange={e => set("civilUnrestNotes", e.target.value)} placeholder="Protest activity, political demonstrations, labour strikes, riot history..." className="min-h-[120px] mb-3" />
+            <WordCount text={local.civilUnrestNotes ?? ""} onCopy={()=>navigator.clipboard.writeText(local.civilUnrestNotes ?? "")} />
             <div className="flex items-center gap-2"><input type="checkbox" id="doneCivilUnrest" checked={!!local.doneCivilUnrest} onChange={e => set("doneCivilUnrest", e.target.checked)} /><label htmlFor="doneCivilUnrest" className="text-sm text-gray-600">Mark as complete</label></div>
           </Section>
 
@@ -455,6 +461,7 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
               ))}
             </div>
             <Textarea value={local.healthNotes ?? ""} onChange={e => set("healthNotes", e.target.value)} placeholder="Disease outbreaks, vaccination requirements, medical facility quality, air quality..." className="min-h-[120px] mb-3" />
+            <WordCount text={local.healthNotes ?? ""} onCopy={()=>navigator.clipboard.writeText(local.healthNotes ?? "")} />
             <div className="flex items-center gap-2"><input type="checkbox" id="doneHealth" checked={!!local.doneHealth} onChange={e => set("doneHealth", e.target.checked)} /><label htmlFor="doneHealth" className="text-sm text-gray-600">Mark as complete</label></div>
           </Section>
 
@@ -466,18 +473,21 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
               ))}
             </div>
             <Textarea value={local.naturalDisasterNotes ?? ""} onChange={e => set("naturalDisasterNotes", e.target.value)} placeholder="Earthquake zones, flood risk, hurricane season, wildfire risk, tsunami risk..." className="min-h-[120px] mb-3" />
+            <WordCount text={local.naturalDisasterNotes ?? ""} onCopy={()=>navigator.clipboard.writeText(local.naturalDisasterNotes ?? "")} />
             <div className="flex items-center gap-2"><input type="checkbox" id="doneNaturalDisaster" checked={!!local.doneNaturalDisaster} onChange={e => set("doneNaturalDisaster", e.target.checked)} /><label htmlFor="doneNaturalDisaster" className="text-sm text-gray-600">Mark as complete</label></div>
           </Section>
 
           {/* Transport */}
           <Section id="transport" icon={<Truck size={16} />} title="Transport" done={!!local.doneTransport}>
             <Textarea value={local.transportNotes ?? ""} onChange={e => set("transportNotes", e.target.value)} placeholder="Road safety, public transport reliability, airport security, border crossing procedures..." className="min-h-[120px] mb-3" />
+            <WordCount text={local.transportNotes ?? ""} onCopy={()=>navigator.clipboard.writeText(local.transportNotes ?? "")} />
             <div className="flex items-center gap-2"><input type="checkbox" id="doneTransport" checked={!!local.doneTransport} onChange={e => set("doneTransport", e.target.checked)} /><label htmlFor="doneTransport" className="text-sm text-gray-600">Mark as complete</label></div>
           </Section>
 
           {/* Recommendations */}
           <Section id="recommendations" icon={<MapPin size={16} />} title="Recommendations" done={!!local.doneRecommendations}>
             <Textarea value={local.recommendations ?? ""} onChange={e => set("recommendations", e.target.value)} placeholder="Mitigation measures, pre-travel briefing requirements, emergency contacts, evacuation routes..." className="min-h-[160px] mb-3" />
+            <WordCount text={local.recommendations ?? ""} onCopy={()=>navigator.clipboard.writeText(local.recommendations ?? "")} />
             <div className="flex items-center gap-2"><input type="checkbox" id="doneRecommendations" checked={!!local.doneRecommendations} onChange={e => set("doneRecommendations", e.target.checked)} /><label htmlFor="doneRecommendations" className="text-sm text-gray-600">Mark as complete</label></div>
           </Section>
         </main>
@@ -552,6 +562,23 @@ function NewReportDialog({ open, onClose, onCreate }: { open: boolean; onClose: 
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+
+// ─── WordCount helper ─────────────────────────────────────────────────────────
+function WordCount({ text, onCopy }: { text: string; onCopy: () => void }) {
+  const count = text.trim().split(/\s+/).filter(Boolean).length;
+  return (
+    <div className="flex items-center justify-between mt-1 mb-1">
+      <button
+        onClick={onCopy}
+        className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
+      >
+        📋 Copy
+      </button>
+      <span className="text-xs text-muted-foreground">{count} words</span>
+    </div>
   );
 }
 

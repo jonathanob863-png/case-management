@@ -463,6 +463,10 @@ function ResearchSection({
               placeholder="Paste Metamate response or enter your research findings here..."
               style={{ width: "100%", minHeight: 140, padding: "10px 12px", border: "1px solid #e4e6eb", borderRadius: 8, fontSize: 14, resize: "vertical", fontFamily: "inherit", lineHeight: 1.5 }}
             />
+            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
+              <button onClick={()=>{navigator.clipboard.writeText(response);toast.success("Copied!");}} style={{ fontSize: 11, color: "#65676b", background: "none", border: "none", cursor: "pointer" }}>📋 Copy section</button>
+              <span style={{ fontSize: 11, color: "#65676b" }}>{response.trim().split(/\s+/).filter(Boolean).length} words</span>
+            </div>
           </div>
 
           {/* Mark complete */}

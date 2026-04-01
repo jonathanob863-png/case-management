@@ -605,6 +605,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
               </div>
               <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Additional Notes</label>
               <Textarea className="text-sm min-h-[80px] resize-y" placeholder="Additional profile notes..." value={profile.subjectNotes ?? ""} onChange={e => update("subjectNotes", e.target.value)} />
+              <WordCount text={profile.subjectNotes ?? ""} onCopy={()=>navigator.clipboard.writeText(profile.subjectNotes ?? "")} />
             </Section>
 
             {/* ASSOCIATED ADDRESS */}
@@ -617,6 +618,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
               </div>
               <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Address Details & Property Research</label>
               <Textarea className="text-sm min-h-[120px] resize-y" placeholder="Property details, lot size, bed/bath, taxes, crime data..." value={profile.addressNotes ?? ""} onChange={e => update("addressNotes", e.target.value)} />
+              <WordCount text={profile.addressNotes ?? ""} onCopy={()=>navigator.clipboard.writeText(profile.addressNotes ?? "")} />
             </Section>
 
             {/* SOCIAL MEDIA */}
@@ -629,6 +631,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
               </div>
               <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Social Media Findings (Platform / Presence / Sentiment / Privacy)</label>
               <Textarea className="text-sm min-h-[160px] resize-y" placeholder="Document each platform: handle, followers, sentiment, privacy settings..." value={profile.socialMediaNotes ?? ""} onChange={e => { update("socialMediaNotes", e.target.value); }} />
+              <WordCount text={profile.socialMediaNotes ?? ""} onCopy={()=>navigator.clipboard.writeText(profile.socialMediaNotes ?? "")} />
             </Section>
 
             {/* MEDIA & AFFILIATIONS */}
@@ -641,8 +644,10 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
               </div>
               <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Negative Media Mentions</label>
               <Textarea className="text-sm min-h-[100px] resize-y mb-3" placeholder="Document negative media mentions..." value={profile.mediaNegative ?? ""} onChange={e => { update("mediaNegative", e.target.value); }} />
+              <WordCount text={profile.mediaNegative ?? ""} onCopy={()=>navigator.clipboard.writeText(profile.mediaNegative ?? "")} />
               <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Affiliations (Business, Political, Licenses, Publications, Patents)</label>
               <Textarea className="text-sm min-h-[100px] resize-y" placeholder="Document affiliations..." value={profile.mediaAffiliations ?? ""} onChange={e => update("mediaAffiliations", e.target.value)} />
+              <WordCount text={profile.mediaAffiliations ?? ""} onCopy={()=>navigator.clipboard.writeText(profile.mediaAffiliations ?? "")} />
             </Section>
 
             {/* FAMILY CONNECTIONS */}
@@ -653,6 +658,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
               </div>
               <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Family Members (Name / Relationship / DOB / Address / Social Media)</label>
               <Textarea className="text-sm min-h-[160px] resize-y" placeholder="Document family connections..." value={profile.familyNotes ?? ""} onChange={e => update("familyNotes", e.target.value)} />
+              <WordCount text={profile.familyNotes ?? ""} onCopy={()=>navigator.clipboard.writeText(profile.familyNotes ?? "")} />
             </Section>
 
             {/* CYBER RISK */}
@@ -665,6 +671,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
               </div>
               <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Cyber Risk Findings (Router info, breaches, network analysis)</label>
               <Textarea className="text-sm min-h-[140px] resize-y" placeholder="Document router information (WiGLE), data breaches, exposed credentials..." value={profile.cyberNotes ?? ""} onChange={e => { update("cyberNotes", e.target.value); }} />
+              <WordCount text={profile.cyberNotes ?? ""} onCopy={()=>navigator.clipboard.writeText(profile.cyberNotes ?? "")} />
             </Section>
 
           </div>
@@ -700,6 +707,23 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
 }
 
 // ── Main export ───────────────────────────────────────────────────────────────
+
+// ─── WordCount helper ─────────────────────────────────────────────────────────
+function WordCount({ text, onCopy }: { text: string; onCopy: () => void }) {
+  const count = text.trim().split(/\s+/).filter(Boolean).length;
+  return (
+    <div className="flex items-center justify-between mt-1 mb-1">
+      <button
+        onClick={onCopy}
+        className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
+      >
+        📋 Copy
+      </button>
+      <span className="text-xs text-muted-foreground">{count} words</span>
+    </div>
+  );
+}
+
 export default function OnlineRiskProfile() {
   const [activeProfile, setActiveProfile] = useState<Profile | null>(null);
 

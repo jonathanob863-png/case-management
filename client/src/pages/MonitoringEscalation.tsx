@@ -8,9 +8,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   Globe, Plane, User, AlertTriangle, Shield, RefreshCw,
-  ChevronLeft, Clock, MapPin, CheckCircle2, AlertCircle, Info
+  ChevronLeft, Clock, MapPin, CheckCircle2, AlertCircle, Info,
+  Download, Zap
 } from "lucide-react";
 
 const CATEGORIES = [
@@ -280,9 +282,76 @@ function CategoryDetail({category,onBack}:{category:typeof CATEGORIES[0];onBack:
   );
 }
 
+function QuickEscalateModal({category,open,onClose}:{category:typeof CATEGORIES[0]|null;open:boolean;onClose:()=>void}) {
+  const [form, setForm] = useState({title:"",summary:"",severity:"medium" as "low"|"medium"|"high"|"critical",sourceLabel:"",region:"",assignedTo:""});
+  const utils = trpc.useUtils();
+  const createAlert = trpc.monitorEscalation.createAlert.useMutation({
+    onSuccess:()=>{
+      toast.success("Alert logged via Quick Escalate");
+      setForm({title:"",summary:"",severity:"medium",sourceLabel:"",region:"",assignedTo:""});
+      utils.monitorEscalation.categoryStats.invalidate();
+      onClose();
+    },
+    onError:()=>toast.error("Failed to log alert."),
+  });
+  if(!category) return null;
+  return (
+    <Dialog open={open} onOpenChange={v=>!v&&onClose()}>
+      <DialogContent className="max-w-md bg-[#1a1f2e] border-white/20">
+        <DialogHeader><DialogTitle className="text-white flex items-center gap-2"><Zap size={16} style={{color:category.color}}/> Quick Escalate — {category.name}</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div>
+            <label className="text-xs text-gray-400 mb-1 block">Title *</label>
+            <Input value={form.title} onChange={e=>setForm(f=>({...f,title:e.target.value}))} placeholder="Brief description" className="bg-white/5 border-white/20 text-white placeholder:text-gray-500"/>
+          </div>
+          <div>
+            <label className="text-xs text-gray-400 mb-1 block">Summary</label>
+            <Textarea value={form.summary} onChange={e=>setForm(f=>({...f,summary:e.target.value}))} placeholder="Details..." rows={2} className="bg-white/5 border-white/20 text-white placeholder:text-gray-500 resize-none"/>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-gray-400 mb-1 block">Severity</label>
+              <Select value={form.severity} onValueChange={v=>setForm(f=>({...f,severity:v as any}))}>
+                <SelectTrigger className="bg-white/5 border-white/20 text-white text-sm"><SelectValue/></SelectTrigger>
+                <SelectContent className="bg-[#1a1f2e] border-white/20">
+                  <SelectItem value="low">Low</SelectItem><SelectItem value="medium">Medium</SelectItem><SelectItem value="high">High</SelectItem><SelectItem value="critical">Critical</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="text-xs text-gray-400 mb-1 block">Region</label>
+              <Select value={form.region} onValueChange={v=>setForm(f=>({...f,region:v}))}>
+                <SelectTrigger className="bg-white/5 border-white/20 text-white text-sm"><SelectValue placeholder="Region"/></SelectTrigger>
+                <SelectContent className="bg-[#1a1f2e] border-white/20">
+                  {(category.regions).map(r=><SelectItem key={r} value={r}>{r}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-gray-400 mb-1 block">Source</label>
+              <Input value={form.sourceLabel} onChange={e=>setForm(f=>({...f,sourceLabel:e.target.value}))} placeholder="e.g. Reuters" className="bg-white/5 border-white/20 text-white placeholder:text-gray-500 text-sm"/>
+            </div>
+            <div>
+              <label className="text-xs text-gray-400 mb-1 block">Assigned To</label>
+              <Input value={form.assignedTo} onChange={e=>setForm(f=>({...f,assignedTo:e.target.value}))} placeholder="Analyst" className="bg-white/5 border-white/20 text-white placeholder:text-gray-500 text-sm"/>
+            </div>
+          </div>
+          <Button onClick={()=>category&&createAlert.mutate({categoryKey:category.key,...form,sourceUrl:"",escalationRef:""})} disabled={!form.title||createAlert.isPending} className="w-full" style={{background:category.color}}>
+            {createAlert.isPending?"Logging...":"Log Alert"}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function MonitoringEscalation() {
   const [selectedCategory, setSelectedCategory] = useState<typeof CATEGORIES[0]|null>(null);
   const [view, setView] = useState<"dashboard"|"global"|"flights"|"actors">("dashboard");
+  const [quickEscalateCategory, setQuickEscalateCategory] = useState<typeof CATEGORIES[0]|null>(null);
+  const [quickEscalateOpen, setQuickEscalateOpen] = useState(false);
   const {data:stats=[],isLoading,refetch} = trpc.monitorEscalation.categoryStats.useQuery();
 
   const totalAlerts = stats.reduce((s,c)=>s+c.total,0);
@@ -403,7 +472,7 @@ export default function MonitoringEscalation() {
                 const stat = stats.find(s=>s.key===cat.key);
                 const total=stat?.total??0, pending=stat?.pending??0, escalated=stat?.escalated??0;
                 return (
-                  <button key={cat.key} onClick={()=>setSelectedCategory(cat)}
+                  <div key={cat.key}
                     className="text-left rounded-xl p-5 border-2 transition-all duration-200 hover:-translate-y-1 hover:shadow-lg relative overflow-hidden"
                     style={{background:"rgba(42,42,74,0.4)",borderColor:`${cat.color}30`}}
                     onMouseEnter={e=>(e.currentTarget.style.borderColor=cat.color)}
@@ -414,7 +483,15 @@ export default function MonitoringEscalation() {
                       <span className="text-3xl">{cat.emoji}</span>
                       <h3 className="text-white font-semibold text-sm leading-tight">{cat.name}</h3>
                     </div>
-                    <p className="text-gray-400 text-xs mb-4 leading-relaxed">{cat.desc}</p>
+                    <p className="text-gray-400 text-xs mb-3 leading-relaxed cursor-pointer" onClick={()=>setSelectedCategory(cat)}>{cat.desc}</p>
+                    <div className="flex gap-2 mb-3">
+                      <button onClick={()=>setSelectedCategory(cat)} className="flex-1 py-1.5 rounded text-xs font-medium text-gray-300 hover:text-white transition-colors" style={{background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)"}}>
+                        View Alerts
+                      </button>
+                      <button onClick={e=>{e.stopPropagation();setQuickEscalateCategory(cat);setQuickEscalateOpen(true);}} className="flex items-center gap-1 px-3 py-1.5 rounded text-xs font-semibold text-white transition-colors" style={{background:`${cat.color}33`,border:`1px solid ${cat.color}55`}}>
+                        <Zap size={10}/> Quick Log
+                      </button>
+                    </div>
                     <div className="flex gap-3">
                       <div className="bg-black/20 rounded-lg px-3 py-2 flex-1">
                         <div className="text-lg font-bold" style={{color:cat.color}}>{total}</div>
@@ -429,17 +506,26 @@ export default function MonitoringEscalation() {
                         <div className="text-xs text-gray-500">Escalated</div>
                       </div>
                     </div>
-                  </button>
+                  </div>
                 );
               })}
             </div>
           )}
 
           <div className="mt-8">
-            <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wide mb-4 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse"/>
-              Recent Activity Feed
-            </h2>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wide flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse"/>
+                Recent Activity Feed
+              </h2>
+              <button onClick={()=>{
+                const rows = MOCK_NEWS.map(n=>`"${n.title}","${n.source}","${n.region}","${n.severity}","${n.time}"`);
+                const csv = ["Title,Source,Region,Severity,Time",...rows].join("\n");
+                const a=document.createElement("a");a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(csv);a.download="monitoring_feed.csv";a.click();
+              }} className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium text-gray-300 hover:text-white transition-colors" style={{background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)"}}>
+                <Download size={12}/> Export CSV
+              </button>
+            </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
               {MOCK_NEWS.map(item=>(
                 <div key={item.id} className="bg-white/5 rounded-lg p-3 border border-white/10 hover:border-white/20 transition-colors cursor-pointer"
@@ -462,6 +548,7 @@ export default function MonitoringEscalation() {
           </div>
         </div>
       )}
+    <QuickEscalateModal category={quickEscalateCategory} open={quickEscalateOpen} onClose={()=>setQuickEscalateOpen(false)}/>
     </div>
   );
 }

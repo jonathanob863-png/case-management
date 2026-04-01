@@ -26,6 +26,7 @@ export default function Cases() {
   const [expandedCase, setExpandedCase] = useState<number | null>(null);
   const [statusFilter, setStatusFilter] = useState("all");
   const [assigneeFilter, setAssigneeFilter] = useState("all");
+  const [priorityFilter, setPriorityFilter] = useState("all");
   const [form, setForm] = useState({ title: "", type: "investigation" as typeof CASE_TYPES[number], priority: "medium" as typeof PRIORITIES[number], region: "", assignedTo: "", description: "" });
   const [noteForm, setNoteForm] = useState({ content: "", type: "note" as typeof NOTE_TYPES[number] });
 
@@ -33,6 +34,7 @@ export default function Cases() {
     status: statusFilter === "all" ? undefined : statusFilter,
     assignedTo: assigneeFilter === "all" ? undefined : assigneeFilter,
   });
+  const filteredCases = caseList?.filter(c => priorityFilter === "all" || c.priority === priorityFilter);
   const { data: notes, refetch: refetchNotes } = trpc.case.getNotes.useQuery(
     { caseId: selectedCase! },
     { enabled: !!selectedCase }
@@ -119,7 +121,14 @@ export default function Cases() {
       </div>
 
       {/* Filters */}
-      <div className="flex gap-3">
+      <div className="flex gap-3 flex-wrap">
+        <Select value={priorityFilter} onValueChange={setPriorityFilter}>
+          <SelectTrigger className="w-40"><SelectValue placeholder="All priorities" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All priorities</SelectItem>
+            {PRIORITIES.map(p => <SelectItem key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</SelectItem>)}
+          </SelectContent>
+        </Select>
         <Select value={assigneeFilter} onValueChange={setAssigneeFilter}>
           <SelectTrigger className="w-44"><SelectValue placeholder="All analysts" /></SelectTrigger>
           <SelectContent>
@@ -132,15 +141,15 @@ export default function Cases() {
       <div className="grid grid-cols-5 gap-4">
         {/* Case list */}
         <div className="col-span-3 space-y-2">
-          {!caseList ? (
+          {!filteredCases ? (
             <div className="flex items-center justify-center h-32"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
-          ) : caseList.length === 0 ? (
+          ) : filteredCases.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
               <Briefcase className="w-10 h-10 mx-auto mb-3 opacity-30" />
               <p className="text-sm">No cases found.</p>
             </div>
           ) : (
-            caseList.map(c => (
+            filteredCases.map(c => (
               <div key={c.id}
                 className="rounded-xl cursor-pointer transition-all"
                 style={{ background: selectedCase === c.id ? "rgba(156,95,255,0.08)" : "rgba(255,255,255,0.04)", border: `1px solid ${selectedCase === c.id ? "rgba(156,95,255,0.4)" : "rgba(255,255,255,0.08)"}` }}
@@ -158,11 +167,17 @@ export default function Cases() {
                         {c.priority && <span className="text-xs" style={{ color: PRIORITY_COLORS[c.priority] ?? "#8b949e" }}>● {c.priority}</span>}
                         {c.assignedTo && <span className="text-xs text-muted-foreground">{c.assignedTo}</span>}
                         {c.region && <Badge variant="secondary" className="text-xs">{c.region}</Badge>}
+                        {c.createdAt && <span className="text-xs text-muted-foreground">{Math.floor((Date.now()-new Date(c.createdAt).getTime())/(1000*60*60*24))}d open</span>}
                       </div>
                     </div>
-                    <button onClick={e => { e.stopPropagation(); setExpandedCase(expandedCase === c.id ? null : c.id); }}>
-                      {expandedCase === c.id ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {c.status !== "closed" && (
+                        <button onClick={e=>{e.stopPropagation();updateMut.mutate({id:c.id,status:"closed"});}} className="text-xs px-1.5 py-0.5 rounded text-gray-500 hover:text-red-400 hover:bg-red-400/10 transition-colors" title="Close case">✕</button>
+                      )}
+                      <button onClick={e => { e.stopPropagation(); setExpandedCase(expandedCase === c.id ? null : c.id); }}>
+                        {expandedCase === c.id ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+                      </button>
+                    </div>
                   </div>
                   {expandedCase === c.id && c.description && (
                     <p className="text-xs text-muted-foreground mt-2 pt-2 border-t border-border">{c.description}</p>

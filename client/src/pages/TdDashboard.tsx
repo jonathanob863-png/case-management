@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { CheckSquare, Plus, Loader2, Bot, RefreshCw, Trash2 } from "lucide-react";
+import { CheckSquare, Plus, Loader2, Bot, RefreshCw, Trash2, LayoutGrid, List, AlertCircle } from "lucide-react";
 import { Streamdown } from "streamdown";
 import { useAuth } from "@/_core/hooks/useAuth";
 
@@ -25,6 +25,8 @@ export default function TdDashboard() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [assigneeFilter, setAssigneeFilter] = useState("all");
   const [addOpen, setAddOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<"list"|"kanban">("list");
+  const [selected, setSelected] = useState<Set<number>>(new Set());
   const [recapText, setRecapText] = useState("");
   const [form, setForm] = useState({ name: "", assignee: "", status: "not_started" as typeof STATUSES[number], priority: "medium" as typeof PRIORITIES[number], areaOfFocus: "", dueDate: "", estimatedHours: "", notes: "" });
 
@@ -129,8 +131,16 @@ export default function TdDashboard() {
         </div>
       )}
 
-      {/* Filters */}
-      <div className="flex gap-3">
+      {/* Filters + View toggle */}
+      <div className="flex gap-3 flex-wrap items-center">
+        <button onClick={()=>setViewMode(v=>v==="list"?"kanban":"list")} className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium text-muted-foreground hover:text-foreground transition-colors border border-border shrink-0">
+          {viewMode==="list" ? <><LayoutGrid className="w-3.5 h-3.5 mr-1"/>Kanban</> : <><List className="w-3.5 h-3.5 mr-1"/>List</>}
+        </button>
+        {selected.size>0 && (
+          <button onClick={()=>{ selected.forEach(id=>updateMut.mutate({id,status:"completed"})); setSelected(new Set()); }} className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium bg-green-500/10 text-green-400 border border-green-500/30 hover:bg-green-500/20 transition-colors">
+            <CheckSquare className="w-3.5 h-3.5 mr-1"/>Complete {selected.size} selected
+          </button>
+        )}
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-40"><SelectValue placeholder="All statuses" /></SelectTrigger>
           <SelectContent>
@@ -155,10 +165,42 @@ export default function TdDashboard() {
           <CheckSquare className="w-10 h-10 mx-auto mb-3 opacity-30" />
           <p className="text-sm">No tasks found. Add a task to get started.</p>
         </div>
+      ) : viewMode==="kanban" ? (
+        <div className="grid grid-cols-4 gap-3">
+          {STATUSES.map(status=>(
+            <div key={status} className="rounded-xl p-3 space-y-2" style={{background:"rgba(255,255,255,0.03)",border:"1px solid rgba(255,255,255,0.08)"}}>
+              <div className="flex items-center gap-2 mb-2">
+                <div className="w-2 h-2 rounded-full" style={{background:STATUS_COLORS[status]}}/>
+                <span className="text-xs font-semibold text-foreground">{STATUS_LABELS[status]}</span>
+                <span className="ml-auto text-xs text-muted-foreground">{tasks.filter(t=>t.status===status).length}</span>
+              </div>
+              {tasks.filter(t=>t.status===status).map(task=>{
+                const isOverdue=task.dueDate&&new Date(task.dueDate)<new Date()&&task.status!=="completed";
+                return (
+                  <div key={task.id} className="rounded-lg p-2.5 text-xs space-y-1" style={{background:"rgba(255,255,255,0.05)",border:`1px solid ${isOverdue?"rgba(255,71,87,0.4)":"rgba(255,255,255,0.08)"}`}}>
+                    <div className="font-medium text-foreground leading-tight">{task.name}</div>
+                    {task.assignee&&<div className="text-muted-foreground">{task.assignee}</div>}
+                    {task.dueDate&&<div className={`flex items-center gap-1 ${isOverdue?"text-red-400":"text-muted-foreground"}`}>
+                      {isOverdue&&<AlertCircle className="w-3 h-3"/>}
+                      Due {new Date(task.dueDate).toLocaleDateString()}
+                    </div>}
+                    <button onClick={()=>updateMut.mutate({id:task.id,status:status==="completed"?"not_started":"completed"})} className="text-xs text-muted-foreground hover:text-foreground transition-colors">
+                      {status==="completed"?"↩ Reopen":"✓ Complete"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
       ) : (
         <div className="grid gap-2">
-          {tasks.map(task => (
-            <div key={task.id} className="rounded-xl p-4 flex items-center gap-4" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
+          {tasks.map(task => {
+            const isOverdue=task.dueDate&&new Date(task.dueDate)<new Date()&&task.status!=="completed";
+            const isDueToday=task.dueDate&&new Date(task.dueDate).toDateString()===new Date().toDateString()&&task.status!=="completed";
+            return (
+            <div key={task.id} className="rounded-xl p-4 flex items-center gap-4" style={{ background: "rgba(255,255,255,0.04)", border: `1px solid ${isOverdue?"rgba(255,71,87,0.35)":isDueToday?"rgba(255,165,2,0.35)":"rgba(255,255,255,0.08)"}` }}>
+              <input type="checkbox" className="shrink-0 w-4 h-4 accent-purple-500" checked={selected.has(task.id)} onChange={e=>{const s=new Set(selected);e.target.checked?s.add(task.id):s.delete(task.id);setSelected(s);}}/>
               <div className="w-2 h-2 rounded-full shrink-0" style={{ background: STATUS_COLORS[task.status ?? "not_started"] }} />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -166,7 +208,9 @@ export default function TdDashboard() {
                   {task.assignee && <span className="text-xs text-muted-foreground">{task.assignee}</span>}
                   {task.areaOfFocus && <Badge variant="outline" className="text-xs">{task.areaOfFocus}</Badge>}
                   {task.priority && <span className="text-xs font-semibold px-1.5 py-0.5 rounded" style={{ background: `${PRIORITY_COLORS[task.priority]}22`, color: PRIORITY_COLORS[task.priority] }}>{task.priority}</span>}
-                  {task.dueDate && <span className="text-xs text-muted-foreground">Due {new Date(task.dueDate).toLocaleDateString()}</span>}
+                  {task.dueDate && <span className={`flex items-center gap-1 text-xs ${isOverdue?"text-red-400 font-semibold":isDueToday?"text-amber-400 font-semibold":"text-muted-foreground"}`}>
+                    {isOverdue&&<AlertCircle className="w-3 h-3"/>}Due {new Date(task.dueDate).toLocaleDateString()}
+                  </span>}
                 </div>
                 {task.notes && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{task.notes}</p>}
               </div>
@@ -182,7 +226,8 @@ export default function TdDashboard() {
                 </Button>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

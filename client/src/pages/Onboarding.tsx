@@ -708,7 +708,10 @@ export default function Onboarding() {
                         Start: {h.startDate ? new Date(h.startDate).toLocaleDateString() : "—"} • Week {h.currentWeek ?? 1}
                       </div>
                       <div style={s.pbar}><div style={s.pfill(selectedId === h.id ? stats.pct : 0, C.blue)} /></div>
-                      <div style={{ fontSize: 12, color: C.g500, textAlign: "right" }}>{selectedId === h.id ? stats.pct : 0}% complete</div>
+                      <div style={{ fontSize: 12, color: C.g500, textAlign: "right", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <span>{selectedId === h.id ? stats.pct : 0}% complete</span>
+                        {hStats.pct === 100 && <span style={{ fontSize: 18 }}>🏆</span>}
+                      </div>
                     </div>
                   );
                 })}
@@ -935,7 +938,11 @@ export default function Onboarding() {
             <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 8 }}>📧 End-of-Day Summary Email</h3>
             <div style={{ fontSize: 13, color: C.g500, marginBottom: 8 }}>Auto-built from tasks completed, quiz scores, and reflections written today</div>
             <div style={s.emailBox}>{eodEmail}</div>
-            <button style={{ ...s.btn(C.blue), marginTop: 8 }} onClick={() => { navigator.clipboard.writeText(eodEmail); toast.success("Email copied!"); }}>📋 Copy Email</button>
+            <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+              <button style={s.btn(C.blue)} onClick={() => { navigator.clipboard.writeText(eodEmail); toast.success("Email copied!"); }}>📋 Copy Email</button>
+              <button style={s.btn(C.g400)} onClick={() => window.print()}>🖨️ Print EOD</button>
+              {selected && <button style={s.btn(C.red)} onClick={() => { if (confirm(`Reset all progress for ${selected.name}?`)) { setTaskProgress({}); toast.success("Progress reset!"); } }}>🔄 Reset Progress</button>}
+            </div>
           </div>
           <div style={s.section}>
             <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 8 }}>📝 SureView Service Entries</h3>

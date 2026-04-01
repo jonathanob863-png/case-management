@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { BarChart2, Plus, Loader2, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { BarChart2, Plus, Loader2, TrendingUp, TrendingDown, Minus, Download, BarChart, LayoutGrid } from "lucide-react";
 
 const ANALYSTS = ["Daryl Lim", "MichaelJohn Carroll", "Moses Crasto"];
 const REGIONS = ["EMEA", "APAC", "AMER", "LATAM", "Global"];
@@ -37,6 +37,7 @@ export default function Scorecard() {
   const [analystFilter, setAnalystFilter] = useState("all");
   const [regionFilter, setRegionFilter] = useState("all");
   const [addOpen, setAddOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<"cards"|"chart">("cards");
   const [form, setForm] = useState({ weekKey: currentWeek, analyst: "", region: "EMEA", metricType: METRIC_TYPES[0], value: "", target: "" });
 
   const { data: metrics, refetch } = trpc.scorecard.list.useQuery({
@@ -83,7 +84,19 @@ export default function Scorecard() {
             <p className="text-xs text-muted-foreground">Week-over-week performance metrics</p>
           </div>
         </div>
-        <Dialog open={addOpen} onOpenChange={setAddOpen}>
+        <div className="flex items-center gap-2">
+          <button onClick={()=>setViewMode(v=>v==="cards"?"chart":"cards")} className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium text-muted-foreground hover:text-foreground transition-colors border border-border">
+            {viewMode==="cards" ? <><BarChart className="w-3.5 h-3.5 mr-1"/>Chart</> : <><LayoutGrid className="w-3.5 h-3.5 mr-1"/>Cards</>}
+          </button>
+          <button onClick={()=>{
+            if(!metrics) return;
+            const rows = metrics.map(m=>`"${m.analyst??"Team"}","${m.metricType}",${m.value??0},${m.target??""},"${m.region??""}","${m.weekKey}"`);
+            const csv=["Analyst,Metric,Value,Target,Region,Week",...rows].join("\n");
+            const a=document.createElement("a");a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(csv);a.download=`scorecard_${selectedWeek}.csv`;a.click();
+          }} className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium text-muted-foreground hover:text-foreground transition-colors border border-border">
+            <Download className="w-3.5 h-3.5 mr-1"/>Export CSV
+          </button>
+          <Dialog open={addOpen} onOpenChange={setAddOpen}>
           <DialogTrigger asChild>
             <Button size="sm" style={{ background: "linear-gradient(135deg,#ffa502,#ff4757)", border: "none" }}>
               <Plus className="w-4 h-4 mr-1" /> Log Metric
@@ -119,6 +132,7 @@ export default function Scorecard() {
             </div>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       {/* Week selector + filters */}
@@ -154,6 +168,29 @@ export default function Scorecard() {
           <BarChart2 className="w-12 h-12 mx-auto mb-3 opacity-30" />
           <p className="text-sm">No metrics for {selectedWeek}.</p>
           <p className="text-xs mt-1">Click "Log Metric" to add data for this week.</p>
+        </div>
+      ) : viewMode==="chart" ? (
+        <div className="space-y-4">
+          {Object.entries(byAnalyst).map(([analyst, analystMetrics])=>(
+            <div key={analyst} className="rounded-xl p-4" style={{background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.08)"}}>
+              <h2 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2"><div className="w-2 h-2 rounded-full" style={{background:"#ffa502"}}/>{analyst}</h2>
+              <div className="space-y-2">
+                {(analystMetrics??[]).map(m=>{
+                  const pct=m.target?Math.min(100,Math.round(((m.value??0)/m.target)*100)):50;
+                  const color=pct>=100?"#2ed573":pct>=80?"#ffa502":"#ff4757";
+                  return (
+                    <div key={m.id} className="flex items-center gap-3">
+                      <span className="text-xs text-muted-foreground w-48 shrink-0 truncate">{m.metricType}</span>
+                      <div className="flex-1 h-5 rounded overflow-hidden" style={{background:"rgba(255,255,255,0.06)"}}>
+                        <div className="h-full rounded flex items-center pl-2 text-xs font-bold text-white transition-all" style={{width:`${Math.max(pct,8)}%`,background:color}}>{m.value??0}</div>
+                      </div>
+                      {m.target&&<span className="text-xs text-muted-foreground w-16 text-right shrink-0">/ {m.target}</span>}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
       ) : (
         <div className="space-y-6">
