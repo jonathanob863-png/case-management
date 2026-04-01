@@ -1,240 +1,321 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { BarChart2, Plus, Loader2, TrendingUp, TrendingDown, Minus, Download, BarChart, LayoutGrid } from "lucide-react";
+import { BarChart2, Plus, Loader2, TrendingUp, TrendingDown, Minus, Download, ChevronDown } from "lucide-react";
+import { Chart, registerables } from "chart.js";
 
-const ANALYSTS = ["Daryl Lim", "MichaelJohn Carroll", "Moses Crasto"];
-const REGIONS = ["EMEA", "APAC", "AMER", "LATAM", "Global"];
-const METRIC_TYPES = [
-  "Monitoring Searches Completed",
-  "Escalations Raised",
-  "Cases Opened",
-  "Cases Closed",
-  "Reports Submitted",
-  "QC Pass Rate (%)",
-  "Average Response Time (hrs)",
-  "SLA Compliance (%)",
-  "Training Modules Completed",
-  "Peer Reviews Conducted",
+Chart.register(...registerables);
+
+const REGIONS = ["Global", "APAC", "EMEA", "MPK"];
+const REGION_CONFIG: Record<string, { icon: string; color: string; borderColor: string }> = {
+  Global: { icon: "🌐", color: "rgba(248,81,73,0.12)", borderColor: "#f85149" },
+  APAC:   { icon: "🌏", color: "rgba(88,166,255,0.12)", borderColor: "#58a6ff" },
+  EMEA:   { icon: "🌍", color: "rgba(240,136,62,0.12)", borderColor: "#f0883e" },
+  MPK:    { icon: "🏢", color: "rgba(163,113,247,0.12)", borderColor: "#a371f7" },
+};
+const REGION_CHART_COLORS: Record<string, string> = {
+  Global: "#f85149", APAC: "#58a6ff", EMEA: "#f0883e", MPK: "#a371f7",
+};
+
+const IIC_METRICS: { key: string; label: string; suffix?: string; higherIsBetter?: boolean }[] = [
+  { key: "highPriorityCompleted", label: "High Priority Completed", higherIsBetter: true },
+  { key: "avgTimeHighPriority",   label: "Avg Time High Priority", suffix: " days", higherIsBetter: false },
+  { key: "avgTimeToComplete",     label: "Avg Time to Complete",   suffix: " days", higherIsBetter: false },
+  { key: "avgTimeAllProducts",    label: "Avg Time All Products",  suffix: " days", higherIsBetter: false },
+  { key: "customerSatisfaction",  label: "Customer Satisfaction",  suffix: "%",     higherIsBetter: true },
+  { key: "threatsReviewed",       label: "Threats Reviewed",       higherIsBetter: true },
+  { key: "threatsEscalated",      label: "Threats Escalated",      higherIsBetter: false },
 ];
 
-function getWeekKey(date = new Date()) {
-  const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7));
-  const week1 = new Date(d.getFullYear(), 0, 4);
-  const weekNum = 1 + Math.round(((d.getTime() - week1.getTime()) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7);
-  return `${d.getFullYear()}-W${weekNum.toString().padStart(2, "0")}`;
+const CHART_CONFIGS = [
+  { key: "highPriorityCompleted", title: "📈 High Priority Completed — Week over Week" },
+  { key: "avgTimeToComplete",     title: "⏱️ Avg Time to Complete — Week over Week" },
+  { key: "threatsReviewed",       title: "🛡️ Threats Reviewed — Week over Week" },
+  { key: "customerSatisfaction",  title: "⭐ Customer Satisfaction — Week over Week" },
+];
+
+function TrendBadge({ direction, change, percentChange }: { direction: string; change: number; percentChange: string }) {
+  if (direction === "same" || change === 0) return <span className="text-xs text-muted-foreground">—</span>;
+  const isUp = direction === "up";
+  return (
+    <span className={`inline-flex items-center gap-0.5 text-xs font-semibold ${isUp ? "text-green-400" : "text-red-400"}`}>
+      {isUp ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+      {percentChange}%
+    </span>
+  );
+}
+
+function ScorecardChart({ canvasId, weeks, allWeeksData, metricKey, title }: {
+  canvasId: string;
+  weeks: string[];
+  allWeeksData: { week: string; data: Record<string, Record<string, number>> }[];
+  metricKey: string;
+  title: string;
+}) {
+  const chartRef = useRef<Chart | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    if (!canvasRef.current || weeks.length === 0) return;
+    if (chartRef.current) chartRef.current.destroy();
+
+    const datasets = REGIONS.map(region => ({
+      label: region,
+      data: allWeeksData.map(w => w.data[region]?.[metricKey] ?? 0),
+      borderColor: REGION_CHART_COLORS[region],
+      backgroundColor: REGION_CHART_COLORS[region] + "33",
+      tension: 0.3,
+      fill: false,
+      pointRadius: 4,
+      pointHoverRadius: 6,
+    }));
+
+    chartRef.current = new Chart(canvasRef.current, {
+      type: "line",
+      data: { labels: weeks, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: { color: "#8b949e", padding: 12, usePointStyle: true, font: { size: 11 } },
+          },
+          title: { display: false },
+        },
+        scales: {
+          x: { grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#8b949e", font: { size: 10 } } },
+          y: { grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#8b949e" }, beginAtZero: true },
+        },
+      },
+    });
+
+    return () => { chartRef.current?.destroy(); };
+  }, [weeks, allWeeksData, metricKey]);
+
+  return (
+    <div className="rounded-xl p-4" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+      <h3 className="text-sm font-semibold text-foreground mb-3">{title}</h3>
+      <div style={{ height: 220 }}>
+        <canvas ref={canvasRef} id={canvasId} />
+      </div>
+    </div>
+  );
 }
 
 export default function Scorecard() {
-  const currentWeek = getWeekKey();
-  const [selectedWeek, setSelectedWeek] = useState(currentWeek);
-  const [analystFilter, setAnalystFilter] = useState("all");
-  const [regionFilter, setRegionFilter] = useState("all");
+  const [selectedWeek, setSelectedWeek] = useState<string | undefined>(undefined);
   const [addOpen, setAddOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<"cards"|"chart">("cards");
-  const [form, setForm] = useState({ weekKey: currentWeek, analyst: "", region: "EMEA", metricType: METRIC_TYPES[0], value: "", target: "" });
-
-  const { data: metrics, refetch } = trpc.scorecard.list.useQuery({
-    weekKey: selectedWeek,
-    analyst: analystFilter === "all" ? undefined : analystFilter,
-    region: regionFilter === "all" ? undefined : regionFilter,
+  const [form, setForm] = useState({
+    weekKey: "",
+    region: "Global",
+    metricType: IIC_METRICS[0].key,
+    value: "",
   });
-  const { data: weeks } = trpc.scorecard.getWeeks.useQuery();
+
+  const { data: dashboard, isLoading } = trpc.scorecard.getDashboard.useQuery(
+    { selectedWeek },
+    { refetchOnWindowFocus: false }
+  );
 
   const upsertMut = trpc.scorecard.upsert.useMutation({
     onSuccess: () => {
-      refetch();
-      setAddOpen(false);
-      setForm({ weekKey: currentWeek, analyst: "", region: "EMEA", metricType: METRIC_TYPES[0], value: "", target: "" });
       toast.success("Metric saved");
-    }
+      setAddOpen(false);
+      setForm({ weekKey: "", region: "Global", metricType: IIC_METRICS[0].key, value: "" });
+    },
+    onError: () => toast.error("Failed to save metric"),
   });
 
-  // Group metrics by analyst
-  const byAnalyst = (metrics ?? []).reduce<Record<string, typeof metrics>>((acc, m) => {
-    const key = m.analyst ?? "Team";
-    if (!acc[key]) acc[key] = [];
-    acc[key]!.push(m);
-    return acc;
-  }, {});
+  // Set default week once data loads
+  useEffect(() => {
+    if (dashboard?.selectedWeek && !selectedWeek) {
+      setSelectedWeek(dashboard.selectedWeek);
+    }
+  }, [dashboard?.selectedWeek]);
 
-  const getTrend = (value: number, target?: number | null) => {
-    if (!target) return null;
-    const pct = (value / target) * 100;
-    if (pct >= 100) return "up";
-    if (pct >= 80) return "neutral";
-    return "down";
-  };
+  function exportCSV() {
+    if (!dashboard) return;
+    const rows: string[] = ["Region,Metric,Value,Week"];
+    for (const region of REGIONS) {
+      for (const m of IIC_METRICS) {
+        const val = dashboard.currentData[region]?.[m.key] ?? 0;
+        rows.push(`"${region}","${m.label}",${val},"${dashboard.selectedWeek}"`);
+      }
+    }
+    const a = document.createElement("a");
+    a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(rows.join("\n"));
+    a.download = `scorecard_${dashboard.selectedWeek}.csv`;
+    a.click();
+  }
+
+  const weeks = dashboard?.availableWeeks ?? [];
+  const currentData = dashboard?.currentData ?? {};
+  const trends = dashboard?.trends ?? {};
+  const allWeeksData = dashboard?.allWeeksData ?? [];
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="max-w-7xl mx-auto space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "rgba(255,165,2,0.15)", border: "1px solid rgba(255,165,2,0.3)" }}>
-            <BarChart2 className="w-5 h-5" style={{ color: "#ffa502" }} />
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "rgba(102,126,234,0.15)", border: "1px solid rgba(102,126,234,0.3)" }}>
+            <BarChart2 className="w-5 h-5" style={{ color: "#667eea" }} />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-foreground">Monitoring & Scorecard Dashboard</h1>
-            <p className="text-xs text-muted-foreground">Week-over-week performance metrics</p>
+            <h1 className="text-xl font-bold text-foreground">IIC Scorecard Dashboard</h1>
+            <p className="text-xs text-muted-foreground">Weekly performance metrics across Global, APAC, EMEA & MPK</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={()=>setViewMode(v=>v==="cards"?"chart":"cards")} className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium text-muted-foreground hover:text-foreground transition-colors border border-border">
-            {viewMode==="cards" ? <><BarChart className="w-3.5 h-3.5 mr-1"/>Chart</> : <><LayoutGrid className="w-3.5 h-3.5 mr-1"/>Cards</>}
-          </button>
-          <button onClick={()=>{
-            if(!metrics) return;
-            const rows = metrics.map(m=>`"${m.analyst??"Team"}","${m.metricType}",${m.value??0},${m.target??""},"${m.region??""}","${m.weekKey}"`);
-            const csv=["Analyst,Metric,Value,Target,Region,Week",...rows].join("\n");
-            const a=document.createElement("a");a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(csv);a.download=`scorecard_${selectedWeek}.csv`;a.click();
-          }} className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium text-muted-foreground hover:text-foreground transition-colors border border-border">
-            <Download className="w-3.5 h-3.5 mr-1"/>Export CSV
+          <button onClick={exportCSV} className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium text-muted-foreground hover:text-foreground transition-colors border border-border">
+            <Download className="w-3.5 h-3.5" /> Export CSV
           </button>
           <Dialog open={addOpen} onOpenChange={setAddOpen}>
-          <DialogTrigger asChild>
-            <Button size="sm" style={{ background: "linear-gradient(135deg,#ffa502,#ff4757)", border: "none" }}>
-              <Plus className="w-4 h-4 mr-1" /> Log Metric
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-md">
-            <DialogHeader><DialogTitle>Log Metric</DialogTitle></DialogHeader>
-            <div className="space-y-3">
-              <Input placeholder="Week (e.g. 2026-W13)" value={form.weekKey} onChange={e => setForm(f => ({ ...f, weekKey: e.target.value }))} />
-              <Select value={form.analyst} onValueChange={v => setForm(f => ({ ...f, analyst: v }))}>
-                <SelectTrigger><SelectValue placeholder="Analyst (optional)" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">Team total</SelectItem>
-                  {ANALYSTS.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}
-                </SelectContent>
-              </Select>
-              <Select value={form.region} onValueChange={v => setForm(f => ({ ...f, region: v }))}>
-                <SelectTrigger><SelectValue placeholder="Region" /></SelectTrigger>
-                <SelectContent>{REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
-              </Select>
-              <Select value={form.metricType} onValueChange={v => setForm(f => ({ ...f, metricType: v }))}>
-                <SelectTrigger><SelectValue placeholder="Metric type" /></SelectTrigger>
-                <SelectContent>{METRIC_TYPES.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
-              </Select>
-              <div className="grid grid-cols-2 gap-2">
-                <Input placeholder="Value *" type="number" value={form.value} onChange={e => setForm(f => ({ ...f, value: e.target.value }))} />
-                <Input placeholder="Target (optional)" type="number" value={form.target} onChange={e => setForm(f => ({ ...f, target: e.target.value }))} />
-              </div>
-              <Button className="w-full" disabled={!form.weekKey || !form.value || upsertMut.isPending}
-                onClick={() => upsertMut.mutate({ weekKey: form.weekKey, analyst: form.analyst || undefined, region: form.region || undefined, metricType: form.metricType, value: parseFloat(form.value), target: form.target ? parseFloat(form.target) : undefined })}>
-                {upsertMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Metric"}
+            <DialogTrigger asChild>
+              <Button size="sm" style={{ background: "linear-gradient(135deg,#667eea,#764ba2)", border: "none" }}>
+                <Plus className="w-4 h-4 mr-1" /> Log Metric
               </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-        </div>
-      </div>
-
-      {/* Week selector + filters */}
-      <div className="flex gap-3 flex-wrap">
-        <Select value={selectedWeek} onValueChange={setSelectedWeek}>
-          <SelectTrigger className="w-40"><SelectValue placeholder="Select week" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={currentWeek}>{currentWeek} (current)</SelectItem>
-            {weeks?.filter(w => w !== currentWeek).map(w => <SelectItem key={w} value={w}>{w}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={analystFilter} onValueChange={setAnalystFilter}>
-          <SelectTrigger className="w-44"><SelectValue placeholder="All analysts" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All analysts</SelectItem>
-            {ANALYSTS.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={regionFilter} onValueChange={setRegionFilter}>
-          <SelectTrigger className="w-32"><SelectValue placeholder="All regions" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All regions</SelectItem>
-            {REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Metrics */}
-      {!metrics ? (
-        <div className="flex items-center justify-center h-32"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
-      ) : metrics.length === 0 ? (
-        <div className="text-center py-16 text-muted-foreground">
-          <BarChart2 className="w-12 h-12 mx-auto mb-3 opacity-30" />
-          <p className="text-sm">No metrics for {selectedWeek}.</p>
-          <p className="text-xs mt-1">Click "Log Metric" to add data for this week.</p>
-        </div>
-      ) : viewMode==="chart" ? (
-        <div className="space-y-4">
-          {Object.entries(byAnalyst).map(([analyst, analystMetrics])=>(
-            <div key={analyst} className="rounded-xl p-4" style={{background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.08)"}}>
-              <h2 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2"><div className="w-2 h-2 rounded-full" style={{background:"#ffa502"}}/>{analyst}</h2>
-              <div className="space-y-2">
-                {(analystMetrics??[]).map(m=>{
-                  const pct=m.target?Math.min(100,Math.round(((m.value??0)/m.target)*100)):50;
-                  const color=pct>=100?"#2ed573":pct>=80?"#ffa502":"#ff4757";
-                  return (
-                    <div key={m.id} className="flex items-center gap-3">
-                      <span className="text-xs text-muted-foreground w-48 shrink-0 truncate">{m.metricType}</span>
-                      <div className="flex-1 h-5 rounded overflow-hidden" style={{background:"rgba(255,255,255,0.06)"}}>
-                        <div className="h-full rounded flex items-center pl-2 text-xs font-bold text-white transition-all" style={{width:`${Math.max(pct,8)}%`,background:color}}>{m.value??0}</div>
-                      </div>
-                      {m.target&&<span className="text-xs text-muted-foreground w-16 text-right shrink-0">/ {m.target}</span>}
-                    </div>
-                  );
-                })}
+            </DialogTrigger>
+            <DialogContent className="max-w-md">
+              <DialogHeader><DialogTitle>Log Scorecard Metric</DialogTitle></DialogHeader>
+              <div className="space-y-3">
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Week Key (e.g. 2026-W14)</label>
+                  <Input placeholder="2026-W14" value={form.weekKey} onChange={e => setForm(f => ({ ...f, weekKey: e.target.value }))} />
+                </div>
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Region</label>
+                  <Select value={form.region} onValueChange={v => setForm(f => ({ ...f, region: v }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>{REGIONS.map(r => <SelectItem key={r} value={r}>{REGION_CONFIG[r]?.icon} {r}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">KPI</label>
+                  <Select value={form.metricType} onValueChange={v => setForm(f => ({ ...f, metricType: v }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {IIC_METRICS.map(m => <SelectItem key={m.key} value={m.key}>{m.label}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Value</label>
+                  <Input placeholder="e.g. 42" type="number" value={form.value} onChange={e => setForm(f => ({ ...f, value: e.target.value }))} />
+                </div>
+                <Button className="w-full" disabled={!form.weekKey || !form.value || upsertMut.isPending}
+                  onClick={() => upsertMut.mutate({ weekKey: form.weekKey, region: form.region, metricType: form.metricType, value: parseFloat(form.value) })}>
+                  {upsertMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Metric"}
+                </Button>
               </div>
-            </div>
-          ))}
+            </DialogContent>
+          </Dialog>
         </div>
-      ) : (
-        <div className="space-y-6">
-          {Object.entries(byAnalyst).map(([analyst, analystMetrics]) => (
-            <div key={analyst}>
-              <h2 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full" style={{ background: "#ffa502" }} />
-                {analyst}
-              </h2>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                {(analystMetrics ?? []).map(m => {
-                  const safeValue = m.value ?? 0;
-                  const trend = getTrend(safeValue, m.target);
-                  const pct = m.target ? Math.min(100, Math.round((safeValue / m.target) * 100)) : null;
-                  return (
-                    <div key={m.id} className="rounded-xl p-3" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
-                      <div className="flex items-start justify-between mb-2">
-                        <p className="text-xs text-muted-foreground leading-tight flex-1 mr-1">{m.metricType}</p>
-                        {trend === "up" && <TrendingUp className="w-3.5 h-3.5 shrink-0" style={{ color: "#2ed573" }} />}
-                        {trend === "down" && <TrendingDown className="w-3.5 h-3.5 shrink-0" style={{ color: "#ff4757" }} />}
-                        {trend === "neutral" && <Minus className="w-3.5 h-3.5 shrink-0" style={{ color: "#ffa502" }} />}
-                      </div>
-                      <div className="text-2xl font-black font-mono" style={{ color: trend === "up" ? "#2ed573" : trend === "down" ? "#ff4757" : "#ffa502" }}>
-                        {m.value ?? 0}
-                      </div>
-                      {m.target != null && pct != null && (
-                        <div className="mt-2">
-                          <div className="flex justify-between text-xs text-muted-foreground mb-1">
-                            <span>Target: {m.target}</span>
-                            <span>{pct}%</span>
-                          </div>
-                          <div className="h-1.5 rounded-full" style={{ background: "rgba(255,255,255,0.1)" }}>
-                            <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: trend === "up" ? "#2ed573" : trend === "down" ? "#ff4757" : "#ffa502" }} />
+      </div>
+
+      {/* Week selector + badge */}
+      <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex items-center gap-2">
+          <label className="text-sm text-muted-foreground">Select Week:</label>
+          <Select value={selectedWeek ?? ""} onValueChange={setSelectedWeek}>
+            <SelectTrigger className="w-44">
+              <SelectValue placeholder={isLoading ? "Loading..." : "No data yet"} />
+            </SelectTrigger>
+            <SelectContent>
+              {weeks.map(w => <SelectItem key={w} value={w}>{w}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        {weeks.length > 0 && (
+          <span className="px-3 py-1 rounded-full text-xs font-medium" style={{ background: "rgba(102,126,234,0.2)", color: "#667eea" }}>
+            {weeks.length} week{weeks.length !== 1 ? "s" : ""} tracked
+          </span>
+        )}
+      </div>
+
+      {/* Loading state */}
+      {isLoading && (
+        <div className="flex items-center justify-center h-48">
+          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+        </div>
+      )}
+
+      {/* Empty state */}
+      {!isLoading && weeks.length === 0 && (
+        <div className="text-center py-20 text-muted-foreground">
+          <BarChart2 className="w-14 h-14 mx-auto mb-4 opacity-20" />
+          <p className="text-base font-medium mb-1">No scorecard data yet</p>
+          <p className="text-sm">Click "Log Metric" to start entering weekly KPI data for each region.</p>
+        </div>
+      )}
+
+      {/* Region Cards */}
+      {!isLoading && weeks.length > 0 && (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            {REGIONS.map(region => {
+              const cfg = REGION_CONFIG[region]!;
+              const regionData = currentData[region] ?? {};
+              const regionTrends = trends[region] ?? {};
+              return (
+                <div key={region} className="rounded-xl p-4" style={{ background: cfg.color, border: `2px solid ${cfg.borderColor}` }}>
+                  {/* Region header */}
+                  <div className="flex items-center gap-2 mb-4 pb-3" style={{ borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
+                    <span className="text-2xl">{cfg.icon}</span>
+                    <span className="text-sm font-bold uppercase tracking-wider" style={{ color: cfg.borderColor }}>{region}</span>
+                  </div>
+                  {/* Metrics */}
+                  <div className="space-y-2">
+                    {IIC_METRICS.map(m => {
+                      const val = regionData[m.key] ?? 0;
+                      const trend = regionTrends[m.key];
+                      const displayVal = val % 1 === 0 ? val : val.toFixed(1);
+                      return (
+                        <div key={m.key} className="flex items-center justify-between px-2 py-1.5 rounded-md" style={{ background: "rgba(0,0,0,0.2)" }}>
+                          <span className="text-xs text-muted-foreground truncate flex-1 mr-2">{m.label}</span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="text-sm font-bold text-foreground">{displayVal}{m.suffix ?? ""}</span>
+                            {trend && <TrendBadge direction={trend.direction} change={trend.change} percentChange={trend.percentChange} />}
                           </div>
                         </div>
-                      )}
-                      {m.region && <p className="text-xs text-muted-foreground mt-1">{m.region}</p>}
-                    </div>
-                  );
-                })}
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Trend Charts */}
+          {allWeeksData.length > 1 && (
+            <div>
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Week-over-Week Trends</h2>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {CHART_CONFIGS.map((cfg, i) => (
+                  <ScorecardChart
+                    key={cfg.key}
+                    canvasId={`scorecard-chart-${i}`}
+                    weeks={allWeeksData.map(w => w.week)}
+                    allWeeksData={allWeeksData}
+                    metricKey={cfg.key}
+                    title={cfg.title}
+                  />
+                ))}
               </div>
             </div>
-          ))}
-        </div>
+          )}
+
+          {allWeeksData.length <= 1 && (
+            <div className="text-center py-8 text-muted-foreground text-sm" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 12 }}>
+              Log data for at least 2 weeks to see week-over-week trend charts.
+            </div>
+          )}
+        </>
       )}
     </div>
   );

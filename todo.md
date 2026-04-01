@@ -29,3 +29,9 @@
 ## Hub Redesign
 - [x] Remove 15min/cost stats from Hub landing page
 - [x] Audit all dashboards and redesign Hub with accurate feature descriptions and improvement suggestions
+
+## Scorecard Dashboard (IIC Spec)
+- [x] Add getScorecardDashboard backend procedure (pivot metrics into region KPI cards with trends)
+- [x] Rewrite Scorecard.tsx with region cards (Global/APAC/EMEA/MPK), 7 KPIs each, trend indicators
+- [x] Add 4 week-over-week trend charts (High Priority, Avg Time, Threats, Satisfaction)
+- [x] Update Log Metric form to use 7 IIC-specific KPI types

@@ -463,7 +463,7 @@ export const appRouter = router({
         await db.insert(scorecardMetrics).values(input);
         return { success: true };
       }),
-    getWeeks: protectedProcedure.query(async () => {
+     getWeeks: protectedProcedure.query(async () => {
       const db = await getDb();
       if (!db) return [];
       const rows = await db.select({ weekKey: scorecardMetrics.weekKey }).from(scorecardMetrics).orderBy(desc(scorecardMetrics.weekKey));
@@ -474,8 +474,72 @@ export const appRouter = router({
       }
       return unique;
     }),
-  }),
+    getDashboard: protectedProcedure
+      .input(z.object({ selectedWeek: z.string().optional() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return { availableWeeks: [] as string[], selectedWeek: '', currentData: {} as Record<string, Record<string, number>>, trends: {} as Record<string, Record<string, { change: number; direction: string; percentChange: string }>>, allWeeksData: [] as { week: string; data: Record<string, Record<string, number>> }[] };
 
+        const weekRows = await db.select({ weekKey: scorecardMetrics.weekKey }).from(scorecardMetrics).orderBy(scorecardMetrics.weekKey);
+        const seen2 = new Set<string>();
+        const availableWeeks: string[] = [];
+        for (const r of weekRows) {
+          if (r.weekKey && !seen2.has(r.weekKey)) { seen2.add(r.weekKey); availableWeeks.push(r.weekKey); }
+        }
+
+        const selectedWeek = (input.selectedWeek && availableWeeks.includes(input.selectedWeek))
+          ? input.selectedWeek
+          : (availableWeeks[availableWeeks.length - 1] ?? '');
+
+        const REGIONS = ['Global', 'APAC', 'EMEA', 'MPK'];
+        const IIC_METRICS = ['highPriorityCompleted', 'avgTimeHighPriority', 'avgTimeToComplete', 'avgTimeAllProducts', 'customerSatisfaction', 'threatsReviewed', 'threatsEscalated'];
+
+        function buildRegionData(rows2: { region: string | null; metricType: string; value: number | null }[]): Record<string, Record<string, number>> {
+          const result: Record<string, Record<string, number>> = {};
+          for (const region of REGIONS) {
+            result[region] = {};
+            for (const m of IIC_METRICS) result[region][m] = 0;
+          }
+          for (const row of rows2) {
+            const region = row.region ?? 'Global';
+            if (REGIONS.includes(region) && IIC_METRICS.includes(row.metricType)) {
+              result[region][row.metricType] = row.value ?? 0;
+            }
+          }
+          return result;
+        }
+
+        const currentRows = await db.select({ region: scorecardMetrics.region, metricType: scorecardMetrics.metricType, value: scorecardMetrics.value }).from(scorecardMetrics).where(eq(scorecardMetrics.weekKey, selectedWeek));
+        const currentData = buildRegionData(currentRows);
+
+        const currentIdx = availableWeeks.indexOf(selectedWeek);
+        let previousData: Record<string, Record<string, number>> = {};
+        if (currentIdx > 0) {
+          const prevWeek = availableWeeks[currentIdx - 1]!;
+          const prevRows = await db.select({ region: scorecardMetrics.region, metricType: scorecardMetrics.metricType, value: scorecardMetrics.value }).from(scorecardMetrics).where(eq(scorecardMetrics.weekKey, prevWeek));
+          previousData = buildRegionData(prevRows);
+        }
+
+        const trends: Record<string, Record<string, { change: number; direction: string; percentChange: string }>> = {};
+        for (const region of REGIONS) {
+          trends[region] = {};
+          for (const metric of IIC_METRICS) {
+            const current = currentData[region]?.[metric] ?? 0;
+            const previous = previousData[region]?.[metric] ?? 0;
+            const change = current - previous;
+            trends[region][metric] = { change, direction: change > 0 ? 'up' : change < 0 ? 'down' : 'same', percentChange: previous !== 0 ? ((change / previous) * 100).toFixed(1) : '0' };
+          }
+        }
+
+        const allWeeksData: { week: string; data: Record<string, Record<string, number>> }[] = [];
+        for (const week of availableWeeks) {
+          const wRows = await db.select({ region: scorecardMetrics.region, metricType: scorecardMetrics.metricType, value: scorecardMetrics.value }).from(scorecardMetrics).where(eq(scorecardMetrics.weekKey, week));
+          allWeeksData.push({ week, data: buildRegionData(wRows) });
+        }
+
+        return { availableWeeks, selectedWeek, currentData, trends, allWeeksData };
+      }),
+  }),
   // ─── TOOL 9: ONLINE RISK PROFILE ──────────────────────────────────────────
   orp: router({
     list: protectedProcedure
