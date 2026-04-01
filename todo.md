@@ -195,3 +195,18 @@
 - [ ] Remove "Suggested improvements" / "Next steps" sections from all AI output panels
 - [ ] Add SOP document links/downloads into ISO Audit Tracker (per-standard SOP reference panel)
 - [ ] Add SOP links into Corrective Actions and Findings views
+
+## 10-Gap Build — April 2026
+
+- [ ] Gap 1: RSS/news auto-ingestion — background job polls RSS feeds per monitor config, auto-creates RAZOR entries with AI severity classification
+- [ ] Gap 1: RAZOR "Feed Sources" tab — UI showing configured RSS sources, last polled time, entry count per source
+- [ ] Gap 2: Country Risk Register — schema (countryRiskRegister table), router CRUD, full page with risk ratings, trend, last updated
+- [ ] Gap 3: ERA/TRA auto-population — on ERA/TRA creation pull country risk register + recent RAZOR entries for region, AI pre-drafts all 9 sections
+- [ ] Gap 4: Entity/Subject graph — schema (subjectEntities table), router, Subject Register page linking ORP/cases/DDRS/watchlist/RAZOR
+- [ ] Gap 5: Geographic intel map — new /intel-map page with live map: RAZOR entries (lat/lng), cases by region, monitored locations, country risk overlays
+- [ ] Gap 6: Periodic review product — schema (periodicReviews table), router, full page with templates, version history, AI delta analysis
+- [ ] Gap 7: Stakeholder portal — schema (stakeholderTokens table), public /portal/:token route, filtered read-only view of intel products + reports
+- [ ] Gap 8: Notification rules engine — schema (notificationRules table), background evaluator, UI to create/manage/test rules
+- [ ] Gap 9: Full SOP content — detailed SOPs for ERA, TRA, ORP, DDRS, IR, Financial Crime Report, Crypto Report seeded into sops table
+- [ ] Gap 10: Hub live metrics — command bar showing open cases, RAZOR alerts (24h), ISO compliance %, overdue CAs, analysts on shift today
+- [ ] Wire all new pages into sidebar nav, Hub TOOLS array, and globalSearch router

@@ -813,3 +813,153 @@ export const gdprControls = mysqlTable("gdpr_controls", {
 });
 export type GdprControl = typeof gdprControls.$inferSelect;
 export type InsertGdprControl = typeof gdprControls.$inferInsert;
+
+// ─── COUNTRY RISK REGISTER ────────────────────────────────────────────────────
+export const countryRiskRegister = mysqlTable("country_risk_register", {
+  id: int("id").autoincrement().primaryKey(),
+  countryName: varchar("countryName", { length: 256 }).notNull(),
+  countryCode: varchar("countryCode", { length: 8 }).notNull(),
+  region: mysqlEnum("region", ["EMEA", "APAC", "AMER", "LATAM", "Global"]).default("EMEA"),
+  riskRating: mysqlEnum("riskRating", ["Low", "Medium", "High", "Critical"]).default("Medium").notNull(),
+  trend: mysqlEnum("trend", ["Improving", "Stable", "Deteriorating"]).default("Stable"),
+  terrorismScore: int("terrorismScore").default(0),
+  crimeScore: int("crimeScore").default(0),
+  civilUnrestScore: int("civilUnrestScore").default(0),
+  healthScore: int("healthScore").default(0),
+  naturalDisasterScore: int("naturalDisasterScore").default(0),
+  transportScore: int("transportScore").default(0),
+  summary: text("summary"),
+  travelAdvice: text("travelAdvice"),
+  keyThreats: text("keyThreats"),
+  analyst: varchar("analyst", { length: 256 }),
+  lastReviewedAt: timestamp("lastReviewedAt"),
+  nextReviewDue: timestamp("nextReviewDue"),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type CountryRisk = typeof countryRiskRegister.$inferSelect;
+export type InsertCountryRisk = typeof countryRiskRegister.$inferInsert;
+
+// ─── SUBJECT / ENTITY REGISTER ───────────────────────────────────────────────
+export const subjectEntities = mysqlTable("subject_entities", {
+  id: int("id").autoincrement().primaryKey(),
+  entityRef: varchar("entityRef", { length: 64 }).notNull().unique(),
+  entityType: mysqlEnum("entityType", ["Person", "Organisation", "Vessel", "Vehicle", "Location", "Other"]).default("Person").notNull(),
+  name: varchar("name", { length: 512 }).notNull(),
+  aliases: text("aliases"),
+  nationality: varchar("nationality", { length: 128 }),
+  dateOfBirth: varchar("dateOfBirth", { length: 32 }),
+  employer: varchar("employer", { length: 256 }),
+  jobTitle: varchar("jobTitle", { length: 256 }),
+  riskRating: mysqlEnum("riskRating", ["UNASSESSED", "LOW", "MEDIUM", "HIGH", "CRITICAL"]).default("UNASSESSED"),
+  linkedCaseRefs: text("linkedCaseRefs"),
+  linkedOrpIds: text("linkedOrpIds"),
+  linkedDdrsIds: text("linkedDdrsIds"),
+  linkedWatchlistIds: text("linkedWatchlistIds"),
+  linkedRazorEntryIds: text("linkedRazorEntryIds"),
+  summary: text("summary"),
+  notes: text("notes"),
+  analyst: varchar("analyst", { length: 256 }),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type SubjectEntity = typeof subjectEntities.$inferSelect;
+export type InsertSubjectEntity = typeof subjectEntities.$inferInsert;
+
+// ─── PERIODIC REVIEWS ─────────────────────────────────────────────────────────
+export const periodicReviews = mysqlTable("periodic_reviews", {
+  id: int("id").autoincrement().primaryKey(),
+  reviewRef: varchar("reviewRef", { length: 64 }).notNull().unique(),
+  subjectEntityId: int("subjectEntityId"),
+  subjectName: varchar("subjectName", { length: 512 }).notNull(),
+  reviewType: mysqlEnum("reviewType", ["Quarterly", "Annual", "Ad-Hoc", "Triggered"]).default("Quarterly"),
+  status: mysqlEnum("status", ["Draft", "In Review", "Approved", "Superseded"]).default("Draft"),
+  reviewNumber: int("reviewNumber").default(1),
+  previousReviewId: int("previousReviewId"),
+  subjectBackground: text("subjectBackground"),
+  recentActivity: text("recentActivity"),
+  riskChanges: text("riskChanges"),
+  newIntelligence: text("newIntelligence"),
+  deltaAnalysis: text("deltaAnalysis"),
+  recommendations: text("recommendations"),
+  riskRating: mysqlEnum("riskRating", ["Low", "Medium", "High", "Critical"]).default("Medium"),
+  previousRiskRating: mysqlEnum("previousRiskRating", ["Low", "Medium", "High", "Critical"]),
+  analyst: varchar("analyst", { length: 256 }),
+  dueDate: timestamp("dueDate"),
+  completedAt: timestamp("completedAt"),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type PeriodicReview = typeof periodicReviews.$inferSelect;
+export type InsertPeriodicReview = typeof periodicReviews.$inferInsert;
+
+// ─── STAKEHOLDER PORTAL TOKENS ────────────────────────────────────────────────
+export const stakeholderTokens = mysqlTable("stakeholder_tokens", {
+  id: int("id").autoincrement().primaryKey(),
+  token: varchar("token", { length: 128 }).notNull().unique(),
+  label: varchar("label", { length: 256 }).notNull(),
+  recipientName: varchar("recipientName", { length: 256 }),
+  recipientEmail: varchar("recipientEmail", { length: 320 }),
+  allowedSections: text("allowedSections"),
+  allowedRegions: text("allowedRegions"),
+  maxRiskLevel: mysqlEnum("maxRiskLevel", ["Low", "Medium", "High", "Critical"]).default("High"),
+  expiresAt: timestamp("expiresAt"),
+  isActive: boolean("isActive").default(true),
+  lastAccessedAt: timestamp("lastAccessedAt"),
+  accessCount: int("accessCount").default(0),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type StakeholderToken = typeof stakeholderTokens.$inferSelect;
+export type InsertStakeholderToken = typeof stakeholderTokens.$inferInsert;
+
+// ─── NOTIFICATION RULES ───────────────────────────────────────────────────────
+export const notificationRules = mysqlTable("notification_rules", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 256 }).notNull(),
+  description: text("description"),
+  triggerType: mysqlEnum("triggerType", [
+    "razor_severity",
+    "case_sla_breach",
+    "watchlist_match",
+    "country_risk_change",
+    "corrective_action_due",
+    "new_case",
+    "daily_digest",
+  ]).notNull(),
+  triggerParams: text("triggerParams"),
+  deliveryMethod: mysqlEnum("deliveryMethod", ["in_app", "email", "both"]).default("in_app"),
+  recipientUserId: int("recipientUserId"),
+  recipientEmail: varchar("recipientEmail", { length: 320 }),
+  isActive: boolean("isActive").default(true),
+  lastTriggeredAt: timestamp("lastTriggeredAt"),
+  triggerCount: int("triggerCount").default(0),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type NotificationRule = typeof notificationRules.$inferSelect;
+export type InsertNotificationRule = typeof notificationRules.$inferInsert;
+
+// ─── RSS FEED SOURCES ─────────────────────────────────────────────────────────
+export const rssFeedSources = mysqlTable("rss_feed_sources", {
+  id: int("id").autoincrement().primaryKey(),
+  monitorId: varchar("monitorId", { length: 64 }).notNull(),
+  name: varchar("name", { length: 256 }).notNull(),
+  feedUrl: varchar("feedUrl", { length: 1024 }).notNull(),
+  region: varchar("region", { length: 64 }),
+  isActive: boolean("isActive").default(true),
+  lastPolledAt: timestamp("lastPolledAt"),
+  lastEntryCount: int("lastEntryCount").default(0),
+  totalEntriesCreated: int("totalEntriesCreated").default(0),
+  errorCount: int("errorCount").default(0),
+  lastError: text("lastError"),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type RssFeedSource = typeof rssFeedSources.$inferSelect;
+export type InsertRssFeedSource = typeof rssFeedSources.$inferInsert;

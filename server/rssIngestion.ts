@@ -1,0 +1,155 @@
+/**
+ * RSS Feed Ingestion — Background Job
+ * Polls configured RSS/Atom feeds and creates RAZOR OSINT entries automatically.
+ * AI-classifies severity for each new article.
+ */
+import Parser from "rss-parser";
+import mysql from "mysql2/promise";
+import { invokeLLM } from "./_core/llm";
+
+const parser = new Parser({ timeout: 10000, maxRedirects: 5 });
+
+async function getRawConn() {
+  return mysql.createConnection(process.env.DATABASE_URL!);
+}
+
+// Default RSS feeds seeded per monitor category
+export const DEFAULT_RSS_FEEDS: Array<{
+  monitorId: string;
+  name: string;
+  feedUrl: string;
+  region: string;
+}> = [
+  // Global threat intel
+  { monitorId: "cyber", name: "Krebs on Security", feedUrl: "https://krebsonsecurity.com/feed/", region: "GLOBAL" },
+  { monitorId: "cyber", name: "The Hacker News", feedUrl: "https://feeds.feedburner.com/TheHackersNews", region: "GLOBAL" },
+  { monitorId: "cyber", name: "Bleeping Computer", feedUrl: "https://www.bleepingcomputer.com/feed/", region: "GLOBAL" },
+  // Protest / civil unrest
+  { monitorId: "protest", name: "Reuters World News", feedUrl: "https://feeds.reuters.com/reuters/worldNews", region: "GLOBAL" },
+  { monitorId: "protest", name: "BBC World News", feedUrl: "https://feeds.bbci.co.uk/news/world/rss.xml", region: "GLOBAL" },
+  // Geopolitical
+  { monitorId: "worldleaders", name: "Al Jazeera", feedUrl: "https://www.aljazeera.com/xml/rss/all.xml", region: "GLOBAL" },
+  { monitorId: "elections", name: "Politico EU", feedUrl: "https://www.politico.eu/feed/", region: "EMEA" },
+  // Maritime / naval
+  { monitorId: "naval", name: "Naval Today", feedUrl: "https://navaltoday.com/feed/", region: "APAC" },
+  // Infrastructure / IDC
+  { monitorId: "idc", name: "Data Center Dynamics", feedUrl: "https://www.datacenterdynamics.com/en/rss/", region: "GLOBAL" },
+  // Insider threat
+  { monitorId: "insider", name: "Dark Reading", feedUrl: "https://www.darkreading.com/rss.xml", region: "GLOBAL" },
+];
+
+async function classifySeverity(title: string, summary: string, monitorId: string): Promise<string> {
+  try {
+    const resp = await invokeLLM({
+      messages: [
+        {
+          role: "system",
+          content: `You are a security intelligence analyst. Classify the severity of this news article for a ${monitorId} monitor. Reply with ONLY one word: low, medium, high, or critical. Base your decision on: potential impact, immediacy of threat, and relevance to corporate security operations.`,
+        },
+        { role: "user", content: `Title: ${title}\n\nSummary: ${summary?.slice(0, 400) ?? "No summary"}` },
+      ],
+    });
+    const raw = String(resp.choices?.[0]?.message?.content ?? "").trim().toLowerCase();
+    if (["low", "medium", "high", "critical"].includes(raw)) return raw;
+    return "medium";
+  } catch {
+    return "medium";
+  }
+}
+
+export async function pollRssFeeds(): Promise<{ processed: number; created: number; errors: number }> {
+  const conn = await getRawConn();
+  let processed = 0;
+  let created = 0;
+  let errors = 0;
+
+  try {
+    // Get all active feed sources from DB
+    const [rows] = await conn.execute(
+      "SELECT * FROM rss_feed_sources WHERE is_active = 1"
+    ) as [any[], any];
+
+    for (const feed of rows) {
+      try {
+        const feedData = await parser.parseURL(feed.feedUrl);
+        const items = feedData.items?.slice(0, 10) ?? []; // max 10 per poll
+        let newCount = 0;
+
+        for (const item of items) {
+          if (!item.title) continue;
+          processed++;
+
+          // Check if already ingested (by source URL)
+          const sourceUrl = item.link ?? item.guid ?? "";
+          if (sourceUrl) {
+            const [existing] = await conn.execute(
+              "SELECT id FROM razor_osint_feed WHERE source_url = ? LIMIT 1",
+              [sourceUrl]
+            ) as [any[], any];
+            if (existing.length > 0) continue;
+          }
+
+          // AI classify severity
+          const summary = item.contentSnippet ?? item.content ?? item.summary ?? "";
+          const severity = await classifySeverity(item.title, summary, feed.monitor_id);
+
+          // Insert into RAZOR feed
+          await conn.execute(
+            `INSERT INTO razor_osint_feed 
+             (monitor_id, title, summary, source, source_url, region, severity, category, escalated, dismissed, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?)`,
+            [
+              feed.monitor_id,
+              item.title.slice(0, 500),
+              summary.slice(0, 2000),
+              feed.name,
+              sourceUrl.slice(0, 1024),
+              feed.region ?? "GLOBAL",
+              severity,
+              "RSS Ingestion",
+              Date.now(),
+            ]
+          );
+          newCount++;
+          created++;
+        }
+
+        // Update feed source stats
+        await conn.execute(
+          `UPDATE rss_feed_sources SET last_polled_at = NOW(), last_entry_count = ?, total_entries_created = total_entries_created + ?, error_count = 0, last_error = NULL, updated_at = NOW() WHERE id = ?`,
+          [items.length, newCount, feed.id]
+        );
+      } catch (feedErr: any) {
+        errors++;
+        await conn.execute(
+          `UPDATE rss_feed_sources SET error_count = error_count + 1, last_error = ?, updated_at = NOW() WHERE id = ?`,
+          [String(feedErr?.message ?? "Unknown error").slice(0, 500), feed.id]
+        );
+      }
+    }
+  } finally {
+    await conn.end();
+  }
+
+  return { processed, created, errors };
+}
+
+export async function seedDefaultFeeds(): Promise<void> {
+  const conn = await getRawConn();
+  try {
+    for (const feed of DEFAULT_RSS_FEEDS) {
+      const [existing] = await conn.execute(
+        "SELECT id FROM rss_feed_sources WHERE feed_url = ? LIMIT 1",
+        [feed.feedUrl]
+      ) as [any[], any];
+      if (existing.length > 0) continue;
+
+      await conn.execute(
+        `INSERT INTO rss_feed_sources (monitor_id, name, feed_url, region, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, 1, NOW(), NOW())`,
+        [feed.monitorId, feed.name, feed.feedUrl, feed.region]
+      );
+    }
+  } finally {
+    await conn.end();
+  }
+}

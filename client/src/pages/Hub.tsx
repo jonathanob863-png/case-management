@@ -151,6 +151,87 @@ const TOOLS = [
   },
 ];
 
+const INTEL_TOOLS = [
+  {
+    id: "country-risk",
+    path: "/country-risk",
+    emoji: "🌍",
+    title: "Country Risk Register",
+    subtitle: "Authoritative country threat ratings",
+    description: "Maintain risk ratings for all countries of operational interest. AI-assisted drafting, feeds directly into ERA/TRA auto-population.",
+    tags: ["Risk Ratings", "AI Draft", "ERA/TRA Feed", "Threat Summary"],
+    accent: "#1e90ff",
+    accentBg: "rgba(30,144,255,0.1)",
+    accentBorder: "rgba(30,144,255,0.2)",
+    badge: "New",
+  },
+  {
+    id: "entity-register",
+    path: "/entity-register",
+    emoji: "🕵️",
+    title: "Entity Register",
+    subtitle: "Central subject & entity graph",
+    description: "Single record for every person, org, location, vessel, or domain of interest. Links across Cases, RAZOR, ORP, DDRS, and Watchlist.",
+    tags: ["Cross-Module Links", "Risk Levels", "Watchlist", "Aliases"],
+    accent: "#9c5fff",
+    accentBg: "rgba(156,95,255,0.1)",
+    accentBorder: "rgba(156,95,255,0.2)",
+    badge: "New",
+  },
+  {
+    id: "geo-intel-map",
+    path: "/geo-intel-map",
+    emoji: "🗺️",
+    title: "Geo Intelligence Map",
+    subtitle: "Live geographic threat visualisation",
+    description: "Interactive map overlaying RAZOR entries, open cases, monitored locations, and country risk ratings. Filter by severity, type, and date.",
+    tags: ["RAZOR Overlay", "Case Pins", "Country Risk", "Live Filter"],
+    accent: "#2ed573",
+    accentBg: "rgba(46,213,115,0.1)",
+    accentBorder: "rgba(46,213,115,0.2)",
+    badge: "New",
+  },
+  {
+    id: "periodic-reviews",
+    path: "/periodic-reviews",
+    emoji: "🔄",
+    title: "Periodic Reviews",
+    subtitle: "Recurring intelligence assessments",
+    description: "Structured recurring reviews on countries, subjects, or topics. Version history, AI delta analysis showing what changed since last review.",
+    tags: ["Version History", "AI Delta", "Country/Subject", "Distribution"],
+    accent: "#00d4ff",
+    accentBg: "rgba(0,212,255,0.1)",
+    accentBorder: "rgba(0,212,255,0.2)",
+    badge: "New",
+  },
+  {
+    id: "stakeholder-portals",
+    path: "/stakeholder-portals",
+    emoji: "🔗",
+    title: "Stakeholder Portals",
+    subtitle: "Secure read-only client sharing",
+    description: "Generate token-based read-only portals for external stakeholders. Control exactly what intelligence they see — RAZOR, country risk, or periodic reviews.",
+    tags: ["Token Access", "Filtered View", "Expiry Control", "Access Log"],
+    accent: "#ffa502",
+    accentBg: "rgba(255,165,2,0.1)",
+    accentBorder: "rgba(255,165,2,0.2)",
+    badge: "New",
+  },
+  {
+    id: "notification-rules",
+    path: "/notification-rules",
+    emoji: "🔔",
+    title: "Notification Rules",
+    subtitle: "Automated alert triggers",
+    description: "Configure rules that fire when RAZOR entries hit severity thresholds, cases breach SLA, ISO actions go overdue, or country risk ratings change.",
+    tags: ["RAZOR Triggers", "SLA Alerts", "ISO Alerts", "Rules Engine"],
+    accent: "#ff6b9d",
+    accentBg: "rgba(255,107,157,0.1)",
+    accentBorder: "rgba(255,107,157,0.2)",
+    badge: "New",
+  },
+];
+
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
   visible: (i: number) => ({ opacity: 1, y: 0, transition: { duration: 0.45, delay: i * 0.07, ease: "easeOut" as const } }),
@@ -162,6 +243,8 @@ export default function Hub() {
   // Live RAZOR escalation badge count
   const { data: razorStats } = trpc.razor.getDashboardStats.useQuery(undefined, { refetchInterval: 60000 });
   const openEscalationCount = razorStats?.activeEscalations ?? 0;
+  // Live hub KPI metrics
+  const { data: liveMetrics } = trpc.hub.getLiveMetrics.useQuery(undefined, { refetchInterval: 30000 });
 
   const allTools = [
     ...FEATURED.map(t => ({ ...t, isFeatured: true })),
@@ -220,6 +303,25 @@ export default function Hub() {
           <p style={{ fontSize: 15, color: "#8b949e", lineHeight: 1.7, maxWidth: 560, marginBottom: 28 }}>
             Your team's unified platform for case management, intelligence monitoring, report building, onboarding, and operational analytics — all in one place.
           </p>
+
+          {/* ── Live KPI command bar ─────────────────────────────────────── */}
+          {liveMetrics && (
+            <div style={{ display: "flex", flexWrap: "wrap" as const, gap: 10, marginBottom: 28 }}>
+              {[
+                { label: "Open Cases", value: liveMetrics.openCases, color: "#1e90ff", alert: false },
+                { label: "SLA Breaches", value: liveMetrics.slaCases, color: liveMetrics.slaCases > 0 ? "#ff4757" : "#2ed573", alert: liveMetrics.slaCases > 0 },
+                { label: "RAZOR Alerts (24h)", value: liveMetrics.razorAlerts24h, color: liveMetrics.razorAlerts24h > 0 ? "#ffa502" : "#2ed573", alert: liveMetrics.razorAlerts24h > 0 },
+                { label: "ISO Compliance", value: liveMetrics.isoCompliancePercent !== null ? `${liveMetrics.isoCompliancePercent}%` : "—", color: (liveMetrics.isoCompliancePercent ?? 100) >= 80 ? "#2ed573" : "#ff4757", alert: (liveMetrics.isoCompliancePercent ?? 100) < 80 },
+                { label: "Overdue CAs", value: liveMetrics.overdueCorrectiveActions, color: liveMetrics.overdueCorrectiveActions > 0 ? "#ff4757" : "#2ed573", alert: liveMetrics.overdueCorrectiveActions > 0 },
+                { label: "High-Risk Countries", value: liveMetrics.highRiskCountries, color: liveMetrics.highRiskCountries > 0 ? "#ffa502" : "#8b949e", alert: false },
+              ].map(kpi => (
+                <div key={kpi.label} style={{ background: "rgba(255,255,255,0.04)", border: `1px solid ${kpi.alert ? kpi.color + "55" : "rgba(255,255,255,0.08)"}`, borderRadius: 10, padding: "10px 16px", display: "flex", flexDirection: "column" as const, gap: 2, minWidth: 120 }}>
+                  <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: 1.2, textTransform: "uppercase" as const, color: "#8b949e" }}>{kpi.label}</span>
+                  <span style={{ fontSize: 22, fontWeight: 900, color: kpi.color, lineHeight: 1.1 }}>{kpi.value}</span>
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* Search bar */}
           <div style={{ position: "relative", maxWidth: 440 }}>
@@ -308,7 +410,7 @@ export default function Hub() {
                 <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.5, textTransform: "uppercase" as const, color: "#8b949e" }}>All Tools</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {TOOLS.map((tool, i) => (
+                {[...TOOLS, ...INTEL_TOOLS].map((tool, i) => (
                   <motion.div key={tool.id} custom={i + 3} variants={fadeUp} initial="hidden" animate="visible"
                     onClick={() => navigate(tool.path)}
                     style={{ background: "#111820", border: `1px solid ${tool.accentBorder}`, borderRadius: 14, padding: "22px 22px 18px", cursor: "pointer", position: "relative", overflow: "hidden" }}

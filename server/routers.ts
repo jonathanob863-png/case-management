@@ -7,6 +7,12 @@ import { razorRouter } from "./routers/razor";
 import { notificationsRouter } from "./routers/notifications";
 import { sopDownloadRouter } from "./routers/sopDownload";
 import { isoAuditRouter } from "./routers/isoAudit";
+import { rssFeedsRouter } from "./routers/rssFeeds";
+import { countryRiskRouter } from "./routers/countryRisk";
+import { entityRegisterRouter } from "./routers/entityRegister";
+import { periodicReviewsRouter } from "./routers/periodicReviews";
+import { stakeholderPortalRouter } from "./routers/stakeholderPortal";
+import { notificationRulesRouter } from "./routers/notificationRules";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -1875,5 +1881,62 @@ export const appRouter = router({
   }),
   sopDownload: sopDownloadRouter,
   isoAudit: isoAuditRouter,
+  rssFeeds: rssFeedsRouter,
+  countryRisk: countryRiskRouter,
+  entityRegister: entityRegisterRouter,
+  periodicReviews: periodicReviewsRouter,
+  stakeholderPortal: stakeholderPortalRouter,
+  notificationRules: notificationRulesRouter,
+
+  // Hub live metrics
+  hub: router({
+    getLiveMetrics: protectedProcedure.query(async () => {
+      const conn = await mysql.createConnection(process.env.DATABASE_URL!);
+      try {
+        // Open cases
+        const [[casesRow]] = await conn.execute(
+          "SELECT COUNT(*) as cnt FROM cases WHERE status NOT IN ('closed','archived')"
+        ) as [any[], any];
+        // Cases breaching SLA (open > 7 days)
+        const [[slaRow]] = await conn.execute(
+          "SELECT COUNT(*) as cnt FROM cases WHERE status NOT IN ('closed','archived') AND created_at < DATE_SUB(NOW(), INTERVAL 7 DAY)"
+        ) as [any[], any];
+        // RAZOR critical/high in last 24h
+        const [[razorRow]] = await conn.execute(
+          "SELECT COUNT(*) as cnt FROM razor_osint_feed WHERE severity IN ('CRITICAL','HIGH') AND created_at > DATE_SUB(NOW(), INTERVAL 24 HOUR)"
+        ) as [any[], any];
+        // ISO compliance: approved controls / total controls
+        const [[isoRow]] = await conn.execute(
+          "SELECT COUNT(*) as total, SUM(CASE WHEN status = 'compliant' THEN 1 ELSE 0 END) as compliant FROM iso_audit_controls"
+        ) as [any[], any];
+        const isoTotal = Number(isoRow?.total ?? 0);
+        const isoCompliant = Number(isoRow?.compliant ?? 0);
+        const isoPercent = isoTotal > 0 ? Math.round((isoCompliant / isoTotal) * 100) : null;
+        // Overdue ISO corrective actions
+        const [[overdueRow]] = await conn.execute(
+          "SELECT COUNT(*) as cnt FROM iso_corrective_actions WHERE status != 'closed' AND due_date < NOW()"
+        ) as [any[], any];
+        // Active RAZOR escalations
+        const [[escalationsRow]] = await conn.execute(
+          "SELECT COUNT(*) as cnt FROM razor_escalations WHERE status = 'open'"
+        ) as [any[], any];
+        // Country risk: HIGH/CRITICAL count
+        const [[highRiskRow]] = await conn.execute(
+          "SELECT COUNT(*) as cnt FROM country_risk_register WHERE risk_rating IN ('HIGH','CRITICAL')"
+        ) as [any[], any];
+        return {
+          openCases: Number(casesRow?.cnt ?? 0),
+          slaCases: Number(slaRow?.cnt ?? 0),
+          razorAlerts24h: Number(razorRow?.cnt ?? 0),
+          isoCompliancePercent: isoPercent,
+          overdueCorrectiveActions: Number(overdueRow?.cnt ?? 0),
+          activeEscalations: Number(escalationsRow?.cnt ?? 0),
+          highRiskCountries: Number(highRiskRow?.cnt ?? 0),
+        };
+      } finally {
+        await conn.end();
+      }
+    }),
+  }),
 });
 export type AppRouter = typeof appRouter;

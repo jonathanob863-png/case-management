@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import {
   MapPin, Globe, Shield, AlertTriangle, Activity, Heart, Cloud,
   Truck, FileText, ChevronDown, ChevronRight, Plus, Search, Clock,
-  CheckCircle, Circle, ExternalLink, Trash2, Loader2, RefreshCw, ArrowLeft, Zap
+  CheckCircle, Circle, ExternalLink, Trash2, Loader2, RefreshCw, ArrowLeft, Zap, Sparkles
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -233,6 +233,8 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
     onError: () => { setSaving(false); toast.error("Save failed"); },
   });
 
+  const autoPopulateMutation = trpc.countryRisk.aiAutoPopulate.useMutation();
+
   const exportDocsMut = trpc.ra.exportToGoogleDocs.useMutation({
     onSuccess: (data) => {
       toast.success("Exported to Google Docs — opening now");
@@ -415,6 +417,53 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
             <div><Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">As-Of Date</Label><Input type="date" value={local.asOfDate ?? ""} onChange={e => set("asOfDate", e.target.value)} className="mt-1" /></div>
           </div>
 
+          {/* Auto-Populate Banner */}
+          {(local.country || local.location || local.eventName) && (
+            <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-3 mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Sparkles size={16} className="text-blue-600" />
+                <div>
+                  <div className="text-sm font-medium text-blue-900">Auto-Populate from Country Risk Register</div>
+                  <div className="text-xs text-blue-600">Drafts all 9 sections using country risk data + recent RAZOR intel</div>
+                </div>
+              </div>
+              <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white"
+                onClick={async () => {
+                  const country = local.country || local.location || local.eventName || "";
+                  if (!country) return;
+                  try {
+                    const result = await autoPopulateMutation.mutateAsync({
+                      countryName: country,
+                      eventName: local.eventName ?? undefined,
+                      eventDate: local.eventDate ?? undefined,
+                      reportType: local.reportType as "ERA" | "TRA",
+                    });
+                    const content = result.content;
+                    const extract = (n: number, next: number | null) => {
+                      const re = new RegExp(`${n}\\.[^\\n]+\\n([\\s\\S]*?)${next ? `${next}\\.` : '$'}`, 'i');
+                      const m = content.match(re);
+                      return m ? m[1].trim() : '';
+                    };
+                    set('execSummary', extract(1, 2));
+                    set('countryOverview', extract(2, 3));
+                    set('terrorismNotes', extract(3, 4));
+                    set('crimeNotes', extract(4, 5));
+                    set('civilUnrestNotes', extract(5, 6));
+                    set('healthNotes', extract(6, 7));
+                    set('naturalDisasterNotes', extract(7, 8));
+                    set('transportNotes', extract(8, 9));
+                    set('recommendations', extract(9, null));
+                    toast.success(`Auto-populated (${result.razorEntriesUsed} RAZOR entries used)`);
+                  } catch (e: any) {
+                    toast.error('Auto-populate failed: ' + (e?.message ?? 'Unknown error'));
+                  }
+                }}
+                disabled={autoPopulateMutation.isPending}>
+                {autoPopulateMutation.isPending ? <Loader2 size={13} className="animate-spin mr-1" /> : <Sparkles size={13} className="mr-1" />}
+                {autoPopulateMutation.isPending ? 'Generating...' : 'Auto-Populate All Sections'}
+              </Button>
+            </div>
+          )}
           {/* Executive Summary */}
           <Section id="exec" icon={<FileText size={16} />} title="Executive Summary" done={!!local.doneExec}>
             <Textarea value={local.execSummary ?? ""} onChange={e => set("execSummary", e.target.value)} placeholder="Overall risk rating justification and key findings..." className="min-h-[140px] mb-3" />

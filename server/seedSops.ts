@@ -93,7 +93,7 @@ export async function seedSops(): Promise<void> {
             tags: meta.tags,
             version: meta.version,
             owner: meta.owner,
-            updatedAt: Date.now(),
+            updatedAt: new Date(),
           })
           .where(eq(sops.id, existing[0].id));
         console.log(`[SOP Seed] Updated: ${meta.title}`);
@@ -107,8 +107,8 @@ export async function seedSops(): Promise<void> {
           version: meta.version,
           owner: meta.owner,
           driveUrl: `file:${filename}`,
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
+          createdAt: new Date(),
+          updatedAt: new Date(),
         });
         console.log(`[SOP Seed] Inserted: ${meta.title}`);
       }

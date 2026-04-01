@@ -96,6 +96,28 @@ startServer().catch(console.error);
 // Seed SOP documents into the database on startup
 import("../seedSops.js").then(({ seedSops }) => seedSops()).catch((e: any) => console.error("[SOP Seed] Error:", e));
 
+// ─── RSS Feed Ingestion ─────────────────────────────────────────────────────
+import("../rssIngestion.js").then(async ({ seedDefaultFeeds, pollRssFeeds }) => {
+  try {
+    await seedDefaultFeeds();
+    console.log('[RSS] Default feed sources seeded');
+    const result = await pollRssFeeds();
+    console.log(`[RSS] Initial poll — processed: ${result.processed}, created: ${result.created}, errors: ${result.errors}`);
+  } catch (e: any) {
+    console.error('[RSS] Startup error:', e?.message);
+  }
+}).catch((e: any) => console.error('[RSS] Import error:', e?.message));
+
+setInterval(async () => {
+  try {
+    const { pollRssFeeds } = await import('../rssIngestion.js');
+    const result = await pollRssFeeds();
+    if (result.created > 0) console.log(`[RSS] Poll — ${result.created} new entries ingested`);
+  } catch (e: any) {
+    console.error('[RSS] Poll error:', e?.message);
+  }
+}, 15 * 60 * 1000);
+
 // ─── Scheduled Jobs ──────────────────────────────────────────────────────────
 
 /**

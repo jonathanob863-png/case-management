@@ -32,6 +32,13 @@ import CryptoReport from "./pages/CryptoReport";
 import Videos from "./pages/Videos";
 import IsoAuditTracker from "./pages/IsoAuditTracker";
 import ActivityLog from "./pages/ActivityLog";
+import CountryRiskRegister from "./pages/CountryRiskRegister";
+import EntityRegister from "./pages/EntityRegister";
+import GeoIntelMap from "./pages/GeoIntelMap";
+import PeriodicReviews from "./pages/PeriodicReviews";
+import StakeholderPortalAdmin from "./pages/StakeholderPortalAdmin";
+import StakeholderPortalView from "./pages/StakeholderPortalView";
+import NotificationRules from "./pages/NotificationRules";
 
 function Router() {
   return (
@@ -82,6 +89,14 @@ function Router() {
         <Route path={"/iso-audit"} component={IsoAuditTracker} />
         <Route path={"/activity-log"} component={ActivityLog} />
         <Route path={"/videos"} component={Videos} />
+        {/* New Intelligence & Distribution Routes */}
+        <Route path={"/country-risk"} component={CountryRiskRegister} />
+        <Route path={"/entity-register"} component={EntityRegister} />
+        <Route path={"/geo-intel-map"} component={GeoIntelMap} />
+        <Route path={"/periodic-reviews"} component={PeriodicReviews} />
+        <Route path={"/stakeholder-portals"} component={StakeholderPortalAdmin} />
+        <Route path={"/stakeholder-view/:token"} component={StakeholderPortalView} />
+        <Route path={"/notification-rules"} component={NotificationRules} />
         <Route path={"/404"} component={NotFound} />
         <Route component={NotFound} />
       </Switch>

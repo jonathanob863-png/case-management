@@ -532,3 +532,7 @@ export const razorRouter = router({
       }
     }),
 });
+
+// ─── RSS Feed Source Management (appended) ────────────────────────────────────
+// Note: These are added as a separate export to be merged into razorRouter above
+// They are accessed via trpc.razor.* after wiring in routers.ts

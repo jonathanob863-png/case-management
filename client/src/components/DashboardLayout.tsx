@@ -26,14 +26,20 @@ import {
   Activity,
   AlertTriangle,
   BarChart2,
+  Bell,
   BookOpen,
   Briefcase,
   Calendar,
   CheckSquare,
+  ExternalLink,
   FileText,
+  Globe,
   LayoutDashboard,
   LogOut,
+  Map,
+  Network,
   PanelLeft,
+  RefreshCw,
   Search,
   Shield,
   Users,
@@ -60,6 +66,14 @@ const menuItems = [
   { icon: CheckSquare, label: "ISO Audit Tracker", path: "/iso-audit" },
   { icon: Activity, label: "Activity Log", path: "/activity-log" },
   { icon: Video, label: "Videos", path: "/videos" },
+  // Intelligence & Analysis
+  { icon: Globe, label: "Country Risk Register", path: "/country-risk" },
+  { icon: Network, label: "Entity Register", path: "/entity-register" },
+  { icon: Map, label: "Geo Intel Map", path: "/geo-intel-map" },
+  { icon: RefreshCw, label: "Periodic Reviews", path: "/periodic-reviews" },
+  // Distribution & Alerts
+  { icon: ExternalLink, label: "Stakeholder Portals", path: "/stakeholder-portals" },
+  { icon: Bell, label: "Notification Rules", path: "/notification-rules" },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";

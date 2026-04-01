@@ -1,0 +1,289 @@
+import { useState } from "react";
+import { trpc } from "@/lib/trpc";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Loader2, Globe, TrendingUp, TrendingDown, Minus, RefreshCw, Plus, Search, Shield } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+
+const RISK_COLORS: Record<string, string> = {
+  Low: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
+  Medium: "bg-amber-500/20 text-amber-400 border-amber-500/30",
+  High: "bg-orange-500/20 text-orange-400 border-orange-500/30",
+  Critical: "bg-red-500/20 text-red-400 border-red-500/30",
+};
+
+const TREND_ICON: Record<string, JSX.Element> = {
+  Improving: <TrendingUp size={14} className="text-emerald-400" />,
+  Stable: <Minus size={14} className="text-slate-400" />,
+  Deteriorating: <TrendingDown size={14} className="text-red-400" />,
+};
+
+function ScoreBar({ score, label }: { score: number; label: string }) {
+  const color = score >= 70 ? "bg-red-500" : score >= 40 ? "bg-amber-500" : "bg-emerald-500";
+  return (
+    <div className="flex items-center gap-2 text-xs">
+      <span className="w-28 text-slate-400 shrink-0">{label}</span>
+      <div className="flex-1 bg-slate-700 rounded-full h-1.5">
+        <div className={`h-1.5 rounded-full ${color}`} style={{ width: `${score}%` }} />
+      </div>
+      <span className="w-6 text-right text-slate-300">{score}</span>
+    </div>
+  );
+}
+
+export default function CountryRiskRegister() {
+  const { toast } = useToast();
+  const [search, setSearch] = useState("");
+  const [filterRegion, setFilterRegion] = useState("all");
+  const [filterRisk, setFilterRisk] = useState("all");
+  const [selectedCountry, setSelectedCountry] = useState<any>(null);
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const [newCountry, setNewCountry] = useState({ countryName: "", countryCode: "", region: "EMEA" as any, riskRating: "Medium" as any });
+
+  const { data: countries = [], isLoading, refetch } = trpc.countryRisk.list.useQuery({
+    region: filterRegion !== "all" ? filterRegion : undefined,
+    riskRating: filterRisk !== "all" ? filterRisk : undefined,
+  });
+
+  const seedMutation = trpc.countryRisk.seed.useMutation({
+    onSuccess: (data) => {
+      toast({ title: `Seeded ${data.seeded} countries`, description: "Country risk register populated with default entries." });
+      refetch();
+    },
+  });
+
+  const createMutation = trpc.countryRisk.create.useMutation({
+    onSuccess: () => {
+      toast({ title: "Country added" });
+      setShowAddDialog(false);
+      refetch();
+    },
+  });
+
+  const filtered = countries.filter((c: any) =>
+    !search || c.country_name?.toLowerCase().includes(search.toLowerCase()) || c.country_code?.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const riskCounts = { Low: 0, Medium: 0, High: 0, Critical: 0 };
+  countries.forEach((c: any) => { if (c.risk_rating in riskCounts) riskCounts[c.risk_rating as keyof typeof riskCounts]++; });
+
+  return (
+    <div className="min-h-screen bg-[#0a0f1a] text-white p-6">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-blue-500/20 rounded-lg border border-blue-500/30">
+            <Globe size={20} className="text-blue-400" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-white">Country Risk Register</h1>
+            <p className="text-sm text-slate-400">Global risk ratings feeding ERA/TRA auto-population</p>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          {countries.length === 0 && (
+            <Button size="sm" variant="outline" className="border-slate-600 text-slate-300 hover:bg-slate-700"
+              onClick={() => seedMutation.mutate()} disabled={seedMutation.isPending}>
+              {seedMutation.isPending ? <Loader2 size={14} className="animate-spin mr-1" /> : <RefreshCw size={14} className="mr-1" />}
+              Load Defaults
+            </Button>
+          )}
+          <Button size="sm" className="bg-blue-600 hover:bg-blue-700" onClick={() => setShowAddDialog(true)}>
+            <Plus size={14} className="mr-1" /> Add Country
+          </Button>
+        </div>
+      </div>
+
+      {/* Summary tiles */}
+      <div className="grid grid-cols-4 gap-3 mb-6">
+        {(["Low", "Medium", "High", "Critical"] as const).map(r => (
+          <div key={r} className={`rounded-lg border p-3 cursor-pointer ${filterRisk === r ? "ring-1 ring-white/30" : ""} ${RISK_COLORS[r].replace("text-", "border-").replace("/20", "/20").replace("/30", "/30")}`}
+            style={{ background: "rgba(255,255,255,0.03)" }}
+            onClick={() => setFilterRisk(filterRisk === r ? "all" : r)}>
+            <div className="text-2xl font-bold">{riskCounts[r]}</div>
+            <div className="text-xs text-slate-400 mt-0.5">{r} Risk</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Filters */}
+      <div className="flex gap-3 mb-4">
+        <div className="relative flex-1 max-w-xs">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search countries..."
+            className="pl-8 bg-slate-800/50 border-slate-700 text-white placeholder:text-slate-500 h-8 text-sm" />
+        </div>
+        <Select value={filterRegion} onValueChange={setFilterRegion}>
+          <SelectTrigger className="w-36 h-8 text-sm bg-slate-800/50 border-slate-700 text-white">
+            <SelectValue placeholder="Region" />
+          </SelectTrigger>
+          <SelectContent className="bg-slate-800 border-slate-700">
+            <SelectItem value="all">All Regions</SelectItem>
+            {["EMEA", "APAC", "AMER", "LATAM", "Global"].map(r => (
+              <SelectItem key={r} value={r}>{r}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={filterRisk} onValueChange={setFilterRisk}>
+          <SelectTrigger className="w-36 h-8 text-sm bg-slate-800/50 border-slate-700 text-white">
+            <SelectValue placeholder="Risk Level" />
+          </SelectTrigger>
+          <SelectContent className="bg-slate-800 border-slate-700">
+            <SelectItem value="all">All Risk Levels</SelectItem>
+            {["Low", "Medium", "High", "Critical"].map(r => (
+              <SelectItem key={r} value={r}>{r}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Table */}
+      {isLoading ? (
+        <div className="flex items-center justify-center py-20"><Loader2 className="animate-spin text-blue-400" /></div>
+      ) : (
+        <div className="bg-slate-800/30 border border-slate-700/50 rounded-lg overflow-hidden">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-slate-700/50 bg-slate-800/50">
+                <th className="text-left px-4 py-3 text-slate-400 font-medium">Country</th>
+                <th className="text-left px-4 py-3 text-slate-400 font-medium">Region</th>
+                <th className="text-left px-4 py-3 text-slate-400 font-medium">Risk Rating</th>
+                <th className="text-left px-4 py-3 text-slate-400 font-medium">Trend</th>
+                <th className="text-left px-4 py-3 text-slate-400 font-medium">Top Threat</th>
+                <th className="text-left px-4 py-3 text-slate-400 font-medium">Last Reviewed</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.length === 0 ? (
+                <tr><td colSpan={6} className="text-center py-12 text-slate-500">
+                  {countries.length === 0 ? "No countries in register. Click \"Load Defaults\" to populate." : "No countries match your filters."}
+                </td></tr>
+              ) : filtered.map((c: any) => {
+                const scores = [
+                  { label: "Terrorism", score: c.terrorism_score ?? 0 },
+                  { label: "Crime", score: c.crime_score ?? 0 },
+                  { label: "Civil Unrest", score: c.civil_unrest_score ?? 0 },
+                  { label: "Health", score: c.health_score ?? 0 },
+                  { label: "Natural Disaster", score: c.natural_disaster_score ?? 0 },
+                  { label: "Transport", score: c.transport_score ?? 0 },
+                ];
+                const topThreat = scores.reduce((a, b) => a.score > b.score ? a : b);
+                return (
+                  <tr key={c.id} className="border-b border-slate-700/30 hover:bg-slate-700/20 cursor-pointer transition-colors"
+                    onClick={() => setSelectedCountry(c)}>
+                    <td className="px-4 py-3">
+                      <div className="font-medium text-white">{c.country_name}</div>
+                      <div className="text-xs text-slate-500">{c.country_code}</div>
+                    </td>
+                    <td className="px-4 py-3 text-slate-300">{c.region}</td>
+                    <td className="px-4 py-3">
+                      <Badge className={`text-xs border ${RISK_COLORS[c.risk_rating] ?? ""}`}>{c.risk_rating}</Badge>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-1">
+                        {TREND_ICON[c.trend] ?? <Minus size={14} />}
+                        <span className="text-xs text-slate-400">{c.trend}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-slate-300 text-xs">{topThreat.label} ({topThreat.score})</td>
+                    <td className="px-4 py-3 text-slate-500 text-xs">
+                      {c.last_reviewed_at ? new Date(c.last_reviewed_at).toLocaleDateString() : "Not reviewed"}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Country Detail Dialog */}
+      {selectedCountry && (
+        <Dialog open={!!selectedCountry} onOpenChange={() => setSelectedCountry(null)}>
+          <DialogContent className="bg-slate-900 border-slate-700 text-white max-w-2xl max-h-[80vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Shield size={18} className="text-blue-400" />
+                {selectedCountry.country_name} ({selectedCountry.country_code})
+                <Badge className={`ml-2 text-xs border ${RISK_COLORS[selectedCountry.risk_rating] ?? ""}`}>{selectedCountry.risk_rating}</Badge>
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 mt-2">
+              <div className="flex items-center gap-2 text-sm text-slate-400">
+                <span>Region: <span className="text-white">{selectedCountry.region}</span></span>
+                <span className="mx-2">·</span>
+                <span>Trend:</span>
+                <div className="flex items-center gap-1">{TREND_ICON[selectedCountry.trend]}<span className="text-white">{selectedCountry.trend}</span></div>
+              </div>
+              {selectedCountry.summary && (
+                <div>
+                  <div className="text-xs text-slate-400 uppercase tracking-wider mb-1">Summary</div>
+                  <p className="text-sm text-slate-200 leading-relaxed">{selectedCountry.summary}</p>
+                </div>
+              )}
+              <div>
+                <div className="text-xs text-slate-400 uppercase tracking-wider mb-2">Threat Scores</div>
+                <div className="space-y-2">
+                  <ScoreBar score={selectedCountry.terrorism_score ?? 0} label="Terrorism" />
+                  <ScoreBar score={selectedCountry.crime_score ?? 0} label="Crime" />
+                  <ScoreBar score={selectedCountry.civil_unrest_score ?? 0} label="Civil Unrest" />
+                  <ScoreBar score={selectedCountry.health_score ?? 0} label="Health" />
+                  <ScoreBar score={selectedCountry.natural_disaster_score ?? 0} label="Natural Disaster" />
+                  <ScoreBar score={selectedCountry.transport_score ?? 0} label="Transport" />
+                </div>
+              </div>
+              {selectedCountry.travel_advice && (
+                <div>
+                  <div className="text-xs text-slate-400 uppercase tracking-wider mb-1">Travel Advice</div>
+                  <p className="text-sm text-slate-200">{selectedCountry.travel_advice}</p>
+                </div>
+              )}
+              {selectedCountry.key_threats && (
+                <div>
+                  <div className="text-xs text-slate-400 uppercase tracking-wider mb-1">Key Threats</div>
+                  <p className="text-sm text-slate-200">{selectedCountry.key_threats}</p>
+                </div>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Add Country Dialog */}
+      <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+        <DialogContent className="bg-slate-900 border-slate-700 text-white">
+          <DialogHeader><DialogTitle>Add Country</DialogTitle></DialogHeader>
+          <div className="space-y-3 mt-2">
+            <Input placeholder="Country Name" value={newCountry.countryName}
+              onChange={e => setNewCountry(p => ({ ...p, countryName: e.target.value }))}
+              className="bg-slate-800 border-slate-600 text-white" />
+            <Input placeholder="Country Code (e.g. GB)" value={newCountry.countryCode}
+              onChange={e => setNewCountry(p => ({ ...p, countryCode: e.target.value.toUpperCase() }))}
+              className="bg-slate-800 border-slate-600 text-white" />
+            <Select value={newCountry.region} onValueChange={v => setNewCountry(p => ({ ...p, region: v as any }))}>
+              <SelectTrigger className="bg-slate-800 border-slate-600 text-white"><SelectValue /></SelectTrigger>
+              <SelectContent className="bg-slate-800 border-slate-700">
+                {["EMEA", "APAC", "AMER", "LATAM", "Global"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={newCountry.riskRating} onValueChange={v => setNewCountry(p => ({ ...p, riskRating: v as any }))}>
+              <SelectTrigger className="bg-slate-800 border-slate-600 text-white"><SelectValue /></SelectTrigger>
+              <SelectContent className="bg-slate-800 border-slate-700">
+                {["Low", "Medium", "High", "Critical"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Button className="w-full bg-blue-600 hover:bg-blue-700"
+              onClick={() => createMutation.mutate(newCountry)}
+              disabled={!newCountry.countryName || !newCountry.countryCode || createMutation.isPending}>
+              {createMutation.isPending ? <Loader2 size={14} className="animate-spin mr-1" /> : null}
+              Add Country
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
