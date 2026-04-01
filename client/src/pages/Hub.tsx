@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { useLocation } from "wouter";
 import {
   Search, BarChart2, Star, ArrowRight,
-  TrendingUp, CheckCircle, ChevronRight, Zap, AlertTriangle
+  CheckCircle, ChevronRight, Zap, AlertTriangle
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
@@ -24,7 +24,6 @@ const FEATURED = [
     accent: "#9c5fff",
     accentBg: "rgba(156,95,255,0.1)",
     accentBorder: "rgba(156,95,255,0.25)",
-    improvement: "AI Smart Assign in progress",
   },
   {
     id: "sop-bot",
@@ -40,7 +39,6 @@ const FEATURED = [
     accent: "#a8ff78",
     accentBg: "rgba(168,255,120,0.1)",
     accentBorder: "rgba(168,255,120,0.25)",
-    improvement: "Multi-document upload coming",
   },
   {
     id: "monitoring-searches",
@@ -56,7 +54,6 @@ const FEATURED = [
     accent: "#00d4ff",
     accentBg: "rgba(0,212,255,0.1)",
     accentBorder: "rgba(0,212,255,0.25)",
-    improvement: "Tor Browser added for dark web OSINT",
   },
 ];
 
@@ -168,7 +165,7 @@ export default function Hub() {
 
   const allTools = [
     ...FEATURED.map(t => ({ ...t, isFeatured: true })),
-    ...TOOLS.map(t => ({ ...t, isFeatured: false, features: [] as string[], improvement: "" })),
+    ...TOOLS.map(t => ({ ...t, isFeatured: false, features: [] as string[] })),
   ];
 
   const filtered = search.trim()
@@ -243,7 +240,7 @@ export default function Hub() {
         {filtered && (
           <div style={{ marginBottom: 48 }}>
             <p style={{ fontSize: 12, color: "#8b949e", marginBottom: 16 }}>{filtered.length} result{filtered.length !== 1 ? "s" : ""} for "{search}"</p>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {filtered.map((tool, i) => (
                 <motion.div key={tool.id} custom={i} variants={fadeUp} initial="hidden" animate="visible"
                   onClick={() => navigate(tool.path)}
@@ -268,7 +265,7 @@ export default function Hub() {
                 <Star size={13} color="#ffa502" />
                 <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.5, textTransform: "uppercase" as const, color: "#8b949e" }}>Featured Tools</span>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 20 }}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {FEATURED.map((tool, i) => (
                   <motion.div key={tool.id} custom={i} variants={fadeUp} initial="hidden" animate="visible"
                     onClick={() => navigate(tool.path)}
@@ -295,12 +292,7 @@ export default function Hub() {
                         </div>
                       ))}
                     </div>
-                    {tool.improvement && (
-                      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 10, color: "#ffa502", background: "rgba(255,165,2,0.08)", border: "1px solid rgba(255,165,2,0.2)", borderRadius: 6, padding: "5px 10px", marginBottom: 14 }}>
-                        <TrendingUp size={10} />
-                        {tool.improvement}
-                      </div>
-                    )}
+
                     <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: tool.accent }}>
                       Open tool <ArrowRight size={13} />
                     </div>
@@ -315,7 +307,7 @@ export default function Hub() {
                 <BarChart2 size={13} color="#8b949e" />
                 <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.5, textTransform: "uppercase" as const, color: "#8b949e" }}>All Tools</span>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {TOOLS.map((tool, i) => (
                   <motion.div key={tool.id} custom={i + 3} variants={fadeUp} initial="hidden" animate="visible"
                     onClick={() => navigate(tool.path)}
@@ -351,34 +343,7 @@ export default function Hub() {
               </div>
             </div>
 
-            {/* ── Suggested improvements banner ─────────────────────────────── */}
-            <motion.div custom={9} variants={fadeUp} initial="hidden" animate="visible"
-              style={{ marginTop: 40, background: "linear-gradient(135deg, rgba(30,144,255,0.07), rgba(156,95,255,0.07))", border: "1px solid rgba(156,95,255,0.2)", borderRadius: 16, padding: "24px 28px" }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
-                <TrendingUp size={14} color="#9c5fff" />
-                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.5, textTransform: "uppercase" as const, color: "#9c5fff" }}>Suggested Improvements</span>
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
-                {[
-                  { icon: "🧠", title: "AI Smart Assign", desc: "Auto-assign cases to the best available analyst based on region, capacity, and SME match.", tool: "Case Management" },
-                  { icon: "⏰", title: "SLA Deadline Alerts", desc: "Notify on-call analysts when cases approach their SLA deadline before breach.", tool: "Case Management" },
-                  { icon: "📅", title: "Scheduled Weekly Recap", desc: "Auto-generate and send the T&D weekly recap every Friday at 5pm via email.", tool: "T&D Dashboard" },
-                  { icon: "📤", title: "Batch Report Export", desc: "Select multiple reports and export them as a single combined Google Doc with table of contents.", tool: "Report Builders" },
-                  { icon: "🔔", title: "Recent Exports History", desc: "Show the last 10 Google Docs exports across all report types with timestamps and direct links.", tool: "Report Builders" },
-                  { icon: "📊", title: "Scorecard Trend Charts", desc: "Add week-over-week trend lines and team aggregate view to the Scorecard Dashboard.", tool: "Scorecard" },
-                ].map((item, idx) => (
-                  <div key={idx} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-                    <span style={{ fontSize: 18, flexShrink: 0 }}>{item.icon}</span>
-                    <div>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: "#e6edf3", marginBottom: 2 }}>{item.title}</div>
-                      <div style={{ fontSize: 10, color: "#8b949e", lineHeight: 1.5, marginBottom: 4 }}>{item.desc}</div>
-                      <div style={{ fontSize: 9, fontWeight: 700, color: "#9c5fff", textTransform: "uppercase" as const, letterSpacing: 0.8 }}>{item.tool}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
+
           </>
         )}
       </div>

@@ -277,15 +277,15 @@ export default function CmsDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0d1117] text-white p-6">
+    <div className="min-h-screen bg-[#0d1117] text-white p-3 sm:p-6">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-white">Case Management</h1>
             <SopDownloadButton sopKey="case-management" label="SOP & Working Instructions" variant="compact" />
           <p className="text-sm text-gray-400 mt-0.5">Track, assign, and manage investigation cases</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link href="/cms/team">
             <Button variant="outline" size="sm" className="border-gray-700 text-gray-300 hover:text-white bg-transparent">
               <Users size={14} className="mr-1.5" /> Team
@@ -324,7 +324,7 @@ export default function CmsDashboard() {
 
       {/* Stats Bar */}
       {stats && (
-        <div className="grid grid-cols-6 gap-3 mb-6">
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-3 mb-6">
           {[
             { label: "Total", value: stats.total, color: "#8b949e" },
             { label: "New", value: stats.new, color: STATUS_COLORS.new },

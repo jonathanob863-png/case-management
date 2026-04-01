@@ -3,7 +3,7 @@ import SopDownloadButton from "@/components/SopDownloadButton";
 import {
   AlertTriangle, CheckCircle, XCircle, Clock, Plus, RefreshCw,
   Shield, FileText, ChevronDown, ChevronRight, Loader2, Sparkles,
-  AlertCircle, TrendingUp, BarChart2, Lock, Globe
+  AlertCircle, TrendingUp, BarChart2, Lock, Globe, BookOpen, Download, ExternalLink
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -870,9 +870,135 @@ function CorrectiveActionsTab() {
   );
 }
 
+// ─── SOPs & WORKING INSTRUCTIONS TAB ────────────────────────────────────────
+function SopsReferenceTab() {
+  const utils = trpc.useUtils();
+  const [loading, setLoading] = useState<string | null>(null);
+
+  const sops = [
+    {
+      key: "iso-audit-tracker",
+      title: "ISO Audit Tracker — SOP & Working Instructions",
+      description: "Full procedures for managing ISO 27001, ISO 27009, DORA, and GDPR audit cycles, findings, corrective actions, and compliance tracking.",
+      standards: ["ISO 27001", "ISO 27009", "DORA", "GDPR"],
+      color: S.accent,
+    },
+    {
+      key: "case-management",
+      title: "Case Management — SOP & Working Instructions",
+      description: "End-to-end case lifecycle procedures including intake, triage, escalation, and closure. Relevant for audit evidence of incident management controls.",
+      standards: ["ISO 27001 A.16"],
+      color: S.purple,
+    },
+    {
+      key: "razor-intelligence",
+      title: "RAZOR Intelligence — SOP & Working Instructions",
+      description: "Threat intelligence feed management, shift brief generation, and escalation procedures. Relevant for ISO 27001 threat management controls.",
+      standards: ["ISO 27001 A.12", "DORA Art.17"],
+      color: S.warning,
+    },
+    {
+      key: "monitoring-searches",
+      title: "Monitoring Searches — SOP & Working Instructions",
+      description: "OSINT monitoring procedures, boolean query management, and alert triage. Relevant for DORA continuous monitoring requirements.",
+      standards: ["DORA Art.10", "ISO 27001 A.12"],
+      color: S.success,
+    },
+    {
+      key: "sop-bot",
+      title: "SOP BOT — Working Instructions",
+      description: "Procedures for maintaining, querying, and updating the SOP knowledge base. Ensures procedural documentation is current for audit purposes.",
+      standards: ["ISO 27001 A.7"],
+      color: "#06b6d4",
+    },
+    {
+      key: "scorecard",
+      title: "Scorecard Dashboard — SOP & Working Instructions",
+      description: "KPI tracking, performance review, and weekly scorecard procedures. Relevant for management review evidence under ISO 27001 Clause 9.",
+      standards: ["ISO 27001 Cl.9"],
+      color: "#f59e0b",
+    },
+    {
+      key: "reports-dashboard",
+      title: "Reports Dashboard — SOP & Working Instructions",
+      description: "Report generation procedures for DDRS, ORP, IR, RA, FCR, and Crypto reports. Provides audit trail evidence for reporting obligations.",
+      standards: ["GDPR Art.33", "DORA Art.19"],
+      color: S.danger,
+    },
+  ];
+
+  const handleDownload = async (key: string, title: string) => {
+    setLoading(key);
+    try {
+      const data = await utils.sopDownload.getContent.fetch({ key });
+      const blob = new Blob([data.content], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = data.filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success(`Downloaded: ${title}`);
+    } catch {
+      toast.error("Failed to download document");
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  return (
+    <div>
+      <div style={{ marginBottom: 20 }}>
+        <h2 style={{ color: S.text, fontSize: 18, fontWeight: 700, margin: "0 0 6px" }}>SOPs & Working Instructions</h2>
+        <p style={{ color: S.muted, fontSize: 13, margin: 0 }}>Download the standard operating procedures and working instructions for each dashboard. These documents serve as evidence of documented procedures for ISO 27001, DORA, and GDPR audits.</p>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: 14 }}>
+        {sops.map(sop => (
+          <div key={sop.key} style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 18, display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+              <div style={{ width: 36, height: 36, borderRadius: 8, background: `${sop.color}18`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                <BookOpen size={16} style={{ color: sop.color }} />
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ color: S.text, fontSize: 13, fontWeight: 600, lineHeight: 1.4, marginBottom: 6 }}>{sop.title}</div>
+                <p style={{ color: S.muted, fontSize: 12, margin: 0, lineHeight: 1.5 }}>{sop.description}</p>
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {sop.standards.map(s => (
+                <span key={s} style={{ background: `${sop.color}15`, color: sop.color, border: `1px solid ${sop.color}30`, borderRadius: 5, padding: "2px 8px", fontSize: 10, fontWeight: 700 }}>{s}</span>
+              ))}
+            </div>
+            <button
+              onClick={() => handleDownload(sop.key, sop.title)}
+              disabled={loading === sop.key}
+              style={{ background: `${sop.color}15`, border: `1px solid ${sop.color}30`, borderRadius: 8, padding: "8px 14px", color: sop.color, fontSize: 12, fontWeight: 600, cursor: loading === sop.key ? "not-allowed" : "pointer", display: "flex", alignItems: "center", gap: 6, alignSelf: "flex-start", opacity: loading === sop.key ? 0.6 : 1 }}>
+              {loading === sop.key ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
+              Download (.md)
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ marginTop: 24, background: `rgba(30,144,255,0.06)`, border: `1px solid rgba(30,144,255,0.2)`, borderRadius: 10, padding: 16 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+          <ExternalLink size={14} style={{ color: S.accent }} />
+          <span style={{ color: S.accent, fontSize: 13, fontWeight: 600 }}>Audit Evidence Note</span>
+        </div>
+        <p style={{ color: S.muted, fontSize: 12, margin: 0, lineHeight: 1.6 }}>
+          These SOP documents constitute documented information as required by ISO 27001 Clause 7.5, DORA Article 11 (ICT operational procedures), and GDPR Article 24 (technical and organisational measures). Download and store them in your document management system as part of your evidence pack for internal and external audits.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
 export default function IsoAuditTracker() {
-  const [activeTab, setActiveTab] = useState<"overview" | "dora" | "gdpr" | "audits" | "findings" | "calendar" | "cas">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "dora" | "gdpr" | "audits" | "findings" | "calendar" | "cas" | "sops">("overview");
   const { data: stats, refetch: refetchStats } = trpc.isoAudit.getDashboardStats.useQuery();
   const [aiAuditId, setAiAuditId] = useState("");
   const [aiStandard, setAiStandard] = useState<"ISO 27001" | "ISO 27009" | "DORA" | "GDPR">("ISO 27001");
@@ -891,6 +1017,7 @@ export default function IsoAuditTracker() {
     { id: "findings", label: "Findings Register", icon: AlertCircle },
     { id: "calendar", label: "Audit Calendar", icon: Clock },
     { id: "cas", label: "Corrective Actions", icon: AlertTriangle },
+    { id: "sops", label: "SOPs & Working Instructions", icon: BookOpen },
   ] as const;
 
   return (
@@ -930,7 +1057,7 @@ export default function IsoAuditTracker() {
       {stats && stats.totalFindings > 0 && (
         <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20, marginBottom: 24 }}>
           <h3 style={{ color: S.text, fontSize: 14, fontWeight: 600, margin: "0 0 16px" }}>Compliance Overview</h3>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20 }}>
             <div>
               <ComplianceBar label="ISO 27001/27009 Findings" rate={stats.complianceRate} color={stats.complianceRate >= 80 ? S.success : stats.complianceRate >= 50 ? S.warning : S.danger} total={stats.totalFindings} compliant={stats.compliantFindings} />
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -978,7 +1105,7 @@ export default function IsoAuditTracker() {
       </div>
 
       {/* Tabs */}
-      <div style={{ display: "flex", gap: 4, marginBottom: 20, borderBottom: `1px solid ${S.border}`, paddingBottom: 0 }}>
+      <div className="tabs-scroll" style={{ display: "flex", gap: 4, marginBottom: 20, borderBottom: `1px solid ${S.border}`, paddingBottom: 0 }}>
         {tabs.map(tab => (
           <button key={tab.id} onClick={() => setActiveTab(tab.id)}
             style={{
@@ -1008,6 +1135,7 @@ export default function IsoAuditTracker() {
       {activeTab === "findings" && <FindingsRegisterTab />}
       {activeTab === "calendar" && <AuditCalendarTab />}
       {activeTab === "cas" && <CorrectiveActionsTab />}
+      {activeTab === "sops" && <SopsReferenceTab />}
       {activeTab === "overview" && (
         <div style={{ textAlign: "center", padding: 40, color: S.muted }}>
           <Shield size={48} style={{ margin: "0 auto 16px", opacity: 0.3 }} />

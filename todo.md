@@ -176,3 +176,22 @@
 - [ ] Global search — search across cases, RAZOR entries, SOPs, and reports from single input
 - [ ] Audit trail / activity log — record of who changed what and when across all dashboards
 - [ ] Report PDF export — download drafted reports as PDF from Reports dashboard
+
+## Mobile Responsiveness (Apr 2026)
+- [ ] DashboardLayout: collapsible mobile sidebar with overlay, hamburger menu in header
+- [ ] GlobalSearch: full-width modal on mobile
+- [ ] Hub: stat cards 2-col on mobile, charts scroll horizontally
+- [ ] CmsDashboard: table scrolls horizontally, expanded case panel full-screen on mobile
+- [ ] Razor: tabs scroll horizontally, feed cards stack vertically
+- [ ] MonitoringSearches: tab bar scrolls, search builder stacks vertically
+- [ ] Scorecard: KPI grid 2-col on mobile, charts full-width
+- [ ] SopBot: chat panel full-height on mobile, AI panel stacks below
+- [ ] Reports: report list stacks, form fields full-width
+- [ ] IsoAuditTracker: tabs scroll, stat cards 2-col, findings table scrolls
+- [ ] ActivityLog: table scrolls horizontally on mobile
+- [ ] All pages: no horizontal overflow, touch-friendly tap targets (min 44px)
+
+## UI Cleanup & SOP Integration (Apr 2026)
+- [ ] Remove "Suggested improvements" / "Next steps" sections from all AI output panels
+- [ ] Add SOP document links/downloads into ISO Audit Tracker (per-standard SOP reference panel)
+- [ ] Add SOP links into Corrective Actions and Findings views

@@ -180,7 +180,7 @@ function ScorecardChart({
 
   return (
     <div className="rounded-xl p-4" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
         <h3 className="text-sm font-semibold text-foreground">{title}</h3>
         <button
           onClick={() => setShowAggregate(a => !a)}
@@ -467,7 +467,7 @@ export default function Scorecard() {
   return (
     <div className="max-w-7xl mx-auto space-y-6">
       {/* ── Header ── */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 flex-wrap gap-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "rgba(102,126,234,0.15)", border: "1px solid rgba(102,126,234,0.3)" }}>
             <BarChart2 className="w-5 h-5" style={{ color: "#667eea" }} />
@@ -505,7 +505,7 @@ export default function Scorecard() {
               <div className="space-y-3">
                 <p className="text-xs text-muted-foreground">Targets are saved to the database and shared across all sessions.</p>
                 {OPS_METRICS.map(m => (
-                  <div key={m.key} className="flex items-center justify-between gap-3">
+                  <div key={m.key} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 gap-3">
                     <label className="text-xs text-foreground flex-1">{m.label}</label>
                     <Input
                       type="number"
@@ -687,7 +687,7 @@ export default function Scorecard() {
                       const isLow = target > 0 && val > 0 && pct < 70;
                       return (
                         <div key={m.key} className="px-2 py-2 rounded-md" style={{ background: isLow ? "rgba(248,81,73,0.08)" : "rgba(0,0,0,0.2)", border: isLow ? "1px solid rgba(248,81,73,0.2)" : "1px solid transparent" }}>
-                          <div className="flex items-center justify-between">
+                          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                             <span className="text-xs text-muted-foreground truncate flex-1 mr-2">{m.label}</span>
                             <div className="flex items-center gap-1.5 shrink-0">
                               <span className="text-sm font-bold text-foreground">{displayVal}{m.suffix ?? ""}</span>
@@ -795,7 +795,7 @@ export default function Scorecard() {
             </div>
             {aiNarrative && (
               <div>
-                <div className="flex items-center justify-between mb-1">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-1">
                   <span className="text-xs font-medium text-purple-400">Weekly Narrative — {selectedWeek}</span>
                   <button className="text-[10px] text-gray-500 hover:text-white flex items-center gap-1" onClick={() => copyAi(aiNarrative)}>
                     {aiCopied ? <CheckCheck size={9} /> : <Copy size={9} />} Copy

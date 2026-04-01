@@ -499,7 +499,7 @@ export default function MonitoringSearches() {
             {showPoiForm && (
               <div style={{ background: S.card, border: `1px solid #4f8ef7`, borderRadius: 12, padding: 20, marginBottom: 20 }}>
                 <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 16, color: "#4f8ef7" }}>New POI Profile</div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 12 }}>
                   {POI_FIELDS.map(field => (
                     <div key={field.key}>
                       <label style={{ fontSize: 12, color: S.muted, display: "block", marginBottom: 4 }}>{field.label}</label>
@@ -578,7 +578,7 @@ export default function MonitoringSearches() {
             {showWatchForm && (
               <div style={{ background: S.card, border: `1px solid #ff4757`, borderRadius: 12, padding: 20, marginBottom: 20 }}>
                 <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 16, color: "#ff4757" }}>Add to Watchlist</div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 12 }}>
                   {[{ label: "Name *", key: "name" }, { label: "Company / Organisation", key: "company" }].map(f => (
                     <div key={f.key}>
                       <label style={{ fontSize: 12, color: S.muted, display: "block", marginBottom: 4 }}>{f.label}</label>
@@ -683,7 +683,7 @@ export default function MonitoringSearches() {
             {showSaveForm && (
               <div style={{ background: S.card, border: `1px solid #2ed573`, borderRadius: 12, padding: 20, marginBottom: 20 }}>
                 <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 16, color: "#2ed573" }}>Save New Search</div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 12 }}>
                   {[{ label: "Name *", key: "name" }, { label: "Query *", key: "query" }, { label: "Category", key: "category" }, { label: "Description", key: "description" }].map(f => (
                     <div key={f.key}>
                       <label style={{ fontSize: 12, color: S.muted, display: "block", marginBottom: 4 }}>{f.label}</label>
@@ -771,7 +771,7 @@ export default function MonitoringSearches() {
               <h2 style={{ color: S.text, fontSize: 18, fontWeight: 700, marginBottom: 4 }}>🔧 Search Builder</h2>
               <p style={{ color: S.muted, fontSize: 13 }}>Construct precise Boolean search queries and launch across multiple platforms simultaneously.</p>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20 }}>
               <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20 }}>
                 <h3 style={{ color: S.text, fontSize: 14, fontWeight: 600, marginBottom: 16 }}>Query Constructor</h3>
                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -779,7 +779,7 @@ export default function MonitoringSearches() {
                     <label style={{ color: S.muted, fontSize: 12, fontWeight: 600, display: "block", marginBottom: 4 }}>MAIN TOPIC / SUBJECT</label>
                     <input value={topic} onChange={e => setTopic(e.target.value)} placeholder='e.g. "John Smith" OR protest' style={{ width: "100%", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 12px", color: S.text, fontSize: 13, boxSizing: "border-box" }} />
                   </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 12 }}>
                     <div>
                       <label style={{ color: S.muted, fontSize: 12, fontWeight: 600, display: "block", marginBottom: 4 }}>AND TERMS (all required)</label>
                       <input value={andTerms} onChange={e => setAndTerms(e.target.value)} placeholder='threat security' style={{ width: "100%", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 12px", color: S.text, fontSize: 13, boxSizing: "border-box" }} />
@@ -789,7 +789,7 @@ export default function MonitoringSearches() {
                       <input value={orTerms} onChange={e => setOrTerms(e.target.value)} placeholder='attack incident' style={{ width: "100%", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 12px", color: S.text, fontSize: 13, boxSizing: "border-box" }} />
                     </div>
                   </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 12 }}>
                     <div>
                       <label style={{ color: S.muted, fontSize: 12, fontWeight: 600, display: "block", marginBottom: 4 }}>NOT TERMS (exclude)</label>
                       <input value={notTerms} onChange={e => setNotTerms(e.target.value)} placeholder='spam unrelated' style={{ width: "100%", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 12px", color: S.text, fontSize: 13, boxSizing: "border-box" }} />
@@ -799,7 +799,7 @@ export default function MonitoringSearches() {
                       <input value={siteFilter} onChange={e => setSiteFilter(e.target.value)} placeholder='site:twitter.com' style={{ width: "100%", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 12px", color: S.text, fontSize: 13, boxSizing: "border-box" }} />
                     </div>
                   </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 12 }}>
                     <div>
                       <label style={{ color: S.muted, fontSize: 12, fontWeight: 600, display: "block", marginBottom: 4 }}>REGION / LANGUAGE</label>
                       <input value={region} onChange={e => setRegion(e.target.value)} placeholder='e.g. Ireland, Dublin' style={{ width: "100%", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 12px", color: S.text, fontSize: 13, boxSizing: "border-box" }} />
@@ -879,14 +879,14 @@ export default function MonitoringSearches() {
               <h2 style={{ color: S.text, fontSize: 18, fontWeight: 700, marginBottom: 4 }}>🔍 Investigation Tools</h2>
               <p style={{ color: S.muted, fontSize: 13 }}>OSINT lookup tools, timeline builder, link analysis, and risk scoring.</p>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20 }}>
               {/* Username Lookup */}
               <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20 }}>
                 <h3 style={{ color: S.text, fontSize: 14, fontWeight: 600, marginBottom: 12 }}>👤 Username Lookup</h3>
                 <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
                   <input value={usernameQuery} onChange={e => setUsernameQuery(e.target.value)} placeholder="Enter username..." style={{ flex: 1, background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 12px", color: S.text, fontSize: 13 }} />
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 8 }}>
                   {[
                     { name: "Sherlock", url: `https://sherlock-project.github.io/?username=${usernameQuery}` },
                     { name: "WhatsMyName", url: `https://whatsmyname.app/?q=${usernameQuery}` },
@@ -983,13 +983,13 @@ export default function MonitoringSearches() {
               <h2 style={{ color: S.text, fontSize: 18, fontWeight: 700, marginBottom: 4 }}>🏢 Business Intelligence</h2>
               <p style={{ color: S.muted, fontSize: 13 }}>Company research, corporate registry lookups, financial intelligence, and crypto tracing.</p>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20 }}>
               <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20 }}>
                 <h3 style={{ color: S.text, fontSize: 14, fontWeight: 600, marginBottom: 12 }}>🏛️ Company Research</h3>
                 <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
                   <input value={companyQuery} onChange={e => setCompanyQuery(e.target.value)} placeholder="Company name or registration number..." style={{ flex: 1, background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 12px", color: S.text, fontSize: 13 }} />
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 8 }}>
                   {[
                     { name: "Companies House (UK)", url: `https://find-and-update.company-information.service.gov.uk/search?q=${encodeURIComponent(companyQuery)}` },
                     { name: "CRO Ireland", url: `https://core.cro.ie/search?q=${encodeURIComponent(companyQuery)}` },
@@ -1010,7 +1010,7 @@ export default function MonitoringSearches() {
                   <label style={{ color: S.muted, fontSize: 12, fontWeight: 600, display: "block", marginBottom: 4 }}>WALLET / TX HASH</label>
                   <input value={walletAddress} onChange={e => setWalletAddress(e.target.value)} placeholder="BTC/ETH address or tx hash..." style={{ width: "100%", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 12px", color: S.text, fontSize: 13, boxSizing: "border-box" }} />
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 8 }}>
                   {[
                     { name: "Blockchain.com", url: `https://www.blockchain.com/explorer/search?search=${walletAddress}` },
                     { name: "Etherscan", url: `https://etherscan.io/search?f=1&q=${walletAddress}` },
@@ -1022,7 +1022,7 @@ export default function MonitoringSearches() {
                 </div>
                 <div style={{ marginTop: 16 }}>
                   <h4 style={{ color: S.text, fontSize: 13, fontWeight: 600, marginBottom: 10 }}>📰 Financial News</h4>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 8 }}>
                     {[
                       { name: "Bloomberg", url: `https://www.bloomberg.com/search?query=${encodeURIComponent(companyQuery)}` },
                       { name: "Reuters", url: `https://www.reuters.com/search/news?blob=${encodeURIComponent(companyQuery)}` },
@@ -1045,7 +1045,7 @@ export default function MonitoringSearches() {
               <h2 style={{ color: S.text, fontSize: 18, fontWeight: 700, marginBottom: 4 }}>🔐 Security & Dark Web</h2>
               <p style={{ color: S.muted, fontSize: 13 }}>IOC extraction, dark web search portals, threat intelligence, and breach monitoring.</p>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20 }}>
               <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20 }}>
                 <h3 style={{ color: S.text, fontSize: 14, fontWeight: 600, marginBottom: 12 }}>🔎 IOC Extractor</h3>
                 <textarea value={iocInput} onChange={e => setIocInput(e.target.value)} placeholder="Paste text, emails, IPs, URLs, hashes..." rows={6} style={{ width: "100%", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 12px", color: S.text, fontSize: 13, resize: "none", boxSizing: "border-box" }} />
@@ -1104,7 +1104,7 @@ export default function MonitoringSearches() {
               <h2 style={{ color: S.text, fontSize: 18, fontWeight: 700, marginBottom: 4 }}>🤝 Collaboration</h2>
               <p style={{ color: S.muted, fontSize: 13 }}>Evidence chain of custody, shared investigation notes, and team coordination tools.</p>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20 }}>
               <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20 }}>
                 <h3 style={{ color: S.text, fontSize: 14, fontWeight: 600, marginBottom: 12 }}>🔗 Evidence Chain of Custody</h3>
                 <div style={{ marginBottom: 12 }}>
@@ -1154,7 +1154,7 @@ export default function MonitoringSearches() {
               <h2 style={{ color: S.text, fontSize: 18, fontWeight: 700, marginBottom: 4 }}>📊 Search Analytics</h2>
               <p style={{ color: S.muted, fontSize: 13 }}>Session statistics, platform usage breakdown, and search history from this session.</p>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16, marginBottom: 24 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 16, marginBottom: 24 }}>
               {[
                 { label: "Total Searches", value: searchHistory.length, icon: "🔍", color: "#4f8ef7" },
                 { label: "Platforms Used", value: Array.from(new Set(searchHistory.map(s => s.platform))).length, icon: "🌐", color: "#9c5fff" },
