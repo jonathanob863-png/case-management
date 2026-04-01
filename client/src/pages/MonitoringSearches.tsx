@@ -178,6 +178,7 @@ export default function MonitoringSearches() {
   const [selectedItems, setSelectedItems] = useState<Record<string, boolean>>({});
   const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({});
   const [delay, setDelay] = useState(3000);
+  const [selectedBrowser, setSelectedBrowser] = useState("default");
 
   const [showPoiForm, setShowPoiForm] = useState(false);
   const [poiForm, setPoiForm] = useState(EMPTY_POI);
@@ -250,26 +251,45 @@ export default function MonitoringSearches() {
     savedCount: savedSearches.data?.length ?? 0,
   }), [poiList.data, watchlistData.data, savedSearches.data]);
 
+  const openUrlsWithBrowser = (urls: string[], label: string) => {
+    if (selectedBrowser === "default") {
+      urls.forEach((url, i) => setTimeout(() => window.open(url, "_blank"), i * delay));
+      toast.success(`Launching ${urls.length} searches in default browser…`);
+    } else {
+      const browserCmds: Record<string, string> = {
+        firefox: "start firefox",
+        chrome: "start chrome",
+        edge: "start msedge",
+        brave: 'start "" "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\Application\\brave.exe"',
+        opera: 'start "" "%LOCALAPPDATA%\\Programs\\Opera\\opera.exe"',
+      };
+      const browserNames: Record<string, string> = { firefox: "Firefox", chrome: "Chrome", edge: "Edge", brave: "Brave", opera: "Opera" };
+      const cmd = browserCmds[selectedBrowser] || "start";
+      const name = browserNames[selectedBrowser] || selectedBrowser;
+      let bat = `@echo off\r\nREM IIC Monitoring Searches — ${label}\r\nREM Generated: ${new Date().toISOString()}\r\nREM Browser: ${name}\r\n\r\n`;
+      urls.forEach(url => { bat += `${cmd} "${url}"\r\ntimeout /t 1 /nobreak >nul\r\n`; });
+      bat += `\r\necho.\r\necho Opened ${urls.length} searches in ${name}\r\npause\r\n`;
+      const blob = new Blob([bat], { type: "application/octet-stream" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `MonitoringSearches_${name}_${Date.now()}.bat`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      toast.success(`Downloaded .bat file for ${name} (${urls.length} searches)`);
+    }
+  };
   const launchCategory = (catId: string) => {
     if (!searchQuery.trim()) { toast.error("Enter a search query first"); return; }
     const cat = BUILTIN_CATEGORIES.find(c => c.id === catId);
     if (!cat) return;
     const selected = cat.searches.filter(s => selectedItems[`${catId}-${s.source}`]);
     const toRun = selected.length > 0 ? selected : cat.searches;
-    toRun.forEach((s, i) => setTimeout(() => window.open(s.url(searchQuery), "_blank"), i * delay));
-    toast.success(`Launching ${toRun.length} searches…`);
+    openUrlsWithBrowser(toRun.map(s => s.url(searchQuery)), cat.label);
   };
-
   const launchAll = () => {
     if (!searchQuery.trim()) { toast.error("Enter a search query first"); return; }
-    let count = 0;
-    BUILTIN_CATEGORIES.forEach((cat, ci) => {
-      cat.searches.forEach((s, si) => {
-        setTimeout(() => window.open(s.url(searchQuery), "_blank"), (ci * 10 + si) * delay);
-        count++;
-      });
-    });
-    toast.success(`Launching all ${count} searches for "${searchQuery}"…`);
+    const urls: string[] = [];
+    BUILTIN_CATEGORIES.forEach(cat => cat.searches.forEach(s => urls.push(s.url(searchQuery))));
+    openUrlsWithBrowser(urls, "All Categories");
   };
 
   const toggleItem = (catId: string, source: string) => setSelectedItems(prev => ({ ...prev, [`${catId}-${source}`]: !prev[`${catId}-${source}`] }));
@@ -342,8 +362,37 @@ export default function MonitoringSearches() {
                     <SelectItem value="5000">5s delay</SelectItem>
                   </SelectContent>
                 </Select>
+                <Select value={selectedBrowser} onValueChange={setSelectedBrowser}>
+                  <SelectTrigger style={{ background: S.bg, border: `1px solid ${S.border}`, color: S.text, width: 160 }}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="default">🌐 Default Browser</SelectItem>
+                    <SelectItem value="chrome">🟡 Chrome (.bat)</SelectItem>
+                    <SelectItem value="firefox">🦊 Firefox (.bat)</SelectItem>
+                    <SelectItem value="edge">🔵 Edge (.bat)</SelectItem>
+                    <SelectItem value="brave">🦁 Brave (.bat)</SelectItem>
+                    <SelectItem value="opera">🔴 Opera (.bat)</SelectItem>
+                  </SelectContent>
+                </Select>
                 <Button onClick={launchAll} style={{ background: "#4f8ef7", color: "#fff", fontWeight: 600 }}>
-                  ⚡ Run All Searches
+                  ⚡ Run All
+                </Button>
+                <Button onClick={() => {
+                  if (!searchQuery.trim()) { toast.error("Enter a search query first"); return; }
+                  const urls: string[] = [];
+                  BUILTIN_CATEGORIES.forEach(cat => cat.searches.filter(s => selectedItems[`${cat.id}-${s.source}`]).forEach(s => urls.push(s.url(searchQuery))));
+                  if (urls.length === 0) { toast.error("No items selected — check boxes in each category first"); return; }
+                  openUrlsWithBrowser(urls, "Selected");
+                }} style={{ background: "#2ed573", color: "#fff", fontWeight: 600 }}>
+                  ✅ Run Selected
+                </Button>
+                <Button onClick={() => {
+                  if (!searchQuery.trim()) { toast.error("Enter a search query first"); return; }
+                  const urls = BUILTIN_CATEGORIES.flatMap(cat => cat.searches.map(s => s.url(searchQuery)));
+                  navigator.clipboard.writeText(urls.join("\n")).then(() => toast.success(`Copied ${urls.length} URLs to clipboard`));
+                }} style={{ background: "rgba(255,255,255,0.08)", color: S.text, border: `1px solid ${S.border}`, fontWeight: 600 }}>
+                  📋 Copy URLs
                 </Button>
               </div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
