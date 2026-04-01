@@ -15,16 +15,16 @@ interface TrainingDay { day: number; tasks: TrainingTask[]; }
 interface TrainingWeek { w: number; ph: string; tp: string; d: Record<number, TrainingTask[]>; }
 
 const WEEKS: TrainingWeek[] = [
-  { w: 1, ph: "Orientation & Foundations", tp: "Orientation / Setup / IIC Overview", d: {
+  { w: 1, ph: "Orientation & Foundations", tp: "Orientation / Setup / Team Overview", d: {
     1: [
-      { n: "Welcome & Portal Orientation", m: 60, t: "M", o: "Introduction to the IIC team, portal, and 13-week training program overview." },
-      { n: "Systems & Tools Access", m: 60, t: "R", o: "Set up Outlook, Chrome bookmarks, shared drives, Workplace groups, hardware ordering, Power LMS.", p: ["Have you set up and organized your Outlook email?", "Did you access the IIC shared inbox?", "Have you synced your Chrome bookmarks?", "Did you request access to all necessary shared Google Drives?"] },
+      { n: "Welcome & Portal Orientation", m: 60, t: "M", o: "Introduction to the team, portal, and 13-week training program overview." },
+      { n: "Systems & Tools Access", m: 60, t: "R", o: "Set up Outlook, Chrome bookmarks, shared drives, Workplace groups, hardware ordering, Power LMS.", p: ["Have you set up and organized your Outlook email?", "Did you access the team shared inbox?", "Have you synced your Chrome bookmarks?", "Did you request access to all necessary shared Google Drives?"] },
       { n: "SureView Overview & Logging Basics", m: 30, t: "Q", o: "Create training services in SureView, select categories, topics, facilitation methods, naming formats.", q: "https://forms.gle/vsQUizZDruqwj2666" },
     ],
     2: [
-      { n: "IIC & Team Pillars Overview", m: 15, t: "Q", o: "Understand IIC and the other team pillars which IIC supports.", q: "https://forms.gle/k2pyur8xfguS7AAj6" },
-      { n: "GSII Threat Mgmt & Product Security", m: 30, t: "Q", o: "Threat Management scope, investigation types, IIC intelligence products (PT/BOLO, OOI, VR/IR, ORP).", q: "https://forms.gle/ZUiTsqCy3rp9FPSG6" },
-      { n: "GDPR Impact on IIC Operations", m: 60, t: "Q", o: "GDPR scope, impacted IIC products, LOD role, legal approval, video retention requirements.", q: "https://forms.gle/rGEUgggsyLUfyPcr8" },
+      { n: "Team Pillars Overview", m: 15, t: "Q", o: "Understand the team pillars and how they interconnect.", q: "https://forms.gle/k2pyur8xfguS7AAj6" },
+      { n: "GSII Threat Mgmt & Product Security", m: 30, t: "Q", o: "Threat Management scope, investigation types, team intelligence products (PT/BOLO, OOI, VR/IR, ORP).", q: "https://forms.gle/ZUiTsqCy3rp9FPSG6" },
+      { n: "GDPR Impact on Operations", m: 60, t: "Q", o: "GDPR scope, impacted team products, LOD role, legal approval, video retention requirements.", q: "https://forms.gle/rGEUgggsyLUfyPcr8" },
       { n: "Pinkerton Mandatory Training", m: 210, t: "R", o: "Complete all Pinkerton/Meta mandatory training videos.", p: ["What training videos have been assigned?", "Current status?", "Any access issues?"] },
     ],
     3: [
@@ -34,9 +34,9 @@ const WEEKS: TrainingWeek[] = [
       { n: "GSII Counterterrorism & DOI Overview", m: 30, t: "Q", o: "CT-DOI team purpose, DOI list management, intelligence products.", q: "https://forms.gle/fhD2Z15NbuT2Njwv7" },
     ],
     4: [
-      { n: "IIC Communication Channels & Protocols", m: 30, t: "Q", o: "IIC communication channels: Butterfly, MatterMost, Workplace, email protocols.", q: "https://forms.gle/f4PqJ5THLpRwfh2w9" },
-      { n: "SureView Deep Dive (Analyst Logging)", m: 60, t: "Q", o: "Create and manage service entries in SureView for all IIC product types.", q: "https://forms.gle/QKqaFnRY3b5nPWtV6" },
-      { n: "IIC SLAs and Quality Standards", m: 30, t: "Q", o: "SLAs for each IIC product, quality benchmarks, escalation procedures.", q: "https://forms.gle/ky4PjD55c4Y5GxXK6" },
+      { n: "Communication Channels & Protocols", m: 30, t: "Q", o: "Team communication channels: Butterfly, MatterMost, Workplace, email protocols.", q: "https://forms.gle/f4PqJ5THLpRwfh2w9" },
+      { n: "SureView Deep Dive (Analyst Logging)", m: 60, t: "Q", o: "Create and manage service entries in SureView for all product types.", q: "https://forms.gle/QKqaFnRY3b5nPWtV6" },
+      { n: "SLAs and Quality Standards", m: 30, t: "Q", o: "SLAs for each team product, quality benchmarks, escalation procedures.", q: "https://forms.gle/ky4PjD55c4Y5GxXK6" },
       { n: "Intel Monitoring Introduction", m: 60, t: "Q", o: "Intel Monitoring purpose, tools, news feeds, alert systems, escalation procedures.", q: "https://forms.gle/RqAqvaxVDVxGqkB76" },
     ],
     5: [
@@ -303,7 +303,7 @@ const SOM_DATA: SomCategory[] = [
     { n: "TIS Audit", pri: "ongoing" },
     { n: "Monitoring Hub Audit", pri: "ongoing", note: "Show how to maintain the Monitoring hub and individual monitorings." },
     { n: "Missing Region Audit SMS", pri: "ongoing", note: "Show how to audit SMS cases for a Missing Region." },
-    { n: "IIC Scorecard Process", pri: "month1" },
+    { n: "Scorecard Process", pri: "month1" },
   ]},
   { cat: "Scheduling & Work Planning", tasks: [
     { n: "Add External Edits into the ERT", pri: "month1" },
@@ -619,8 +619,8 @@ export default function Onboarding() {
       {/* Header */}
       <div style={{ background: "linear-gradient(135deg, #1877f2, #0055db)", color: "white", borderRadius: 12, padding: "16px 20px", marginBottom: 16, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
         <div>
-          <h1 style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>🎓 IIC New Hire Onboarding Portal</h1>
-          <div style={{ fontSize: 13, opacity: .85, marginTop: 4 }}>13-week IIC Analyst Training Program • 8AM–4PM Daily</div>
+          <h1 style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>🎓 New Hire Onboarding Portal</h1>
+          <div style={{ fontSize: 13, opacity: .85, marginTop: 4 }}>13-week Analyst Training Program • 8AM–4PM Daily</div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <select
@@ -736,7 +736,7 @@ export default function Onboarding() {
               {/* Progress Header */}
               <div style={s.section}>
                 <h2 style={s.h2}>📊 Training Progress — {selected.name}</h2>
-                <div style={{ fontSize: 13, color: C.g500, marginBottom: 12 }}>13-week IIC Analyst Training Program • 8AM–4PM Daily</div>
+                <div style={{ fontSize: 13, color: C.g500, marginBottom: 12 }}>13-week Analyst Training Program • 8AM–4PM Daily</div>
                 <div style={s.pstats}>
                   <div style={s.pstat}><div style={s.statN(C.blue)}>{stats.total}</div><div style={s.statL}>Total</div></div>
                   <div style={s.pstat}><div style={s.statN(C.grn)}>{stats.done}</div><div style={s.statL}>Done</div></div>
@@ -1124,7 +1124,7 @@ export default function Onboarding() {
             <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 8 }}>📧 Weekly Stakeholder Report</h3>
             <div style={{ fontSize: 13, color: C.g500, marginBottom: 8 }}>Auto-generated summary for stakeholders — copy and send</div>
             <div style={s.emailBox}>
-              {`Subject: Weekly Training Report — ${new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}\n\nTotal Trainees: ${cohortStats.total}\nActive: ${cohortStats.active}\nCompleted: ${cohortStats.completed}\n\nTrainees:\n${hires.map(h => `• ${h.name} — ${h.region ?? "—"} — Week ${h.currentWeek ?? 1} — ${h.status ?? "active"}`).join("\n")}\n\nGenerated by IIC Onboarding Portal`}
+              {`Subject: Weekly Training Report — ${new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}\n\nTotal Trainees: ${cohortStats.total}\nActive: ${cohortStats.active}\nCompleted: ${cohortStats.completed}\n\nTrainees:\n${hires.map(h => `• ${h.name} — ${h.region ?? "—"} — Week ${h.currentWeek ?? 1} — ${h.status ?? "active"}`).join("\n")}\n\nGenerated by Onboarding Portal`}
             </div>
             <button style={{ ...s.btn(C.blue), marginTop: 8 }} onClick={() => { toast.success("Report copied!"); }}>📋 Copy Report</button>
           </div>

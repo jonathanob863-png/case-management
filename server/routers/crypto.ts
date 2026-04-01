@@ -1,0 +1,256 @@
+import { z } from "zod";
+import { router, protectedProcedure } from "../_core/trpc";
+import { getDb } from "../db";
+import { cryptoReports } from "../../drizzle/schema";
+import { eq, desc, like, or } from "drizzle-orm";
+import { invokeLLM } from "../_core/llm";
+
+// ─── Crypto Investigation Router ─────────────────────────────────────────────
+export const cryptoRouter = router({
+  list: protectedProcedure
+    .input(z.object({ search: z.string().optional() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      if (input.search) {
+        return db.select().from(cryptoReports)
+          .where(or(
+            like(cryptoReports.caseName, `%${input.search}%`),
+            like(cryptoReports.walletAddress, `%${input.search}%`),
+            like(cryptoReports.reportRef, `%${input.search}%`)
+          ))
+          .orderBy(desc(cryptoReports.updatedAt));
+      }
+      return db.select().from(cryptoReports).orderBy(desc(cryptoReports.updatedAt));
+    }),
+
+  get: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return null;
+      const rows = await db.select().from(cryptoReports).where(eq(cryptoReports.id, input.id)).limit(1);
+      return rows[0] ?? null;
+    }),
+
+  save: protectedProcedure
+    .input(z.object({
+      id: z.number().optional(),
+      reportRef: z.string().optional(),
+      caseName: z.string().min(1),
+      walletAddress: z.string().min(1),
+      blockchain: z.enum(["Bitcoin", "Ethereum", "Tron", "BNB Chain", "Solana", "Polygon", "Other"]).optional(),
+      investigator: z.string().optional(),
+      category: z.enum(["Ransomware", "Scam / Fraud", "Darknet Market", "Stolen Funds", "Sanctions Evasion", "Money Laundering", "NFT Fraud", "Other"]).optional(),
+      riskScore: z.number().min(0).max(100).optional(),
+      riskRating: z.enum(["Low", "Medium", "High", "Critical"]).optional(),
+      workflowStatus: z.enum(["analyst_draft", "sme_review", "analyst_accept", "finalized"]).optional(),
+      isHighPriority: z.boolean().optional(),
+      execSummary: z.string().optional(),
+      walletProfile: z.string().optional(),
+      transactionGraphAnalysis: z.string().optional(),
+      exchangeCounterpartyId: z.string().optional(),
+      mixerTumblerDetection: z.string().optional(),
+      riskScoringRationale: z.string().optional(),
+      attributionClustering: z.string().optional(),
+      onOffRampAnalysis: z.string().optional(),
+      findingsReferral: z.string().optional(),
+      doneExecSummary: z.boolean().optional(),
+      doneWalletProfile: z.boolean().optional(),
+      doneTransactionGraph: z.boolean().optional(),
+      doneExchangeId: z.boolean().optional(),
+      doneMixerDetection: z.boolean().optional(),
+      doneRiskScoring: z.boolean().optional(),
+      doneAttribution: z.boolean().optional(),
+      doneOnOffRamp: z.boolean().optional(),
+      doneFindingsReferral: z.boolean().optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new Error("DB unavailable");
+      const { id, ...data } = input;
+      const saveData: any = { ...data, analyst: ctx.user?.name ?? ctx.user?.email ?? "unknown" };
+      if (!saveData.reportRef) {
+        const ts = Date.now().toString(36).toUpperCase();
+        saveData.reportRef = `CR-${ts}`;
+      }
+      if (id) {
+        await db.update(cryptoReports).set(saveData).where(eq(cryptoReports.id, id));
+        const rows = await db.select().from(cryptoReports).where(eq(cryptoReports.id, id)).limit(1);
+        return rows[0];
+      } else {
+        await db.insert(cryptoReports).values({ ...saveData, createdBy: ctx.user?.id });
+        const rows = await db.select().from(cryptoReports).orderBy(desc(cryptoReports.createdAt)).limit(1);
+        return rows[0];
+      }
+    }),
+
+  delete: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("DB unavailable");
+      await db.delete(cryptoReports).where(eq(cryptoReports.id, input.id));
+      return { success: true };
+    }),
+
+  // AI: write a single section
+  aiWriteSection: protectedProcedure
+    .input(z.object({
+      sectionId: z.string(),
+      walletAddress: z.string(),
+      blockchain: z.string(),
+      category: z.string(),
+      notes: z.string().optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const sectionPrompts: Record<string, string> = {
+        execSummary: `You are a senior crypto forensics investigator. Write a concise executive summary for a ${input.category} investigation on ${input.blockchain} wallet ${input.walletAddress}. Include: wallet overview, key findings, risk score rationale, and recommended action.`,
+        walletProfile: `You are a crypto forensics analyst. Write a Wallet Profile section for ${input.blockchain} address ${input.walletAddress}. Cover: first seen date, total volume, counterparty count, cluster size, and behavioural patterns.`,
+        transactionGraphAnalysis: `You are a crypto forensics analyst. Write a Transaction Graph Analysis for ${input.blockchain} wallet ${input.walletAddress} (${input.category}). Describe the flow of funds, key hops, layering techniques, and destination clusters.`,
+        exchangeCounterpartyId: `You are a crypto forensics analyst. Write an Exchange & Counterparty Identification section for ${input.blockchain} wallet ${input.walletAddress}. Identify exchanges, OTC desks, and high-risk counterparties in the transaction graph.`,
+        mixerTumblerDetection: `You are a crypto forensics analyst. Write a Mixer / Tumbler / Bridge Detection section for ${input.blockchain} wallet ${input.walletAddress}. Identify any use of mixing services, privacy coins, cross-chain bridges, or other obfuscation techniques.`,
+        riskScoringRationale: `You are a crypto forensics analyst. Write a Risk Scoring Rationale section for ${input.blockchain} wallet ${input.walletAddress} (${input.category}). Explain the risk score assigned, citing specific indicators from Chainalysis/Elliptic-style methodology.`,
+        attributionClustering: `You are a crypto forensics analyst. Write an Attribution & Clustering section for ${input.blockchain} wallet ${input.walletAddress}. Describe cluster analysis, common-input-ownership heuristics, and any attribution to known threat actors or entities.`,
+        onOffRampAnalysis: `You are a crypto forensics analyst. Write an On/Off Ramp Analysis for ${input.blockchain} wallet ${input.walletAddress}. Identify fiat on/off ramps, KYC'd exchange deposits/withdrawals, and potential real-world identity indicators.`,
+        findingsReferral: `You are a senior crypto forensics investigator. Write a Findings & Referral Recommendation section for a ${input.category} investigation on ${input.blockchain} wallet ${input.walletAddress}. Summarise key findings and provide a clear referral recommendation: law enforcement, compliance escalation, account suspension, or close.`,
+      };
+      const systemPrompt = sectionPrompts[input.sectionId] ?? `You are a crypto forensics analyst. Write a professional ${input.sectionId} section for wallet ${input.walletAddress}.`;
+      const userContent = input.notes ? `Analyst notes: ${input.notes}` : "Write a comprehensive section based on the wallet details provided.";
+      const resp = await invokeLLM({
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userContent },
+        ],
+      });
+      return { text: String(resp.choices?.[0]?.message?.content ?? "") };
+    }),
+
+  // Agentic: run full autonomous crypto investigation
+  agentRunInvestigation: protectedProcedure
+    .input(z.object({
+      id: z.number(),
+      walletAddress: z.string(),
+      blockchain: z.string(),
+      category: z.string(),
+      additionalContext: z.string().optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("DB unavailable");
+
+      const sections = [
+        { id: "walletProfile", done: "doneWalletProfile" },
+        { id: "transactionGraphAnalysis", done: "doneTransactionGraph" },
+        { id: "exchangeCounterpartyId", done: "doneExchangeId" },
+        { id: "mixerTumblerDetection", done: "doneMixerDetection" },
+        { id: "attributionClustering", done: "doneAttribution" },
+        { id: "onOffRampAnalysis", done: "doneOnOffRamp" },
+        { id: "riskScoringRationale", done: "doneRiskScoring" },
+        { id: "findingsReferral", done: "doneFindingsReferral" },
+        { id: "execSummary", done: "doneExecSummary" },
+      ];
+
+      const sectionPrompts: Record<string, string> = {
+        walletProfile: `Write a Wallet Profile for ${input.blockchain} address ${input.walletAddress} (${input.category}). Cover: first seen, total volume, counterparty count, cluster size, and behavioural patterns.`,
+        transactionGraphAnalysis: `Write a Transaction Graph Analysis for ${input.blockchain} wallet ${input.walletAddress} (${input.category}). Describe fund flows, layering techniques, and destination clusters.`,
+        exchangeCounterpartyId: `Write an Exchange & Counterparty Identification section for ${input.blockchain} wallet ${input.walletAddress}. Identify exchanges, OTC desks, and high-risk counterparties.`,
+        mixerTumblerDetection: `Write a Mixer / Tumbler / Bridge Detection section for ${input.blockchain} wallet ${input.walletAddress}. Identify obfuscation techniques used.`,
+        attributionClustering: `Write an Attribution & Clustering section for ${input.blockchain} wallet ${input.walletAddress}. Describe cluster analysis and attribution to known threat actors.`,
+        onOffRampAnalysis: `Write an On/Off Ramp Analysis for ${input.blockchain} wallet ${input.walletAddress}. Identify fiat ramps and real-world identity indicators.`,
+        riskScoringRationale: `Write a Risk Scoring Rationale for ${input.blockchain} wallet ${input.walletAddress} (${input.category}). Explain the risk score using Chainalysis-style methodology.`,
+        findingsReferral: `Write a Findings & Referral Recommendation for a ${input.category} investigation on ${input.blockchain} wallet ${input.walletAddress}. Provide a clear referral recommendation.`,
+        execSummary: `Write a concise Executive Summary for a ${input.category} investigation on ${input.blockchain} wallet ${input.walletAddress}. Include key findings and recommended action.`,
+      };
+
+      const systemPrompt = `You are a senior crypto forensics investigator with expertise in blockchain analysis and ${input.category} investigations. Write professional, technical investigative prose. Be specific and analytical.${input.additionalContext ? `\n\nAdditional context: ${input.additionalContext}` : ""}`;
+
+      const updates: Record<string, any> = {};
+
+      for (const section of sections) {
+        try {
+          const resp = await invokeLLM({
+            messages: [
+              { role: "system", content: systemPrompt },
+              { role: "user", content: sectionPrompts[section.id] },
+            ],
+          });
+          updates[section.id] = String(resp.choices?.[0]?.message?.content ?? "");
+          updates[section.done] = true;
+        } catch (e) {
+          // Continue with remaining sections
+        }
+      }
+
+      // Calculate risk score
+      const scoreResp = await invokeLLM({
+        messages: [
+          { role: "system", content: "You are a crypto risk assessor. Based on the investigation findings, respond with ONLY a number between 0 and 100 representing the risk score. Higher = more risky." },
+          { role: "user", content: `Category: ${input.category}\nWallet: ${input.walletAddress}\nFindings: ${updates.findingsReferral ?? ""}` },
+        ],
+      });
+      const scoreText = String(scoreResp.choices?.[0]?.message?.content ?? "50").trim();
+      const score = parseInt(scoreText, 10);
+      updates.riskScore = isNaN(score) ? 50 : Math.min(100, Math.max(0, score));
+      updates.riskRating = updates.riskScore >= 80 ? "Critical" : updates.riskScore >= 60 ? "High" : updates.riskScore >= 40 ? "Medium" : "Low";
+      updates.workflowStatus = "sme_review";
+
+      await db.update(cryptoReports).set(updates).where(eq(cryptoReports.id, input.id));
+      const rows = await db.select().from(cryptoReports).where(eq(cryptoReports.id, input.id)).limit(1);
+      return rows[0];
+    }),
+
+  // Blockchain explorer search (OSINT simulation)
+  runBlockchainSearch: protectedProcedure
+    .input(z.object({
+      walletAddress: z.string(),
+      blockchain: z.string(),
+      category: z.string(),
+    }))
+    .mutation(async ({ input }) => {
+      const resp = await invokeLLM({
+        messages: [
+          {
+            role: "system",
+            content: `You are a blockchain forensics analyst. Generate realistic blockchain explorer search results for a ${input.category} investigation. Return JSON with this exact structure:
+{
+  "walletStats": {"firstSeen": string, "lastSeen": string, "totalReceived": string, "totalSent": string, "currentBalance": string, "txCount": number, "counterparties": number},
+  "riskIndicators": [{"type": string, "severity": string, "description": string}],
+  "knownEntities": [{"name": string, "type": string, "exposure": string, "riskLevel": string}],
+  "clusterInfo": {"clusterSize": number, "clusterLabel": string, "confidence": number},
+  "searchSummary": string
+}`,
+          },
+          {
+            role: "user",
+            content: `Wallet: ${input.walletAddress}\nBlockchain: ${input.blockchain}\nCategory: ${input.category}`,
+          },
+        ],
+        response_format: {
+          type: "json_schema",
+          json_schema: {
+            name: "blockchain_results",
+            strict: true,
+            schema: {
+              type: "object",
+              properties: {
+                walletStats: { type: "object", properties: { firstSeen: { type: "string" }, lastSeen: { type: "string" }, totalReceived: { type: "string" }, totalSent: { type: "string" }, currentBalance: { type: "string" }, txCount: { type: "number" }, counterparties: { type: "number" } }, required: ["firstSeen", "lastSeen", "totalReceived", "totalSent", "currentBalance", "txCount", "counterparties"], additionalProperties: false },
+                riskIndicators: { type: "array", items: { type: "object", properties: { type: { type: "string" }, severity: { type: "string" }, description: { type: "string" } }, required: ["type", "severity", "description"], additionalProperties: false } },
+                knownEntities: { type: "array", items: { type: "object", properties: { name: { type: "string" }, type: { type: "string" }, exposure: { type: "string" }, riskLevel: { type: "string" } }, required: ["name", "type", "exposure", "riskLevel"], additionalProperties: false } },
+                clusterInfo: { type: "object", properties: { clusterSize: { type: "number" }, clusterLabel: { type: "string" }, confidence: { type: "number" } }, required: ["clusterSize", "clusterLabel", "confidence"], additionalProperties: false },
+                searchSummary: { type: "string" },
+              },
+              required: ["walletStats", "riskIndicators", "knownEntities", "clusterInfo", "searchSummary"],
+              additionalProperties: false,
+            },
+          },
+        },
+      } as any);
+      const content = String(resp.choices?.[0]?.message?.content ?? "{}");
+      try {
+        return JSON.parse(content);
+      } catch {
+        return { walletStats: {}, riskIndicators: [], knownEntities: [], clusterInfo: {}, searchSummary: "Search results unavailable." };
+      }
+    }),
+});

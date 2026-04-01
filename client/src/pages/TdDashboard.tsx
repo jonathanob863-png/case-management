@@ -64,7 +64,7 @@ export default function TdDashboard() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-foreground">T&D Task Dashboard</h1>
-            <p className="text-xs text-muted-foreground">IIC Training & Development — task tracking and weekly recap</p>
+            <p className="text-xs text-muted-foreground">Training & Development — task tracking and weekly recap</p>
           </div>
         </div>
         <div className="flex gap-2">

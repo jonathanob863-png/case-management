@@ -13,7 +13,7 @@ import {
   FileText, Search, Shield, Globe, AlertTriangle,
   Plus, ArrowRight, ExternalLink, Loader2,
   Clock, CheckCircle2, FileEdit, Archive,
-  BarChart2, Zap, BookOpen, TrendingUp, Download
+  BarChart2, Zap, BookOpen, TrendingUp, Download, Link
 } from "lucide-react";
 
 const REPORT_TYPES = ["orp", "ddrs", "era", "tra", "intel", "investigation", "other"] as const;
@@ -58,7 +58,7 @@ interface ReportCard {
   iconBg: string;
   iconColor: string;
   features: string[];
-  statsKey: "investigation" | "ddrs" | "orp" | "ra";
+  statsKey: "investigation" | "ddrs" | "orp" | "ra" | "fincrime" | "crypto";
   newType: typeof REPORT_TYPES[number];
   toolPath: string;
 }
@@ -148,6 +148,48 @@ const REPORT_CARDS: ReportCard[] = [
     newType: "tra",
     toolPath: "/tool/risk-assessment",
   },
+  {
+    id: "fincrime",
+    title: "Financial Crime Investigation",
+    description: "Structured financial crime investigation reports — entity mapping, transaction timelines, UBO analysis, sanctions screening, and AI-powered typology identification with automated OSINT searches.",
+    icon: <Shield className="w-7 h-7" />,
+    accentClass: "fincrime",
+    accentColor: "linear-gradient(90deg, #065f46, #10b981)",
+    iconBg: "linear-gradient(135deg, #d1fae5, #a7f3d0)",
+    iconColor: "#065f46",
+    features: [
+      "Entity & corporate structure mapping",
+      "Transaction timeline & fund flow analysis",
+      "UBO / beneficial ownership tracing",
+      "Sanctions & PEP screening (OFAC, UN, EU)",
+      "AI typology identification",
+      "Automated OSINT search launchers",
+    ],
+    statsKey: "fincrime",
+    newType: "investigation",
+    toolPath: "/tool/financial-crime-report",
+  },
+  {
+    id: "crypto",
+    title: "Crypto Investigation",
+    description: "Blockchain forensics and on-chain financial crime reports — wallet profiling, transaction graph analysis, mixer/tumbler detection, exchange counterparty identification, and risk scoring.",
+    icon: <Link className="w-7 h-7" />,
+    accentClass: "crypto",
+    accentColor: "linear-gradient(90deg, #4c1d95, #7c3aed)",
+    iconBg: "linear-gradient(135deg, #ede9fe, #ddd6fe)",
+    iconColor: "#4c1d95",
+    features: [
+      "Wallet / address profiling",
+      "Transaction graph & fund flow tracing",
+      "Mixer / tumbler / bridge detection",
+      "Exchange & counterparty identification",
+      "On/off ramp analysis",
+      "AI-powered risk scoring & attribution",
+    ],
+    statsKey: "crypto",
+    newType: "investigation",
+    toolPath: "/tool/crypto-report",
+  },
 ];
 
 const QUICK_ACTIONS = [
@@ -155,6 +197,8 @@ const QUICK_ACTIONS = [
   { label: "New DDRS", icon: <Shield className="w-4 h-4" />, type: "ddrs", path: "/tool/ddrs-report" },
   { label: "New ORP", icon: <Globe className="w-4 h-4" />, type: "orp", path: "/tool/online-risk-profile" },
   { label: "New TRA", icon: <AlertTriangle className="w-4 h-4" />, type: "tra", path: "/tool/risk-assessment" },
+  { label: "New FinCrime", icon: <Shield className="w-4 h-4" />, type: "investigation", path: "/tool/financial-crime-report" },
+  { label: "New Crypto", icon: <Link className="w-4 h-4" />, type: "investigation", path: "/tool/crypto-report" },
 ];
 
 export default function Reports() {
@@ -210,7 +254,8 @@ export default function Reports() {
 
   const getStatsForCard = (key: ReportCard["statsKey"]) => {
     if (!stats) return { drafts: 0, pending: 0, completed: 0 };
-    return stats[key];
+    if (key === "fincrime" || key === "crypto") return { drafts: 0, pending: 0, completed: 0 };
+    return (stats as any)[key] ?? { drafts: 0, pending: 0, completed: 0 };
   };
 
   const formatDate = (d: Date | string) => {
@@ -242,7 +287,7 @@ export default function Reports() {
               <FileText className="w-8 h-8 text-white" />
             </div>
             <div className="text-left">
-              <h1 className="text-3xl font-extrabold text-white tracking-tight">IIC Report Builder Suite</h1>
+              <h1 className="text-3xl font-extrabold text-white tracking-tight">Report Builder Suite</h1>
               <p className="text-sm text-white/80 mt-1">Intelligence & Investigations Center — Global Security</p>
             </div>
           </div>

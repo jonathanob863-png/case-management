@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Plus, Search, RefreshCw, Archive, Trash2, ChevronDown, ChevronUp, ExternalLink, Users, BarChart2, Calendar, FileText, Shield, Settings, Zap, Sparkles, Pencil } from "lucide-react";
+import { Plus, Search, RefreshCw, Archive, Trash2, ChevronDown, ChevronUp, ExternalLink, Users, BarChart2, Calendar, FileText, Shield, Settings, Zap, Sparkles, Pencil, Bot, Copy, CheckCheck } from "lucide-react";
 import { Link, useLocation } from "wouter";
 
 const STATUS_COLORS: Record<string, string> = {
@@ -195,6 +195,31 @@ export default function CmsDashboard() {
   });
 
   const [, navigate] = useLocation();
+  // ─── AI Panel State ────────────────────────────────────────────────────────
+  const [aiPanelCase, setAiPanelCase] = useState<number | null>(null);
+  const [aiSummary, setAiSummary] = useState<Record<number, string>>({});
+  const [aiNextAction, setAiNextAction] = useState<Record<number, string>>({});
+  const [aiDraft, setAiDraft] = useState<Record<number, string>>({});
+  const [aiDraftType, setAiDraftType] = useState<"update" | "escalation" | "closure" | "interview_request" | "referral">("update");
+  const [aiCopied, setAiCopied] = useState(false);
+  const summariseMut = trpc.cms.ai.summariseCase.useMutation({
+    onSuccess: (d, vars) => setAiSummary(prev => ({ ...prev, [vars.caseId]: d.summary })),
+    onError: (e) => toast.error(e.message),
+  });
+  const nextActionMut = trpc.cms.ai.recommendNextAction.useMutation({
+    onSuccess: (d, vars) => setAiNextAction(prev => ({ ...prev, [vars.caseId]: d.recommendation })),
+    onError: (e) => toast.error(e.message),
+  });
+  const draftCommsMut = trpc.cms.ai.draftComms.useMutation({
+    onSuccess: (d, vars) => setAiDraft(prev => ({ ...prev, [vars.caseId]: d.draft })),
+    onError: (e) => toast.error(e.message),
+  });
+  function copyToClipboard(text: string) {
+    navigator.clipboard.writeText(text).then(() => {
+      setAiCopied(true);
+      setTimeout(() => setAiCopied(false), 2000);
+    });
+  }
   const pendingEscalateCaseIdRef = useRef<number | null>(null);
   const escalateToRazorMut = trpc.razor.createOsintEntry.useMutation({
     onSuccess: (data) => {
@@ -251,7 +276,7 @@ export default function CmsDashboard() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-white">IIC Case Management</h1>
+          <h1 className="text-2xl font-bold text-white">Case Management</h1>
           <p className="text-sm text-gray-400 mt-0.5">Track, assign, and manage investigation cases</p>
         </div>
         <div className="flex items-center gap-2">
@@ -499,6 +524,80 @@ export default function CmsDashboard() {
                       </div>
                     </div>
                   ))}
+                </div>
+
+                {/* AI Assist Panel */}
+                <div className="mb-3 rounded-lg border border-purple-900/40 bg-purple-950/20 p-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-semibold text-purple-300 flex items-center gap-1.5">
+                      <Bot size={12} /> AI Assist
+                    </span>
+                    <div className="flex gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-6 text-xs border-purple-700/50 text-purple-300 hover:bg-purple-900/30 bg-transparent"
+                        disabled={summariseMut.isPending}
+                        onClick={() => summariseMut.mutate({ caseId: c.id })}
+                      >
+                        {summariseMut.isPending && summariseMut.variables?.caseId === c.id ? <RefreshCw size={10} className="animate-spin mr-1" /> : <Sparkles size={10} className="mr-1" />}
+                        Summarise
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-6 text-xs border-blue-700/50 text-blue-300 hover:bg-blue-900/30 bg-transparent"
+                        disabled={nextActionMut.isPending}
+                        onClick={() => nextActionMut.mutate({ caseId: c.id })}
+                      >
+                        {nextActionMut.isPending && nextActionMut.variables?.caseId === c.id ? <RefreshCw size={10} className="animate-spin mr-1" /> : <Zap size={10} className="mr-1" />}
+                        Next Action
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-6 text-xs border-green-700/50 text-green-300 hover:bg-green-900/30 bg-transparent"
+                        disabled={draftCommsMut.isPending}
+                        onClick={() => draftCommsMut.mutate({ caseId: c.id, commType: aiDraftType, recipientType: "senior_management" })}
+                      >
+                        {draftCommsMut.isPending && draftCommsMut.variables?.caseId === c.id ? <RefreshCw size={10} className="animate-spin mr-1" /> : <FileText size={10} className="mr-1" />}
+                        Draft Comms
+                      </Button>
+                    </div>
+                  </div>
+                  {aiSummary[c.id] && (
+                    <div className="mt-2">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-xs text-purple-400 font-medium">Case Summary</span>
+                        <Button size="sm" variant="ghost" className="h-5 text-xs text-gray-500 hover:text-white px-1" onClick={() => copyToClipboard(aiSummary[c.id])}>
+                          {aiCopied ? <CheckCheck size={10} /> : <Copy size={10} />}
+                        </Button>
+                      </div>
+                      <div className="text-xs text-gray-300 whitespace-pre-wrap leading-relaxed bg-[#0d1117] rounded p-2 max-h-40 overflow-y-auto">{aiSummary[c.id]}</div>
+                    </div>
+                  )}
+                  {aiNextAction[c.id] && (
+                    <div className="mt-2">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-xs text-blue-400 font-medium">Recommended Next Action</span>
+                        <Button size="sm" variant="ghost" className="h-5 text-xs text-gray-500 hover:text-white px-1" onClick={() => copyToClipboard(aiNextAction[c.id])}>
+                          {aiCopied ? <CheckCheck size={10} /> : <Copy size={10} />}
+                        </Button>
+                      </div>
+                      <div className="text-xs text-gray-300 whitespace-pre-wrap leading-relaxed bg-[#0d1117] rounded p-2 max-h-32 overflow-y-auto">{aiNextAction[c.id]}</div>
+                    </div>
+                  )}
+                  {aiDraft[c.id] && (
+                    <div className="mt-2">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-xs text-green-400 font-medium">Drafted Communication</span>
+                        <Button size="sm" variant="ghost" className="h-5 text-xs text-gray-500 hover:text-white px-1" onClick={() => copyToClipboard(aiDraft[c.id])}>
+                          {aiCopied ? <CheckCheck size={10} /> : <Copy size={10} />}
+                        </Button>
+                      </div>
+                      <div className="text-xs text-gray-300 whitespace-pre-wrap leading-relaxed bg-[#0d1117] rounded p-2 max-h-40 overflow-y-auto">{aiDraft[c.id]}</div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Actions */}

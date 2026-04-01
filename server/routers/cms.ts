@@ -1,5 +1,5 @@
 /**
- * IIC Case Management System — tRPC Router
+ * Case Management System — tRPC Router
  * Covers: cases, team, templates, archive, PTO, SOM passdowns, admin
  */
 import { protectedProcedure, router } from "../_core/trpc";
@@ -27,7 +27,7 @@ function getWeekKey(date: Date = new Date()): string {
 
 function generateCaseRef(): string {
   const year = new Date().getFullYear();
-  return `IIC-${year}-${nanoid(6).toUpperCase()}`;
+  return `CASE-${year}-${nanoid(6).toUpperCase()}`;
 }
 
 async function logAudit(db: any, action: string, userEmail: string, userName: string, caseRef?: string, detail?: string) {
@@ -793,7 +793,7 @@ export const cmsRouter = router({
         const workloadSummary = workloadData.map(m => `${m.name} (${m.role}): ${m.activeCases} active cases, SME: ${m.sme}`).join("\n");
         const response = await invokeLLM({
           messages: [
-            { role: "system", content: "You are an IIC case assignment assistant. Suggest the best analyst for a case based on workload and expertise. Reply with JSON: { analyst: string, reason: string }" },
+            { role: "system", content: "You are a case assignment assistant. Suggest the best analyst for a case based on workload and expertise. Reply with JSON: { analyst: string, reason: string }" },
             { role: "user", content: `Case: "${input.title}" (Template: ${input.template ?? "Unknown"})\nRegion: ${input.region}\n\nTeam workload:\n${workloadSummary}` },
           ],
           response_format: { type: "json_schema", json_schema: { name: "assignment", strict: true, schema: { type: "object", properties: { analyst: { type: "string" }, reason: { type: "string" } }, required: ["analyst", "reason"], additionalProperties: false } } },
@@ -801,5 +801,109 @@ export const cmsRouter = router({
         const result = JSON.parse(response.choices[0].message.content as string);
         return { analyst: result.analyst as string, reason: result.reason as string, workload: workloadData };
       }),
+  }),
+
+  // ─── AGENTIC AI ───────────────────────────────────────────────────────────────
+  ai: router({
+    summariseCase: protectedProcedure
+    .input(z.object({ caseId: z.number() }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("DB unavailable");
+      const caseRows = await db.select().from(cases).where(eq(cases.id, input.caseId)).limit(1);
+      if (!caseRows[0]) throw new Error("Case not found");
+      const c = caseRows[0];
+      const notes = await db.select().from(caseNotes).where(eq(caseNotes.caseId, input.caseId)).orderBy(caseNotes.createdAt);
+      const auditRows = await db.select().from(caseAuditLog).where(eq(caseAuditLog.caseRef, c.caseRef ?? "")).orderBy(caseAuditLog.createdAt).limit(30);
+      const notesText = notes.map(n => `[${new Date(n.createdAt!).toLocaleDateString()}] ${n.authorName ?? "Unknown"}: ${n.content}`).join("\n");
+      const auditText = auditRows.map(a => `[${new Date(a.createdAt!).toLocaleDateString()}] ${a.action}: ${a.detail ?? ""}`).join("\n");
+      const resp = await invokeLLM({
+        messages: [
+          { role: "system", content: "You are a senior security analyst. Write a concise, structured executive summary for a security case. Use formal investigative language. Structure your response with these sections:\n\n## Case Overview\n## Key Events & Actions Taken\n## Current Status\n## Recommended Next Step\n\nBe specific and analytical. Do not use placeholder text." },
+          { role: "user", content: `Case Ref: ${c.caseRef}\nTitle: ${c.title}\nType: ${c.type ?? "Unknown"}\nStatus: ${c.status}\nPriority: ${c.priority}\nRegion: ${c.region ?? "Unknown"}\nAssigned To: ${c.analyst ?? "Unassigned"}\nCreated: ${c.createdAt ? new Date(c.createdAt).toLocaleDateString() : "Unknown"}\n\nCase Notes:\n${c.notes ?? "No notes"}\n\nActivity Log:\n${notesText || "No activity"}\n\nAudit Trail:\n${auditText || "No audit entries"}` },
+        ],
+      });
+      return { summary: String(resp.choices?.[0]?.message?.content ?? "") };
+    }),
+
+    // ─── AGENTIC AI: Next Action Recommender ─────────────────────────────────────
+    recommendNextAction: protectedProcedure
+    .input(z.object({ caseId: z.number() }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("DB unavailable");
+      const caseRows = await db.select().from(cases).where(eq(cases.id, input.caseId)).limit(1);
+      if (!caseRows[0]) throw new Error("Case not found");
+      const c = caseRows[0];
+      const recentNotes = await db.select().from(caseNotes).where(eq(caseNotes.caseId, input.caseId)).orderBy(desc(caseNotes.createdAt)).limit(5);
+      const notesText = recentNotes.map(n => `${n.authorName ?? "Unknown"}: ${n.content}`).join("\n");
+      const slaDeadline = c.dueDate ? new Date(c.dueDate) : null;
+      const daysUntilSla = slaDeadline ? Math.ceil((slaDeadline.getTime() - Date.now()) / 86400000) : null;
+      const slaContext = daysUntilSla !== null
+        ? (daysUntilSla < 0 ? `SLA BREACHED by ${Math.abs(daysUntilSla)} days` : `${daysUntilSla} days until SLA deadline`)
+        : "No SLA set";
+      const resp = await invokeLLM({
+        messages: [
+          { role: "system", content: "You are a senior security operations manager. Analyse the case and recommend the single most important next action. Reply with JSON matching the schema exactly." },
+          { role: "user", content: `Case: ${c.title}\nType: ${c.type ?? "Unknown"}\nStatus: ${c.status}\nPriority: ${c.priority}\nSLA: ${slaContext}\nAssigned To: ${c.analyst ?? "Unassigned"}\n\nRecent Activity:\n${notesText || "No recent activity"}\n\nCase Notes:\n${c.notes ?? "No notes"}` },
+        ],
+        response_format: {
+          type: "json_schema",
+          json_schema: {
+            name: "next_action", strict: true,
+            schema: {
+              type: "object",
+              properties: {
+                action: { type: "string" },
+                rationale: { type: "string" },
+                urgency: { type: "string" },
+                slaBreach: { type: "boolean" },
+                slaBreachMessage: { type: "string" },
+              },
+              required: ["action", "rationale", "urgency", "slaBreach", "slaBreachMessage"],
+              additionalProperties: false,
+            },
+          },
+        },
+      });
+      return JSON.parse(String(resp.choices?.[0]?.message?.content ?? "{}"));
+    }),
+
+    // ─── AGENTIC AI: Comms Drafter ───────────────────────────────────────────────
+    draftComms: protectedProcedure
+    .input(z.object({
+      caseId: z.number(),
+      recipientType: z.enum(["subject", "legal", "hr", "senior_management", "law_enforcement"]),
+      commType: z.enum(["update", "closure", "escalation", "interview_request", "referral"]),
+      additionalContext: z.string().optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("DB unavailable");
+      const caseRows = await db.select().from(cases).where(eq(cases.id, input.caseId)).limit(1);
+      if (!caseRows[0]) throw new Error("Case not found");
+      const c = caseRows[0];
+      const recipientDescriptions: Record<string, string> = {
+        subject: "the subject of the investigation (formal but not accusatory)",
+        legal: "internal legal counsel (precise, factual, legally cautious)",
+        hr: "Human Resources (professional, policy-focused)",
+        senior_management: "senior leadership (concise, strategic, action-oriented)",
+        law_enforcement: "law enforcement agency (formal, factual, structured for official record)",
+      };
+      const commDescriptions: Record<string, string> = {
+        update: "a status update communication",
+        closure: "a case closure notification",
+        escalation: "an escalation memo requesting urgent action",
+        interview_request: "a request to conduct an interview",
+        referral: "a formal referral to another team or authority",
+      };
+      const resp = await invokeLLM({
+        messages: [
+          { role: "system", content: `You are a senior security investigator drafting formal communications. Write ${commDescriptions[input.commType]} addressed to ${recipientDescriptions[input.recipientType]}. Use appropriate professional tone. Include subject line, opening, body with key facts, and closing. Write complete, ready-to-send content — no placeholder brackets.` },
+          { role: "user", content: `Case Ref: ${c.caseRef}\nCase Title: ${c.title}\nCase Type: ${c.type ?? "Unknown"}\nStatus: ${c.status}\nPriority: ${c.priority}\nRegion: ${c.region ?? "Unknown"}\nAssigned Analyst: ${c.analyst ?? "Unassigned"}\n\nCase Summary:\n${c.notes ?? "No summary available"}${input.additionalContext ? `\n\nAdditional context: ${input.additionalContext}` : ""}` },
+        ],
+      });
+      return { draft: String(resp.choices?.[0]?.message?.content ?? "") };
+    }),
   }),
 });

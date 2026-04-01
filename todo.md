@@ -127,3 +127,25 @@
 - [x] In-App Notification Centre — bell icon in sidebar header with unread badge, mark-read, delete
 - [ ] Theme Toggle — dark/light toggle in sidebar footer (deferred)
 - [ ] Mobile Responsiveness — collapsible mobile layout for CMS and Scorecard pages (deferred)
+
+## Financial Crime & Crypto Report Templates (Apr 2026)
+- [ ] Add Financial Crime Investigation report template (schema, backend, frontend)
+- [ ] Add automated searches for FinCrime: OpenCorporates, OFAC/UN/EU Sanctions, adverse media, PEP screening
+- [ ] Add Crypto Investigation report template (schema, backend, frontend)
+- [ ] Add automated searches for Crypto: Etherscan, Blockchain.com, known scam/hack databases
+- [ ] Seed demo data for both new report types
+
+## Agentic AI Orchestration (Apr 2026)
+- [ ] Build agentic orchestrator for all report types (autonomous research + section writing via tool-calling)
+- [ ] Add "Run Full Investigation" button to DDRS, ORP, IR, RA, FinCrime, Crypto report editors
+- [ ] Add agentic AI assistant to Case Management (auto-summarise case, suggest next steps, draft comms)
+- [ ] Add agentic AI to RAZOR Intelligence (auto-classify threats, suggest escalation, generate shift brief)
+- [ ] Add agentic AI to Scorecard (auto-generate regional narrative, flag anomalies, suggest actions)
+- [ ] Add agentic AI to Monitoring Searches (auto-suggest new search terms, classify results)
+- [ ] Add agentic AI to SOP Bot (improve answer quality with multi-step reasoning)
+
+## Presentation Completion (Apr 2026)
+- [ ] Complete Travel/Event/Geopolitical Risk Assessment slide (report_ra.html)
+- [ ] Retake all dashboard screenshots with populated data
+- [ ] Re-record all 11 videos against published domain in fullscreen
+- [ ] Deliver final presentation

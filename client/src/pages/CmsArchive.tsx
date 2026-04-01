@@ -102,7 +102,7 @@ export default function CmsArchive() {
               </SelectTrigger>
               <SelectContent className="bg-[#161b22] border-[#30363d]">
                 <SelectItem value="all">All Analysts</SelectItem>
-                {(filterOptions?.analysts ?? []).map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}
+                {((filterOptions?.analysts ?? []) as string[]).map((a: string) => <SelectItem key={a} value={a}>{a}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={templateFilter} onValueChange={setTemplateFilter}>
@@ -111,7 +111,7 @@ export default function CmsArchive() {
               </SelectTrigger>
               <SelectContent className="bg-[#161b22] border-[#30363d]">
                 <SelectItem value="all">All Templates</SelectItem>
-                {(filterOptions?.templates ?? []).map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                {((filterOptions?.templates ?? []) as string[]).map((t: string) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={priorityFilter} onValueChange={setPriorityFilter}>

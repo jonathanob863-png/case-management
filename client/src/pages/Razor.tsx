@@ -10,7 +10,8 @@ import { toast } from "sonner";
 import {
   Shield, AlertTriangle, Eye, Search, Bot, FileText, List,
   Plus, RefreshCw, ChevronRight, MapPin, Clock, Globe,
-  TrendingUp, Zap, Target, Radio, X, ExternalLink, Send
+  TrendingUp, Zap, Target, Radio, X, ExternalLink, Send,
+  Sparkles, BrainCircuit, Copy, CheckCheck
 } from "lucide-react";
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -53,6 +54,29 @@ function CentralCommand({ stats, feed, onRefresh }: {
   feed: any[];
   onRefresh: () => void;
 }) {
+  const classifyMut = trpc.razor.aiClassifyThreat.useMutation();
+  const patternMut = trpc.razor.aiAnalysePatterns.useMutation();
+  const [classifyResults, setClassifyResults] = useState<Record<number, any>>({});
+  const [patternAnalysis, setPatternAnalysis] = useState<any>(null);
+  const [patternLoading, setPatternLoading] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const handleClassify = async (entry: any) => {
+    try {
+      const result = await classifyMut.mutateAsync({ title: entry.title, summary: entry.summary, region: entry.region, entryId: entry.id });
+      setClassifyResults(prev => ({ ...prev, [entry.id]: result }));
+      toast.success("Threat classified by AI");
+    } catch { toast.error("Classification failed"); }
+  };
+  const handlePatternAnalysis = async () => {
+    setPatternLoading(true);
+    try {
+      const result = await patternMut.mutateAsync({ lookbackHours: 72 });
+      setPatternAnalysis(result);
+      toast.success("Pattern analysis complete");
+    } catch { toast.error("Pattern analysis failed"); }
+    finally { setPatternLoading(false); }
+  };
+  const copyText = (t: string) => { navigator.clipboard.writeText(t); setCopied(true); setTimeout(() => setCopied(false), 2000); };
   return (
     <div className="space-y-6">
       {/* Stats bar */}
@@ -109,10 +133,73 @@ function CentralCommand({ stats, feed, onRefresh }: {
                     </div>
                   </div>
                 </div>
+                <div className="flex gap-1.5 flex-shrink-0 mt-1">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-6 text-[10px] text-purple-400 hover:bg-purple-900/20 px-1.5"
+                    disabled={classifyMut.isPending && classifyMut.variables?.entryId === entry.id}
+                    onClick={() => handleClassify(entry)}
+                  >
+                    {classifyMut.isPending && classifyMut.variables?.entryId === entry.id
+                      ? <RefreshCw size={9} className="animate-spin mr-1" />
+                      : <Sparkles size={9} className="mr-1" />}
+                    AI Classify
+                  </Button>
+                </div>
               </div>
+              {classifyResults[entry.id] && (
+                <div className="mt-2 ml-4 rounded bg-purple-950/30 border border-purple-900/30 p-2">
+                  <div className="flex items-center gap-2 flex-wrap text-[10px]">
+                    <span className="text-purple-300 font-semibold">{classifyResults[entry.id].threatType}</span>
+                    <span className={`px-1.5 py-0.5 rounded font-semibold ${SEVERITY_COLORS[classifyResults[entry.id].severity] ?? 'bg-gray-700 text-gray-300'}`}>{classifyResults[entry.id].severity}</span>
+                    <span className="text-gray-400">Confidence: {classifyResults[entry.id].confidence}</span>
+                    {classifyResults[entry.id].immediateRisk && <span className="text-red-400 font-semibold">⚠ IMMEDIATE RISK</span>}
+                    {classifyResults[entry.id].escalateToSom && <span className="text-orange-400">↑ Escalate to SOM</span>}
+                  </div>
+                  <p className="text-[10px] text-gray-400 mt-1">{classifyResults[entry.id].rationale}</p>
+                  <p className="text-[10px] text-blue-300 mt-0.5">Action: {classifyResults[entry.id].recommendedAction}</p>
+                </div>
+              )}
             </div>
           ))}
         </div>
+      </div>
+      {/* AI Pattern Analysis Panel */}
+      <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <BrainCircuit size={14} className="text-blue-400" />
+            <span className="text-sm font-semibold text-white">AI Pattern Analysis</span>
+            <span className="text-[10px] text-gray-500">Last 72 hours</span>
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 text-xs border-blue-700/50 text-blue-300 hover:bg-blue-900/30 bg-transparent"
+            disabled={patternLoading}
+            onClick={handlePatternAnalysis}
+          >
+            {patternLoading ? <RefreshCw size={11} className="animate-spin mr-1" /> : <Sparkles size={11} className="mr-1" />}
+            Analyse Patterns
+          </Button>
+        </div>
+        {patternAnalysis ? (
+          <div className="space-y-2">
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-gray-400">Risk Score:</span>
+              <span className={`text-sm font-bold ${patternAnalysis.riskScore >= 70 ? 'text-red-400' : patternAnalysis.riskScore >= 40 ? 'text-orange-400' : 'text-green-400'}`}>{patternAnalysis.riskScore}/100</span>
+            </div>
+            <div className="text-xs text-gray-300 bg-[#0d1117] rounded p-2 max-h-32 overflow-y-auto">{patternAnalysis.analysis}</div>
+            {patternAnalysis.emergingThreats && <div className="text-xs text-orange-300 bg-orange-950/20 rounded p-2">⚠ {patternAnalysis.emergingThreats}</div>}
+            {patternAnalysis.recommendedFocus && <div className="text-xs text-blue-300">Focus: {patternAnalysis.recommendedFocus}</div>}
+            <Button size="sm" variant="ghost" className="h-5 text-[10px] text-gray-500 hover:text-white px-1" onClick={() => copyText(patternAnalysis.analysis)}>
+              {copied ? <CheckCheck size={9} className="mr-1" /> : <Copy size={9} className="mr-1" />} Copy
+            </Button>
+          </div>
+        ) : (
+          <p className="text-xs text-gray-500">Click "Analyse Patterns" to run AI pattern detection across the last 72 hours of intelligence data.</p>
+        )}
       </div>
     </div>
   );
@@ -741,7 +828,7 @@ export default function Razor() {
             <Shield className="text-blue-400" size={22} />
             <div>
               <h1 className="text-xl font-bold text-white tracking-wide">RAZOR Intelligence</h1>
-              <p className="text-xs text-gray-400">IIC Threat Monitoring & Analysis Platform</p>
+              <p className="text-xs text-gray-400">Threat Monitoring & Analysis Platform</p>
             </div>
             <Badge className="bg-green-900 text-green-300 text-[10px] ml-2">OPERATIONAL</Badge>
           </div>

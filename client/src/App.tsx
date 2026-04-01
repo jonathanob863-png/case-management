@@ -27,6 +27,8 @@ import OnlineRiskProfile from "./pages/OnlineRiskProfile";
 import InvestigationReport from "./pages/InvestigationReport";
 import DdrsReport from "./pages/DdrsReport";
 import RiskAssessment from "./pages/RiskAssessment";
+import FinancialCrimeReport from "./pages/FinancialCrimeReport";
+import CryptoReport from "./pages/CryptoReport";
 import Videos from "./pages/Videos";
 
 function Router() {
@@ -61,6 +63,10 @@ function Router() {
         <Route path={"/tool/ddrs-report"} component={DdrsReport} />
         <Route path={"/risk-assessment"} component={RiskAssessment} />
         <Route path={"/tool/risk-assessment"} component={RiskAssessment} />
+        <Route path={"/financial-crime-report"} component={FinancialCrimeReport} />
+        <Route path={"/tool/financial-crime-report"} component={FinancialCrimeReport} />
+        <Route path={"/crypto-report"} component={CryptoReport} />
+        <Route path={"/tool/crypto-report"} component={CryptoReport} />
         {/* CMS Routes */}
         <Route path={"/cms"} component={CmsDashboard} />
         <Route path={"/cms/team"} component={CmsTeam} />

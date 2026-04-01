@@ -1,5 +1,7 @@
 import { COOKIE_NAME } from "@shared/const";
 import { cmsRouter } from "./routers/cms";
+import { fincrimeRouter } from "./routers/fincrime";
+import { cryptoRouter } from "./routers/crypto";
 import { scheduleRouter } from "./routers/schedule";
 import { razorRouter } from "./routers/razor";
 import { notificationsRouter } from "./routers/notifications";
@@ -95,11 +97,74 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         const response = await invokeLLM({
           messages: [
-            { role: "system", content: "You are the IIC SOP BOT. You help team members find and understand standard operating procedures. Answer concisely and accurately based on the provided context. If you don't have enough information, say so clearly." },
+            { role: "system", content: "You are the Operations SOP Bot. You help team members find and understand standard operating procedures. Answer concisely and accurately based on the provided context. If you don't have enough information, say so clearly." },
             { role: "user", content: input.context ? `Context from SOPs:\n${input.context}\n\nQuestion: ${input.question}` : input.question },
           ],
         });
         return { answer: response.choices[0]?.message?.content ?? "No response" };
+      }),
+
+    // ─── AGENTIC AI: Multi-step SOP Resolver ──────────────────────────────
+    aiResolveQuery: protectedProcedure
+      .input(z.object({
+        question: z.string(),
+        conversationHistory: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string() })).optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        // Step 1: Extract key terms from the question
+        const keyTermsResp = await invokeLLM({
+          messages: [
+            { role: "system", content: "Extract 3-5 key search terms from this question that would help find relevant SOPs. Reply with JSON: { terms: string[] }" },
+            { role: "user", content: input.question },
+          ],
+          response_format: { type: "json_schema", json_schema: { name: "terms", strict: true, schema: { type: "object", properties: { terms: { type: "array", items: { type: "string" } } }, required: ["terms"], additionalProperties: false } } },
+        });
+        const { terms } = JSON.parse(String(keyTermsResp.choices?.[0]?.message?.content ?? '{"terms":[]}'));
+        // Step 2: Search SOPs for each term
+        const allSops = await db.select().from(sops);
+        const relevantSops: typeof allSops = [];
+        for (const sop of allSops) {
+          const text = `${sop.title} ${sop.content ?? ""} ${sop.tags ?? ""}`.toLowerCase();
+          const matches = (terms as string[]).filter((t: string) => text.includes(t.toLowerCase()));
+          if (matches.length > 0) relevantSops.push(sop);
+        }
+        // Step 3: Build context from relevant SOPs
+        const sopContext = relevantSops.slice(0, 5).map(s =>
+          `## ${s.title}\nCategory: ${s.category ?? "General"}\n${s.content ?? "No content available"}\n`
+        ).join("\n---\n");
+        // Step 4: Generate comprehensive answer with conversation history
+        const messages: any[] = [
+          { role: "system", content: `You are an expert Operations SOP Bot with deep knowledge of security operations procedures. You provide accurate, step-by-step guidance based on official SOPs. You can ask clarifying questions if needed. Always cite which SOP you're referencing.\n\nAvailable SOPs:\n${sopContext || "No directly relevant SOPs found. Answer based on general security operations best practices."}` },
+        ];
+        if (input.conversationHistory) {
+          messages.push(...input.conversationHistory);
+        }
+        messages.push({ role: "user", content: input.question });
+        const resp = await invokeLLM({ messages });
+        return {
+          answer: String(resp.choices?.[0]?.message?.content ?? ""),
+          sopCount: relevantSops.length,
+          referencedSops: relevantSops.slice(0, 5).map(s => ({ id: s.id, title: s.title, category: s.category })),
+          searchTerms: terms,
+        };
+      }),
+
+    // ─── AGENTIC AI: SOP Gap Analyser ─────────────────────────────────────
+    aiAnalyseGaps: protectedProcedure
+      .mutation(async () => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const allSops = await db.select().from(sops);
+        const sopList = allSops.map(s => `- ${s.title} (${s.category ?? "Uncategorised"}) — Last updated: ${s.updatedAt ? new Date(s.updatedAt).toLocaleDateString() : "Unknown"}`).join("\n");
+        const resp = await invokeLLM({
+          messages: [
+            { role: "system", content: "You are a security operations quality assurance specialist. Analyse the provided SOP library and identify: 1) Coverage gaps (common security operations areas without SOPs), 2) Potentially outdated SOPs (based on titles/categories), 3) Recommended new SOPs to create. Be specific and actionable." },
+            { role: "user", content: `Current SOP Library (${allSops.length} documents):\n${sopList || "No SOPs found."}` },
+          ],
+        });
+        return { analysis: String(resp.choices?.[0]?.message?.content ?? ""), sopCount: allSops.length };
       }),
   }),
 
@@ -130,6 +195,90 @@ export const appRouter = router({
         if (!db) throw new Error("DB unavailable");
         await db.update(monitoringSearches).set({ isActive: false }).where(eq(monitoringSearches.id, input.id));
         return { success: true };
+      }),
+
+    // ─── AGENTIC AI: Search Term Suggester ────────────────────────────────
+    aiSuggestSearchTerms: protectedProcedure
+      .input(z.object({
+        topic: z.string(),
+        region: z.string().optional(),
+        threatType: z.string().optional(),
+        existingSearches: z.array(z.string()).optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const existing = input.existingSearches?.join(", ") ?? "None";
+        const resp = await invokeLLM({
+          messages: [
+            { role: "system", content: "You are an OSINT and threat intelligence specialist. Generate effective search queries for monitoring a specific topic or threat. Reply with JSON." },
+            { role: "user", content: `Topic: ${input.topic}\nRegion: ${input.region ?? "Global"}\nThreat Type: ${input.threatType ?? "General"}\nExisting searches (avoid duplicates): ${existing}` },
+          ],
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              name: "search_suggestions", strict: true,
+              schema: {
+                type: "object",
+                properties: {
+                  suggestions: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        query: { type: "string" },
+                        platform: { type: "string" },
+                        rationale: { type: "string" },
+                        category: { type: "string" },
+                      },
+                      required: ["query", "platform", "rationale", "category"],
+                      additionalProperties: false,
+                    },
+                  },
+                  coverageGaps: { type: "string" },
+                },
+                required: ["suggestions", "coverageGaps"],
+                additionalProperties: false,
+              },
+            },
+          },
+        });
+        return JSON.parse(String(resp.choices?.[0]?.message?.content ?? "{}"));
+      }),
+
+    // ─── AGENTIC AI: Hit Classifier ───────────────────────────────────────
+    aiClassifyHit: protectedProcedure
+      .input(z.object({
+        searchQuery: z.string(),
+        hitContent: z.string(),
+        hitSource: z.string().optional(),
+        hitUrl: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const resp = await invokeLLM({
+          messages: [
+            { role: "system", content: "You are a threat intelligence analyst. Classify this monitoring search hit and determine if it requires action. Reply with JSON." },
+            { role: "user", content: `Search Query: ${input.searchQuery}\nSource: ${input.hitSource ?? "Unknown"}\nURL: ${input.hitUrl ?? "N/A"}\n\nHit Content:\n${input.hitContent}` },
+          ],
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              name: "hit_classification", strict: true,
+              schema: {
+                type: "object",
+                properties: {
+                  relevance: { type: "string", description: "high, medium, low, or false_positive" },
+                  threatLevel: { type: "string", description: "critical, high, medium, low, or none" },
+                  requiresAction: { type: "boolean" },
+                  recommendedAction: { type: "string" },
+                  summary: { type: "string" },
+                  tags: { type: "string", description: "Comma-separated relevant tags" },
+                },
+                required: ["relevance", "threatLevel", "requiresAction", "recommendedAction", "summary", "tags"],
+                additionalProperties: false,
+              },
+            },
+          },
+        });
+        return JSON.parse(String(resp.choices?.[0]?.message?.content ?? "{}"));
       }),
   }),
 
@@ -224,7 +373,7 @@ export const appRouter = router({
         ).join("\n");
         const response = await invokeLLM({
           messages: [
-            { role: "system", content: "You are an IIC T&D operations assistant. Generate a concise, professional weekly recap summary for the team manager based on the task data provided. Format it clearly with sections for completed work, in-progress items, and any blockers." },
+            { role: "system", content: "You are a T&D operations assistant. Generate a concise, professional weekly recap summary for the team manager based on the task data provided. Format it clearly with sections for completed work, in-progress items, and any blockers." },
             { role: "user", content: `Week: ${input.weekKey}\n\nTasks:\n${taskSummary}\n\nGenerate a weekly recap.` },
           ],
         });
@@ -389,7 +538,7 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         const response = await invokeLLM({
           messages: [
-            { role: "system", content: `You are an IIC intelligence analyst. Generate a concise executive summary for a ${input.type.toUpperCase()} report. Be precise, professional, and highlight key findings.` },
+            { role: "system", content: `You are a senior intelligence analyst. Generate a concise executive summary for a ${input.type.toUpperCase()} report. Be precise, professional, and highlight key findings.` },
             { role: "user", content: input.content },
           ],
         });
@@ -553,17 +702,17 @@ export const appRouter = router({
           : (availableWeeks[availableWeeks.length - 1] ?? '');
 
         const REGIONS = ['Global', 'APAC', 'EMEA', 'MPK'];
-        const IIC_METRICS = ['highPriorityCompleted', 'avgTimeHighPriority', 'avgTimeToComplete', 'avgTimeAllProducts', 'customerSatisfaction', 'threatsReviewed', 'threatsEscalated'];
+        const OPS_METRICS = ['highPriorityCompleted', 'avgTimeHighPriority', 'avgTimeToComplete', 'avgTimeAllProducts', 'customerSatisfaction', 'threatsReviewed', 'threatsEscalated'];
 
         function buildRegionData(rows2: { region: string | null; metricType: string; value: number | null }[]): Record<string, Record<string, number>> {
           const result: Record<string, Record<string, number>> = {};
           for (const region of REGIONS) {
             result[region] = {};
-            for (const m of IIC_METRICS) result[region][m] = 0;
+            for (const m of OPS_METRICS) result[region][m] = 0;
           }
           for (const row of rows2) {
             const region = row.region ?? 'Global';
-            if (REGIONS.includes(region) && IIC_METRICS.includes(row.metricType)) {
+            if (REGIONS.includes(region) && OPS_METRICS.includes(row.metricType)) {
               result[region][row.metricType] = row.value ?? 0;
             }
           }
@@ -584,7 +733,7 @@ export const appRouter = router({
         const trends: Record<string, Record<string, { change: number; direction: string; percentChange: string }>> = {};
         for (const region of REGIONS) {
           trends[region] = {};
-          for (const metric of IIC_METRICS) {
+          for (const metric of OPS_METRICS) {
             const current = currentData[region]?.[metric] ?? 0;
             const previous = previousData[region]?.[metric] ?? 0;
             const change = current - previous;
@@ -629,7 +778,7 @@ export const appRouter = router({
         const REGIONS = ['Global', 'APAC', 'EMEA', 'MPK'];
         const REGION_ICONS: Record<string, string> = { Global: '🌐', APAC: '🌏', EMEA: '🌍', MPK: '🏢' };
         const REGION_COLORS: Record<string, string> = { Global: '#f85149', APAC: '#58a6ff', EMEA: '#f0883e', MPK: '#a371f7' };
-        const IIC_METRICS = [
+        const OPS_METRICS = [
           { key: 'highPriorityCompleted', label: 'High Priority Completed', suffix: '', higherIsBetter: true },
           { key: 'avgTimeHighPriority', label: 'Avg Time High Priority', suffix: ' days', higherIsBetter: false },
           { key: 'avgTimeToComplete', label: 'Avg Time to Complete', suffix: ' days', higherIsBetter: false },
@@ -646,7 +795,7 @@ export const appRouter = router({
           region: scorecardMetrics.region, metricType: scorecardMetrics.metricType, value: scorecardMetrics.value
         }).from(scorecardMetrics).where(eq(scorecardMetrics.weekKey, input.weekKey));
         const data: Record<string, Record<string, number>> = {};
-        for (const region of REGIONS) { data[region] = {}; for (const m of IIC_METRICS) data[region][m.key] = 0; }
+        for (const region of REGIONS) { data[region] = {}; for (const m of OPS_METRICS) data[region][m.key] = 0; }
         for (const row of rows) {
           const region = row.region ?? 'Global';
           if (REGIONS.includes(region)) data[region][row.metricType] = row.value ?? 0;
@@ -655,7 +804,7 @@ export const appRouter = router({
         const regionBlocks = REGIONS.map(region => {
           const color = REGION_COLORS[region]!;
           const icon = REGION_ICONS[region]!;
-          const rows2 = IIC_METRICS.map(m => {
+          const rows2 = OPS_METRICS.map(m => {
             const val = data[region][m.key] ?? 0;
             const target = TARGETS[m.key] ?? 0;
             const pct = target > 0 ? Math.min(100, Math.round((m.higherIsBetter ? val / target : target / val) * 100)) : 0;
@@ -683,15 +832,88 @@ export const appRouter = router({
         const html = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="background:#0d1117;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;margin:0;padding:24px;">
           <div style="max-width:600px;margin:0 auto;">
             <div style="text-align:center;margin-bottom:28px;">
-              <h1 style="color:#e6edf3;font-size:22px;margin:0;">📊 IIC Scorecard Summary</h1>
+              <h1 style="color:#e6edf3;font-size:22px;margin:0;">📊 Scorecard Summary</h1>
               <p style="color:#8b949e;font-size:13px;margin:6px 0 0;">Week: <strong style="color:#58a6ff;">${input.weekKey}</strong></p>
             </div>
             ${regionBlocks}
-            <p style="text-align:center;font-size:11px;color:#484f58;margin-top:16px;">Generated by IIC Operations Portal</p>
+            <p style="text-align:center;font-size:11px;color:#484f58;margin-top:16px;">Generated by Operations Portal</p>
           </div>
         </body></html>`;
-        await notifyOwner({ title: `IIC Scorecard Summary — ${input.weekKey}`, content: html });
+        await notifyOwner({ title: `Scorecard Summary — ${input.weekKey}`, content: html });
         return { success: true };
+      }),
+
+    // ─── AGENTIC AI: Regional Narrative Generator ──────────────────────────
+    aiGenerateNarrative: protectedProcedure
+      .input(z.object({
+        weekKey: z.string(),
+        region: z.string(),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const metrics = await db.select().from(scorecardMetrics).where(
+          and(eq(scorecardMetrics.weekKey, input.weekKey), eq(scorecardMetrics.region, input.region))
+        );
+        const targets = await db.select().from(scorecardTargets);
+        const targetMap: Record<string, number> = {};
+        for (const t of targets) targetMap[t.metricType] = t.target ?? 0;
+        const metricsText = metrics.map(m => {
+          const target = targetMap[m.metricType] ?? 0;
+          const pct = target > 0 ? Math.round((m.value ?? 0) / target * 100) : 0;
+          return `${m.metricType}: ${m.value} (target: ${target}, ${pct}% of target)`;
+        }).join("\n");
+        const resp = await invokeLLM({
+          messages: [
+            { role: "system", content: "You are a senior operations analyst writing a weekly performance narrative for a security operations team. Write a concise, professional narrative (3-4 paragraphs) that: 1) Summarises overall performance, 2) Highlights strong areas, 3) Identifies areas needing attention, 4) Recommends specific actions for the next week. Use formal but accessible language." },
+            { role: "user", content: `Region: ${input.region}\nWeek: ${input.weekKey}\n\nMetrics vs Targets:\n${metricsText || "No metrics available for this week."}` },
+          ],
+        });
+        return { narrative: String(resp.choices?.[0]?.message?.content ?? "") };
+      }),
+
+    // ─── AGENTIC AI: Anomaly Detector ─────────────────────────────────────
+    aiDetectAnomalies: protectedProcedure
+      .input(z.object({ weekKey: z.string() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        // Get last 4 weeks of data
+        const allWeeks = await db.select({ weekKey: scorecardMetrics.weekKey }).from(scorecardMetrics).orderBy(desc(scorecardMetrics.weekKey));
+        const uniqueWeeks = Array.from(new Set(allWeeks.map(r => r.weekKey).filter((w): w is string => w !== null))).slice(0, 8);
+        const allMetrics = uniqueWeeks.length > 0
+          ? await db.select().from(scorecardMetrics).where(or(...uniqueWeeks.map(w => eq(scorecardMetrics.weekKey, w as string))))
+          : [];
+        // Group by region+metric, compute averages and detect outliers
+        const grouped: Record<string, number[]> = {};
+        for (const m of allMetrics) {
+          const key = `${m.region}::${m.metricType}`;
+          if (!grouped[key]) grouped[key] = [];
+          grouped[key].push(m.value ?? 0);
+        }
+        const anomalies: Array<{ region: string; metric: string; currentValue: number; avgValue: number; deviation: number; direction: string }> = [];
+        for (const [key, values] of Object.entries(grouped)) {
+          if (values.length < 2) continue;
+          const [region, metric] = key.split("::");
+          const avg = values.reduce((a, b) => a + b, 0) / values.length;
+          const stdDev = Math.sqrt(values.map(v => Math.pow(v - avg, 2)).reduce((a, b) => a + b, 0) / values.length);
+          const current = values[0]; // most recent
+          const deviation = stdDev > 0 ? Math.abs(current - avg) / stdDev : 0;
+          if (deviation > 1.5) {
+            anomalies.push({ region: region!, metric: metric!, currentValue: current, avgValue: Math.round(avg * 100) / 100, deviation: Math.round(deviation * 100) / 100, direction: current > avg ? "above" : "below" });
+          }
+        }
+        if (anomalies.length === 0) {
+          return { anomalies: [], summary: "No significant anomalies detected this week. All metrics are within normal ranges." };
+        }
+        const anomalyText = anomalies.map(a => `${a.region} — ${a.metric}: ${a.currentValue} (avg: ${a.avgValue}, ${a.deviation}σ ${a.direction} average)`).join("\n");
+        const resp = await invokeLLM({
+          messages: [
+            { role: "system", content: "You are a data analyst specialising in operational metrics. Briefly explain the detected anomalies and their potential causes or implications. Be concise (2-3 sentences per anomaly)." },
+            { role: "user", content: `Week: ${input.weekKey}\n\nDetected anomalies (>1.5 standard deviations from recent average):\n${anomalyText}` },
+          ],
+        });
+        return { anomalies, summary: String(resp.choices?.[0]?.message?.content ?? "") };
       }),
   }),
   // ─── TOOL 9: ONLINE RISK PROFILE ──────────────────────────────────────────
@@ -1094,7 +1316,8 @@ export const appRouter = router({
         // Send notification when alert is escalated
         if (input.status === 'escalated' && alert) {
           const categoryName = alert.categoryKey?.toUpperCase() || 'UNKNOWN';
-          const severityEmoji = { low: '🟢', medium: '🟡', high: '🟠', critical: '🔴' }[alert.severity || 'medium'] || '⚠️';
+          const severityEmojiMap: Record<string, string> = { low: '🟢', medium: '🟡', high: '🟠', critical: '🔴' };
+          const severityEmoji = severityEmojiMap[alert.severity || 'medium'] || '⚠️';
           await notifyOwner({
             title: `🚨 Alert ESCALATED: ${categoryName} — ${alert.title}`,
             content: `**Alert #${input.id} has been escalated**\n\n**Title:** ${alert.title}\n**Category:** ${categoryName}\n**Severity:** ${severityEmoji} ${alert.severity?.toUpperCase() || 'MEDIUM'}\n**Region:** ${alert.region || 'N/A'}\n**Assigned To:** ${alert.assignedTo || 'Unassigned'}\n**Escalation Ref:** ${input.escalationRef || 'N/A'}\n\n**Summary:**\n${alert.summary || 'No summary provided'}\n\n**Escalated by:** ${ctx.user?.name || 'Unknown'}`,
@@ -1177,7 +1400,7 @@ export const appRouter = router({
         const prompts: Record<string, string> = {
           basisOfInvestigation: 'You are a professional security investigator. Write a formal Basis of Investigation paragraph based on these notes. Use professional language suitable for an official investigation report.',
           summaryOfInvestigation: 'You are a professional security investigator. Write a formal Summary of Investigation based on these notes. Use professional language suitable for an official investigation report.',
-          findings: 'You are a professional security investigator. Write a formal IIC Findings section based on these notes. Use professional language suitable for an official investigation report.',
+          findings: 'You are a professional security investigator. Write a formal Findings section based on these notes. Use professional language suitable for an official investigation report.',
         };
         const systemPrompt = prompts[input.fieldId] || 'You are a professional security investigator. Write formal prose based on these notes.';
         const resp = await invokeLLM({ messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: input.notes }] });
@@ -1470,8 +1693,9 @@ export const appRouter = router({
   schedule: scheduleRouter,
   razor: razorRouter,
   notifications: notificationsRouter,
-
-  // ─── REPORT EXPORTS HISTORY ──────────────────────────────────────────────────────────
+  fincrime: fincrimeRouter,
+  crypto: cryptoRouter,
+  // ─── REPORT EXPORTS HISTORYY ──────────────────────────────────────────────────────────
   exports: router({
     list: protectedProcedure
       .input(z.object({ limit: z.number().optional() }))
@@ -1500,6 +1724,106 @@ export const appRouter = router({
           fileCount: input.fileCount ?? 1,
         });
         return { success: true };
+      }),
+  }),
+
+  // ─── AGENTIC AI: Report Orchestrators ────────────────────────────────────────
+  aiReport: router({
+    // Auto-generate DDRS narrative from subject data
+    generateDdrsNarrative: protectedProcedure
+      .input(z.object({
+        subjectName: z.string(),
+        company: z.string().optional(),
+        region: z.string().optional(),
+        reportType: z.string().optional(),
+        existingFindings: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const resp = await invokeLLM({
+          messages: [
+            { role: "system", content: "You are a senior due diligence analyst. Generate a professional, structured due diligence report narrative. Include: Executive Summary, Subject Background, Adverse Media Findings, Regulatory & Legal Findings, Reputational Risk Assessment, and Recommendations. Use formal investigative language. Do not fabricate specific facts — note where further research is required." },
+            { role: "user", content: `Subject: ${input.subjectName}\nCompany: ${input.company ?? "Unknown"}\nRegion: ${input.region ?? "Unknown"}\nReport Type: ${input.reportType ?? "Standard DDRS"}\n\nExisting Findings:\n${input.existingFindings ?? "No prior findings provided. Generate a template narrative with placeholder sections."}` },
+          ],
+        });
+        return { narrative: String(resp.choices?.[0]?.message?.content ?? "") };
+      }),
+
+    // Auto-generate IR investigation narrative
+    generateIrNarrative: protectedProcedure
+      .input(z.object({
+        caseName: z.string(),
+        investigator: z.string().optional(),
+        incidentType: z.string().optional(),
+        incidentDate: z.string().optional(),
+        existingFindings: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const resp = await invokeLLM({
+          messages: [
+            { role: "system", content: "You are a senior security investigator. Generate a professional Investigation Report narrative. Structure: 1) Incident Overview, 2) Timeline of Events, 3) Evidence Gathered, 4) Witness Accounts, 5) Analysis & Findings, 6) Conclusions, 7) Recommendations. Use formal investigative language." },
+            { role: "user", content: `Case: ${input.caseName}\nInvestigator: ${input.investigator ?? "Unknown"}\nIncident Type: ${input.incidentType ?? "Unknown"}\nIncident Date: ${input.incidentDate ?? "Unknown"}\n\nExisting Findings:\n${input.existingFindings ?? "No prior findings. Generate a structured template."}` },
+          ],
+        });
+        return { narrative: String(resp.choices?.[0]?.message?.content ?? "") };
+      }),
+
+    // Auto-generate Risk Assessment narrative
+    generateRaNarrative: protectedProcedure
+      .input(z.object({
+        location: z.string(),
+        country: z.string().optional(),
+        eventName: z.string().optional(),
+        reportType: z.string().optional(),
+        existingFindings: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const resp = await invokeLLM({
+          messages: [
+            { role: "system", content: "You are a senior security risk analyst. Generate a professional Risk Assessment report. Structure: 1) Executive Summary, 2) Location/Event Overview, 3) Threat Landscape, 4) Vulnerability Assessment, 5) Risk Matrix (Likelihood × Impact), 6) Mitigation Measures, 7) Residual Risk, 8) Recommendations. Be specific and actionable." },
+            { role: "user", content: `Location: ${input.location}\nCountry: ${input.country ?? "Unknown"}\nEvent: ${input.eventName ?? "General Assessment"}\nReport Type: ${input.reportType ?? "TRA"}\n\nExisting Context:\n${input.existingFindings ?? "No prior context. Generate a structured template."}` },
+          ],
+        });
+        return { narrative: String(resp.choices?.[0]?.message?.content ?? "") };
+      }),
+
+    // Smart section filler — fill any report section with AI content
+    fillSection: protectedProcedure
+      .input(z.object({
+        reportType: z.string(),
+        sectionName: z.string(),
+        reportContext: z.string(),
+        instruction: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const resp = await invokeLLM({
+          messages: [
+            { role: "system", content: `You are an expert security analyst completing a ${input.reportType} report. Fill in the "${input.sectionName}" section professionally and concisely. Base your response on the provided context. ${input.instruction ?? ""}` },
+            { role: "user", content: `Report Context:\n${input.reportContext}\n\nPlease complete the "${input.sectionName}" section:` },
+          ],
+        });
+        return { content: String(resp.choices?.[0]?.message?.content ?? "") };
+      }),
+
+    // Executive summary generator for any report
+    generateExecutiveSummary: protectedProcedure
+      .input(z.object({
+        reportType: z.string(),
+        reportContent: z.string(),
+        audienceLevel: z.enum(["operational", "management", "executive"]).default("management"),
+      }))
+      .mutation(async ({ input }) => {
+        const audienceInstructions: Record<string, string> = {
+          operational: "Write for operational security analysts — include technical details and specific action items.",
+          management: "Write for security managers — balance detail with strategic context, highlight key risks and decisions needed.",
+          executive: "Write for senior executives — focus on business impact, key risks, and strategic recommendations. Avoid operational jargon.",
+        };
+        const resp = await invokeLLM({
+          messages: [
+            { role: "system", content: `You are a senior security analyst writing an executive summary for a ${input.reportType} report. ${audienceInstructions[input.audienceLevel]} Keep it under 250 words.` },
+            { role: "user", content: `Full Report Content:\n${input.reportContent}` },
+          ],
+        });
+        return { summary: String(resp.choices?.[0]?.message?.content ?? "") };
       }),
   }),
 });

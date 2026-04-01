@@ -753,11 +753,11 @@ export default function InvestigationReport() {
           )}
         </div>
 
-        {/* IIC Findings */}
+        {/* Findings */}
         <div className="bg-card border border-border rounded-xl p-5">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
-              <ListChecks className="w-4 h-4 text-blue-400" /> IIC Findings <span className="text-xs text-muted-foreground font-normal">(IIC Only)</span>
+              <ListChecks className="w-4 h-4 text-blue-400" /> Findings <span className="text-xs text-muted-foreground font-normal">(Restricted)</span>
             </h2>
             <Button
               variant="outline"
@@ -798,7 +798,7 @@ export default function InvestigationReport() {
           )}
           <Textarea
             rows={5}
-            placeholder="Based on the review of available evidence, the IIC determined that..."
+            placeholder="Based on the review of available evidence, the investigation determined that..."
             value={report.findings || ""}
             onChange={e => handleFieldChange("findings", e.target.value)}
           />

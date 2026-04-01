@@ -4,7 +4,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { Search, Plus, Trash2, ExternalLink, Eye, Shield, User, BookOpen, Activity, ChevronDown, ChevronUp, Wrench, Briefcase, Lock, Users, BarChart2, Copy, RefreshCw } from "lucide-react";
+import { Search, Plus, Trash2, ExternalLink, Eye, Shield, User, BookOpen, Activity, ChevronDown, ChevronUp, Wrench, Briefcase, Lock, Users, BarChart2, Copy, RefreshCw, Sparkles } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const BUILTIN_CATEGORIES = [
@@ -117,6 +117,7 @@ const TABS = [
   { id: "security", label: "🔐 Security", icon: Lock },
   { id: "collab", label: "🤝 Collaboration", icon: Users },
   { id: "analytics", label: "📊 Analytics", icon: BarChart2 },
+  { id: "ai_suggest", label: "✨ AI Suggest", icon: Sparkles },
 ];
 
 const PLATFORMS = [
@@ -244,6 +245,23 @@ export default function MonitoringSearches() {
   const createWatch = trpc.watchlistRouter.create.useMutation({ onSuccess: () => { watchlistData.refetch(); setShowWatchForm(false); setWatchForm({ name: "", company: "", reason: "" }); toast.success("Added to watchlist"); } });
   const updateSentiment = trpc.watchlistRouter.updateSentiment.useMutation({ onSuccess: () => watchlistData.refetch() });
   const deleteWatch = trpc.watchlistRouter.delete.useMutation({ onSuccess: () => watchlistData.refetch() });
+  const aiSuggestMut = trpc.monitoringSearch.aiSuggestSearchTerms.useMutation();
+  const [aiTopic, setAiTopic] = useState("");
+  const [aiRegion, setAiRegion] = useState("");
+  const [aiThreatType, setAiThreatType] = useState("");
+  const [aiSuggestions, setAiSuggestions] = useState<any>(null);
+  const [aiSuggestLoading, setAiSuggestLoading] = useState(false);
+  const handleAiSuggest = async () => {
+    if (!aiTopic) { toast.error("Enter a topic first"); return; }
+    setAiSuggestLoading(true);
+    try {
+      const existing = savedSearches.data?.map((s: any) => s.query) ?? [];
+      const res = await aiSuggestMut.mutateAsync({ topic: aiTopic, region: aiRegion || undefined, threatType: aiThreatType || undefined, existingSearches: existing });
+      setAiSuggestions(res);
+      toast.success("AI search suggestions generated");
+    } catch { toast.error("AI suggestion failed"); }
+    finally { setAiSuggestLoading(false); }
+  };
 
   const stats = useMemo(() => ({
     totalPoi: poiList.data?.length ?? 0,
@@ -1176,6 +1194,54 @@ export default function MonitoringSearches() {
                 </table>
               )}
             </div>
+          </div>
+        )}
+        {activeTab === "ai_suggest" && (
+          <div style={{ padding: "20px 0" }}>
+            <div style={{ background: "rgba(88,28,135,0.1)", border: "1px solid rgba(88,28,135,0.3)", borderRadius: 12, padding: 20, marginBottom: 20 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
+                <span style={{ fontSize: 18 }}>✨</span>
+                <span style={{ fontWeight: 700, fontSize: 15 }}>AI Search Term Suggester</span>
+              </div>
+              <p style={{ fontSize: 13, color: "#8b949e", marginBottom: 16 }}>
+                Describe a topic, threat type, or entity and the AI will generate effective OSINT search queries.
+              </p>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 16 }}>
+                <div>
+                  <label style={{ fontSize: 11, color: "#8b949e", display: "block", marginBottom: 4 }}>Topic / Entity *</label>
+                  <input value={aiTopic} onChange={e => setAiTopic(e.target.value)} placeholder="e.g. ransomware group, executive name" style={{ width: "100%", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "8px 12px", color: "#e6edf3", fontSize: 13 }} />
+                </div>
+                <div>
+                  <label style={{ fontSize: 11, color: "#8b949e", display: "block", marginBottom: 4 }}>Region (optional)</label>
+                  <input value={aiRegion} onChange={e => setAiRegion(e.target.value)} placeholder="e.g. APAC, EMEA" style={{ width: "100%", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "8px 12px", color: "#e6edf3", fontSize: 13 }} />
+                </div>
+                <div>
+                  <label style={{ fontSize: 11, color: "#8b949e", display: "block", marginBottom: 4 }}>Threat Type (optional)</label>
+                  <input value={aiThreatType} onChange={e => setAiThreatType(e.target.value)} placeholder="e.g. fraud, insider threat" style={{ width: "100%", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "8px 12px", color: "#e6edf3", fontSize: 13 }} />
+                </div>
+              </div>
+              <button onClick={handleAiSuggest} disabled={aiSuggestLoading || !aiTopic} style={{ display: "flex", alignItems: "center", gap: 8, background: "rgba(88,28,135,0.4)", border: "1px solid rgba(88,28,135,0.6)", borderRadius: 8, padding: "8px 20px", color: "#c084fc", fontWeight: 600, fontSize: 13, cursor: "pointer" }}>
+                {aiSuggestLoading ? "Generating…" : "✨ Generate Search Terms"}
+              </button>
+            </div>
+            {aiSuggestions && (
+              <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 12, padding: 20 }}>
+                <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12 }}>AI-Generated Search Queries</div>
+                <div style={{ display: "grid", gap: 10 }}>
+                  {aiSuggestions.queries?.map((q: any, i: number) => (
+                    <div key={i} style={{ background: "rgba(0,0,0,0.25)", borderRadius: 8, padding: "10px 14px" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+                        <code style={{ fontSize: 12, color: "#79c0ff", wordBreak: "break-all", flex: 1 }}>{q.query}</code>
+                        <button onClick={() => { navigator.clipboard.writeText(q.query); toast.success("Copied"); }} style={{ background: "rgba(79,142,247,0.15)", border: "none", borderRadius: 6, padding: "3px 8px", color: "#4f8ef7", fontSize: 11, cursor: "pointer", flexShrink: 0 }}>Copy</button>
+                      </div>
+                      {q.platform && <div style={{ fontSize: 11, color: "#8b949e", marginTop: 4 }}>Platform: {q.platform}</div>}
+                      {q.rationale && <div style={{ fontSize: 11, color: "#8b949e", marginTop: 2 }}>{q.rationale}</div>}
+                    </div>
+                  ))}
+                </div>
+                {aiSuggestions.notes && <div style={{ marginTop: 12, padding: "10px 14px", background: "rgba(88,28,135,0.1)", borderRadius: 8, fontSize: 12, color: "#c084fc" }}>💡 {aiSuggestions.notes}</div>}
+              </div>
+            )}
           </div>
         )}
       </div>

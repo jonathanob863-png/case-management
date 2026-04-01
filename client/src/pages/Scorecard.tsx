@@ -8,7 +8,8 @@ import { toast } from "sonner";
 import {
   BarChart2, Plus, Loader2, TrendingUp, TrendingDown,
   Download, Upload, ChevronDown, ChevronRight, User, Mail,
-  GitCompare, AlertTriangle, Bell, History
+  GitCompare, AlertTriangle, Bell, History,
+  Sparkles, BrainCircuit, Copy, CheckCheck, RefreshCw
 } from "lucide-react";
 import { Chart, registerables } from "chart.js";
 
@@ -26,7 +27,7 @@ const REGION_CHART_COLORS: Record<string, string> = {
   Global: "#f85149", APAC: "#58a6ff", EMEA: "#f0883e", MPK: "#a371f7",
 };
 
-const IIC_METRICS: { key: string; label: string; suffix?: string; higherIsBetter?: boolean }[] = [
+const OPS_METRICS: { key: string; label: string; suffix?: string; higherIsBetter?: boolean }[] = [
   { key: "highPriorityCompleted", label: "High Priority Completed",  higherIsBetter: true  },
   { key: "avgTimeHighPriority",   label: "Avg Time High Priority",   suffix: " days", higherIsBetter: false },
   { key: "avgTimeToComplete",     label: "Avg Time to Complete",     suffix: " days", higherIsBetter: false },
@@ -68,7 +69,7 @@ function getTargetPct(value: number, target: number, higherIsBetter?: boolean): 
 }
 
 function countUnderperforming(regionData: Record<string, number>, targets: Record<string, number>): number {
-  return IIC_METRICS.filter(m => {
+  return OPS_METRICS.filter(m => {
     const val = regionData[m.key] ?? 0;
     const target = targets[m.key] ?? 0;
     if (!target || val === 0) return false;
@@ -212,7 +213,7 @@ function AnalystDrilldown({ weekKey, region }: { weekKey: string; region: string
             <span className="text-xs font-semibold text-foreground">{analyst}</span>
           </div>
           <div className="grid grid-cols-2 gap-1">
-            {IIC_METRICS.map(m => {
+            {OPS_METRICS.map(m => {
               const val = metrics[m.key] ?? 0;
               if (val === 0) return null;
               return (
@@ -254,7 +255,7 @@ function HistoryTable({ allWeeksData }: { allWeeksData: { week: string; data: Re
             </tr>
           </thead>
           <tbody>
-            {IIC_METRICS.map((m, idx) => (
+            {OPS_METRICS.map((m, idx) => (
               <>
                 <tr
                   key={m.key}
@@ -315,7 +316,7 @@ export default function Scorecard() {
   const [targets, setTargets] = useState<Record<string, number>>(DEFAULT_TARGETS);
   const [targetsOpen, setTargetsOpen] = useState(false);
   const [alertingRegion, setAlertingRegion] = useState<string | null>(null);
-  const [form, setForm] = useState({ weekKey: "", region: "Global", metricType: IIC_METRICS[0]!.key, value: "" });
+  const [form, setForm] = useState({ weekKey: "", region: "Global", metricType: OPS_METRICS[0]!.key, value: "" });
 
   const { data: dashboard, isLoading, refetch } = trpc.scorecard.getDashboard.useQuery(
     { selectedWeek }, { refetchOnWindowFocus: false }
@@ -336,7 +337,7 @@ export default function Scorecard() {
   );
 
   const upsertMut = trpc.scorecard.upsert.useMutation({
-    onSuccess: () => { toast.success("Metric saved"); setAddOpen(false); refetch(); setForm({ weekKey: "", region: "Global", metricType: IIC_METRICS[0]!.key, value: "" }); },
+    onSuccess: () => { toast.success("Metric saved"); setAddOpen(false); refetch(); setForm({ weekKey: "", region: "Global", metricType: OPS_METRICS[0]!.key, value: "" }); },
     onError: () => toast.error("Failed to save metric"),
   });
 
@@ -358,6 +359,33 @@ export default function Scorecard() {
     onError: () => toast.error("Failed to send summary"),
   });
 
+  const aiNarrativeMut = trpc.scorecard.aiGenerateNarrative.useMutation();
+  const aiAnomalyMut = trpc.scorecard.aiDetectAnomalies.useMutation();
+  const [aiNarrative, setAiNarrative] = useState<string | null>(null);
+  const [aiAnomalies, setAiAnomalies] = useState<any>(null);
+  const [aiNarrativeLoading, setAiNarrativeLoading] = useState(false);
+  const [aiAnomalyLoading, setAiAnomalyLoading] = useState(false);
+  const [aiCopied, setAiCopied] = useState(false);
+  const copyAi = (t: string) => { navigator.clipboard.writeText(t); setAiCopied(true); setTimeout(() => setAiCopied(false), 2000); };
+  const handleNarrative = async () => {
+    if (!selectedWeek) { toast.error("Select a week first"); return; }
+    setAiNarrativeLoading(true);
+    try {
+      const res = await aiNarrativeMut.mutateAsync({ weekKey: selectedWeek, region: "Global" });
+      setAiNarrative(res.narrative);
+      toast.success("AI narrative generated");
+    } catch { toast.error("Narrative generation failed"); }
+    finally { setAiNarrativeLoading(false); }
+  };
+  const handleAnomalyDetection = async () => {
+    setAiAnomalyLoading(true);
+    try {
+      const res = await aiAnomalyMut.mutateAsync({ weekKey: selectedWeek ?? "" });
+      setAiAnomalies(res);
+      toast.success("Anomaly detection complete");
+    } catch { toast.error("Anomaly detection failed"); }
+    finally { setAiAnomalyLoading(false); }
+  };
   const notifyOwnerMut = trpc.system.notifyOwner.useMutation({
     onSuccess: () => { toast.success(`SOM alerted for ${alertingRegion}`); setAlertingRegion(null); },
     onError: () => toast.error("Failed to send alert"),
@@ -378,7 +406,7 @@ export default function Scorecard() {
   function alertSom(region: string) {
     if (!selectedWeek) return;
     const regionData = currentData[region] ?? {};
-    const underKpis = IIC_METRICS.filter(m => {
+    const underKpis = OPS_METRICS.filter(m => {
       const val = regionData[m.key] ?? 0;
       const target = targets[m.key] ?? 0;
       return target > 0 && val > 0 && getTargetPct(val, target, m.higherIsBetter) < 70;
@@ -391,7 +419,7 @@ export default function Scorecard() {
     setAlertingRegion(region);
     notifyOwnerMut.mutate({
       title: `⚠️ Scorecard Alert — ${region} underperforming (${selectedWeek})`,
-      content: `Region ${region} has ${underKpis.length} KPI${underKpis.length !== 1 ? "s" : ""} below 70% of target for ${selectedWeek}:\n\n${kpiList}\n\nPlease review in the IIC Operations Portal.`,
+      content: `Region ${region} has ${underKpis.length} KPI${underKpis.length !== 1 ? "s" : ""} below 70% of target for ${selectedWeek}:\n\n${kpiList}\n\nPlease review in the Operations Portal.`,
     });
   }
 
@@ -411,7 +439,7 @@ export default function Scorecard() {
     if (!dashboard) return;
     const rows = ["Region,Metric,Value,Week"];
     for (const region of REGIONS) {
-      for (const m of IIC_METRICS) {
+      for (const m of OPS_METRICS) {
         const val = dashboard.currentData[region]?.[m.key] ?? 0;
         rows.push(`"${region}","${m.label}",${val},"${dashboard.selectedWeek}"`);
       }
@@ -444,7 +472,7 @@ export default function Scorecard() {
             <BarChart2 className="w-5 h-5" style={{ color: "#667eea" }} />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-foreground">IIC Scorecard Dashboard</h1>
+            <h1 className="text-xl font-bold text-foreground">Scorecard Dashboard</h1>
             <p className="text-xs text-muted-foreground">Weekly KPIs across Global, APAC, EMEA & MPK</p>
           </div>
         </div>
@@ -474,7 +502,7 @@ export default function Scorecard() {
               <DialogHeader><DialogTitle>Set KPI Targets</DialogTitle></DialogHeader>
               <div className="space-y-3">
                 <p className="text-xs text-muted-foreground">Targets are saved to the database and shared across all sessions.</p>
-                {IIC_METRICS.map(m => (
+                {OPS_METRICS.map(m => (
                   <div key={m.key} className="flex items-center justify-between gap-3">
                     <label className="text-xs text-foreground flex-1">{m.label}</label>
                     <Input
@@ -547,7 +575,7 @@ export default function Scorecard() {
                   <label className="text-xs text-muted-foreground mb-1 block">KPI</label>
                   <Select value={form.metricType} onValueChange={v => setForm(f => ({ ...f, metricType: v }))}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>{IIC_METRICS.map(m => <SelectItem key={m.key} value={m.key}>{m.label}</SelectItem>)}</SelectContent>
+                    <SelectContent>{OPS_METRICS.map(m => <SelectItem key={m.key} value={m.key}>{m.label}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div>
@@ -648,7 +676,7 @@ export default function Scorecard() {
 
                   {/* KPI rows */}
                   <div className="space-y-3">
-                    {IIC_METRICS.map(m => {
+                    {OPS_METRICS.map(m => {
                       const val = regionData[m.key] ?? 0;
                       const trend = regionTrends[m.key];
                       const displayVal = val % 1 === 0 ? val : val.toFixed(1);
@@ -736,6 +764,61 @@ export default function Scorecard() {
 
           {/* ── History Table ── */}
           <HistoryTable allWeeksData={allWeeksData} />
+
+          {/* ── AI Intelligence Panel ── */}
+          <div className="rounded-xl border p-4 space-y-4" style={{ background: "rgba(88,28,135,0.08)", borderColor: "rgba(88,28,135,0.3)" }}>
+            <div className="flex items-center gap-2">
+              <BrainCircuit size={16} className="text-purple-400" />
+              <span className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>AI Scorecard Intelligence</span>
+            </div>
+            <div className="flex gap-3 flex-wrap">
+              <button
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border"
+                style={{ background: "rgba(88,28,135,0.2)", borderColor: "rgba(88,28,135,0.4)", color: "#c084fc" }}
+                disabled={aiNarrativeLoading}
+                onClick={handleNarrative}
+              >
+                {aiNarrativeLoading ? <RefreshCw size={11} className="animate-spin" /> : <Sparkles size={11} />}
+                Generate Narrative
+              </button>
+              <button
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border"
+                style={{ background: "rgba(30,58,138,0.2)", borderColor: "rgba(30,58,138,0.4)", color: "#93c5fd" }}
+                disabled={aiAnomalyLoading}
+                onClick={handleAnomalyDetection}
+              >
+                {aiAnomalyLoading ? <RefreshCw size={11} className="animate-spin" /> : <BrainCircuit size={11} />}
+                Detect Anomalies
+              </button>
+            </div>
+            {aiNarrative && (
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-xs font-medium text-purple-400">Weekly Narrative — {selectedWeek}</span>
+                  <button className="text-[10px] text-gray-500 hover:text-white flex items-center gap-1" onClick={() => copyAi(aiNarrative)}>
+                    {aiCopied ? <CheckCheck size={9} /> : <Copy size={9} />} Copy
+                  </button>
+                </div>
+                <div className="text-xs rounded p-3 max-h-48 overflow-y-auto whitespace-pre-wrap" style={{ background: "rgba(0,0,0,0.3)", color: "var(--muted-foreground)" }}>{aiNarrative}</div>
+              </div>
+            )}
+            {aiAnomalies && (
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-xs font-medium text-blue-400">Anomaly Detection Results</span>
+                  <span className={`text-xs font-bold ${aiAnomalies.overallRiskLevel === 'high' ? 'text-red-400' : aiAnomalies.overallRiskLevel === 'medium' ? 'text-orange-400' : 'text-green-400'}`}>
+                    Risk: {aiAnomalies.overallRiskLevel?.toUpperCase()}
+                  </span>
+                </div>
+                <div className="text-xs rounded p-3 max-h-40 overflow-y-auto whitespace-pre-wrap" style={{ background: "rgba(0,0,0,0.3)", color: "var(--muted-foreground)" }}>{aiAnomalies.analysis}</div>
+                {aiAnomalies.immediateActions && (
+                  <div className="mt-2 text-xs text-orange-300 rounded p-2" style={{ background: "rgba(124,45,18,0.2)" }}>
+                    ⚡ Immediate Actions: {aiAnomalies.immediateActions}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </>
       )}
     </div>

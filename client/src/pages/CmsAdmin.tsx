@@ -49,7 +49,7 @@ export default function CmsAdmin() {
     onError: (e) => toast.error(e.message),
   });
 
-  const categories = Array.from(new Set(templates.map(t => t.category).filter(Boolean)));
+  const categories: string[] = Array.from(new Set(templates.map(t => t.category).filter(Boolean))) as string[];
 
   return (
     <div className="min-h-screen bg-[#0d1117] text-white p-6">
@@ -116,7 +116,7 @@ export default function CmsAdmin() {
             </div>
           )}
           {/* Group by category */}
-          {Array.from(new Set(["", ...categories])).map(cat => {
+          {Array.from(new Set<string>(["", ...categories])).map((cat: string) => {
             const group = templates.filter(t => (cat === "" ? !t.category : t.category === cat));
             if (group.length === 0) return null;
             return (
