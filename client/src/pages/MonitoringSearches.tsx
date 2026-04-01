@@ -4,7 +4,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { Search, Plus, Trash2, ExternalLink, Eye, Shield, User, BookOpen, Activity, ChevronDown, ChevronUp } from "lucide-react";
+import { Search, Plus, Trash2, ExternalLink, Eye, Shield, User, BookOpen, Activity, ChevronDown, ChevronUp, Wrench, Briefcase, Lock, Users, BarChart2, Copy, RefreshCw } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const BUILTIN_CATEGORIES = [
@@ -105,13 +105,51 @@ const ADVANCED_TOOLS = [
 ];
 
 const TABS = [
+  { id: "builder", label: "🔧 Search Builder", icon: Search },
   { id: "launcher", label: "Search Launcher", icon: Search },
   { id: "poi", label: "POI Dossier", icon: User },
   { id: "watchlist", label: "Watchlist", icon: Eye },
   { id: "advanced", label: "Advanced Tools", icon: Shield },
   { id: "saved", label: "Saved Searches", icon: BookOpen },
   { id: "audit", label: "Audit Log", icon: Activity },
+  { id: "tools", label: "🔍 Investigation Tools", icon: Wrench },
+  { id: "business", label: "🏢 Business Intel", icon: Briefcase },
+  { id: "security", label: "🔐 Security", icon: Lock },
+  { id: "collab", label: "🤝 Collaboration", icon: Users },
+  { id: "analytics", label: "📊 Analytics", icon: BarChart2 },
 ];
+
+const PLATFORMS = [
+  { id: "google", label: "Google", url: (q: string, _l: string, time: string) => `https://www.google.com/search?q=${encodeURIComponent(q)}&tbs=${time === "hour" ? "qdr:h" : time === "day" ? "qdr:d" : time === "week" ? "qdr:w" : time === "month" ? "qdr:m" : ""}` },
+  { id: "bing", label: "Bing", url: (q: string) => `https://www.bing.com/search?q=${encodeURIComponent(q)}` },
+  { id: "duckduckgo", label: "DuckDuckGo", url: (q: string) => `https://duckduckgo.com/?q=${encodeURIComponent(q)}` },
+  { id: "twitter", label: "X / Twitter", url: (q: string) => `https://twitter.com/search?q=${encodeURIComponent(q)}&f=live` },
+  { id: "reddit", label: "Reddit", url: (q: string) => `https://www.reddit.com/search/?q=${encodeURIComponent(q)}&sort=new` },
+  { id: "youtube", label: "YouTube", url: (q: string) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}` },
+  { id: "telegram", label: "Telegram", url: (q: string) => `https://t.me/s/${encodeURIComponent(q)}` },
+  { id: "tiktok", label: "TikTok", url: (q: string) => `https://www.tiktok.com/search?q=${encodeURIComponent(q)}` },
+  { id: "news", label: "Google News", url: (q: string) => `https://news.google.com/search?q=${encodeURIComponent(q)}` },
+];
+
+const DARKWEB_LINKS = {
+  search: [
+    { icon: "🔍", name: "Ahmia", desc: "Clearnet .onion search", url: "https://ahmia.fi/" },
+    { icon: "📊", name: "Intelligence X", desc: "Dark web data search", url: "https://intelx.io/" },
+    { icon: "🧅", name: "OnionLand", desc: "Dark web search", url: "https://onionlandsearchengine.net/" },
+  ],
+  paste: [
+    { icon: "📋", name: "Pastebin Dump", desc: "Leaked paste monitoring", url: "https://psbdmp.ws/" },
+    { icon: "🔓", name: "Snusbase", desc: "Leaked database search", url: "https://snusbase.com/" },
+  ],
+  forums: [
+    { icon: "💬", name: "Hackforums", desc: "Hacking community", url: "https://hackforums.net/" },
+  ],
+  leaks: [
+    { icon: "🔑", name: "DeHashed", desc: "Leaked credential search", url: "https://dehashed.com/" },
+    { icon: "🗃️", name: "LeakCheck", desc: "Data breach search", url: "https://leakcheck.io/" },
+    { icon: "🔐", name: "BreachDirectory", desc: "Breach database", url: "https://breachdirectory.org/" },
+  ],
+};
 
 const POI_FIELDS = [
   { label: "Subject Name *", key: "subjectName" },
@@ -149,6 +187,49 @@ export default function MonitoringSearches() {
 
   const [showSaveForm, setShowSaveForm] = useState(false);
   const [saveForm, setSaveForm] = useState({ name: "", query: "", category: "", description: "" });
+
+  // Search Builder state
+  const [topic, setTopic] = useState("");
+  const [andTerms, setAndTerms] = useState("");
+  const [orTerms, setOrTerms] = useState("");
+  const [notTerms, setNotTerms] = useState("");
+  const [region, setRegion] = useState("");
+  const [timeFilter, setTimeFilter] = useState("day");
+  const [siteFilter, setSiteFilter] = useState("");
+  const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>(["google", "twitter", "reddit", "news"]);
+  const [generatedSearches, setGeneratedSearches] = useState<{ platform: string; url: string; label: string }[]>([]);
+  const [showBuilderPreview, setShowBuilderPreview] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("");
+
+  // Investigation Tools state
+  const [usernameQuery, setUsernameQuery] = useState("");
+  const [ipQuery, setIpQuery] = useState("");
+  const [phoneQuery, setPhoneQuery] = useState("");
+  const [timelineEvents, setTimelineEvents] = useState<{ date: string; title: string; desc: string }[]>([]);
+  const [newEventDate, setNewEventDate] = useState("");
+  const [newEventTitle, setNewEventTitle] = useState("");
+  const [newEventDesc, setNewEventDesc] = useState("");
+  const [showAddEvent, setShowAddEvent] = useState(false);
+  const [graphNodes, setGraphNodes] = useState<{ id: string; type: string; label: string; x: number; y: number }[]>([]);
+  const [riskFactors, setRiskFactors] = useState({ criminal: "Low", financial: "Medium", media: "Low", sanctions: "None", network: "Medium" });
+
+  // Business Intel state
+  const [companyQuery, setCompanyQuery] = useState("");
+  const [walletAddress, setWalletAddress] = useState("");
+
+  // Security state
+  const [iocInput, setIocInput] = useState("");
+  const [extractedIocs, setExtractedIocs] = useState<{ type: string; value: string }[]>([]);
+  const [darkwebCategory, setDarkwebCategory] = useState<"search" | "paste" | "forums" | "leaks">("search");
+
+  // Collaboration state
+  const [evidenceItems, setEvidenceItems] = useState<{ name: string; hash: string; added: string }[]>([
+    { name: "Example_Document.pdf", hash: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", added: "2024-01-15 14:32" }
+  ]);
+
+  // Analytics state
+  const [searchHistory, setSearchHistory] = useState<{ platform: string; query: string; ts: number }[]>([]);
 
   const savedSearches = trpc.monitoringSearch.list.useQuery({ category: undefined });
   const poiList = trpc.poi.list.useQuery();
@@ -607,6 +688,440 @@ export default function MonitoringSearches() {
           </div>
         )}
 
+        {/* ─── SEARCH BUILDER TAB ─────────────────────────────────────────── */}
+        {activeTab === "builder" && (
+          <div style={{ padding: 24 }}>
+            <div style={{ marginBottom: 20 }}>
+              <h2 style={{ color: S.text, fontSize: 18, fontWeight: 700, marginBottom: 4 }}>🔧 Search Builder</h2>
+              <p style={{ color: S.muted, fontSize: 13 }}>Construct precise Boolean search queries and launch across multiple platforms simultaneously.</p>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+              <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20 }}>
+                <h3 style={{ color: S.text, fontSize: 14, fontWeight: 600, marginBottom: 16 }}>Query Constructor</h3>
+                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                  <div>
+                    <label style={{ color: S.muted, fontSize: 12, fontWeight: 600, display: "block", marginBottom: 4 }}>MAIN TOPIC / SUBJECT</label>
+                    <input value={topic} onChange={e => setTopic(e.target.value)} placeholder='e.g. "John Smith" OR protest' style={{ width: "100%", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 12px", color: S.text, fontSize: 13, boxSizing: "border-box" }} />
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                    <div>
+                      <label style={{ color: S.muted, fontSize: 12, fontWeight: 600, display: "block", marginBottom: 4 }}>AND TERMS (all required)</label>
+                      <input value={andTerms} onChange={e => setAndTerms(e.target.value)} placeholder='threat security' style={{ width: "100%", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 12px", color: S.text, fontSize: 13, boxSizing: "border-box" }} />
+                    </div>
+                    <div>
+                      <label style={{ color: S.muted, fontSize: 12, fontWeight: 600, display: "block", marginBottom: 4 }}>OR TERMS (any of these)</label>
+                      <input value={orTerms} onChange={e => setOrTerms(e.target.value)} placeholder='attack incident' style={{ width: "100%", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 12px", color: S.text, fontSize: 13, boxSizing: "border-box" }} />
+                    </div>
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                    <div>
+                      <label style={{ color: S.muted, fontSize: 12, fontWeight: 600, display: "block", marginBottom: 4 }}>NOT TERMS (exclude)</label>
+                      <input value={notTerms} onChange={e => setNotTerms(e.target.value)} placeholder='spam unrelated' style={{ width: "100%", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 12px", color: S.text, fontSize: 13, boxSizing: "border-box" }} />
+                    </div>
+                    <div>
+                      <label style={{ color: S.muted, fontSize: 12, fontWeight: 600, display: "block", marginBottom: 4 }}>SITE FILTER (optional)</label>
+                      <input value={siteFilter} onChange={e => setSiteFilter(e.target.value)} placeholder='site:twitter.com' style={{ width: "100%", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 12px", color: S.text, fontSize: 13, boxSizing: "border-box" }} />
+                    </div>
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                    <div>
+                      <label style={{ color: S.muted, fontSize: 12, fontWeight: 600, display: "block", marginBottom: 4 }}>REGION / LANGUAGE</label>
+                      <input value={region} onChange={e => setRegion(e.target.value)} placeholder='e.g. Ireland, Dublin' style={{ width: "100%", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 12px", color: S.text, fontSize: 13, boxSizing: "border-box" }} />
+                    </div>
+                    <div>
+                      <label style={{ color: S.muted, fontSize: 12, fontWeight: 600, display: "block", marginBottom: 4 }}>TIME FILTER</label>
+                      <select value={timeFilter} onChange={e => setTimeFilter(e.target.value)} style={{ width: "100%", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 12px", color: S.text, fontSize: 13 }}>
+                        <option value="">Any time</option>
+                        <option value="hour">Past hour</option>
+                        <option value="day">Past 24 hours</option>
+                        <option value="week">Past week</option>
+                        <option value="month">Past month</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div style={{ marginTop: 16 }}>
+                  <label style={{ color: S.muted, fontSize: 12, fontWeight: 600, display: "block", marginBottom: 8 }}>PLATFORMS</label>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                    {PLATFORMS.map(p => (
+                      <button key={p.id} onClick={() => setSelectedPlatforms(prev => prev.includes(p.id) ? prev.filter(x => x !== p.id) : [...prev, p.id])}
+                        style={{ padding: "6px 12px", borderRadius: 20, fontSize: 12, fontWeight: 500, border: `1px solid ${selectedPlatforms.includes(p.id) ? "#4f8ef7" : S.border}`, background: selectedPlatforms.includes(p.id) ? "rgba(79,142,247,0.15)" : "transparent", color: selectedPlatforms.includes(p.id) ? "#4f8ef7" : S.muted, cursor: "pointer" }}>
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <button onClick={() => {
+                  const parts: string[] = [];
+                  if (topic) parts.push(topic);
+                  if (andTerms) andTerms.split(" ").forEach(t => parts.push(`+${t}`));
+                  if (orTerms) parts.push(`(${orTerms.split(" ").join(" OR ")})`);
+                  if (notTerms) notTerms.split(" ").forEach(t => parts.push(`-${t}`));
+                  if (siteFilter) parts.push(siteFilter);
+                  if (region) parts.push(region);
+                  const q = parts.join(" ");
+                  const searches = PLATFORMS.filter(p => selectedPlatforms.includes(p.id)).map(p => ({ platform: p.label, url: p.url(q, region, timeFilter), label: p.label }));
+                  setGeneratedSearches(searches);
+                  setShowBuilderPreview(true);
+                  setSearchHistory(prev => [...prev, ...searches.map(s => ({ platform: s.platform, query: q, ts: Date.now() }))]);
+                }} style={{ marginTop: 16, width: "100%", padding: "12px", background: "#4f8ef7", color: "#fff", border: "none", borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: "pointer" }}>
+                  🚀 Generate & Launch Searches
+                </button>
+              </div>
+              <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20 }}>
+                <h3 style={{ color: S.text, fontSize: 14, fontWeight: 600, marginBottom: 16 }}>Generated Search Links</h3>
+                {!showBuilderPreview ? (
+                  <div style={{ textAlign: "center", padding: 40, color: S.muted }}>
+                    <div style={{ fontSize: 40, marginBottom: 12 }}>🔍</div>
+                    <p>Fill in the query constructor and click Generate to build your search links.</p>
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    {generatedSearches.map((s, i) => (
+                      <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 14px" }}>
+                        <span style={{ color: S.text, fontSize: 13, fontWeight: 500 }}>{s.platform}</span>
+                        <div style={{ display: "flex", gap: 8 }}>
+                          <button onClick={() => { navigator.clipboard.writeText(s.url); toast.success(`${s.platform} URL copied!`); }} style={{ padding: "4px 10px", background: "rgba(79,142,247,0.1)", color: "#4f8ef7", border: "none", borderRadius: 6, fontSize: 12, cursor: "pointer" }}>Copy</button>
+                          <a href={s.url} target="_blank" rel="noopener noreferrer" style={{ padding: "4px 10px", background: "#4f8ef7", color: "#fff", borderRadius: 6, fontSize: 12, textDecoration: "none", fontWeight: 600 }}>Open</a>
+                        </div>
+                      </div>
+                    ))}
+                    <button onClick={() => { generatedSearches.forEach(s => window.open(s.url, "_blank")); }} style={{ marginTop: 8, padding: "12px", background: "#2ed573", color: "#fff", border: "none", borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: "pointer" }}>
+                      🚀 Open All ({generatedSearches.length}) in New Tabs
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ─── INVESTIGATION TOOLS TAB ─────────────────────────────────────── */}
+        {activeTab === "tools" && (
+          <div style={{ padding: 24 }}>
+            <div style={{ marginBottom: 20 }}>
+              <h2 style={{ color: S.text, fontSize: 18, fontWeight: 700, marginBottom: 4 }}>🔍 Investigation Tools</h2>
+              <p style={{ color: S.muted, fontSize: 13 }}>OSINT lookup tools, timeline builder, link analysis, and risk scoring.</p>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+              {/* Username Lookup */}
+              <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20 }}>
+                <h3 style={{ color: S.text, fontSize: 14, fontWeight: 600, marginBottom: 12 }}>👤 Username Lookup</h3>
+                <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+                  <input value={usernameQuery} onChange={e => setUsernameQuery(e.target.value)} placeholder="Enter username..." style={{ flex: 1, background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 12px", color: S.text, fontSize: 13 }} />
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                  {[
+                    { name: "Sherlock", url: `https://sherlock-project.github.io/?username=${usernameQuery}` },
+                    { name: "WhatsMyName", url: `https://whatsmyname.app/?q=${usernameQuery}` },
+                    { name: "Namechk", url: `https://namechk.com/${usernameQuery}` },
+                    { name: "Twitter", url: `https://twitter.com/${usernameQuery}` },
+                    { name: "Instagram", url: `https://instagram.com/${usernameQuery}` },
+                    { name: "LinkedIn", url: `https://linkedin.com/in/${usernameQuery}` },
+                    { name: "TikTok", url: `https://tiktok.com/@${usernameQuery}` },
+                    { name: "GitHub", url: `https://github.com/${usernameQuery}` },
+                  ].map(t => (
+                    <a key={t.name} href={t.url} target="_blank" rel="noopener noreferrer" style={{ padding: "8px 12px", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, color: "#4f8ef7", fontSize: 12, textDecoration: "none", textAlign: "center", fontWeight: 500 }}>{t.name}</a>
+                  ))}
+                </div>
+              </div>
+              {/* IP & Phone Lookup */}
+              <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20 }}>
+                <h3 style={{ color: S.text, fontSize: 14, fontWeight: 600, marginBottom: 12 }}>🌐 IP & Phone Lookup</h3>
+                <div style={{ marginBottom: 12 }}>
+                  <label style={{ color: S.muted, fontSize: 12, fontWeight: 600, display: "block", marginBottom: 4 }}>IP ADDRESS</label>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <input value={ipQuery} onChange={e => setIpQuery(e.target.value)} placeholder="e.g. 8.8.8.8" style={{ flex: 1, background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 12px", color: S.text, fontSize: 13 }} />
+                  </div>
+                  <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
+                    {["IPInfo", "Shodan", "VirusTotal", "AbuseIPDB"].map(t => (
+                      <a key={t} href={t === "IPInfo" ? `https://ipinfo.io/${ipQuery}` : t === "Shodan" ? `https://www.shodan.io/host/${ipQuery}` : t === "VirusTotal" ? `https://www.virustotal.com/gui/ip-address/${ipQuery}` : `https://www.abuseipdb.com/check/${ipQuery}`} target="_blank" rel="noopener noreferrer" style={{ padding: "6px 12px", background: "rgba(79,142,247,0.1)", border: `1px solid rgba(79,142,247,0.3)`, borderRadius: 6, color: "#4f8ef7", fontSize: 12, textDecoration: "none" }}>{t}</a>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label style={{ color: S.muted, fontSize: 12, fontWeight: 600, display: "block", marginBottom: 4 }}>PHONE NUMBER</label>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <input value={phoneQuery} onChange={e => setPhoneQuery(e.target.value)} placeholder="e.g. +353 1 234 5678" style={{ flex: 1, background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 12px", color: S.text, fontSize: 13 }} />
+                  </div>
+                  <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
+                    {["Truecaller", "NumLookup", "Google"].map(t => (
+                      <a key={t} href={t === "Truecaller" ? `https://www.truecaller.com/search/ie/${encodeURIComponent(phoneQuery)}` : t === "NumLookup" ? `https://www.numlookup.com/?number=${encodeURIComponent(phoneQuery)}` : `https://www.google.com/search?q=${encodeURIComponent(phoneQuery)}`} target="_blank" rel="noopener noreferrer" style={{ padding: "6px 12px", background: "rgba(79,142,247,0.1)", border: `1px solid rgba(79,142,247,0.3)`, borderRadius: 6, color: "#4f8ef7", fontSize: 12, textDecoration: "none" }}>{t}</a>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              {/* Risk Scoring */}
+              <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20 }}>
+                <h3 style={{ color: S.text, fontSize: 14, fontWeight: 600, marginBottom: 12 }}>⚠️ Risk Scoring Matrix</h3>
+                {Object.entries(riskFactors).map(([key, val]) => (
+                  <div key={key} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+                    <span style={{ color: S.text, fontSize: 13, textTransform: "capitalize", width: 120 }}>{key} Risk</span>
+                    <select value={val} onChange={e => setRiskFactors(prev => ({ ...prev, [key]: e.target.value }))} style={{ background: S.bg, border: `1px solid ${S.border}`, borderRadius: 6, padding: "4px 8px", color: val === "High" ? "#ff4757" : val === "Medium" ? "#ffa502" : val === "Critical" ? "#ff0000" : "#2ed573", fontSize: 12 }}>
+                      {["None", "Low", "Medium", "High", "Critical"].map(o => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                  </div>
+                ))}
+                <div style={{ marginTop: 12, padding: 12, background: S.bg, borderRadius: 8, textAlign: "center" }}>
+                  <span style={{ color: S.muted, fontSize: 12 }}>Overall Risk: </span>
+                  <span style={{ color: Object.values(riskFactors).includes("Critical") ? "#ff0000" : Object.values(riskFactors).includes("High") ? "#ff4757" : Object.values(riskFactors).filter(v => v === "Medium").length > 1 ? "#ffa502" : "#2ed573", fontWeight: 700, fontSize: 16 }}>
+                    {Object.values(riskFactors).includes("Critical") ? "CRITICAL" : Object.values(riskFactors).includes("High") ? "HIGH" : Object.values(riskFactors).filter(v => v === "Medium").length > 1 ? "MEDIUM" : "LOW"}
+                  </span>
+                </div>
+              </div>
+              {/* Timeline Builder */}
+              <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20 }}>
+                <h3 style={{ color: S.text, fontSize: 14, fontWeight: 600, marginBottom: 12 }}>📅 Timeline Builder</h3>
+                <button onClick={() => setShowAddEvent(!showAddEvent)} style={{ marginBottom: 12, padding: "8px 16px", background: "rgba(79,142,247,0.15)", color: "#4f8ef7", border: "1px solid rgba(79,142,247,0.3)", borderRadius: 8, fontSize: 13, cursor: "pointer", fontWeight: 500 }}>+ Add Event</button>
+                {showAddEvent && (
+                  <div style={{ background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: 12, marginBottom: 12 }}>
+                    <input value={newEventDate} onChange={e => setNewEventDate(e.target.value)} type="date" style={{ width: "100%", background: S.card, border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px", color: S.text, fontSize: 12, marginBottom: 8, boxSizing: "border-box" }} />
+                    <input value={newEventTitle} onChange={e => setNewEventTitle(e.target.value)} placeholder="Event title" style={{ width: "100%", background: S.card, border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px", color: S.text, fontSize: 12, marginBottom: 8, boxSizing: "border-box" }} />
+                    <textarea value={newEventDesc} onChange={e => setNewEventDesc(e.target.value)} placeholder="Description" rows={2} style={{ width: "100%", background: S.card, border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px", color: S.text, fontSize: 12, marginBottom: 8, resize: "none", boxSizing: "border-box" }} />
+                    <button onClick={() => { if (newEventDate && newEventTitle) { setTimelineEvents(prev => [...prev, { date: newEventDate, title: newEventTitle, desc: newEventDesc }].sort((a, b) => a.date.localeCompare(b.date))); setNewEventDate(""); setNewEventTitle(""); setNewEventDesc(""); setShowAddEvent(false); } }} style={{ padding: "6px 16px", background: "#4f8ef7", color: "#fff", border: "none", borderRadius: 6, fontSize: 12, cursor: "pointer" }}>Add</button>
+                  </div>
+                )}
+                {timelineEvents.length === 0 ? (
+                  <p style={{ color: S.muted, fontSize: 13, textAlign: "center", padding: 20 }}>No events yet. Add events to build a timeline.</p>
+                ) : (
+                  <div style={{ position: "relative", paddingLeft: 20 }}>
+                    {timelineEvents.map((ev, i) => (
+                      <div key={i} style={{ position: "relative", marginBottom: 16, paddingLeft: 20, borderLeft: `2px solid #4f8ef7` }}>
+                        <div style={{ position: "absolute", left: -7, top: 4, width: 12, height: 12, borderRadius: "50%", background: "#4f8ef7" }} />
+                        <div style={{ fontSize: 11, color: S.muted, marginBottom: 2 }}>{ev.date}</div>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: S.text }}>{ev.title}</div>
+                        {ev.desc && <div style={{ fontSize: 12, color: S.muted, marginTop: 2 }}>{ev.desc}</div>}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ─── BUSINESS INTEL TAB ─────────────────────────────────────────── */}
+        {activeTab === "business" && (
+          <div style={{ padding: 24 }}>
+            <div style={{ marginBottom: 20 }}>
+              <h2 style={{ color: S.text, fontSize: 18, fontWeight: 700, marginBottom: 4 }}>🏢 Business Intelligence</h2>
+              <p style={{ color: S.muted, fontSize: 13 }}>Company research, corporate registry lookups, financial intelligence, and crypto tracing.</p>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+              <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20 }}>
+                <h3 style={{ color: S.text, fontSize: 14, fontWeight: 600, marginBottom: 12 }}>🏛️ Company Research</h3>
+                <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+                  <input value={companyQuery} onChange={e => setCompanyQuery(e.target.value)} placeholder="Company name or registration number..." style={{ flex: 1, background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 12px", color: S.text, fontSize: 13 }} />
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                  {[
+                    { name: "Companies House (UK)", url: `https://find-and-update.company-information.service.gov.uk/search?q=${encodeURIComponent(companyQuery)}` },
+                    { name: "CRO Ireland", url: `https://core.cro.ie/search?q=${encodeURIComponent(companyQuery)}` },
+                    { name: "OpenCorporates", url: `https://opencorporates.com/companies?q=${encodeURIComponent(companyQuery)}` },
+                    { name: "LinkedIn Company", url: `https://www.linkedin.com/search/results/companies/?keywords=${encodeURIComponent(companyQuery)}` },
+                    { name: "Crunchbase", url: `https://www.crunchbase.com/textsearch?q=${encodeURIComponent(companyQuery)}` },
+                    { name: "EDGAR (SEC)", url: `https://efts.sec.gov/LATEST/search-index?q=${encodeURIComponent(companyQuery)}&dateRange=custom` },
+                    { name: "Dun & Bradstreet", url: `https://www.dnb.com/business-directory/company-search.html?term=${encodeURIComponent(companyQuery)}` },
+                    { name: "Google Finance", url: `https://www.google.com/finance/search?q=${encodeURIComponent(companyQuery)}` },
+                  ].map(t => (
+                    <a key={t.name} href={t.url} target="_blank" rel="noopener noreferrer" style={{ padding: "8px 12px", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, color: "#4f8ef7", fontSize: 12, textDecoration: "none", textAlign: "center", fontWeight: 500 }}>{t.name}</a>
+                  ))}
+                </div>
+              </div>
+              <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20 }}>
+                <h3 style={{ color: S.text, fontSize: 14, fontWeight: 600, marginBottom: 12 }}>₿ Crypto & Financial</h3>
+                <div style={{ marginBottom: 12 }}>
+                  <label style={{ color: S.muted, fontSize: 12, fontWeight: 600, display: "block", marginBottom: 4 }}>WALLET / TX HASH</label>
+                  <input value={walletAddress} onChange={e => setWalletAddress(e.target.value)} placeholder="BTC/ETH address or tx hash..." style={{ width: "100%", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 12px", color: S.text, fontSize: 13, boxSizing: "border-box" }} />
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                  {[
+                    { name: "Blockchain.com", url: `https://www.blockchain.com/explorer/search?search=${walletAddress}` },
+                    { name: "Etherscan", url: `https://etherscan.io/search?f=1&q=${walletAddress}` },
+                    { name: "Chainalysis", url: "https://www.chainalysis.com/" },
+                    { name: "Elliptic", url: "https://www.elliptic.co/" },
+                  ].map(t => (
+                    <a key={t.name} href={t.url} target="_blank" rel="noopener noreferrer" style={{ padding: "8px 12px", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, color: "#4f8ef7", fontSize: 12, textDecoration: "none", textAlign: "center", fontWeight: 500 }}>{t.name}</a>
+                  ))}
+                </div>
+                <div style={{ marginTop: 16 }}>
+                  <h4 style={{ color: S.text, fontSize: 13, fontWeight: 600, marginBottom: 10 }}>📰 Financial News</h4>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                    {[
+                      { name: "Bloomberg", url: `https://www.bloomberg.com/search?query=${encodeURIComponent(companyQuery)}` },
+                      { name: "Reuters", url: `https://www.reuters.com/search/news?blob=${encodeURIComponent(companyQuery)}` },
+                      { name: "Financial Times", url: `https://www.ft.com/search?q=${encodeURIComponent(companyQuery)}` },
+                      { name: "WSJ", url: `https://www.wsj.com/search?query=${encodeURIComponent(companyQuery)}` },
+                    ].map(t => (
+                      <a key={t.name} href={t.url} target="_blank" rel="noopener noreferrer" style={{ padding: "8px 12px", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, color: "#4f8ef7", fontSize: 12, textDecoration: "none", textAlign: "center", fontWeight: 500 }}>{t.name}</a>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ─── SECURITY TAB ─────────────────────────────────────────────────── */}
+        {activeTab === "security" && (
+          <div style={{ padding: 24 }}>
+            <div style={{ marginBottom: 20 }}>
+              <h2 style={{ color: S.text, fontSize: 18, fontWeight: 700, marginBottom: 4 }}>🔐 Security & Dark Web</h2>
+              <p style={{ color: S.muted, fontSize: 13 }}>IOC extraction, dark web search portals, threat intelligence, and breach monitoring.</p>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+              <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20 }}>
+                <h3 style={{ color: S.text, fontSize: 14, fontWeight: 600, marginBottom: 12 }}>🔎 IOC Extractor</h3>
+                <textarea value={iocInput} onChange={e => setIocInput(e.target.value)} placeholder="Paste text, emails, IPs, URLs, hashes..." rows={6} style={{ width: "100%", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 12px", color: S.text, fontSize: 13, resize: "none", boxSizing: "border-box" }} />
+                <button onClick={() => {
+                  const iocs: { type: string; value: string }[] = [];
+                  const ipRx = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
+                  const emailRx = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+                  const urlRx = /https?:\/\/[^\s]+/g;
+                  const hashRx = /\b[a-fA-F0-9]{32,64}\b/g;
+                  (iocInput.match(ipRx) || []).forEach(v => iocs.push({ type: "IP", value: v }));
+                  (iocInput.match(emailRx) || []).forEach(v => iocs.push({ type: "Email", value: v }));
+                  (iocInput.match(urlRx) || []).forEach(v => iocs.push({ type: "URL", value: v }));
+                  (iocInput.match(hashRx) || []).forEach(v => iocs.push({ type: "Hash", value: v }));
+                  setExtractedIocs(iocs);
+                }} style={{ marginTop: 12, width: "100%", padding: "10px", background: "#4f8ef7", color: "#fff", border: "none", borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Extract IOCs</button>
+                {extractedIocs.length > 0 && (
+                  <div style={{ marginTop: 12 }}>
+                    {extractedIocs.map((ioc, i) => (
+                      <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", background: S.bg, borderRadius: 6, marginBottom: 6 }}>
+                        <span style={{ background: "rgba(79,142,247,0.15)", color: "#4f8ef7", padding: "2px 8px", borderRadius: 4, fontSize: 11, fontWeight: 600 }}>{ioc.type}</span>
+                        <span style={{ color: S.text, fontSize: 12, flex: 1, fontFamily: "monospace" }}>{ioc.value}</span>
+                        <a href={ioc.type === "IP" ? `https://www.virustotal.com/gui/ip-address/${ioc.value}` : ioc.type === "Hash" ? `https://www.virustotal.com/gui/file/${ioc.value}` : `https://www.virustotal.com/gui/url/${encodeURIComponent(ioc.value)}`} target="_blank" rel="noopener noreferrer" style={{ color: "#4f8ef7", fontSize: 11, textDecoration: "none" }}>VT</a>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20 }}>
+                <h3 style={{ color: S.text, fontSize: 14, fontWeight: 600, marginBottom: 12 }}>🌑 Dark Web Portals</h3>
+                <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+                  {(["search", "paste", "forums", "leaks"] as const).map(cat => (
+                    <button key={cat} onClick={() => setDarkwebCategory(cat)} style={{ padding: "6px 14px", borderRadius: 20, fontSize: 12, fontWeight: 500, border: `1px solid ${darkwebCategory === cat ? "#4f8ef7" : S.border}`, background: darkwebCategory === cat ? "rgba(79,142,247,0.15)" : "transparent", color: darkwebCategory === cat ? "#4f8ef7" : S.muted, cursor: "pointer", textTransform: "capitalize" }}>{cat}</button>
+                  ))}
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  {DARKWEB_LINKS[darkwebCategory].map((link, i) => (
+                    <a key={i} href={link.url} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 10, textDecoration: "none" }}>
+                      <span style={{ fontSize: 20 }}>{link.icon}</span>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ color: S.text, fontSize: 13, fontWeight: 600 }}>{link.name}</div>
+                        <div style={{ color: S.muted, fontSize: 11 }}>{link.desc}</div>
+                      </div>
+                      <span style={{ color: "#4f8ef7", fontSize: 12 }}>→</span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ─── COLLABORATION TAB ─────────────────────────────────────────────── */}
+        {activeTab === "collab" && (
+          <div style={{ padding: 24 }}>
+            <div style={{ marginBottom: 20 }}>
+              <h2 style={{ color: S.text, fontSize: 18, fontWeight: 700, marginBottom: 4 }}>🤝 Collaboration</h2>
+              <p style={{ color: S.muted, fontSize: 13 }}>Evidence chain of custody, shared investigation notes, and team coordination tools.</p>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+              <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20 }}>
+                <h3 style={{ color: S.text, fontSize: 14, fontWeight: 600, marginBottom: 12 }}>🔗 Evidence Chain of Custody</h3>
+                <div style={{ marginBottom: 12 }}>
+                  <p style={{ color: S.muted, fontSize: 12, marginBottom: 12 }}>Track evidence items with SHA-256 hash verification for chain of custody documentation.</p>
+                  {evidenceItems.map((item, i) => (
+                    <div key={i} style={{ background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, padding: "10px 14px", marginBottom: 8 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                        <span style={{ color: S.text, fontSize: 13, fontWeight: 500 }}>📄 {item.name}</span>
+                        <span style={{ color: S.muted, fontSize: 11 }}>{item.added}</span>
+                      </div>
+                      <div style={{ color: S.muted, fontSize: 11, fontFamily: "monospace", wordBreak: "break-all" }}>SHA-256: {item.hash}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20 }}>
+                <h3 style={{ color: S.text, fontSize: 14, fontWeight: 600, marginBottom: 12 }}>📋 Quick Reference Tools</h3>
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  {[
+                    { icon: "📖", name: "OSINT Framework", desc: "Comprehensive OSINT tool directory", url: "https://osintframework.com/" },
+                    { icon: "🔍", name: "Bellingcat Toolkit", desc: "Open source investigation tools", url: "https://www.bellingcat.com/resources/how-tos/" },
+                    { icon: "🌍", name: "ACLED Data", desc: "Armed conflict location & event data", url: "https://acleddata.com/" },
+                    { icon: "📡", name: "GDELT Project", desc: "Global event database", url: "https://www.gdeltproject.org/" },
+                    { icon: "🗺️", name: "Sentinel Hub", desc: "Satellite imagery analysis", url: "https://www.sentinel-hub.com/" },
+                    { icon: "✈️", name: "FlightAware", desc: "Live flight tracking", url: "https://flightaware.com/" },
+                    { icon: "🚢", name: "MarineTraffic", desc: "Live vessel tracking", url: "https://www.marinetraffic.com/" },
+                    { icon: "📰", name: "GDELT News", desc: "Global news event monitoring", url: "https://gdeltproject.org/" },
+                  ].map((tool, i) => (
+                    <a key={i} href={tool.url} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", background: S.bg, border: `1px solid ${S.border}`, borderRadius: 8, textDecoration: "none" }}>
+                      <span style={{ fontSize: 18 }}>{tool.icon}</span>
+                      <div>
+                        <div style={{ color: S.text, fontSize: 13, fontWeight: 500 }}>{tool.name}</div>
+                        <div style={{ color: S.muted, fontSize: 11 }}>{tool.desc}</div>
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ─── ANALYTICS TAB ─────────────────────────────────────────────────── */}
+        {activeTab === "analytics" && (
+          <div style={{ padding: 24 }}>
+            <div style={{ marginBottom: 20 }}>
+              <h2 style={{ color: S.text, fontSize: 18, fontWeight: 700, marginBottom: 4 }}>📊 Search Analytics</h2>
+              <p style={{ color: S.muted, fontSize: 13 }}>Session statistics, platform usage breakdown, and search history from this session.</p>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16, marginBottom: 24 }}>
+              {[
+                { label: "Total Searches", value: searchHistory.length, icon: "🔍", color: "#4f8ef7" },
+                { label: "Platforms Used", value: Array.from(new Set(searchHistory.map(s => s.platform))).length, icon: "🌐", color: "#9c5fff" },
+                { label: "POI Profiles", value: poiList.data?.length ?? 0, icon: "👤", color: "#2ed573" },
+                { label: "Watchlist Items", value: watchlistData.data?.length ?? 0, icon: "👁️", color: "#ffa502" },
+              ].map((stat, i) => (
+                <div key={i} style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20, textAlign: "center" }}>
+                  <div style={{ fontSize: 28, marginBottom: 8 }}>{stat.icon}</div>
+                  <div style={{ fontSize: 28, fontWeight: 700, color: stat.color, marginBottom: 4 }}>{stat.value}</div>
+                  <div style={{ color: S.muted, fontSize: 12 }}>{stat.label}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20 }}>
+              <h3 style={{ color: S.text, fontSize: 14, fontWeight: 600, marginBottom: 16 }}>Recent Search History (This Session)</h3>
+              {searchHistory.length === 0 ? (
+                <div style={{ textAlign: "center", padding: 40, color: S.muted }}>
+                  <div style={{ fontSize: 40, marginBottom: 12 }}>📊</div>
+                  <p>No searches yet. Use the Search Builder or Search Launcher to start tracking activity.</p>
+                </div>
+              ) : (
+                <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                  <thead>
+                    <tr style={{ borderBottom: `1px solid ${S.border}` }}>
+                      {["Time", "Platform", "Query"].map(h => (
+                        <th key={h} style={{ padding: "10px 14px", textAlign: "left", color: S.muted, fontSize: 12, fontWeight: 600, textTransform: "uppercase" }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[...searchHistory].reverse().map((s, i) => (
+                      <tr key={i} style={{ borderBottom: `1px solid ${S.border}20` }}>
+                        <td style={{ padding: "10px 14px", color: S.muted, fontSize: 12 }}>{new Date(s.ts).toLocaleTimeString()}</td>
+                        <td style={{ padding: "10px 14px" }}><span style={{ background: "rgba(79,142,247,0.15)", color: "#4f8ef7", padding: "2px 8px", borderRadius: 6, fontSize: 11, fontWeight: 600 }}>{s.platform}</span></td>
+                        <td style={{ padding: "10px 14px", color: S.text, fontSize: 13 }}>{s.query}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
