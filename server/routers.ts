@@ -463,6 +463,53 @@ export const appRouter = router({
         await db.insert(scorecardMetrics).values(input);
         return { success: true };
       }),
+    bulkImport: protectedProcedure
+      .input(z.object({
+        rows: z.array(z.object({
+          weekKey: z.string(),
+          region: z.string(),
+          metricType: z.string(),
+          value: z.number(),
+          analyst: z.string().optional(),
+          target: z.number().optional(),
+        }))
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const VALID_REGIONS = ['Global', 'APAC', 'EMEA', 'MPK'];
+        const VALID_METRICS = ['highPriorityCompleted', 'avgTimeHighPriority', 'avgTimeToComplete', 'avgTimeAllProducts', 'customerSatisfaction', 'threatsReviewed', 'threatsEscalated'];
+        const valid = input.rows.filter(r => VALID_REGIONS.includes(r.region) && VALID_METRICS.includes(r.metricType) && r.weekKey.match(/^\d{4}-W\d{2}$/));
+        if (valid.length === 0) return { imported: 0, skipped: input.rows.length };
+        for (const row of valid) {
+          await db.insert(scorecardMetrics).values(row);
+        }
+        return { imported: valid.length, skipped: input.rows.length - valid.length };
+      }),
+    getAnalystBreakdown: protectedProcedure
+      .input(z.object({ weekKey: z.string(), region: z.string() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        const rows = await db.select({
+          analyst: scorecardMetrics.analyst,
+          metricType: scorecardMetrics.metricType,
+          value: scorecardMetrics.value,
+        }).from(scorecardMetrics).where(
+          and(
+            eq(scorecardMetrics.weekKey, input.weekKey),
+            eq(scorecardMetrics.region, input.region),
+          )
+        ).orderBy(scorecardMetrics.analyst, scorecardMetrics.metricType);
+        // Group by analyst
+        const byAnalyst: Record<string, Record<string, number>> = {};
+        for (const row of rows) {
+          if (!row.analyst) continue;
+          if (!byAnalyst[row.analyst]) byAnalyst[row.analyst] = {};
+          byAnalyst[row.analyst][row.metricType] = row.value ?? 0;
+        }
+        return Object.entries(byAnalyst).map(([analyst, metrics]) => ({ analyst, metrics }));
+      }),
      getWeeks: protectedProcedure.query(async () => {
       const db = await getDb();
       if (!db) return [];

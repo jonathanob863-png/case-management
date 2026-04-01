@@ -35,3 +35,10 @@
 - [x] Rewrite Scorecard.tsx with region cards (Global/APAC/EMEA/MPK), 7 KPIs each, trend indicators
 - [x] Add 4 week-over-week trend charts (High Priority, Avg Time, Threats, Satisfaction)
 - [x] Update Log Metric form to use 7 IIC-specific KPI types
+
+## Scorecard Follow-ups
+- [x] Seed 4 weeks of realistic historical IIC scorecard data for all 4 regions
+- [x] Add bulk CSV import backend procedure (scorecard.bulkImport)
+- [x] Add bulk CSV import UI button and upload flow in Scorecard.tsx
+- [x] Add per-analyst drill-down toggle on each region card
+- [x] Add analyst-level backend procedure (scorecard.getAnalystBreakdown)
