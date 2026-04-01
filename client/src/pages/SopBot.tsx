@@ -156,25 +156,23 @@ export default function SopBot() {
               </div>
               {resolveResult && (
                 <div className="mt-3 rounded-lg p-3 text-sm space-y-2" style={{ background: "rgba(0,0,0,0.25)", border: "1px solid rgba(30,144,255,0.15)" }}>
-                  {resolveResult.matchedSops?.length > 0 && (
+                  {resolveResult.referencedSops?.length > 0 && (
                     <div>
-                      <div className="text-xs font-semibold text-blue-400 mb-1">Matched SOPs:</div>
+                      <div className="text-xs font-semibold text-blue-400 mb-1">SOPs Referenced ({resolveResult.referencedSops.length}):</div>
                       <div className="flex flex-wrap gap-1">
-                        {resolveResult.matchedSops.map((s: string, i: number) => (
-                          <span key={i} className="text-xs px-2 py-0.5 rounded" style={{ background: "rgba(30,144,255,0.15)", color: "#58a6ff" }}>{s}</span>
+                        {resolveResult.referencedSops.map((s: {id:number,title:string,category:string|null}, i: number) => (
+                          <span key={i} className="text-xs px-2 py-0.5 rounded" style={{ background: "rgba(30,144,255,0.15)", color: "#58a6ff" }} title={s.category ?? ""}>{s.title}</span>
                         ))}
                       </div>
                     </div>
                   )}
+                  {resolveResult.searchTerms?.length > 0 && (
+                    <div className="text-xs" style={{color:"#8b949e"}}>Search terms used: {(resolveResult.searchTerms as string[]).join(", ")}</div>
+                  )}
                   <div>
                     <div className="text-xs font-semibold text-blue-400 mb-1">Resolution Plan:</div>
-                    <div className="text-xs text-muted-foreground whitespace-pre-wrap">{resolveResult.resolution}</div>
+                    <div className="text-xs text-muted-foreground whitespace-pre-wrap">{resolveResult.answer}</div>
                   </div>
-                  {resolveResult.escalationRequired && (
-                    <div className="text-xs text-orange-300 rounded p-2" style={{ background: "rgba(124,45,18,0.2)" }}>
-                      Escalation Required: {resolveResult.escalationPath}
-                    </div>
-                  )}
                 </div>
               )}
             </div>

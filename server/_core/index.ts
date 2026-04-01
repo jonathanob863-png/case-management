@@ -93,6 +93,9 @@ async function startServer() {
 
 startServer().catch(console.error);
 
+// Seed SOP documents into the database on startup
+import("../seedSops.js").then(({ seedSops }) => seedSops()).catch((e: any) => console.error("[SOP Seed] Error:", e));
+
 // ─── Scheduled Jobs ──────────────────────────────────────────────────────────
 
 /**
