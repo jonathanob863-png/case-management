@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
+import { usePdfExport } from "@/hooks/usePdfExport";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 type ReportType = "entity" | "individual" | "hrsa" | "affiliations";
@@ -498,6 +499,7 @@ function DdrsBuilder({
   const [subjectName, setSubjectName] = useState(initial?.subjectName || "");
   const [subjectWebsite, setSubjectWebsite] = useState(initial?.subjectWebsite || "");
   const [subjectCountry, setSubjectCountry] = useState(initial?.region || "");
+  const { exportToPdf, exporting } = usePdfExport();
   const [reportDate, setReportDate] = useState(initial?.reportDate || new Date().toISOString().split("T")[0]);
   const [workflowStage, setWorkflowStage] = useState<WorkflowStage>(initial?.workflowStatus || "analyst_draft");
   const [activeView, setActiveView] = useState<"research" | "template">("research");
@@ -566,7 +568,7 @@ function DdrsBuilder({
   };
 
   return (
-    <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px 40px" }}>
+    <div id="ddrs-report-content" style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px 40px" }}>
       {/* Top nav bar */}
       <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 0", borderBottom: "1px solid #e4e6eb", marginBottom: 20, flexWrap: "wrap" }}>
         <button onClick={onBack} style={{ padding: "8px 14px", border: "1px solid #e4e6eb", borderRadius: 8, background: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 500 }}>
@@ -585,6 +587,13 @@ function DdrsBuilder({
           style={{ padding: "8px 14px", border: "1px solid #34a853", borderRadius: 8, background: "transparent", color: "#34a853", cursor: !savedId ? "not-allowed" : "pointer", fontSize: 13, fontWeight: 600, opacity: !savedId ? 0.5 : 1 }}
         >
           {exportDocsMut.isPending ? "⏳ Exporting..." : "📄 Export to Google Docs"}
+        </button>
+        <button
+          onClick={() => exportToPdf("ddrs-report-content", `DDRS-${subjectName || "Report"}-${new Date().toISOString().slice(0,10)}`)}
+          disabled={exporting}
+          style={{ padding: "8px 14px", border: "1px solid #9c5fff", borderRadius: 8, background: "transparent", color: "#9c5fff", cursor: "pointer", fontSize: 13, fontWeight: 600 }}
+        >
+          {exporting ? "⏳ Generating PDF..." : "📥 Export as PDF"}
         </button>
         {lastSaved && <span style={{ fontSize: 12, color: "#34a853" }}>✓ Saved {lastSaved.toLocaleTimeString()}</span>}
         <div style={{ flex: 1 }} />

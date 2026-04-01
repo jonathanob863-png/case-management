@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
+import { usePdfExport } from "@/hooks/usePdfExport";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -71,6 +72,7 @@ export default function InvestigationReport() {
 
   // List view state
   const [view, setView] = useState<"list" | "editor">("list");
+  const { exportToPdf, exporting } = usePdfExport();
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
@@ -625,7 +627,14 @@ export default function InvestigationReport() {
             onChange={e => handleFieldChange("basisOfInvestigation", e.target.value)}
           />
           <div className="text-right text-xs text-muted-foreground mt-1">
-            <button onClick={()=>{navigator.clipboard.writeText(report.basisOfInvestigation||"");}} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"><Copy className="w-3 h-3"/>Copy</button><span className="text-xs text-muted-foreground">{(report.basisOfInvestigation||"").trim().split(/\s+/).filter(Boolean).length} words</span>
+            <button onClick={()=>{navigator.clipboard.writeText(report.basisOfInvestigation||"");}} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"><Copy className="w-3 h-3"/>Copy</button>
+        <button
+          onClick={() => exportToPdf("investigation-report-content", `Investigation-Report-${new Date().toISOString().slice(0,10)}`)}
+          disabled={exporting}
+          style={{ padding: "8px 14px", border: "1px solid #9c5fff", borderRadius: 8, background: "transparent", color: "#9c5fff", cursor: "pointer", fontSize: 13, fontWeight: 600 }}
+        >
+          {exporting ? "⏳ Generating PDF..." : "📥 Export as PDF"}
+        </button><span className="text-xs text-muted-foreground">{(report.basisOfInvestigation||"").trim().split(/\s+/).filter(Boolean).length} words</span>
           </div>
         </div>
 

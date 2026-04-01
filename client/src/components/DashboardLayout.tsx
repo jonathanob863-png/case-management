@@ -1,4 +1,5 @@
 import { useAuth } from "@/_core/hooks/useAuth";
+import { GlobalSearch } from "./GlobalSearch";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -22,6 +23,7 @@ import {
 import { getLoginUrl } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
 import {
+  Activity,
   AlertTriangle,
   BarChart2,
   BookOpen,
@@ -56,6 +58,7 @@ const menuItems = [
   { icon: Shield, label: "RAZOR Intelligence", path: "/razor" },
   { icon: BarChart2, label: "Scorecard Dashboard", path: "/scorecard" },
   { icon: CheckSquare, label: "ISO Audit Tracker", path: "/iso-audit" },
+  { icon: Activity, label: "Activity Log", path: "/activity-log" },
   { icon: Video, label: "Videos", path: "/videos" },
 ];
 
@@ -200,6 +203,7 @@ function DashboardLayoutContent({
                   <span className="font-bold tracking-tight truncate text-sm">Operations Portal</span>
                 </div>
               )}
+              {!isCollapsed && <GlobalSearch />}
               <NotificationBell />
             </div>
           </SidebarHeader>
@@ -271,7 +275,10 @@ function DashboardLayoutContent({
                 {activeMenuItem?.label ?? "Operations Portal"}
               </span>
             </div>
-            <NotificationBell />
+            <div className="flex items-center gap-2">
+              <GlobalSearch />
+              <NotificationBell />
+            </div>
           </div>
         )}
         <main className="flex-1 p-4">{children}</main>

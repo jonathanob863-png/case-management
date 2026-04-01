@@ -543,8 +543,22 @@ function EscalationsView({ feed, onRefresh }: { feed: any[]; onRefresh: () => vo
 function ShiftBriefView() {
   const { data: briefs = [], refetch } = trpc.razor.getShiftBriefs.useQuery({ limit: 5 });
   const generateBrief = trpc.razor.generateShiftBrief.useMutation();
+  const exportToSlides = trpc.razor.exportBriefToSlides.useMutation();
   const [shiftType, setShiftType] = useState("Day Shift");
   const [isGenerating, setIsGenerating] = useState(false);
+  const [exportingId, setExportingId] = useState<number | null>(null);
+  const handleExportToSlides = async (briefId: number) => {
+    setExportingId(briefId);
+    try {
+      const result = await exportToSlides.mutateAsync({ briefId });
+      toast.success("Exported to Google Slides!", { description: "Opening presentation in a new tab…" });
+      window.open(result.url, "_blank");
+    } catch {
+      toast.error("Export failed. Ensure Google Workspace is connected.");
+    } finally {
+      setExportingId(null);
+    }
+  };
 
   const handleGenerate = async () => {
     setIsGenerating(true);
@@ -590,6 +604,18 @@ function ShiftBriefView() {
             <div className="text-xs text-gray-500">{timeAgo(Number(b.created_at))} · by {b.generated_by}</div>
           </div>
           <pre className="text-xs text-gray-300 whitespace-pre-wrap font-mono bg-gray-800/50 rounded p-3 max-h-80 overflow-y-auto">{b.content}</pre>
+          <div className="flex justify-end mt-3">
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 text-xs border-green-700/50 text-green-300 hover:bg-green-900/30 bg-transparent"
+              disabled={exportingId === b.id}
+              onClick={() => handleExportToSlides(b.id)}
+            >
+              {exportingId === b.id ? <RefreshCw size={11} className="animate-spin mr-1" /> : <ExternalLink size={11} className="mr-1" />}
+              Export to Google Slides
+            </Button>
+          </div>
         </div>
       ))}
     </div>

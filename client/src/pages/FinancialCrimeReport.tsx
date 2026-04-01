@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
+import { usePdfExport } from "@/hooks/usePdfExport";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -100,6 +101,7 @@ export default function FinancialCrimeReport() {
   const { user } = useAuth();
   const utils = trpc.useUtils();
   const [view, setView] = useState<"list" | "editor">("list");
+  const { exportToPdf, exporting } = usePdfExport();
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [report, setReport] = useState<FincrimeLocal>({ ...EMPTY });

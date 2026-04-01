@@ -14,7 +14,7 @@ import { invokeLLM } from "./_core/llm";
 import { notifyOwner } from "./_core/notification";
 import { getDb } from "./db";
 import {
-  sops, monitoringSearches, escalations,
+  cases, sops, monitoringSearches, escalations,
   tdTasks, tdQcStatus, tdPto, tdHours,
   trainees, traineeProgress,
   reports, scorecardMetrics, scorecardTargets,
@@ -1826,6 +1826,51 @@ export const appRouter = router({
           ],
         });
         return { summary: String(resp.choices?.[0]?.message?.content ?? "") };
+      }),
+  }),
+
+  // ─── GLOBAL SEARCH ────────────────────────────────────────────────────────
+  globalSearch: router({
+    search: protectedProcedure
+      .input(z.object({ query: z.string().min(1) }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return { cases: [], sops: [], reports: [] };
+        const q = `%${input.query}%`;
+
+        const [caseResults, sopResults, reportResults] = await Promise.all([
+          db.select({
+            id: cases.id,
+            caseRef: cases.caseRef,
+            title: cases.title,
+            status: cases.status,
+            priority: cases.priority,
+            region: cases.region,
+          }).from(cases).where(
+            or(like(cases.title, q), like(cases.caseRef, q), like(cases.notes, q))
+          ).limit(8),
+
+          db.select({
+            id: sops.id,
+            title: sops.title,
+            category: sops.category,
+            tags: sops.tags,
+          }).from(sops).where(
+            or(like(sops.title, q), like(sops.content, q), like(sops.tags, q))
+          ).limit(8),
+
+          db.select({
+            id: reports.id,
+            title: reports.title,
+            type: reports.type,
+            status: reports.status,
+            updatedAt: reports.updatedAt,
+          }).from(reports).where(
+            or(like(reports.title, q), like(reports.subject, q))
+          ).limit(8),
+        ]);
+
+        return { cases: caseResults, sops: sopResults, reports: reportResults };
       }),
   }),
   sopDownload: sopDownloadRouter,

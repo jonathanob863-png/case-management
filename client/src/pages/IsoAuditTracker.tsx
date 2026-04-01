@@ -84,6 +84,304 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
+// ─── FINDINGS REGISTER TAB ───────────────────────────────────────────────────
+function FindingsRegisterTab() {
+  const { data: audits } = trpc.isoAudit.listAudits.useQuery();
+  const [selectedAuditId, setSelectedAuditId] = useState<number | null>(null);
+  const { data: findings, refetch } = trpc.isoAudit.listFindings.useQuery(
+    { auditId: selectedAuditId! },
+    { enabled: selectedAuditId !== null }
+  );
+  const createMut = trpc.isoAudit.createFinding.useMutation({ onSuccess: () => { toast.success("Finding added"); refetch(); setShowCreate(false); resetForm(); } });
+  const updateMut = trpc.isoAudit.updateFinding.useMutation({ onSuccess: () => { toast.success("Finding updated"); refetch(); setEditId(null); } });
+  const deleteMut = trpc.isoAudit.deleteFinding.useMutation({ onSuccess: () => { toast.success("Finding deleted"); refetch(); } });
+  const [showCreate, setShowCreate] = useState(false);
+  const [editId, setEditId] = useState<number | null>(null);
+  const [editData, setEditData] = useState({ status: "Compliant", riskRating: "Medium", findingNotes: "", evidence: "" });
+  const [form, setForm] = useState({ controlDomain: "", controlRef: "", controlTitle: "", status: "Compliant", riskRating: "Medium", findingNotes: "", evidence: "", standard: "ISO 27001" });
+  const resetForm = () => setForm({ controlDomain: "", controlRef: "", controlTitle: "", status: "Compliant", riskRating: "Medium", findingNotes: "", evidence: "", standard: "ISO 27001" });
+
+  const selectedAudit = audits?.find(a => a.id === selectedAuditId);
+
+  return (
+    <div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+        <h2 style={{ color: S.text, fontSize: 18, fontWeight: 700, margin: 0 }}>Findings Register</h2>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <select value={selectedAuditId ?? ""} onChange={e => { setSelectedAuditId(e.target.value ? parseInt(e.target.value) : null); setShowCreate(false); }}
+            style={{ background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 12px", color: S.text, fontSize: 12, minWidth: 220 }}>
+            <option value="">Select an audit…</option>
+            {audits?.map(a => <option key={a.id} value={a.id}>{a.name} ({a.standard})</option>)}
+          </select>
+          {selectedAuditId && (
+            <button onClick={() => setShowCreate(v => !v)}
+              style={{ background: `${S.accent}20`, border: `1px solid ${S.accent}40`, borderRadius: 8, padding: "6px 14px", color: S.accent, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+              <Plus size={12} /> Add Finding
+            </button>
+          )}
+        </div>
+      </div>
+
+      {!selectedAuditId && (
+        <div style={{ textAlign: "center", padding: 40, color: S.muted }}>
+          <FileText size={32} style={{ margin: "0 auto 12px", opacity: 0.3 }} />
+          <p>Select an audit above to view or add findings.</p>
+        </div>
+      )}
+
+      {selectedAuditId && showCreate && (
+        <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20, marginBottom: 20 }}>
+          <h3 style={{ color: S.text, fontSize: 14, fontWeight: 600, margin: "0 0 16px" }}>Add Finding — {selectedAudit?.name}</h3>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <div>
+              <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Control Domain *</label>
+              <input value={form.controlDomain} onChange={e => setForm(f => ({ ...f, controlDomain: e.target.value }))} placeholder="e.g. Access Control"
+                style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 12px", color: S.text, fontSize: 13 }} />
+            </div>
+            <div>
+              <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Control Ref *</label>
+              <input value={form.controlRef} onChange={e => setForm(f => ({ ...f, controlRef: e.target.value }))} placeholder="e.g. A.9.1.1 / Art.5"
+                style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 12px", color: S.text, fontSize: 13 }} />
+            </div>
+            <div style={{ gridColumn: "1 / -1" }}>
+              <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Control Title</label>
+              <input value={form.controlTitle} onChange={e => setForm(f => ({ ...f, controlTitle: e.target.value }))} placeholder="e.g. Access control policy"
+                style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 12px", color: S.text, fontSize: 13 }} />
+            </div>
+            <div>
+              <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Status</label>
+              <select value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value }))}
+                style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 12px", color: S.text, fontSize: 13 }}>
+                {["Compliant", "Partial", "Non-Compliant", "Not Applicable"].map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Risk Rating</label>
+              <select value={form.riskRating} onChange={e => setForm(f => ({ ...f, riskRating: e.target.value }))}
+                style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 12px", color: S.text, fontSize: 13 }}>
+                {["Low", "Medium", "High", "Critical"].map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Standard</label>
+              <select value={form.standard} onChange={e => setForm(f => ({ ...f, standard: e.target.value }))}
+                style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 12px", color: S.text, fontSize: 13 }}>
+                {["ISO 27001", "ISO 27009", "DORA", "GDPR"].map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Evidence Reference</label>
+              <input value={form.evidence} onChange={e => setForm(f => ({ ...f, evidence: e.target.value }))} placeholder="Document name, URL, or reference"
+                style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 12px", color: S.text, fontSize: 13 }} />
+            </div>
+            <div style={{ gridColumn: "1 / -1" }}>
+              <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Finding Notes</label>
+              <textarea value={form.findingNotes} onChange={e => setForm(f => ({ ...f, findingNotes: e.target.value }))} rows={3} placeholder="Detailed finding description, observations, and context"
+                style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 12px", color: S.text, fontSize: 13, resize: "vertical" }} />
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
+            <button onClick={() => createMut.mutate({ ...form, auditId: selectedAuditId, status: form.status as any, riskRating: form.riskRating as any, standard: form.standard as any })} disabled={!form.controlDomain || !form.controlRef || createMut.isPending}
+              style={{ background: `${S.accent}20`, border: `1px solid ${S.accent}40`, borderRadius: 6, padding: "8px 20px", color: S.accent, fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+              {createMut.isPending ? <Loader2 size={13} className="animate-spin" /> : null} Add Finding
+            </button>
+            <button onClick={() => { setShowCreate(false); resetForm(); }}
+              style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 20px", color: S.muted, fontSize: 13, cursor: "pointer" }}>Cancel</button>
+          </div>
+        </div>
+      )}
+
+      {selectedAuditId && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {findings?.length === 0 && (
+            <div style={{ textAlign: "center", padding: 40, color: S.muted }}>
+              <CheckCircle size={32} style={{ margin: "0 auto 12px", opacity: 0.3 }} />
+              <p>No findings recorded for this audit yet.</p>
+            </div>
+          )}
+          {findings?.map(f => (
+            <div key={f.id} style={{ background: S.card, border: `1px solid ${RISK_COLORS[f.riskRating ?? "Medium"] ?? S.border}30`, borderRadius: 10, padding: "12px 16px" }}>
+              {editId === f.id ? (
+                <div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
+                    <div>
+                      <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 3 }}>Status</label>
+                      <select value={editData.status} onChange={e => setEditData(d => ({ ...d, status: e.target.value }))}
+                        style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 10px", color: S.text, fontSize: 12 }}>
+                        {["Compliant", "Partial", "Non-Compliant", "Not Applicable"].map(s => <option key={s} value={s}>{s}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 3 }}>Risk Rating</label>
+                      <select value={editData.riskRating} onChange={e => setEditData(d => ({ ...d, riskRating: e.target.value }))}
+                        style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 10px", color: S.text, fontSize: 12 }}>
+                        {["Low", "Medium", "High", "Critical"].map(s => <option key={s} value={s}>{s}</option>)}
+                      </select>
+                    </div>
+                    <div style={{ gridColumn: "1 / -1" }}>
+                      <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 3 }}>Evidence Reference</label>
+                      <input value={editData.evidence} onChange={e => setEditData(d => ({ ...d, evidence: e.target.value }))} placeholder="Document, URL, or reference"
+                        style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 10px", color: S.text, fontSize: 12 }} />
+                    </div>
+                    <div style={{ gridColumn: "1 / -1" }}>
+                      <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 3 }}>Finding Notes</label>
+                      <textarea value={editData.findingNotes} onChange={e => setEditData(d => ({ ...d, findingNotes: e.target.value }))} rows={3}
+                        style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 10px", color: S.text, fontSize: 12, resize: "vertical" }} />
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button onClick={() => updateMut.mutate({ id: f.id, status: editData.status as any, riskRating: editData.riskRating as any, findingNotes: editData.findingNotes, evidence: editData.evidence })} disabled={updateMut.isPending}
+                      style={{ background: `${S.success}20`, border: `1px solid ${S.success}40`, borderRadius: 6, padding: "5px 14px", color: S.success, fontSize: 12, cursor: "pointer" }}>Save</button>
+                    <button onClick={() => setEditId(null)}
+                      style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "5px 14px", color: S.muted, fontSize: 12, cursor: "pointer" }}>Cancel</button>
+                  </div>
+                </div>
+              ) : (
+                <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 4 }}>
+                      <span style={{ color: S.accent, fontWeight: 700, fontSize: 13, fontFamily: "monospace" }}>{f.controlRef}</span>
+                      {f.controlTitle && <span style={{ color: S.text, fontSize: 13, fontWeight: 600 }}>{f.controlTitle}</span>}
+                      <StatusBadge status={f.status} />
+                      {f.riskRating && <span style={{ background: `${RISK_COLORS[f.riskRating]}20`, color: RISK_COLORS[f.riskRating], border: `1px solid ${RISK_COLORS[f.riskRating]}40`, borderRadius: 6, padding: "2px 8px", fontSize: 11, fontWeight: 600 }}>{f.riskRating}</span>}
+                      <span style={{ background: "rgba(255,255,255,0.06)", color: S.muted, borderRadius: 6, padding: "2px 8px", fontSize: 11 }}>{f.standard}</span>
+                    </div>
+                    <div style={{ color: S.muted, fontSize: 12, marginBottom: 2 }}>{f.controlDomain}</div>
+                    {f.findingNotes && <p style={{ color: S.text, fontSize: 12, margin: "4px 0 0", lineHeight: 1.5 }}>{f.findingNotes}</p>}
+                    {f.evidence && <p style={{ color: S.muted, fontSize: 11, margin: "4px 0 0" }}>Evidence: {f.evidence}</p>}
+                  </div>
+                  <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                    <button onClick={() => { setEditId(f.id); setEditData({ status: f.status, riskRating: f.riskRating ?? "Medium", findingNotes: f.findingNotes ?? "", evidence: f.evidence ?? "" }); }}
+                      style={{ background: `${S.accent}15`, border: `1px solid ${S.accent}30`, borderRadius: 6, padding: "4px 10px", color: S.accent, fontSize: 11, cursor: "pointer" }}>Edit</button>
+                    <button onClick={() => { if (confirm("Delete this finding?")) deleteMut.mutate({ id: f.id }); }}
+                      style={{ background: `${S.danger}15`, border: `1px solid ${S.danger}30`, borderRadius: 6, padding: "4px 10px", color: S.danger, fontSize: 11, cursor: "pointer" }}>Delete</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── AUDIT CALENDAR TAB ───────────────────────────────────────────────────────
+function AuditCalendarTab() {
+  const { data: audits } = trpc.isoAudit.listAudits.useQuery();
+  const today = new Date();
+  const [viewYear, setViewYear] = useState(today.getFullYear());
+  const [viewMonth, setViewMonth] = useState(today.getMonth());
+
+  const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const firstDayOfMonth = new Date(viewYear, viewMonth, 1).getDay();
+
+  // Map audit scheduled dates to day numbers
+  const auditsByDay: Record<number, typeof audits> = {};
+  audits?.forEach(a => {
+    if (!a.scheduledDate) return;
+    const d = new Date(a.scheduledDate);
+    if (d.getFullYear() === viewYear && d.getMonth() === viewMonth) {
+      const day = d.getDate();
+      if (!auditsByDay[day]) auditsByDay[day] = [];
+      auditsByDay[day]!.push(a);
+    }
+  });
+
+  const cells: (number | null)[] = [];
+  for (let i = 0; i < firstDayOfMonth; i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+
+  const prevMonth = () => { if (viewMonth === 0) { setViewMonth(11); setViewYear(y => y - 1); } else setViewMonth(m => m - 1); };
+  const nextMonth = () => { if (viewMonth === 11) { setViewMonth(0); setViewYear(y => y + 1); } else setViewMonth(m => m + 1); };
+
+  // Upcoming audits list
+  const upcoming = audits?.filter(a => {
+    if (!a.scheduledDate) return false;
+    const d = new Date(a.scheduledDate);
+    return d >= today && a.status !== "Cancelled" && a.status !== "Complete";
+  }).sort((a, b) => new Date(a.scheduledDate!).getTime() - new Date(b.scheduledDate!).getTime()).slice(0, 8) ?? [];
+
+  const overdue = audits?.filter(a => {
+    if (!a.scheduledDate) return false;
+    const d = new Date(a.scheduledDate);
+    return d < today && a.status !== "Complete" && a.status !== "Cancelled";
+  }) ?? [];
+
+  return (
+    <div>
+      <h2 style={{ color: S.text, fontSize: 18, fontWeight: 700, margin: "0 0 20px" }}>Audit Calendar</h2>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 20, alignItems: "start" }}>
+        {/* Calendar */}
+        <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+            <button onClick={prevMonth} style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "4px 10px", color: S.muted, cursor: "pointer", fontSize: 14 }}>‹</button>
+            <span style={{ color: S.text, fontWeight: 700, fontSize: 15 }}>{monthNames[viewMonth]} {viewYear}</span>
+            <button onClick={nextMonth} style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "4px 10px", color: S.muted, cursor: "pointer", fontSize: 14 }}>›</button>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4, marginBottom: 8 }}>
+            {["Su","Mo","Tu","We","Th","Fr","Sa"].map(d => (
+              <div key={d} style={{ textAlign: "center", fontSize: 11, color: S.muted, fontWeight: 600, padding: "4px 0" }}>{d}</div>
+            ))}
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4 }}>
+            {cells.map((day, i) => {
+              if (day === null) return <div key={`empty-${i}`} />;
+              const dayAudits = auditsByDay[day] ?? [];
+              const isToday = day === today.getDate() && viewMonth === today.getMonth() && viewYear === today.getFullYear();
+              return (
+                <div key={day} style={{ minHeight: 56, background: isToday ? `${S.accent}15` : "rgba(255,255,255,0.02)", border: `1px solid ${isToday ? S.accent : S.border}`, borderRadius: 6, padding: "4px 6px" }}>
+                  <div style={{ fontSize: 11, color: isToday ? S.accent : S.muted, fontWeight: isToday ? 700 : 400, marginBottom: 2 }}>{day}</div>
+                  {dayAudits.map(a => (
+                    <div key={a.id} style={{ background: `${STATUS_COLORS[a.status] ?? S.accent}20`, color: STATUS_COLORS[a.status] ?? S.accent, borderRadius: 3, padding: "1px 4px", fontSize: 9, fontWeight: 600, marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={a.name}>
+                      {a.name.slice(0, 12)}{a.name.length > 12 ? "…" : ""}
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        {/* Sidebar */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          {overdue.length > 0 && (
+            <div style={{ background: `${S.danger}10`, border: `1px solid ${S.danger}30`, borderRadius: 12, padding: 16 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+                <AlertTriangle size={14} style={{ color: S.danger }} />
+                <span style={{ color: S.danger, fontWeight: 700, fontSize: 13 }}>Overdue ({overdue.length})</span>
+              </div>
+              {overdue.map(a => (
+                <div key={a.id} style={{ marginBottom: 8 }}>
+                  <div style={{ color: S.text, fontSize: 12, fontWeight: 600 }}>{a.name}</div>
+                  <div style={{ color: S.muted, fontSize: 11 }}>{a.standard} · {a.auditType} · {a.scheduledDate ? new Date(a.scheduledDate).toLocaleDateString() : "No date"}</div>
+                </div>
+              ))}
+            </div>
+          )}
+          <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 16 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+              <Clock size={14} style={{ color: S.accent }} />
+              <span style={{ color: S.accent, fontWeight: 700, fontSize: 13 }}>Upcoming Audits</span>
+            </div>
+            {upcoming.length === 0 && <p style={{ color: S.muted, fontSize: 12 }}>No upcoming audits scheduled.</p>}
+            {upcoming.map(a => (
+              <div key={a.id} style={{ marginBottom: 10, paddingBottom: 10, borderBottom: `1px solid ${S.border}` }}>
+                <div style={{ color: S.text, fontSize: 12, fontWeight: 600 }}>{a.name}</div>
+                <div style={{ display: "flex", gap: 6, marginTop: 3, flexWrap: "wrap" }}>
+                  <span style={{ background: `${STATUS_COLORS[a.status]}20`, color: STATUS_COLORS[a.status], borderRadius: 4, padding: "1px 6px", fontSize: 10, fontWeight: 600 }}>{a.status}</span>
+                  <span style={{ color: S.muted, fontSize: 11 }}>{a.standard}</span>
+                  <span style={{ color: S.muted, fontSize: 11 }}>{a.scheduledDate ? new Date(a.scheduledDate).toLocaleDateString() : ""}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ─── DORA TAB ─────────────────────────────────────────────────────────────────
 function DoraTab() {
   const { data: controls, refetch } = trpc.isoAudit.listDoraControls.useQuery();
@@ -574,13 +872,13 @@ function CorrectiveActionsTab() {
 
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
 export default function IsoAuditTracker() {
-  const [activeTab, setActiveTab] = useState<"overview" | "dora" | "gdpr" | "audits" | "cas">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "dora" | "gdpr" | "audits" | "findings" | "calendar" | "cas">("overview");
   const { data: stats, refetch: refetchStats } = trpc.isoAudit.getDashboardStats.useQuery();
   const [aiAuditId, setAiAuditId] = useState("");
   const [aiStandard, setAiStandard] = useState<"ISO 27001" | "ISO 27009" | "DORA" | "GDPR">("ISO 27001");
   const [aiAssessment, setAiAssessment] = useState("");
   const aiMut = trpc.isoAudit.aiAssessCompliance.useMutation({
-    onSuccess: (data) => setAiAssessment(data.assessment),
+    onSuccess: (data) => setAiAssessment(typeof data.assessment === 'string' ? data.assessment : String(data.assessment ?? '')),
     onError: () => toast.error("AI assessment failed"),
   });
   const { data: audits } = trpc.isoAudit.listAudits.useQuery();
@@ -590,6 +888,8 @@ export default function IsoAuditTracker() {
     { id: "dora", label: "DORA", icon: TrendingUp },
     { id: "gdpr", label: "GDPR", icon: Globe },
     { id: "audits", label: "Audits", icon: FileText },
+    { id: "findings", label: "Findings Register", icon: AlertCircle },
+    { id: "calendar", label: "Audit Calendar", icon: Clock },
     { id: "cas", label: "Corrective Actions", icon: AlertTriangle },
   ] as const;
 
@@ -705,6 +1005,8 @@ export default function IsoAuditTracker() {
       {activeTab === "dora" && <DoraTab />}
       {activeTab === "gdpr" && <GdprTab />}
       {activeTab === "audits" && <AuditsTab />}
+      {activeTab === "findings" && <FindingsRegisterTab />}
+      {activeTab === "calendar" && <AuditCalendarTab />}
       {activeTab === "cas" && <CorrectiveActionsTab />}
       {activeTab === "overview" && (
         <div style={{ textAlign: "center", padding: 40, color: S.muted }}>

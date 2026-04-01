@@ -905,5 +905,32 @@ export const cmsRouter = router({
       });
       return { draft: String(resp.choices?.[0]?.message?.content ?? "") };
     }),
+    // ─── AGENTIC AI: Save AI Output to Case Notes ───────────────────────────────
+    saveToNote: protectedProcedure
+      .input(z.object({
+        caseId: z.number(),
+        content: z.string().min(1),
+        noteType: z.enum(["note", "update", "escalation"]).default("note"),
+        aiSource: z.enum(["summariser", "next_action", "comms_drafter"]),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        const prefix: Record<string, string> = {
+          summariser: "AI Case Summary",
+          next_action: "AI Next Action Recommendation",
+          comms_drafter: "AI Drafted Communication",
+        };
+        const label = prefix[input.aiSource] ?? "AI Output";
+        await db.insert(caseNotes).values({
+          caseId: input.caseId,
+          content: `[${label}]\n\n${input.content}`,
+          type: input.noteType,
+          authorName: `AI Assistant (saved by ${ctx.user.name ?? "analyst"})`,
+          authorEmail: ctx.user.email ?? undefined,
+          createdBy: ctx.user.id,
+        });
+        return { success: true };
+      }),
   }),
 });

@@ -149,3 +149,30 @@
 - [ ] Retake all dashboard screenshots with populated data
 - [ ] Re-record all 11 videos against published domain in fullscreen
 - [ ] Deliver final presentation
+
+## Missing Features Batch (Apr 2026)
+
+### New Dashboards
+- [ ] PTO Calendar dashboard — team leave management with regional public holidays (EMEA, APAC, AMER, LATAM)
+- [ ] Hours Tracking dashboard — weekly hours logging per coordinator with approval workflow and running totals
+- [ ] Workload View — per-person task distribution drill-down cards with capacity indicators
+
+### Case Management Enhancements
+- [ ] Save AI output to case notes — "Save to Case" button on AI Summariser and Comms Drafter panels
+- [ ] Comm type selector — dropdown in Comms Drafter (Update/Escalation/Closure/Interview Request/Referral)
+- [ ] @Mentions & notifications — tag team members in case comments to trigger email notifications
+
+### RAZOR Intelligence Enhancements
+- [ ] Shift Brief → Google Slides export — push AI-generated brief to formatted Google Slides deck
+
+### ISO Audit Tracker Enhancements
+- [ ] Findings register per audit — log individual control-level findings against specific audit cycles
+- [ ] Audit calendar view — visual calendar showing scheduled/overdue audits by month
+- [ ] Evidence file upload — attach documents/files to findings and corrective actions via S3
+
+### Platform Quality
+- [ ] Role-based access control on UI — gate views/actions based on admin/user role
+- [ ] Empty states / onboarding — first-time user guidance on all dashboards
+- [ ] Global search — search across cases, RAZOR entries, SOPs, and reports from single input
+- [ ] Audit trail / activity log — record of who changed what and when across all dashboards
+- [ ] Report PDF export — download drafted reports as PDF from Reports dashboard

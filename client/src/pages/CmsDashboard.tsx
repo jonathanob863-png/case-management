@@ -215,6 +215,10 @@ export default function CmsDashboard() {
     onSuccess: (d, vars) => setAiDraft(prev => ({ ...prev, [vars.caseId]: d.draft })),
     onError: (e) => toast.error(e.message),
   });
+  const saveToNoteMut = trpc.cms.ai.saveToNote.useMutation({
+    onSuccess: () => { toast.success("Saved to case notes"); utils.cms.notes.list.invalidate(); },
+    onError: (e) => toast.error(e.message),
+  });
   function copyToClipboard(text: string) {
     navigator.clipboard.writeText(text).then(() => {
       setAiCopied(true);
@@ -534,7 +538,7 @@ export default function CmsDashboard() {
                     <span className="text-xs font-semibold text-purple-300 flex items-center gap-1.5">
                       <Bot size={12} /> AI Assist
                     </span>
-                    <div className="flex gap-1.5">
+                    <div className="flex flex-wrap gap-1.5">
                       <Button
                         size="sm"
                         variant="outline"
@@ -555,6 +559,18 @@ export default function CmsDashboard() {
                         {nextActionMut.isPending && nextActionMut.variables?.caseId === c.id ? <RefreshCw size={10} className="animate-spin mr-1" /> : <Zap size={10} className="mr-1" />}
                         Next Action
                       </Button>
+                      <Select value={aiDraftType} onValueChange={(v) => setAiDraftType(v as any)}>
+                        <SelectTrigger className="h-6 text-xs w-28 border-green-700/50 text-green-300 bg-transparent">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="update">Update</SelectItem>
+                          <SelectItem value="escalation">Escalation</SelectItem>
+                          <SelectItem value="closure">Closure</SelectItem>
+                          <SelectItem value="interview_request">Interview Req.</SelectItem>
+                          <SelectItem value="referral">Referral</SelectItem>
+                        </SelectContent>
+                      </Select>
                       <Button
                         size="sm"
                         variant="outline"
@@ -571,9 +587,14 @@ export default function CmsDashboard() {
                     <div className="mt-2">
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-xs text-purple-400 font-medium">Case Summary</span>
-                        <Button size="sm" variant="ghost" className="h-5 text-xs text-gray-500 hover:text-white px-1" onClick={() => copyToClipboard(aiSummary[c.id])}>
-                          {aiCopied ? <CheckCheck size={10} /> : <Copy size={10} />}
-                        </Button>
+                        <div className="flex gap-1">
+                          <Button size="sm" variant="ghost" className="h-5 text-xs text-gray-500 hover:text-white px-1" onClick={() => copyToClipboard(aiSummary[c.id])}>
+                            {aiCopied ? <CheckCheck size={10} /> : <Copy size={10} />}
+                          </Button>
+                          <Button size="sm" variant="ghost" className="h-5 text-xs text-purple-400 hover:text-purple-200 px-1" disabled={saveToNoteMut.isPending} onClick={() => saveToNoteMut.mutate({ caseId: c.id, content: aiSummary[c.id], aiSource: "summariser", noteType: "note" })}>
+                            <Archive size={10} className="mr-0.5" /> Save
+                          </Button>
+                        </div>
                       </div>
                       <div className="text-xs text-gray-300 whitespace-pre-wrap leading-relaxed bg-[#0d1117] rounded p-2 max-h-40 overflow-y-auto">{aiSummary[c.id]}</div>
                     </div>
@@ -582,9 +603,14 @@ export default function CmsDashboard() {
                     <div className="mt-2">
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-xs text-blue-400 font-medium">Recommended Next Action</span>
-                        <Button size="sm" variant="ghost" className="h-5 text-xs text-gray-500 hover:text-white px-1" onClick={() => copyToClipboard(aiNextAction[c.id])}>
-                          {aiCopied ? <CheckCheck size={10} /> : <Copy size={10} />}
-                        </Button>
+                        <div className="flex gap-1">
+                          <Button size="sm" variant="ghost" className="h-5 text-xs text-gray-500 hover:text-white px-1" onClick={() => copyToClipboard(aiNextAction[c.id])}>
+                            {aiCopied ? <CheckCheck size={10} /> : <Copy size={10} />}
+                          </Button>
+                          <Button size="sm" variant="ghost" className="h-5 text-xs text-blue-400 hover:text-blue-200 px-1" disabled={saveToNoteMut.isPending} onClick={() => saveToNoteMut.mutate({ caseId: c.id, content: aiNextAction[c.id], aiSource: "next_action", noteType: "note" })}>
+                            <Archive size={10} className="mr-0.5" /> Save
+                          </Button>
+                        </div>
                       </div>
                       <div className="text-xs text-gray-300 whitespace-pre-wrap leading-relaxed bg-[#0d1117] rounded p-2 max-h-32 overflow-y-auto">{aiNextAction[c.id]}</div>
                     </div>
@@ -593,9 +619,14 @@ export default function CmsDashboard() {
                     <div className="mt-2">
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-xs text-green-400 font-medium">Drafted Communication</span>
-                        <Button size="sm" variant="ghost" className="h-5 text-xs text-gray-500 hover:text-white px-1" onClick={() => copyToClipboard(aiDraft[c.id])}>
-                          {aiCopied ? <CheckCheck size={10} /> : <Copy size={10} />}
-                        </Button>
+                        <div className="flex gap-1">
+                          <Button size="sm" variant="ghost" className="h-5 text-xs text-gray-500 hover:text-white px-1" onClick={() => copyToClipboard(aiDraft[c.id])}>
+                            {aiCopied ? <CheckCheck size={10} /> : <Copy size={10} />}
+                          </Button>
+                          <Button size="sm" variant="ghost" className="h-5 text-xs text-green-400 hover:text-green-200 px-1" disabled={saveToNoteMut.isPending} onClick={() => saveToNoteMut.mutate({ caseId: c.id, content: aiDraft[c.id], aiSource: "comms_drafter", noteType: "update" })}>
+                            <Archive size={10} className="mr-0.5" /> Save
+                          </Button>
+                        </div>
                       </div>
                       <div className="text-xs text-gray-300 whitespace-pre-wrap leading-relaxed bg-[#0d1117] rounded p-2 max-h-40 overflow-y-auto">{aiDraft[c.id]}</div>
                     </div>

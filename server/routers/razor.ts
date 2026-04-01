@@ -45,8 +45,8 @@ export const razorRouter = router({
         if (input.monitorId) { sql += ` AND monitor_id = ?`; params.push(input.monitorId); }
         if (input.region) { sql += ` AND region = ?`; params.push(input.region); }
         if (input.severity) { sql += ` AND severity = ?`; params.push(input.severity); }
-        sql += ` ORDER BY created_at DESC LIMIT ?`;
-        params.push(input.limit);
+        const limitVal = Math.floor(Number(input.limit)) || 50;
+        sql += ` ORDER BY created_at DESC LIMIT ${limitVal}`;
         const [rows] = await conn.execute(sql, params) as any[];
         return rows as any[];
       } finally {
@@ -198,9 +198,9 @@ export const razorRouter = router({
     .query(async ({ input }) => {
       const conn = await getRawConn();
       try {
+        const shiftLimit = Math.floor(Number(input.limit)) || 10;
         const [rows] = await conn.execute(
-          `SELECT * FROM razor_shift_briefs ORDER BY created_at DESC LIMIT ?`,
-          [input.limit]
+          `SELECT * FROM razor_shift_briefs ORDER BY created_at DESC LIMIT ${shiftLimit}`
         ) as any[];
         return rows as any[];
       } finally {
@@ -429,4 +429,106 @@ export const razorRouter = router({
       await conn.end();
     }
   }),
+  // ── Export Shift Brief to Google Slides ─────────────────────────────────────
+  exportBriefToSlides: protectedProcedure
+    .input(z.object({ briefId: z.number() }))
+    .mutation(async ({ input }) => {
+      const { execSync } = await import("child_process");
+      const conn = await getRawConn();
+      try {
+        const [[brief]] = await conn.execute(
+          `SELECT * FROM razor_shift_briefs WHERE id = ?`, [input.briefId]
+        ) as any[];
+        if (!brief) throw new Error("Brief not found");
+
+        const briefContent = (brief as any).content as string;
+        const shiftType = (brief as any).shift_type as string;
+        const generatedBy = (brief as any).generated_by as string;
+        const createdAt = new Date(Number((brief as any).created_at)).toLocaleString();
+
+        // Parse sections from the brief content
+        const lines = briefContent.split("\n");
+        const sections: { title: string; body: string }[] = [];
+        let currentTitle = "";
+        let currentBody: string[] = [];
+        for (const line of lines) {
+          if (line.startsWith("## ")) {
+            if (currentTitle) sections.push({ title: currentTitle, body: currentBody.join("\n").trim() });
+            currentTitle = line.replace("## ", "").trim();
+            currentBody = [];
+          } else if (!line.startsWith("# ")) {
+            currentBody.push(line);
+          }
+        }
+        if (currentTitle) sections.push({ title: currentTitle, body: currentBody.join("\n").trim() });
+
+        // Create a blank presentation
+        const titleStr = "RAZOR " + shiftType + " Brief - " + createdAt;
+        const createResult = JSON.parse(execSync(
+          `gws slides presentations create --json '{"title": "${titleStr.replace(/'/g, "")}"}'`,
+          { encoding: "utf8" }
+        ));
+        const presentationId = createResult.presentationId;
+        const firstSlide = createResult.slides?.[0];
+
+        const requests: any[] = [];
+
+        // Update title slide
+        if (firstSlide) {
+          const titleEl = firstSlide.pageElements?.find((e: any) =>
+            e.shape?.placeholder?.type === "CENTERED_TITLE" || e.shape?.placeholder?.type === "TITLE"
+          );
+          const subtitleEl = firstSlide.pageElements?.find((e: any) =>
+            e.shape?.placeholder?.type === "SUBTITLE" || e.shape?.placeholder?.type === "BODY"
+          );
+          if (titleEl) {
+            requests.push({ deleteText: { objectId: titleEl.objectId, textRange: { type: "ALL" } } });
+            requests.push({ insertText: { objectId: titleEl.objectId, text: "RAZOR " + shiftType + " Brief", insertionIndex: 0 } });
+          }
+          if (subtitleEl) {
+            requests.push({ deleteText: { objectId: subtitleEl.objectId, textRange: { type: "ALL" } } });
+            requests.push({ insertText: { objectId: subtitleEl.objectId, text: "Generated: " + createdAt + "\nBy: " + generatedBy, insertionIndex: 0 } });
+          }
+        }
+
+        // Add one slide per section (max 8)
+        for (const section of sections.slice(0, 8)) {
+          const ts = Date.now().toString(36);
+          const rand = Math.random().toString(36).slice(2, 6);
+          const newSlideId = "slide_" + ts + "_" + rand;
+          const titleId = "title_" + newSlideId;
+          const bodyId = "body_" + newSlideId;
+          requests.push({
+            createSlide: {
+              objectId: newSlideId,
+              slideLayoutReference: { predefinedLayout: "TITLE_AND_BODY" },
+              placeholderIdMappings: [
+                { layoutPlaceholder: { type: "TITLE" }, objectId: titleId },
+                { layoutPlaceholder: { type: "BODY" }, objectId: bodyId },
+              ],
+            },
+          });
+          requests.push({ insertText: { objectId: titleId, text: section.title, insertionIndex: 0 } });
+          const bodyText = section.body.replace(/^[*-] /gm, "\u2022 ").slice(0, 2000);
+          requests.push({ insertText: { objectId: bodyId, text: bodyText || "No content", insertionIndex: 0 } });
+        }
+
+        if (requests.length > 0) {
+          const batchBody = JSON.stringify({ requests });
+          const safeBody = batchBody.replace(/'/g, "\'");
+          execSync(
+            `gws slides presentations batchUpdate --params '{"presentationId": "${presentationId}"}' --json '${safeBody}'`,
+            { encoding: "utf8" }
+          );
+        }
+
+        return {
+          success: true,
+          presentationId,
+          url: "https://docs.google.com/presentation/d/" + presentationId + "/edit",
+        };
+      } finally {
+        await conn.end();
+      }
+    }),
 });
