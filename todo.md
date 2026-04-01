@@ -25,3 +25,7 @@
 - [x] Frontend: SOM Dashboard page (passdowns + performance)
 - [x] Frontend: Admin page (roles, audit logs, product templates)
 - [x] Wire Case Management nav into DashboardLayout sidebar
+
+## Hub Redesign
+- [x] Remove 15min/cost stats from Hub landing page
+- [x] Audit all dashboards and redesign Hub with accurate feature descriptions and improvement suggestions
