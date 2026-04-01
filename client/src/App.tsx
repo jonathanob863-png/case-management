@@ -27,6 +27,7 @@ import OnlineRiskProfile from "./pages/OnlineRiskProfile";
 import InvestigationReport from "./pages/InvestigationReport";
 import DdrsReport from "./pages/DdrsReport";
 import RiskAssessment from "./pages/RiskAssessment";
+import Videos from "./pages/Videos";
 
 function Router() {
   return (
@@ -70,6 +71,7 @@ function Router() {
         <Route path={"/cms/admin"} component={CmsAdmin} />
         <Route path={"/cms/schedule"} component={CmsSchedule} />
         <Route path={"/razor"} component={Razor} />
+        <Route path={"/videos"} component={Videos} />
         <Route path={"/404"} component={NotFound} />
         <Route component={NotFound} />
       </Switch>

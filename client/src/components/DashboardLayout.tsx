@@ -34,6 +34,7 @@ import {
   Search,
   Shield,
   Users,
+  Video,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -52,6 +53,7 @@ const menuItems = [
   { icon: Calendar, label: "Schedule", path: "/cms/schedule" },
   { icon: Shield, label: "RAZOR Intelligence", path: "/razor" },
   { icon: BarChart2, label: "Scorecard Dashboard", path: "/scorecard" },
+  { icon: Video, label: "Videos", path: "/videos" },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";

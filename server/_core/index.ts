@@ -35,6 +35,35 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   // OAuth callback under /api/oauth/callback
   registerOAuthRoutes(app);
+
+  // DEV-ONLY: Auto-login endpoint for screen recording purposes
+  if (process.env.NODE_ENV === 'development') {
+    app.get('/dev-autologin', async (req, res) => {
+      try {
+        const { sdk } = await import('./sdk');
+        const { ENV } = await import('./env');
+        const { getSessionCookieOptions } = await import('./cookies');
+        const { COOKIE_NAME, ONE_YEAR_MS } = await import('../../shared/const');
+        const token = await sdk.createSessionToken(ENV.ownerOpenId, {
+          name: process.env.OWNER_NAME || 'Owner',
+          expiresInMs: ONE_YEAR_MS,
+        });
+        // Use Lax sameSite for localhost HTTP (SameSite=None requires HTTPS)
+        res.cookie(COOKIE_NAME, token, {
+          httpOnly: true,
+          path: '/',
+          sameSite: 'lax',
+          secure: false,
+          maxAge: ONE_YEAR_MS,
+        });
+        const redirect = (req.query.to as string) || '/';
+        res.redirect(redirect);
+      } catch (e: any) {
+        res.status(500).send('Auto-login failed: ' + e.message);
+      }
+    });
+  }
+
   // tRPC API
   app.use(
     "/api/trpc",

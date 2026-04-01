@@ -94,3 +94,8 @@
 - [x] Export history logging — all IR/DDRS/ORP/RA/T&D exports now tracked in report_exports DB table
 - [ ] Batch Report Export — select multiple reports and export as combined Google Doc (deferred: needs Python script extension)
 - [ ] Scorecard Trend Charts — team aggregate view and trend lines
+
+## Videos Page (Apr 2026)
+- [x] Create Videos page with overview video + 10 individual dashboard clips
+- [x] Add Videos nav link to sidebar
+- [x] Register /videos route in App.tsx
