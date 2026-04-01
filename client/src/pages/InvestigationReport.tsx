@@ -78,7 +78,7 @@ export default function InvestigationReport() {
   const [report, setReport] = useState<IrReportLocal>({
     caseName: "",
     businessUnit: "Meta",
-    department: "Global Security Intelligence and Investigations",
+    department: "Intelligence and Investigations",
     workflowStatus: "analyst_draft",
     isHighPriority: false,
   });
@@ -165,7 +165,7 @@ export default function InvestigationReport() {
         ccnGsii: d.ccnGsii || "",
         incidentLocation: d.incidentLocation || "",
         investigator: d.investigator || "",
-        department: d.department || "Global Security Intelligence and Investigations",
+        department: d.department || "Intelligence and Investigations",
         category: d.category || "",
         subcategory: d.subcategory || "",
         workflowStatus: (d.workflowStatus as WorkflowStage) || "analyst_draft",
@@ -220,7 +220,7 @@ export default function InvestigationReport() {
     setReport({
       caseName: "",
       businessUnit: "Meta",
-      department: "Global Security Intelligence and Investigations",
+      department: "Intelligence and Investigations",
       workflowStatus: "analyst_draft",
       isHighPriority: false,
       investigator: user?.name || user?.email || "",

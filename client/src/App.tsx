@@ -30,6 +30,7 @@ import RiskAssessment from "./pages/RiskAssessment";
 import FinancialCrimeReport from "./pages/FinancialCrimeReport";
 import CryptoReport from "./pages/CryptoReport";
 import Videos from "./pages/Videos";
+import IsoAuditTracker from "./pages/IsoAuditTracker";
 
 function Router() {
   return (
@@ -77,6 +78,7 @@ function Router() {
         <Route path={"/cms/admin"} component={CmsAdmin} />
         <Route path={"/cms/schedule"} component={CmsSchedule} />
         <Route path={"/razor"} component={Razor} />
+        <Route path={"/iso-audit"} component={IsoAuditTracker} />
         <Route path={"/videos"} component={Videos} />
         <Route path={"/404"} component={NotFound} />
         <Route component={NotFound} />

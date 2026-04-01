@@ -1,3 +1,4 @@
+import SopDownloadButton from "@/components/SopDownloadButton";
 import { useState, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -473,6 +474,7 @@ export default function Scorecard() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-foreground">Scorecard Dashboard</h1>
+            <SopDownloadButton sopKey="scorecard" label="SOP & Working Instructions" variant="compact" />
             <p className="text-xs text-muted-foreground">Weekly KPIs across Global, APAC, EMEA & MPK</p>
           </div>
         </div>

@@ -722,3 +722,94 @@ export const cryptoReports = mysqlTable("crypto_reports", {
 });
 export type CryptoReport = typeof cryptoReports.$inferSelect;
 export type InsertCryptoReport = typeof cryptoReports.$inferInsert;
+
+// ─── ISO AUDIT TRACKER ───────────────────────────────────────────────────────
+
+export const isoAudits = mysqlTable("iso_audits", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 512 }).notNull(),
+  standard: mysqlEnum("standard", ["ISO 27001", "ISO 27009", "DORA", "GDPR", "Combined"]).notNull(),
+  auditType: mysqlEnum("auditType", ["Internal", "External", "Surveillance", "Certification", "Gap Assessment"]).notNull(),
+  status: mysqlEnum("status", ["Planned", "In Progress", "Complete", "Cancelled"]).default("Planned").notNull(),
+  scheduledDate: timestamp("scheduledDate"),
+  completedDate: timestamp("completedDate"),
+  leadAuditor: varchar("leadAuditor", { length: 256 }),
+  scope: text("scope"),
+  notes: text("notes"),
+  complianceScore: float("complianceScore"),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type IsoAudit = typeof isoAudits.$inferSelect;
+export type InsertIsoAudit = typeof isoAudits.$inferInsert;
+
+export const isoFindings = mysqlTable("iso_findings", {
+  id: int("id").autoincrement().primaryKey(),
+  auditId: int("auditId").notNull(),
+  controlDomain: varchar("controlDomain", { length: 256 }).notNull(),
+  controlRef: varchar("controlRef", { length: 64 }).notNull(),
+  controlTitle: varchar("controlTitle", { length: 512 }),
+  status: mysqlEnum("status", ["Compliant", "Partial", "Non-Compliant", "Not Applicable"]).notNull(),
+  riskRating: mysqlEnum("riskRating", ["Low", "Medium", "High", "Critical"]).default("Medium"),
+  findingNotes: text("findingNotes"),
+  evidence: text("evidence"),
+  standard: mysqlEnum("standard", ["ISO 27001", "ISO 27009", "DORA", "GDPR"]).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type IsoFinding = typeof isoFindings.$inferSelect;
+export type InsertIsoFinding = typeof isoFindings.$inferInsert;
+
+export const isoCorrectiveActions = mysqlTable("iso_corrective_actions", {
+  id: int("id").autoincrement().primaryKey(),
+  findingId: int("findingId"),
+  auditId: int("auditId").notNull(),
+  description: text("description").notNull(),
+  rootCause: text("rootCause"),
+  actionOwner: varchar("actionOwner", { length: 256 }),
+  targetDate: timestamp("targetDate"),
+  closedDate: timestamp("closedDate"),
+  status: mysqlEnum("status", ["Open", "In Progress", "Pending Verification", "Closed", "Overdue"]).default("Open").notNull(),
+  priority: mysqlEnum("priority", ["Low", "Medium", "High", "Critical"]).default("Medium"),
+  evidence: text("evidence"),
+  standard: mysqlEnum("standard", ["ISO 27001", "ISO 27009", "DORA", "GDPR"]).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type IsoCorrectiveAction = typeof isoCorrectiveActions.$inferSelect;
+export type InsertIsoCorrectiveAction = typeof isoCorrectiveActions.$inferInsert;
+
+export const doraControls = mysqlTable("dora_controls", {
+  id: int("id").autoincrement().primaryKey(),
+  articleRef: varchar("articleRef", { length: 64 }).notNull(),
+  articleTitle: varchar("articleTitle", { length: 512 }).notNull(),
+  requirement: text("requirement").notNull(),
+  status: mysqlEnum("status", ["Compliant", "Partial", "Non-Compliant", "In Progress", "Not Applicable"]).default("In Progress").notNull(),
+  evidence: text("evidence"),
+  owner: varchar("owner", { length: 256 }),
+  lastReviewed: timestamp("lastReviewed"),
+  nextReview: timestamp("nextReview"),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type DoraControl = typeof doraControls.$inferSelect;
+export type InsertDoraControl = typeof doraControls.$inferInsert;
+
+export const gdprControls = mysqlTable("gdpr_controls", {
+  id: int("id").autoincrement().primaryKey(),
+  articleRef: varchar("articleRef", { length: 64 }).notNull(),
+  articleTitle: varchar("articleTitle", { length: 512 }).notNull(),
+  requirement: text("requirement").notNull(),
+  status: mysqlEnum("status", ["Compliant", "Partial", "Non-Compliant", "In Progress", "Not Applicable"]).default("In Progress").notNull(),
+  evidence: text("evidence"),
+  owner: varchar("owner", { length: 256 }),
+  lastReviewed: timestamp("lastReviewed"),
+  nextReview: timestamp("nextReview"),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type GdprControl = typeof gdprControls.$inferSelect;
+export type InsertGdprControl = typeof gdprControls.$inferInsert;

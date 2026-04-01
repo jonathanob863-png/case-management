@@ -1,3 +1,4 @@
+import SopDownloadButton from "@/components/SopDownloadButton";
 import { useState, useRef, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
@@ -411,7 +412,7 @@ function SearchBuilder() {
   );
 }
 
-function SentinelAI() {
+function RazorAI() {
   const [messages, setMessages] = useState<Array<{ role: "user" | "assistant"; content: string }>>([
     { role: "assistant", content: "RAZOR Sentinel online. I'm your AI intelligence analyst. Ask me to assess threats, analyse patterns, or synthesise intelligence from the feed." }
   ]);
@@ -828,6 +829,7 @@ export default function Razor() {
             <Shield className="text-blue-400" size={22} />
             <div>
               <h1 className="text-xl font-bold text-white tracking-wide">RAZOR Intelligence</h1>
+            <SopDownloadButton sopKey="razor-intelligence" label="SOP & Working Instructions" variant="compact" />
               <p className="text-xs text-gray-400">Threat Monitoring & Analysis Platform</p>
             </div>
             <Badge className="bg-green-900 text-green-300 text-[10px] ml-2">OPERATIONAL</Badge>
@@ -894,7 +896,7 @@ export default function Razor() {
           />
         )}
         {activeView === "search" && <SearchBuilder />}
-        {activeView === "sentinel" && <SentinelAI />}
+        {activeView === "sentinel" && <RazorAI />}
         {activeView === "escalations" && <EscalationsView feed={feed} onRefresh={handleRefresh} />}
         {activeView === "brief" && <ShiftBriefView />}
         {activeView === "watchlist" && <WatchlistView />}

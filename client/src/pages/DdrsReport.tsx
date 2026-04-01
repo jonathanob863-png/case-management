@@ -263,7 +263,7 @@ function DdrsDashboard({ onOpen, onNew }: { onOpen: (r: any) => void; onNew: () 
             🛡️ DDRS — Due Diligence Risk Scanner
           </h1>
           <p style={{ color: "#65676b", fontSize: 14, marginTop: 4 }}>
-            Global Security Intelligence Due Diligence Reports
+            Due Diligence Reports
           </p>
         </div>
         <button
@@ -696,7 +696,7 @@ function DdrsBuilder({
           {/* Report header */}
           <div style={{ display: "flex", alignItems: "center", padding: "16px 0", borderBottom: "1px solid #e0e0e0", marginBottom: 24 }}>
             <div style={{ width: 40, height: 45, marginRight: 12, fontSize: 32 }}>🛡️</div>
-            <span style={{ fontSize: 18, fontWeight: 500, color: "#1a5fb4", letterSpacing: "0.5px" }}>Global Security</span>
+            <span style={{ fontSize: 18, fontWeight: 500, color: "#1a5fb4", letterSpacing: "0.5px" }}>Security Operations</span>
             <div style={{ flex: 1, height: 20, background: "linear-gradient(90deg,#1a5fb4 0%,#4a90d9 100%)", marginLeft: 20, borderRadius: 2 }} />
           </div>
           <h2 style={{ color: "#1a3c6e", fontSize: 20, fontWeight: 700, marginBottom: 4 }}>{subjectName || "Company / Individual Name"}</h2>

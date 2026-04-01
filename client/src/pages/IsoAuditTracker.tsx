@@ -1,0 +1,718 @@
+import { trpc } from "@/lib/trpc";
+import SopDownloadButton from "@/components/SopDownloadButton";
+import {
+  AlertTriangle, CheckCircle, XCircle, Clock, Plus, RefreshCw,
+  Shield, FileText, ChevronDown, ChevronRight, Loader2, Sparkles,
+  AlertCircle, TrendingUp, BarChart2, Lock, Globe
+} from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+
+const S = {
+  bg: "#0a0e14",
+  surface: "#0d1117",
+  card: "rgba(22,27,34,0.95)",
+  border: "rgba(48,54,61,0.8)",
+  text: "#e6edf3",
+  muted: "#8b949e",
+  accent: "#1e90ff",
+  success: "#2ed573",
+  warning: "#ffa502",
+  danger: "#ff4757",
+  purple: "#9c5fff",
+  dora: "#f59e0b",
+  gdpr: "#06b6d4",
+};
+
+const STATUS_COLORS: Record<string, string> = {
+  Compliant: S.success,
+  Partial: S.warning,
+  "Non-Compliant": S.danger,
+  "Not Applicable": S.muted,
+  "In Progress": S.accent,
+  Planned: S.muted,
+  Complete: S.success,
+  Cancelled: S.danger,
+  Open: S.danger,
+  "Pending Verification": S.warning,
+  Closed: S.success,
+  Overdue: "#ff6b6b",
+};
+
+const RISK_COLORS: Record<string, string> = {
+  Critical: S.danger,
+  High: "#ff6b6b",
+  Medium: S.warning,
+  Low: S.success,
+};
+
+function StatCard({ label, value, sub, color, icon: Icon }: { label: string; value: string | number; sub?: string; color: string; icon: any }) {
+  return (
+    <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: "16px 20px", display: "flex", alignItems: "center", gap: 14 }}>
+      <div style={{ width: 44, height: 44, borderRadius: 10, background: `${color}18`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+        <Icon size={20} style={{ color }} />
+      </div>
+      <div>
+        <div style={{ fontSize: 22, fontWeight: 700, color: S.text, lineHeight: 1 }}>{value}</div>
+        <div style={{ fontSize: 12, color: S.muted, marginTop: 3 }}>{label}</div>
+        {sub && <div style={{ fontSize: 11, color, marginTop: 2, fontWeight: 600 }}>{sub}</div>}
+      </div>
+    </div>
+  );
+}
+
+function ComplianceBar({ label, rate, color, total, compliant }: { label: string; rate: number; color: string; total: number; compliant: number }) {
+  return (
+    <div style={{ marginBottom: 14 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+        <span style={{ fontSize: 13, color: S.text, fontWeight: 600 }}>{label}</span>
+        <span style={{ fontSize: 13, color, fontWeight: 700 }}>{rate}% ({compliant}/{total})</span>
+      </div>
+      <div style={{ height: 8, background: "rgba(255,255,255,0.06)", borderRadius: 4, overflow: "hidden" }}>
+        <div style={{ height: "100%", width: `${rate}%`, background: color, borderRadius: 4, transition: "width 0.5s ease" }} />
+      </div>
+    </div>
+  );
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const color = STATUS_COLORS[status] ?? S.muted;
+  return (
+    <span style={{ background: `${color}20`, color, border: `1px solid ${color}40`, borderRadius: 6, padding: "2px 8px", fontSize: 11, fontWeight: 600, whiteSpace: "nowrap" }}>
+      {status}
+    </span>
+  );
+}
+
+// ─── DORA TAB ─────────────────────────────────────────────────────────────────
+function DoraTab() {
+  const { data: controls, refetch } = trpc.isoAudit.listDoraControls.useQuery();
+  const seedMut = trpc.isoAudit.seedDoraControls.useMutation({ onSuccess: () => { toast.success("DORA controls seeded"); refetch(); } });
+  const upsertMut = trpc.isoAudit.upsertDoraControl.useMutation({ onSuccess: () => { toast.success("Control updated"); refetch(); } });
+  const [editing, setEditing] = useState<number | null>(null);
+  const [editData, setEditData] = useState<Record<string, string>>({});
+
+  const startEdit = (ctrl: any) => {
+    setEditing(ctrl.id);
+    setEditData({ status: ctrl.status, evidence: ctrl.evidence ?? "", owner: ctrl.owner ?? "", notes: ctrl.notes ?? "" });
+  };
+
+  const saveEdit = (ctrl: any) => {
+    upsertMut.mutate({ id: ctrl.id, articleRef: ctrl.articleRef, articleTitle: ctrl.articleTitle, requirement: ctrl.requirement, ...editData } as any);
+    setEditing(null);
+  };
+
+  const compliant = controls?.filter(c => c.status === "Compliant").length ?? 0;
+  const total = controls?.length ?? 0;
+  const rate = total > 0 ? Math.round((compliant / total) * 100) : 0;
+
+  return (
+    <div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
+        <div>
+          <h2 style={{ color: S.dora, fontSize: 18, fontWeight: 700, margin: 0 }}>DORA — Digital Operational Resilience Act</h2>
+          <p style={{ color: S.muted, fontSize: 12, margin: "4px 0 0" }}>EU Regulation 2022/2554 — Financial Entities ICT Resilience</p>
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          {total === 0 && (
+            <button onClick={() => seedMut.mutate()} disabled={seedMut.isPending}
+              style={{ background: `${S.dora}20`, border: `1px solid ${S.dora}40`, borderRadius: 8, padding: "6px 14px", color: S.dora, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+              {seedMut.isPending ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />}
+              Seed DORA Controls
+            </button>
+          )}
+        </div>
+      </div>
+
+      {total > 0 && (
+        <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 16, marginBottom: 20 }}>
+          <ComplianceBar label="DORA Compliance Rate" rate={rate} color={rate >= 80 ? S.success : rate >= 50 ? S.warning : S.danger} total={total} compliant={compliant} />
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {["Compliant", "Partial", "Non-Compliant", "In Progress", "Not Applicable"].map(s => {
+              const count = controls?.filter(c => c.status === s).length ?? 0;
+              return count > 0 ? (
+                <span key={s} style={{ background: `${STATUS_COLORS[s]}15`, color: STATUS_COLORS[s], border: `1px solid ${STATUS_COLORS[s]}30`, borderRadius: 6, padding: "3px 10px", fontSize: 11, fontWeight: 600 }}>
+                  {s}: {count}
+                </span>
+              ) : null;
+            })}
+          </div>
+        </div>
+      )}
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {controls?.map(ctrl => (
+          <div key={ctrl.id} style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 10, overflow: "hidden" }}>
+            <div style={{ padding: "12px 16px", display: "flex", alignItems: "flex-start", gap: 12 }}>
+              <div style={{ flexShrink: 0, marginTop: 2 }}>
+                <span style={{ background: `${S.dora}20`, color: S.dora, border: `1px solid ${S.dora}30`, borderRadius: 6, padding: "2px 8px", fontSize: 11, fontWeight: 700 }}>{ctrl.articleRef}</span>
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  <span style={{ color: S.text, fontWeight: 600, fontSize: 13 }}>{ctrl.articleTitle}</span>
+                  <StatusBadge status={ctrl.status} />
+                </div>
+                <p style={{ color: S.muted, fontSize: 12, margin: "4px 0 0", lineHeight: 1.5 }}>{ctrl.requirement}</p>
+                {ctrl.owner && <p style={{ color: S.accent, fontSize: 11, margin: "4px 0 0" }}>Owner: {ctrl.owner}</p>}
+                {ctrl.evidence && <p style={{ color: S.muted, fontSize: 11, margin: "4px 0 0" }}>Evidence: {ctrl.evidence}</p>}
+              </div>
+              <button onClick={() => editing === ctrl.id ? setEditing(null) : startEdit(ctrl)}
+                style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "4px 10px", color: S.muted, fontSize: 11, cursor: "pointer", flexShrink: 0 }}>
+                {editing === ctrl.id ? "Cancel" : "Edit"}
+              </button>
+            </div>
+            {editing === ctrl.id && (
+              <div style={{ padding: "12px 16px", borderTop: `1px solid ${S.border}`, background: "rgba(255,255,255,0.02)", display: "flex", flexDirection: "column", gap: 10 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                  <div>
+                    <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Status</label>
+                    <select value={editData.status} onChange={e => setEditData(d => ({ ...d, status: e.target.value }))}
+                      style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 10px", color: S.text, fontSize: 12 }}>
+                      {["Compliant", "Partial", "Non-Compliant", "In Progress", "Not Applicable"].map(s => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Owner</label>
+                    <input value={editData.owner} onChange={e => setEditData(d => ({ ...d, owner: e.target.value }))} placeholder="Responsible team/person"
+                      style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 10px", color: S.text, fontSize: 12 }} />
+                  </div>
+                </div>
+                <div>
+                  <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Evidence Reference</label>
+                  <input value={editData.evidence} onChange={e => setEditData(d => ({ ...d, evidence: e.target.value }))} placeholder="Document name, URL, or reference"
+                    style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 10px", color: S.text, fontSize: 12 }} />
+                </div>
+                <div>
+                  <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Notes</label>
+                  <textarea value={editData.notes} onChange={e => setEditData(d => ({ ...d, notes: e.target.value }))} rows={2} placeholder="Additional notes"
+                    style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 10px", color: S.text, fontSize: 12, resize: "vertical" }} />
+                </div>
+                <button onClick={() => saveEdit(ctrl)} disabled={upsertMut.isPending}
+                  style={{ alignSelf: "flex-start", background: `${S.dora}20`, border: `1px solid ${S.dora}40`, borderRadius: 6, padding: "6px 16px", color: S.dora, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+                  {upsertMut.isPending ? <Loader2 size={12} className="animate-spin" /> : null}
+                  Save
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── GDPR TAB ─────────────────────────────────────────────────────────────────
+function GdprTab() {
+  const { data: controls, refetch } = trpc.isoAudit.listGdprControls.useQuery();
+  const seedMut = trpc.isoAudit.seedGdprControls.useMutation({ onSuccess: () => { toast.success("GDPR controls seeded"); refetch(); } });
+  const upsertMut = trpc.isoAudit.upsertGdprControl.useMutation({ onSuccess: () => { toast.success("Control updated"); refetch(); } });
+  const [editing, setEditing] = useState<number | null>(null);
+  const [editData, setEditData] = useState<Record<string, string>>({});
+
+  const startEdit = (ctrl: any) => {
+    setEditing(ctrl.id);
+    setEditData({ status: ctrl.status, evidence: ctrl.evidence ?? "", owner: ctrl.owner ?? "", notes: ctrl.notes ?? "" });
+  };
+
+  const saveEdit = (ctrl: any) => {
+    upsertMut.mutate({ id: ctrl.id, articleRef: ctrl.articleRef, articleTitle: ctrl.articleTitle, requirement: ctrl.requirement, ...editData } as any);
+    setEditing(null);
+  };
+
+  const compliant = controls?.filter(c => c.status === "Compliant").length ?? 0;
+  const total = controls?.length ?? 0;
+  const rate = total > 0 ? Math.round((compliant / total) * 100) : 0;
+
+  return (
+    <div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
+        <div>
+          <h2 style={{ color: S.gdpr, fontSize: 18, fontWeight: 700, margin: 0 }}>GDPR — General Data Protection Regulation</h2>
+          <p style={{ color: S.muted, fontSize: 12, margin: "4px 0 0" }}>EU Regulation 2016/679 — Data Protection Compliance</p>
+        </div>
+        {total === 0 && (
+          <button onClick={() => seedMut.mutate()} disabled={seedMut.isPending}
+            style={{ background: `${S.gdpr}20`, border: `1px solid ${S.gdpr}40`, borderRadius: 8, padding: "6px 14px", color: S.gdpr, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+            {seedMut.isPending ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />}
+            Seed GDPR Controls
+          </button>
+        )}
+      </div>
+
+      {total > 0 && (
+        <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 16, marginBottom: 20 }}>
+          <ComplianceBar label="GDPR Compliance Rate" rate={rate} color={rate >= 80 ? S.success : rate >= 50 ? S.warning : S.danger} total={total} compliant={compliant} />
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {["Compliant", "Partial", "Non-Compliant", "In Progress", "Not Applicable"].map(s => {
+              const count = controls?.filter(c => c.status === s).length ?? 0;
+              return count > 0 ? (
+                <span key={s} style={{ background: `${STATUS_COLORS[s]}15`, color: STATUS_COLORS[s], border: `1px solid ${STATUS_COLORS[s]}30`, borderRadius: 6, padding: "3px 10px", fontSize: 11, fontWeight: 600 }}>
+                  {s}: {count}
+                </span>
+              ) : null;
+            })}
+          </div>
+        </div>
+      )}
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {controls?.map(ctrl => (
+          <div key={ctrl.id} style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 10, overflow: "hidden" }}>
+            <div style={{ padding: "12px 16px", display: "flex", alignItems: "flex-start", gap: 12 }}>
+              <div style={{ flexShrink: 0, marginTop: 2 }}>
+                <span style={{ background: `${S.gdpr}20`, color: S.gdpr, border: `1px solid ${S.gdpr}30`, borderRadius: 6, padding: "2px 8px", fontSize: 11, fontWeight: 700 }}>{ctrl.articleRef}</span>
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  <span style={{ color: S.text, fontWeight: 600, fontSize: 13 }}>{ctrl.articleTitle}</span>
+                  <StatusBadge status={ctrl.status} />
+                </div>
+                <p style={{ color: S.muted, fontSize: 12, margin: "4px 0 0", lineHeight: 1.5 }}>{ctrl.requirement}</p>
+                {ctrl.owner && <p style={{ color: S.accent, fontSize: 11, margin: "4px 0 0" }}>Owner: {ctrl.owner}</p>}
+                {ctrl.evidence && <p style={{ color: S.muted, fontSize: 11, margin: "4px 0 0" }}>Evidence: {ctrl.evidence}</p>}
+              </div>
+              <button onClick={() => editing === ctrl.id ? setEditing(null) : startEdit(ctrl)}
+                style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "4px 10px", color: S.muted, fontSize: 11, cursor: "pointer", flexShrink: 0 }}>
+                {editing === ctrl.id ? "Cancel" : "Edit"}
+              </button>
+            </div>
+            {editing === ctrl.id && (
+              <div style={{ padding: "12px 16px", borderTop: `1px solid ${S.border}`, background: "rgba(255,255,255,0.02)", display: "flex", flexDirection: "column", gap: 10 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                  <div>
+                    <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Status</label>
+                    <select value={editData.status} onChange={e => setEditData(d => ({ ...d, status: e.target.value }))}
+                      style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 10px", color: S.text, fontSize: 12 }}>
+                      {["Compliant", "Partial", "Non-Compliant", "In Progress", "Not Applicable"].map(s => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Owner</label>
+                    <input value={editData.owner} onChange={e => setEditData(d => ({ ...d, owner: e.target.value }))} placeholder="Responsible team/person"
+                      style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 10px", color: S.text, fontSize: 12 }} />
+                  </div>
+                </div>
+                <div>
+                  <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Evidence Reference</label>
+                  <input value={editData.evidence} onChange={e => setEditData(d => ({ ...d, evidence: e.target.value }))} placeholder="Document name, URL, or reference"
+                    style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 10px", color: S.text, fontSize: 12 }} />
+                </div>
+                <div>
+                  <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Notes</label>
+                  <textarea value={editData.notes} onChange={e => setEditData(d => ({ ...d, notes: e.target.value }))} rows={2} placeholder="Additional notes"
+                    style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 10px", color: S.text, fontSize: 12, resize: "vertical" }} />
+                </div>
+                <button onClick={() => saveEdit(ctrl)} disabled={upsertMut.isPending}
+                  style={{ alignSelf: "flex-start", background: `${S.gdpr}20`, border: `1px solid ${S.gdpr}40`, borderRadius: 6, padding: "6px 16px", color: S.gdpr, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+                  {upsertMut.isPending ? <Loader2 size={12} className="animate-spin" /> : null}
+                  Save
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── AUDITS TAB ───────────────────────────────────────────────────────────────
+function AuditsTab() {
+  const { data: audits, refetch } = trpc.isoAudit.listAudits.useQuery();
+  const createMut = trpc.isoAudit.createAudit.useMutation({ onSuccess: () => { toast.success("Audit created"); refetch(); setShowCreate(false); resetForm(); } });
+  const updateStatusMut = trpc.isoAudit.updateAuditStatus.useMutation({ onSuccess: () => { toast.success("Status updated"); refetch(); } });
+  const deleteMut = trpc.isoAudit.deleteAudit.useMutation({ onSuccess: () => { toast.success("Audit deleted"); refetch(); } });
+
+  const [showCreate, setShowCreate] = useState(false);
+  const [form, setForm] = useState({ name: "", standard: "ISO 27001", auditType: "Internal", scheduledDate: "", leadAuditor: "", scope: "" });
+
+  const resetForm = () => setForm({ name: "", standard: "ISO 27001", auditType: "Internal", scheduledDate: "", leadAuditor: "", scope: "" });
+
+  return (
+    <div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+        <h2 style={{ color: S.text, fontSize: 18, fontWeight: 700, margin: 0 }}>Audit Programme</h2>
+        <button onClick={() => setShowCreate(v => !v)}
+          style={{ background: `${S.accent}20`, border: `1px solid ${S.accent}40`, borderRadius: 8, padding: "6px 14px", color: S.accent, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+          <Plus size={12} /> New Audit
+        </button>
+      </div>
+
+      {showCreate && (
+        <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20, marginBottom: 20 }}>
+          <h3 style={{ color: S.text, fontSize: 14, fontWeight: 600, margin: "0 0 16px" }}>Create New Audit</h3>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <div style={{ gridColumn: "1 / -1" }}>
+              <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Audit Name *</label>
+              <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. ISO 27001 Internal Audit Q2 2026"
+                style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 12px", color: S.text, fontSize: 13 }} />
+            </div>
+            <div>
+              <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Standard</label>
+              <select value={form.standard} onChange={e => setForm(f => ({ ...f, standard: e.target.value }))}
+                style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 12px", color: S.text, fontSize: 13 }}>
+                {["ISO 27001", "ISO 27009", "DORA", "GDPR", "Combined"].map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Audit Type</label>
+              <select value={form.auditType} onChange={e => setForm(f => ({ ...f, auditType: e.target.value }))}
+                style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 12px", color: S.text, fontSize: 13 }}>
+                {["Internal", "External", "Surveillance", "Certification", "Gap Assessment"].map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Scheduled Date</label>
+              <input type="date" value={form.scheduledDate} onChange={e => setForm(f => ({ ...f, scheduledDate: e.target.value }))}
+                style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 12px", color: S.text, fontSize: 13 }} />
+            </div>
+            <div>
+              <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Lead Auditor</label>
+              <input value={form.leadAuditor} onChange={e => setForm(f => ({ ...f, leadAuditor: e.target.value }))} placeholder="Name"
+                style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 12px", color: S.text, fontSize: 13 }} />
+            </div>
+            <div style={{ gridColumn: "1 / -1" }}>
+              <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Scope</label>
+              <textarea value={form.scope} onChange={e => setForm(f => ({ ...f, scope: e.target.value }))} rows={2} placeholder="Audit scope and objectives"
+                style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 12px", color: S.text, fontSize: 13, resize: "vertical" }} />
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
+            <button onClick={() => createMut.mutate(form as any)} disabled={!form.name || createMut.isPending}
+              style={{ background: `${S.accent}20`, border: `1px solid ${S.accent}40`, borderRadius: 6, padding: "8px 20px", color: S.accent, fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+              {createMut.isPending ? <Loader2 size={13} className="animate-spin" /> : null}
+              Create Audit
+            </button>
+            <button onClick={() => { setShowCreate(false); resetForm(); }}
+              style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 20px", color: S.muted, fontSize: 13, cursor: "pointer" }}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {audits?.length === 0 && (
+          <div style={{ textAlign: "center", padding: 40, color: S.muted }}>
+            <Shield size={32} style={{ margin: "0 auto 12px", opacity: 0.3 }} />
+            <p>No audits yet. Create your first audit to get started.</p>
+          </div>
+        )}
+        {audits?.map(audit => (
+          <div key={audit.id} style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 10, padding: "14px 16px" }}>
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  <span style={{ color: S.text, fontWeight: 700, fontSize: 14 }}>{audit.name}</span>
+                  <StatusBadge status={audit.status} />
+                  <span style={{ background: "rgba(255,255,255,0.06)", color: S.muted, borderRadius: 6, padding: "2px 8px", fontSize: 11 }}>{audit.standard}</span>
+                  <span style={{ background: "rgba(255,255,255,0.06)", color: S.muted, borderRadius: 6, padding: "2px 8px", fontSize: 11 }}>{audit.auditType}</span>
+                </div>
+                <div style={{ display: "flex", gap: 16, marginTop: 6, flexWrap: "wrap" }}>
+                  {audit.leadAuditor && <span style={{ color: S.muted, fontSize: 12 }}>Lead: {audit.leadAuditor}</span>}
+                  {audit.scheduledDate && <span style={{ color: S.muted, fontSize: 12 }}>Scheduled: {new Date(audit.scheduledDate).toLocaleDateString()}</span>}
+                  {audit.complianceScore != null && <span style={{ color: S.success, fontSize: 12, fontWeight: 600 }}>Score: {audit.complianceScore}%</span>}
+                </div>
+                {audit.scope && <p style={{ color: S.muted, fontSize: 12, margin: "6px 0 0" }}>{audit.scope}</p>}
+              </div>
+              <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                <select value={audit.status} onChange={e => updateStatusMut.mutate({ id: audit.id, status: e.target.value as any })}
+                  style={{ background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "4px 8px", color: S.text, fontSize: 11 }}>
+                  {["Planned", "In Progress", "Complete", "Cancelled"].map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
+                <button onClick={() => { if (confirm("Delete this audit and all its findings?")) deleteMut.mutate({ id: audit.id }); }}
+                  style={{ background: `${S.danger}15`, border: `1px solid ${S.danger}30`, borderRadius: 6, padding: "4px 8px", color: S.danger, fontSize: 11, cursor: "pointer" }}>
+                  Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── CORRECTIVE ACTIONS TAB ───────────────────────────────────────────────────
+function CorrectiveActionsTab() {
+  const { data: audits } = trpc.isoAudit.listAudits.useQuery();
+  const { data: cas, refetch } = trpc.isoAudit.listCorrectiveActions.useQuery({});
+  const createMut = trpc.isoAudit.createCorrectiveAction.useMutation({ onSuccess: () => { toast.success("Corrective action created"); refetch(); setShowCreate(false); } });
+  const updateMut = trpc.isoAudit.updateCorrectiveAction.useMutation({ onSuccess: () => { toast.success("Updated"); refetch(); } });
+
+  const [showCreate, setShowCreate] = useState(false);
+  const [form, setForm] = useState({ auditId: "", description: "", rootCause: "", actionOwner: "", targetDate: "", priority: "Medium", standard: "ISO 27001" });
+
+  const overdue = cas?.filter(c => c.targetDate && new Date(c.targetDate) < new Date() && c.status !== "Closed") ?? [];
+  const critical = cas?.filter(c => c.priority === "Critical" && c.status !== "Closed") ?? [];
+
+  return (
+    <div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+        <h2 style={{ color: S.text, fontSize: 18, fontWeight: 700, margin: 0 }}>Corrective Actions</h2>
+        <button onClick={() => setShowCreate(v => !v)}
+          style={{ background: `${S.accent}20`, border: `1px solid ${S.accent}40`, borderRadius: 8, padding: "6px 14px", color: S.accent, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+          <Plus size={12} /> New Corrective Action
+        </button>
+      </div>
+
+      {(overdue.length > 0 || critical.length > 0) && (
+        <div style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
+          {overdue.length > 0 && (
+            <div style={{ background: `${S.danger}15`, border: `1px solid ${S.danger}30`, borderRadius: 8, padding: "8px 14px", display: "flex", alignItems: "center", gap: 8 }}>
+              <AlertTriangle size={14} style={{ color: S.danger }} />
+              <span style={{ color: S.danger, fontSize: 12, fontWeight: 600 }}>{overdue.length} Overdue Action{overdue.length > 1 ? "s" : ""}</span>
+            </div>
+          )}
+          {critical.length > 0 && (
+            <div style={{ background: `${S.danger}15`, border: `1px solid ${S.danger}30`, borderRadius: 8, padding: "8px 14px", display: "flex", alignItems: "center", gap: 8 }}>
+              <AlertCircle size={14} style={{ color: S.danger }} />
+              <span style={{ color: S.danger, fontSize: 12, fontWeight: 600 }}>{critical.length} Critical Open Action{critical.length > 1 ? "s" : ""}</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {showCreate && (
+        <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20, marginBottom: 20 }}>
+          <h3 style={{ color: S.text, fontSize: 14, fontWeight: 600, margin: "0 0 16px" }}>New Corrective Action</h3>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <div>
+              <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Audit *</label>
+              <select value={form.auditId} onChange={e => setForm(f => ({ ...f, auditId: e.target.value }))}
+                style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 12px", color: S.text, fontSize: 13 }}>
+                <option value="">Select audit…</option>
+                {audits?.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Standard</label>
+              <select value={form.standard} onChange={e => setForm(f => ({ ...f, standard: e.target.value }))}
+                style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 12px", color: S.text, fontSize: 13 }}>
+                {["ISO 27001", "ISO 27009", "DORA", "GDPR"].map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+            <div style={{ gridColumn: "1 / -1" }}>
+              <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Description *</label>
+              <textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} rows={2} placeholder="What needs to be corrected?"
+                style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 12px", color: S.text, fontSize: 13, resize: "vertical" }} />
+            </div>
+            <div>
+              <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Action Owner</label>
+              <input value={form.actionOwner} onChange={e => setForm(f => ({ ...f, actionOwner: e.target.value }))} placeholder="Name"
+                style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 12px", color: S.text, fontSize: 13 }} />
+            </div>
+            <div>
+              <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Target Date</label>
+              <input type="date" value={form.targetDate} onChange={e => setForm(f => ({ ...f, targetDate: e.target.value }))}
+                style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 12px", color: S.text, fontSize: 13 }} />
+            </div>
+            <div>
+              <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Priority</label>
+              <select value={form.priority} onChange={e => setForm(f => ({ ...f, priority: e.target.value }))}
+                style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 12px", color: S.text, fontSize: 13 }}>
+                {["Low", "Medium", "High", "Critical"].map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Root Cause</label>
+              <input value={form.rootCause} onChange={e => setForm(f => ({ ...f, rootCause: e.target.value }))} placeholder="Why did this occur?"
+                style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 12px", color: S.text, fontSize: 13 }} />
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
+            <button onClick={() => createMut.mutate({ ...form, auditId: parseInt(form.auditId), priority: form.priority as any, standard: form.standard as any })}
+              disabled={!form.description || !form.auditId || createMut.isPending}
+              style={{ background: `${S.accent}20`, border: `1px solid ${S.accent}40`, borderRadius: 6, padding: "8px 20px", color: S.accent, fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+              {createMut.isPending ? <Loader2 size={13} className="animate-spin" /> : null}
+              Create
+            </button>
+            <button onClick={() => setShowCreate(false)}
+              style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 20px", color: S.muted, fontSize: 13, cursor: "pointer" }}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {cas?.length === 0 && (
+          <div style={{ textAlign: "center", padding: 40, color: S.muted }}>
+            <CheckCircle size={32} style={{ margin: "0 auto 12px", opacity: 0.3 }} />
+            <p>No corrective actions. Great work!</p>
+          </div>
+        )}
+        {cas?.map(ca => {
+          const isOverdue = ca.targetDate && new Date(ca.targetDate) < new Date() && ca.status !== "Closed";
+          return (
+            <div key={ca.id} style={{ background: S.card, border: `1px solid ${isOverdue ? S.danger + "50" : S.border}`, borderRadius: 10, padding: "12px 16px" }}>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <StatusBadge status={isOverdue ? "Overdue" : ca.status} />
+                    <span style={{ background: `${RISK_COLORS[ca.priority ?? "Medium"]}20`, color: RISK_COLORS[ca.priority ?? "Medium"], border: `1px solid ${RISK_COLORS[ca.priority ?? "Medium"]}30`, borderRadius: 6, padding: "2px 8px", fontSize: 11, fontWeight: 600 }}>{ca.priority}</span>
+                    <span style={{ background: "rgba(255,255,255,0.06)", color: S.muted, borderRadius: 6, padding: "2px 8px", fontSize: 11 }}>{ca.standard}</span>
+                  </div>
+                  <p style={{ color: S.text, fontSize: 13, margin: "6px 0 0", fontWeight: 500 }}>{ca.description}</p>
+                  <div style={{ display: "flex", gap: 16, marginTop: 4, flexWrap: "wrap" }}>
+                    {ca.actionOwner && <span style={{ color: S.muted, fontSize: 12 }}>Owner: {ca.actionOwner}</span>}
+                    {ca.targetDate && <span style={{ color: isOverdue ? S.danger : S.muted, fontSize: 12 }}>Due: {new Date(ca.targetDate).toLocaleDateString()}</span>}
+                  </div>
+                </div>
+                <select value={ca.status} onChange={e => updateMut.mutate({ id: ca.id, status: e.target.value as any })}
+                  style={{ background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "4px 8px", color: S.text, fontSize: 11, flexShrink: 0 }}>
+                  {["Open", "In Progress", "Pending Verification", "Closed"].map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
+export default function IsoAuditTracker() {
+  const [activeTab, setActiveTab] = useState<"overview" | "dora" | "gdpr" | "audits" | "cas">("overview");
+  const { data: stats, refetch: refetchStats } = trpc.isoAudit.getDashboardStats.useQuery();
+  const [aiAuditId, setAiAuditId] = useState("");
+  const [aiStandard, setAiStandard] = useState<"ISO 27001" | "ISO 27009" | "DORA" | "GDPR">("ISO 27001");
+  const [aiAssessment, setAiAssessment] = useState("");
+  const aiMut = trpc.isoAudit.aiAssessCompliance.useMutation({
+    onSuccess: (data) => setAiAssessment(data.assessment),
+    onError: () => toast.error("AI assessment failed"),
+  });
+  const { data: audits } = trpc.isoAudit.listAudits.useQuery();
+
+  const tabs = [
+    { id: "overview", label: "Overview", icon: BarChart2 },
+    { id: "dora", label: "DORA", icon: TrendingUp },
+    { id: "gdpr", label: "GDPR", icon: Globe },
+    { id: "audits", label: "Audits", icon: FileText },
+    { id: "cas", label: "Corrective Actions", icon: AlertTriangle },
+  ] as const;
+
+  return (
+    <div style={{ background: S.bg, minHeight: "100vh", padding: 20, color: S.text }}>
+      {/* Header */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(30,144,255,0.15)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <Shield size={20} style={{ color: S.accent }} />
+          </div>
+          <div>
+            <h1 style={{ color: S.text, fontSize: 20, fontWeight: 700, margin: 0 }}>ISO Audit Tracker</h1>
+            <p style={{ color: S.muted, fontSize: 12, margin: 0 }}>ISO 27001 · ISO 27009 · DORA · GDPR</p>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <SopDownloadButton sopKey="iso-audit-tracker" label="SOP & Working Instructions" variant="compact" />
+          <button onClick={() => refetchStats()} style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${S.border}`, borderRadius: 8, padding: "6px 10px", color: S.muted, cursor: "pointer" }}>
+            <RefreshCw size={14} />
+          </button>
+        </div>
+      </div>
+
+      {/* Stats Row */}
+      {stats && (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 12, marginBottom: 24 }}>
+          <StatCard label="Total Audits" value={stats.totalAudits} sub={`${stats.activeAudits} active`} color={S.accent} icon={FileText} />
+          <StatCard label="ISO Compliance" value={`${stats.complianceRate}%`} sub={`${stats.compliantFindings}/${stats.totalFindings} controls`} color={stats.complianceRate >= 80 ? S.success : stats.complianceRate >= 50 ? S.warning : S.danger} icon={CheckCircle} />
+          <StatCard label="DORA Rate" value={`${stats.doraRate}%`} sub={`${stats.doraCompliant}/${stats.doraControls} articles`} color={stats.doraRate >= 80 ? S.success : stats.doraRate >= 50 ? S.warning : S.danger} icon={TrendingUp} />
+          <StatCard label="GDPR Rate" value={`${stats.gdprRate}%`} sub={`${stats.gdprCompliant}/${stats.gdprControls} articles`} color={stats.gdprRate >= 80 ? S.success : stats.gdprRate >= 50 ? S.warning : S.danger} icon={Lock} />
+          <StatCard label="Open CAs" value={stats.openCAs} sub={stats.overdueCAs > 0 ? `${stats.overdueCAs} overdue` : "none overdue"} color={stats.overdueCAs > 0 ? S.danger : S.success} icon={AlertTriangle} />
+          <StatCard label="Critical Open CAs" value={stats.criticalOpenCAs} sub={stats.criticalOpenCAs > 0 ? "Immediate action required" : "None critical"} color={stats.criticalOpenCAs > 0 ? S.danger : S.success} icon={AlertCircle} />
+        </div>
+      )}
+
+      {/* Compliance Overview Bars */}
+      {stats && stats.totalFindings > 0 && (
+        <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20, marginBottom: 24 }}>
+          <h3 style={{ color: S.text, fontSize: 14, fontWeight: 600, margin: "0 0 16px" }}>Compliance Overview</h3>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+            <div>
+              <ComplianceBar label="ISO 27001/27009 Findings" rate={stats.complianceRate} color={stats.complianceRate >= 80 ? S.success : stats.complianceRate >= 50 ? S.warning : S.danger} total={stats.totalFindings} compliant={stats.compliantFindings} />
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <span style={{ background: `${S.success}15`, color: S.success, borderRadius: 6, padding: "2px 8px", fontSize: 11 }}>Compliant: {stats.compliantFindings}</span>
+                <span style={{ background: `${S.warning}15`, color: S.warning, borderRadius: 6, padding: "2px 8px", fontSize: 11 }}>Partial: {stats.partialFindings}</span>
+                <span style={{ background: `${S.danger}15`, color: S.danger, borderRadius: 6, padding: "2px 8px", fontSize: 11 }}>Non-Compliant: {stats.nonCompliantFindings}</span>
+              </div>
+            </div>
+            <div>
+              <ComplianceBar label="DORA Articles" rate={stats.doraRate} color={stats.doraRate >= 80 ? S.success : stats.doraRate >= 50 ? S.warning : S.danger} total={stats.doraControls} compliant={stats.doraCompliant} />
+              <ComplianceBar label="GDPR Articles" rate={stats.gdprRate} color={stats.gdprRate >= 80 ? S.success : stats.gdprRate >= 50 ? S.warning : S.danger} total={stats.gdprControls} compliant={stats.gdprCompliant} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* AI Assessment Panel */}
+      <div style={{ background: S.card, border: `1px solid rgba(156,95,255,0.3)`, borderRadius: 12, padding: 20, marginBottom: 24 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
+          <Sparkles size={16} style={{ color: S.purple }} />
+          <h3 style={{ color: S.purple, fontSize: 14, fontWeight: 600, margin: 0 }}>AI Compliance Assessment</h3>
+        </div>
+        <div style={{ display: "flex", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
+          <select value={aiAuditId} onChange={e => setAiAuditId(e.target.value)}
+            style={{ background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 12px", color: S.text, fontSize: 12, flex: 1, minWidth: 200 }}>
+            <option value="">Select audit…</option>
+            {audits?.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+          <select value={aiStandard} onChange={e => setAiStandard(e.target.value as any)}
+            style={{ background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 12px", color: S.text, fontSize: 12 }}>
+            {["ISO 27001", "ISO 27009", "DORA", "GDPR"].map(s => <option key={s} value={s}>{s}</option>)}
+          </select>
+          <button onClick={() => aiMut.mutate({ auditId: parseInt(aiAuditId), standard: aiStandard })}
+            disabled={!aiAuditId || aiMut.isPending}
+            style={{ background: `${S.purple}20`, border: `1px solid ${S.purple}40`, borderRadius: 6, padding: "6px 16px", color: S.purple, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+            {aiMut.isPending ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
+            Assess Compliance
+          </button>
+        </div>
+        {aiAssessment && (
+          <div style={{ background: "rgba(156,95,255,0.05)", border: `1px solid rgba(156,95,255,0.2)`, borderRadius: 8, padding: 14 }}>
+            <pre style={{ color: S.text, fontSize: 12, lineHeight: 1.7, whiteSpace: "pre-wrap", margin: 0 }}>{aiAssessment}</pre>
+          </div>
+        )}
+      </div>
+
+      {/* Tabs */}
+      <div style={{ display: "flex", gap: 4, marginBottom: 20, borderBottom: `1px solid ${S.border}`, paddingBottom: 0 }}>
+        {tabs.map(tab => (
+          <button key={tab.id} onClick={() => setActiveTab(tab.id)}
+            style={{
+              background: activeTab === tab.id ? `${S.accent}15` : "transparent",
+              border: "none",
+              borderBottom: activeTab === tab.id ? `2px solid ${S.accent}` : "2px solid transparent",
+              padding: "8px 16px",
+              color: activeTab === tab.id ? S.accent : S.muted,
+              fontSize: 13,
+              fontWeight: activeTab === tab.id ? 600 : 400,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              marginBottom: -1,
+            }}>
+            <tab.icon size={14} />
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Tab Content */}
+      {activeTab === "dora" && <DoraTab />}
+      {activeTab === "gdpr" && <GdprTab />}
+      {activeTab === "audits" && <AuditsTab />}
+      {activeTab === "cas" && <CorrectiveActionsTab />}
+      {activeTab === "overview" && (
+        <div style={{ textAlign: "center", padding: 40, color: S.muted }}>
+          <Shield size={48} style={{ margin: "0 auto 16px", opacity: 0.3 }} />
+          <p style={{ fontSize: 14 }}>Select a tab above to manage audits, DORA controls, GDPR controls, or corrective actions.</p>
+          <p style={{ fontSize: 12, marginTop: 8 }}>Start by seeding the DORA and GDPR control frameworks, then create your first audit.</p>
+        </div>
+      )}
+    </div>
+  );
+}

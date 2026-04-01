@@ -1,3 +1,4 @@
+import SopDownloadButton from "@/components/SopDownloadButton";
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -73,6 +74,7 @@ export default function SopBot() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-foreground">SOP BOT</h1>
+            <SopDownloadButton sopKey="sop-bot" label="Working Instructions" variant="compact" />
             <p className="text-xs text-muted-foreground">Search and query standard operating procedures</p>
           </div>
         </div>

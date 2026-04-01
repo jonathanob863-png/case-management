@@ -5,6 +5,8 @@ import { cryptoRouter } from "./routers/crypto";
 import { scheduleRouter } from "./routers/schedule";
 import { razorRouter } from "./routers/razor";
 import { notificationsRouter } from "./routers/notifications";
+import { sopDownloadRouter } from "./routers/sopDownload";
+import { isoAuditRouter } from "./routers/isoAudit";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -1826,5 +1828,7 @@ export const appRouter = router({
         return { summary: String(resp.choices?.[0]?.message?.content ?? "") };
       }),
   }),
+  sopDownload: sopDownloadRouter,
+  isoAudit: isoAuditRouter,
 });
 export type AppRouter = typeof appRouter;

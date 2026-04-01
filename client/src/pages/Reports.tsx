@@ -1,3 +1,4 @@
+import SopDownloadButton from "@/components/SopDownloadButton";
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
@@ -288,7 +289,8 @@ export default function Reports() {
             </div>
             <div className="text-left">
               <h1 className="text-3xl font-extrabold text-white tracking-tight">Report Builder Suite</h1>
-              <p className="text-sm text-white/80 mt-1">Intelligence & Investigations Center — Global Security</p>
+            <SopDownloadButton sopKey="reports-dashboard" label="SOP & Working Instructions" variant="compact" />
+              <p className="text-sm text-white/80 mt-1">Intelligence & Investigations Centre</p>
             </div>
           </div>
           <p className="text-white/75 text-sm max-w-xl mx-auto leading-relaxed">

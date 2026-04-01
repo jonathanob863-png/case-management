@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
 import { trpc } from "@/lib/trpc";
+import SopDownloadButton from "@/components/SopDownloadButton";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -277,6 +278,7 @@ export default function CmsDashboard() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-white">Case Management</h1>
+            <SopDownloadButton sopKey="case-management" label="SOP & Working Instructions" variant="compact" />
           <p className="text-sm text-gray-400 mt-0.5">Track, assign, and manage investigation cases</p>
         </div>
         <div className="flex items-center gap-2">

@@ -27,6 +27,7 @@ import {
   BookOpen,
   Briefcase,
   Calendar,
+  CheckSquare,
   FileText,
   LayoutDashboard,
   LogOut,
@@ -54,6 +55,7 @@ const menuItems = [
   { icon: Calendar, label: "Schedule", path: "/cms/schedule" },
   { icon: Shield, label: "RAZOR Intelligence", path: "/razor" },
   { icon: BarChart2, label: "Scorecard Dashboard", path: "/scorecard" },
+  { icon: CheckSquare, label: "ISO Audit Tracker", path: "/iso-audit" },
   { icon: Video, label: "Videos", path: "/videos" },
 ];
 
