@@ -99,3 +99,9 @@
 - [x] Create Videos page with overview video + 10 individual dashboard clips
 - [x] Add Videos nav link to sidebar
 - [x] Register /videos route in App.tsx
+
+## Schedule Anonymisation + Video Embed (Apr 2026)
+- [x] Find all real analyst names in schedule_entries, cms_analysts, and any seed data
+- [x] Replace real names with sample names in the DB (10,980 rows updated across 30 analysts)
+- [x] Update any hardcoded names in frontend/config files
+- [x] Embed Schedule video on the Videos page (updated URL with new recording showing sample names)
