@@ -7,7 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import {
   BarChart2, Plus, Loader2, TrendingUp, TrendingDown,
-  Download, Upload, ChevronDown, ChevronRight, User, Mail, GitCompare
+  Download, Upload, ChevronDown, ChevronRight, User, Mail,
+  GitCompare, AlertTriangle, Bell, History
 } from "lucide-react";
 import { Chart, registerables } from "chart.js";
 
@@ -35,7 +36,6 @@ const IIC_METRICS: { key: string; label: string; suffix?: string; higherIsBetter
   { key: "threatsEscalated",      label: "Threats Escalated",        higherIsBetter: false },
 ];
 
-// Default targets for each KPI
 const DEFAULT_TARGETS: Record<string, number> = {
   highPriorityCompleted: 25,
   avgTimeHighPriority:   2.0,
@@ -60,6 +60,22 @@ const CSV_TEMPLATE = `weekKey,region,metricType,value,analyst,target
 2026-W15,MPK,threatsReviewed,40,,`;
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+function getTargetPct(value: number, target: number, higherIsBetter?: boolean): number {
+  if (!target) return 0;
+  return Math.min(100, Math.round(
+    (higherIsBetter ? value / target : target / Math.max(value, 0.01)) * 100
+  ));
+}
+
+function countUnderperforming(regionData: Record<string, number>, targets: Record<string, number>): number {
+  return IIC_METRICS.filter(m => {
+    const val = regionData[m.key] ?? 0;
+    const target = targets[m.key] ?? 0;
+    if (!target || val === 0) return false;
+    return getTargetPct(val, target, m.higherIsBetter) < 70;
+  }).length;
+}
+
 function TrendBadge({ direction, percentChange }: { direction: string; percentChange: string }) {
   if (direction === "same") return <span className="text-xs text-muted-foreground">—</span>;
   const isUp = direction === "up";
@@ -73,9 +89,7 @@ function TrendBadge({ direction, percentChange }: { direction: string; percentCh
 
 function TargetBar({ value, target, higherIsBetter }: { value: number; target: number; higherIsBetter?: boolean }) {
   if (!target) return null;
-  const pct = Math.min(100, Math.round(
-    (higherIsBetter ? value / target : target / Math.max(value, 0.01)) * 100
-  ));
+  const pct = getTargetPct(value, target, higherIsBetter);
   const barColor = pct >= 90 ? "#3fb950" : pct >= 70 ? "#f0883e" : "#f85149";
   return (
     <div className="mt-1">
@@ -90,7 +104,7 @@ function TargetBar({ value, target, higherIsBetter }: { value: number; target: n
   );
 }
 
-// ─── Trend Chart (supports compare mode) ─────────────────────────────────────
+// ─── Trend Chart ──────────────────────────────────────────────────────────────
 function ScorecardChart({
   canvasId, allWeeksData, compareWeeksData, metricKey, title, compareWeek
 }: {
@@ -113,11 +127,9 @@ function ScorecardChart({
       data: allWeeksData.map(w => w.data[region]?.[metricKey] ?? 0),
       borderColor: REGION_CHART_COLORS[region],
       backgroundColor: REGION_CHART_COLORS[region] + "33",
-      tension: 0.3, fill: false, pointRadius: 4, pointHoverRadius: 6,
-      borderWidth: 2,
+      tension: 0.3, fill: false, pointRadius: 4, pointHoverRadius: 6, borderWidth: 2,
     }));
 
-    // Compare datasets — dashed lines
     const compareDatasets = compareWeek && compareWeeksData && compareWeeksData.length > 0
       ? REGIONS.map(region => ({
           label: `${region} (${compareWeek})`,
@@ -131,22 +143,11 @@ function ScorecardChart({
 
     chartRef.current = new Chart(canvasRef.current, {
       type: "line",
-      data: {
-        labels: allWeeksData.map(w => w.week),
-        datasets: [...primaryDatasets, ...compareDatasets],
-      },
+      data: { labels: allWeeksData.map(w => w.week), datasets: [...primaryDatasets, ...compareDatasets] },
       options: {
         responsive: true, maintainAspectRatio: false,
         plugins: {
-          legend: {
-            position: "bottom",
-            labels: { color: "#8b949e", padding: 10, usePointStyle: true, font: { size: 10 } },
-          },
-          tooltip: {
-            callbacks: {
-              title: (items) => items[0]?.label ?? "",
-            },
-          },
+          legend: { position: "bottom", labels: { color: "#8b949e", padding: 10, usePointStyle: true, font: { size: 10 } } },
         },
         scales: {
           x: { grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#8b949e", font: { size: 10 } } },
@@ -168,13 +169,10 @@ function ScorecardChart({
 // ─── Analyst Drill-down ───────────────────────────────────────────────────────
 function AnalystDrilldown({ weekKey, region }: { weekKey: string; region: string }) {
   const { data, isLoading } = trpc.scorecard.getAnalystBreakdown.useQuery(
-    { weekKey, region },
-    { enabled: !!weekKey }
+    { weekKey, region }, { enabled: !!weekKey }
   );
-
   if (isLoading) return <div className="flex justify-center py-3"><Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /></div>;
   if (!data || data.length === 0) return <p className="text-xs text-muted-foreground text-center py-3">No analyst data for this week.</p>;
-
   return (
     <div className="mt-3 space-y-2">
       {data.map(({ analyst, metrics }) => (
@@ -201,6 +199,80 @@ function AnalystDrilldown({ weekKey, region }: { weekKey: string; region: string
   );
 }
 
+// ─── History Table ────────────────────────────────────────────────────────────
+function HistoryTable({ allWeeksData }: { allWeeksData: { week: string; data: Record<string, Record<string, number>> }[] }) {
+  const [expandedMetric, setExpandedMetric] = useState<string | null>(null);
+  if (allWeeksData.length === 0) return null;
+
+  const sortedWeeks = [...allWeeksData].sort((a, b) => b.week.localeCompare(a.week));
+
+  return (
+    <div className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(255,255,255,0.08)" }}>
+      <div className="flex items-center gap-2 px-4 py-3" style={{ background: "rgba(255,255,255,0.04)", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+        <History className="w-4 h-4 text-muted-foreground" />
+        <span className="text-sm font-semibold text-foreground">Scorecard History</span>
+        <span className="text-xs text-muted-foreground ml-1">({sortedWeeks.length} weeks)</span>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs">
+          <thead>
+            <tr style={{ background: "rgba(255,255,255,0.03)", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+              <th className="text-left px-4 py-2 text-muted-foreground font-medium sticky left-0" style={{ background: "rgba(13,17,23,0.95)" }}>KPI</th>
+              {sortedWeeks.map(w => (
+                <th key={w.week} className="text-center px-3 py-2 text-muted-foreground font-medium whitespace-nowrap">{w.week}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {IIC_METRICS.map((m, idx) => (
+              <>
+                <tr
+                  key={m.key}
+                  className="cursor-pointer"
+                  style={{ background: idx % 2 === 0 ? "rgba(255,255,255,0.01)" : "transparent", borderBottom: "1px solid rgba(255,255,255,0.04)" }}
+                  onClick={() => setExpandedMetric(expandedMetric === m.key ? null : m.key)}
+                >
+                  <td className="px-4 py-2 font-medium text-foreground sticky left-0 flex items-center gap-1.5" style={{ background: idx % 2 === 0 ? "rgba(13,17,23,0.97)" : "rgba(13,17,23,0.95)" }}>
+                    {expandedMetric === m.key ? <ChevronDown className="w-3 h-3 text-muted-foreground" /> : <ChevronRight className="w-3 h-3 text-muted-foreground" />}
+                    {m.label}
+                  </td>
+                  {sortedWeeks.map(w => {
+                    // Show Global value in main row
+                    const val = w.data["Global"]?.[m.key] ?? 0;
+                    return (
+                      <td key={w.week} className="text-center px-3 py-2 text-foreground">
+                        {val > 0 ? `${val % 1 === 0 ? val : val.toFixed(1)}${m.suffix ?? ""}` : <span className="text-muted-foreground">—</span>}
+                      </td>
+                    );
+                  })}
+                </tr>
+                {expandedMetric === m.key && REGIONS.filter(r => r !== "Global").map(region => {
+                  const cfg = REGION_CONFIG[region]!;
+                  return (
+                    <tr key={`${m.key}-${region}`} style={{ background: "rgba(0,0,0,0.2)", borderBottom: "1px solid rgba(255,255,255,0.03)" }}>
+                      <td className="px-4 py-1.5 sticky left-0" style={{ background: "rgba(0,0,0,0.4)" }}>
+                        <span className="ml-5 text-xs" style={{ color: cfg.borderColor }}>{cfg.icon} {region}</span>
+                      </td>
+                      {sortedWeeks.map(w => {
+                        const val = w.data[region]?.[m.key] ?? 0;
+                        return (
+                          <td key={w.week} className="text-center px-3 py-1.5 text-xs" style={{ color: cfg.borderColor }}>
+                            {val > 0 ? `${val % 1 === 0 ? val : val.toFixed(1)}${m.suffix ?? ""}` : <span className="text-muted-foreground">—</span>}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function Scorecard() {
   const [selectedWeek, setSelectedWeek] = useState<string | undefined>(undefined);
@@ -212,14 +284,22 @@ export default function Scorecard() {
   const [expandedRegions, setExpandedRegions] = useState<Set<string>>(new Set());
   const [targets, setTargets] = useState<Record<string, number>>(DEFAULT_TARGETS);
   const [targetsOpen, setTargetsOpen] = useState(false);
+  const [alertingRegion, setAlertingRegion] = useState<string | null>(null);
   const [form, setForm] = useState({ weekKey: "", region: "Global", metricType: IIC_METRICS[0]!.key, value: "" });
 
   const { data: dashboard, isLoading, refetch } = trpc.scorecard.getDashboard.useQuery(
-    { selectedWeek },
-    { refetchOnWindowFocus: false }
+    { selectedWeek }, { refetchOnWindowFocus: false }
   );
 
-  // Compare week data — reuse getDashboard with compareWeek as selectedWeek
+  const { data: dbTargets } = trpc.scorecard.getTargets.useQuery(undefined, { refetchOnWindowFocus: false });
+
+  // Load DB targets on mount
+  useEffect(() => {
+    if (dbTargets && Object.keys(dbTargets).length > 0) {
+      setTargets(t => ({ ...t, ...dbTargets }));
+    }
+  }, [dbTargets]);
+
   const { data: compareDashboard } = trpc.scorecard.getDashboard.useQuery(
     { selectedWeek: compareWeek === "none" ? undefined : compareWeek },
     { enabled: compareMode && compareWeek !== "none", refetchOnWindowFocus: false }
@@ -238,9 +318,19 @@ export default function Scorecard() {
     onError: () => toast.error("Import failed — check CSV format"),
   });
 
+  const saveTargetsMut = trpc.scorecard.saveTargets.useMutation({
+    onSuccess: () => { toast.success("Targets saved to database"); setTargetsOpen(false); },
+    onError: () => toast.error("Failed to save targets"),
+  });
+
   const sendSummaryMut = trpc.scorecard.sendScorecardSummary.useMutation({
-    onSuccess: () => toast.success("Scorecard summary sent to owner!"),
+    onSuccess: () => toast.success("Scorecard summary sent!"),
     onError: () => toast.error("Failed to send summary"),
+  });
+
+  const notifyOwnerMut = trpc.system.notifyOwner.useMutation({
+    onSuccess: () => { toast.success(`SOM alerted for ${alertingRegion}`); setAlertingRegion(null); },
+    onError: () => toast.error("Failed to send alert"),
   });
 
   useEffect(() => {
@@ -252,6 +342,26 @@ export default function Scorecard() {
       const next = new Set(prev);
       if (next.has(region)) next.delete(region); else next.add(region);
       return next;
+    });
+  }
+
+  function alertSom(region: string) {
+    if (!selectedWeek) return;
+    const regionData = currentData[region] ?? {};
+    const underKpis = IIC_METRICS.filter(m => {
+      const val = regionData[m.key] ?? 0;
+      const target = targets[m.key] ?? 0;
+      return target > 0 && val > 0 && getTargetPct(val, target, m.higherIsBetter) < 70;
+    });
+    const kpiList = underKpis.map(m => {
+      const val = regionData[m.key] ?? 0;
+      const pct = getTargetPct(val, targets[m.key]!, m.higherIsBetter);
+      return `• ${m.label}: ${val % 1 === 0 ? val : val.toFixed(1)}${m.suffix ?? ""} (${pct}% of target)`;
+    }).join("\n");
+    setAlertingRegion(region);
+    notifyOwnerMut.mutate({
+      title: `⚠️ Scorecard Alert — ${region} underperforming (${selectedWeek})`,
+      content: `Region ${region} has ${underKpis.length} KPI${underKpis.length !== 1 ? "s" : ""} below 70% of target for ${selectedWeek}:\n\n${kpiList}\n\nPlease review in the IIC Operations Portal.`,
     });
   }
 
@@ -267,13 +377,6 @@ export default function Scorecard() {
     bulkImportMut.mutate({ rows });
   }
 
-  function downloadTemplate() {
-    const a = document.createElement("a");
-    a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(CSV_TEMPLATE);
-    a.download = "scorecard_import_template.csv";
-    a.click();
-  }
-
   function exportCSV() {
     if (!dashboard) return;
     const rows = ["Region,Metric,Value,Week"];
@@ -286,6 +389,13 @@ export default function Scorecard() {
     const a = document.createElement("a");
     a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(rows.join("\n"));
     a.download = `scorecard_${dashboard.selectedWeek}.csv`;
+    a.click();
+  }
+
+  function downloadTemplate() {
+    const a = document.createElement("a");
+    a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(CSV_TEMPLATE);
+    a.download = "scorecard_import_template.csv";
     a.click();
   }
 
@@ -309,16 +419,14 @@ export default function Scorecard() {
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          {/* Export CSV */}
           <button onClick={exportCSV} className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium text-muted-foreground hover:text-foreground transition-colors border border-border">
             <Download className="w-3.5 h-3.5" /> Export CSV
           </button>
 
-          {/* Send Summary Email */}
           <button
             onClick={() => selectedWeek && sendSummaryMut.mutate({ weekKey: selectedWeek })}
             disabled={!selectedWeek || sendSummaryMut.isPending}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors border border-border disabled:opacity-40"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors border disabled:opacity-40"
             style={{ color: "#58a6ff", borderColor: "rgba(88,166,255,0.3)" }}
           >
             {sendSummaryMut.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
@@ -335,7 +443,7 @@ export default function Scorecard() {
             <DialogContent className="max-w-sm">
               <DialogHeader><DialogTitle>Set KPI Targets</DialogTitle></DialogHeader>
               <div className="space-y-3">
-                <p className="text-xs text-muted-foreground">These targets are used for progress bars on region cards and the summary email.</p>
+                <p className="text-xs text-muted-foreground">Targets are saved to the database and shared across all sessions.</p>
                 {IIC_METRICS.map(m => (
                   <div key={m.key} className="flex items-center justify-between gap-3">
                     <label className="text-xs text-foreground flex-1">{m.label}</label>
@@ -347,8 +455,13 @@ export default function Scorecard() {
                     />
                   </div>
                 ))}
-                <Button className="w-full" size="sm" onClick={() => { setTargetsOpen(false); toast.success("Targets updated"); }}>
-                  Apply Targets
+                <Button
+                  className="w-full"
+                  size="sm"
+                  disabled={saveTargetsMut.isPending}
+                  onClick={() => saveTargetsMut.mutate({ targets })}
+                >
+                  {saveTargetsMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Targets to Database"}
                 </Button>
               </div>
             </DialogContent>
@@ -364,7 +477,7 @@ export default function Scorecard() {
             <DialogContent className="max-w-lg">
               <DialogHeader><DialogTitle>Bulk Import Scorecard Data</DialogTitle></DialogHeader>
               <div className="space-y-3">
-                <p className="text-xs text-muted-foreground">Paste CSV data. Required: <code className="bg-muted px-1 rounded">weekKey, region, metricType, value</code>. Optional: <code className="bg-muted px-1 rounded">analyst, target</code>.</p>
+                <p className="text-xs text-muted-foreground">Paste CSV. Required: <code className="bg-muted px-1 rounded">weekKey, region, metricType, value</code>.</p>
                 <button onClick={downloadTemplate} className="text-xs text-blue-400 hover:text-blue-300 underline">Download CSV template</button>
                 <textarea
                   className="w-full h-48 rounded-md border border-border bg-background text-xs font-mono p-2 resize-none focus:outline-none focus:ring-1 focus:ring-ring"
@@ -433,7 +546,6 @@ export default function Scorecard() {
           </SelectContent>
         </Select>
 
-        {/* Compare mode toggle */}
         <button
           onClick={() => { setCompareMode(m => !m); setCompareWeek("none"); }}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors border ${compareMode ? "border-blue-500 text-blue-400" : "border-border text-muted-foreground hover:text-foreground"}`}
@@ -461,48 +573,60 @@ export default function Scorecard() {
         )}
       </div>
 
-      {/* ── Loading ── */}
       {isLoading && (
         <div className="flex items-center justify-center h-48">
           <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
         </div>
       )}
 
-      {/* ── Empty ── */}
       {!isLoading && weeks.length === 0 && (
         <div className="text-center py-20 text-muted-foreground">
           <BarChart2 className="w-14 h-14 mx-auto mb-4 opacity-20" />
           <p className="text-base font-medium mb-1">No scorecard data yet</p>
-          <p className="text-sm">Use "Log Metric" to add individual KPIs, or "Bulk Import" to upload a CSV.</p>
+          <p className="text-sm">Use "Log Metric" or "Bulk Import" to add KPI data.</p>
         </div>
       )}
 
-      {/* ── Region Cards ── */}
       {!isLoading && weeks.length > 0 && (
         <>
+          {/* ── Region Cards ── */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             {REGIONS.map(region => {
               const cfg = REGION_CONFIG[region]!;
               const regionData = currentData[region] ?? {};
               const regionTrends = trends[region] ?? {};
               const isExpanded = expandedRegions.has(region);
+              const underCount = countUnderperforming(regionData, targets);
+              const isUnderperforming = underCount >= 3;
+
               return (
-                <div key={region} className="rounded-xl p-4" style={{ background: cfg.color, border: `2px solid ${cfg.borderColor}` }}>
+                <div key={region} className="rounded-xl p-4" style={{
+                  background: cfg.color,
+                  border: `2px solid ${isUnderperforming ? "#f85149" : cfg.borderColor}`,
+                  boxShadow: isUnderperforming ? "0 0 0 1px rgba(248,81,73,0.3)" : "none",
+                }}>
                   {/* Region header */}
-                  <div className="flex items-center gap-2 mb-4 pb-3" style={{ borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
+                  <div className="flex items-center gap-2 mb-3 pb-3" style={{ borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
                     <span className="text-2xl">{cfg.icon}</span>
-                    <span className="text-sm font-bold uppercase tracking-wider flex-1" style={{ color: cfg.borderColor }}>{region}</span>
+                    <span className="text-sm font-bold uppercase tracking-wider flex-1" style={{ color: isUnderperforming ? "#f85149" : cfg.borderColor }}>{region}</span>
+                    {isUnderperforming && (
+                      <span className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-bold" style={{ background: "rgba(248,81,73,0.2)", color: "#f85149" }}>
+                        <AlertTriangle className="w-3 h-3" /> {underCount}
+                      </span>
+                    )}
                   </div>
 
-                  {/* KPI rows with progress bars */}
+                  {/* KPI rows */}
                   <div className="space-y-3">
                     {IIC_METRICS.map(m => {
                       const val = regionData[m.key] ?? 0;
                       const trend = regionTrends[m.key];
                       const displayVal = val % 1 === 0 ? val : val.toFixed(1);
                       const target = targets[m.key] ?? 0;
+                      const pct = target > 0 ? getTargetPct(val, target, m.higherIsBetter) : 100;
+                      const isLow = target > 0 && val > 0 && pct < 70;
                       return (
-                        <div key={m.key} className="px-2 py-2 rounded-md" style={{ background: "rgba(0,0,0,0.2)" }}>
+                        <div key={m.key} className="px-2 py-2 rounded-md" style={{ background: isLow ? "rgba(248,81,73,0.08)" : "rgba(0,0,0,0.2)", border: isLow ? "1px solid rgba(248,81,73,0.2)" : "1px solid transparent" }}>
                           <div className="flex items-center justify-between">
                             <span className="text-xs text-muted-foreground truncate flex-1 mr-2">{m.label}</span>
                             <div className="flex items-center gap-1.5 shrink-0">
@@ -510,27 +634,38 @@ export default function Scorecard() {
                               {trend && <TrendBadge direction={trend.direction} percentChange={trend.percentChange} />}
                             </div>
                           </div>
-                          {target > 0 && (
-                            <TargetBar value={val} target={target} higherIsBetter={m.higherIsBetter} />
-                          )}
+                          {target > 0 && <TargetBar value={val} target={target} higherIsBetter={m.higherIsBetter} />}
                         </div>
                       );
                     })}
                   </div>
 
+                  {/* Alert SOM button (only if underperforming) */}
+                  {isUnderperforming && (
+                    <button
+                      onClick={() => alertSom(region)}
+                      disabled={notifyOwnerMut.isPending && alertingRegion === region}
+                      className="mt-3 w-full flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-bold transition-colors"
+                      style={{ background: "rgba(248,81,73,0.15)", color: "#f85149", border: "1px solid rgba(248,81,73,0.3)" }}
+                    >
+                      {notifyOwnerMut.isPending && alertingRegion === region
+                        ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        : <Bell className="w-3.5 h-3.5" />}
+                      Alert SOM
+                    </button>
+                  )}
+
                   {/* Analyst drill-down toggle */}
                   <button
                     onClick={() => toggleRegion(region)}
-                    className="mt-3 w-full flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-medium transition-colors"
+                    className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-medium transition-colors"
                     style={{ background: "rgba(255,255,255,0.08)", color: cfg.borderColor }}
                   >
                     {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                     {isExpanded ? "Hide" : "View"} Analyst Breakdown
                   </button>
 
-                  {isExpanded && selectedWeek && (
-                    <AnalystDrilldown weekKey={selectedWeek} region={region} />
-                  )}
+                  {isExpanded && selectedWeek && <AnalystDrilldown weekKey={selectedWeek} region={region} />}
                 </div>
               );
             })}
@@ -543,7 +678,7 @@ export default function Scorecard() {
                 <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Week-over-Week Trends</h2>
                 {compareMode && compareWeek !== "none" && (
                   <span className="px-2 py-0.5 rounded text-xs font-medium" style={{ background: "rgba(88,166,255,0.15)", color: "#58a6ff" }}>
-                    Comparing: solid = current filter · dashed = {compareWeek}
+                    Solid = primary · Dashed = {compareWeek}
                   </span>
                 )}
               </div>
@@ -568,6 +703,9 @@ export default function Scorecard() {
               Log data for at least 2 weeks to see week-over-week trend charts.
             </div>
           )}
+
+          {/* ── History Table ── */}
+          <HistoryTable allWeeksData={allWeeksData} />
         </>
       )}
     </div>

@@ -10,7 +10,7 @@ import {
   sops, monitoringSearches, escalations,
   tdTasks, tdQcStatus, tdPto, tdHours,
   trainees, traineeProgress,
-  reports, scorecardMetrics,
+  reports, scorecardMetrics, scorecardTargets,
   orpProfiles,
   irReports, ddrsReports, raReports,
   poiProfiles, poiCitations, watchlist, monitoringAuditLog,
@@ -585,6 +585,27 @@ export const appRouter = router({
         }
 
         return { availableWeeks, selectedWeek, currentData, trends, allWeeksData };
+      }),
+    getTargets: protectedProcedure.query(async () => {
+        const db = await getDb();
+        if (!db) return {} as Record<string, number>;
+        const rows = await db.select().from(scorecardTargets);
+        const result: Record<string, number> = {};
+        for (const row of rows) result[row.metricKey] = row.targetValue;
+        return result;
+      }),
+    saveTargets: protectedProcedure
+      .input(z.object({ targets: z.record(z.string(), z.number()) }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error('DB unavailable');
+        const now = Date.now();
+        for (const [key, val] of Object.entries(input.targets)) {
+          await db.insert(scorecardTargets)
+            .values({ metricKey: key, targetValue: val, updatedAt: now })
+            .onDuplicateKeyUpdate({ set: { targetValue: val, updatedAt: now } });
+        }
+        return { success: true };
       }),
     sendScorecardSummary: protectedProcedure
       .input(z.object({ weekKey: z.string() }))

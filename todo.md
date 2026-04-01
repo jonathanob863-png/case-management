@@ -49,3 +49,11 @@
 - [x] Add compare-weeks mode with second week selector overlaid on trend charts
 - [x] Add sendScorecardSummary backend procedure (HTML email for all 4 regions)
 - [x] Add "Send Summary Email" button in Scorecard header
+
+## Scorecard Follow-ups Round 3
+- [x] Add scorecard_targets table via direct SQL migration
+- [x] Add scorecard.getTargets and scorecard.saveTargets backend procedures
+- [x] Wire persistent targets to Scorecard.tsx (load on mount, save on apply)
+- [x] Add underperforming region detection (3+ KPIs below 70% of target)
+- [x] Add "Alert SOM" button on underperforming region cards using notifyOwner()
+- [x] Add Scorecard history table below trend charts showing all logged weeks

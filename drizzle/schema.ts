@@ -601,3 +601,12 @@ export const raReports = mysqlTable("ra_reports", {
 });
 export type RaReport = typeof raReports.$inferSelect;
 export type InsertRaReport = typeof raReports.$inferInsert;
+
+// ─── SCORECARD TARGETS ────────────────────────────────────────────────────────
+export const scorecardTargets = mysqlTable("scorecard_targets", {
+  id: int("id").autoincrement().primaryKey(),
+  metricKey: varchar("metricKey", { length: 64 }).notNull().unique(),
+  targetValue: float("targetValue").notNull().default(0),
+  updatedAt: int("updatedAt").notNull().default(0),
+});
+export type ScorecardTarget = typeof scorecardTargets.$inferSelect;
