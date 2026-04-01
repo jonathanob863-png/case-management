@@ -1,15 +1,23 @@
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
+import mysql from "mysql2/promise";
 import { InsertUser, users } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
-let _db: ReturnType<typeof drizzle> | null = null;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let _db: any = null;
 
 // Lazily create the drizzle instance so local tooling can run without a DB.
+// NOTE: We use createConnection (not createPool/URL string) to avoid a TiDB
+// limitation where prepared-statement LIMIT placeholders (execute()) are
+// rejected with "Incorrect arguments to LIMIT". When drizzle is initialised
+// with a raw URL string it creates a pool whose session calls execute();
+// a single connection uses query() which TiDB accepts.
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
-      _db = drizzle(process.env.DATABASE_URL);
+      const connection = await mysql.createConnection(process.env.DATABASE_URL);
+      _db = drizzle(connection);
     } catch (error) {
       console.warn("[Database] Failed to connect:", error);
       _db = null;
