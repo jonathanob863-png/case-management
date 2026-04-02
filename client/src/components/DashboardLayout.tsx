@@ -64,6 +64,7 @@ import {
   Bot,
   Database,
   ShieldCheck,
+  Share2,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -133,9 +134,9 @@ const NAV_GROUPS = [
     roles: ["admin"],
     items: [
       { icon: HeartPulse, label: "System Health",         path: "/system-health" },
-      { icon: Building2,  label: "Tenant Admin",          path: "/tenant-admin" },
       { icon: Globe,      label: "SaaS Clients",          path: "/saas-admin" },
       { icon: Bot,        label: "AI Analysts",           path: "/ai-analysts" },
+      { icon: Share2,     label: "Workspace Sharing",     path: "/workspace-sharing" },
     ],
   },
   {
@@ -143,6 +144,7 @@ const NAV_GROUPS = [
     roles: ["analyst", "manager", "admin"],
     items: [
       { icon: HelpCircle, label: "Help Centre",           path: "/help" },
+      { icon: Layers,     label: "System Presentation",   path: "/system-presentation" },
     ],
   },
 ];

@@ -8,10 +8,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Landing from "./pages/Landing";
 import Hub from "./pages/Hub";
 import SopBot from "./pages/SopBot";
-import MonitoringSearches from "./pages/MonitoringSearches";
-import MonitoringEscalation from "./pages/MonitoringEscalation";
 import TdDashboard from "./pages/TdDashboard";
-import Onboarding from "./pages/Onboarding";
 import Reports from "./pages/Reports";
 import Cases from "./pages/Cases";
 import CmsDashboard from "./pages/CmsDashboard";
@@ -48,7 +45,8 @@ import AutomatedReports from "./pages/AutomatedReports";
 import WorkspaceIntegrations from "./pages/WorkspaceIntegrations";
 import ServiceRequests from "./pages/ServiceRequests";
 import CaseStream from "./pages/CaseStream";
-import TrainingPortal from "./pages/TrainingPortal";
+import SystemPresentation from "./pages/SystemPresentation";
+import WorkspaceSharing from "./pages/WorkspaceSharing";
 import UnifiedTraining from "./pages/UnifiedTraining";
 import RequesterPortal from "./pages/RequesterPortal";
 import GdprBreachRegister from "./pages/GdprBreachRegister";
@@ -73,21 +71,14 @@ function AuthenticatedApp() {
         {/* Legacy / redirect — keep "/" pointing to hub when authenticated (DashboardLayout handles redirect) */}
         <Route path={"/"} component={Hub} />
         <Route path={"/sop-bot"} component={SopBot} />
-        <Route path={"/monitoring-searches"} component={MonitoringSearches} />
-        <Route path={"/monitoring-escalation"} component={MonitoringEscalation} />
         <Route path={"/td-dashboard"} component={TdDashboard} />
-        <Route path={"/onboarding"} component={Onboarding} />
         <Route path={"/reports"} component={Reports} />
         <Route path={"/cases"} component={Cases} />
         <Route path={"/scorecard"} component={Scorecard} />
         <Route path={"/online-risk-profile"} component={OnlineRiskProfile} />
         {/* /tool/* aliases */}
         <Route path={"/tool/sop-bot"} component={SopBot} />
-        <Route path={"/tool/monitoring-searches"} component={MonitoringSearches} />
-        <Route path={"/tool/monitoring-escalation"} component={MonitoringEscalation} />
         <Route path={"/tool/td-dashboard"} component={TdDashboard} />
-        <Route path={"/tool/onboarding-portal"} component={Onboarding} />
-        <Route path={"/tool/onboarding"} component={Onboarding} />
         <Route path={"/tool/reports"} component={Reports} />
         <Route path={"/tool/cases"} component={Cases} />
         <Route path={"/tool/scorecard"} component={Scorecard} />
@@ -133,9 +124,7 @@ function AuthenticatedApp() {
         <Route path={"/automated-reports"} component={AutomatedReports} />
         <Route path={"/workspace-integrations"} component={WorkspaceIntegrations} />
         <Route path={"/service-requests"} component={ServiceRequests} />
-        <Route path={"/case-stream"} component={CaseStream} />
-        <Route path={"/saas-admin"} component={SaasTenantAdmin} />
-        <Route path={"/ai-analysts"} component={AiAnalysts} />
+        <Route path={"/case-stream"} component={CaseStream} />        <Route path={"/saas-admin"} component={SaasTenantAdmin} />        <Route path={"/ai-analysts"} component={AiAnalysts} />
         <Route path={"/onboard"} component={TenantOnboard} />
         <Route path={"/training"} component={UnifiedTraining} />
         <Route path={"/training/curriculum"} component={UnifiedTraining} />
@@ -143,8 +132,9 @@ function AuthenticatedApp() {
         <Route path={"/training/videos"} component={UnifiedTraining} />
         <Route path={"/gdpr-breach"} component={GdprBreachRegister} />
         <Route path={"/intel-report"} component={IntelReportGenerator} />
-        <Route path={"/system-health"} component={SystemHealth} />
-        <Route path={"/help"} component={HelpCentre} />
+        <Route path={"/system-health"} component={SystemHealth} />        <Route path={"/help"} component={HelpCentre} />
+        <Route path={"/system-presentation"} component={SystemPresentation} />
+        <Route path={"/workspace-sharing"} component={WorkspaceSharing} />
         <Route path={"/404"} component={NotFound} />
         <Route component={NotFound} />
       </Switch>

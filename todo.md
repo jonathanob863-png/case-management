@@ -858,3 +858,14 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] CLARIX presentation/mindmap — interactive system overview page
 - [ ] Team workspace sharing — clone tenant config, SOPs, team structure
 - [ ] Team workspace sharing — share link generation and acceptance flow
+- [x] Build Workspace Sharing & Duplication (clone tenant, share links, history)
+- [x] Build System Presentation / workflow mindmap page
+- [x] Build RAG Escalation Recommender with override tracking
+- [x] Merge Global Monitor into RAZOR Intelligence
+- [x] Build Compliance Hub (GDPR, ISO, Risk Assessment tabs)
+- [x] Build Intelligence Registers Hub (Entity, Country Risk, Subject Monitoring)
+- [x] SOP version history, audit trail, open-in-new-tab, download
+- [x] Remove duplicate pages (Onboarding, TrainingPortal, MonitoringEscalation, MonitoringSearches)
+- [x] Fix all db.execute errors across all routers
+- [x] Build Admin Console at /admin
+- [x] Role-based login redirect (requester → /request-portal, analyst → /hub, admin → /admin)
