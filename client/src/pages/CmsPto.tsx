@@ -23,7 +23,7 @@ const STATUS_COLORS: Record<string, string> = {
   pending: "#ffa502", approved: "#2ed573", rejected: "#ff4757",
 };
 const REGION_COLORS: Record<string, string> = {
-  EMEA: "#1e90ff", APAC: "#2ed573", MPK: "#ffa502",
+  EMEA: "#1e90ff", APAC: "#2ed573", AMER: "#ffa502",
 };
 
 export default function CmsPto() {
@@ -32,7 +32,7 @@ export default function CmsPto() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [addOpen, setAddOpen] = useState(false);
   const [form, setForm] = useState({
-    memberEmail: "", memberName: "", region: "EMEA" as "EMEA" | "APAC" | "MPK",
+    memberEmail: "", memberName: "", region: "EMEA" as "EMEA" | "APAC" | "AMER",
     startDate: "", endDate: "", days: "1",
     type: "annual" as "annual" | "sick" | "public_holiday" | "wfh" | "other",
     notes: "",
@@ -91,7 +91,7 @@ export default function CmsPto() {
             </SelectTrigger>
             <SelectContent className="bg-[#161b22] border-[#30363d]">
               <SelectItem value="all">All Regions</SelectItem>
-              {["EMEA", "APAC", "MPK"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+              {["EMEA", "APAC", "AMER"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={statusFilter} onValueChange={setStatusFilter}>

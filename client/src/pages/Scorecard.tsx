@@ -17,15 +17,15 @@ import { Chart, registerables } from "chart.js";
 Chart.register(...registerables);
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-const REGIONS = ["Global", "APAC", "EMEA", "MPK"];
+const REGIONS = ["Global", "APAC", "EMEA", "AMER"];
 const REGION_CONFIG: Record<string, { icon: string; color: string; borderColor: string }> = {
   Global: { icon: "🌐", color: "rgba(248,81,73,0.12)",   borderColor: "#f85149" },
   APAC:   { icon: "🌏", color: "rgba(88,166,255,0.12)",  borderColor: "#58a6ff" },
   EMEA:   { icon: "🌍", color: "rgba(240,136,62,0.12)",  borderColor: "#f0883e" },
-  MPK:    { icon: "🏢", color: "rgba(163,113,247,0.12)", borderColor: "#a371f7" },
+  AMER:    { icon: "🏢", color: "rgba(163,113,247,0.12)", borderColor: "#a371f7" },
 };
 const REGION_CHART_COLORS: Record<string, string> = {
-  Global: "#f85149", APAC: "#58a6ff", EMEA: "#f0883e", MPK: "#a371f7",
+  Global: "#f85149", APAC: "#58a6ff", EMEA: "#f0883e", AMER: "#a371f7",
 };
 
 const OPS_METRICS: { key: string; label: string; suffix?: string; higherIsBetter?: boolean }[] = [
@@ -59,7 +59,7 @@ const CSV_TEMPLATE = `weekKey,region,metricType,value,analyst,target
 2026-W15,Global,highPriorityCompleted,30,,
 2026-W15,APAC,avgTimeToComplete,3.5,,
 2026-W15,EMEA,customerSatisfaction,94,,
-2026-W15,MPK,threatsReviewed,40,,`;
+2026-W15,AMER,threatsReviewed,40,,`;
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function getTargetPct(value: number, target: number, higherIsBetter?: boolean): number {
@@ -125,9 +125,9 @@ function ScorecardChart({
     if (!canvasRef.current || allWeeksData.length === 0) return;
     if (chartRef.current) chartRef.current.destroy();
 
-    // Compute team aggregate: average of APAC, EMEA, MPK per week
+    // Compute team aggregate: average of APAC, EMEA, AMER per week
     const aggregateData = allWeeksData.map(w => {
-      const regionKeys = ["APAC", "EMEA", "MPK"];
+      const regionKeys = ["APAC", "EMEA", "AMER"];
       const vals = regionKeys.map(r => w.data[r]?.[metricKey]).filter((v): v is number => v != null);
       return vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
     });
@@ -479,7 +479,7 @@ export default function Scorecard() {
           <div>
             <h1 className="text-xl font-bold text-foreground">Scorecard Dashboard</h1>
             <SopDownloadButton sopKey="scorecard" label="SOP & Working Instructions" variant="compact" />
-            <p className="text-xs text-muted-foreground">Weekly KPIs across Global, APAC, EMEA & MPK</p>
+            <p className="text-xs text-muted-foreground">Weekly KPIs across Global, APAC, EMEA & AMER</p>
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">

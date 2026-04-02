@@ -60,9 +60,13 @@ const CATEGORIES = [
 ];
 
 const INCIDENT_LOCATIONS = [
-  "Sandyford – (DUB0002)", "Clonskeagh – (DUB0001)", "London – (LON0001)",
-  "Amsterdam – (AMS0001)", "Paris – (PAR0001)", "Berlin – (BER0001)",
-  "Dublin HQ", "Remote / Work from Home", "Off-site / External"
+  "HQ / Main Office",
+  "Regional Office – EMEA",
+  "Regional Office – APAC",
+  "Regional Office – Americas",
+  "Remote / Work from Home",
+  "Off-site / External",
+  "Other (specify in notes)",
 ];
 
 // ─── Component ────────────────────────────────────────────────────────────────

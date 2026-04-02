@@ -51,6 +51,8 @@ import CaseStream from "./pages/CaseStream";
 import TenantAdmin from "./pages/TenantAdmin";
 import TrainingPortal from "./pages/TrainingPortal";
 import RequesterPortal from "./pages/RequesterPortal";
+import GdprBreachRegister from "./pages/GdprBreachRegister";
+import IntelReportGenerator from "./pages/IntelReportGenerator";
 
 function AuthenticatedApp() {
   return (
@@ -122,6 +124,8 @@ function AuthenticatedApp() {
         <Route path={"/case-stream"} component={CaseStream} />
         <Route path={"/tenant-admin"} component={TenantAdmin} />
         <Route path={"/training"} component={TrainingPortal} />
+        <Route path={"/gdpr-breach"} component={GdprBreachRegister} />
+        <Route path={"/intel-report"} component={IntelReportGenerator} />
         <Route path={"/404"} component={NotFound} />
         <Route component={NotFound} />
       </Switch>

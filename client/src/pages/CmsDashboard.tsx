@@ -56,7 +56,7 @@ export default function CmsDashboard() {
     title: "",
     template: "",
     priority: "regular" as "regular" | "high",
-    region: "EMEA" as "EMEA" | "APAC" | "MPK",
+    region: "EMEA" as "EMEA" | "APAC" | "AMER",
     analyst: "",
     analystEmail: "",
     reviewer: "",
@@ -75,7 +75,7 @@ export default function CmsDashboard() {
     title: "",
     template: "",
     priority: "regular" as "regular" | "high",
-    region: "EMEA" as "EMEA" | "APAC" | "MPK",
+    region: "EMEA" as "EMEA" | "APAC" | "AMER",
     analyst: "",
     analystEmail: "",
     reviewer: "",
@@ -368,7 +368,7 @@ export default function CmsDashboard() {
           </SelectTrigger>
           <SelectContent className="bg-[#161b22] border-[#30363d]">
             <SelectItem value="all">All Regions</SelectItem>
-            {["EMEA", "APAC", "MPK"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+            {["EMEA", "APAC", "AMER"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={priorityFilter} onValueChange={setPriorityFilter}>
@@ -722,7 +722,7 @@ export default function CmsDashboard() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-[#161b22] border-[#30363d]">
-                    {["EMEA", "APAC", "MPK"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                    {["EMEA", "APAC", "AMER"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
@@ -869,7 +869,7 @@ export default function CmsDashboard() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-[#161b22] border-[#30363d]">
-                    {["EMEA", "APAC", "MPK"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                    {["EMEA", "APAC", "AMER"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>

@@ -19,7 +19,7 @@ const MONITOR_CONFIGS = [
   { id: "marketplace", name: "Marketplace & eBay", icon: "🛒", region: "GLOBAL", category: "Marketplace" },
   { id: "worldleaders", name: "World Leaders", icon: "👔", region: "GLOBAL", category: "Geopolitical" },
   { id: "elections", name: "EU Elections", icon: "🗳️", region: "EMEA", category: "Geopolitical" },
-  { id: "schoolthreats", name: "Bay Area Schools", icon: "🏫", region: "MPK", category: "Physical Security" },
+  { id: "schoolthreats", name: "Bay Area Schools", icon: "🏫", region: "AMER", category: "Physical Security" },
   { id: "insider", name: "Insider Threat", icon: "🔍", region: "GLOBAL", category: "Insider" },
   { id: "naval", name: "Naval & Maritime", icon: "⚓", region: "APAC", category: "Geopolitical" },
   { id: "cyber", name: "Cyber Threats", icon: "💻", region: "GLOBAL", category: "Cyber" },

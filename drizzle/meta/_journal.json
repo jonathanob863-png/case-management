@@ -43,6 +43,13 @@
       "when": 1774968228684,
       "tag": "0005_steep_skullbuster",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1743662400000,
+      "tag": "0006_rename_mpk_to_amer",
+      "breakpoints": true
     }
   ]
 }

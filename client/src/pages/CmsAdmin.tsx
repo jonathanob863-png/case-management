@@ -17,7 +17,7 @@ export default function CmsAdmin() {
   const [addTemplateOpen, setAddTemplateOpen] = useState(false);
   const [tplForm, setTplForm] = useState({
     name: "", category: "", defaultPhc: "", defaultAhc: "",
-    description: "", region: "all" as "all" | "EMEA" | "APAC" | "MPK",
+    description: "", region: "all" as "all" | "EMEA" | "APAC" | "AMER",
   });
 
   const { data: templates = [], isLoading: tplLoading } = trpc.cms.templates.list.useQuery();

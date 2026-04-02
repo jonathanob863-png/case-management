@@ -36,7 +36,7 @@ const REGION_COLORS: Record<string, string> = {
   GLOBAL: "text-blue-400",
   APAC: "text-cyan-400",
   EMEA: "text-green-400",
-  MPK: "text-purple-400",
+  AMER: "text-purple-400",
 };
 
 function timeAgo(ts: number): string {
@@ -369,7 +369,7 @@ function SearchBuilder() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="bg-gray-800 border-gray-700">
-              {["ALL", "GLOBAL", "APAC", "EMEA", "MPK"].map(r => (
+              {["ALL", "GLOBAL", "APAC", "EMEA", "AMER"].map(r => (
                 <SelectItem key={r} value={r} className="text-white">{r}</SelectItem>
               ))}
             </SelectContent>
@@ -776,7 +776,7 @@ function AddEntryDialog({ monitorId, configs, onSuccess }: { monitorId?: string;
             <Select value={form.region} onValueChange={v => setForm(f => ({ ...f, region: v }))}>
               <SelectTrigger className="bg-gray-800 border-gray-700 text-white text-sm"><SelectValue /></SelectTrigger>
               <SelectContent className="bg-gray-800 border-gray-700">
-                {["GLOBAL", "APAC", "EMEA", "MPK"].map(r => <SelectItem key={r} value={r} className="text-white">{r}</SelectItem>)}
+                {["GLOBAL", "APAC", "EMEA", "AMER"].map(r => <SelectItem key={r} value={r} className="text-white">{r}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={form.severity} onValueChange={v => setForm(f => ({ ...f, severity: v }))}>

@@ -660,7 +660,7 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         const db = await getDb();
         if (!db) throw new Error("DB unavailable");
-        const VALID_REGIONS = ['Global', 'APAC', 'EMEA', 'MPK'];
+        const VALID_REGIONS = ['Global', 'APAC', 'EMEA', 'AMER'];
         const VALID_METRICS = ['highPriorityCompleted', 'avgTimeHighPriority', 'avgTimeToComplete', 'avgTimeAllProducts', 'customerSatisfaction', 'threatsReviewed', 'threatsEscalated'];
         const valid = input.rows.filter(r => VALID_REGIONS.includes(r.region) && VALID_METRICS.includes(r.metricType) && r.weekKey.match(/^\d{4}-W\d{2}$/));
         if (valid.length === 0) return { imported: 0, skipped: input.rows.length };
@@ -721,7 +721,7 @@ export const appRouter = router({
           ? input.selectedWeek
           : (availableWeeks[availableWeeks.length - 1] ?? '');
 
-        const REGIONS = ['Global', 'APAC', 'EMEA', 'MPK'];
+        const REGIONS = ['Global', 'APAC', 'EMEA', 'AMER'];
         const OPS_METRICS = ['highPriorityCompleted', 'avgTimeHighPriority', 'avgTimeToComplete', 'avgTimeAllProducts', 'customerSatisfaction', 'threatsReviewed', 'threatsEscalated'];
 
         function buildRegionData(rows2: { region: string | null; metricType: string; value: number | null }[]): Record<string, Record<string, number>> {
@@ -795,9 +795,9 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         const db = await getDb();
         if (!db) throw new Error('DB unavailable');
-        const REGIONS = ['Global', 'APAC', 'EMEA', 'MPK'];
-        const REGION_ICONS: Record<string, string> = { Global: '🌐', APAC: '🌏', EMEA: '🌍', MPK: '🏢' };
-        const REGION_COLORS: Record<string, string> = { Global: '#f85149', APAC: '#58a6ff', EMEA: '#f0883e', MPK: '#a371f7' };
+        const REGIONS = ['Global', 'APAC', 'EMEA', 'AMER'];
+        const REGION_ICONS: Record<string, string> = { Global: '🌐', APAC: '🌏', EMEA: '🌍', AMER: '🏢' };
+        const REGION_COLORS: Record<string, string> = { Global: '#f85149', APAC: '#58a6ff', EMEA: '#f0883e', AMER: '#a371f7' };
         const OPS_METRICS = [
           { key: 'highPriorityCompleted', label: 'High Priority Completed', suffix: '', higherIsBetter: true },
           { key: 'avgTimeHighPriority', label: 'Avg Time High Priority', suffix: ' days', higherIsBetter: false },
@@ -982,7 +982,7 @@ export const appRouter = router({
         ) as [any[], any];
 
         const inserted: string[] = [];
-        const regions = ["EMEA", "APAC", "MPK"];
+        const regions = ["EMEA", "APAC", "AMER"];
 
         for (const region of regions) {
           const caseRow = caseStats.find((r: any) => r.region === region);

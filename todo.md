@@ -691,3 +691,12 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Remove separate "Practice Assignments" nav item from DashboardLayout
 - [x] Remove /practice-assignments route from App.tsx
 - [x] Keep /training as the single entry point for all training content
+
+## Codebase Audit & Cleanup — April 2026
+- [x] Remove hardcoded office locations (Sandyford DUB0002, Clonskeagh DUB0001) from InvestigationReport.tsx — replaced with generic regional options
+- [x] Remove hardcoded jonathanob@meta.com email from TenantAdmin.tsx — now uses logged-in user's email
+- [x] Replace MPK (Menlo Park) region code with AMER across all 16 files (client + server + schema)
+- [x] Push DB migration 0006 to update enum values from MPK to AMER in team_members, cases, case_archive, pto_requests, som_passdowns tables
+- [x] Delete orphaned page files: Home.tsx (Apps Script showcase), ToolDetail.tsx (Apps Script setup guide), PracticeAssignments.tsx (merged into TrainingPortal)
+- [x] Wire GdprBreachRegister.tsx into App.tsx routes (/gdpr-breach) and DashboardLayout sidebar
+- [x] Wire IntelReportGenerator.tsx into App.tsx routes (/intel-report) and DashboardLayout sidebar

@@ -73,7 +73,7 @@ export default function TenantAdmin() {
     status: "active",
     maxAnalysts: 999,
     maxRequestsPerMonth: 9999,
-    contactEmail: "jonathanob@meta.com",
+    contactEmail: (user as any)?.email ?? "admin@yourdomain.com",
     createdAt: Date.now() - 30 * 24 * 60 * 60 * 1000,
   };
 

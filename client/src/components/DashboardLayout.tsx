@@ -54,6 +54,8 @@ import {
   Layers,
   Building2,
   GraduationCap,
+  ShieldAlert,
+  FileSearch,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -97,6 +99,8 @@ const ALL_MENU_ITEMS = [
   { icon: BarChart2, label: "Scorecard Dashboard", path: "/scorecard", roles: ["manager", "admin"] },
   { icon: CheckSquare, label: "ISO Audit Tracker", path: "/iso-audit", roles: ["manager", "admin"] },
   { icon: Lock, label: "GDPR Compliance", path: "/gdpr-compliance", roles: ["manager", "admin"] },
+  { icon: ShieldAlert, label: "GDPR Breach Register", path: "/gdpr-breach", roles: ["manager", "admin"] },
+  { icon: FileSearch, label: "Intel Report Generator", path: "/intel-report", roles: ["all"] },
   { icon: Clock, label: "Hours Capacity", path: "/hours-capacity", roles: ["manager", "admin"] },
   { icon: TrendingUp, label: "Report Builder", path: "/automated-reports", roles: ["manager", "admin"] },
   { icon: Zap, label: "Workspace Integrations", path: "/workspace-integrations", roles: ["manager", "admin"] },

@@ -17,7 +17,7 @@ const FEATURED = [
     title: "Case Management",
     subtitle: "Full case lifecycle — assign, track, close",
     description:
-      "End-to-end case tracking with status pipelines, analyst workload views, PTO calendar, SOM passdowns, archive analytics, and a full audit trail. Supports EMEA, APAC, and MPK regions.",
+      "End-to-end case tracking with status pipelines, analyst workload views, PTO calendar, SOM passdowns, archive analytics, and a full audit trail. Supports EMEA, APAC, and AMER regions.",
     features: ["Status pipeline & kanban", "Analyst workload & capacity", "PTO & leave management", "SOM passdowns", "Archive analytics", "Audit log"],
     badge: "Core Tool",
     badgeColor: "#9c5fff",
@@ -142,7 +142,7 @@ const TOOLS = [
     emoji: "📅",
     title: "Team Schedule",
     subtitle: "2026 analyst shift schedule",
-    description: "Full year shift schedule for all analysts across APAC, EMEA, and MPK regions — month view, region filters, coverage stats, and PTO sync.",
+    description: "Full year shift schedule for all analysts across APAC, EMEA, and AMER regions — month view, region filters, coverage stats, and PTO sync.",
     tags: ["Shift Grid", "Region Filter", "Coverage Stats", "PTO Sync"],
     accent: "#9c5fff",
     accentBg: "rgba(156,95,255,0.1)",

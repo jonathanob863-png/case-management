@@ -12,7 +12,7 @@ import { ArrowLeft, Shield, Save, BarChart2, Clock, Briefcase } from "lucide-rea
 import { Link } from "wouter";
 
 const REGION_COLORS: Record<string, string> = {
-  EMEA: "#1e90ff", APAC: "#2ed573", MPK: "#ffa502",
+  EMEA: "#1e90ff", APAC: "#2ed573", AMER: "#ffa502",
 };
 
 function getWeekKey(date: Date = new Date()): string {
@@ -29,7 +29,7 @@ export default function CmsSom() {
   const utils = trpc.useUtils();
   const currentWeek = getWeekKey();
 
-  const [regionFilter, setRegionFilter] = useState<"EMEA" | "APAC" | "MPK">("EMEA");
+  const [regionFilter, setRegionFilter] = useState<"EMEA" | "APAC" | "AMER">("EMEA");
   const [weekFilter, setWeekFilter] = useState<string>(currentWeek);
   const [passdownForm, setPassdownForm] = useState({
     content: "",
@@ -118,7 +118,7 @@ export default function CmsSom() {
             </SelectContent>
           </Select>
           <div className="flex rounded-lg overflow-hidden border border-[#30363d]">
-            {(["EMEA", "APAC", "MPK"] as const).map(r => (
+            {(["EMEA", "APAC", "AMER"] as const).map(r => (
               <button
                 key={r}
                 onClick={() => setRegionFilter(r)}

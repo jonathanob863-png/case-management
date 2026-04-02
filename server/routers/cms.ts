@@ -45,7 +45,7 @@ export const cmsRouter = router({
     list: protectedProcedure
       .input(z.object({
         status: z.enum(["new", "in_progress", "in_review", "on_hold", "completed"]).optional(),
-        region: z.enum(["EMEA", "APAC", "MPK"]).optional(),
+        region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
         analyst: z.string().optional(),
         priority: z.enum(["regular", "high"]).optional(),
         template: z.string().optional(),
@@ -87,7 +87,7 @@ export const cmsRouter = router({
         title: z.string().min(1),
         template: z.string().optional(),
         priority: z.enum(["regular", "high"]).optional(),
-        region: z.enum(["EMEA", "APAC", "MPK"]),
+        region: z.enum(["EMEA", "APAC", "AMER"]),
         analyst: z.string().optional(),
         analystEmail: z.string().optional(),
         supporting: z.string().optional(),
@@ -120,7 +120,7 @@ export const cmsRouter = router({
         template: z.string().optional(),
         status: z.enum(["new", "in_progress", "in_review", "on_hold", "completed"]).optional(),
         priority: z.enum(["regular", "high"]).optional(),
-        region: z.enum(["EMEA", "APAC", "MPK"]).optional(),
+        region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
         analyst: z.string().optional(),
         analystEmail: z.string().optional(),
         supporting: z.string().optional(),
@@ -196,7 +196,7 @@ export const cmsRouter = router({
 
     // Dashboard summary stats
     stats: protectedProcedure
-      .input(z.object({ region: z.enum(["EMEA", "APAC", "MPK"]).optional() }))
+      .input(z.object({ region: z.enum(["EMEA", "APAC", "AMER"]).optional() }))
       .query(async ({ input }) => {
         const db = await getDb();
         if (!db) return { new: 0, in_progress: 0, in_review: 0, on_hold: 0, completed: 0, total: 0, highPriority: 0 };
@@ -300,7 +300,7 @@ export const cmsRouter = router({
   // ── Team Members ───────────────────────────────────────────────────────────
   team: router({
     list: protectedProcedure
-      .input(z.object({ region: z.enum(["EMEA", "APAC", "MPK"]).optional(), role: z.string().optional() }))
+      .input(z.object({ region: z.enum(["EMEA", "APAC", "AMER"]).optional(), role: z.string().optional() }))
       .query(async ({ input }) => {
         const db = await getDb();
         if (!db) return [];
@@ -323,7 +323,7 @@ export const cmsRouter = router({
       .input(z.object({
         name: z.string().min(1),
         email: z.string().email(),
-        region: z.enum(["EMEA", "APAC", "MPK"]),
+        region: z.enum(["EMEA", "APAC", "AMER"]),
         role: z.enum(["analyst", "som", "admin"]).optional(),
         smeProducts: z.string().optional(),
         ptoAllowance: z.number().optional(),
@@ -340,7 +340,7 @@ export const cmsRouter = router({
       .input(z.object({
         id: z.number(),
         name: z.string().optional(),
-        region: z.enum(["EMEA", "APAC", "MPK"]).optional(),
+        region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
         role: z.enum(["analyst", "som", "admin"]).optional(),
         smeProducts: z.string().optional(),
         ptoAllowance: z.number().optional(),
@@ -358,7 +358,7 @@ export const cmsRouter = router({
 
     // Workload view — cases per analyst
     workload: protectedProcedure
-      .input(z.object({ region: z.enum(["EMEA", "APAC", "MPK"]).optional() }))
+      .input(z.object({ region: z.enum(["EMEA", "APAC", "AMER"]).optional() }))
       .query(async ({ input }) => {
         const db = await getDb();
         if (!db) return [];
@@ -488,7 +488,7 @@ export const cmsRouter = router({
   archive: router({
     list: protectedProcedure
       .input(z.object({
-        region: z.enum(["EMEA", "APAC", "MPK"]).optional(),
+        region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
         analyst: z.string().optional(),
         template: z.string().optional(),
         weekKey: z.string().optional(),
@@ -520,7 +520,7 @@ export const cmsRouter = router({
     analytics: protectedProcedure
       .input(z.object({
         timeFilter: z.enum(["week", "month", "quarter", "year", "all"]).optional(),
-        region: z.enum(["EMEA", "APAC", "MPK"]).optional(),
+        region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
       }))
       .query(async ({ input }) => {
         const db = await getDb();
@@ -543,7 +543,7 @@ export const cmsRouter = router({
         const regionStats: Record<string, { tasks: number; phc: number; ahc: number; hiPri: number; monitoring: number; lis: number }> = {
           EMEA: { tasks: 0, phc: 0, ahc: 0, hiPri: 0, monitoring: 0, lis: 0 },
           APAC: { tasks: 0, phc: 0, ahc: 0, hiPri: 0, monitoring: 0, lis: 0 },
-          MPK: { tasks: 0, phc: 0, ahc: 0, hiPri: 0, monitoring: 0, lis: 0 },
+          AMER: { tasks: 0, phc: 0, ahc: 0, hiPri: 0, monitoring: 0, lis: 0 },
         };
         const templateCounts: Record<string, { name: string; count: number; phc: number; ahc: number }> = {};
         const analystCounts: Record<string, number> = {};
@@ -592,7 +592,7 @@ export const cmsRouter = router({
       const archived = await db.select({ template: caseArchive.template, analyst: caseArchive.analyst, region: caseArchive.region }).from(caseArchive);
         const templates = Array.from(new Set(archived.map(a => a.template).filter((t): t is string => !!t))).sort();
         const analysts = Array.from(new Set(archived.map(a => a.analyst).filter((a): a is string => !!a))).sort();
-      const regions = ["EMEA", "APAC", "MPK"];
+      const regions = ["EMEA", "APAC", "AMER"];
       return { templates, analysts, regions };
     }),
   }),
@@ -601,7 +601,7 @@ export const cmsRouter = router({
   pto: router({
     list: protectedProcedure
       .input(z.object({
-        region: z.enum(["EMEA", "APAC", "MPK"]).optional(),
+        region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
         status: z.enum(["pending", "approved", "rejected"]).optional(),
         memberEmail: z.string().optional(),
       }))
@@ -620,7 +620,7 @@ export const cmsRouter = router({
       .input(z.object({
         memberEmail: z.string(),
         memberName: z.string().optional(),
-        region: z.enum(["EMEA", "APAC", "MPK"]).optional(),
+        region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
         startDate: z.date(),
         endDate: z.date(),
         days: z.number().optional(),
@@ -667,7 +667,7 @@ export const cmsRouter = router({
       .input(z.object({
         startDate: z.date(),
         endDate: z.date(),
-        region: z.enum(["EMEA", "APAC", "MPK"]).optional(),
+        region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
       }))
       .query(async ({ input }) => {
         const db = await getDb();
@@ -687,7 +687,7 @@ export const cmsRouter = router({
     passdowns: router({
       list: protectedProcedure
         .input(z.object({
-          region: z.enum(["EMEA", "APAC", "MPK"]).optional(),
+          region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
           weekKey: z.string().optional(),
         }))
         .query(async ({ input }) => {
@@ -705,7 +705,7 @@ export const cmsRouter = router({
           id: z.number().optional(),
           somName: z.string(),
           somEmail: z.string().optional(),
-          region: z.enum(["EMEA", "APAC", "MPK"]),
+          region: z.enum(["EMEA", "APAC", "AMER"]),
           weekKey: z.string().optional(),
           content: z.string().min(1),
           highlights: z.string().optional(),
@@ -835,7 +835,7 @@ export const cmsRouter = router({
       .input(z.object({
         title: z.string(),
         template: z.string().optional(),
-        region: z.enum(["EMEA", "APAC", "MPK"]),
+        region: z.enum(["EMEA", "APAC", "AMER"]),
       }))
       .mutation(async ({ input }) => {
         const db = await getDb();

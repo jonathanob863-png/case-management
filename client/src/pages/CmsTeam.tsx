@@ -13,7 +13,7 @@ import { Link } from "wouter";
 const REGION_COLORS: Record<string, string> = {
   EMEA: "#1e90ff",
   APAC: "#2ed573",
-  MPK: "#ffa502",
+  AMER: "#ffa502",
 };
 
 export default function CmsTeam() {
@@ -21,7 +21,7 @@ export default function CmsTeam() {
   const [regionFilter, setRegionFilter] = useState<string>("all");
   const [addOpen, setAddOpen] = useState(false);
   const [form, setForm] = useState({
-    name: "", email: "", region: "EMEA" as "EMEA" | "APAC" | "MPK",
+    name: "", email: "", region: "EMEA" as "EMEA" | "APAC" | "AMER",
     role: "analyst" as "analyst" | "som" | "admin",
     smeProducts: "", ptoAllowance: "25", weeklyCapacityHours: "36",
   });
@@ -76,7 +76,7 @@ export default function CmsTeam() {
             </SelectTrigger>
             <SelectContent className="bg-[#161b22] border-[#30363d]">
               <SelectItem value="all">All Regions</SelectItem>
-              {["EMEA", "APAC", "MPK"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+              {["EMEA", "APAC", "AMER"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
             </SelectContent>
           </Select>
           <Button size="sm" onClick={() => setAddOpen(true)} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-white">
@@ -225,7 +225,7 @@ export default function CmsTeam() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-[#161b22] border-[#30363d]">
-                    {["EMEA", "APAC", "MPK"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                    {["EMEA", "APAC", "AMER"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>

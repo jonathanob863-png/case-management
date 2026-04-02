@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Users, Calendar, Search, Clock, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { useLocation } from "wouter";
 
-const REGIONS = ["ALL", "APAC", "EMEA", "MPK", "SOM"];
+const REGIONS = ["ALL", "APAC", "EMEA", "AMER", "SOM"];
 
 const SHIFT_COLORS: Record<string, string> = {
   "7am-5pm":   "bg-blue-600 text-white",
@@ -155,7 +155,7 @@ export default function CmsSchedule() {
   const regionColors: Record<string, string> = {
     APAC: "text-blue-400",
     EMEA: "text-green-400",
-    MPK: "text-purple-400",
+    AMER: "text-purple-400",
     SOM: "text-amber-400",
     OTHER: "text-gray-400",
   };

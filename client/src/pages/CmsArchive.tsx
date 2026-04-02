@@ -8,7 +8,7 @@ import { ArrowLeft, Search, BarChart2, TrendingUp, Users, Archive } from "lucide
 import { Link } from "wouter";
 
 const REGION_COLORS: Record<string, string> = {
-  EMEA: "#1e90ff", APAC: "#2ed573", MPK: "#ffa502",
+  EMEA: "#1e90ff", APAC: "#2ed573", AMER: "#ffa502",
 };
 
 export default function CmsArchive() {
@@ -87,7 +87,7 @@ export default function CmsArchive() {
           </SelectTrigger>
           <SelectContent className="bg-[#161b22] border-[#30363d]">
             <SelectItem value="all">All Regions</SelectItem>
-            {["EMEA", "APAC", "MPK"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+            {["EMEA", "APAC", "AMER"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
           </SelectContent>
         </Select>
         {view === "list" && (

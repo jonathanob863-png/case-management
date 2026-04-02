@@ -70,7 +70,7 @@ const SERVICE_CATEGORIES = [
 ];
 
 const SUBJECT_TYPES = ["Individual", "Organisation", "Asset", "Location", "Event"];
-const REGIONS = ["Global", "EMEA", "APAC", "MPK", "LATAM", "MENA", "Africa", "US"];
+const REGIONS = ["Global", "EMEA", "APAC", "AMER", "LATAM", "MENA", "Africa", "US"];
 const SUBJECT_REGIONS = ["EU/EEA", "UK", "US", "APAC", "LATAM", "MENA", "Africa", "Global"];
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: any }> = {

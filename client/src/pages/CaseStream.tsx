@@ -17,7 +17,7 @@ const REGION_OPTIONS = [
   { value: "all", label: "All Regions" },
   { value: "EMEA", label: "EMEA" },
   { value: "APAC", label: "APAC" },
-  { value: "MPK", label: "MPK" },
+  { value: "AMER", label: "AMER" },
 ];
 
 const SERVICE_TYPE_COLORS: Record<string, string> = {
