@@ -1,24 +1,27 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
-import { Activity, Search, Filter, RefreshCw, User, FileText, Shield, AlertTriangle, Info } from "lucide-react";
+import { Activity, Search, RefreshCw, User, Shield, AlertTriangle, Info, ChevronDown } from "lucide-react";
+
+const PAGE_SIZE = 50;
 
 const LEVEL_CONFIG: Record<string, { color: string; bg: string; icon: React.ReactNode }> = {
-  INFO: { color: "#60a5fa", bg: "rgba(96,165,250,0.1)", icon: <Info size={14} /> },
-  WARN: { color: "#fbbf24", bg: "rgba(251,191,36,0.1)", icon: <AlertTriangle size={14} /> },
-  ERROR: { color: "#f87171", bg: "rgba(248,113,113,0.1)", icon: <AlertTriangle size={14} /> },
-  SECURITY: { color: "#a78bfa", bg: "rgba(167,139,250,0.1)", icon: <Shield size={14} /> },
+  INFO:     { color: "#60a5fa", bg: "rgba(96,165,250,0.1)",   icon: <Info size={14} /> },
+  WARN:     { color: "#fbbf24", bg: "rgba(251,191,36,0.1)",   icon: <AlertTriangle size={14} /> },
+  ERROR:    { color: "#f87171", bg: "rgba(248,113,113,0.1)",  icon: <AlertTriangle size={14} /> },
+  SECURITY: { color: "#a78bfa", bg: "rgba(167,139,250,0.1)",  icon: <Shield size={14} /> },
 };
 
 export default function ActivityLog() {
-  const [search, setSearch] = useState("");
+  const [search, setSearch]           = useState("");
   const [levelFilter, setLevelFilter] = useState<string>("");
-  const [userFilter, setUserFilter] = useState("");
-  const [caseFilter, setCaseFilter] = useState("");
+  const [userFilter, setUserFilter]   = useState("");
+  const [caseFilter, setCaseFilter]   = useState("");
+  const [page, setPage]               = useState(1);
 
   const { data: logs = [], isLoading, refetch } = trpc.cms.admin.auditLog.useQuery({
-    caseRef: caseFilter || undefined,
+    caseRef:   caseFilter || undefined,
     userEmail: userFilter || undefined,
-    limit: 200,
+    limit:     500,
   });
 
   const filtered = logs.filter((log) => {
@@ -30,6 +33,16 @@ export default function ActivityLog() {
     const matchLevel = !levelFilter || log.level === levelFilter;
     return matchSearch && matchLevel;
   });
+
+  const visibleCount = Math.min(page * PAGE_SIZE, filtered.length);
+  const hasMore      = filtered.length > visibleCount;
+  const remaining    = filtered.length - visibleCount;
+
+  // Reset page when filters change
+  const handleSearch = (v: string)      => { setSearch(v);      setPage(1); };
+  const handleLevel  = (v: string)      => { setLevelFilter(v); setPage(1); };
+  const handleUser   = (v: string)      => { setUserFilter(v);  setPage(1); };
+  const handleCase   = (v: string)      => { setCaseFilter(v);  setPage(1); };
 
   return (
     <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 0 40px" }}>
@@ -59,14 +72,14 @@ export default function ActivityLog() {
           <Search size={14} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "#8b949e" }} />
           <input
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => handleSearch(e.target.value)}
             placeholder="Search actions, details, users..."
             style={{ width: "100%", padding: "8px 10px 8px 32px", background: "#161b22", border: "1px solid #30363d", borderRadius: 8, color: "#e6edf3", fontSize: 13, boxSizing: "border-box" }}
           />
         </div>
         <select
           value={levelFilter}
-          onChange={(e) => setLevelFilter(e.target.value)}
+          onChange={(e) => handleLevel(e.target.value)}
           style={{ padding: "8px 12px", background: "#161b22", border: "1px solid #30363d", borderRadius: 8, color: "#e6edf3", fontSize: 13 }}
         >
           <option value="">All Levels</option>
@@ -77,27 +90,27 @@ export default function ActivityLog() {
         </select>
         <input
           value={caseFilter}
-          onChange={(e) => setCaseFilter(e.target.value)}
+          onChange={(e) => handleCase(e.target.value)}
           placeholder="Filter by case ref..."
           style={{ padding: "8px 12px", background: "#161b22", border: "1px solid #30363d", borderRadius: 8, color: "#e6edf3", fontSize: 13, width: 180 }}
         />
         <input
           value={userFilter}
-          onChange={(e) => setUserFilter(e.target.value)}
+          onChange={(e) => handleUser(e.target.value)}
           placeholder="Filter by user email..."
           style={{ padding: "8px 12px", background: "#161b22", border: "1px solid #30363d", borderRadius: 8, color: "#e6edf3", fontSize: 13, width: 200 }}
         />
       </div>
 
       {/* Stats row */}
-      <div style={{ display: "flex", gap: 12, marginBottom: 20 }}>
+      <div style={{ display: "flex", gap: 12, marginBottom: 20, flexWrap: "wrap" }}>
         {["INFO", "WARN", "ERROR", "SECURITY"].map((level) => {
           const count = logs.filter((l) => l.level === level).length;
-          const cfg = LEVEL_CONFIG[level];
+          const cfg   = LEVEL_CONFIG[level];
           return (
             <div
               key={level}
-              onClick={() => setLevelFilter(levelFilter === level ? "" : level)}
+              onClick={() => handleLevel(levelFilter === level ? "" : level)}
               style={{ padding: "10px 16px", borderRadius: 8, background: levelFilter === level ? cfg.bg : "#161b22", border: `1px solid ${levelFilter === level ? cfg.color : "#30363d"}`, cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}
             >
               <span style={{ color: cfg.color }}>{cfg.icon}</span>
@@ -107,7 +120,7 @@ export default function ActivityLog() {
           );
         })}
         <div style={{ marginLeft: "auto", padding: "10px 16px", borderRadius: 8, background: "#161b22", border: "1px solid #30363d", fontSize: 13, color: "#8b949e" }}>
-          Showing {filtered.length} of {logs.length} entries
+          Showing {visibleCount} of {filtered.length} entries
         </div>
       </div>
 
@@ -130,7 +143,7 @@ export default function ActivityLog() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((log, i) => {
+              {filtered.slice(0, visibleCount).map((log, i) => {
                 const cfg = LEVEL_CONFIG[log.level ?? "INFO"] ?? LEVEL_CONFIG.INFO;
                 return (
                   <tr key={log.id} style={{ borderBottom: "1px solid #21262d", background: i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.01)" }}>
@@ -174,6 +187,24 @@ export default function ActivityLog() {
           </table>
         )}
       </div>
+
+      {/* Load more */}
+      {hasMore && (
+        <div style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>
+          <button
+            onClick={() => setPage(p => p + 1)}
+            style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 28px", background: "#161b22", border: "1px solid #30363d", borderRadius: 8, color: "#60a5fa", cursor: "pointer", fontSize: 13, fontWeight: 600 }}
+          >
+            <ChevronDown size={15} />
+            Load more ({remaining} remaining)
+          </button>
+        </div>
+      )}
+      {!hasMore && page > 1 && filtered.length > 0 && (
+        <div style={{ textAlign: "center", marginTop: 12, fontSize: 12, color: "#8b949e" }}>
+          All {filtered.length} entries loaded
+        </div>
+      )}
     </div>
   );
 }

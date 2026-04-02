@@ -304,7 +304,12 @@ function WebhooksTab() {
                   <Badge label={wh.min_severity} color={SEVERITY_COLORS[wh.min_severity] ?? "bg-gray-700 text-gray-300"} />
                   <Badge label={wh.enabled ? "enabled" : "disabled"} color={wh.enabled ? "bg-green-900/40 text-green-300" : "bg-gray-700 text-gray-400"} />
                   {testResults[wh.id] && (
-                    <Badge label={testResults[wh.id].success ? "✓ OK" : "✗ Failed"} color={testResults[wh.id].success ? "bg-green-900/40 text-green-300" : "bg-red-900/40 text-red-300"} />
+                    <span
+                      className={`text-[10px] font-mono px-2 py-0.5 rounded cursor-default ${testResults[wh.id].success ? 'bg-green-900/40 text-green-300' : 'bg-red-900/40 text-red-300'}`}
+                      title={testResults[wh.id].message}
+                    >
+                      {testResults[wh.id].success ? '✓' : '✗'} HTTP {testResults[wh.id].http_status || '—'} — {(testResults[wh.id].message ?? '').slice(0, 28)}
+                    </span>
                   )}
                   <Button size="sm" variant="outline" className="text-xs h-7 border-purple-500/40 text-purple-400 hover:bg-purple-950/40"
                     onClick={() => testMut.mutate({ id: wh.id })} disabled={testMut.isPending}>

@@ -12,12 +12,12 @@ import {
   Shield, AlertTriangle, Eye, Search, Bot, FileText, List,
   Plus, RefreshCw, ChevronRight, MapPin, Clock, Globe,
   TrendingUp, Zap, Target, Radio, X, ExternalLink, Send,
-  Sparkles, BrainCircuit, Copy, CheckCheck, Filter
+  Sparkles, BrainCircuit, Copy, CheckCheck, Filter, Rss, ToggleLeft, ToggleRight, Trash2
 } from "lucide-react";
 import { MapView } from "@/components/Map";
 
 // ── Types ────────────────────────────────────────────────────────────────────
-type View = "central" | "monitors" | "search" | "sentinel" | "escalations" | "brief" | "watchlist" | "map";
+type View = "central" | "monitors" | "search" | "sentinel" | "escalations" | "brief" | "watchlist" | "map" | "feeds";
 
 const SEVERITY_COLORS: Record<string, string> = {
   critical: "bg-red-600 text-white",
@@ -1020,6 +1020,141 @@ function AddEntryDialog({ monitorId, configs, onSuccess }: { monitorId?: string;
   );
 }
 
+// ── Feed Sources View ───────────────────────────────────────────────────────
+function FeedSourcesView() {
+  const utils = trpc.useUtils();
+  const { data: feeds = [], isLoading, refetch } = trpc.rssFeeds.list.useQuery();
+  const [newFeed, setNewFeed] = useState({ monitorId: "", name: "", feedUrl: "", region: "GLOBAL" });
+  const [showAdd, setShowAdd] = useState(false);
+
+  const toggleMut = trpc.rssFeeds.toggle.useMutation({
+    onSuccess: () => { utils.rssFeeds.list.invalidate(); },
+  });
+  const deleteMut = trpc.rssFeeds.delete.useMutation({
+    onSuccess: () => { utils.rssFeeds.list.invalidate(); toast.success("Feed removed"); },
+  });
+  const createMut = trpc.rssFeeds.create.useMutation({
+    onSuccess: () => { utils.rssFeeds.list.invalidate(); setShowAdd(false); setNewFeed({ monitorId: "", name: "", feedUrl: "", region: "GLOBAL" }); toast.success("Feed source added"); },
+    onError: (e) => toast.error(e.message),
+  });
+  const pollMut = trpc.rssFeeds.pollNow.useMutation({
+    onSuccess: (r) => { utils.rssFeeds.list.invalidate(); toast.success(`Poll complete — ${r.created} new entries`); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const MONITOR_IDS = ["cyber", "protest", "worldleaders", "elections", "naval", "idc", "insider", "custom"];
+  const REGIONS = ["GLOBAL", "EMEA", "APAC", "AMER"];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-base font-semibold text-white">RSS Feed Sources</h2>
+          <p className="text-xs text-gray-400 mt-0.5">Manage intelligence feed sources — toggle, add, or remove feeds</p>
+        </div>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" className="h-8 text-xs bg-transparent border-gray-700 text-gray-300" onClick={() => refetch()} disabled={isLoading}>
+            <RefreshCw size={12} className={`mr-1 ${isLoading ? 'animate-spin' : ''}`} /> Refresh
+          </Button>
+          <Button size="sm" variant="outline" className="h-8 text-xs bg-transparent border-blue-700/50 text-blue-300" onClick={() => pollMut.mutate()} disabled={pollMut.isPending}>
+            {pollMut.isPending ? <RefreshCw size={12} className="animate-spin mr-1" /> : <Rss size={12} className="mr-1" />}
+            Poll All Now
+          </Button>
+          <Button size="sm" className="h-8 text-xs bg-blue-600 hover:bg-blue-700" onClick={() => setShowAdd(v => !v)}>
+            <Plus size={12} className="mr-1" /> Add Feed
+          </Button>
+        </div>
+      </div>
+
+      {showAdd && (
+        <div className="bg-gray-900 border border-gray-700 rounded-lg p-4 space-y-3">
+          <h3 className="text-sm font-semibold text-white">New Feed Source</h3>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-gray-400 mb-1 block">Feed Name</label>
+              <Input value={newFeed.name} onChange={e => setNewFeed(p => ({ ...p, name: e.target.value }))} placeholder="e.g. Krebs on Security" className="h-8 text-xs bg-gray-800 border-gray-700" />
+            </div>
+            <div>
+              <label className="text-xs text-gray-400 mb-1 block">Feed URL</label>
+              <Input value={newFeed.feedUrl} onChange={e => setNewFeed(p => ({ ...p, feedUrl: e.target.value }))} placeholder="https://example.com/feed/" className="h-8 text-xs bg-gray-800 border-gray-700" />
+            </div>
+            <div>
+              <label className="text-xs text-gray-400 mb-1 block">Monitor Category</label>
+              <Select value={newFeed.monitorId} onValueChange={v => setNewFeed(p => ({ ...p, monitorId: v }))}>
+                <SelectTrigger className="h-8 text-xs bg-gray-800 border-gray-700"><SelectValue placeholder="Select monitor" /></SelectTrigger>
+                <SelectContent>{MONITOR_IDS.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="text-xs text-gray-400 mb-1 block">Region</label>
+              <Select value={newFeed.region} onValueChange={v => setNewFeed(p => ({ ...p, region: v }))}>
+                <SelectTrigger className="h-8 text-xs bg-gray-800 border-gray-700"><SelectValue /></SelectTrigger>
+                <SelectContent>{REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="flex gap-2 justify-end">
+            <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setShowAdd(false)}>Cancel</Button>
+            <Button size="sm" className="h-8 text-xs bg-blue-600 hover:bg-blue-700" disabled={createMut.isPending || !newFeed.name || !newFeed.feedUrl || !newFeed.monitorId} onClick={() => createMut.mutate(newFeed)}>
+              {createMut.isPending ? <RefreshCw size={11} className="animate-spin mr-1" /> : null} Add Feed
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <div className="bg-gray-900 border border-gray-800 rounded-lg overflow-hidden">
+        {isLoading ? (
+          <div className="py-10 text-center text-gray-500">Loading feed sources...</div>
+        ) : feeds.length === 0 ? (
+          <div className="py-10 text-center text-gray-500"><Rss size={28} className="mx-auto mb-2 opacity-30" /><div>No feed sources configured</div></div>
+        ) : (
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-gray-800">
+                {["Status", "Name", "Monitor", "Region", "Last Polled", "Entries", "Errors", "Actions"].map(h => (
+                  <th key={h} className="px-4 py-2.5 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-wide">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-800">
+              {feeds.map((feed: any) => (
+                <tr key={feed.id} className={`hover:bg-gray-800/40 ${!feed.is_active ? 'opacity-50' : ''}`}>
+                  <td className="px-4 py-2.5">
+                    <button onClick={() => toggleMut.mutate({ id: feed.id, isActive: !feed.is_active })} className="text-gray-400 hover:text-white">
+                      {feed.is_active ? <ToggleRight size={18} className="text-green-400" /> : <ToggleLeft size={18} />}
+                    </button>
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <div className="text-xs font-medium text-white">{feed.name}</div>
+                    <div className="text-[10px] text-gray-500 truncate max-w-[200px]">{feed.feed_url}</div>
+                  </td>
+                  <td className="px-4 py-2.5"><span className="text-[10px] bg-gray-800 text-gray-300 px-2 py-0.5 rounded">{feed.monitor_id}</span></td>
+                  <td className="px-4 py-2.5"><span className={`text-[10px] font-medium ${REGION_COLORS[feed.region] ?? 'text-gray-400'}`}>{feed.region}</span></td>
+                  <td className="px-4 py-2.5 text-[11px] text-gray-400">{feed.last_polled_at ? new Date(feed.last_polled_at).toLocaleString() : 'Never'}</td>
+                  <td className="px-4 py-2.5 text-[11px] text-gray-300">{feed.total_entries_created ?? 0}</td>
+                  <td className="px-4 py-2.5">
+                    {feed.error_count > 0 ? (
+                      <div>
+                        <span className="text-[10px] text-red-400 font-semibold">{feed.error_count} errors</span>
+                        {feed.last_error && <div className="text-[9px] text-red-500 truncate max-w-[150px]" title={feed.last_error}>{feed.last_error}</div>}
+                      </div>
+                    ) : <span className="text-[10px] text-green-400">OK</span>}
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <button onClick={() => { if (confirm(`Remove "${feed.name}"?`)) deleteMut.mutate({ id: feed.id }); }} className="text-gray-600 hover:text-red-400">
+                      <Trash2 size={13} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+}
+
 const REFRESH_OPTIONS = [
   { label: "Off", value: 0 },
   { label: "1 min", value: 60000 },
@@ -1067,6 +1202,7 @@ export default function Razor() {
     { id: "escalations", label: "Escalations", icon: <AlertTriangle size={14} />, badge: stats?.activeEscalations },
     { id: "brief", label: "Shift Brief", icon: <FileText size={14} /> },
     { id: "watchlist", label: "Watchlist", icon: <Target size={14} />, badge: stats?.activeWatchlist },
+    { id: "feeds", label: "Feed Sources", icon: <Rss size={14} /> },
   ];
 
   return (
@@ -1150,6 +1286,7 @@ export default function Razor() {
         {activeView === "escalations" && <EscalationsView feed={feed} onRefresh={handleRefresh} />}
         {activeView === "brief" && <ShiftBriefView />}
         {activeView === "watchlist" && <WatchlistView />}
+        {activeView === "feeds" && <FeedSourcesView />}
       </div>
     </div>
   );
