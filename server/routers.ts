@@ -71,7 +71,7 @@ export const appRouter = router({
       const db = await getDb();
       if (!db) return [];
       const allUsers = await db
-        .select({ id: users.id, name: users.name, email: users.email, role: users.role, createdAt: users.createdAt, lastSignedIn: users.lastSignedIn })
+        .select({ id: users.id, name: users.name, email: users.email, role: users.role, openId: users.openId, createdAt: users.createdAt, lastSignedIn: users.lastSignedIn })
         .from(users)
         .orderBy(desc(users.lastSignedIn));
       return allUsers;

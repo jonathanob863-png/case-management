@@ -6,7 +6,8 @@ import {
   Shield, Users, Activity, Bot, Building2, AlertTriangle,
   CheckCircle, XCircle, RefreshCw, Settings, TrendingUp,
   Clock, Zap, Database, Eye, Lock, ChevronRight, BarChart2,
-  UserCheck, Globe, FileText
+  UserCheck, Globe, FileText, ShieldAlert, LogIn, LogOut,
+  FileDown, Gavel, ChevronDown, ChevronUp, Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,10 +15,82 @@ import { toast } from "sonner";
 
 type Tab = "overview" | "users" | "tenants" | "ai" | "health";
 
+// ── Per-user Security History Panel ──────────────────────────────────────────
+function UserSecurityHistory({ openId, name }: { openId: string; name: string }) {
+  const historyQ = trpc.siemEvents.userHistory.useQuery({ actor_id: openId, limit: 20 });
+  const events = (historyQ.data as any)?.events ?? [];
+  const summary = (historyQ.data as any)?.summary ?? {};
+
+  const EVENT_ICONS: Record<string, React.ReactNode> = {
+    "auth.login": <LogIn size={11} className="text-green-400" />,
+    "auth.logout": <LogOut size={11} className="text-gray-400" />,
+    "auth.failure": <XCircle size={11} className="text-red-400" />,
+    "data.export": <FileDown size={11} className="text-blue-400" />,
+    "mlro.decision": <Gavel size={11} className="text-teal-400" />,
+  };
+
+  const SEV_COLOR: Record<string, string> = {
+    info: "#94a3b8", low: "#60a5fa", medium: "#fbbf24",
+    high: "#fb923c", critical: "#f87171",
+  };
+
+  return (
+    <div className="mt-3 border-t pt-3 px-5 pb-4" style={{ borderColor: "rgba(255,255,255,0.06)" }}>
+      <div className="flex items-center gap-2 mb-3">
+        <ShieldAlert size={13} style={{ color: "#94a3b8" }} />
+        <span className="text-xs font-semibold" style={{ color: "#94a3b8" }}>Security History — {name}</span>
+      </div>
+      {/* Summary row */}
+      <div className="flex flex-wrap gap-5 mb-3">
+        {[
+          { label: "Total", value: summary.total, color: "#94a3b8" },
+          { label: "Logins", value: summary.logins, color: "#4ade80" },
+          { label: "Auth Failures", value: summary.auth_failures, color: "#f87171" },
+          { label: "Exports", value: summary.exports, color: "#60a5fa" },
+          { label: "MLRO Decisions", value: summary.mlro_decisions, color: "#2dd4bf" },
+          { label: "High/Critical", value: summary.high_severity, color: "#fb923c" },
+        ].map(s => (
+          <div key={s.label} className="text-center">
+            <div className="text-sm font-bold" style={{ color: s.color }}>{s.value ?? 0}</div>
+            <div className="text-xs" style={{ color: "#475569" }}>{s.label}</div>
+          </div>
+        ))}
+        {summary.last_seen && (
+          <div className="ml-auto text-right">
+            <div className="text-xs" style={{ color: "#475569" }}>Last Seen</div>
+            <div className="text-xs" style={{ color: "#94a3b8" }}>{new Date(summary.last_seen).toLocaleString()}</div>
+          </div>
+        )}
+      </div>
+      {/* Event list */}
+      {historyQ.isLoading ? (
+        <div className="flex justify-center py-3"><Loader2 size={14} className="animate-spin" style={{ color: "#3b82f6" }} /></div>
+      ) : events.length === 0 ? (
+        <p className="text-xs text-center py-2" style={{ color: "#475569" }}>No security events recorded for {name}.</p>
+      ) : (
+        <div className="space-y-0.5 max-h-44 overflow-y-auto">
+          {events.map((ev: any) => (
+            <div key={ev.id} className="flex items-center gap-2 text-xs py-1.5 border-b" style={{ borderColor: "rgba(255,255,255,0.04)" }}>
+              <span>{EVENT_ICONS[ev.event_type] ?? <ShieldAlert size={11} style={{ color: "#64748b" }} />}</span>
+              <span className="font-mono" style={{ color: "#e2e8f0" }}>{ev.event_type}</span>
+              <span style={{ color: SEV_COLOR[ev.severity] ?? "#94a3b8" }}>[{ev.severity}]</span>
+              <span className="truncate max-w-xs" style={{ color: "#64748b" }}>{ev.action ?? ev.resource ?? ""}</span>
+              <span className="ml-auto whitespace-nowrap" style={{ color: "#475569" }}>
+                {ev.occurred_at ? new Date(ev.occurred_at).toLocaleString() : ""}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function AdminConsole() {
   const { user, loading } = useAuth();
   const [, setLocation] = useLocation();
   const [tab, setTab] = useState<Tab>("overview");
+  const [expandedUserId, setExpandedUserId] = useState<number | null>(null);
   const [healthData, setHealthData] = useState<any>(null);
   const [healthLoading, setHealthLoading] = useState(false);
 
@@ -307,41 +380,55 @@ export default function AdminConsole() {
               {(usersData?.users ?? []).map((u: any, i: number) => (
                 <div
                   key={u.id}
-                  className="flex items-center justify-between px-5 py-4"
+                  className="flex flex-col"
                   style={{
                     borderBottom: i < (usersData?.users?.length ?? 0) - 1 ? "1px solid rgba(255,255,255,0.05)" : "none",
                     background: "rgba(255,255,255,0.02)",
                   }}
                 >
-                  <div className="flex items-center gap-3">
-                    <div
-                      className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold"
-                      style={{ background: "rgba(37,99,235,0.15)", color: "#60a5fa" }}
-                    >
-                      {u.name?.[0] ?? "?"}
+                  <div className="flex items-center justify-between px-5 py-4">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold"
+                        style={{ background: "rgba(37,99,235,0.15)", color: "#60a5fa" }}
+                      >
+                        {u.name?.[0] ?? "?"}
+                      </div>
+                      <div>
+                        <div className="text-sm font-medium" style={{ color: "#e2e8f0" }}>{u.name}</div>
+                        <div className="text-xs" style={{ color: "#475569" }}>{u.email}</div>
+                      </div>
                     </div>
-                    <div>
-                      <div className="text-sm font-medium" style={{ color: "#e2e8f0" }}>{u.name}</div>
-                      <div className="text-xs" style={{ color: "#475569" }}>{u.email}</div>
+                    <div className="flex items-center gap-3">
+                      <select
+                        value={u.role}
+                        onChange={e => updateRole.mutate({ userId: u.id, role: e.target.value as any })}
+                        className="text-xs rounded-lg px-3 py-1.5 outline-none"
+                        style={{
+                          background: "rgba(255,255,255,0.06)",
+                          border: "1px solid rgba(255,255,255,0.12)",
+                          color: "#e2e8f0",
+                        }}
+                      >
+                        <option value="user">User</option>
+                        <option value="analyst">Analyst</option>
+                        <option value="manager">Manager</option>
+                        <option value="admin">Admin</option>
+                      </select>
+                      <button
+                        className="flex items-center gap-1 text-xs px-2 py-1 rounded-lg transition-colors"
+                        style={{ background: expandedUserId === u.id ? "rgba(37,99,235,0.15)" : "rgba(255,255,255,0.05)", color: expandedUserId === u.id ? "#60a5fa" : "#94a3b8" }}
+                        onClick={() => setExpandedUserId(expandedUserId === u.id ? null : u.id)}
+                        title="View security history"
+                      >
+                        <ShieldAlert size={12} />
+                        {expandedUserId === u.id ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
+                      </button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <select
-                      value={u.role}
-                      onChange={e => updateRole.mutate({ userId: u.id, role: e.target.value as any })}
-                      className="text-xs rounded-lg px-3 py-1.5 outline-none"
-                      style={{
-                        background: "rgba(255,255,255,0.06)",
-                        border: "1px solid rgba(255,255,255,0.12)",
-                        color: "#e2e8f0",
-                      }}
-                    >
-                      <option value="user">User</option>
-                      <option value="analyst">Analyst</option>
-                      <option value="manager">Manager</option>
-                      <option value="admin">Admin</option>
-                    </select>
-                  </div>
+                  {expandedUserId === u.id && u.openId && (
+                    <UserSecurityHistory openId={u.openId} name={u.name ?? "User"} />
+                  )}
                 </div>
               ))}
               {(!usersData?.users || usersData.users.length === 0) && (

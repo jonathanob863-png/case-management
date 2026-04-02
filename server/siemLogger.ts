@@ -50,15 +50,14 @@ function getConn() {
   return mysql.createConnection(ENV.databaseUrl);
 }
 
-// ─── Core log function ────────────────────────────────────────────────────────
+// ─── Cor// ─── Core log function ────────────────────────────────────────────────────────
 export async function logSecurityEvent(payload: SecurityEventPayload): Promise<void> {
   const request_id = crypto.randomBytes(8).toString("hex");
   try {
     const conn = await getConn();
-    await conn.execute(
+    const [result] = await conn.execute(
       `INSERT INTO security_events
-         (event_type, severity, actor_id, actor_name, actor_role,
-          ip_address, user_agent, resource, action, outcome,
+         (event_type, severity, actor_id, actor_name, actor_role, ip_address, user_agent, resource, action, outcome,
           details, session_id, request_id, occurred_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
       [
@@ -76,8 +75,29 @@ export async function logSecurityEvent(payload: SecurityEventPayload): Promise<v
         payload.session_id ?? null,
         request_id,
       ]
-    );
+    ) as any;
     await conn.end();
+
+    // Dispatch webhooks for high/critical events (fire-and-forget)
+    const severity = payload.severity ?? "info";
+    if (["high", "critical", "medium"].includes(severity)) {
+      const insertId = (result as any).insertId;
+      import("./webhookDispatch").then(({ dispatchWebhooks }) => {
+        dispatchWebhooks({
+          id: insertId,
+          event_type: payload.event_type,
+          severity,
+          actor_id: payload.actor_id,
+          actor_name: payload.actor_name,
+          ip_address: payload.ip_address,
+          resource: payload.resource,
+          action: payload.action,
+          outcome: payload.outcome ?? "success",
+          details: payload.details,
+          occurred_at: new Date(),
+        });
+      }).catch(() => {});
+    }
   } catch (err) {
     // Never let SIEM logging crash the main request path
     console.error("[SIEM] Failed to log security event:", err);
