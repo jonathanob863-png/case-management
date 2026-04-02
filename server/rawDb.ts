@@ -1,7 +1,10 @@
 /**
  * rawDb.ts
- * Provides a shared raw mysql2 connection for tables that are NOT in the Drizzle schema
+ * Provides a shared raw mysql2 connection pool for tables that are NOT in the Drizzle schema
  * (e.g. ai_analysts, ai_decisions, service_requests, tenants, etc.)
+ *
+ * Uses a connection pool for resilience — individual connections are automatically recycled
+ * on error, preventing "closed state" failures after server restarts or idle timeouts.
  *
  * Usage:
  *   import { rawQuery, rawExecute } from "./rawDb";
@@ -10,36 +13,31 @@
  */
 import mysql from "mysql2/promise";
 
-let _conn: mysql.Connection | null = null;
+let _pool: mysql.Pool | null = null;
 
-async function getConn(): Promise<mysql.Connection> {
-  if (_conn) {
-    try {
-      await _conn.ping();
-      return _conn;
-    } catch {
-      _conn = null;
-    }
-  }
-  _conn = await mysql.createConnection(process.env.DATABASE_URL!);
-  // Keep-alive ping every 4 minutes
-  setInterval(async () => {
-    try { await _conn?.ping(); }
-    catch { _conn = null; }
-  }, 4 * 60 * 1000);
-  return _conn;
+function getPool(): mysql.Pool {
+  if (_pool) return _pool;
+  _pool = mysql.createPool({
+    uri: process.env.DATABASE_URL!,
+    connectionLimit: 10,
+    waitForConnections: true,
+    queueLimit: 0,
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 0,
+  });
+  return _pool;
 }
 
-/** Run a SELECT — returns [rows, fields] */
+/** Run a SELECT — returns rows array */
 export async function rawQuery<T = any>(sql: string, params: any[] = []): Promise<T[]> {
-  const conn = await getConn();
-  const [rows] = await conn.query(sql, params);
+  const pool = getPool();
+  const [rows] = await pool.query(sql, params);
   return rows as T[];
 }
 
 /** Run an INSERT/UPDATE/DELETE — returns the ResultSetHeader */
 export async function rawExecute(sql: string, params: any[] = []): Promise<mysql.ResultSetHeader> {
-  const conn = await getConn();
-  const [result] = await conn.execute(sql, params);
+  const pool = getPool();
+  const [result] = await pool.execute(sql, params);
   return result as mysql.ResultSetHeader;
 }

@@ -14,6 +14,66 @@ async function getRawConn() {
   return mysql.createConnection(process.env.DATABASE_URL!);
 }
 
+// ── Table Initialization ─────────────────────────────────────────────────────
+async function ensureLocationTables(): Promise<void> {
+  const conn = await getRawConn();
+  try {
+    await conn.execute(`CREATE TABLE IF NOT EXISTS monitored_locations (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(256) NOT NULL,
+      type VARCHAR(64) DEFAULT 'office',
+      lat DECIMAL(10,7) NOT NULL,
+      lng DECIMAL(10,7) NOT NULL,
+      address TEXT, city VARCHAR(128), country VARCHAR(128), region VARCHAR(64),
+      alert_radius_km INT DEFAULT 25,
+      alert_severity_threshold VARCHAR(32) DEFAULT 'medium',
+      notification_emails TEXT,
+      date_from DATETIME, date_to DATETIME,
+      is_ongoing TINYINT(1) DEFAULT 1,
+      is_active TINYINT(1) DEFAULT 1,
+      created_by VARCHAR(256), notes TEXT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    )`);
+    await conn.execute(`CREATE TABLE IF NOT EXISTS monitored_personnel (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(256) NOT NULL,
+      email VARCHAR(256), department VARCHAR(128), role VARCHAR(128),
+      current_location_lat DECIMAL(10,7), current_location_lng DECIMAL(10,7),
+      current_location_name VARCHAR(256), current_location_country VARCHAR(128),
+      alert_radius_km INT DEFAULT 10,
+      alert_severity_threshold VARCHAR(32) DEFAULT 'medium',
+      travel_date_from DATETIME, travel_date_to DATETIME,
+      is_ongoing TINYINT(1) DEFAULT 0,
+      home_base_location_id INT, gdpr_compliance_record_id INT,
+      is_active TINYINT(1) DEFAULT 1,
+      created_by VARCHAR(256), notes TEXT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    )`);
+    await conn.execute(`CREATE TABLE IF NOT EXISTS location_alerts (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      location_id INT, personnel_id INT,
+      razor_entry_id INT, razor_entry_title TEXT, razor_entry_severity VARCHAR(32),
+      distance_km DECIMAL(8,2), alert_type VARCHAR(32) DEFAULT 'proximity',
+      is_acknowledged TINYINT(1) DEFAULT 0,
+      acknowledged_by VARCHAR(256), acknowledged_at TIMESTAMP, notes TEXT,
+      triggered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )`);
+    await conn.execute(`CREATE TABLE IF NOT EXISTS personnel_itinerary (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      personnel_id INT NOT NULL,
+      location_name VARCHAR(256), lat DECIMAL(10,7), lng DECIMAL(10,7), country VARCHAR(128),
+      date_from DATETIME, date_to DATETIME, notes TEXT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )`);
+  } finally {
+    await conn.end();
+  }
+}
+// Run table init on module load
+ensureLocationTables().catch(e => console.error('[Location Monitor] Table init error:', e?.message));
+
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 /** Haversine formula — returns distance in km between two lat/lng points */

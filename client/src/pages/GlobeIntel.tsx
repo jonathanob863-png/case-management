@@ -78,17 +78,17 @@ export default function GlobeIntel() {
   const mergedData = { ...COUNTRY_DATA };
   if (dbCountries) {
     dbCountries.forEach((row: any) => {
-      const name = row.country_name;
-      const riskScore = row.risk_score ?? row.overall_risk_score ?? 50;
+      const name = row.countryName;
+      const riskScore = row.riskRating === "Critical" ? 90 : row.riskRating === "High" ? 70 : row.riskRating === "Medium" ? 50 : 30;
       if (mergedData[name]) {
-        mergedData[name] = { ...mergedData[name], risk: riskScore, aml: row.aml_score ?? mergedData[name].aml };
+        mergedData[name] = { ...mergedData[name], risk: riskScore, aml: mergedData[name].aml };
       } else {
         // Try to add new countries from DB if we have lat/lng
         const existing = Object.values(mergedData).find(c => c.region === row.region);
         if (existing) {
           mergedData[name] = {
-            risk: riskScore, aml: row.aml_score ?? 50, sanctions: row.sanctions_listed ?? false,
-            cases: row.active_cases ?? 0, lat: existing.lat, lng: existing.lng, region: row.region ?? "Unknown",
+            risk: riskScore, aml: 50, sanctions: false,
+            cases: 0, lat: existing.lat, lng: existing.lng, region: row.region ?? "Unknown",
           };
         }
       }
@@ -222,7 +222,7 @@ export default function GlobeIntel() {
   }, [activeLayer, showSanctionsOnly, selectedCountry, showChoropleth, mergedData, worldData]);
 
   const selected = selectedCountry ? mergedData[selectedCountry] : null;
-  const dbSelected = dbCountries?.find((r: any) => r.country_name === selectedCountry);
+  const dbSelected = dbCountries?.find((r: any) => r.countryName === selectedCountry);
 
   return (
     <div style={{ minHeight: "100vh", background: "oklch(0.090 0.010 250)", color: "oklch(0.920 0.004 250)", fontFamily: "Inter, system-ui, sans-serif" }}>
@@ -365,7 +365,7 @@ export default function GlobeIntel() {
               {dbSelected && (
                 <div style={{ background: "oklch(0.115 0.010 250)", borderRadius: 8, padding: "10px", marginBottom: 12 }}>
                   <div style={{ fontSize: 9, fontWeight: 700, color: "oklch(0.540 0.012 250)", marginBottom: 6, letterSpacing: "0.08em", textTransform: "uppercase" }}>Live DB Data</div>
-                  {dbSelected.risk_rating && <div style={{ fontSize: 10, color: "oklch(0.720 0.004 250)", marginBottom: 3 }}>Rating: <strong>{dbSelected.risk_rating}</strong></div>}
+                  {dbSelected.riskRating && <div style={{ fontSize: 10, color: "oklch(0.720 0.004 250)", marginBottom: 3 }}>Rating: <strong>{dbSelected.riskRating}</strong></div>}
                   {dbSelected.fatf_status && <div style={{ fontSize: 10, color: "oklch(0.720 0.004 250)", marginBottom: 3 }}>FATF: <strong>{dbSelected.fatf_status}</strong></div>}
                   {dbSelected.last_updated && <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)" }}>Updated: {new Date(dbSelected.last_updated).toLocaleDateString()}</div>}
                 </div>
