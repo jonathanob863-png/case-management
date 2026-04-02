@@ -492,3 +492,28 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Wire monitored locations/personnel into GeoIntelMap
 - [ ] Wire proximity alerts into RAZOR map view
 - [ ] Layer toggles for offices, personnel, alerts
+
+## Service Request Portal — April 2026
+
+### Schema
+- [x] service_requests table (id, requestType, subjectName, subjectType, subjectNationality, subjectRegion, requestDetails JSON, requesterName, requesterEmail, requesterTeam, gdprComplianceId FK nullable, assignedAnalystId FK nullable, assignedAnalystName, assignedReason, caseId FK nullable, status: pending_gdpr/pending_approval/approved/rejected/active/completed, managerNotes, approvedBy, approvedAt, rejectedBy, rejectedAt, createdAt, updatedAt)
+- [x] service_request_comments table (id, requestId FK, authorName, authorEmail, content, createdAt)
+
+### Backend
+- [x] serviceRequests tRPC router: list, get, create, updateStatus, approve, reject, addComment, getAutoAssignSuggestion
+- [x] Auto-assign logic: query analyst_capacity for current week, cross-reference schedule_entries for on-shift analysts, rank by utilisation % ascending, return top suggestion with reason
+- [x] On approve: auto-create case in cases table (if case-type request) or activate report record (if report-type)
+- [x] Wire workspace notifications on new request, approval, rejection
+
+### Frontend
+- [x] ServiceRequests.tsx — manager/SOM approval queue with status tabs (Pending / Active / Completed / Rejected)
+- [x] NewServiceRequest.tsx — multi-step intake form: Step 1 service type selector, Step 2 subject details + GDPR gate, Step 3 request specifics, Step 4 auto-assign preview + submit
+- [x] Request detail view (inline expand or dialog): full details, GDPR status, assigned analyst, approval actions, comments thread
+- [x] Requester confirmation: toast + email notification on submission
+- [x] Manager approval panel: approve/reject with notes, override analyst assignment
+
+### Integration
+- [x] Wire /service-requests route in App.tsx
+- [x] Add "Service Requests" nav link in DashboardLayout sidebar
+- [ ] Add "New Request" CTA on Hub landing page
+- [x] On case creation from approved request: link case back to service_request.caseId

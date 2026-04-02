@@ -45,6 +45,7 @@ import GdprComplianceDashboard from "./pages/GdprComplianceDashboard";
 import HoursCapacity from "./pages/HoursCapacity";
 import AutomatedReports from "./pages/AutomatedReports";
 import WorkspaceIntegrations from "./pages/WorkspaceIntegrations";
+import ServiceRequests from "./pages/ServiceRequests";
 
 function Router() {
   return (
@@ -110,6 +111,7 @@ function Router() {
         <Route path={"/hours-capacity"} component={HoursCapacity} />
         <Route path={"/automated-reports"} component={AutomatedReports} />
         <Route path={"/workspace-integrations"} component={WorkspaceIntegrations} />
+        <Route path={"/service-requests"} component={ServiceRequests} />
         <Route path={"/404"} component={NotFound} />
         <Route component={NotFound} />
       </Switch>

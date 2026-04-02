@@ -50,6 +50,7 @@ import {
   Clock,
   Zap,
   TrendingUp,
+  Inbox,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -85,6 +86,7 @@ const menuItems = [
   { icon: Eye, label: "Subject Monitoring", path: "/subject-monitoring" },
   { icon: Lock, label: "GDPR Compliance", path: "/gdpr-compliance" },
   // Capacity & Reporting
+  { icon: Inbox, label: "Service Requests", path: "/service-requests" },
   { icon: Clock, label: "Hours Capacity", path: "/hours-capacity" },
   { icon: TrendingUp, label: "Report Builder", path: "/automated-reports" },
   { icon: Zap, label: "Workspace Integrations", path: "/workspace-integrations" },
