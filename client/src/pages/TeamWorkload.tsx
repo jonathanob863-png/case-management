@@ -1,0 +1,178 @@
+import { useState } from "react";
+import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { Users, TrendingUp, TrendingDown, Clock, AlertCircle, CheckCircle2, ArrowRight } from "lucide-react";
+import { useLocation } from "wouter";
+
+export default function TeamWorkload() {
+  const { user } = useAuth();
+  const [, navigate] = useLocation();
+  const [selectedAnalyst, setSelectedAnalyst] = useState<string | null>(null);
+
+  // Mock data - in production this would come from trpc.cases.getTeamWorkload.useQuery()
+  const analysts = [
+    { name: "Alice Chen", role: "Senior Analyst", activeCases: 12, capacity: 85, avgResolutionDays: 4.2, slaCompliance: 94, queueDepth: 3, region: "APAC", sme: "AML" },
+    { name: "Bob Martinez", role: "Analyst", activeCases: 8, capacity: 65, avgResolutionDays: 5.1, slaCompliance: 88, queueDepth: 2, region: "AMER", sme: "Sanctions" },
+    { name: "Carol Singh", role: "Lead Analyst", activeCases: 15, capacity: 95, avgResolutionDays: 3.8, slaCompliance: 97, queueDepth: 5, region: "EMEA", sme: "Fraud" },
+    { name: "David Kim", role: "Analyst", activeCases: 6, capacity: 45, avgResolutionDays: 6.2, slaCompliance: 82, queueDepth: 1, region: "APAC", sme: "KYC" },
+    { name: "Emma Johnson", role: "Senior Analyst", activeCases: 11, capacity: 78, avgResolutionDays: 4.5, slaCompliance: 91, queueDepth: 4, region: "EMEA", sme: "PEP" },
+  ];
+
+  const selected = selectedAnalyst ? analysts.find(a => a.name === selectedAnalyst) : null;
+
+  // Mock active cases for selected analyst
+  const activeCases = selected ? [
+    { id: 1, title: "High-risk transaction review — UAE entity", status: "in_progress", priority: "high", dueDate: "2026-04-05", daysOpen: 3 },
+    { id: 2, title: "PEP screening alert — UK politician", status: "in_review", priority: "regular", dueDate: "2026-04-08", daysOpen: 7 },
+    { id: 3, title: "Sanctions match — Russian oligarch", status: "in_progress", priority: "high", dueDate: "2026-04-04", daysOpen: 2 },
+  ] : [];
+
+  const isManager = user?.role === "admin" || (user as any)?.role === "manager";
+
+  if (!isManager) {
+    return (
+      <div style={{ minHeight: "100vh", background: "oklch(0.090 0.010 250)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div style={{ color: "oklch(0.540 0.012 250)", fontSize: 14 }}>Access restricted to managers and admins.</div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ minHeight: "100vh", background: "oklch(0.095 0.010 250)", color: "oklch(0.920 0.004 250)", fontFamily: "Inter, system-ui, sans-serif", padding: "28px" }}>
+      <div style={{ maxWidth: 1400, margin: "0 auto" }}>
+        {/* Header */}
+        <div style={{ marginBottom: 24 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
+            <Users size={20} color="oklch(0.720 0.180 250)" />
+            <div style={{ fontSize: 20, fontWeight: 800, color: "oklch(0.920 0.004 250)" }}>Team Workload</div>
+          </div>
+          <div style={{ fontSize: 12, color: "oklch(0.540 0.012 250)" }}>
+            Per-analyst case load, capacity, and performance metrics — updated in real time
+          </div>
+        </div>
+
+        {/* Summary KPIs */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14, marginBottom: 28 }}>
+          {[
+            { label: "Total Active Cases", value: analysts.reduce((s, a) => s + a.activeCases, 0), icon: <CheckCircle2 size={14} />, color: "oklch(0.720 0.180 250)" },
+            { label: "Avg Team Capacity", value: `${Math.round(analysts.reduce((s, a) => s + a.capacity, 0) / analysts.length)}%`, icon: <TrendingUp size={14} />, color: "oklch(0.720 0.190 65)" },
+            { label: "Avg SLA Compliance", value: `${Math.round(analysts.reduce((s, a) => s + a.slaCompliance, 0) / analysts.length)}%`, icon: <Clock size={14} />, color: "oklch(0.680 0.180 145)" },
+            { label: "Total Queue Depth", value: analysts.reduce((s, a) => s + a.queueDepth, 0), icon: <AlertCircle size={14} />, color: "oklch(0.580 0.240 27)" },
+          ].map(kpi => (
+            <div key={kpi.label} style={{ background: "oklch(0.115 0.010 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10, padding: "14px 18px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8, color: kpi.color }}>
+                {kpi.icon}
+                <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>{kpi.label}</div>
+              </div>
+              <div style={{ fontSize: 28, fontWeight: 800, color: "oklch(0.920 0.004 250)", lineHeight: 1 }}>{kpi.value}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Analyst grid */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 14, marginBottom: 28 }}>
+          {analysts.map(analyst => {
+            const isSelected = selectedAnalyst === analyst.name;
+            const capacityColor = analyst.capacity > 85 ? "#d32f2f" : analyst.capacity > 70 ? "#f57c00" : "#388e3c";
+            const slaColor = analyst.slaCompliance < 85 ? "#d32f2f" : analyst.slaCompliance < 90 ? "#f57c00" : "#388e3c";
+
+            return (
+              <div
+                key={analyst.name}
+                onClick={() => setSelectedAnalyst(isSelected ? null : analyst.name)}
+                style={{
+                  background: isSelected ? "oklch(0.720 0.180 250 / 8%)" : "oklch(0.115 0.010 250)",
+                  border: `1px solid ${isSelected ? "oklch(0.720 0.180 250 / 40%)" : "oklch(1 0 0 / 7%)"}`,
+                  borderRadius: 10, padding: "16px 18px", cursor: "pointer",
+                  transition: "all 0.15s",
+                }}
+                onMouseEnter={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.borderColor = "oklch(1 0 0 / 15%)"; }}
+                onMouseLeave={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.borderColor = "oklch(1 0 0 / 7%)"; }}
+              >
+                {/* Header */}
+                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 12 }}>
+                  <div>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: "oklch(0.920 0.004 250)", marginBottom: 2 }}>{analyst.name}</div>
+                    <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)" }}>{analyst.role} · {analyst.region} · SME: {analyst.sme}</div>
+                  </div>
+                  <div style={{
+                    fontSize: 9, fontWeight: 700, padding: "3px 8px", borderRadius: 4,
+                    background: `${capacityColor}22`, color: capacityColor,
+                  }}>{analyst.capacity}% CAP</div>
+                </div>
+
+                {/* Metrics grid */}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
+                  <div>
+                    <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)", marginBottom: 2 }}>Active Cases</div>
+                    <div style={{ fontSize: 18, fontWeight: 800, color: "oklch(0.720 0.180 250)", lineHeight: 1 }}>{analyst.activeCases}</div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)", marginBottom: 2 }}>Queue Depth</div>
+                    <div style={{ fontSize: 18, fontWeight: 800, color: "oklch(0.580 0.240 27)", lineHeight: 1 }}>{analyst.queueDepth}</div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)", marginBottom: 2 }}>Avg Resolution</div>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: "oklch(0.720 0.004 250)", lineHeight: 1 }}>{analyst.avgResolutionDays}d</div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)", marginBottom: 2 }}>SLA Compliance</div>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: slaColor, lineHeight: 1 }}>{analyst.slaCompliance}%</div>
+                  </div>
+                </div>
+
+                {/* Capacity bar */}
+                <div style={{ background: "oklch(0.160 0.010 250)", borderRadius: 4, height: 6, overflow: "hidden", marginBottom: 8 }}>
+                  <div style={{ background: capacityColor, height: "100%", width: `${analyst.capacity}%`, transition: "width 0.3s" }} />
+                </div>
+
+                {isSelected && (
+                  <div style={{ fontSize: 10, color: "oklch(0.720 0.180 250)", fontWeight: 600, display: "flex", alignItems: "center", gap: 4 }}>
+                    <ArrowRight size={10} /> View {analyst.activeCases} active cases below
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Selected analyst detail */}
+        {selected && (
+          <div style={{ background: "oklch(0.115 0.010 250)", border: "1px solid oklch(0.720 0.180 250 / 30%)", borderRadius: 10, padding: "20px 24px" }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: "oklch(0.720 0.180 250)", marginBottom: 16 }}>
+              {selected.name}'s Active Cases ({activeCases.length})
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {activeCases.map(c => (
+                <div key={c.id} style={{ background: "oklch(0.130 0.010 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 8, padding: "12px 16px", display: "flex", alignItems: "center", gap: 14 }}>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: "oklch(0.920 0.004 250)", marginBottom: 4 }}>{c.title}</div>
+                    <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)" }}>Due: {c.dueDate} · Open {c.daysOpen} days</div>
+                  </div>
+                  <div style={{
+                    fontSize: 9, fontWeight: 700, padding: "3px 8px", borderRadius: 4,
+                    background: c.priority === "high" ? "#d32f2f22" : "#38838322",
+                    color: c.priority === "high" ? "#d32f2f" : "#388e3c",
+                  }}>{c.priority.toUpperCase()}</div>
+                  <div style={{
+                    fontSize: 9, fontWeight: 700, padding: "3px 8px", borderRadius: 4,
+                    background: "oklch(0.720 0.180 250 / 10%)", color: "oklch(0.720 0.180 250)",
+                  }}>{c.status.replace("_", " ").toUpperCase()}</div>
+                  <button
+                    onClick={() => navigate(`/cms?case=${c.id}`)}
+                    style={{ fontSize: 10, fontWeight: 600, color: "oklch(0.720 0.180 250)", background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}
+                  >
+                    Open <ArrowRight size={10} />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div style={{ marginTop: 16, fontSize: 10, color: "oklch(0.540 0.012 250)", textAlign: "right" }}>
+              Click any case to view details or reassign to another analyst.
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
