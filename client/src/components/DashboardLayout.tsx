@@ -61,6 +61,7 @@ import {
   HelpCircle,
   HeartPulse,
   Settings,
+  Bot,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -79,7 +80,7 @@ const NAV_GROUPS = [
       { icon: Inbox,           label: "Service Requests", path: "/service-requests" },
       { icon: Shield,          label: "RAZOR Intelligence",path: "/razor" },
       { icon: BookOpen,        label: "SOP Bot",          path: "/sop-bot" },
-      { icon: GraduationCap,   label: "Training Portal",  path: "/training" },
+      { icon: GraduationCap,   label: "Training",         path: "/training" },
       { icon: Activity,        label: "Activity Log",     path: "/activity-log" },
       { icon: Layers,          label: "Case Stream",      path: "/case-stream" },
     ],
@@ -104,7 +105,7 @@ const NAV_GROUPS = [
     roles: ["manager", "admin"],
     items: [
       { icon: BarChart2,   label: "T&D Dashboard",        path: "/td-dashboard" },
-      { icon: Users,       label: "Onboarding Portal",    path: "/onboarding" },
+
       { icon: FileText,    label: "Reports Dashboard",    path: "/reports" },
       { icon: Calendar,    label: "Schedule",             path: "/cms/schedule" },
       { icon: Clock,       label: "Hours Capacity",       path: "/hours-capacity" },
@@ -129,7 +130,7 @@ const NAV_GROUPS = [
       { icon: ExternalLink, label: "Stakeholder Portals", path: "/stakeholder-portals" },
       { icon: Bell,         label: "Notification Rules",  path: "/notification-rules" },
       { icon: Zap,          label: "Integrations",        path: "/workspace-integrations" },
-      { icon: Video,        label: "Videos",              path: "/videos" },
+
     ],
   },
   {
@@ -138,6 +139,8 @@ const NAV_GROUPS = [
     items: [
       { icon: HeartPulse, label: "System Health",         path: "/system-health" },
       { icon: Building2,  label: "Tenant Admin",          path: "/tenant-admin" },
+      { icon: Globe,      label: "SaaS Clients",          path: "/saas-admin" },
+      { icon: Bot,        label: "AI Analysts",           path: "/ai-analysts" },
     ],
   },
   {

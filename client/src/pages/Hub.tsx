@@ -189,8 +189,13 @@ export default function Hub() {
 
   const { data: razorStats } = trpc.razor.getDashboardStats.useQuery(undefined, { refetchInterval: 60000 });
   const { data: liveMetrics } = trpc.hub.getLiveMetrics.useQuery(undefined, { refetchInterval: 30000 });
+  const { data: srStats } = trpc.serviceRequests.getStats.useQuery(undefined, { refetchInterval: 60000 });
+  const { data: slaData } = trpc.serviceRequests.getSlaStatus.useQuery(undefined, { refetchInterval: 60000 });
 
   const openEscalationCount = razorStats?.activeEscalations ?? 0;
+  const srPendingCount = Number(srStats?.pendingApproval ?? 0) + Number(srStats?.pendingGdpr ?? 0);
+  const srBreachingCount = slaData?.breaching ?? 0;
+  const srApproachingCount = slaData?.approaching ?? 0;
 
   // Flatten all tools for search
   const allTools = [
@@ -209,6 +214,8 @@ export default function Hub() {
     : null;
 
   const kpis = liveMetrics ? [
+    { label: "SR Pending",          value: srPendingCount,             status: (srPendingCount > 5 ? "warn" : "ok") as "ok" | "warn" | "alert" | "neutral" },
+    { label: "SR SLA Breaches",     value: srBreachingCount,           status: (srBreachingCount > 0 ? "alert" : "ok") as "ok" | "warn" | "alert" | "neutral" },
     { label: "Open Cases",         value: liveMetrics.openCases,          status: (liveMetrics.openCases > 10 ? "warn" : "ok") as "ok" | "warn" | "alert" | "neutral" },
     { label: "SLA Breaches",       value: liveMetrics.slaCases,           status: (liveMetrics.slaCases > 0 ? "alert" : "ok") as "ok" | "warn" | "alert" | "neutral" },
     { label: "RAZOR Alerts (24h)", value: liveMetrics.razorAlerts24h,     status: (liveMetrics.razorAlerts24h > 5 ? "warn" : "neutral") as "ok" | "warn" | "alert" | "neutral" },
@@ -264,6 +271,30 @@ export default function Hub() {
             Your team's unified platform for case management, intelligence monitoring, compliance, and operational analytics.
           </p>
         </div>
+
+        {/* ── SLA warning banner ─────────────────────────────────────────────── */}
+        {(srBreachingCount > 0 || srApproachingCount > 0) && (
+          <div style={{
+            background: srBreachingCount > 0 ? "oklch(0.580 0.240 27 / 10%)" : "oklch(0.720 0.190 65 / 10%)",
+            border: `1px solid ${srBreachingCount > 0 ? "oklch(0.580 0.240 27 / 30%)" : "oklch(0.720 0.190 65 / 30%)"}`,
+            borderRadius: 10, padding: "12px 16px", marginBottom: 16,
+            display: "flex", alignItems: "center", gap: 10,
+          }}>
+            <AlertTriangle style={{ width: 14, height: 14, color: srBreachingCount > 0 ? "oklch(0.700 0.200 27)" : "oklch(0.800 0.160 65)", flexShrink: 0 }} />
+            <span style={{ fontSize: 12, color: srBreachingCount > 0 ? "oklch(0.700 0.200 27)" : "oklch(0.800 0.160 65)", fontWeight: 600 }}>
+              {srBreachingCount > 0
+                ? `${srBreachingCount} service request${srBreachingCount !== 1 ? "s" : ""} have breached their SLA — immediate review required.`
+                : `${srApproachingCount} service request${srApproachingCount !== 1 ? "s" : ""} approaching SLA deadline — review soon.`
+              }
+            </span>
+            <button
+              onClick={() => (window.location.href = "/service-requests")}
+              style={{ marginLeft: "auto", fontSize: 11, fontWeight: 600, color: "oklch(0.620 0.230 250)", background: "none", border: "none", cursor: "pointer", whiteSpace: "nowrap" }}
+            >
+              View Requests →
+            </button>
+          </div>
+        )}
 
         {/* ── KPI strip ──────────────────────────────────────────────────────── */}
         {kpis.length > 0 && (

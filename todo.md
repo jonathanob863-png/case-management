@@ -796,3 +796,35 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Seed 50 controls across frameworks with evidence status and LoD assignments
 - [ ] Seed 10 scheduled audits (past, current, upcoming)
 - [ ] Seed 5 GDPR breach stakeholders and 10 action items
+
+## New Tasks (Apr 2 2026)
+- [ ] Build CLARIX landing/front page (marketing-style, shown before login)
+- [ ] Add maps to RAZOR Intelligence (geo-plot escalations and monitored locations)
+- [ ] Email notifications on service request approval/rejection
+- [ ] Public requester status page (token-based, no login required)
+- [ ] SLA countdown on Hub KPI bar (due-date at intake, warning banner)
+- [ ] SaaS platform foundation (tenant model, pricing page, onboarding flow)
+
+## SaaS & AI Analyst Layer — April 2026
+
+- [x] Remove Shield badge from CLARIX sidebar logo
+- [x] Build Service Requests backend (schema, router, DB helpers)
+- [x] Wire Service Requests frontend to backend
+- [x] Add email notifications on service request approval/rejection
+- [x] Build public requester status page (token-based, no login)
+- [x] Add SLA countdown to Hub (due-date field, warning banner)
+- [x] Merge Training Portal and Onboarding Portal into one unified Training page
+- [x] Build SaaS tenant model (DB schema: tenants, tenant_users, tenant_invites, tenant_billing, tenant_ai_config)
+- [x] Build SaaS tenant admin panel (SaasTenantAdmin.tsx)
+- [x] Build tenant onboarding wizard (TenantOnboard.tsx — invite-based, no login required)
+- [x] Build pricing page (flat seat fee + per-report billing model)
+- [x] Add RAZOR geo-intelligence map view
+- [x] Redesign Landing page with marketing-style hero and feature grid
+- [x] Create AI Analyst DB schema (ai_analysts, ai_decisions, ai_decision_overrides)
+- [x] Seed AI-L1, AI-L2, AI-L3 analyst profiles
+- [ ] Build AI Analyst tRPC router (triage, investigate, advisory, override)
+- [ ] Build AI Analyst dashboard page (profiles, decisions log, override rate)
+- [ ] Wire AI-L1 auto-triage on new case creation
+- [ ] Wire AI-L2 investigation on escalation
+- [ ] Wire AI-L3 advisory on critical cases
+- [ ] Add override button to case comment thread

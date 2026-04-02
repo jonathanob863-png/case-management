@@ -1,7 +1,9 @@
-import { router, protectedProcedure } from "../_core/trpc";
+import { router, protectedProcedure, publicProcedure } from "../_core/trpc";
+import { randomBytes } from "crypto";
 import { z } from "zod";
 import { getDb } from "../db";
 import { sendWorkspaceNotification } from "./workspaceIntegrations";
+import { sendEmailNotification, buildApprovalEmail, buildRejectionEmail } from "../emailNotifications";
 
 // ─── Service type catalogue ────────────────────────────────────────────────────
 export const SERVICE_TYPES = [
@@ -178,6 +180,7 @@ export const serviceRequestsRouter = router({
       const requiresGdpr = serviceType?.requiresSubject ?? false;
       const status = requiresGdpr && !input.gdprConfirmed ? "pending_gdpr" : "pending_approval";
       const ref = genRef();
+      const statusToken = randomBytes(24).toString('hex');
 
       const [result] = await (db as any).execute(
         `INSERT INTO service_requests
@@ -187,8 +190,8 @@ export const serviceRequestsRouter = router({
            requestDetails, businessJustification,
            gdprLawfulBasis, gdprDataCategories, gdprRetentionDays,
            gdprConfirmedAt, gdprConfirmedBy,
-           assignedAnalystName, status)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+           assignedAnalystName, status, statusToken)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         [
           ref,
           ctx.user.id,
@@ -210,6 +213,7 @@ export const serviceRequestsRouter = router({
           input.gdprConfirmed ? ctx.user.id : null,
           input.assignedAnalystName || null,
           status,
+          statusToken,
         ]
       ) as [any, any];
 
@@ -224,7 +228,7 @@ export const serviceRequestsRouter = router({
         );
       } catch { /* non-blocking */ }
 
-      return { id: newId, ref, status };
+      return { id: newId, ref, status, statusToken };
     }),
 
   // ─── Confirm GDPR ──────────────────────────────────────────────────────────
@@ -335,6 +339,23 @@ export const serviceRequestsRouter = router({
         );
       } catch { /* non-blocking */ }
 
+      // Send email notification to requester
+      if (req.requesterEmail) {
+        try {
+          const emailPayload = buildApprovalEmail({
+            requesterName: req.requesterName || "Requester",
+            requesterEmail: req.requesterEmail,
+            requestRef: req.requestRef,
+            requestTypeLabel: serviceType?.label || req.requestType,
+            managerName: ctx.user.name || ctx.user.email || "Manager",
+            managerNotes: input.managerNotes,
+            caseId,
+            portalUrl: `${process.env.VITE_OAUTH_PORTAL_URL || ""}/requester-portal`,
+          });
+          await sendEmailNotification({ ...emailPayload, referenceId: input.id });
+        } catch { /* non-blocking */ }
+      }
+
       return { success: true, caseId };
     }),
 
@@ -366,6 +387,23 @@ export const serviceRequestsRouter = router({
           `Request from ${req?.requesterName || "Unknown"} (${serviceType?.label || req?.requestType || ""}) was rejected by ${ctx.user.name || ctx.user.email}. Reason: ${input.managerNotes}`,
           "warning"
         );
+
+        // Send email notification to requester
+        const [[fullReq]] = await (db as any).execute(
+          `SELECT requesterEmail, requesterName, requestType, requestRef FROM service_requests WHERE id=?`, [input.id]
+        ) as [any[], any];
+        if (fullReq?.requesterEmail) {
+          const emailPayload = buildRejectionEmail({
+            requesterName: fullReq.requesterName || "Requester",
+            requesterEmail: fullReq.requesterEmail,
+            requestRef: fullReq.requestRef,
+            requestTypeLabel: serviceType?.label || fullReq.requestType,
+            managerName: ctx.user.name || ctx.user.email || "Manager",
+            managerNotes: input.managerNotes,
+            portalUrl: `${process.env.VITE_OAUTH_PORTAL_URL || ""}/requester-portal`,
+          });
+          await sendEmailNotification({ ...emailPayload, referenceId: input.id });
+        }
       } catch { /* non-blocking */ }
 
       return { success: true };
@@ -388,6 +426,43 @@ export const serviceRequestsRouter = router({
       return { success: true };
     }),
 
+  // ─── Public status by token (no login required) ────────────────────────────
+  getByToken: publicProcedure
+    .input(z.object({ token: z.string().min(1) }))
+    .query(async ({ input }) => {
+      const db = getDb();
+      const [[row]] = await (db as any).execute(
+        `SELECT id, requestRef, requestType, status, priority, region,
+                subjectName, requesterName, requesterDepartment,
+                businessJustification, managerNotes, reviewedByName,
+                assignedAnalystName, linkedCaseId,
+                createdAt, updatedAt, reviewedAt
+         FROM service_requests WHERE statusToken = ?`,
+        [input.token]
+      ) as [any[], any];
+      if (!row) return null;
+      // Return only safe public fields — no PII beyond what the requester already knows
+      return {
+        id: row.id,
+        requestRef: row.requestRef,
+        requestType: row.requestType,
+        status: row.status,
+        priority: row.priority,
+        region: row.region,
+        subjectName: row.subjectName,
+        requesterName: row.requesterName,
+        requesterDepartment: row.requesterDepartment,
+        businessJustification: row.businessJustification,
+        managerNotes: row.managerNotes,
+        reviewedByName: row.reviewedByName,
+        assignedAnalystName: row.assignedAnalystName,
+        linkedCaseId: row.linkedCaseId,
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
+        reviewedAt: row.reviewedAt,
+      };
+    }),
+
   // ─── Stats ─────────────────────────────────────────────────────────────────
   getStats: protectedProcedure.query(async () => {
     const db = getDb();
@@ -402,5 +477,32 @@ export const serviceRequestsRouter = router({
        FROM service_requests`
     ) as [any[], any];
     return stats;
+  }),
+
+  // ─── SLA Status (for Hub warning banner) ──────────────────────────────────
+  getSlaStatus: protectedProcedure.query(async () => {
+    const db = getDb();
+    const now = new Date();
+    const in12h = new Date(now.getTime() + 12 * 60 * 60 * 1000);
+
+    // Breaching = dueDate is in the past and still pending
+    const [[breachRow]] = await (db as any).execute(
+      `SELECT COUNT(*) as cnt FROM service_requests
+       WHERE status IN ('pending_approval','pending_gdpr')
+         AND dueDate IS NOT NULL AND dueDate < NOW()`
+    ) as [any[], any];
+
+    // Approaching = dueDate within next 12 hours and still pending
+    const [[approachRow]] = await (db as any).execute(
+      `SELECT COUNT(*) as cnt FROM service_requests
+       WHERE status IN ('pending_approval','pending_gdpr')
+         AND dueDate IS NOT NULL AND dueDate >= NOW() AND dueDate <= ?`,
+      [in12h]
+    ) as [any[], any];
+
+    return {
+      breaching: Number(breachRow?.cnt ?? 0),
+      approaching: Number(approachRow?.cnt ?? 0),
+    };
   }),
 });

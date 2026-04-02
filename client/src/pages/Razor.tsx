@@ -1,5 +1,5 @@
 import SopDownloadButton from "@/components/SopDownloadButton";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,11 +12,12 @@ import {
   Shield, AlertTriangle, Eye, Search, Bot, FileText, List,
   Plus, RefreshCw, ChevronRight, MapPin, Clock, Globe,
   TrendingUp, Zap, Target, Radio, X, ExternalLink, Send,
-  Sparkles, BrainCircuit, Copy, CheckCheck
+  Sparkles, BrainCircuit, Copy, CheckCheck, Filter
 } from "lucide-react";
+import { MapView } from "@/components/Map";
 
 // ── Types ────────────────────────────────────────────────────────────────────
-type View = "central" | "monitors" | "search" | "sentinel" | "escalations" | "brief" | "watchlist";
+type View = "central" | "monitors" | "search" | "sentinel" | "escalations" | "brief" | "watchlist" | "map";
 
 const SEVERITY_COLORS: Record<string, string> = {
   critical: "bg-red-600 text-white",
@@ -726,6 +727,227 @@ function WatchlistView() {
   );
 }
 
+// ── Geo Map View ─────────────────────────────────────────────────────────────
+const SEVERITY_MARKER_COLORS: Record<string, string> = {
+  critical: "#ef4444",
+  high: "#f97316",
+  medium: "#eab308",
+  low: "#6b7280",
+};
+
+function GeoMapView({ feed }: { feed: any[] }) {
+  const mapRef = useRef<google.maps.Map | null>(null);
+  const markersRef = useRef<any[]>([]);
+  const infoWindowRef = useRef<google.maps.InfoWindow | null>(null);
+  const [filterSeverity, setFilterSeverity] = useState<string>("all");
+  const [filterRegion, setFilterRegion] = useState<string>("all");
+  const [selectedEntry, setSelectedEntry] = useState<any>(null);
+
+  // Entries with coordinates
+  const geoEntries = feed.filter((e: any) => e.lat && e.lng);
+  const noGeoCount = feed.length - geoEntries.length;
+
+  const filteredEntries = geoEntries.filter((e: any) => {
+    if (filterSeverity !== "all" && e.severity !== filterSeverity) return false;
+    if (filterRegion !== "all" && e.region !== filterRegion) return false;
+    return true;
+  });
+
+  const clearMarkers = () => {
+    markersRef.current.forEach(m => { try { m.map = null; } catch {} });
+    markersRef.current = [];
+  };
+
+  const plotMarkers = useCallback((map: google.maps.Map) => {
+    clearMarkers();
+    if (infoWindowRef.current) infoWindowRef.current.close();
+    infoWindowRef.current = new google.maps.InfoWindow();
+
+    filteredEntries.forEach((entry: any) => {
+      const color = SEVERITY_MARKER_COLORS[entry.severity] ?? "#6b7280";
+      const pinEl = document.createElement("div");
+      pinEl.style.cssText = `
+        width: 14px; height: 14px; border-radius: 50%;
+        background: ${color};
+        border: 2px solid rgba(255,255,255,0.7);
+        box-shadow: 0 0 8px ${color}80;
+        cursor: pointer;
+      `;
+      if (entry.severity === "critical") {
+        pinEl.style.width = "18px";
+        pinEl.style.height = "18px";
+        pinEl.style.boxShadow = `0 0 14px ${color}`;
+      }
+
+      const marker = new google.maps.marker.AdvancedMarkerElement({
+        map,
+        position: { lat: Number(entry.lat), lng: Number(entry.lng) },
+        title: entry.title,
+        content: pinEl,
+      });
+
+      marker.addListener("click", () => {
+        setSelectedEntry(entry);
+        const timeStr = entry.created_at ? new Date(Number(entry.created_at)).toLocaleString() : "Unknown";
+        infoWindowRef.current!.setContent(`
+          <div style="font-family:sans-serif;max-width:260px;padding:4px">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:${color};margin-bottom:4px">${entry.severity?.toUpperCase() ?? ""} · ${entry.region ?? ""}</div>
+            <div style="font-size:13px;font-weight:600;margin-bottom:4px">${entry.title}</div>
+            <div style="font-size:11px;color:#666;margin-bottom:4px">${entry.summary?.slice(0, 120) ?? ""}${(entry.summary?.length ?? 0) > 120 ? "..." : ""}</div>
+            <div style="font-size:10px;color:#999">${entry.location ?? ""} · ${timeStr}</div>
+          </div>
+        `);
+        infoWindowRef.current!.open({ map, anchor: marker });
+      });
+
+      markersRef.current.push(marker);
+    });
+  }, [filteredEntries]);
+
+  const handleMapReady = useCallback((map: google.maps.Map) => {
+    mapRef.current = map;
+    // Dark map style
+    map.setOptions({
+      styles: [
+        { elementType: "geometry", stylers: [{ color: "#1a1f2e" }] },
+        { elementType: "labels.text.stroke", stylers: [{ color: "#1a1f2e" }] },
+        { elementType: "labels.text.fill", stylers: [{ color: "#6b7280" }] },
+        { featureType: "administrative", elementType: "geometry.stroke", stylers: [{ color: "#374151" }] },
+        { featureType: "road", elementType: "geometry", stylers: [{ color: "#2d3748" }] },
+        { featureType: "water", elementType: "geometry", stylers: [{ color: "#0f172a" }] },
+        { featureType: "poi", stylers: [{ visibility: "off" }] },
+      ],
+    });
+    plotMarkers(map);
+  }, [plotMarkers]);
+
+  // Re-plot when filters change
+  useEffect(() => {
+    if (mapRef.current) plotMarkers(mapRef.current);
+  }, [filteredEntries.length, filterSeverity, filterRegion, plotMarkers]);
+
+  const severityCounts = { critical: 0, high: 0, medium: 0, low: 0 };
+  geoEntries.forEach((e: any) => { if (e.severity in severityCounts) (severityCounts as any)[e.severity]++; });
+
+  return (
+    <div className="space-y-4">
+      {/* Header row */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h2 className="text-base font-semibold text-white flex items-center gap-2">
+            <MapPin size={16} className="text-blue-400" /> Geo-Intelligence Map
+          </h2>
+          <p className="text-xs text-gray-500 mt-0.5">
+            {filteredEntries.length} of {geoEntries.length} geo-tagged entries plotted
+            {noGeoCount > 0 && <span className="ml-1 text-gray-600">({noGeoCount} without coordinates)</span>}
+          </p>
+        </div>
+        {/* Filters */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <Filter size={12} className="text-gray-500" />
+          <select
+            value={filterSeverity}
+            onChange={e => setFilterSeverity(e.target.value)}
+            className="bg-gray-800 border border-gray-700 text-gray-300 text-xs rounded px-2 py-1"
+          >
+            <option value="all">All severities</option>
+            <option value="critical">Critical</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+          <select
+            value={filterRegion}
+            onChange={e => setFilterRegion(e.target.value)}
+            className="bg-gray-800 border border-gray-700 text-gray-300 text-xs rounded px-2 py-1"
+          >
+            <option value="all">All regions</option>
+            <option value="GLOBAL">Global</option>
+            <option value="EMEA">EMEA</option>
+            <option value="APAC">APAC</option>
+            <option value="AMER">AMER</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Severity legend */}
+      <div className="flex items-center gap-4 flex-wrap">
+        {Object.entries(severityCounts).map(([sev, count]) => (
+          <div key={sev} className="flex items-center gap-1.5 text-xs text-gray-400">
+            <div className="w-3 h-3 rounded-full" style={{ background: SEVERITY_MARKER_COLORS[sev] }} />
+            <span className="capitalize">{sev}</span>
+            <span className="text-gray-600">({count})</span>
+          </div>
+        ))}
+      </div>
+
+      {/* Map + side panel */}
+      <div className="flex gap-4">
+        {/* Map */}
+        <div className="flex-1 rounded-xl overflow-hidden border border-gray-800" style={{ minHeight: 520 }}>
+          <MapView
+            className="w-full h-[520px]"
+            initialCenter={{ lat: 20, lng: 0 }}
+            initialZoom={2}
+            onMapReady={handleMapReady}
+          />
+        </div>
+
+        {/* Selected entry detail panel */}
+        {selectedEntry && (
+          <div className="w-72 shrink-0 bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-3">
+            <div className="flex items-start justify-between">
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${SEVERITY_COLORS[selectedEntry.severity] ?? "bg-gray-700 text-gray-300"}`}>
+                {selectedEntry.severity?.toUpperCase()}
+              </span>
+              <button onClick={() => setSelectedEntry(null)} className="text-gray-600 hover:text-white">
+                <X size={14} />
+              </button>
+            </div>
+            <div>
+              <div className="text-sm font-semibold text-white leading-snug">{selectedEntry.title}</div>
+              {selectedEntry.location && (
+                <div className="flex items-center gap-1 text-xs text-blue-400 mt-1">
+                  <MapPin size={10} /> {selectedEntry.location}
+                </div>
+              )}
+            </div>
+            {selectedEntry.summary && (
+              <p className="text-xs text-gray-400 leading-relaxed">{selectedEntry.summary}</p>
+            )}
+            <div className="space-y-1 text-[10px] text-gray-600">
+              {selectedEntry.region && <div>Region: <span className={REGION_COLORS[selectedEntry.region] ?? "text-gray-400"}>{selectedEntry.region}</span></div>}
+              {selectedEntry.monitor_id && <div>Monitor: <span className="text-gray-400">{selectedEntry.monitor_id}</span></div>}
+              {selectedEntry.source && <div>Source: <span className="text-gray-400">{selectedEntry.source}</span></div>}
+              {selectedEntry.created_at && <div>Time: <span className="text-gray-400">{new Date(Number(selectedEntry.created_at)).toLocaleString()}</span></div>}
+            </div>
+            {selectedEntry.source_url && (
+              <a href={selectedEntry.source_url} target="_blank" rel="noopener noreferrer"
+                className="flex items-center gap-1 text-xs text-blue-400 hover:text-blue-300">
+                <ExternalLink size={10} /> View source
+              </a>
+            )}
+            {selectedEntry.escalated && (
+              <div className="flex items-center gap-1.5 text-xs text-red-400">
+                <AlertTriangle size={10} /> Escalated
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* No geo data notice */}
+      {geoEntries.length === 0 && (
+        <div className="text-center py-12 text-gray-600">
+          <MapPin size={32} className="mx-auto mb-3 opacity-30" />
+          <p className="text-sm">No geo-tagged entries yet.</p>
+          <p className="text-xs mt-1">Add entries with a location field — coordinates are auto-resolved.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── Add OSINT Entry Dialog ────────────────────────────────────────────────────
 function AddEntryDialog({ monitorId, configs, onSuccess }: { monitorId?: string; configs: any[]; onSuccess: () => void }) {
   const [open, setOpen] = useState(false);
@@ -839,6 +1061,7 @@ export default function Razor() {
   const NAV_ITEMS: Array<{ id: View; label: string; icon: React.ReactNode; badge?: number }> = [
     { id: "central", label: "Central Command", icon: <Globe size={14} /> },
     { id: "monitors", label: "Monitors", icon: <Eye size={14} />, badge: configs.length },
+    { id: "map", label: "Geo Map", icon: <MapPin size={14} /> },
     { id: "search", label: "Search Builder", icon: <Search size={14} /> },
     { id: "sentinel", label: "RAZOR AI", icon: <Bot size={14} /> },
     { id: "escalations", label: "Escalations", icon: <AlertTriangle size={14} />, badge: stats?.activeEscalations },
@@ -921,6 +1144,7 @@ export default function Razor() {
             onAddEntry={() => {}}
           />
         )}
+        {activeView === "map" && <GeoMapView feed={feed} />}
         {activeView === "search" && <SearchBuilder />}
         {activeView === "sentinel" && <RazorAI />}
         {activeView === "escalations" && <EscalationsView feed={feed} onRefresh={handleRefresh} />}

@@ -50,11 +50,17 @@ import ServiceRequests from "./pages/ServiceRequests";
 import CaseStream from "./pages/CaseStream";
 import TenantAdmin from "./pages/TenantAdmin";
 import TrainingPortal from "./pages/TrainingPortal";
+import UnifiedTraining from "./pages/UnifiedTraining";
 import RequesterPortal from "./pages/RequesterPortal";
 import GdprBreachRegister from "./pages/GdprBreachRegister";
 import IntelReportGenerator from "./pages/IntelReportGenerator";
 import SystemHealth from "./pages/SystemHealth";
 import HelpCentre from "./pages/HelpCentre";
+import RequestStatus from "./pages/RequestStatus";
+import SaasTenantAdmin from "./pages/SaasTenantAdmin";
+import TenantOnboard from "./pages/TenantOnboard";
+import Pricing from "./pages/Pricing";
+import AiAnalysts from "./pages/AiAnalysts";
 
 function AuthenticatedApp() {
   return (
@@ -125,7 +131,13 @@ function AuthenticatedApp() {
         <Route path={"/service-requests"} component={ServiceRequests} />
         <Route path={"/case-stream"} component={CaseStream} />
         <Route path={"/tenant-admin"} component={TenantAdmin} />
-        <Route path={"/training"} component={TrainingPortal} />
+        <Route path={"/saas-admin"} component={SaasTenantAdmin} />
+        <Route path={"/ai-analysts"} component={AiAnalysts} />
+        <Route path={"/onboard"} component={TenantOnboard} />
+        <Route path={"/training"} component={UnifiedTraining} />
+        <Route path={"/training/curriculum"} component={UnifiedTraining} />
+        <Route path={"/training/tracks"} component={UnifiedTraining} />
+        <Route path={"/training/videos"} component={UnifiedTraining} />
         <Route path={"/gdpr-breach"} component={GdprBreachRegister} />
         <Route path={"/intel-report"} component={IntelReportGenerator} />
         <Route path={"/system-health"} component={SystemHealth} />
@@ -146,6 +158,12 @@ function Router() {
       <Route path={"/request-portal"} component={RequesterPortal} />
       {/* Stakeholder view — public token-based access */}
       <Route path={"/stakeholder-view/:token"} component={StakeholderPortalView} />
+      {/* Public request status page — no login required */}
+      <Route path={"/request-status"} component={RequestStatus} />
+      {/* Public pricing page */}
+      <Route path={"/pricing"} component={Pricing} />
+      {/* Tenant onboarding wizard — public invite acceptance */}
+      <Route path={"/onboard"} component={TenantOnboard} />
       {/* All authenticated routes */}
       <Route component={AuthenticatedApp} />
     </Switch>
