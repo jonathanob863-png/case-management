@@ -3,7 +3,7 @@ import { CsvImportModal } from "@/components/CsvImportModal";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import {
-  Search, Plus, Loader2, X, AlertTriangle, CheckCircle, Clock,
+  Search, Plus, Loader2, X, AlertTriangle, CheckCircle, Clock, Calendar,
   Shield, FileText, Users, Globe, BookOpen, Sparkles, ChevronDown,
   ChevronUp, ExternalLink, Eye, Trash2, RefreshCw, Filter, BarChart2,
   Flag, Scale, Building2, Zap, Upload
@@ -59,6 +59,8 @@ function DueDiligenceTab() {
   const [showNew, setShowNew] = useState(false);
   const [showNarrative, setShowNarrative] = useState(false);
   const [screeningResult, setScreeningResult] = useState<any>(null);
+  const [editingReviewDate, setEditingReviewDate] = useState(false);
+  const [reviewDateInput, setReviewDateInput] = useState("");
   const [regulationInput, setRegulationInput] = useState("");
   const [translation, setTranslation] = useState("");
 
@@ -88,6 +90,9 @@ function DueDiligenceTab() {
   });
   const deleteMut = trpc.finInvestigations.deleteReport.useMutation({
     onSuccess: () => { utils.finInvestigations.listReports.invalidate(); utils.finInvestigations.getDashboardStats.invalidate(); setSelectedId(null); }
+  });
+  const updateReviewDateMut = trpc.finInvestigations.updateReport.useMutation({
+    onSuccess: () => { utils.finInvestigations.getReport.invalidate(); setEditingReviewDate(false); }
   });
 
   const reports = (reportsQ.data as any[]) || [];
@@ -299,7 +304,30 @@ function DueDiligenceTab() {
                 onClick={() => window.open(`/api/dd-report/${selectedId}/pdf`, "_blank")}>
                 <FileText size={14} className="mr-2" />Download PDF
               </Button>
+              <Button variant="outline" className="border-yellow-700/50 text-yellow-400 hover:bg-yellow-950/20"
+                onClick={() => { setReviewDateInput(report.report.review_date ?? ""); setEditingReviewDate(true); }}>
+                <Calendar size={14} className="mr-2" />Edit Review Date
+              </Button>
             </div>
+
+            {/* Edit Review Date inline panel */}
+            {editingReviewDate && (
+              <div className="bg-yellow-950/20 border border-yellow-800/40 rounded-lg p-4 flex items-center gap-4">
+                <Calendar size={16} className="text-yellow-400 flex-shrink-0" />
+                <div className="flex-1">
+                  <p className="text-yellow-300 text-sm font-semibold mb-1">Set Next Review Date</p>
+                  <input type="date" className="bg-white/5 border border-white/10 rounded px-3 py-1.5 text-white text-sm w-full" value={reviewDateInput} onChange={e => setReviewDateInput(e.target.value)} />
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" className="bg-yellow-700 hover:bg-yellow-600 text-white"
+                    disabled={updateReviewDateMut.isPending}
+                    onClick={() => updateReviewDateMut.mutate({ reportId: selectedId!, review_date: reviewDateInput || undefined })}>
+                    {updateReviewDateMut.isPending ? <Loader2 size={12} className="animate-spin" /> : "Save"}
+                  </Button>
+                  <Button size="sm" variant="ghost" className="text-gray-400" onClick={() => setEditingReviewDate(false)}>Cancel</Button>
+                </div>
+              </div>
+            )}
 
             {/* Screening Results */}
             {screeningResult && (

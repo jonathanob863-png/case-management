@@ -155,12 +155,45 @@ csvImportRouter.post("/pep", upload.single("file"), async (req, res) => {
 
       const nationality = pick(row, "nationality", "country", "jurisdiction");
       const position = pick(row, "position", "role", "title", "designation");
-      const tier = pick(row, "tier", "pep_tier", "category");
-      const tierNum = parseInt(tier) || 1;
       const dateOfBirth = pick(row, "date_of_birth", "dob", "birth_date") || null;
       const aliases = pick(row, "aliases", "alias", "also_known_as");
       const notes = pick(row, "notes", "remarks", "comments");
       const status = pick(row, "status") || "active";
+
+      // ── PEP tier auto-classification ──────────────────────────────────────
+      // If tier is explicitly provided, use it; otherwise infer from position/title
+      const explicitTier = pick(row, "tier", "pep_tier");
+      let tierNum: number;
+      if (explicitTier && parseInt(explicitTier) >= 1 && parseInt(explicitTier) <= 3) {
+        tierNum = parseInt(explicitTier);
+      } else {
+        const pos = position.toLowerCase();
+        // Tier 1 — Heads of State, senior ministers, supreme court, central bank governors
+        const tier1Keywords = [
+          "president", "prime minister", "chancellor", "king", "queen", "monarch",
+          "head of state", "head of government", "minister of finance", "finance minister",
+          "foreign minister", "minister of foreign", "defence minister", "minister of defence",
+          "attorney general", "chief justice", "supreme court", "central bank governor",
+          "governor of the bank", "secretary of state", "senator", "speaker of",
+        ];
+        // Tier 2 — Senior officials, MPs, ambassadors, directors of state bodies
+        const tier2Keywords = [
+          "minister", "deputy minister", "ambassador", "high commissioner", "consul general",
+          "member of parliament", "mp ", " mp", "congressman", "congresswoman", "senator",
+          "mayor", "governor", "director general", "chief executive", "chairman",
+          "board member", "commissioner", "general", "admiral", "chief of",
+          "deputy director", "assistant secretary", "under-secretary", "undersecretary",
+          "permanent secretary", "comptroller", "auditor general",
+        ];
+        if (tier1Keywords.some(kw => pos.includes(kw))) {
+          tierNum = 1;
+        } else if (tier2Keywords.some(kw => pos.includes(kw))) {
+          tierNum = 2;
+        } else {
+          tierNum = 3; // Associates, family members, close associates
+        }
+      }
+
       const riskScore = tierNum === 1 ? 90 : tierNum === 2 ? 65 : 40;
 
       // Map to the correct column names used by the pep_entities table

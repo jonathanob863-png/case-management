@@ -278,6 +278,7 @@ export default function Hub() {
   const { data: managerMetrics } = trpc.hub.getManagerMetrics.useQuery(undefined, { refetchInterval: 30000, enabled: isManager });
   const { data: srStats } = trpc.serviceRequests.getStats.useQuery(undefined, { refetchInterval: 60000 });
   const { data: slaData } = trpc.serviceRequests.getSlaStatus.useQuery(undefined, { refetchInterval: 60000 });
+  const { data: finInvStats } = trpc.finInvestigations.getDashboardStats.useQuery(undefined, { refetchInterval: 120000 });
 
   const openEscalationCount = razorStats?.activeEscalations ?? 0;
   const srPendingCount = Number(srStats?.pendingApproval ?? 0) + Number(srStats?.pendingGdpr ?? 0);
@@ -337,6 +338,11 @@ export default function Hub() {
     { label: "ISO Compliance",     value: liveMetrics.isoCompliancePercent !== null ? `${liveMetrics.isoCompliancePercent}%` : "—", status: ((liveMetrics.isoCompliancePercent ?? 100) >= 80 ? "ok" : "alert") as "ok" | "warn" | "alert" | "neutral" },
     { label: "Overdue CAs",        value: liveMetrics.overdueCorrectiveActions, status: (liveMetrics.overdueCorrectiveActions > 0 ? "alert" : "ok") as "ok" | "warn" | "alert" | "neutral" },
     { label: "High-Risk Countries",value: liveMetrics.highRiskCountries,  status: (liveMetrics.highRiskCountries > 3 ? "warn" : "neutral") as "ok" | "warn" | "alert" | "neutral" },
+    ...(finInvStats ? [
+      { label: "DD Reports",          value: (finInvStats as any).total_reports ?? 0,   status: "neutral" as const },
+      { label: "PEP Matches",         value: (finInvStats as any).pep_matches ?? 0,      status: ((finInvStats as any).pep_matches > 0 ? "warn" : "ok") as "ok" | "warn" | "alert" | "neutral" },
+      { label: "Sanctions Hits",      value: (finInvStats as any).sanctions_hits ?? 0,   status: ((finInvStats as any).sanctions_hits > 0 ? "alert" : "ok") as "ok" | "warn" | "alert" | "neutral" },
+    ] : []),
   ] : [];
 
   // Save a full metric snapshot to localStorage for the Saved Snapshots page
