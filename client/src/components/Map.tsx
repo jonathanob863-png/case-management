@@ -69,9 +69,14 @@
  *
  * -------------------------------
  * ✅ SUMMARY
- * - “map-attached” → AdvancedMarkerElement, DirectionsRenderer, Layers.
- * - “standalone” → Geocoder, DirectionsService, DistanceMatrixService, ElevationService.
- * - “data-only” → Place, Geometry utilities.
+ * - "map-attached" → AdvancedMarkerElement, DirectionsRenderer, Layers.
+ * - "standalone" → Geocoder, DirectionsService, DistanceMatrixService, ElevationService.
+ * - "data-only" → Place, Geometry utilities.
+ *
+ * ======
+ * SELF-HOSTING NOTE:
+ * Set VITE_GOOGLE_MAPS_API_KEY in your .env to use Google Maps directly without the Manus proxy.
+ * On Manus, VITE_FRONTEND_FORGE_API_KEY + VITE_FRONTEND_FORGE_API_URL are used automatically.
  */
 
 /// <reference types="@types/google.maps" />
@@ -86,16 +91,25 @@ declare global {
   }
 }
 
-const API_KEY = import.meta.env.VITE_FRONTEND_FORGE_API_KEY;
+// Self-hosted: set VITE_GOOGLE_MAPS_API_KEY to use Google Maps directly.
+// On Manus: uses the built-in Forge proxy (VITE_FRONTEND_FORGE_API_KEY + VITE_FRONTEND_FORGE_API_URL).
+const GOOGLE_MAPS_DIRECT_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+const FORGE_API_KEY = import.meta.env.VITE_FRONTEND_FORGE_API_KEY;
 const FORGE_BASE_URL =
   import.meta.env.VITE_FRONTEND_FORGE_API_URL ||
   "https://forge.butterfly-effect.dev";
 const MAPS_PROXY_URL = `${FORGE_BASE_URL}/v1/maps/proxy`;
 
+// Use direct Google Maps API when a direct key is provided; otherwise route through Manus proxy.
+const API_KEY = GOOGLE_MAPS_DIRECT_KEY || FORGE_API_KEY;
+const MAPS_BASE_URL = GOOGLE_MAPS_DIRECT_KEY
+  ? "https://maps.googleapis.com"
+  : MAPS_PROXY_URL;
+
 function loadMapScript() {
   return new Promise(resolve => {
     const script = document.createElement("script");
-    script.src = `${MAPS_PROXY_URL}/maps/api/js?key=${API_KEY}&v=weekly&libraries=marker,places,geocoding,geometry`;
+    script.src = `${MAPS_BASE_URL}/maps/api/js?key=${API_KEY}&v=weekly&libraries=marker,places,geocoding,geometry`;
     script.async = true;
     script.crossOrigin = "anonymous";
     script.onload = () => {

@@ -25,4 +25,9 @@ export const ENV = {
   // Set LOCAL_AUTH_ENABLED=true to enable email+password login (self-hosted)
   // When false, only Manus OAuth is available
   localAuthEnabled: process.env.LOCAL_AUTH_ENABLED === "true",
+
+  // ─── App Base URL ─────────────────────────────────────────────────────────
+  // Self-hosted: set APP_BASE_URL to the public URL of the app (e.g. https://portal.example.com)
+  // Used in email notifications for portal links. Falls back to VITE_OAUTH_PORTAL_URL on Manus.
+  appBaseUrl: process.env.APP_BASE_URL ?? process.env.VITE_OAUTH_PORTAL_URL ?? "",
 };

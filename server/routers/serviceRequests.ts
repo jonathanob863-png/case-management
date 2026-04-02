@@ -4,6 +4,7 @@ import { z } from "zod";
 import { rawQuery, rawExecute } from "../rawDb";
 import { sendWorkspaceNotification } from "./workspaceIntegrations";
 import { sendEmailNotification, buildApprovalEmail, buildRejectionEmail } from "../emailNotifications";
+import { ENV } from "../_core/env";
 
 // ─── Service type catalogue ────────────────────────────────────────────────────
 export const SERVICE_TYPES = [
@@ -352,7 +353,7 @@ export const serviceRequestsRouter = router({
             managerName: ctx.user.name || ctx.user.email || "Manager",
             managerNotes: input.managerNotes,
             caseId,
-            portalUrl: `${process.env.VITE_OAUTH_PORTAL_URL || ""}/requester-portal`,
+            portalUrl: ENV.appBaseUrl ? `${ENV.appBaseUrl}/requester-portal` : "",
           });
           await sendEmailNotification({ ...emailPayload, referenceId: input.id });
         } catch { /* non-blocking */ }
@@ -401,7 +402,7 @@ export const serviceRequestsRouter = router({
             requestTypeLabel: serviceType?.label || fullReq.requestType,
             managerName: ctx.user.name || ctx.user.email || "Manager",
             managerNotes: input.managerNotes,
-            portalUrl: `${process.env.VITE_OAUTH_PORTAL_URL || ""}/requester-portal`,
+            portalUrl: ENV.appBaseUrl ? `${ENV.appBaseUrl}/requester-portal` : "",
           });
           await sendEmailNotification({ ...emailPayload, referenceId: input.id });
         }

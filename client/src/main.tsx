@@ -18,7 +18,8 @@ const redirectToLoginIfUnauthorized = (error: unknown) => {
 
   if (!isUnauthorized) return;
 
-  window.location.href = getLoginUrl();
+  // getLoginUrl() returns null in self-hosted mode — fall back to /login
+  window.location.href = getLoginUrl() ?? "/login";
 };
 
 queryClient.getQueryCache().subscribe(event => {

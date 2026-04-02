@@ -1,5 +1,6 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
+import { trpc } from "@/lib/trpc";
 import {
   ArrowRight, Shield, Search, BarChart2, FileText, Lock, Zap,
   Eye, Globe, CheckSquare, Activity, Users, AlertTriangle,
@@ -66,6 +67,8 @@ const PORTAL_CARDS = [
 export default function Landing() {
   const [, setLocation] = useLocation();
   const { user, loading } = useAuth();
+  const authConfigQuery = trpc.auth.config.useQuery(undefined, { staleTime: Infinity });
+  const localAuthEnabled = authConfigQuery.data?.localAuthEnabled ?? false;
 
   useEffect(() => {
     if (!loading && user) {
@@ -80,7 +83,11 @@ export default function Landing() {
   }, [user, loading, setLocation]);
 
   const handleSignIn = () => {
-    window.location.href = getLoginUrl();
+    if (localAuthEnabled) {
+      window.location.href = "/login";
+    } else {
+      window.location.href = getLoginUrl() ?? "/login";
+    }
   };
 
   // While auth is loading OR user is authenticated (redirect pending), show skeleton

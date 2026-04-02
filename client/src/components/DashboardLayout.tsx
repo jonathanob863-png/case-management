@@ -246,7 +246,7 @@ export default function DashboardLayout({
               if (localAuthEnabled) {
                 window.location.href = "/login";
               } else {
-                window.location.href = getLoginUrl();
+                window.location.href = getLoginUrl() ?? "/login";
               }
             }}
             size="lg"

@@ -104,7 +104,7 @@ export default function RequesterPortal() {
             Sign in to submit requests and access your completed reports.
           </p>
           <Button
-            onClick={() => (window.location.href = getLoginUrl())}
+            onClick={() => (window.location.href = getLoginUrl() ?? "/login")}
             className="w-full"
             style={{ background: "linear-gradient(135deg, #2563eb, #06b6d4)", border: "none" }}
           >

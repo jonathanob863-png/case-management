@@ -67,7 +67,7 @@ export default function LocalLogin() {
 
   // If local auth is disabled but OAuth is available, redirect to OAuth
   if (!localAuthEnabled && oauthEnabled) {
-    window.location.href = getLoginUrl();
+    window.location.href = getLoginUrl() ?? "/login";
     return null;
   }
 
@@ -183,7 +183,7 @@ export default function LocalLogin() {
             <Button
               variant="outline"
               className="w-full"
-              onClick={() => { window.location.href = getLoginUrl(); }}
+              onClick={() => { window.location.href = getLoginUrl() ?? "/login"; }}
             >
               Sign in with Manus OAuth
             </Button>

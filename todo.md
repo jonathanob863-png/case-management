@@ -950,3 +950,15 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Replace notifyOwner (Manus notification API) with SMTP email via nodemailer
 - [ ] Replace Google Maps proxy (Manus map helper) with standard Google Maps JS API key
 - [ ] Create self-hosting setup guide in README.md
+
+## Self-Hosting Audit Fixes (Apr 2026)
+
+- [x] FIX CRITICAL: sdk.ts verifySession — allow empty appId for self-hosted JWTs
+- [x] FIX CRITICAL: sdk.ts authenticateRequest — skip getUserInfoWithJwt when user not in DB (self-hosted)
+- [x] FIX HIGH: const.ts getLoginUrl — guard against empty VITE_OAUTH_PORTAL_URL
+- [x] FIX HIGH: Landing.tsx — check localAuthEnabled before redirecting to OAuth
+- [x] FIX HIGH: serviceRequests.ts — replace VITE_OAUTH_PORTAL_URL with APP_BASE_URL for email portal links
+- [x] FIX MEDIUM: Map.tsx — add VITE_GOOGLE_MAPS_API_KEY fallback for self-hosted Google Maps
+- [ ] FIX MEDIUM: PlatformDocs.tsx — replace placeholder GitHub link
+- [x] FIX LOW: useAuth.ts — remove localStorage manus-runtime-user-info write
+- [x] FIX LOW: env.ts — add APP_BASE_URL for self-hosted portal URL in emails
