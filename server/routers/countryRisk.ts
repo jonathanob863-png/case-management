@@ -255,4 +255,97 @@ Key Threats: ${country.key_threats ?? "No specific threats recorded"}`
         await conn.end();
       }
     }),
+
+  // AI: run all 15 structured risk assessment questions for a country
+  runAssessment: protectedProcedure
+    .input(z.object({
+      country: z.string().min(1),
+      context: z.string().optional(), // optional extra context (event, date, etc.)
+    }))
+    .mutation(async ({ input }) => {
+      const QUESTIONS = [
+        { id: 'q1', category: 'Transport', label: 'Public Transportation Safety', question: 'Is public transportation (buses, subway systems, etc) considered safe?', options: ['Yes, public transit is considered safe and opportunistic crimes are rare.', 'Public transit is considered safe but opportunistic crimes occur occasionally.', 'Somewhat, public transit is acceptable but some forms are safer than others and opportunistic crimes are common.', 'No, public transit may be acceptable for locals, but foreigners are often targeted.', 'No, public transit is not safe and opportunistic crime and/or violence occurs frequently.', 'Not Applicable'] },
+        { id: 'q2', category: 'Transport', label: 'Taxi Safety', question: 'Is taking a taxi considered safe?', options: ['Taxis are safe and readily available - hailing street taxis is considered safe.', 'Travelers should only use official taxis. Taxis will usually try to overcharge foreigners.', 'Taxis are suitable but travelers should not hail street taxis. Use official radio taxis or hotel-recommended taxis.', 'Taxi travel at night should be avoided and/or taxis should be avoided due to robbery/assault incidents.', 'Only travel in private transport with a trusted local contact; Taxis should be avoided.', 'Not Applicable'] },
+        { id: 'q3', category: 'Transport', label: 'Ride-Share Safety', question: 'Is it safe to use app-based ride-share services (Uber, Lyft, Cabify, etc.)?', options: ['App-based ride-share services are considered safe to use.', 'App-based ride-share services are considered safe but may be unreliable.', 'App-based ride-share services are safe but taxi drivers have been known to attack drivers.', 'App-based ride-share services are not safe due to the risk of criminal incidents and assault.', 'App-based ride-share services are not safe due to the risk of murder.', 'App-based ride-share services do not exist in this location.'] },
+        { id: 'q4', category: 'Security', label: 'Insurgency / Armed Groups', question: 'Is there currently an insurgency in the country? How widespread is active fighting? Consider criminal organizations (cartels, gangs, militia).', options: ['No, None', 'Yes, A small, sparsely populated area', 'Yes, Up to a quarter of the country, including up to 1 urban area', 'Yes, Up to half of the country', 'Active civil war including major urban areas', 'Not Applicable'] },
+        { id: 'q5', category: 'Security', label: 'Targets of Violence', question: 'What are the targets of criminal organization or ideological-driven violence?', options: ['Targets government infrastructure or employees only in areas that do not risk collateral damage to civilians', 'Targeting certain groups of civilians (e.g. religious or ethnic minorities), or businesses targeted rarely (less than once every 3 years)', 'General soft targets (e.g. grocery shopping, retail, concerts) or businesses targeted consistently (1-2 times per year)', 'Civilian transportation (e.g. airports, subways, etc.) or technology businesses targeted consistently', 'Social media companies are targeted regularly', 'Not Applicable'] },
+        { id: 'q6', category: 'Civil Unrest', label: 'Protest Activity', question: 'Is protest activity in the country/location typically peaceful or does it escalate to violence?', options: ['Protest activity is peaceful, with no history of escalating to violence', 'Protest activity is generally peaceful, with infrequent incidents of vandalism or violence', 'These can be confrontational and occasionally turn violent.', 'Protest activity frequently escalates', 'Protest activity almost always escalated to violence and vandalism', 'Not Applicable'] },
+        { id: 'q7', category: 'Civil Unrest', label: 'Office Protest History', question: 'Have there been any protests at company offices in the past year in this country?', options: ['There have never been any protests at the office.', '3 or less small (20 or fewer people) peaceful protests have occurred in the last year.', 'Between 3 and 10 small (20 or fewer people) peaceful protests have occurred in the last year.', 'Either protests frequently occur (more than 10 in the last year) or a few protests are medium-large (20+ people).', 'Several protests have occurred and/or protest activity has escalated to vandalism and/or violence', 'There are no offices in this country'] },
+        { id: 'q8', category: 'Infrastructure', label: 'Infrastructure Quality', question: 'What is the standard/quality of the country\'s infrastructure - considering more than just major cities?', options: ['Infrastructure is of high quality and disruptions are rare. (e.g. United States, United Kingdom)', 'Infrastructure is generally stable but disruptions are sometimes reported. (e.g. Turkey)', 'Infrastructure varies in quality and disruptions occur with regular frequency. (e.g. Argentina, Mexico)', 'Infrastructure is of poor quality and disruptions are constant. Backup measures not easily available. (e.g. Venezuela)', 'Infrastructure either does not exist or is deteriorating without likelihood of improvement. (e.g. Afghanistan, Haiti)', 'Not Applicable'] },
+        { id: 'q9', category: 'Natural Hazards', label: 'Seismic / Volcanic Risk', question: 'Risk from Volcano, Earthquake, or Tsunami activity', options: ['No, the location never or almost never experiences seismic activity, volcanic activity or tsunamis', 'Sometimes, the location historically has experienced such activity and it sometimes impacts local infrastructure', 'Yes, the location often experiences such activity, though it typically does not have a significant impact', 'Yes, the location often experiences such activity, and sometimes it has a significant impact on infrastructure and safety', 'Yes, the location often experiences such activity and it frequently results in heavy destruction', 'Not Applicable'] },
+        { id: 'q10', category: 'Health', label: 'Infectious Disease Outbreak', question: 'Is there currently an outbreak of an infectious disease in this location?', options: ['No, there are no current outbreaks at the location', 'Yes, outbreak present but vaccines/measures available; medical infrastructure adequate', 'Yes, outbreak present; vaccines available but medical infrastructure limited OR multiple outbreaks with adequate medical infrastructure', 'Yes, severe outbreak or multiple outbreaks; medical infrastructure limited', 'Yes, outbreaks of several diseases with limited infrastructure OR a novel disease outbreak', 'Not Applicable'] },
+        { id: 'q11', category: 'Legal & Cultural', label: 'LGBTQ+ Traveler Considerations', question: 'Are there important legal or cultural considerations for LGBTQ+ travelers?', options: ['No, there are no local laws against homosexuality and social attitudes are generally accepting.', 'Some, there are no local laws but social attitudes towards the LGBTQ+ community are NOT accepting', 'Some, no local laws but it is not socially acceptable and LGBTQ+ travelers may face discrimination or harassment.', 'Yes, homosexuality and/or homosexual relations are illegal. LGBTQ+ travelers may face discrimination or harassment.', 'Yes, homosexuality is illegal with severe penalties including fines, jail time, or death.', 'Not Applicable'] },
+        { id: 'q12', category: 'Legal & Cultural', label: 'Female Traveler Considerations', question: 'Are there important cultural considerations for female travelers?', options: ['No legal restrictions on women\'s rights; sexual harassment in public spaces is infrequent.', 'No legal restrictions and sexual harassment occurs occasionally or is limited to nighttime/isolated areas.', 'Country imposes legal limits on women\'s rights and/or sexual harassment is common.', 'Country imposes strict legal limits on women\'s rights and travelers have been targets of sexual assault. Women should not travel alone.', 'Not Applicable'] },
+        { id: 'q13', category: 'Human Rights', label: 'Atrocity Crimes', question: 'Have there been verified atrocity crimes in the country within the last 10 years (genocide, crimes against humanity, war crimes)?', options: ['No, there have been no verified atrocities recorded in the country in the last 10 years', 'Serious Concern: There is a serious risk of occurrence or recurrence of mass atrocity crimes within the foreseeable future.', 'Imminent Risk: The situation is reaching a critical threshold and the risk of mass atrocity crimes is very high.', 'Current Crisis: Mass atrocity crimes are occurring'] },
+        { id: 'q14', category: 'Conflict', label: 'Conflict Intensity (HIIK)', question: 'What is the country\'s current conflict intensity? (HIIK Conflict Barometer methodology)', options: ['No Conflict', '1 - Dispute', '2 - Non-Violent Crisis', '3 - Violent Crisis', '4 - Limited War', '5 - War', 'Not Applicable'] },
+        { id: 'q15', category: 'Sanctions', label: 'International Sanctions', question: 'Has the United States, the European Union or the United Nations imposed economic sanctions against the country?', options: ['There are no sanctions imposed on the country', 'One body has imposed sanctions against the country', 'Two of the bodies have imposed sanctions on the country', 'All three bodies have imposed sanctions on the country', 'Not Applicable'] },
+      ];
+
+      const questionsText = QUESTIONS.map((q, i) =>
+        `Q${i + 1}. [${q.category}] ${q.label}: ${q.question}\nOptions:\n${q.options.map((o, j) => `  ${j + 1}. ${o}`).join('\n')}`
+      ).join('\n\n');
+
+      const resp = await invokeLLM({
+        messages: [
+          {
+            role: 'system',
+            content: `You are a Geopolitical Specialist embedded within an Intelligence team. You are completing a structured country risk assessment form. For each question, select the most appropriate answer option based on current, verified information from reputable sources (US State Dept, UK FCDO, Canadian travel advisories, Australian Smartraveller, ISOS, Crisis Group, HIIK Conflict Barometer, CDC, UN sanctions lists). Be accurate, evidence-based, and conservative in your assessments. If uncertain, select the more cautious option.`,
+          },
+          {
+            role: 'user',
+            content: `Country being assessed: ${input.country}${input.context ? '\nAdditional context: ' + input.context : ''}\n\nPlease answer all 15 questions below. For each question, respond with:\n- The question ID (e.g. q1)\n- The selected option number (1-6)\n- The selected option text (exact match from the list)\n- A brief 1-2 sentence justification citing your source or reasoning\n- A risk score for this question from 1 (lowest risk) to 5 (highest risk)\n\nFormat your response as a JSON array with objects: { id, selectedOption, selectedText, justification, riskScore }\n\nQuestions:\n${questionsText}`,
+          },
+        ],
+        response_format: {
+          type: 'json_schema',
+          json_schema: {
+            name: 'country_risk_assessment',
+            strict: true,
+            schema: {
+              type: 'object',
+              properties: {
+                answers: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string' },
+                      selectedOption: { type: 'integer' },
+                      selectedText: { type: 'string' },
+                      justification: { type: 'string' },
+                      riskScore: { type: 'integer' },
+                    },
+                    required: ['id', 'selectedOption', 'selectedText', 'justification', 'riskScore'],
+                    additionalProperties: false,
+                  },
+                },
+                overallRiskRating: { type: 'string' },
+                overallRiskScore: { type: 'integer' },
+                executiveSummary: { type: 'string' },
+                keyThreats: { type: 'array', items: { type: 'string' } },
+                travelRecommendations: { type: 'array', items: { type: 'string' } },
+              },
+              required: ['answers', 'overallRiskRating', 'overallRiskScore', 'executiveSummary', 'keyThreats', 'travelRecommendations'],
+              additionalProperties: false,
+            },
+          },
+        },
+      });
+
+      const raw = String(resp.choices?.[0]?.message?.content ?? '{}');
+      let parsed: any;
+      try { parsed = JSON.parse(raw); } catch { parsed = { answers: [], overallRiskRating: 'Unknown', overallRiskScore: 0, executiveSummary: raw, keyThreats: [], travelRecommendations: [] }; }
+
+      return {
+        country: input.country,
+        questions: QUESTIONS,
+        answers: parsed.answers ?? [],
+        overallRiskRating: parsed.overallRiskRating ?? 'Unknown',
+        overallRiskScore: parsed.overallRiskScore ?? 0,
+        executiveSummary: parsed.executiveSummary ?? '',
+        keyThreats: parsed.keyThreats ?? [],
+        travelRecommendations: parsed.travelRecommendations ?? [],
+        generatedAt: new Date().toISOString(),
+      };
+    }),
 });

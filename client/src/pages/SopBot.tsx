@@ -172,7 +172,9 @@ function VersionHistoryPanel({ sopId, onClose }: { sopId: number; onClose: () =>
 
 // ── Main SopBot component ────────────────────────────────────────────────────
 export default function SopBot() {
-  const [search, setSearch] = useState("");
+  // Pre-populate search from URL query param (e.g. ?search=Case+Management)
+  const initialSearch = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("search") ?? "" : "";
+  const [search, setSearch] = useState(initialSearch);
   const [category, setCategory] = useState("all");
   const [aiQuestion, setAiQuestion] = useState("");
   const [aiAnswer, setAiAnswer] = useState("");

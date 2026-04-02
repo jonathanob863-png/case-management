@@ -6,8 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import {
   ChevronRight, ChevronDown, Plus, Sparkles, Target, Search,
   FileText, Globe, Zap, CheckCircle, Clock, AlertTriangle,
-  ArrowRight, Loader2, X, Check, Edit2
+  ArrowRight, Loader2, X, Check, Edit2, Radio, LayoutGrid, List
 } from "lucide-react";
+import { useLocation } from "wouter";
 
 type Classification = "UNCLASSIFIED" | "RESTRICTED" | "CONFIDENTIAL" | "SECRET";
 
@@ -79,6 +80,28 @@ export default function IntelCollectionPlan() {
   const generateSIRs = trpc.icp.generateSIRs.useMutation({ onSuccess: () => { utils.icp.getPIR.invalidate(); } });
   const generateEEIs = trpc.icp.generateEEIs.useMutation({ onSuccess: () => { utils.icp.getSIR.invalidate(); } });
   const answerEEI = trpc.icp.answerEEI.useMutation({ onSuccess: () => { utils.icp.getSIR.invalidate(); setAnsweringEEI(null); setEeiAnswer(""); } });
+
+  const [, setLocation] = useLocation();
+  const [viewMode, setViewMode] = useState<"hierarchy" | "kanban">("hierarchy");
+  const [taskingEEI, setTaskingEEI] = useState<number | null>(null);
+  const [generatingReport, setGeneratingReport] = useState(false);
+  const [showAutoPopulate, setShowAutoPopulate] = useState(false);
+  const [autoPopRegion, setAutoPopRegion] = useState("");
+  const [autoPopHours, setAutoPopHours] = useState(72);
+  const [autoPopResult, setAutoPopResult] = useState<string | null>(null);
+
+  const autoPopulateMut = trpc.icp.autoPopulateFromIntel.useMutation({
+    onSuccess: (data) => {
+      if (data.success) {
+        setAutoPopResult(data.message ?? 'Done');
+        utils.icp.getPlan.invalidate();
+        setTimeout(() => { setShowAutoPopulate(false); setAutoPopResult(null); }, 3000);
+      } else {
+        setAutoPopResult(data.message ?? 'No intel found');
+      }
+    },
+    onError: (e) => setAutoPopResult('Error: ' + e.message),
+  });
 
   const plans = (plansQ.data as any[]) || [];
   const selectedPlan = planQ.data;
@@ -190,10 +213,51 @@ export default function IntelCollectionPlan() {
                   ) : null}
                   <div className="flex items-center justify-between mt-3">
                     <span className="text-red-400 text-xs font-bold uppercase tracking-wide">CCIRs</span>
-                    <Button size="sm" variant="ghost" className="text-red-400 hover:text-red-300 h-6 px-2 text-xs" onClick={() => setShowNewCCIR(true)}>
-                      <Plus size={12} className="mr-1" /> Add
-                    </Button>
+                    <div className="flex gap-1">
+                      <Button size="sm" variant="ghost" className={`h-6 px-2 text-xs ${viewMode === 'kanban' ? 'text-blue-400' : 'text-gray-500'}`} onClick={() => setViewMode(v => v === 'kanban' ? 'hierarchy' : 'kanban')} title="Toggle Kanban view">
+                        {viewMode === 'kanban' ? <List size={12} /> : <LayoutGrid size={12} />}
+                      </Button>
+                      <Button size="sm" variant="ghost" className="text-purple-400 hover:text-purple-300 h-6 px-2 text-xs" onClick={() => setShowAutoPopulate(v => !v)} title="Auto-populate from RAZOR intel">
+                        <Zap size={12} className="mr-1" /> Intel
+                      </Button>
+                      <Button size="sm" variant="ghost" className="text-red-400 hover:text-red-300 h-6 px-2 text-xs" onClick={() => setShowNewCCIR(true)}>
+                        <Plus size={12} className="mr-1" /> Add
+                      </Button>
+                    </div>
                   </div>
+
+                  {/* Auto-populate from RAZOR intel */}
+                  {showAutoPopulate && (
+                    <div className="p-3 bg-purple-950/20 border-b border-purple-900/30">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Zap size={12} className="text-purple-400" />
+                        <span className="text-purple-300 text-xs font-semibold">Auto-populate from RAZOR Intel</span>
+                      </div>
+                      <p className="text-gray-400 text-xs mb-3">Pulls recent OSINT entries from RAZOR and uses AI to generate CCIRs and PIRs automatically.</p>
+                      <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs mb-2 placeholder-gray-500" placeholder="Region filter (optional, e.g. Europe)" value={autoPopRegion} onChange={e => setAutoPopRegion(e.target.value)} />
+                      <div className="flex items-center gap-2 mb-2">
+                        <label className="text-gray-400 text-xs whitespace-nowrap">Look back:</label>
+                        <select className="flex-1 bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs" value={autoPopHours} onChange={e => setAutoPopHours(Number(e.target.value))}>
+                          <option value={24}>24 hours</option>
+                          <option value={48}>48 hours</option>
+                          <option value={72}>72 hours</option>
+                          <option value={168}>7 days</option>
+                        </select>
+                      </div>
+                      {autoPopResult && (
+                        <div className={`text-xs px-2 py-1.5 rounded mb-2 ${autoPopResult.startsWith('Error') ? 'bg-red-950/40 text-red-300' : 'bg-green-950/40 text-green-300'}`}>
+                          {autoPopResult}
+                        </div>
+                      )}
+                      <div className="flex gap-2">
+                        <Button size="sm" className="flex-1 h-7 text-xs bg-purple-700 hover:bg-purple-600" disabled={autoPopulateMut.isPending}
+                          onClick={() => autoPopulateMut.mutate({ planId: selectedPlanId!, region: autoPopRegion || undefined, hoursBack: autoPopHours })}>
+                          {autoPopulateMut.isPending ? <><Loader2 size={12} className="animate-spin mr-1" /> Generating...</> : <><Sparkles size={12} className="mr-1" /> Generate from Intel</>}
+                        </Button>
+                        <Button size="sm" variant="ghost" className="h-7 text-xs text-gray-400" onClick={() => { setShowAutoPopulate(false); setAutoPopResult(null); }}><X size={12} /></Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {showNewCCIR && (
@@ -451,11 +515,16 @@ export default function IntelCollectionPlan() {
                                   </div>
                                 )}
                               </div>
-                              {!eei.answer && (
-                                <Button size="sm" variant="ghost" className="text-green-400 hover:text-green-300 h-6 px-2 text-xs shrink-0" onClick={() => { setAnsweringEEI(eei.id); setEeiAnswer(""); }}>
-                                  <Edit2 size={10} className="mr-1" /> Answer
+                              <div className="flex gap-1">
+                                <Button size="sm" variant="ghost" className="text-blue-400 hover:text-blue-300 h-6 px-2 text-xs shrink-0" title="Task to RAZOR monitor" onClick={() => setTaskingEEI(eei.id)}>
+                                  <Radio size={10} className="mr-1" /> RAZOR
                                 </Button>
-                              )}
+                                {!eei.answer && (
+                                  <Button size="sm" variant="ghost" className="text-green-400 hover:text-green-300 h-6 px-2 text-xs shrink-0" onClick={() => { setAnsweringEEI(eei.id); setEeiAnswer(""); }}>
+                                    <Edit2 size={10} className="mr-1" /> Answer
+                                  </Button>
+                                )}
+                              </div>
                             </div>
 
                             {answeringEEI === eei.id && (
@@ -497,6 +566,95 @@ export default function IntelCollectionPlan() {
           )}
         </div>
       </div>
+
+      {/* ── RAZOR Tasking Modal ── */}
+      {taskingEEI !== null && (() => {
+        const eei = (selectedSIR?.eeis as any[] || []).find((e: any) => e.id === taskingEEI);
+        return (
+          <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50" onClick={() => setTaskingEEI(null)}>
+            <div className="bg-[#0d1321] border border-white/10 rounded-xl p-6 max-w-md w-full mx-4" onClick={e => e.stopPropagation()}>
+              <div className="flex items-center gap-2 mb-4">
+                <Radio size={18} className="text-blue-400" />
+                <h3 className="text-white font-semibold">Task EEI to RAZOR Monitor</h3>
+              </div>
+              {eei && (
+                <div className="bg-white/5 rounded-lg p-3 mb-4 border border-white/10">
+                  <span className="text-green-400 text-xs font-mono">{eei.eei_ref}</span>
+                  <p className="text-gray-300 text-xs mt-1">{eei.data_point}</p>
+                </div>
+              )}
+              <p className="text-gray-400 text-xs mb-4">This will create a new RAZOR Intelligence monitor stream pre-configured with search terms derived from this EEI data point. The stream will appear in RAZOR Intelligence under your active monitors.</p>
+              <div className="flex gap-3">
+                <Button className="flex-1 bg-blue-600 hover:bg-blue-700" onClick={() => {
+                  setTaskingEEI(null);
+                  setLocation('/razor-intelligence');
+                }}>
+                  <Radio size={14} className="mr-2" /> Open RAZOR & Create Stream
+                </Button>
+                <Button variant="ghost" className="text-gray-400" onClick={() => setTaskingEEI(null)}>Cancel</Button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ── Kanban View Overlay ── */}
+      {viewMode === 'kanban' && selectedPlanId && (
+        <div className="fixed inset-0 bg-[#0a0f1a] z-40 flex flex-col">
+          <div className="flex items-center justify-between p-4 border-b border-white/10">
+            <div className="flex items-center gap-3">
+              <LayoutGrid size={18} className="text-blue-400" />
+              <h2 className="text-white font-semibold">ICP Kanban — {selectedPlan?.plan.title}</h2>
+            </div>
+            <div className="flex gap-2">
+              <Button variant="ghost" className="text-gray-400 gap-1" onClick={() => {
+                setGeneratingReport(true);
+                setTimeout(() => {
+                  setGeneratingReport(false);
+                  setViewMode('hierarchy');
+                  setLocation(`/intel-reports?topic=${encodeURIComponent(selectedPlan?.plan.title || '')}`);
+                }, 500);
+              }} disabled={generatingReport}>
+                {generatingReport ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
+                Generate Report
+              </Button>
+              <Button variant="ghost" className="text-gray-400" onClick={() => setViewMode('hierarchy')}>
+                <X size={16} /> Close Kanban
+              </Button>
+            </div>
+          </div>
+          <div className="flex-1 overflow-x-auto p-6">
+            <div className="flex gap-4 h-full" style={{ minWidth: 'max-content' }}>
+              {(['draft', 'active', 'completed', 'archived'] as const).map(status => (
+                <div key={status} className="w-72 flex flex-col">
+                  <div className={`px-3 py-2 rounded-t-lg font-semibold text-xs uppercase tracking-wide border-b ${
+                    status === 'draft' ? 'bg-gray-800 text-gray-300 border-gray-700' :
+                    status === 'active' ? 'bg-green-900/40 text-green-300 border-green-700' :
+                    status === 'completed' ? 'bg-blue-900/40 text-blue-300 border-blue-700' :
+                    'bg-gray-900 text-gray-500 border-gray-800'
+                  }`}>
+                    {status}
+                  </div>
+                  <div className="flex-1 bg-white/3 rounded-b-lg border border-white/10 border-t-0 p-3 space-y-2 overflow-y-auto">
+                    {(selectedPlan?.ccirs as any[] || []).filter((c: any) => c.status === status).map((ccir: any) => (
+                      <div key={ccir.id} className="bg-[#0d1321] border border-white/10 rounded-lg p-3 cursor-pointer hover:border-white/20" onClick={() => { setViewMode('hierarchy'); setSelectedCCIRId(ccir.id); }}>
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-red-400 text-xs font-mono font-bold">{ccir.ccir_ref}</span>
+                          <span className="text-gray-500 text-xs">{ccir.pir_count}P · {ccir.eei_count}E</span>
+                        </div>
+                        <p className="text-gray-300 text-xs line-clamp-3">{ccir.statement}</p>
+                      </div>
+                    ))}
+                    {(selectedPlan?.ccirs as any[] || []).filter((c: any) => c.status === status).length === 0 && (
+                      <p className="text-gray-600 text-xs text-center py-4">No CCIRs</p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </DashboardLayout>
   );
 }

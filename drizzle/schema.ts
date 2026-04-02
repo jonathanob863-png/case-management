@@ -1202,3 +1202,66 @@ export const serviceRequestComments = mysqlTable("service_request_comments", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 export type ServiceRequestComment = typeof serviceRequestComments.$inferSelect;
+
+// ─── NIST CSF CONTROLS ────────────────────────────────────────────────────────
+export const nistControls = mysqlTable("nist_controls", {
+  id: int("id").autoincrement().primaryKey(),
+  functionArea: varchar("functionArea", { length: 64 }).notNull(),   // Identify / Protect / Detect / Respond / Recover
+  categoryRef: varchar("categoryRef", { length: 32 }).notNull(),     // e.g. ID.AM-1
+  categoryTitle: varchar("categoryTitle", { length: 512 }).notNull(),
+  subcategoryRef: varchar("subcategoryRef", { length: 32 }),
+  requirement: text("requirement").notNull(),
+  status: mysqlEnum("nist_status", ["Met", "Partial", "Not Met", "In Progress", "Not Applicable"]).default("Not Met").notNull(),
+  maturityLevel: mysqlEnum("nist_maturity", ["1", "2", "3", "4"]).default("1"),
+  evidence: text("evidence"),
+  owner: varchar("owner", { length: 256 }),
+  notes: text("notes"),
+  lastReviewed: timestamp("lastReviewed"),
+  nextReview: timestamp("nextReview"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type NistControl = typeof nistControls.$inferSelect;
+export type InsertNistControl = typeof nistControls.$inferInsert;
+
+// ─── SOX CONTROLS ─────────────────────────────────────────────────────────────
+export const soxControls = mysqlTable("sox_controls", {
+  id: int("id").autoincrement().primaryKey(),
+  section: varchar("section", { length: 64 }).notNull(),             // e.g. 302 / 404 / 906
+  controlRef: varchar("controlRef", { length: 32 }).notNull(),       // e.g. SOX-302-01
+  controlTitle: varchar("controlTitle", { length: 512 }).notNull(),
+  requirement: text("requirement").notNull(),
+  controlType: mysqlEnum("sox_ctrl_type", ["Preventive", "Detective", "Corrective"]).default("Preventive"),
+  status: mysqlEnum("sox_status", ["Effective", "Deficient", "Material Weakness", "In Progress", "Not Applicable"]).default("In Progress").notNull(),
+  testingFrequency: mysqlEnum("sox_freq", ["Annual", "Quarterly", "Monthly", "Continuous"]).default("Annual"),
+  lastTested: timestamp("lastTested"),
+  nextTest: timestamp("nextTest"),
+  evidence: text("evidence"),
+  owner: varchar("owner", { length: 256 }),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type SoxControl = typeof soxControls.$inferSelect;
+export type InsertSoxControl = typeof soxControls.$inferInsert;
+
+// ─── ITIL CONTROLS ────────────────────────────────────────────────────────────
+export const itilControls = mysqlTable("itil_controls", {
+  id: int("id").autoincrement().primaryKey(),
+  practiceArea: varchar("practiceArea", { length: 128 }).notNull(),  // e.g. Service Desk / Change Enablement
+  controlRef: varchar("controlRef", { length: 32 }).notNull(),       // e.g. ITIL-SD-01
+  controlTitle: varchar("controlTitle", { length: 512 }).notNull(),
+  requirement: text("requirement").notNull(),
+  itilVersion: varchar("itilVersion", { length: 16 }).default("ITIL 4"),
+  status: mysqlEnum("itil_status", ["Implemented", "Partial", "Not Implemented", "In Progress", "Not Applicable"]).default("Not Implemented").notNull(),
+  maturityLevel: mysqlEnum("itil_maturity", ["1", "2", "3", "4", "5"]).default("1"),
+  evidence: text("evidence"),
+  owner: varchar("owner", { length: 256 }),
+  notes: text("notes"),
+  lastReviewed: timestamp("lastReviewed"),
+  nextReview: timestamp("nextReview"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type ItilControl = typeof itilControls.$inferSelect;
+export type InsertItilControl = typeof itilControls.$inferInsert;

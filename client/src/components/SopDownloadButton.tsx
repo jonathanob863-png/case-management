@@ -1,7 +1,23 @@
-import { trpc } from "@/lib/trpc";
-import { Download, FileText, Loader2 } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
+import { FileText, BookOpen } from "lucide-react";
+import { useLocation } from "wouter";
+
+// Map sopKey → human-readable search term used in SOP Bot
+const SOP_KEY_TO_SEARCH: Record<string, string> = {
+  "clarix-user-guide": "CLARIX Platform User Guide",
+  "case-management": "Case Management",
+  "razor-intelligence": "RAZOR Intelligence",
+  "monitoring-searches": "Monitoring Searches",
+  "sop-bot": "SOP BOT",
+  "scorecard": "Scorecard Dashboard",
+  "reports-dashboard": "Reports Dashboard",
+  "automated-reports": "Automated Report Builder",
+  "hours-capacity": "Hours Capacity",
+  "iso-audit-tracker": "ISO Audit Tracker",
+  "service-requests": "Service Request Portal",
+  "analyst-workflow": "Analyst Workflow",
+  "manager-approval-process": "Manager Approval Process",
+  "workspace-integrations": "Workspace Integrations",
+};
 
 interface SopDownloadButtonProps {
   sopKey: string;
@@ -9,52 +25,33 @@ interface SopDownloadButtonProps {
   variant?: "button" | "icon" | "compact";
 }
 
-export default function SopDownloadButton({ sopKey, label = "Download SOP", variant = "button" }: SopDownloadButtonProps) {
-  const [loading, setLoading] = useState(false);
-  const utils = trpc.useUtils();
+export default function SopDownloadButton({ sopKey, label = "View SOP", variant = "button" }: SopDownloadButtonProps) {
+  const [, setLocation] = useLocation();
 
-  const handleDownload = async () => {
-    setLoading(true);
-    try {
-      const data = await utils.sopDownload.getContent.fetch({ key: sopKey });
-      // Create a blob and trigger download
-      const blob = new Blob([data.content], { type: "text/markdown;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = data.filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      toast.success(`Downloaded: ${data.title}`);
-    } catch (e) {
-      toast.error("Failed to download SOP document");
-    } finally {
-      setLoading(false);
-    }
+  const handleOpen = () => {
+    const searchTerm = SOP_KEY_TO_SEARCH[sopKey] ?? sopKey;
+    // Navigate to SOP Bot with the search term as a query param
+    setLocation(`/sop-bot?search=${encodeURIComponent(searchTerm)}`);
   };
 
   if (variant === "icon") {
     return (
       <button
-        onClick={handleDownload}
-        disabled={loading}
+        onClick={handleOpen}
         title={label}
         style={{
           background: "rgba(30,144,255,0.1)",
           border: "1px solid rgba(30,144,255,0.25)",
           borderRadius: 8,
           padding: "6px 8px",
-          cursor: loading ? "not-allowed" : "pointer",
-          opacity: loading ? 0.6 : 1,
+          cursor: "pointer",
           display: "flex",
           alignItems: "center",
           gap: 4,
           color: "#1e90ff",
         }}
       >
-        {loading ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+        <BookOpen size={14} />
       </button>
     );
   }
@@ -62,15 +59,13 @@ export default function SopDownloadButton({ sopKey, label = "Download SOP", vari
   if (variant === "compact") {
     return (
       <button
-        onClick={handleDownload}
-        disabled={loading}
+        onClick={handleOpen}
         style={{
           background: "rgba(30,144,255,0.08)",
           border: "1px solid rgba(30,144,255,0.2)",
           borderRadius: 6,
           padding: "4px 10px",
-          cursor: loading ? "not-allowed" : "pointer",
-          opacity: loading ? 0.6 : 1,
+          cursor: "pointer",
           display: "flex",
           alignItems: "center",
           gap: 5,
@@ -79,7 +74,7 @@ export default function SopDownloadButton({ sopKey, label = "Download SOP", vari
           fontWeight: 500,
         }}
       >
-        {loading ? <Loader2 size={12} className="animate-spin" /> : <FileText size={12} />}
+        <FileText size={12} />
         {label}
       </button>
     );
@@ -87,15 +82,13 @@ export default function SopDownloadButton({ sopKey, label = "Download SOP", vari
 
   return (
     <button
-      onClick={handleDownload}
-      disabled={loading}
+      onClick={handleOpen}
       style={{
         background: "rgba(30,144,255,0.1)",
         border: "1px solid rgba(30,144,255,0.3)",
         borderRadius: 8,
         padding: "8px 16px",
-        cursor: loading ? "not-allowed" : "pointer",
-        opacity: loading ? 0.6 : 1,
+        cursor: "pointer",
         display: "flex",
         alignItems: "center",
         gap: 6,
@@ -104,7 +97,7 @@ export default function SopDownloadButton({ sopKey, label = "Download SOP", vari
         fontWeight: 600,
       }}
     >
-      {loading ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+      <BookOpen size={14} />
       {label}
     </button>
   );

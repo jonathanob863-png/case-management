@@ -354,6 +354,123 @@ export const isoAuditRouter = router({
     return { seeded: true, count: doraArticles.length };
   }),
 
+  // ─── ISO 27009 CONTROLS ────────────────────────────────────────────────────
+  // ISO/IEC 27009 — Sector-specific application of ISO/IEC 27001
+  // Provides guidance on how to use, apply, and supplement ISO 27001 Annex A
+  // controls for specific industry sectors (finance, healthcare, cloud, telecoms).
+
+  listIso27009Controls: protectedProcedure.query(async () => {
+    const conn = await (await import('mysql2/promise')).createConnection(process.env.DATABASE_URL!);
+    try {
+      const [rows] = await conn.execute('SELECT * FROM iso27009_controls ORDER BY clause_ref') as [any[], any];
+      return rows;
+    } finally { await conn.end(); }
+  }),
+
+  upsertIso27009Control: protectedProcedure
+    .input(z.object({
+      id: z.number().optional(),
+      clauseRef: z.string(),
+      clauseTitle: z.string(),
+      sector: z.string(),
+      requirement: z.string(),
+      guidance: z.string().optional(),
+      status: z.enum(["Compliant", "Partial", "Non-Compliant", "In Progress", "Not Applicable"]),
+      owner: z.string().optional(),
+      evidence: z.string().optional(),
+      notes: z.string().optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const conn = await (await import('mysql2/promise')).createConnection(process.env.DATABASE_URL!);
+      try {
+        if (input.id) {
+          await conn.execute(
+            'UPDATE iso27009_controls SET clause_ref=?, clause_title=?, sector=?, requirement=?, guidance=?, status=?, owner=?, evidence=?, notes=?, last_reviewed=CURDATE(), updated_at=NOW() WHERE id=?',
+            [input.clauseRef, input.clauseTitle, input.sector, input.requirement, input.guidance ?? null, input.status, input.owner ?? null, input.evidence ?? null, input.notes ?? null, input.id]
+          );
+          return { id: input.id };
+        } else {
+          const [result] = await conn.execute(
+            'INSERT INTO iso27009_controls (clause_ref, clause_title, sector, requirement, guidance, status, owner, evidence, notes) VALUES (?,?,?,?,?,?,?,?,?)',
+            [input.clauseRef, input.clauseTitle, input.sector, input.requirement, input.guidance ?? null, input.status, input.owner ?? null, input.evidence ?? null, input.notes ?? null]
+          ) as [any, any];
+          return { id: result.insertId };
+        }
+      } finally { await conn.end(); }
+    }),
+
+  aiAssessIso27009: protectedProcedure
+    .input(z.object({ sector: z.string() }))
+    .mutation(async ({ input }) => {
+      const conn = await (await import('mysql2/promise')).createConnection(process.env.DATABASE_URL!);
+      let controls: any[] = [];
+      try {
+        const [rows] = await conn.execute('SELECT * FROM iso27009_controls ORDER BY clause_ref') as [any[], any];
+        controls = rows;
+      } finally { await conn.end(); }
+
+      const summary = controls.map(c => `${c.clause_ref} — ${c.clause_title} [${c.status}]: ${c.requirement.slice(0, 120)}`).join('\n');
+      const response = await invokeLLM({
+        messages: [
+          { role: 'system', content: `You are an ISO/IEC 27009 compliance expert specialising in sector-specific information security management for the ${input.sector} sector. Provide a concise gap assessment.` },
+          { role: 'user', content: `Assess the following ISO 27009 control statuses for the ${input.sector} sector and identify the top 5 gaps and recommended actions:\n\n${summary}` },
+        ],
+      });
+      return { assessment: String(response.choices?.[0]?.message?.content ?? '') };
+    }),
+
+  seedIso27009Controls: protectedProcedure.mutation(async () => {
+    const conn = await (await import('mysql2/promise')).createConnection(process.env.DATABASE_URL!);
+    try {
+      const [existing] = await conn.execute('SELECT COUNT(*) as cnt FROM iso27009_controls') as [any[], any];
+      if (existing[0].cnt > 0) return { seeded: false, message: 'ISO 27009 controls already seeded' };
+
+      // Authoritative ISO/IEC 27009:2020 sector-specific control extensions
+      // These supplement ISO 27001 Annex A controls with sector-specific requirements
+      const controls = [
+        // ── Sector-Specific Context & Scope ──────────────────────────────────────
+        { clauseRef: '4.1-EXT', clauseTitle: 'Sector Regulatory Context', sector: 'General', requirement: 'Identify and document all sector-specific laws, regulations, and supervisory authority requirements that apply to the organisation (e.g. FCA, PRA, EBA, ENISA, NIS2, DORA, HIPAA, PCI-DSS) and incorporate them into the ISMS scope and risk assessment.', guidance: 'Map each regulatory obligation to the relevant ISO 27001 Annex A control. Maintain a regulatory change log reviewed quarterly.' },
+        { clauseRef: '4.2-EXT', clauseTitle: 'Sector Stakeholder Requirements', sector: 'General', requirement: 'Identify sector-specific interested parties (regulators, supervisory bodies, industry associations, sector CERTs) and document their specific information security requirements beyond those of generic stakeholders.', guidance: 'Include sector supervisory bodies in the stakeholder register. Document their reporting and notification requirements.' },
+        // ── Financial Services ────────────────────────────────────────────────────
+        { clauseRef: 'FS-1', clauseTitle: 'Operational Resilience (Financial)', sector: 'Financial Services', requirement: 'Define important business services, set impact tolerances, and demonstrate the ability to remain within those tolerances during severe but plausible disruption scenarios, in line with FCA/PRA/EBA operational resilience requirements.', guidance: 'Map ICT assets to important business services. Test resilience annually. Document lessons learned.' },
+        { clauseRef: 'FS-2', clauseTitle: 'Transaction Fraud Controls', sector: 'Financial Services', requirement: 'Implement controls to detect, prevent, and respond to fraudulent transactions including real-time monitoring, anomaly detection, and customer authentication controls aligned to PSD2 Strong Customer Authentication (SCA) requirements.', guidance: 'Deploy behavioural analytics. Maintain fraud event logs for minimum 5 years. Report material fraud to supervisors.' },
+        { clauseRef: 'FS-3', clauseTitle: 'Algorithmic & Model Risk', sector: 'Financial Services', requirement: 'Establish a model risk management framework covering model development, validation, deployment, monitoring, and retirement for all models used in credit, market, operational risk, and AML/fraud detection.', guidance: 'Conduct independent model validation annually. Document model inventories and approval records.' },
+        { clauseRef: 'FS-4', clauseTitle: 'Regulatory Reporting Integrity', sector: 'Financial Services', requirement: 'Ensure integrity, completeness, and timeliness of all regulatory reports (COREP, FINREP, suspicious activity reports, DORA incident reports) through automated controls, reconciliation, and audit trails.', guidance: 'Implement four-eyes principle on regulatory submissions. Maintain submission logs.' },
+        { clauseRef: 'FS-5', clauseTitle: 'AML/CFT Information Security', sector: 'Financial Services', requirement: 'Protect the confidentiality of AML/CFT investigations, suspicious activity reports (SARs), and related data from tipping-off risks, with strict need-to-know access controls and audit logging.', guidance: 'Segregate SAR data from general case management systems. Restrict access to compliance and nominated officers only.' },
+        // ── Healthcare ────────────────────────────────────────────────────────────
+        { clauseRef: 'HC-1', clauseTitle: 'Clinical Data Protection', sector: 'Healthcare', requirement: 'Implement enhanced controls for clinical and patient data including pseudonymisation, encryption at rest and in transit, and strict access controls based on clinical role and patient consent, aligned to applicable health data regulations (GDPR Art. 9, HIPAA, NHS DSP Toolkit).', guidance: 'Classify all clinical data. Implement role-based access tied to clinical system roles. Audit access quarterly.' },
+        { clauseRef: 'HC-2', clauseTitle: 'Medical Device Security', sector: 'Healthcare', requirement: 'Manage information security risks associated with networked medical devices including asset inventory, vulnerability management, network segmentation, and incident response procedures for device compromise.', guidance: 'Maintain a medical device asset register. Apply network segmentation (VLAN) for clinical devices. Coordinate with device manufacturers on patching.' },
+        { clauseRef: 'HC-3', clauseTitle: 'Clinical Continuity', sector: 'Healthcare', requirement: 'Ensure clinical operations can continue during ICT disruptions through downtime procedures, paper-based fallback processes, and recovery time objectives aligned to patient safety requirements.', guidance: 'Test downtime procedures at least annually. Document manual fallback for all critical clinical systems.' },
+        // ── Cloud Services ────────────────────────────────────────────────────────
+        { clauseRef: 'CLD-1', clauseTitle: 'Cloud Service Customer Controls', sector: 'Cloud Services', requirement: 'Implement controls addressing the shared responsibility model: document which security controls are the responsibility of the cloud service provider (CSP) vs the customer, and ensure customer-side controls are implemented and evidenced.', guidance: 'Maintain a shared responsibility matrix per cloud service. Review annually and on material service changes.' },
+        { clauseRef: 'CLD-2', clauseTitle: 'Multi-Tenancy Isolation', sector: 'Cloud Services', requirement: 'Implement and verify controls ensuring logical separation between tenants, preventing cross-tenant data access, and detecting isolation failures.', guidance: 'Conduct penetration testing of tenant isolation annually. Review CSP audit reports (SOC 2, ISO 27017).' },
+        { clauseRef: 'CLD-3', clauseTitle: 'Cloud Data Portability & Exit', sector: 'Cloud Services', requirement: 'Maintain documented data portability and exit procedures to enable migration of data and services away from a CSP within defined timeframes without data loss or excessive cost.', guidance: 'Test exit procedures annually. Document data export formats and estimated migration timelines.' },
+        // ── Telecommunications ────────────────────────────────────────────────────
+        { clauseRef: 'TC-1', clauseTitle: 'Network Infrastructure Security', sector: 'Telecommunications', requirement: 'Implement security controls for core network infrastructure including BGP route security (RPKI), SS7/Diameter protocol protection, DNS security (DNSSEC), and DDoS mitigation aligned to ENISA and NIS2 requirements for essential service operators.', guidance: 'Deploy RPKI for all BGP announcements. Implement SS7 firewall. Conduct network security assessments annually.' },
+        { clauseRef: 'TC-2', clauseTitle: 'Lawful Interception Security', sector: 'Telecommunications', requirement: 'Implement strict controls over lawful interception (LI) systems to prevent unauthorised access, ensure audit trails, and protect the confidentiality of interception activities from subjects.', guidance: 'Restrict LI system access to authorised personnel only. Maintain immutable audit logs. Conduct annual access reviews.' },
+        // ── Critical Infrastructure ───────────────────────────────────────────────
+        { clauseRef: 'CI-1', clauseTitle: 'OT/ICS Security Integration', sector: 'Critical Infrastructure', requirement: 'Extend the ISMS to cover Operational Technology (OT) and Industrial Control Systems (ICS) with appropriate controls addressing the unique characteristics of OT environments (availability priority, legacy systems, physical safety implications) aligned to IEC 62443.', guidance: 'Conduct OT-specific risk assessments. Implement network segmentation between IT and OT. Apply IEC 62443 security levels.' },
+        { clauseRef: 'CI-2', clauseTitle: 'Physical-Cyber Convergence', sector: 'Critical Infrastructure', requirement: 'Implement integrated physical and cyber security controls for critical infrastructure, ensuring physical security incidents are assessed for cyber implications and vice versa.', guidance: 'Establish joint physical-cyber incident response procedures. Include physical security in cyber risk assessments.' },
+        // ── Intelligence & Security Services ─────────────────────────────────────
+        { clauseRef: 'IS-1', clauseTitle: 'Classified Information Handling', sector: 'Intelligence & Security', requirement: 'Implement controls for handling classified and sensitive information aligned to applicable government security classifications (e.g. UK GSC: OFFICIAL, SECRET, TOP SECRET) including marking, storage, transmission, and disposal requirements.', guidance: 'Train all staff on classification scheme. Implement technical controls enforcing classification policies. Audit compliance quarterly.' },
+        { clauseRef: 'IS-2', clauseTitle: 'Personnel Security Vetting', sector: 'Intelligence & Security', requirement: 'Implement enhanced personnel security controls including pre-employment vetting proportionate to access level, ongoing personnel security monitoring, and procedures for managing insider threat risks.', guidance: 'Align vetting levels to information classification. Implement continuous vetting for high-risk roles. Maintain vetting records.' },
+        { clauseRef: 'IS-3', clauseTitle: 'Source & Informant Protection', sector: 'Intelligence & Security', requirement: 'Implement strict controls protecting the identity and safety of human intelligence sources, informants, and undercover personnel, including compartmentalisation, need-to-know access, and secure communication channels.', guidance: 'Apply strict compartmentalisation. Use pseudonymisation for source identifiers in all systems. Restrict access to source handlers only.' },
+        { clauseRef: 'IS-4', clauseTitle: 'Operational Security (OPSEC)', sector: 'Intelligence & Security', requirement: 'Implement OPSEC processes to identify and protect critical information that could be exploited by adversaries to gain intelligence about operations, capabilities, or intentions.', guidance: 'Conduct OPSEC assessments before operational deployments. Train all operational staff on OPSEC principles.' },
+        // ── Cross-Sector: Supply Chain ────────────────────────────────────────────
+        { clauseRef: 'SC-1', clauseTitle: 'Critical Supplier Security Assessment', sector: 'General', requirement: 'Conduct enhanced security assessments of critical and high-risk suppliers including on-site audits, penetration testing of supplier-provided systems, and review of supplier security certifications (ISO 27001, SOC 2, Cyber Essentials Plus).', guidance: 'Classify suppliers by criticality and risk. Conduct annual audits of critical suppliers. Include security requirements in contracts.' },
+        { clauseRef: 'SC-2', clauseTitle: 'Software Supply Chain Security', sector: 'General', requirement: 'Implement controls to manage software supply chain risks including software composition analysis (SCA), software bill of materials (SBOM), and verification of software integrity for all third-party and open-source components.', guidance: 'Require SBOMs from software suppliers. Implement automated SCA in CI/CD pipelines. Monitor for known vulnerabilities in dependencies.' },
+      ];
+
+      for (const c of controls) {
+        await conn.execute(
+          'INSERT INTO iso27009_controls (clause_ref, clause_title, sector, requirement, guidance, status) VALUES (?,?,?,?,?,?)',
+          [c.clauseRef, c.clauseTitle, c.sector, c.requirement, c.guidance ?? null, 'In Progress']
+        );
+      }
+      return { seeded: true, count: controls.length };
+    } finally { await conn.end(); }
+  }),
+
   // Seed GDPR controls
   seedGdprControls: protectedProcedure.mutation(async () => {
     const existing = await (await getDb()).select().from(gdprControls);

@@ -499,6 +499,202 @@ function DoraTab() {
   );
 }
 
+// ─── ISO 27009 TAB ───────────────────────────────────────────────────────────
+const SECTORS = ["All", "General", "Financial Services", "Healthcare", "Cloud Services", "Telecommunications", "Critical Infrastructure", "Intelligence & Security"];
+const ISO27009_COLOR = "#8b5cf6";
+
+function Iso27009Tab() {
+  const { data: controls, refetch } = trpc.isoAudit.listIso27009Controls.useQuery();
+  const seedMut = trpc.isoAudit.seedIso27009Controls.useMutation({ onSuccess: () => { toast.success("ISO 27009 controls seeded"); refetch(); } });
+  const upsertMut = trpc.isoAudit.upsertIso27009Control.useMutation({ onSuccess: () => { toast.success("Control updated"); refetch(); } });
+  const aiMut = trpc.isoAudit.aiAssessIso27009.useMutation({ onSuccess: (d) => setAiResult(String(d.assessment)) });
+  const [editing, setEditing] = useState<number | null>(null);
+  const [editData, setEditData] = useState<Record<string, string>>({});
+  const [sectorFilter, setSectorFilter] = useState("All");
+  const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [aiResult, setAiResult] = useState("");
+  const [aiSector, setAiSector] = useState("General");
+
+  const allControls = (controls as any[]) ?? [];
+  const filtered = sectorFilter === "All" ? allControls : allControls.filter((c: any) => c.sector === sectorFilter);
+  const compliant = filtered.filter((c: any) => c.status === "Compliant").length;
+  const total = filtered.length;
+  const rate = total > 0 ? Math.round((compliant / total) * 100) : 0;
+
+  // Group by sector for display
+  const bySector: Record<string, any[]> = {};
+  for (const c of filtered) {
+    if (!bySector[c.sector]) bySector[c.sector] = [];
+    bySector[c.sector].push(c);
+  }
+
+  const startEdit = (ctrl: any) => {
+    setEditing(ctrl.id);
+    setEditData({ status: ctrl.status, evidence: ctrl.evidence ?? "", owner: ctrl.owner ?? "", notes: ctrl.notes ?? "" });
+  };
+
+  const saveEdit = (ctrl: any) => {
+    upsertMut.mutate({ id: ctrl.id, clauseRef: ctrl.clause_ref, clauseTitle: ctrl.clause_title, sector: ctrl.sector, requirement: ctrl.requirement, guidance: ctrl.guidance ?? "", ...editData } as any);
+    setEditing(null);
+  };
+
+  return (
+    <div>
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 20, flexWrap: "wrap", gap: 12 }}>
+        <div>
+          <h2 style={{ color: ISO27009_COLOR, fontSize: 18, fontWeight: 700, margin: 0 }}>ISO/IEC 27009 — Sector-Specific Security Controls</h2>
+          <p style={{ color: S.muted, fontSize: 12, margin: "4px 0 0" }}>Sector-specific extensions to ISO 27001 Annex A · Financial Services · Healthcare · Cloud · Telecoms · Critical Infrastructure · Intelligence</p>
+        </div>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          {allControls.length === 0 && (
+            <button onClick={() => seedMut.mutate()} disabled={seedMut.isPending}
+              style={{ background: `${ISO27009_COLOR}20`, border: `1px solid ${ISO27009_COLOR}40`, borderRadius: 8, padding: "6px 14px", color: ISO27009_COLOR, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+              {seedMut.isPending ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />}
+              Seed ISO 27009 Controls
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Sector filter */}
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 16 }}>
+        {SECTORS.map(s => (
+          <button key={s} onClick={() => setSectorFilter(s)}
+            style={{ background: sectorFilter === s ? `${ISO27009_COLOR}20` : "rgba(255,255,255,0.03)", border: `1px solid ${sectorFilter === s ? ISO27009_COLOR + "50" : S.border}`, borderRadius: 6, padding: "4px 12px", color: sectorFilter === s ? ISO27009_COLOR : S.muted, fontSize: 11, fontWeight: sectorFilter === s ? 600 : 400, cursor: "pointer" }}>
+            {s}
+          </button>
+        ))}
+      </div>
+
+      {total > 0 && (
+        <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 16, marginBottom: 20 }}>
+          <ComplianceBar label={`ISO 27009 Compliance Rate${sectorFilter !== "All" ? ` — ${sectorFilter}` : ""}`} rate={rate} color={rate >= 80 ? S.success : rate >= 50 ? S.warning : S.danger} total={total} compliant={compliant} />
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+            {["Compliant", "Partial", "Non-Compliant", "In Progress", "Not Applicable"].map(st => {
+              const count = filtered.filter((c: any) => c.status === st).length;
+              return count > 0 ? (
+                <span key={st} style={{ background: `${STATUS_COLORS[st]}15`, color: STATUS_COLORS[st], border: `1px solid ${STATUS_COLORS[st]}30`, borderRadius: 6, padding: "3px 10px", fontSize: 11, fontWeight: 600 }}>
+                  {st}: {count}
+                </span>
+              ) : null;
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* AI Gap Assessment */}
+      <div style={{ background: S.card, border: `1px solid rgba(139,92,246,0.3)`, borderRadius: 12, padding: 16, marginBottom: 20 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+          <Sparkles size={14} style={{ color: ISO27009_COLOR }} />
+          <span style={{ color: ISO27009_COLOR, fontWeight: 600, fontSize: 13 }}>AI Sector Gap Assessment</span>
+        </div>
+        <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
+          <select value={aiSector} onChange={e => setAiSector(e.target.value)}
+            style={{ background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 12px", color: S.text, fontSize: 12, flex: 1 }}>
+            {SECTORS.filter(s => s !== "All").map(s => <option key={s} value={s}>{s}</option>)}
+          </select>
+          <button onClick={() => aiMut.mutate({ sector: aiSector })} disabled={aiMut.isPending}
+            style={{ background: `${ISO27009_COLOR}20`, border: `1px solid ${ISO27009_COLOR}40`, borderRadius: 6, padding: "6px 16px", color: ISO27009_COLOR, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+            {aiMut.isPending ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
+            Assess {aiSector}
+          </button>
+        </div>
+        {aiResult && (
+          <div style={{ background: `${ISO27009_COLOR}08`, border: `1px solid ${ISO27009_COLOR}20`, borderRadius: 8, padding: 14 }}>
+            <pre style={{ color: S.text, fontSize: 12, lineHeight: 1.7, whiteSpace: "pre-wrap", margin: 0 }}>{aiResult}</pre>
+          </div>
+        )}
+      </div>
+
+      {/* Controls grouped by sector */}
+      {Object.entries(bySector).map(([sector, ctrls]) => (
+        <div key={sector} style={{ marginBottom: 24 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+            <div style={{ width: 3, height: 16, borderRadius: 2, background: ISO27009_COLOR }} />
+            <span style={{ color: ISO27009_COLOR, fontWeight: 700, fontSize: 13, textTransform: "uppercase", letterSpacing: "0.05em" }}>{sector}</span>
+            <span style={{ color: S.muted, fontSize: 11 }}>({ctrls.length} controls)</span>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {ctrls.map((ctrl: any) => (
+              <div key={ctrl.id} style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 10, overflow: "hidden" }}>
+                <div style={{ padding: "12px 16px", display: "flex", alignItems: "flex-start", gap: 12 }}>
+                  <div style={{ flexShrink: 0, marginTop: 2 }}>
+                    <span style={{ background: `${ISO27009_COLOR}20`, color: ISO27009_COLOR, border: `1px solid ${ISO27009_COLOR}30`, borderRadius: 6, padding: "2px 8px", fontSize: 11, fontWeight: 700 }}>{ctrl.clause_ref}</span>
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <span style={{ color: S.text, fontWeight: 600, fontSize: 13 }}>{ctrl.clause_title}</span>
+                      <StatusBadge status={ctrl.status} />
+                    </div>
+                    <p style={{ color: S.muted, fontSize: 12, margin: "4px 0 0", lineHeight: 1.5 }}>{ctrl.requirement}</p>
+                    {ctrl.guidance && expandedId === ctrl.id && (
+                      <p style={{ color: `${ISO27009_COLOR}cc`, fontSize: 11, margin: "6px 0 0", lineHeight: 1.5, fontStyle: "italic" }}>Guidance: {ctrl.guidance}</p>
+                    )}
+                    {ctrl.owner && <p style={{ color: S.accent, fontSize: 11, margin: "4px 0 0" }}>Owner: {ctrl.owner}</p>}
+                    {ctrl.evidence && <p style={{ color: S.muted, fontSize: 11, margin: "4px 0 0" }}>Evidence: {ctrl.evidence}</p>}
+                  </div>
+                  <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                    {ctrl.guidance && (
+                      <button onClick={() => setExpandedId(expandedId === ctrl.id ? null : ctrl.id)}
+                        style={{ background: "rgba(255,255,255,0.04)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "4px 8px", color: S.muted, fontSize: 11, cursor: "pointer" }}>
+                        {expandedId === ctrl.id ? "Less" : "Guidance"}
+                      </button>
+                    )}
+                    <button onClick={() => editing === ctrl.id ? setEditing(null) : startEdit(ctrl)}
+                      style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "4px 10px", color: S.muted, fontSize: 11, cursor: "pointer" }}>
+                      {editing === ctrl.id ? "Cancel" : "Edit"}
+                    </button>
+                  </div>
+                </div>
+                {editing === ctrl.id && (
+                  <div style={{ padding: "12px 16px", borderTop: `1px solid ${S.border}`, background: "rgba(255,255,255,0.02)", display: "flex", flexDirection: "column", gap: 10 }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                      <div>
+                        <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Status</label>
+                        <select value={editData.status} onChange={e => setEditData(d => ({ ...d, status: e.target.value }))}
+                          style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 10px", color: S.text, fontSize: 12 }}>
+                          {["Compliant", "Partial", "Non-Compliant", "In Progress", "Not Applicable"].map(s => <option key={s} value={s}>{s}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Owner</label>
+                        <input value={editData.owner} onChange={e => setEditData(d => ({ ...d, owner: e.target.value }))} placeholder="Responsible team/person"
+                          style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 10px", color: S.text, fontSize: 12 }} />
+                      </div>
+                    </div>
+                    <div>
+                      <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Evidence Reference</label>
+                      <input value={editData.evidence} onChange={e => setEditData(d => ({ ...d, evidence: e.target.value }))} placeholder="Document name, URL, or reference"
+                        style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 10px", color: S.text, fontSize: 12 }} />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Notes</label>
+                      <textarea value={editData.notes} onChange={e => setEditData(d => ({ ...d, notes: e.target.value }))} rows={2} placeholder="Additional notes"
+                        style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 10px", color: S.text, fontSize: 12, resize: "vertical" }} />
+                    </div>
+                    <button onClick={() => saveEdit(ctrl)} disabled={upsertMut.isPending}
+                      style={{ alignSelf: "flex-start", background: `${ISO27009_COLOR}20`, border: `1px solid ${ISO27009_COLOR}40`, borderRadius: 6, padding: "6px 16px", color: ISO27009_COLOR, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+                      {upsertMut.isPending ? <Loader2 size={12} className="animate-spin" /> : null}
+                      Save
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+
+      {allControls.length === 0 && (
+        <div style={{ textAlign: "center", padding: 40, color: S.muted }}>
+          <Shield size={40} style={{ margin: "0 auto 12px", opacity: 0.3 }} />
+          <p>No ISO 27009 controls yet. Click "Seed ISO 27009 Controls" to load the authoritative sector-specific control register.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ─── GDPR TAB ─────────────────────────────────────────────────────────────────
 function GdprTab() {
   const { data: controls, refetch } = trpc.isoAudit.listGdprControls.useQuery();
@@ -998,7 +1194,7 @@ function SopsReferenceTab() {
 
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
 export default function IsoAuditTracker() {
-  const [activeTab, setActiveTab] = useState<"overview" | "dora" | "gdpr" | "audits" | "findings" | "calendar" | "cas" | "sops">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "iso27009" | "dora" | "gdpr" | "audits" | "findings" | "calendar" | "cas" | "sops">("overview");
   const { data: stats, refetch: refetchStats } = trpc.isoAudit.getDashboardStats.useQuery();
   const [aiAuditId, setAiAuditId] = useState("");
   const [aiStandard, setAiStandard] = useState<"ISO 27001" | "ISO 27009" | "DORA" | "GDPR">("ISO 27001");
@@ -1011,6 +1207,7 @@ export default function IsoAuditTracker() {
 
   const tabs = [
     { id: "overview", label: "Overview", icon: BarChart2 },
+    { id: "iso27009", label: "ISO 27009", icon: Lock },
     { id: "dora", label: "DORA", icon: TrendingUp },
     { id: "gdpr", label: "GDPR", icon: Globe },
     { id: "audits", label: "Audits", icon: FileText },
@@ -1129,6 +1326,7 @@ export default function IsoAuditTracker() {
       </div>
 
       {/* Tab Content */}
+      {activeTab === "iso27009" && <Iso27009Tab />}
       {activeTab === "dora" && <DoraTab />}
       {activeTab === "gdpr" && <GdprTab />}
       {activeTab === "audits" && <AuditsTab />}

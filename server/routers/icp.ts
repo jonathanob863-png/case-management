@@ -469,4 +469,96 @@ Format your response as a JSON array of objects with fields: "data_point" (strin
       );
       return { success: true };
     }),
+
+  // ===== AUTO-POPULATE FROM INTEL SOURCES =====
+  // Pulls recent RAZOR OSINT entries and generates AI-derived CCIRs/PIRs for a plan
+  autoPopulateFromIntel: protectedProcedure
+    .input(z.object({
+      planId: z.number(),
+      region: z.string().optional(),
+      severity: z.enum(["low", "medium", "high", "critical"]).optional(),
+      hoursBack: z.number().default(72),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      // 1. Fetch recent RAZOR entries
+      const filters: string[] = ['created_at >= DATE_SUB(NOW(), INTERVAL ? HOUR)'];
+      const params: any[] = [input.hoursBack];
+      if (input.region) { filters.push('region = ?'); params.push(input.region); }
+      if (input.severity) { filters.push('severity = ?'); params.push(input.severity); }
+      const entries = await rawQuery(
+        `SELECT title, summary, source, source_url, region, severity, category, location, created_at
+         FROM razor_osint_entries
+         WHERE ${filters.join(' AND ')}
+         ORDER BY created_at DESC LIMIT 30`,
+        params
+      );
+
+      if (!entries.length) {
+        return { success: false, message: 'No RAZOR entries found for the specified filters. Try expanding the time window or removing filters.' };
+      }
+
+      // 2. Get plan context
+      const [plan] = await rawQuery('SELECT * FROM icp_plans WHERE id = ?', [input.planId]);
+      if (!plan) throw new Error('Plan not found');
+
+      // 3. Build intel summary for AI
+      const intelSummary = entries.map((e: any, i: number) =>
+        `${i + 1}. [${e.severity?.toUpperCase() ?? 'UNKNOWN'}] ${e.title}\n   Region: ${e.region ?? 'Global'} | Category: ${e.category ?? 'General'}\n   Summary: ${e.summary ?? 'No summary'}\n   Source: ${e.source ?? 'Unknown'}`
+      ).join('\n\n');
+
+      // 4. AI generates structured CCIRs and PIRs
+      const response = await invokeLLM({
+        messages: [
+          {
+            role: 'system',
+            content: `You are an intelligence planning officer. Based on recent OSINT/RAZOR intelligence entries, generate structured Commander's Critical Information Requirements (CCIRs) and Priority Intelligence Requirements (PIRs) for an Intelligence Collection Plan.\n\nOutput ONLY valid JSON in this exact format:\n{\n  "ccirs": [\n    {\n      "ccir_ref": "CCIR-001",\n      "statement": "...",\n      "priority": 1,\n      "pirs": [\n        { "pir_ref": "PIR-001-A", "question": "..." },\n        { "pir_ref": "PIR-001-B", "question": "..." }\n      ]\n    }\n  ]\n}\n\nGenerate 3-5 CCIRs each with 2-3 PIRs. Make them specific, actionable, and intelligence-driven.`
+          },
+          {
+            role: 'user',
+            content: `Plan: ${plan.title}\nContext: ${plan.context ?? 'No context provided'}\n\nRecent Intel (last ${input.hoursBack}h):\n\n${intelSummary}\n\nGenerate CCIRs and PIRs for this plan based on the intelligence above.`
+          }
+        ],
+        response_format: { type: 'json_object' } as any,
+      });
+
+      const content = response.choices?.[0]?.message?.content ?? '{}';
+      let parsed: { ccirs?: any[] };
+      try {
+        parsed = JSON.parse(typeof content === 'string' ? content : JSON.stringify(content));
+      } catch {
+        return { success: false, message: 'AI returned invalid JSON. Please try again.' };
+      }
+
+      const ccirs = parsed.ccirs ?? [];
+      if (!ccirs.length) return { success: false, message: 'AI did not generate any CCIRs. Please try again.' };
+
+      // 5. Insert CCIRs and PIRs into the database
+      let ccirCount = 0;
+      let pirCount = 0;
+      for (const ccir of ccirs) {
+        await rawExecute(
+          `INSERT INTO icp_ccirs (plan_id, ccir_ref, statement, priority, created_by) VALUES (?, ?, ?, ?, ?)`,
+          [input.planId, ccir.ccir_ref ?? `CCIR-${Date.now()}`, ccir.statement, ccir.priority ?? 1, ctx.user.name]
+        );
+        const [inserted] = await rawQuery('SELECT LAST_INSERT_ID() as id');
+        const ccirId = (inserted as any).id;
+        ccirCount++;
+
+        for (const pir of (ccir.pirs ?? [])) {
+          await rawExecute(
+            `INSERT INTO icp_pirs (ccir_id, pir_ref, question, created_by) VALUES (?, ?, ?, ?)`,
+            [ccirId, pir.pir_ref ?? `PIR-${Date.now()}`, pir.question, ctx.user.name]
+          );
+          pirCount++;
+        }
+      }
+
+      return {
+        success: true,
+        ccirCount,
+        pirCount,
+        intelEntriesUsed: entries.length,
+        message: `Generated ${ccirCount} CCIRs and ${pirCount} PIRs from ${entries.length} RAZOR intel entries.`,
+      };
+    }),
 });

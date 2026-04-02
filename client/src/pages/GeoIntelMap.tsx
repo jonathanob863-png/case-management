@@ -1,7 +1,10 @@
 import { useState, useCallback, useRef, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import { MapView } from "@/components/Map";
-import { Loader2, MapPin, AlertTriangle, X, Clock } from "lucide-react";
+import {
+  Loader2, MapPin, AlertTriangle, X, Clock, ChevronDown, ChevronUp,
+  Globe, BarChart2, Shield, ExternalLink, Filter
+} from "lucide-react";
 
 const SEV_CONFIG: Record<string, { color: string; label: string; level: number; bg: string; border: string }> = {
   critical: { color: "#ef4444", label: "S1", level: 1, bg: "rgba(239,68,68,0.15)", border: "rgba(239,68,68,0.4)" },
@@ -9,6 +12,16 @@ const SEV_CONFIG: Record<string, { color: string; label: string; level: number; 
   medium:   { color: "#eab308", label: "S3", level: 3, bg: "rgba(234,179,8,0.15)",  border: "rgba(234,179,8,0.4)"  },
   low:      { color: "#22c55e", label: "S4", level: 4, bg: "rgba(34,197,94,0.15)",  border: "rgba(34,197,94,0.4)"  },
   info:     { color: "#3b82f6", label: "S5", level: 5, bg: "rgba(59,130,246,0.15)", border: "rgba(59,130,246,0.4)" },
+};
+
+// Country risk colors for choropleth
+const RISK_COLORS: Record<string, string> = {
+  "Critical":      "#ef444488",
+  "High":          "#f9731688",
+  "Medium-High":   "#f59e0b88",
+  "Medium":        "#eab30888",
+  "Medium-Low":    "#84cc1688",
+  "Low":           "#22c55e88",
 };
 
 function timeAgo(ts: number | string | null | undefined): string {
@@ -33,15 +46,23 @@ export default function GeoIntelMap() {
   );
   const [activeCategory, setActiveCategory] = useState<string>("All");
   const [selectedEntry, setSelectedEntry] = useState<any>(null);
+  const [showIntelTable, setShowIntelTable] = useState(true);
+  const [showChoropleth, setShowChoropleth] = useState(false);
+  const [tableSearch, setTableSearch] = useState("");
+  const [tableSortCol, setTableSortCol] = useState<"severity" | "region" | "created_at">("created_at");
+  const [tableSortDir, setTableSortDir] = useState<"asc" | "desc">("desc");
   const mapRef = useRef<google.maps.Map | null>(null);
   const markersRef = useRef<any[]>([]);
+  const choroplethLayersRef = useRef<any[]>([]);
 
   const { data: razorEntries = [], isLoading } = trpc.razor.getOsintFeed.useQuery({
-    limit: 200,
+    limit: 500,
     severity: undefined,
     region: undefined,
     monitorId: undefined,
   });
+
+  const { data: countryRisks = [] } = trpc.countryRisk.list.useQuery({});
 
   const categories = useMemo(() => {
     const cats = new Set<string>();
@@ -56,6 +77,33 @@ export default function GeoIntelMap() {
     });
   }, [razorEntries, activeSeverities, activeCategory]);
 
+  // Table data with search + sort
+  const tableEntries = useMemo(() => {
+    let entries = [...filteredEntries];
+    if (tableSearch) {
+      const q = tableSearch.toLowerCase();
+      entries = entries.filter((e: any) =>
+        (e.title ?? "").toLowerCase().includes(q) ||
+        (e.region ?? "").toLowerCase().includes(q) ||
+        (e.category ?? "").toLowerCase().includes(q) ||
+        (e.location ?? "").toLowerCase().includes(q)
+      );
+    }
+    entries.sort((a: any, b: any) => {
+      let av = a[tableSortCol] ?? "";
+      let bv = b[tableSortCol] ?? "";
+      if (tableSortCol === "severity") {
+        const order = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
+        av = (order as any)[getSevKey(av)] ?? 5;
+        bv = (order as any)[getSevKey(bv)] ?? 5;
+      }
+      if (av < bv) return tableSortDir === "asc" ? -1 : 1;
+      if (av > bv) return tableSortDir === "asc" ? 1 : -1;
+      return 0;
+    });
+    return entries;
+  }, [filteredEntries, tableSearch, tableSortCol, tableSortDir]);
+
   const toggleSeverity = (sev: string) => {
     setActiveSeverities(prev => {
       const next = new Set(prev);
@@ -68,6 +116,37 @@ export default function GeoIntelMap() {
     markersRef.current.forEach((m: any) => m.setMap(null));
     markersRef.current = [];
   };
+
+  const clearChoropleth = () => {
+    choroplethLayersRef.current.forEach((l: any) => l.setMap(null));
+    choroplethLayersRef.current = [];
+  };
+
+  const renderChoropleth = useCallback(() => {
+    if (!mapRef.current) return;
+    clearChoropleth();
+    // We use a simple circle overlay per country risk entry as a visual proxy
+    // (full polygon choropleth requires GeoJSON country boundaries)
+    const g = (window as any).google;
+    if (!g) return;
+    (countryRisks as any[]).forEach((cr: any) => {
+      if (!cr.lat || !cr.lng) return;
+      const riskColor = RISK_COLORS[cr.overall_risk ?? "Medium"] ?? "#eab30888";
+      const circle = new g.maps.Circle({
+        map: mapRef.current,
+        center: { lat: parseFloat(cr.lat), lng: parseFloat(cr.lng) },
+        radius: 400000, // ~400km radius as country proxy
+        fillColor: riskColor,
+        fillOpacity: 0.35,
+        strokeColor: riskColor.replace("88", "cc"),
+        strokeWeight: 1,
+        strokeOpacity: 0.6,
+        clickable: false,
+        zIndex: 0,
+      });
+      choroplethLayersRef.current.push(circle);
+    });
+  }, [countryRisks]);
 
   const renderMarkers = useCallback((entries: any[]) => {
     if (!mapRef.current) return;
@@ -109,7 +188,10 @@ export default function GeoIntelMap() {
 
   const handleMapReady = useCallback((mapInstance: google.maps.Map) => {
     mapRef.current = mapInstance;
-    setTimeout(() => renderMarkers(filteredEntries), 400);
+    setTimeout(() => {
+      renderMarkers(filteredEntries);
+      if (showChoropleth) renderChoropleth();
+    }, 400);
   }, []);
 
   // Re-render markers when filters change
@@ -119,6 +201,18 @@ export default function GeoIntelMap() {
     prevFilterRef.current = filterKey;
     setTimeout(() => renderMarkers(filteredEntries), 0);
   }
+
+  // Toggle choropleth
+  const toggleChoropleth = () => {
+    setShowChoropleth(prev => {
+      if (!prev) {
+        renderChoropleth();
+      } else {
+        clearChoropleth();
+      }
+      return !prev;
+    });
+  };
 
   const panToEntry = (entry: any) => {
     const lat = parseFloat(entry.lat);
@@ -130,212 +224,375 @@ export default function GeoIntelMap() {
     setSelectedEntry(entry);
   };
 
+  const sortTable = (col: typeof tableSortCol) => {
+    if (tableSortCol === col) {
+      setTableSortDir(d => d === "asc" ? "desc" : "asc");
+    } else {
+      setTableSortCol(col);
+      setTableSortDir("desc");
+    }
+  };
+
   const criticalCount = (razorEntries as any[]).filter((e: any) => getSevKey(e.severity) === "critical").length;
+  const highCount = (razorEntries as any[]).filter((e: any) => getSevKey(e.severity) === "high").length;
+
+  // Stats by region
+  const regionStats = useMemo(() => {
+    const stats: Record<string, number> = {};
+    (razorEntries as any[]).forEach((e: any) => {
+      const r = e.region ?? "Unknown";
+      stats[r] = (stats[r] ?? 0) + 1;
+    });
+    return Object.entries(stats).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  }, [razorEntries]);
 
   return (
-    <div className="flex text-white overflow-hidden" style={{ height: "calc(100vh - 48px)", background: "#0a0f1a" }}>
+    <div className="flex flex-col text-white" style={{ minHeight: "calc(100vh - 48px)", background: "#0a0f1a" }}>
 
-      {/* ── Left Feed Panel ─────────────────────────────────────────────────── */}
-      <div className="w-80 flex-shrink-0 flex flex-col border-r border-[#1e2a3a]" style={{ background: "#0d1520" }}>
+      {/* ── Main Map + Feed Row ─────────────────────────────────────────────── */}
+      <div className="flex flex-1 overflow-hidden" style={{ height: showIntelTable ? "calc(100vh - 48px - 320px)" : "calc(100vh - 48px)" }}>
 
-        {/* Feed Header */}
-        <div className="px-4 pt-4 pb-0 border-b border-[#1e2a3a]">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-              <span className="text-xs font-bold text-red-400 tracking-widest">LIVE</span>
-              <span className="text-xs text-gray-500">·</span>
-              <span className="text-xs text-gray-400">{filteredEntries.length} events</span>
+        {/* ── Left Feed Panel ─────────────────────────────────────────────────── */}
+        <div className="w-80 flex-shrink-0 flex flex-col border-r border-[#1e2a3a]" style={{ background: "#0d1520" }}>
+
+          {/* Feed Header */}
+          <div className="px-4 pt-4 pb-0 border-b border-[#1e2a3a]">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+                <span className="text-xs font-bold text-red-400 tracking-widest">LIVE</span>
+                <span className="text-xs text-gray-500">·</span>
+                <span className="text-xs text-gray-400">{filteredEntries.length} events</span>
+              </div>
+              <div className="flex items-center gap-2">
+                {criticalCount > 0 && (
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ background: "rgba(239,68,68,0.2)", color: "#ef4444", border: "1px solid rgba(239,68,68,0.3)" }}>
+                    {criticalCount} CRIT
+                  </span>
+                )}
+                {highCount > 0 && (
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ background: "rgba(249,115,22,0.2)", color: "#f97316", border: "1px solid rgba(249,115,22,0.3)" }}>
+                    {highCount} HIGH
+                  </span>
+                )}
+              </div>
             </div>
-            {criticalCount > 0 && (
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ background: "rgba(239,68,68,0.2)", color: "#ef4444", border: "1px solid rgba(239,68,68,0.3)" }}>
-                {criticalCount} CRITICAL
-              </span>
+
+            {/* Severity Filters */}
+            <div className="flex gap-1.5 flex-wrap pb-3">
+              {Object.entries(SEV_CONFIG).map(([sev, cfg]) => (
+                <button key={sev} onClick={() => toggleSeverity(sev)}
+                  className="text-[10px] font-bold px-2 py-0.5 rounded transition-all"
+                  style={{
+                    background: activeSeverities.has(sev) ? cfg.color : "rgba(255,255,255,0.05)",
+                    color: activeSeverities.has(sev) ? "#fff" : "#6b7280",
+                    border: `1px solid ${activeSeverities.has(sev) ? cfg.color : "rgba(255,255,255,0.1)"}`,
+                  }}>
+                  {cfg.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Category filter */}
+            <div className="flex gap-1 flex-wrap pb-3 border-b border-[#1e2a3a]">
+              {categories.slice(0, 6).map(cat => (
+                <button key={cat} onClick={() => setActiveCategory(cat)}
+                  className="text-[10px] px-2 py-0.5 rounded border transition-colors"
+                  style={{
+                    background: activeCategory === cat ? "rgba(59,130,246,0.2)" : "transparent",
+                    color: activeCategory === cat ? "#60a5fa" : "#6b7280",
+                    borderColor: activeCategory === cat ? "rgba(59,130,246,0.4)" : "rgba(255,255,255,0.1)",
+                  }}>
+                  {cat}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Event Feed */}
+          <div className="flex-1 overflow-y-auto">
+            {isLoading && (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="animate-spin text-blue-400" size={20} />
+              </div>
             )}
-          </div>
+            {!isLoading && filteredEntries.length === 0 && (
+              <div className="text-center py-12 text-gray-600 text-sm px-4">
+                No events match current filters.<br />
+                <span className="text-xs text-gray-700">Add RAZOR OSINT entries to populate this feed.</span>
+              </div>
+            )}
+            {filteredEntries.map((entry: any) => {
+              const sevKey = getSevKey(entry.severity);
+              const cfg = SEV_CONFIG[sevKey] ?? SEV_CONFIG.info;
+              const isSelected = selectedEntry?.id === entry.id;
+              const ts = typeof entry.created_at === "number"
+                ? entry.created_at
+                : entry.createdAt ? new Date(entry.createdAt).getTime() : null;
 
-          {/* Tabs */}
-          <div className="flex gap-1 -mx-4 px-4 border-b border-[#1e2a3a]">
-            {["FEED", "REPORTS"].map(tab => (
-              <button
-                key={tab}
-                className="text-xs font-medium px-3 py-1.5 border-b-2 -mb-px transition-colors border-blue-500 text-blue-400"
-              >
-                {tab}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Severity Filters */}
-        <div className="px-4 py-2.5 border-b border-[#1e2a3a] flex items-center gap-1.5 flex-wrap">
-          {Object.entries(SEV_CONFIG).map(([sev, cfg]) => (
-            <button
-              key={sev}
-              onClick={() => toggleSeverity(sev)}
-              className="text-[10px] font-bold px-2 py-0.5 rounded transition-all"
-              style={{
-                background: activeSeverities.has(sev) ? cfg.color : "rgba(255,255,255,0.05)",
-                color: activeSeverities.has(sev) ? "#fff" : "#6b7280",
-                border: `1px solid ${activeSeverities.has(sev) ? cfg.color : "rgba(255,255,255,0.1)"}`,
-              }}
-            >
-              {cfg.label}
-            </button>
-          ))}
-          <span className="text-gray-700 text-xs mx-0.5">|</span>
-          {categories.slice(0, 5).map(cat => (
-            <button
-              key={cat}
-              onClick={() => setActiveCategory(cat)}
-              className="text-[10px] px-2 py-0.5 rounded border transition-colors"
-              style={{
-                background: activeCategory === cat ? "rgba(59,130,246,0.2)" : "transparent",
-                color: activeCategory === cat ? "#60a5fa" : "#6b7280",
-                borderColor: activeCategory === cat ? "rgba(59,130,246,0.4)" : "rgba(255,255,255,0.1)",
-              }}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-
-        {/* Event Feed */}
-        <div className="flex-1 overflow-y-auto">
-          {isLoading && (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="animate-spin text-blue-400" size={20} />
-            </div>
-          )}
-          {!isLoading && filteredEntries.length === 0 && (
-            <div className="text-center py-12 text-gray-600 text-sm px-4">
-              No events match current filters.<br />
-              <span className="text-xs text-gray-700">Add RAZOR OSINT entries to populate this feed.</span>
-            </div>
-          )}
-          {filteredEntries.map((entry: any) => {
-            const sevKey = getSevKey(entry.severity);
-            const cfg = SEV_CONFIG[sevKey] ?? SEV_CONFIG.info;
-            const isSelected = selectedEntry?.id === entry.id;
-            const ts = typeof entry.created_at === "number"
-              ? entry.created_at
-              : entry.createdAt ? new Date(entry.createdAt).getTime() : null;
-
-            return (
-              <button
-                key={entry.id}
-                onClick={() => panToEntry(entry)}
-                className="w-full text-left px-4 py-3 border-b border-[#1a2332] transition-colors"
-                style={{ background: isSelected ? "#111927" : "transparent" }}
-                onMouseEnter={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = "#0f1a28"; }}
-                onMouseLeave={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = "transparent"; }}
-              >
-                <div className="flex items-start justify-between gap-2 mb-1">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span
-                      className="text-[10px] font-bold px-1.5 py-0 rounded"
-                      style={{ background: cfg.bg, color: cfg.color, border: `1px solid ${cfg.border}` }}
-                    >
-                      {cfg.label}
-                    </span>
-                    {entry.category && (
-                      <span className="text-[10px] text-gray-500">{entry.category}</span>
+              return (
+                <button key={entry.id} onClick={() => panToEntry(entry)}
+                  className="w-full text-left px-4 py-3 border-b border-[#1a2332] transition-colors"
+                  style={{ background: isSelected ? "#111927" : "transparent" }}
+                  onMouseEnter={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = "#0f1a28"; }}
+                  onMouseLeave={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = "transparent"; }}>
+                  <div className="flex items-start justify-between gap-2 mb-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-[10px] font-bold px-1.5 py-0 rounded"
+                        style={{ background: cfg.bg, color: cfg.color, border: `1px solid ${cfg.border}` }}>
+                        {cfg.label}
+                      </span>
+                      {entry.category && <span className="text-[10px] text-gray-500">{entry.category}</span>}
+                    </div>
+                    {ts && (
+                      <span className="text-[10px] text-gray-600 shrink-0 flex items-center gap-1">
+                        <Clock size={9} />{timeAgo(ts)}
+                      </span>
                     )}
                   </div>
-                  {ts && (
-                    <span className="text-[10px] text-gray-600 shrink-0 flex items-center gap-1">
-                      <Clock size={9} />
-                      {timeAgo(ts)}
-                    </span>
+                  <p className="text-xs font-medium text-gray-200 leading-snug mb-1 line-clamp-2">{entry.title}</p>
+                  {(entry.location || entry.region) && (
+                    <p className="text-[10px] text-gray-500 flex items-center gap-1">
+                      <MapPin size={9} />{entry.location ?? entry.region}
+                    </p>
                   )}
-                </div>
-                <p className="text-xs font-medium text-gray-200 leading-snug mb-1 line-clamp-2">{entry.title}</p>
-                {(entry.location || entry.region) && (
-                  <p className="text-[10px] text-gray-500 flex items-center gap-1">
-                    <MapPin size={9} />
-                    {entry.location ?? entry.region}
-                  </p>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ── Map Area ─────────────────────────────────────────────────────────── */}
-      <div className="flex-1 relative">
-        {/* Map top bar */}
-        <div className="absolute top-0 left-0 right-0 z-10 flex items-center justify-between px-4 py-2 border-b border-[#1e2a3a]" style={{ background: "rgba(10,15,26,0.85)", backdropFilter: "blur(6px)" }}>
-          <div className="flex items-center gap-3">
-            <MapPin size={13} className="text-blue-400" />
-            <span className="text-xs font-semibold text-gray-300">Geographic Intelligence Map</span>
-            <span className="text-[10px] text-gray-600">·</span>
-            <span className="text-[10px] text-gray-500">RAZOR OSINT · {(razorEntries as any[]).length} entries</span>
-          </div>
-          <div className="flex items-center gap-3 text-[10px] text-gray-500">
-            {Object.entries(SEV_CONFIG).map(([sev, cfg]) => (
-              <span key={sev} className="flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full" style={{ background: cfg.color }} />
-                {cfg.label}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* Map */}
-        <MapView
-          onMapReady={handleMapReady}
-          className="w-full h-full"
-          initialCenter={{ lat: 30, lng: 15 }}
-          initialZoom={3}
-        />
-
-        {/* Selected Entry Detail Card */}
-        {selectedEntry && (() => {
-          const sevKey = getSevKey(selectedEntry.severity);
-          const cfg = SEV_CONFIG[sevKey] ?? SEV_CONFIG.info;
-          const ts = typeof selectedEntry.created_at === "number"
-            ? selectedEntry.created_at
-            : selectedEntry.createdAt ? new Date(selectedEntry.createdAt).getTime() : null;
-          return (
-            <div
-              className="absolute bottom-4 right-4 w-96 rounded-xl border p-4 z-20"
-              style={{ background: "rgba(13,21,32,0.97)", borderColor: "#1e2a3a", backdropFilter: "blur(8px)" }}
-            >
-              <div className="flex items-start justify-between gap-2 mb-2">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded" style={{ background: cfg.bg, color: cfg.color, border: `1px solid ${cfg.border}` }}>
-                    {cfg.label} · {(selectedEntry.severity ?? "INFO").toUpperCase()}
-                  </span>
-                  {selectedEntry.category && (
-                    <span className="text-[10px] px-2 py-0.5 rounded bg-[#1e2a3a] text-gray-400">{selectedEntry.category}</span>
-                  )}
-                </div>
-                <button onClick={() => setSelectedEntry(null)} className="text-gray-500 hover:text-white shrink-0">
-                  <X size={14} />
                 </button>
-              </div>
-              <h3 className="text-sm font-bold text-white mb-2 leading-snug">{selectedEntry.title}</h3>
-              {selectedEntry.summary && (
-                <p className="text-xs text-gray-400 leading-relaxed mb-3 line-clamp-4">{selectedEntry.summary}</p>
-              )}
-              <div className="flex items-center justify-between text-[10px] text-gray-600">
-                <span className="flex items-center gap-1">
-                  <MapPin size={9} />
-                  {selectedEntry.location ?? selectedEntry.region ?? "Unknown location"}
-                </span>
-                {ts && <span className="flex items-center gap-1"><Clock size={9} />{timeAgo(ts)}</span>}
-              </div>
-              {selectedEntry.escalated && (
-                <div className="mt-2 flex items-center gap-1.5 text-[10px] text-amber-400">
-                  <AlertTriangle size={10} />
-                  Escalated
-                </div>
-              )}
+              );
+            })}
+          </div>
+        </div>
+
+        {/* ── Map Area ─────────────────────────────────────────────────────────── */}
+        <div className="flex-1 relative">
+          {/* Map top bar */}
+          <div className="absolute top-0 left-0 right-0 z-10 flex items-center justify-between px-4 py-2 border-b border-[#1e2a3a]"
+            style={{ background: "rgba(10,15,26,0.85)", backdropFilter: "blur(6px)" }}>
+            <div className="flex items-center gap-3">
+              <MapPin size={13} className="text-blue-400" />
+              <span className="text-xs font-semibold text-gray-300">Geographic Intelligence Map</span>
+              <span className="text-[10px] text-gray-600">·</span>
+              <span className="text-[10px] text-gray-400">{filteredEntries.filter((e: any) => e.lat && e.lng).length} plotted</span>
             </div>
-          );
-        })()}
+            <div className="flex items-center gap-2">
+              {/* Choropleth toggle */}
+              <button onClick={toggleChoropleth}
+                className="text-[10px] px-2 py-1 rounded border transition-colors flex items-center gap-1"
+                style={{
+                  background: showChoropleth ? "rgba(139,92,246,0.2)" : "rgba(255,255,255,0.05)",
+                  color: showChoropleth ? "#a78bfa" : "#6b7280",
+                  borderColor: showChoropleth ? "rgba(139,92,246,0.4)" : "rgba(255,255,255,0.1)",
+                }}>
+                <Globe size={10} />
+                Country Risk Overlay
+              </button>
+              {/* Intel table toggle */}
+              <button onClick={() => setShowIntelTable(v => !v)}
+                className="text-[10px] px-2 py-1 rounded border transition-colors flex items-center gap-1"
+                style={{
+                  background: showIntelTable ? "rgba(59,130,246,0.2)" : "rgba(255,255,255,0.05)",
+                  color: showIntelTable ? "#60a5fa" : "#6b7280",
+                  borderColor: showIntelTable ? "rgba(59,130,246,0.4)" : "rgba(255,255,255,0.1)",
+                }}>
+                <BarChart2 size={10} />
+                Intel Table
+                {showIntelTable ? <ChevronDown size={10} /> : <ChevronUp size={10} />}
+              </button>
+              <div className="flex items-center gap-2 text-[10px] text-gray-500">
+                {Object.entries(SEV_CONFIG).map(([sev, cfg]) => (
+                  <span key={sev} className="flex items-center gap-1">
+                    <span className="w-2 h-2 rounded-full" style={{ background: cfg.color }} />
+                    {cfg.label}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Map */}
+          <MapView
+            onMapReady={handleMapReady}
+            className="w-full h-full"
+            initialCenter={{ lat: 30, lng: 15 }}
+            initialZoom={3}
+          />
+
+          {/* Selected Entry Detail Card */}
+          {selectedEntry && (() => {
+            const sevKey = getSevKey(selectedEntry.severity);
+            const cfg = SEV_CONFIG[sevKey] ?? SEV_CONFIG.info;
+            const ts = typeof selectedEntry.created_at === "number"
+              ? selectedEntry.created_at
+              : selectedEntry.createdAt ? new Date(selectedEntry.createdAt).getTime() : null;
+            return (
+              <div className="absolute bottom-4 right-4 w-96 rounded-xl border p-4 z-20"
+                style={{ background: "rgba(13,21,32,0.97)", borderColor: "#1e2a3a", backdropFilter: "blur(8px)" }}>
+                <div className="flex items-start justify-between gap-2 mb-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded"
+                      style={{ background: cfg.bg, color: cfg.color, border: `1px solid ${cfg.border}` }}>
+                      {cfg.label} · {(selectedEntry.severity ?? "INFO").toUpperCase()}
+                    </span>
+                    {selectedEntry.category && (
+                      <span className="text-[10px] px-2 py-0.5 rounded bg-[#1e2a3a] text-gray-400">{selectedEntry.category}</span>
+                    )}
+                  </div>
+                  <button onClick={() => setSelectedEntry(null)} className="text-gray-500 hover:text-white shrink-0">
+                    <X size={14} />
+                  </button>
+                </div>
+                <h3 className="text-sm font-bold text-white mb-2 leading-snug">{selectedEntry.title}</h3>
+                {selectedEntry.summary && (
+                  <p className="text-xs text-gray-400 leading-relaxed mb-3 line-clamp-4">{selectedEntry.summary}</p>
+                )}
+                <div className="flex items-center justify-between text-[10px] text-gray-600">
+                  <span className="flex items-center gap-1">
+                    <MapPin size={9} />{selectedEntry.location ?? selectedEntry.region ?? "Unknown location"}
+                  </span>
+                  {ts && <span className="flex items-center gap-1"><Clock size={9} />{timeAgo(ts)}</span>}
+                </div>
+                {selectedEntry.source_url && (
+                  <a href={selectedEntry.source_url} target="_blank" rel="noopener noreferrer"
+                    className="mt-2 flex items-center gap-1 text-[10px] text-blue-400 hover:text-blue-300">
+                    <ExternalLink size={9} /> View Source
+                  </a>
+                )}
+                {selectedEntry.escalated && (
+                  <div className="mt-2 flex items-center gap-1.5 text-[10px] text-amber-400">
+                    <AlertTriangle size={10} /> Escalated
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+        </div>
       </div>
+
+      {/* ── Intel Data Panel (below map) ─────────────────────────────────────── */}
+      {showIntelTable && (
+        <div style={{ height: 320, background: "#0d1520", borderTop: "1px solid #1e2a3a", display: "flex", flexDirection: "column" }}>
+
+          {/* Panel header */}
+          <div style={{ padding: "8px 16px", borderBottom: "1px solid #1e2a3a", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <BarChart2 size={13} style={{ color: "#60a5fa" }} />
+              <span style={{ color: "#e5e7eb", fontSize: 12, fontWeight: 600 }}>Intel Data</span>
+              <span style={{ color: "#4b5563", fontSize: 11 }}>·</span>
+              <span style={{ color: "#6b7280", fontSize: 11 }}>{tableEntries.length} entries</span>
+
+              {/* Region stats */}
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                {regionStats.slice(0, 5).map(([region, count]) => (
+                  <span key={region} style={{ background: "rgba(59,130,246,0.1)", color: "#93c5fd", border: "1px solid rgba(59,130,246,0.2)", borderRadius: 4, padding: "1px 6px", fontSize: 10 }}>
+                    {region}: {count}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              {/* Search */}
+              <div style={{ display: "flex", alignItems: "center", gap: 6, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 6, padding: "3px 8px" }}>
+                <Filter size={10} style={{ color: "#6b7280" }} />
+                <input
+                  value={tableSearch}
+                  onChange={e => setTableSearch(e.target.value)}
+                  placeholder="Search intel..."
+                  style={{ background: "transparent", border: "none", outline: "none", color: "#e5e7eb", fontSize: 11, width: 140 }}
+                />
+              </div>
+              <button onClick={() => setShowIntelTable(false)} style={{ background: "transparent", border: "none", color: "#6b7280", cursor: "pointer" }}>
+                <X size={14} />
+              </button>
+            </div>
+          </div>
+
+          {/* Table */}
+          <div style={{ flex: 1, overflowY: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}>
+              <thead style={{ position: "sticky", top: 0, background: "#0d1520", zIndex: 1 }}>
+                <tr style={{ borderBottom: "1px solid #1e2a3a" }}>
+                  <th style={{ padding: "6px 16px", textAlign: "left", color: "#6b7280", fontWeight: 600, cursor: "pointer", userSelect: "none" }}
+                    onClick={() => sortTable("severity")}>
+                    SEV {tableSortCol === "severity" ? (tableSortDir === "asc" ? "↑" : "↓") : ""}
+                  </th>
+                  <th style={{ padding: "6px 8px", textAlign: "left", color: "#6b7280", fontWeight: 600 }}>Title</th>
+                  <th style={{ padding: "6px 8px", textAlign: "left", color: "#6b7280", fontWeight: 600, cursor: "pointer", userSelect: "none" }}
+                    onClick={() => sortTable("region")}>
+                    Region {tableSortCol === "region" ? (tableSortDir === "asc" ? "↑" : "↓") : ""}
+                  </th>
+                  <th style={{ padding: "6px 8px", textAlign: "left", color: "#6b7280", fontWeight: 600 }}>Category</th>
+                  <th style={{ padding: "6px 8px", textAlign: "left", color: "#6b7280", fontWeight: 600 }}>Location</th>
+                  <th style={{ padding: "6px 8px", textAlign: "left", color: "#6b7280", fontWeight: 600, cursor: "pointer", userSelect: "none" }}
+                    onClick={() => sortTable("created_at")}>
+                    Time {tableSortCol === "created_at" ? (tableSortDir === "asc" ? "↑" : "↓") : ""}
+                  </th>
+                  <th style={{ padding: "6px 8px", textAlign: "left", color: "#6b7280", fontWeight: 600 }}>Source</th>
+                </tr>
+              </thead>
+              <tbody>
+                {tableEntries.slice(0, 200).map((entry: any) => {
+                  const sevKey = getSevKey(entry.severity);
+                  const cfg = SEV_CONFIG[sevKey] ?? SEV_CONFIG.info;
+                  const ts = typeof entry.created_at === "number"
+                    ? entry.created_at
+                    : entry.createdAt ? new Date(entry.createdAt).getTime() : null;
+                  const isSelected = selectedEntry?.id === entry.id;
+                  return (
+                    <tr key={entry.id}
+                      onClick={() => panToEntry(entry)}
+                      style={{
+                        borderBottom: "1px solid #131e2e",
+                        background: isSelected ? "rgba(59,130,246,0.08)" : "transparent",
+                        cursor: "pointer",
+                      }}
+                      onMouseEnter={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.03)"; }}
+                      onMouseLeave={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = "transparent"; }}>
+                      <td style={{ padding: "5px 16px" }}>
+                        <span style={{ background: cfg.bg, color: cfg.color, border: `1px solid ${cfg.border}`, borderRadius: 4, padding: "1px 6px", fontSize: 10, fontWeight: 700 }}>
+                          {cfg.label}
+                        </span>
+                      </td>
+                      <td style={{ padding: "5px 8px", color: "#d1d5db", maxWidth: 320 }}>
+                        <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{entry.title}</span>
+                      </td>
+                      <td style={{ padding: "5px 8px", color: "#9ca3af" }}>{entry.region ?? "—"}</td>
+                      <td style={{ padding: "5px 8px", color: "#9ca3af" }}>{entry.category ?? "—"}</td>
+                      <td style={{ padding: "5px 8px", color: "#9ca3af" }}>
+                        {entry.lat && entry.lng ? (
+                          <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                            <MapPin size={9} style={{ color: cfg.color }} />
+                            {entry.location ?? `${parseFloat(entry.lat).toFixed(2)}, ${parseFloat(entry.lng).toFixed(2)}`}
+                          </span>
+                        ) : (
+                          <span style={{ color: "#374151" }}>No coords</span>
+                        )}
+                      </td>
+                      <td style={{ padding: "5px 8px", color: "#6b7280", whiteSpace: "nowrap" }}>{ts ? timeAgo(ts) : "—"}</td>
+                      <td style={{ padding: "5px 8px" }}>
+                        {entry.source_url ? (
+                          <a href={entry.source_url} target="_blank" rel="noopener noreferrer"
+                            onClick={e => e.stopPropagation()}
+                            style={{ color: "#60a5fa", display: "flex", alignItems: "center", gap: 3 }}>
+                            <ExternalLink size={9} />
+                            {entry.source ?? "Link"}
+                          </a>
+                        ) : (
+                          <span style={{ color: "#374151" }}>{entry.source ?? "—"}</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {tableEntries.length === 0 && (
+              <div style={{ textAlign: "center", padding: 24, color: "#4b5563", fontSize: 12 }}>
+                No entries match the current search.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

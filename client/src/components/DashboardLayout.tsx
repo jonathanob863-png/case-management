@@ -28,6 +28,7 @@ import {
   AlertTriangle,
   BarChart2,
   Bell,
+  ClipboardList,
   BookOpen,
   Briefcase,
   Calendar,
@@ -98,6 +99,7 @@ const NAV_GROUPS = [
       { icon: Map,         label: "Geo Intel Map",        path: "/geo-intel-map" },
       { icon: FileSearch,  label: "Intel Reports",        path: "/intel-report" },
       { icon: Target,      label: "Collection Planning",   path: "/intel-collection-plan" },
+      { icon: ClipboardList, label: "Country Risk Assessment", path: "/country-risk-assessment" },
     ],
   },
   {

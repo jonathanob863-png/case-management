@@ -898,3 +898,17 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Integrate ICP with Case Management (link cases to SIRs)
 - [ ] Integrate ICP with Intel Reports (link reports to CCIRs)
 - [ ] Integrate ICP with Country Risk Register (link countries to EEIs)
+
+## ICP Follow-ups & New Features (Apr 2)
+- [ ] Task EEI to RAZOR — "Task to RAZOR" button on EEI cards creates a RAZOR monitor stream
+- [ ] Auto-generate Intel Report from CCIR — "Generate Report" button pre-fills Intel Report Generator
+- [ ] ICP status Kanban board — Draft/Active/Complete/Archived status with board view
+- [ ] Country Risk Assessment engine — 15-question AI-powered form with scoring and report output
+- [ ] Add NIST, ISO 27001, SOX, ITIL audit framework templates to Compliance Hub
+
+## Audit Framework SME Review & SOP Fix — April 2026
+- [ ] Fix SOP buttons: replace broken download with "Open in SOP Bot" navigation (open /sop-bot?query=title)
+- [ ] ISO 27009 audit tab: seed authoritative ISO 27009 (sector-specific extensions to ISO 27001) control list
+- [ ] Review all audit framework seeds for SME accuracy (ISO 27001, DORA, GDPR, NIST CSF, SOX, ITIL)
+- [ ] Intel Collection Planning: AI auto-populate CCIRs/PIRs from RSS feed items for a given plan
+- [ ] Geo Intel Map: merge standalone map + show RAZOR intel data underneath map
