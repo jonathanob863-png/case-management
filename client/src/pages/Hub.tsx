@@ -9,7 +9,7 @@ import {
   BarChart2, Users, FileText, Calendar, Clock, TrendingDown,
   CheckSquare, Lock, ShieldAlert, ExternalLink, Bell, Zap,
   Video, HeartPulse, Building2, GraduationCap, HelpCircle,
-  ChevronRight, AlertCircle
+  ChevronRight, AlertCircle, Download, FileDown
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
@@ -196,6 +196,8 @@ const MANAGER_TOOLS = [
 export default function Hub() {
   const [, navigate] = useLocation();
   const [search, setSearch] = useState("");
+  const [exportingCsv, setExportingCsv] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const { user } = useAuth();
   const isManager = user?.role === "admin" || (user as any)?.role === "manager";
 
@@ -242,6 +244,84 @@ export default function Hub() {
     { label: "Overdue CAs",        value: liveMetrics.overdueCorrectiveActions, status: (liveMetrics.overdueCorrectiveActions > 0 ? "alert" : "ok") as "ok" | "warn" | "alert" | "neutral" },
     { label: "High-Risk Countries",value: liveMetrics.highRiskCountries,  status: (liveMetrics.highRiskCountries > 3 ? "warn" : "neutral") as "ok" | "warn" | "alert" | "neutral" },
   ] : [];
+
+  // Export helpers
+  const handleExportCsv = () => {
+    if (!managerMetrics) return;
+    setExportingCsv(true);
+    try {
+      const timestamp = new Date().toISOString().split('T')[0];
+      const rows = [
+        ["Metric", "Value"],
+        ["Approval Queue Depth", managerMetrics.approvalQueueDepth],
+        ["SLA Breaches", managerMetrics.slaBreaches],
+        ["SLA Approaching", managerMetrics.slaApproaching],
+        ["Active Cases", managerMetrics.openCases],
+        ["High Priority Cases", managerMetrics.highPriorityCases],
+        ["Completed This Week", managerMetrics.closedThisWeek],
+        ["Active Service Requests", managerMetrics.activeServiceRequests],
+        ["Team Capacity %", managerMetrics.teamCapacityPct ?? "N/A"],
+        ["", ""],
+        ["Generated", new Date().toISOString()],
+      ];
+      const csv = rows.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `manager-metrics-${timestamp}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setTimeout(() => setExportingCsv(false), 1000);
+    }
+  };
+
+  const handleExportPdf = () => {
+    if (!managerMetrics) return;
+    setExportingPdf(true);
+    try {
+      const timestamp = new Date().toISOString().split('T')[0];
+      const content = `
+CLARIX Manager Portal — Live Metrics
+Generated: ${new Date().toLocaleString()}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+APPROVAL QUEUE
+  Pending Approvals: ${managerMetrics.approvalQueueDepth}
+
+SLA TRACKING
+  SLA Breaches: ${managerMetrics.slaBreaches}
+  SLA Approaching: ${managerMetrics.slaApproaching}
+
+CASE METRICS
+  Active Cases: ${managerMetrics.openCases}
+  High Priority Cases: ${managerMetrics.highPriorityCases}
+  Completed This Week: ${managerMetrics.closedThisWeek}
+
+SERVICE REQUESTS
+  Active Service Requests: ${managerMetrics.activeServiceRequests}
+
+TEAM CAPACITY
+  Current Capacity: ${managerMetrics.teamCapacityPct !== null ? `${managerMetrics.teamCapacityPct}%` : "N/A"}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+This report was auto-generated from live database metrics.
+For detailed analysis, visit the Manager Portal in CLARIX Hub.
+      `.trim();
+      const blob = new Blob([content], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `manager-metrics-${timestamp}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setTimeout(() => setExportingPdf(false), 1000);
+    }
+  };
 
   return (
     <div style={{
@@ -407,17 +487,60 @@ export default function Hub() {
                   <div style={{ height: 1, flex: 1, background: "oklch(0.620 0.230 250 / 20%)" }} />
                 </div>
 
-                {/* Manager KPI strip */}
+                {/* Manager KPI strip + export controls */}
                 {managerMetrics && (
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
-                    {managerKpis.map(kpi => (
-                      <KpiCard key={kpi.label} label={kpi.label} value={kpi.value} status={kpi.status} />
-                    ))}
-                    <KpiCard label="SLA Approaching" value={managerMetrics.slaApproaching} status={managerMetrics.slaApproaching > 0 ? "warn" : "ok"} />
-                    <KpiCard label="Active Cases" value={managerMetrics.openCases} status={managerMetrics.openCases > 15 ? "warn" : "ok"} />
-                    <KpiCard label="High Priority" value={managerMetrics.highPriorityCases} status={managerMetrics.highPriorityCases > 3 ? "alert" : "ok"} />
-                    <KpiCard label="Completed This Wk" value={managerMetrics.closedThisWeek} status="neutral" />
-                    <KpiCard label="Active SRs" value={managerMetrics.activeServiceRequests} status="neutral" />
+                  <div style={{ marginBottom: 16 }}>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+                      {managerKpis.map(kpi => (
+                        <KpiCard key={kpi.label} label={kpi.label} value={kpi.value} status={kpi.status} />
+                      ))}
+                      <KpiCard label="SLA Approaching" value={managerMetrics.slaApproaching} status={managerMetrics.slaApproaching > 0 ? "warn" : "ok"} />
+                      <KpiCard label="Active Cases" value={managerMetrics.openCases} status={managerMetrics.openCases > 15 ? "warn" : "ok"} />
+                      <KpiCard label="High Priority" value={managerMetrics.highPriorityCases} status={managerMetrics.highPriorityCases > 3 ? "alert" : "ok"} />
+                      <KpiCard label="Completed This Wk" value={managerMetrics.closedThisWeek} status="neutral" />
+                      <KpiCard label="Active SRs" value={managerMetrics.activeServiceRequests} status="neutral" />
+                    </div>
+                    {/* Export buttons */}
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span style={{ fontSize: 10, color: "oklch(0.400 0.010 250)", letterSpacing: "0.04em" }}>Live data · refreshes every 30s</span>
+                      <div style={{ flex: 1 }} />
+                      <button
+                        onClick={handleExportCsv}
+                        disabled={exportingCsv}
+                        style={{
+                          display: "flex", alignItems: "center", gap: 6,
+                          fontSize: 11, fontWeight: 600,
+                          color: exportingCsv ? "oklch(0.400 0.010 250)" : "oklch(0.720 0.180 250)",
+                          background: "oklch(0.620 0.230 250 / 8%)",
+                          border: "1px solid oklch(0.620 0.230 250 / 25%)",
+                          borderRadius: 6, padding: "5px 12px", cursor: exportingCsv ? "default" : "pointer",
+                          transition: "all 0.15s",
+                        }}
+                        onMouseEnter={e => { if (!exportingCsv) (e.currentTarget as HTMLElement).style.background = "oklch(0.620 0.230 250 / 15%)"; }}
+                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "oklch(0.620 0.230 250 / 8%)"; }}
+                      >
+                        <Download style={{ width: 11, height: 11 }} />
+                        {exportingCsv ? "Exporting…" : "Export CSV"}
+                      </button>
+                      <button
+                        onClick={handleExportPdf}
+                        disabled={exportingPdf}
+                        style={{
+                          display: "flex", alignItems: "center", gap: 6,
+                          fontSize: 11, fontWeight: 600,
+                          color: exportingPdf ? "oklch(0.400 0.010 250)" : "oklch(0.760 0.150 145)",
+                          background: "oklch(0.680 0.180 145 / 8%)",
+                          border: "1px solid oklch(0.680 0.180 145 / 25%)",
+                          borderRadius: 6, padding: "5px 12px", cursor: exportingPdf ? "default" : "pointer",
+                          transition: "all 0.15s",
+                        }}
+                        onMouseEnter={e => { if (!exportingPdf) (e.currentTarget as HTMLElement).style.background = "oklch(0.680 0.180 145 / 15%)"; }}
+                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "oklch(0.680 0.180 145 / 8%)"; }}
+                      >
+                        <FileDown style={{ width: 11, height: 11 }} />
+                        {exportingPdf ? "Exporting…" : "Export Report"}
+                      </button>
+                    </div>
                   </div>
                 )}
 

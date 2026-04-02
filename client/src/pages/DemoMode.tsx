@@ -11,7 +11,8 @@ import {
   Eye, Globe, Activity, Lock, Zap, BookOpen, ChevronRight,
   MapPin, Bell, Star, Play, ExternalLink, Building2, Bot,
   ShieldAlert, Calendar, RefreshCw, Network, Search, Layers,
-  FileSearch, Award, Target, Cpu, Database, GitBranch
+  FileSearch, Award, Target, Cpu, Database, GitBranch,
+  Copy, Check, ArrowLeft
 } from "lucide-react";
 
 // ── Sample data ────────────────────────────────────────────────────────────────
@@ -283,6 +284,25 @@ const TABS = [
 export default function DemoMode() {
   const [, navigate] = useLocation();
   const [activeTab, setActiveTab] = useState("cases");
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyLink = () => {
+    const url = `${window.location.origin}/demo`;
+    navigator.clipboard.writeText(url).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    }).catch(() => {
+      // Fallback for browsers that block clipboard
+      const el = document.createElement("textarea");
+      el.value = url;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand("copy");
+      document.body.removeChild(el);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    });
+  };
 
   return (
     <div style={{ minHeight: "100vh", background: "oklch(0.095 0.010 250)", color: "oklch(0.920 0.004 250)", fontFamily: "'Inter', -apple-system, sans-serif" }}>
@@ -298,16 +318,35 @@ export default function DemoMode() {
               <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "oklch(0.760 0.150 145)" }}>Demo Mode</span>
             </div>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <button
+              onClick={() => navigate("/")}
+              style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, fontWeight: 600, color: "oklch(0.540 0.012 250)", background: "none", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 6, padding: "6px 12px", cursor: "pointer" }}
+              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = "oklch(0.720 0.180 250)"; (e.currentTarget as HTMLElement).style.borderColor = "oklch(0.620 0.230 250 / 30%)"; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = "oklch(0.540 0.012 250)"; (e.currentTarget as HTMLElement).style.borderColor = "oklch(1 0 0 / 10%)"; }}
+            >
+              <ArrowLeft style={{ width: 12, height: 12 }} /> Back to Landing
+            </button>
             <button
               onClick={() => navigate("/how-it-works")}
               style={{ fontSize: 12, fontWeight: 600, color: "oklch(0.720 0.180 250)", background: "none", border: "1px solid oklch(0.620 0.230 250 / 30%)", borderRadius: 6, padding: "6px 14px", cursor: "pointer" }}
+              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = "oklch(0.620 0.230 250 / 10%)"; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "none"; }}
             >
               How It Works
             </button>
             <button
+              onClick={handleCopyLink}
+              style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, fontWeight: 600, color: copied ? "oklch(0.760 0.150 145)" : "oklch(0.720 0.180 250)", background: copied ? "oklch(0.680 0.180 145 / 12%)" : "oklch(0.620 0.230 250 / 10%)", border: `1px solid ${copied ? "oklch(0.680 0.180 145 / 30%)" : "oklch(0.620 0.230 250 / 30%)"}`, borderRadius: 6, padding: "6px 14px", cursor: "pointer", transition: "all 0.2s" }}
+            >
+              {copied ? <Check style={{ width: 12, height: 12 }} /> : <Copy style={{ width: 12, height: 12 }} />}
+              {copied ? "Copied!" : "Share"}
+            </button>
+            <button
               onClick={() => navigate("/")}
               style={{ fontSize: 12, fontWeight: 600, color: "oklch(0.095 0.010 250)", background: "oklch(0.720 0.180 250)", border: "none", borderRadius: 6, padding: "6px 14px", cursor: "pointer" }}
+              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = "oklch(0.780 0.160 250)"; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "oklch(0.720 0.180 250)"; }}
             >
               Request Access
             </button>
