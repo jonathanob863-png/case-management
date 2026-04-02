@@ -204,13 +204,22 @@ export default function Landing() {
           >
             Access Platform <ArrowRight className="w-4 h-4" />
           </button>
-          <a
-            href="#portals"
+          <button
+            onClick={() => setLocation("/demo")}
+            className="flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-medium transition-all"
+            style={{ color: "#60a5fa", border: "1px solid rgba(37,99,235,0.25)", background: "rgba(37,99,235,0.08)" }}
+            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = "rgba(37,99,235,0.15)"; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "rgba(37,99,235,0.08)"; }}
+          >
+            Try Demo <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={() => setLocation("/how-it-works")}
             className="flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-medium"
             style={{ color: "#64748b", border: "1px solid rgba(255,255,255,0.07)" }}
           >
-            View portals <ChevronRight className="w-3.5 h-3.5" />
-          </a>
+            How It Works <ChevronRight className="w-3.5 h-3.5" />
+          </button>
         </div>
 
         {/* Stats row */}
@@ -319,6 +328,52 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* ── Demo banner ──────────────────────────────────────────────────────── */}
+      <section className="relative z-10 px-6 sm:px-12 pb-16">
+        <div className="max-w-5xl mx-auto">
+          <div
+            className="rounded-2xl p-8 flex flex-col sm:flex-row items-center justify-between gap-6"
+            style={{ background: "rgba(6,182,212,0.05)", border: "1px solid rgba(6,182,212,0.15)" }}
+          >
+            <div className="flex items-start gap-4">
+              <div
+                className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+                style={{ background: "rgba(6,182,212,0.10)", border: "1px solid rgba(6,182,212,0.20)" }}
+              >
+                <Eye className="w-5 h-5" style={{ color: "#22d3ee" }} />
+              </div>
+              <div>
+                <div className="text-xs font-bold tracking-widest mb-1" style={{ color: "#22d3ee", letterSpacing: "0.14em" }}>INTERACTIVE DEMO</div>
+                <h3 className="text-base font-bold mb-1" style={{ fontFamily: "'Sora', sans-serif", color: "#e2e8f0" }}>See CLARIX in action — no login required</h3>
+                <p className="text-xs leading-relaxed" style={{ color: "#64748b" }}>
+                  Explore live cases, RAZOR intelligence alerts, service requests, and AI analyst decisions with sample data.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-3 shrink-0">
+              <button
+                onClick={() => setLocation("/how-it-works")}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium"
+                style={{ color: "#64748b", border: "1px solid rgba(255,255,255,0.08)", background: "rgba(255,255,255,0.03)" }}
+                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.07)"; }}
+                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.03)"; }}
+              >
+                How It Works
+              </button>
+              <button
+                onClick={() => setLocation("/demo")}
+                className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold transition-all"
+                style={{ background: "rgba(6,182,212,0.15)", border: "1px solid rgba(6,182,212,0.30)", color: "#22d3ee" }}
+                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = "rgba(6,182,212,0.25)"; }}
+                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "rgba(6,182,212,0.15)"; }}
+              >
+                Open Demo <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ── Trust bar ────────────────────────────────────────────────────────── */}
       <section className="relative z-10 px-6 sm:px-12 pb-20">
         <div className="max-w-3xl mx-auto">
@@ -353,9 +408,13 @@ export default function Landing() {
             </div>
             <span className="text-xs font-bold tracking-widest" style={{ color: "#334155", letterSpacing: "0.15em" }}>CLARIX</span>
           </div>
-          <div className="flex items-center gap-2 text-xs" style={{ color: "#1e293b" }}>
-            <Lock className="w-3 h-3" />
-            All portals secured with SSO. Unauthorised access is prohibited.
+          <div className="flex items-center gap-4">
+            <button onClick={() => setLocation("/demo")} className="text-xs" style={{ color: "#334155", background: "none", border: "none", cursor: "pointer" }}>Demo</button>
+            <button onClick={() => setLocation("/how-it-works")} className="text-xs" style={{ color: "#334155", background: "none", border: "none", cursor: "pointer" }}>How It Works</button>
+            <div className="flex items-center gap-1.5 text-xs" style={{ color: "#1e293b" }}>
+              <Lock className="w-3 h-3" />
+              Secured with SSO
+            </div>
           </div>
           <div className="text-xs" style={{ color: "#1e293b" }}>
             © {new Date().getFullYear()} CLARIX — Confidential

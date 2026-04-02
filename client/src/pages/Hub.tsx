@@ -201,6 +201,7 @@ export default function Hub() {
 
   const { data: razorStats } = trpc.razor.getDashboardStats.useQuery(undefined, { refetchInterval: 60000 });
   const { data: liveMetrics } = trpc.hub.getLiveMetrics.useQuery(undefined, { refetchInterval: 30000 });
+  const { data: managerMetrics } = trpc.hub.getManagerMetrics.useQuery(undefined, { refetchInterval: 30000, enabled: isManager });
   const { data: srStats } = trpc.serviceRequests.getStats.useQuery(undefined, { refetchInterval: 60000 });
   const { data: slaData } = trpc.serviceRequests.getSlaStatus.useQuery(undefined, { refetchInterval: 60000 });
 
@@ -225,10 +226,10 @@ export default function Hub() {
       )
     : null;
 
-  const managerKpis = liveMetrics && isManager ? [
-    { label: "Pending Approvals",  value: srPendingCount,                        status: (srPendingCount > 3 ? "warn" : "ok") as "ok" | "warn" | "alert" | "neutral" },
-    { label: "SLA Breaches (SR)",  value: srBreachingCount,                      status: (srBreachingCount > 0 ? "alert" : "ok") as "ok" | "warn" | "alert" | "neutral" },
-    { label: "Team Capacity",      value: liveMetrics.openCases > 0 ? `${Math.min(100, Math.round((liveMetrics.openCases / 20) * 100))}%` : "—", status: "neutral" as "ok" | "warn" | "alert" | "neutral" },
+  const managerKpis = managerMetrics && isManager ? [
+    { label: "Approval Queue",     value: managerMetrics.approvalQueueDepth,     status: (managerMetrics.approvalQueueDepth > 5 ? "warn" : "ok") as "ok" | "warn" | "alert" | "neutral" },
+    { label: "SLA Breaches",       value: managerMetrics.slaBreaches,            status: (managerMetrics.slaBreaches > 0 ? "alert" : "ok") as "ok" | "warn" | "alert" | "neutral" },
+    { label: "Team Capacity",      value: managerMetrics.teamCapacityPct !== null ? `${managerMetrics.teamCapacityPct}%` : "—", status: ((managerMetrics.teamCapacityPct ?? 0) > 80 ? "warn" : "ok") as "ok" | "warn" | "alert" | "neutral" },
   ] : [];
 
   const kpis = liveMetrics ? [
@@ -407,22 +408,16 @@ export default function Hub() {
                 </div>
 
                 {/* Manager KPI strip */}
-                {managerKpis.length > 0 && (
+                {managerMetrics && (
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
                     {managerKpis.map(kpi => (
                       <KpiCard key={kpi.label} label={kpi.label} value={kpi.value} status={kpi.status} />
                     ))}
-                    <div style={{
-                      background: "oklch(0.130 0.012 250)",
-                      border: "1px solid oklch(1 0 0 / 7%)",
-                      borderRadius: 8, padding: "16px 18px",
-                      position: "relative", overflow: "hidden",
-                      flex: "1 1 120px", minWidth: 110,
-                    }}>
-                      <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: "oklch(0.680 0.180 145)", borderRadius: "8px 8px 0 0" }} />
-                      <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "oklch(0.540 0.012 250)", marginBottom: 8 }}>SLA Approaching</div>
-                      <div style={{ fontSize: 26, fontWeight: 800, color: srApproachingCount > 0 ? "oklch(0.800 0.160 65)" : "oklch(0.760 0.150 145)", lineHeight: 1, letterSpacing: "-0.02em" }}>{srApproachingCount}</div>
-                    </div>
+                    <KpiCard label="SLA Approaching" value={managerMetrics.slaApproaching} status={managerMetrics.slaApproaching > 0 ? "warn" : "ok"} />
+                    <KpiCard label="Active Cases" value={managerMetrics.openCases} status={managerMetrics.openCases > 15 ? "warn" : "ok"} />
+                    <KpiCard label="High Priority" value={managerMetrics.highPriorityCases} status={managerMetrics.highPriorityCases > 3 ? "alert" : "ok"} />
+                    <KpiCard label="Completed This Wk" value={managerMetrics.closedThisWeek} status="neutral" />
+                    <KpiCard label="Active SRs" value={managerMetrics.activeServiceRequests} status="neutral" />
                   </div>
                 )}
 

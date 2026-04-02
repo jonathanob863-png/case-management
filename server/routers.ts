@@ -2068,6 +2068,79 @@ export const appRouter = router({
   workspaceSharing: workspaceSharingRouter,
   // Hub live metrics
   hub: router({
+    getManagerMetrics: protectedProcedure.query(async () => {
+      const conn = await mysql.createConnection(process.env.DATABASE_URL!);
+      try {
+        // Approval queue — service requests awaiting manager approval
+        const [_srPending] = await conn.execute(
+          "SELECT COUNT(*) as cnt FROM service_requests WHERE status IN ('pending_approval','pending_gdpr')"
+        );
+        const srPending = (_srPending as any[])[0];
+
+        // SLA breaches — active cases older than 7 days (cases.status has no 'closed'; use 'completed')
+        const [_slaBreach] = await conn.execute(
+          "SELECT COUNT(*) as cnt FROM cases WHERE status != 'completed' AND createdAt < DATE_SUB(NOW(), INTERVAL 7 DAY)"
+        );
+        const slaBreach = (_slaBreach as any[])[0];
+
+        // SLA approaching — active cases 5–7 days old
+        const [_slaWarn] = await conn.execute(
+          "SELECT COUNT(*) as cnt FROM cases WHERE status != 'completed' AND createdAt BETWEEN DATE_SUB(NOW(), INTERVAL 7 DAY) AND DATE_SUB(NOW(), INTERVAL 5 DAY)"
+        );
+        const slaWarn = (_slaWarn as any[])[0];
+
+        // Total active (non-completed) cases
+        const [_openCases] = await conn.execute(
+          "SELECT COUNT(*) as cnt FROM cases WHERE status != 'completed'"
+        );
+        const openCases = (_openCases as any[])[0];
+
+        // Cases completed this week (Mon–Sun)
+        const [_closedWeek] = await conn.execute(
+          "SELECT COUNT(*) as cnt FROM cases WHERE status = 'completed' AND updatedAt >= DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)"
+        );
+        const closedWeek = (_closedWeek as any[])[0];
+
+        // Active service requests (in progress)
+        const [_srActive] = await conn.execute(
+          "SELECT COUNT(*) as cnt FROM service_requests WHERE status = 'active'"
+        );
+        const srActive = (_srActive as any[])[0];
+
+        // High-priority active cases (priority enum: 'regular' | 'high')
+        const [_highPri] = await conn.execute(
+          "SELECT COUNT(*) as cnt FROM cases WHERE status != 'completed' AND priority = 'high'"
+        );
+        const highPri = (_highPri as any[])[0];
+
+        // Team capacity: distinct analysts assigned to active cases / total analyst users
+        const [_totalAnalysts] = await conn.execute(
+          "SELECT COUNT(*) as cnt FROM users WHERE role IN ('analyst','manager')"
+        );
+        const totalAnalysts = (_totalAnalysts as any[])[0];
+        const [_busyAnalysts] = await conn.execute(
+          "SELECT COUNT(DISTINCT analyst) as cnt FROM cases WHERE status != 'completed' AND analyst IS NOT NULL AND analyst != ''"
+        );
+        const busyAnalysts = (_busyAnalysts as any[])[0];
+        const totalA = Number(totalAnalysts?.cnt ?? 0);
+        const busyA = Number(busyAnalysts?.cnt ?? 0);
+        const capacityPct = totalA > 0 ? Math.round((busyA / totalA) * 100) : null;
+
+        return {
+          approvalQueueDepth: Number(srPending?.cnt ?? 0),
+          slaBreaches: Number(slaBreach?.cnt ?? 0),
+          slaApproaching: Number(slaWarn?.cnt ?? 0),
+          openCases: Number(openCases?.cnt ?? 0),
+          closedThisWeek: Number(closedWeek?.cnt ?? 0),
+          activeServiceRequests: Number(srActive?.cnt ?? 0),
+          highPriorityCases: Number(highPri?.cnt ?? 0),
+          teamCapacityPct: capacityPct,
+        };
+      } finally {
+        await conn.end();
+      }
+    }),
+
     getLiveMetrics: protectedProcedure.query(async () => {
       const conn = await mysql.createConnection(process.env.DATABASE_URL!);
       try {

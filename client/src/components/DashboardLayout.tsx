@@ -147,6 +147,14 @@ const NAV_GROUPS = [
       { icon: Layers,     label: "System Presentation",   path: "/system-presentation" },
     ],
   },
+  {
+    label: "Public Pages",
+    roles: ["manager", "admin"],
+    items: [
+      { icon: Eye,        label: "Demo Mode",             path: "/demo", external: true },
+      { icon: Network,    label: "How It Works",          path: "/how-it-works", external: true },
+    ],
+  },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";
@@ -323,11 +331,18 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
                     const isActive = item.path === "/cms"
                       ? location === "/cms" || location.startsWith("/cms/")
                       : location === item.path;
+                    const isExternal = (item as any).external === true;
                     return (
                       <SidebarMenuItem key={item.path}>
                         <SidebarMenuButton
                           isActive={isActive}
-                          onClick={() => setLocation(item.path)}
+                          onClick={() => {
+                            if (isExternal) {
+                              window.open(item.path, "_blank", "noopener,noreferrer");
+                            } else {
+                              setLocation(item.path);
+                            }
+                          }}
                           tooltip={item.label}
                           className="h-8 gap-2.5 rounded-md transition-all font-normal text-sm"
                           style={isActive ? {
@@ -339,7 +354,10 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
                             className="h-3.5 w-3.5 shrink-0"
                             style={isActive ? { color: "oklch(0.780 0.160 250)" } : { color: "var(--muted-foreground)" }}
                           />
-                          <span className="truncate">{item.label}</span>
+                          <span className="truncate flex-1">{item.label}</span>
+                          {isExternal && !isCollapsed && (
+                            <ExternalLink className="h-3 w-3 shrink-0 opacity-40" />
+                          )}
                         </SidebarMenuButton>
                       </SidebarMenuItem>
                     );
