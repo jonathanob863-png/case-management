@@ -67,6 +67,7 @@ import {
   ShieldCheck,
   Share2,
   Target,
+  LayoutGrid,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -138,6 +139,7 @@ const NAV_GROUPS = [
     label: "Admin",
     roles: ["admin"],
     items: [
+      { icon: LayoutGrid,  label: "Admin Console",        path: "/admin" },
       { icon: HeartPulse, label: "System Health",         path: "/system-health" },
       { icon: ShieldAlert, label: "Security Log",          path: "/security-log" },
       { icon: Globe,      label: "SaaS Clients",          path: "/saas-admin" },

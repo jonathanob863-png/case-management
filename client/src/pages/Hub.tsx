@@ -232,6 +232,8 @@ const MANAGER_TOOLS = [
   { icon: BarChart2,    label: "Report Builder",      path: "/automated-reports",  desc: "AI-generated daily briefs, weekly ops summaries, and QBR packs." },
   { icon: Calendar,     label: "Schedule",            path: "/cms/schedule",       desc: "Full-year shift schedule with region filters and PTO sync." },
   { icon: HeartPulse,   label: "System Health",       path: "/system-health",      desc: "Platform health metrics, uptime, and error monitoring." },
+  { icon: Shield,       label: "Admin Console",       path: "/admin",              desc: "User management, role assignments, and platform configuration." },
+  { icon: Lock,         label: "Security Log",        path: "/security-log",       desc: "SIEM event log, anomaly detection, and webhook forwarding." },
 ];
 
 export default function Hub() {
@@ -241,19 +243,11 @@ export default function Hub() {
   const [exportingPdf, setExportingPdf] = useState(false);
   const [recentExports, setRecentExports] = useState<Array<{ id: string; type: string; timestamp: string; filename: string }>>([]);
   const [showSchedulePanel, setShowSchedulePanel] = useState(false);
-  const [scheduleCadence, setScheduleCadence] = useState<string>(() => {
-    if (typeof window !== "undefined") return localStorage.getItem("clarix_export_cadence") ?? "none";
-    return "none";
-  });
-  const [scheduleFormat, setScheduleFormat] = useState<string>(() => {
-    if (typeof window !== "undefined") return localStorage.getItem("clarix_export_format") ?? "csv";
-    return "csv";
-  });
+  const [scheduleCadence, setScheduleCadence] = useState<string>("none");
+  const [scheduleFormat, setScheduleFormat] = useState<string>("csv");
   const [scheduleSaved, setScheduleSaved] = useState(false);
-  const [notificationThreshold, setNotificationThreshold] = useState<number>(() => {
-    if (typeof window !== "undefined") return Number(localStorage.getItem("clarix_notification_threshold") ?? "5");
-    return 5;
-  });
+  const [notificationThreshold, setNotificationThreshold] = useState<number>(5);
+  const [prefsLoaded, setPrefsLoaded] = useState(false);
   const [hasShownAlert, setHasShownAlert] = useState(false);
   const [showPrintView, setShowPrintView] = useState(false);
   const [sendingToSlack, setSendingToSlack] = useState(false);
@@ -262,17 +256,20 @@ export default function Hub() {
   const { user } = useAuth();
   const isManager = user?.role === "admin" || (user as any)?.role === "manager";
 
-  // Load recent exports from localStorage on mount
-  useState(() => {
-    if (typeof window !== "undefined" && isManager) {
-      const stored = localStorage.getItem("clarix_recent_exports");
-      if (stored) {
-        try {
-          setRecentExports(JSON.parse(stored));
-        } catch {}
-      }
+  // Load prefs from DB on mount
+  const { data: hubPrefs } = trpc.hub.getPrefs.useQuery(undefined, { enabled: isManager });
+  const savePrefsMutation = trpc.hub.savePrefs.useMutation();
+  const saveSnapshotMutation = trpc.hub.saveSnapshot.useMutation();
+
+  useEffect(() => {
+    if (hubPrefs && !prefsLoaded) {
+      setScheduleCadence(hubPrefs.exportCadence ?? "none");
+      setScheduleFormat(hubPrefs.exportFormat ?? "csv");
+      setNotificationThreshold(hubPrefs.notificationThreshold ?? 5);
+      setRecentExports(hubPrefs.recentExports ?? []);
+      setPrefsLoaded(true);
     }
-  });
+  }, [hubPrefs, prefsLoaded]);
 
   const sendToSlackMutation = trpc.workspaceIntegrations.sendNotification.useMutation();
   const { data: razorStats } = trpc.razor.getDashboardStats.useQuery(undefined, { refetchInterval: 60000 });
@@ -348,13 +345,12 @@ export default function Hub() {
     ] : []),
   ] : [];
 
-  // Save a full metric snapshot to localStorage for the Saved Snapshots page
+  // Save a full metric snapshot to DB
   const saveMetricSnapshot = (label: string) => {
     if (!managerMetrics) return;
-    const SNAP_KEY = "clarix_saved_snapshots";
-    const snap = {
+    saveSnapshotMutation.mutate({
       id: Date.now().toString(),
-      savedAt: new Date().toISOString(),
+      savedAt: Date.now(),
       label,
       metrics: {
         approvalQueueDepth: managerMetrics.approvalQueueDepth,
@@ -366,15 +362,10 @@ export default function Hub() {
         activeServiceRequests: managerMetrics.activeServiceRequests,
         teamCapacityPct: managerMetrics.teamCapacityPct,
       },
-    };
-    try {
-      const existing = JSON.parse(localStorage.getItem(SNAP_KEY) ?? "[]");
-      const updated = [snap, ...existing].slice(0, 20); // Keep last 20 snapshots
-      localStorage.setItem(SNAP_KEY, JSON.stringify(updated));
-    } catch { /* ignore */ }
+    });
   };
 
-  // Export helpers
+  // Export helpers — persist to DB
   const saveExportToHistory = (type: string, filename: string) => {
     const newExport = {
       id: Date.now().toString(),
@@ -382,11 +373,9 @@ export default function Hub() {
       timestamp: new Date().toISOString(),
       filename,
     };
-    const updated = [newExport, ...recentExports].slice(0, 5); // Keep last 5
+    const updated = [newExport, ...recentExports].slice(0, 5);
     setRecentExports(updated);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("clarix_recent_exports", JSON.stringify(updated));
-    }
+    savePrefsMutation.mutate({ recentExports: updated });
   };
 
   const handleExportCsv = () => {
@@ -424,10 +413,7 @@ export default function Hub() {
   };
 
   const handleSaveSchedule = () => {
-    if (typeof window !== "undefined") {
-      localStorage.setItem("clarix_export_cadence", scheduleCadence);
-      localStorage.setItem("clarix_export_format", scheduleFormat);
-    }
+    savePrefsMutation.mutate({ exportCadence: scheduleCadence, exportFormat: scheduleFormat });
     setScheduleSaved(true);
     setTimeout(() => setScheduleSaved(false), 2500);
   };
@@ -654,7 +640,7 @@ For detailed analysis, visit the Manager Portal in TriveraCore Hub.
                       onChange={e => {
                         const v = Math.max(1, Math.min(50, Number(e.target.value)));
                         setNotificationThreshold(v);
-                        localStorage.setItem("clarix_notification_threshold", String(v));
+                        savePrefsMutation.mutate({ notificationThreshold: v });
                       }}
                       style={{
                         width: 36, fontSize: 10, fontWeight: 700,
@@ -839,7 +825,7 @@ For detailed analysis, visit the Manager Portal in TriveraCore Hub.
                           {scheduleSaved ? <><CheckCircle2 style={{ width: 11, height: 11 }} /> Saved!</> : <>Save Schedule</>}
                         </button>
                         <div style={{ fontSize: 10, color: "oklch(0.400 0.010 250)", marginTop: 10, lineHeight: 1.5 }}>
-                          Note: Scheduled exports are stored locally in your browser. For production use, configure server-side scheduling via the Admin Console.
+                          Scheduled export preferences are saved to your account and persist across devices.
                         </div>
                       </div>
                     )}

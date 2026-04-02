@@ -1092,6 +1092,65 @@ Be specific, actionable, and focused on data-driven solutions that scale globall
       };
     }),
 
+  // ─── Quick Sanctions Search (for Financial Intelligence page) ─────────────────────────────────────────────
+  quickSearchSanctions: protectedProcedure
+    .input(z.object({ query: z.string().min(1) }))
+    .query(async ({ input }) => {
+      const conn = await getConn();
+      const q = `%${input.query}%`;
+      const [rows] = await conn.execute(
+        `SELECT id, full_name, aliases, list_name, entity_type, country, sanction_type, sanction_reason, listed_date, status
+         FROM sanctions_entries
+         WHERE (full_name LIKE ? OR aliases LIKE ? OR entry_ref LIKE ?) AND status = 'active'
+         ORDER BY full_name ASC LIMIT 20`,
+        [q, q, q]
+      ) as any;
+      await conn.end();
+      // Calculate a simple fuzzy match score based on string similarity
+      const query = input.query.toLowerCase();
+      return (rows as any[]).map((r: any) => ({
+        ...r,
+        matchScore: r.full_name?.toLowerCase().includes(query) ? 95 :
+                    r.aliases?.toLowerCase().includes(query) ? 70 : 55,
+      }));
+    }),
+
+  // ─── AI SAR Draft Generator (for Financial Intelligence page) ───────────────────────────────────────────────
+  generateSarDraft: protectedProcedure
+    .input(z.object({
+      subjectName: z.string().min(1),
+      activityType: z.string().min(1),
+      transactionDetails: z.string().optional(),
+      redFlagIndicators: z.string().optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const prompt = `You are a Senior AML Compliance Officer. Generate a professional Suspicious Activity Report (SAR) narrative for the following subject and activity.
+
+Subject Name: ${input.subjectName}
+Activity Type: ${input.activityType}
+Transaction Details: ${input.transactionDetails || 'Not provided'}
+Red Flag Indicators: ${input.redFlagIndicators || 'Not provided'}
+
+Write a formal SAR narrative with the following sections:
+1. EXECUTIVE SUMMARY (2-3 sentences)
+2. SUBJECT PROFILE
+3. SUSPICIOUS ACTIVITY DESCRIPTION
+4. TRANSACTION SUMMARY
+5. RED FLAG INDICATORS
+6. CONCLUSION AND RECOMMENDATION
+
+Use formal AML compliance language. Be specific and factual. Include references to relevant regulatory frameworks (POCA 2002, FATF Recommendations, 6AMLD where applicable).`;
+
+      const response = await invokeLLM({
+        messages: [
+          { role: 'system', content: 'You are an expert AML compliance officer specialising in SAR drafting. Write precise, professional, regulatory-compliant suspicious activity reports.' },
+          { role: 'user', content: prompt },
+        ],
+      });
+      const narrative = (response.choices[0]?.message?.content as string) ?? '';
+      return { narrative, generatedAt: new Date().toISOString() };
+    }),
+
   // ─── PEP Tier Upgrade Alerts ─────────────────────────────────────────────────────────────────────────────────
   getTierUpgradeAlerts: protectedProcedure
     .input(z.object({ limit: z.number().default(20) }).optional())

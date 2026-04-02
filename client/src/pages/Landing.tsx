@@ -235,6 +235,13 @@ export default function Landing() {
           >
             How It Works <ChevronRight className="w-3.5 h-3.5" />
           </button>
+          <button
+            onClick={() => setLocation("/pricing")}
+            className="flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-medium"
+            style={{ color: "#64748b", border: "1px solid rgba(255,255,255,0.07)" }}
+          >
+            Pricing <ChevronRight className="w-3.5 h-3.5" />
+          </button>
         </div>
 
         {/* Stats row */}
@@ -426,6 +433,7 @@ export default function Landing() {
           <div className="flex items-center gap-4">
             <button onClick={() => setLocation("/demo")} className="text-xs" style={{ color: "#334155", background: "none", border: "none", cursor: "pointer" }}>Demo</button>
             <button onClick={() => setLocation("/how-it-works")} className="text-xs" style={{ color: "#334155", background: "none", border: "none", cursor: "pointer" }}>How It Works</button>
+            <button onClick={() => setLocation("/pricing")} className="text-xs" style={{ color: "#334155", background: "none", border: "none", cursor: "pointer" }}>Pricing</button>
             <div className="flex items-center gap-1.5 text-xs" style={{ color: "#1e293b" }}>
               <Lock className="w-3 h-3" />
               Secured with SSO

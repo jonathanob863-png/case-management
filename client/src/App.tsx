@@ -72,6 +72,9 @@ import IntelCollectionPlan from "./pages/IntelCollectionPlan";
 import CountryRiskAssessment from "./pages/CountryRiskAssessment";
 import FinancialInvestigations from "./pages/FinancialInvestigations";
 import SecurityLog from "./pages/SecurityLog";
+import MonitoringSearches from "./pages/MonitoringSearches";
+import MonitoringEscalation from "./pages/MonitoringEscalation";
+import Onboarding from "./pages/Onboarding";
 
 function AuthenticatedApp() {
   return (
@@ -121,8 +124,10 @@ function AuthenticatedApp() {
         <Route path={"/cms/admin"} component={CmsAdmin} />
         <Route path={"/cms/schedule"} component={CmsSchedule} />
         <Route path={"/razor"} component={Razor} />        <Route path={"/iso-audit"} component={IsoAuditTracker} />
-        <Route path={"/activity-log"} component={ActivityLog} />
-        <Route path={"/videos"} component={Videos} />
+        <Route path={"/monitoring-searches"} component={MonitoringSearches} />
+        <Route path={"/monitoring-escalation"} component={MonitoringEscalation} />
+        <Route path={"/onboarding"} component={Onboarding} />
+        <Route path={"/activity-log"} component={ActivityLog} />        <Route path={"/videos"} component={Videos} />
         {/* Hub pages */}
         <Route path={"/compliance"} component={ComplianceHub} />
         <Route path={"/intel-registers"} component={IntelRegisters} />
@@ -155,6 +160,7 @@ function AuthenticatedApp() {
         <Route path={"/help"} component={HelpCentre} />
         <Route path={"/system-presentation"} component={SystemPresentation} />
         <Route path={"/workspace-sharing"} component={WorkspaceSharing} />
+        <Route path={"/admin"} component={AdminConsole} />
         <Route path={"/404"} component={NotFound} />
         <Route component={NotFound} />
       </Switch>
@@ -177,8 +183,7 @@ function Router() {
       <Route path={"/request-status"} component={RequestStatus} />
       {/* Public pricing page */}
       <Route path={"/pricing"} component={Pricing} />
-      {/* Admin Console — full-screen, no sidebar */}
-      <Route path={"/admin"} component={AdminConsole} />
+      {/* Admin Console — rendered inside AuthenticatedApp with sidebar */}
       {/* Tenant onboarding wizard — public invite acceptance */}
       <Route path={"/onboard"} component={TenantOnboard} />
       {/* All authenticated routes */}

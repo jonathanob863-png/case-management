@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
+import { trpc } from "@/lib/trpc";
 import { Network, BookOpen, FileText, Shield, Users, DollarSign, AlertTriangle, CheckCircle2, Search, Download, Plus, ExternalLink } from "lucide-react";
 
 export default function FinancialIntelligence() {
@@ -226,7 +227,41 @@ function TypologyLibrary() {
 
 // ── SAR Drafting ─────────────────────────────────────────────────────────────
 function SarDrafting() {
-  const [generating, setGenerating] = useState(false);
+  const [subjectName, setSubjectName] = useState("");
+  const [activityType, setActivityType] = useState("Structuring / Smurfing");
+  const [transactionDetails, setTransactionDetails] = useState("");
+  const [redFlags, setRedFlags] = useState("");
+  const [generatedNarrative, setGeneratedNarrative] = useState("");
+  const [generatedAt, setGeneratedAt] = useState("");
+
+  const generateMutation = trpc.finInvestigations.generateSarDraft.useMutation({
+    onSuccess: (data) => {
+      setGeneratedNarrative(data.narrative);
+      setGeneratedAt(data.generatedAt);
+    },
+  });
+
+  const handleGenerate = () => {
+    if (!subjectName.trim()) return;
+    generateMutation.mutate({
+      subjectName,
+      activityType,
+      transactionDetails: transactionDetails || undefined,
+      redFlagIndicators: redFlags || undefined,
+    });
+  };
+
+  const handleExport = () => {
+    if (!generatedNarrative) return;
+    const content = `SUSPICIOUS ACTIVITY REPORT\nGenerated: ${new Date(generatedAt).toLocaleString("en-GB")}\n\n${generatedNarrative}`;
+    const blob = new Blob([content], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `SAR_${subjectName.replace(/\s+/g, "_")}_${new Date().toISOString().slice(0, 10)}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div>
@@ -237,80 +272,126 @@ function SarDrafting() {
           <div style={{ fontSize: 12, fontWeight: 700, color: "oklch(0.920 0.004 250)", marginBottom: 12 }}>Case Information</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div>
-              <label style={{ fontSize: 10, color: "oklch(0.540 0.012 250)", display: "block", marginBottom: 4 }}>Subject Name</label>
-              <input type="text" placeholder="John Doe" style={{ width: "100%", fontSize: 11, background: "oklch(0.130 0.010 250)", color: "oklch(0.920 0.004 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 6, padding: "8px 12px" }} />
+              <label style={{ fontSize: 10, color: "oklch(0.540 0.012 250)", display: "block", marginBottom: 4 }}>Subject Name *</label>
+              <input
+                type="text"
+                value={subjectName}
+                onChange={e => setSubjectName(e.target.value)}
+                placeholder="John Doe"
+                style={{ width: "100%", fontSize: 11, background: "oklch(0.130 0.010 250)", color: "oklch(0.920 0.004 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 6, padding: "8px 12px" }}
+              />
             </div>
             <div>
               <label style={{ fontSize: 10, color: "oklch(0.540 0.012 250)", display: "block", marginBottom: 4 }}>Suspicious Activity Type</label>
-              <select style={{ width: "100%", fontSize: 11, background: "oklch(0.130 0.010 250)", color: "oklch(0.920 0.004 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 6, padding: "8px 12px" }}>
+              <select
+                value={activityType}
+                onChange={e => setActivityType(e.target.value)}
+                style={{ width: "100%", fontSize: 11, background: "oklch(0.130 0.010 250)", color: "oklch(0.920 0.004 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 6, padding: "8px 12px" }}
+              >
                 <option>Structuring / Smurfing</option>
                 <option>Trade-Based Money Laundering</option>
                 <option>Terrorist Financing</option>
                 <option>Sanctions Evasion</option>
                 <option>Fraud</option>
+                <option>Bribery / Corruption</option>
+                <option>Proliferation Financing</option>
                 <option>Other</option>
               </select>
             </div>
             <div>
               <label style={{ fontSize: 10, color: "oklch(0.540 0.012 250)", display: "block", marginBottom: 4 }}>Transaction Summary</label>
-              <textarea placeholder="Describe the suspicious transactions, amounts, dates, and parties involved..." rows={6} style={{ width: "100%", fontSize: 11, background: "oklch(0.130 0.010 250)", color: "oklch(0.920 0.004 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 6, padding: "8px 12px", resize: "vertical" }} />
+              <textarea
+                value={transactionDetails}
+                onChange={e => setTransactionDetails(e.target.value)}
+                placeholder="Describe the suspicious transactions, amounts, dates, and parties involved..."
+                rows={5}
+                style={{ width: "100%", fontSize: 11, background: "oklch(0.130 0.010 250)", color: "oklch(0.920 0.004 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 6, padding: "8px 12px", resize: "vertical" }}
+              />
             </div>
             <div>
               <label style={{ fontSize: 10, color: "oklch(0.540 0.012 250)", display: "block", marginBottom: 4 }}>Red Flags Observed</label>
-              <textarea placeholder="List specific indicators, behavioral patterns, or anomalies..." rows={4} style={{ width: "100%", fontSize: 11, background: "oklch(0.130 0.010 250)", color: "oklch(0.920 0.004 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 6, padding: "8px 12px", resize: "vertical" }} />
+              <textarea
+                value={redFlags}
+                onChange={e => setRedFlags(e.target.value)}
+                placeholder="List specific indicators, behavioral patterns, or anomalies..."
+                rows={4}
+                style={{ width: "100%", fontSize: 11, background: "oklch(0.130 0.010 250)", color: "oklch(0.920 0.004 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 6, padding: "8px 12px", resize: "vertical" }}
+              />
             </div>
             <button
-              onClick={() => { setGenerating(true); setTimeout(() => setGenerating(false), 2000); }}
-              disabled={generating}
-              style={{ fontSize: 12, fontWeight: 600, background: generating ? "oklch(0.540 0.012 250)" : "oklch(0.720 0.180 250)", color: "white", border: "none", borderRadius: 6, padding: "10px 16px", cursor: generating ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}
+              onClick={handleGenerate}
+              disabled={generateMutation.isPending || !subjectName.trim()}
+              style={{
+                fontSize: 12, fontWeight: 600,
+                background: generateMutation.isPending || !subjectName.trim() ? "oklch(0.540 0.012 250)" : "oklch(0.720 0.180 250)",
+                color: "white", border: "none", borderRadius: 6, padding: "10px 16px",
+                cursor: generateMutation.isPending || !subjectName.trim() ? "not-allowed" : "pointer",
+                display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+              }}
             >
-              {generating ? "Generating SAR..." : "Generate SAR Draft"}
+              {generateMutation.isPending ? "Generating SAR..." : "Generate SAR Draft"}
             </button>
+            {generateMutation.isError && (
+              <div style={{ fontSize: 10, color: "#d32f2f", padding: "8px 12px", background: "#d32f2f11", borderRadius: 6 }}>
+                Error: {generateMutation.error.message}
+              </div>
+            )}
           </div>
         </div>
 
         {/* Generated SAR preview */}
         <div style={{ background: "oklch(0.115 0.010 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10, padding: "20px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "oklch(0.920 0.004 250)" }}>Generated SAR (Preview)</div>
-            <button style={{ fontSize: 10, fontWeight: 600, background: "oklch(0.720 0.180 250 / 10%)", color: "oklch(0.720 0.180 250)", border: "1px solid oklch(0.720 0.180 250 / 25%)", borderRadius: 4, padding: "5px 12px", cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
-              <Download size={10} /> Export DOCX
-            </button>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "oklch(0.920 0.004 250)" }}>Generated SAR</div>
+            {generatedNarrative && (
+              <button
+                onClick={handleExport}
+                style={{ fontSize: 10, fontWeight: 600, background: "oklch(0.720 0.180 250 / 10%)", color: "oklch(0.720 0.180 250)", border: "1px solid oklch(0.720 0.180 250 / 25%)", borderRadius: 4, padding: "5px 12px", cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}
+              >
+                <Download size={10} /> Export TXT
+              </button>
+            )}
           </div>
-          <div style={{ background: "oklch(0.130 0.010 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 6, padding: "16px", fontSize: 10, color: "oklch(0.720 0.004 250)", lineHeight: 1.6, maxHeight: 500, overflowY: "auto" }}>
-            <p style={{ fontWeight: 700, marginBottom: 8 }}>SUSPICIOUS ACTIVITY REPORT</p>
-            <p style={{ marginBottom: 8 }}><strong>Subject:</strong> [Subject Name]</p>
-            <p style={{ marginBottom: 8 }}><strong>Activity Type:</strong> [Selected Type]</p>
-            <p style={{ marginBottom: 12 }}><strong>Report Date:</strong> {new Date().toLocaleDateString("en-GB")}</p>
-            <p style={{ fontWeight: 700, marginBottom: 6 }}>NARRATIVE:</p>
-            <p style={{ marginBottom: 12 }}>
-              This Suspicious Activity Report (SAR) is filed pursuant to [Regulation] concerning transactions and activities observed in relation to the above-named subject. The following narrative outlines the suspicious conduct, relevant transaction details, and red flag indicators identified during the course of monitoring and investigation.
-            </p>
-            <p style={{ fontWeight: 700, marginBottom: 6 }}>TRANSACTION SUMMARY:</p>
-            <p style={{ marginBottom: 12 }}>[AI-generated summary based on input will appear here]</p>
-            <p style={{ fontWeight: 700, marginBottom: 6 }}>RED FLAG INDICATORS:</p>
-            <p style={{ marginBottom: 12 }}>[AI-generated list of red flags based on input will appear here]</p>
-            <p style={{ fontWeight: 700, marginBottom: 6 }}>CONCLUSION:</p>
-            <p>Based on the foregoing, the reporting institution has determined that the described activity warrants filing of this SAR. The institution has taken appropriate steps to preserve relevant records and will cooperate fully with any subsequent investigation.</p>
+          <div style={{ background: "oklch(0.130 0.010 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 6, padding: "16px", fontSize: 10, color: "oklch(0.720 0.004 250)", lineHeight: 1.7, maxHeight: 520, overflowY: "auto", whiteSpace: "pre-wrap", fontFamily: "monospace" }}>
+            {generateMutation.isPending ? (
+              <div style={{ textAlign: "center", padding: "60px 0", color: "oklch(0.540 0.012 250)" }}>
+                <div style={{ fontSize: 11, marginBottom: 8 }}>Generating SAR narrative...</div>
+                <div style={{ fontSize: 9 }}>This may take 10–20 seconds</div>
+              </div>
+            ) : generatedNarrative ? (
+              generatedNarrative
+            ) : (
+              <div style={{ textAlign: "center", padding: "60px 0", color: "oklch(0.540 0.012 250)" }}>
+                <FileText size={28} style={{ marginBottom: 10, opacity: 0.4 }} />
+                <div style={{ fontSize: 11 }}>Fill in the case information and click Generate SAR Draft</div>
+              </div>
+            )}
           </div>
-          <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)", marginTop: 8 }}>
-            ⚠ This is an AI-generated draft. Review and edit before submission to ensure accuracy and compliance.
-          </div>
+          {generatedNarrative && (
+            <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)", marginTop: 8 }}>
+              ⚠ AI-generated draft — generated {new Date(generatedAt).toLocaleString("en-GB")}. Review and edit before submission.
+            </div>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
+
 // ── Sanctions Screening ──────────────────────────────────────────────────────
 function SanctionsScreening() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [searching, setSearching] = useState(false);
+  const [submittedQuery, setSubmittedQuery] = useState("");
 
-  const mockResults = searchQuery.length > 2 ? [
-    { name: "ACME TRADING LLC", list: "OFAC SDN", country: "Iran", added: "2024-11-15", matchScore: 98, reason: "Proliferation financing" },
-    { name: "John Smith", list: "EU Sanctions", country: "Russia", added: "2025-02-20", matchScore: 65, reason: "Asset freeze - Ukraine-related" },
-  ] : [];
+  const { data: results, isFetching } = trpc.finInvestigations.quickSearchSanctions.useQuery(
+    { query: submittedQuery },
+    { enabled: submittedQuery.length >= 2 }
+  );
+
+  const handleSearch = () => {
+    if (searchQuery.trim().length >= 2) setSubmittedQuery(searchQuery.trim());
+  };
 
   return (
     <div>
@@ -321,54 +402,67 @@ function SanctionsScreening() {
             type="text"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
+            onKeyDown={e => e.key === "Enter" && handleSearch()}
             placeholder="Enter entity name, individual, or vessel to screen..."
             style={{ flex: 1, fontSize: 12, background: "oklch(0.130 0.010 250)", color: "oklch(0.920 0.004 250)", border: "1px solid oklch(1 0 0 / 15%)", borderRadius: 6, padding: "10px 14px" }}
           />
           <button
-            onClick={() => { setSearching(true); setTimeout(() => setSearching(false), 1000); }}
-            disabled={searching}
-            style={{ fontSize: 12, fontWeight: 600, background: "oklch(0.720 0.180 250)", color: "white", border: "none", borderRadius: 6, padding: "10px 20px", cursor: searching ? "not-allowed" : "pointer", display: "flex", alignItems: "center", gap: 8 }}
+            onClick={handleSearch}
+            disabled={isFetching || searchQuery.trim().length < 2}
+            style={{ fontSize: 12, fontWeight: 600, background: isFetching ? "oklch(0.540 0.012 250)" : "oklch(0.720 0.180 250)", color: "white", border: "none", borderRadius: 6, padding: "10px 20px", cursor: isFetching ? "not-allowed" : "pointer", display: "flex", alignItems: "center", gap: 8 }}
           >
-            <Search size={14} /> {searching ? "Screening..." : "Screen"}
+            <Search size={14} /> {isFetching ? "Screening..." : "Screen"}
           </button>
         </div>
 
         <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)", marginBottom: 12 }}>
-          Screening against: OFAC SDN, EU Consolidated List, UN Sanctions, HMT UK, DFAT Australia
+          Screening against: OFAC SDN, EU Consolidated List, UN Sanctions, HMT UK, DFAT Australia (live database)
         </div>
 
-        {mockResults.length > 0 ? (
+        {isFetching ? (
+          <div style={{ textAlign: "center", padding: "40px 0", color: "oklch(0.540 0.012 250)", fontSize: 11 }}>
+            Screening in progress...
+          </div>
+        ) : results && results.length > 0 ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {mockResults.map((r, idx) => {
+            <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)", marginBottom: 4 }}>{results.length} match{results.length !== 1 ? "es" : ""} found</div>
+            {results.map((r: any, idx: number) => {
               const matchColor = r.matchScore > 90 ? "#d32f2f" : r.matchScore > 70 ? "#f57c00" : "#388e3c";
               return (
                 <div key={idx} style={{ background: "oklch(0.130 0.010 250)", border: `1px solid ${matchColor}44`, borderRadius: 8, padding: "14px 16px" }}>
                   <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 8 }}>
                     <div>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: "oklch(0.920 0.004 250)", marginBottom: 2 }}>{r.name}</div>
-                      <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)" }}>{r.list} · {r.country} · Added {r.added}</div>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: "oklch(0.920 0.004 250)", marginBottom: 2 }}>{r.full_name}</div>
+                      <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)" }}>
+                        {r.list_name} · {r.country ?? "Unknown"} · {r.entity_type}
+                        {r.listed_date ? ` · Listed ${r.listed_date}` : ""}
+                      </div>
                     </div>
                     <div style={{ fontSize: 11, fontWeight: 800, color: matchColor }}>{r.matchScore}% Match</div>
                   </div>
-                  <div style={{ fontSize: 10, color: "oklch(0.720 0.004 250)", marginBottom: 8 }}>
-                    <strong>Reason:</strong> {r.reason}
-                  </div>
+                  {r.aliases && (
+                    <div style={{ fontSize: 10, color: "oklch(0.720 0.004 250)", marginBottom: 6 }}>
+                      <strong>Aliases:</strong> {r.aliases}
+                    </div>
+                  )}
+                  {r.sanction_reason && (
+                    <div style={{ fontSize: 10, color: "oklch(0.720 0.004 250)", marginBottom: 8 }}>
+                      <strong>Reason:</strong> {r.sanction_reason}
+                    </div>
+                  )}
                   <div style={{ display: "flex", gap: 8 }}>
-                    <button style={{ fontSize: 9, fontWeight: 600, background: "oklch(0.720 0.180 250 / 10%)", color: "oklch(0.720 0.180 250)", border: "1px solid oklch(0.720 0.180 250 / 25%)", borderRadius: 4, padding: "4px 10px", cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}>
-                      <ExternalLink size={8} /> View Full Entry
-                    </button>
-                    <button style={{ fontSize: 9, fontWeight: 600, background: "#d32f2f22", color: "#d32f2f", border: "1px solid #d32f2f44", borderRadius: 4, padding: "4px 10px", cursor: "pointer" }}>
-                      Flag for Review
-                    </button>
+                    <span style={{ fontSize: 9, fontWeight: 600, background: matchColor + "22", color: matchColor, border: `1px solid ${matchColor}44`, borderRadius: 4, padding: "3px 8px" }}>
+                      {r.sanction_type ?? "Sanctioned"}
+                    </span>
                   </div>
                 </div>
               );
             })}
           </div>
-        ) : searchQuery.length > 2 ? (
+        ) : submittedQuery.length >= 2 ? (
           <div style={{ textAlign: "center", padding: "40px 0", color: "oklch(0.540 0.012 250)", fontSize: 11 }}>
             <CheckCircle2 size={32} color="#388e3c" style={{ marginBottom: 12 }} />
-            <div>No matches found — entity is clear</div>
+            <div>No matches found — entity is clear across all active lists</div>
           </div>
         ) : (
           <div style={{ textAlign: "center", padding: "40px 0", color: "oklch(0.540 0.012 250)", fontSize: 11 }}>

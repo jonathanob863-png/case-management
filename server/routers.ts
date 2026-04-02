@@ -2360,6 +2360,195 @@ export const appRouter = router({
         await conn.end();
       }
     }),
+
+    // ── Saved Snapshots (DB-backed) ──────────────────────────────────────────
+    listSnapshots: protectedProcedure.query(async ({ ctx }) => {
+      const conn = await mysql.createConnection(process.env.DATABASE_URL!);
+      try {
+        const [rows] = await conn.execute(
+          'SELECT * FROM hub_snapshots WHERE userId = ? ORDER BY savedAt DESC LIMIT 50',
+          [ctx.user.id]
+        ) as any;
+        return (rows as any[]).map((r: any) => ({
+          ...r,
+          metrics: typeof r.metrics === 'string' ? JSON.parse(r.metrics) : r.metrics,
+          isBaseline: r.isBaseline === 1,
+        }));
+      } finally { await conn.end(); }
+    }),
+
+    saveSnapshot: protectedProcedure
+      .input(z.object({
+        id: z.string(),
+        label: z.string(),
+        isBaseline: z.boolean().optional(),
+        savedAt: z.number(),
+        metrics: z.record(z.string(), z.any()),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const conn = await mysql.createConnection(process.env.DATABASE_URL!);
+        try {
+          await conn.execute(
+            'INSERT INTO hub_snapshots (id, userId, label, isBaseline, savedAt, metrics) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE label=VALUES(label), isBaseline=VALUES(isBaseline), metrics=VALUES(metrics)',
+            [input.id, ctx.user.id, input.label, input.isBaseline ? 1 : 0, input.savedAt, JSON.stringify(input.metrics)]
+          );
+          return { ok: true };
+        } finally { await conn.end(); }
+      }),
+
+    deleteSnapshot: protectedProcedure
+      .input(z.object({ id: z.string() }))
+      .mutation(async ({ ctx, input }) => {
+        const conn = await mysql.createConnection(process.env.DATABASE_URL!);
+        try {
+          await conn.execute('DELETE FROM hub_snapshots WHERE id = ? AND userId = ?', [input.id, ctx.user.id]);
+          return { ok: true };
+        } finally { await conn.end(); }
+      }),
+
+    setBaseline: protectedProcedure
+      .input(z.object({ id: z.string() }))
+      .mutation(async ({ ctx, input }) => {
+        const conn = await mysql.createConnection(process.env.DATABASE_URL!);
+        try {
+          await conn.execute('UPDATE hub_snapshots SET isBaseline = 0 WHERE userId = ?', [ctx.user.id]);
+          await conn.execute('UPDATE hub_snapshots SET isBaseline = 1 WHERE id = ? AND userId = ?', [input.id, ctx.user.id]);
+          return { ok: true };
+        } finally { await conn.end(); }
+      }),
+
+    // ── User Preferences (DB-backed) ─────────────────────────────────────────
+    getPrefs: protectedProcedure.query(async ({ ctx }) => {
+      const conn = await mysql.createConnection(process.env.DATABASE_URL!);
+      try {
+        const [rows] = await conn.execute('SELECT * FROM hub_user_prefs WHERE userId = ?', [ctx.user.id]) as any;
+        const row = (rows as any[])[0];
+        if (!row) return { exportCadence: 'none', exportFormat: 'csv', notificationThreshold: 5, recentExports: [] };
+        return {
+          exportCadence: row.exportCadence,
+          exportFormat: row.exportFormat,
+          notificationThreshold: row.notificationThreshold,
+          recentExports: typeof row.recentExports === 'string' ? JSON.parse(row.recentExports || '[]') : (row.recentExports ?? []),
+        };
+      } finally { await conn.end(); }
+    }),
+
+    savePrefs: protectedProcedure
+      .input(z.object({
+        exportCadence: z.string().optional(),
+        exportFormat: z.string().optional(),
+        notificationThreshold: z.number().optional(),
+        recentExports: z.array(z.any()).optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const conn = await mysql.createConnection(process.env.DATABASE_URL!);
+        try {
+          await conn.execute(
+            `INSERT INTO hub_user_prefs (userId, exportCadence, exportFormat, notificationThreshold, recentExports, updatedAt)
+             VALUES (?, ?, ?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE
+               exportCadence = COALESCE(VALUES(exportCadence), exportCadence),
+               exportFormat = COALESCE(VALUES(exportFormat), exportFormat),
+               notificationThreshold = COALESCE(VALUES(notificationThreshold), notificationThreshold),
+               recentExports = COALESCE(VALUES(recentExports), recentExports),
+               updatedAt = VALUES(updatedAt)`,
+            [ctx.user.id, input.exportCadence ?? 'none', input.exportFormat ?? 'csv',
+             input.notificationThreshold ?? 5, JSON.stringify(input.recentExports ?? []), Date.now()]
+          );
+          return { ok: true };
+        } finally { await conn.end(); }
+      }),
+
+    // ── Reassignment History (DB-backed) ─────────────────────────────────────
+    listReassignments: protectedProcedure
+      .input(z.object({ limit: z.number().optional() }).optional())
+      .query(async () => {
+        const conn = await mysql.createConnection(process.env.DATABASE_URL!);
+        try {
+          const [rows] = await conn.execute(
+            'SELECT * FROM case_reassignment_history ORDER BY reassignedAt DESC LIMIT 50'
+          ) as any;
+          return rows as any[];
+        } finally { await conn.end(); }
+      }),
+
+    logReassignment: protectedProcedure
+      .input(z.object({
+        caseId: z.string(),
+        caseTitle: z.string().optional(),
+        fromAnalyst: z.string().optional(),
+        toAnalyst: z.string(),
+        reason: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const conn = await mysql.createConnection(process.env.DATABASE_URL!);
+        try {
+          await conn.execute(
+            'INSERT INTO case_reassignment_history (caseId, caseTitle, fromAnalyst, toAnalyst, reason, reassignedBy, reassignedAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [input.caseId, input.caseTitle ?? null, input.fromAnalyst ?? null, input.toAnalyst, input.reason ?? null, ctx.user.name ?? String(ctx.user.id), Date.now()]
+          );
+          return { ok: true };
+        } finally { await conn.end(); }
+      }),
+    // ── Real analyst workload from cases table ──────────────────────────────────────────────────────────────────────────────────
+    getAnalystWorkload: protectedProcedure.query(async () => {
+      const conn = await mysql.createConnection(process.env.DATABASE_URL!);
+      try {
+        const [caseRows] = await conn.execute(`
+          SELECT
+            analyst,
+            region,
+            COUNT(*) as totalCases,
+            SUM(status IN ('new','in_progress','in_review','on_hold')) as activeCases,
+            SUM(status = 'completed') as completedCases,
+            SUM(priority = 'high') as highPriority,
+            SUM(status = 'on_hold') as onHold,
+            SUM(dueDate < NOW() AND status NOT IN ('completed')) as overdue,
+            SUM(COALESCE(phc, 0)) as totalPhc,
+            SUM(COALESCE(ahc, 0)) as totalAhc
+          FROM cases
+          WHERE analyst IS NOT NULL AND analyst != ''
+          GROUP BY analyst, region
+          ORDER BY analyst ASC
+        `) as any;
+        const weekStart = new Date();
+        weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
+        const weekStartStr = weekStart.toISOString().slice(0, 10);
+        const [capRows] = await conn.execute(
+          `SELECT * FROM analyst_capacity WHERE weekStart = ? ORDER BY analystName ASC`,
+          [weekStartStr]
+        ) as any;
+        const [recentRows] = await conn.execute(`
+          SELECT analyst, id, caseRef, title, status, priority, dueDate, serviceType
+          FROM cases
+          WHERE analyst IS NOT NULL AND analyst != ''
+          ORDER BY updatedAt DESC
+          LIMIT 100
+        `) as any;
+        const recentByAnalyst: Record<string, any[]> = {};
+        for (const c of (recentRows as any[])) {
+          if (!recentByAnalyst[c.analyst]) recentByAnalyst[c.analyst] = [];
+          if (recentByAnalyst[c.analyst].length < 5) recentByAnalyst[c.analyst].push(c);
+        }
+        const capMap: Record<string, any> = {};
+        for (const cap of (capRows as any[])) capMap[cap.analystName] = cap;
+        const analysts = (caseRows as any[]).map((row: any) => ({
+          name: row.analyst as string,
+          region: (row.region ?? 'EMEA') as string,
+          totalCases: Number(row.totalCases),
+          activeCases: Number(row.activeCases),
+          completedCases: Number(row.completedCases),
+          highPriority: Number(row.highPriority),
+          onHold: Number(row.onHold),
+          overdue: Number(row.overdue),
+          totalPhc: Number(row.totalPhc),
+          totalAhc: Number(row.totalAhc),
+          capacity: capMap[row.analyst] ?? null,
+          recentCases: recentByAnalyst[row.analyst] ?? [],
+        }));
+        return analysts;
+      } finally { await conn.end(); }
+    }),
   }),
 });
 export type AppRouter = typeof appRouter;
