@@ -22,6 +22,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { getLoginUrl } from "@/const";
+import { trpc } from "@/lib/trpc";
 import { useIsMobile } from "@/hooks/useMobile";
 import {
   Activity,
@@ -206,6 +207,8 @@ export default function DashboardLayout({
     return saved ? parseInt(saved, 10) : DEFAULT_WIDTH;
   });
   const { loading, user } = useAuth();
+  const authConfigQuery = trpc.auth.config.useQuery(undefined, { staleTime: Infinity });
+  const localAuthEnabled = authConfigQuery.data?.localAuthEnabled ?? false;
 
   useEffect(() => {
     localStorage.setItem(SIDEBAR_WIDTH_KEY, sidebarWidth.toString());
@@ -239,7 +242,13 @@ export default function DashboardLayout({
             </p>
           </div>
           <Button
-            onClick={() => { window.location.href = getLoginUrl(); }}
+            onClick={() => {
+              if (localAuthEnabled) {
+                window.location.href = "/login";
+              } else {
+                window.location.href = getLoginUrl();
+              }
+            }}
             size="lg"
             className="w-full font-semibold"
           >

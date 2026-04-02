@@ -38,6 +38,7 @@ import { jmlRouter } from "./routers/jml";
 import { helpCentreRouter } from "./routers/helpCentre";
 import { icpRouter } from "./routers/icp";
 import { getSessionCookieOptions } from "./_core/cookies";
+import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { logLogout } from "./siemLogger";
@@ -108,6 +109,11 @@ export const appRouter = router({
   }),
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
+    /** Returns server-side auth configuration flags for the frontend. */
+    config: publicProcedure.query(() => ({
+      localAuthEnabled: ENV.localAuthEnabled,
+      oauthEnabled: !!(ENV.appId && ENV.oAuthServerUrl),
+    })),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });

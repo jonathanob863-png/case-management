@@ -187,10 +187,10 @@ export default function PlatformDocs() {
         <P>
           TriveraCore is a full-stack operations platform built for intelligence, compliance, and case management teams.
           It consolidates case tracking, OSINT monitoring, regulatory compliance, financial crime analysis, identity governance,
-          and operational reporting into a single authenticated web application with 76 pages and 37 API routers.
+          and operational reporting into a single authenticated web application with 76 pages and 37 API routers. Fully self-hostable — all Manus-specific dependencies have portable alternatives.
         </P>
         <P>
-          All modules share a common authentication layer (Manus OAuth 2.0), a notification rules engine, an immutable
+          All modules share a common authentication layer (email+password or Manus OAuth 2.0), a notification rules engine, an immutable
           activity audit log, and role-based access control (<code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>admin</code> /
           <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4, marginLeft: 4 }}>user</code> /
           <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4, marginLeft: 4 }}>requester</code>).
@@ -203,9 +203,9 @@ export default function PlatformDocs() {
           { key: "API layer", val: "tRPC 11 — end-to-end type safety, no REST boilerplate" },
           { key: "Backend", val: "Node.js, Express 4, TypeScript" },
           { key: "Database", val: "MySQL / TiDB — Drizzle ORM + raw mysql2 connection pool" },
-          { key: "Auth", val: "Manus OAuth 2.0 (JWT session cookies)" },
+          { key: "Auth", val: "Email + Password (self-hosted) or Manus OAuth 2.0 (JWT session cookies)" },
           { key: "File storage", val: "AWS S3 via storagePut / storageGet helpers" },
-          { key: "AI / LLM", val: "Manus built-in LLM API (invokeLLM)" },
+          { key: "AI / LLM", val: "OpenAI API (self-hosted) or Manus built-in LLM API — auto-detected" },
           { key: "Maps", val: "Google Maps JS API via Manus proxy — no API key required" },
           { key: "Charts", val: "Chart.js, D3.js" },
           { key: "Testing", val: "Vitest" },
@@ -309,7 +309,7 @@ drizzle/
 
         {/* Auth */}
         <SectionHeading id="auth"><Lock size={18} style={{ color: "oklch(0.62 0.18 260)" }} /> Authentication</SectionHeading>
-        <P>TriveraCore uses Manus OAuth 2.0. The frontend redirects to <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>getLoginUrl()</code> which encodes <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>window.location.origin</code> in the OAuth state. After login, a signed JWT session cookie is set. Every tRPC request rebuilds <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>ctx.user</code> from the cookie.</P>
+        <P>TriveraCore supports two authentication modes. <strong>Email + Password</strong> (self-hosted): set <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>LOCAL_AUTH_ENABLED=true</code> — users register at <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>/login</code>, the first registrant becomes admin automatically, passwords are hashed with bcryptjs (12 rounds). <strong>Manus OAuth 2.0</strong>: frontend redirects to <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>getLoginUrl()</code> which encodes <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>window.location.origin</code> in the OAuth state. Both modes set a signed JWT session cookie; every tRPC request rebuilds <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>ctx.user</code> from the cookie.</P>
         <KVTable rows={[
           { key: "admin", val: "Full access including Admin Console, user management, and system configuration" },
           { key: "user", val: "Standard analyst access to all operational modules" },

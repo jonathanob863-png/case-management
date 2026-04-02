@@ -940,3 +940,13 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Sanctions list version history per refresh cycle
 - [ ] PEP tier upgrade alerts during re-screen
 - [ ] Vitest tests for Financial Investigations backend
+
+## Self-Hosting / Off-Manus Portability
+
+- [ ] Audit all Manus-specific _core helpers (OAuth, LLM, storage, notifications, map proxy)
+- [ ] Replace Manus OAuth with email+password auth (bcrypt + JWT sessions)
+- [ ] Replace invokeLLM (Manus Forge API) with direct OpenAI API calls via OPENAI_API_KEY
+- [ ] Replace storagePut/storageGet (Manus S3 proxy) with standard AWS S3 or S3-compatible storage
+- [ ] Replace notifyOwner (Manus notification API) with SMTP email via nodemailer
+- [ ] Replace Google Maps proxy (Manus map helper) with standard Google Maps JS API key
+- [ ] Create self-hosting setup guide in README.md

@@ -1,4 +1,5 @@
 import { Toaster } from "@/components/ui/sonner";
+import LocalLogin from "@/pages/LocalLogin";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
@@ -192,6 +193,8 @@ function Router() {
       {/* Admin Console — rendered inside AuthenticatedApp with sidebar */}
       {/* Tenant onboarding wizard — public invite acceptance */}
       <Route path={"/onboard"} component={TenantOnboard} />
+      {/* Self-hosted email+password login page */}
+      <Route path={"/login"} component={LocalLogin} />
       {/* All authenticated routes */}
       <Route component={AuthenticatedApp} />
     </Switch>

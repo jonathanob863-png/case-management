@@ -53,10 +53,10 @@ All modules share a common authentication layer, notification system, activity a
 | **API layer** | tRPC 11 (end-to-end type safety, no REST boilerplate) |
 | **Backend** | Node.js, Express 4, TypeScript |
 | **Database** | MySQL / TiDB (Drizzle ORM for schema tables, raw mysql2 pool for legacy tables) |
-| **Auth** | Manus OAuth 2.0 (JWT session cookies) |
+| **Auth** | Email + Password (self-hosted) or Manus OAuth 2.0 (JWT session cookies) |
 | **File storage** | AWS S3 (via `storagePut` / `storageGet` helpers) |
-| **AI/LLM** | Manus built-in LLM API (`invokeLLM`) |
-| **Maps** | Google Maps JavaScript API (via Manus proxy — no API key required) |
+| **AI/LLM** | OpenAI API (self-hosted) or Manus built-in LLM API (auto-detected) |
+| **Maps** | Google Maps JavaScript API (standard API key or Manus proxy) |
 | **Charts** | Chart.js, D3.js |
 | **Testing** | Vitest |
 | **Build** | Vite (frontend), esbuild (server bundle) |
@@ -227,13 +227,27 @@ pnpm db:push
 
 ## Authentication
 
-TriveraCore uses **Manus OAuth 2.0**:
+TriveraCore supports two authentication modes:
 
-1. Frontend redirects to `getLoginUrl()` (from `client/src/const.ts`) which encodes `window.location.origin` in the OAuth state parameter
-2. After login, the OAuth callback at `/api/oauth/callback` sets a signed JWT session cookie
+### Option A: Email + Password (self-hosted, recommended)
+
+Set `LOCAL_AUTH_ENABLED=true` in your environment. Users register at `/login` (the built-in login/register page). The **first user to register is automatically assigned the `admin` role** — all subsequent registrations default to `user`.
+
+- `POST /api/auth/register` — create account (`name`, `email`, `password`)
+- `POST /api/auth/login` — sign in, sets JWT session cookie
+- `POST /api/auth/logout` — clears session cookie
+- `GET /api/trpc/auth.me` — returns current user from session cookie
+- `GET /api/trpc/auth.config` — returns `{ localAuthEnabled, oauthEnabled }` flags
+
+Passwords are hashed with **bcryptjs** (12 rounds). Sessions are signed **JWT cookies** using `JWT_SECRET`. Brute-force protection is enforced via the SIEM event log (auto-blocks IPs after 5 failed attempts in 15 minutes).
+
+### Option B: Manus OAuth 2.0 (Manus platform only)
+
+1. Frontend redirects to `getLoginUrl()` which encodes `window.location.origin` in the OAuth state parameter
+2. After login, `/api/oauth/callback` sets a signed JWT session cookie
 3. Every tRPC request rebuilds `ctx.user` from the cookie via `server/_core/context.ts`
-4. `protectedProcedure` throws `UNAUTHORIZED` if no valid session exists
-5. The frontend's `QueryClient` intercepts this error and redirects to login
+
+This mode activates automatically when `VITE_APP_ID` and `OAUTH_SERVER_URL` are set.
 
 **Role-based access:**
 - `admin` — full access including Admin Console, user management, and system configuration
@@ -312,6 +326,11 @@ const response = await invokeLLM({
 
 LLM is used in: Weekly Recap generation, SAR draft generation, SOP Bot RAG answers, AI-suggested search terms, PII exposure analysis, Intel Report generation, and AI Analyst personas.
 
+The helper **auto-detects the runtime environment**:
+- **Self-hosted**: set `OPENAI_API_KEY` → uses `api.openai.com` with `gpt-4o`
+- **Custom endpoint**: set `OPENAI_API_URL` to override (Azure OpenAI, Ollama, LM Studio, etc.)
+- **Manus platform**: `BUILT_IN_FORGE_API_KEY` / `BUILT_IN_FORGE_API_URL` are auto-injected → uses Gemini 2.5 Flash
+
 Always call `invokeLLM` from server-side tRPC procedures — never from the frontend.
 
 ---
@@ -353,21 +372,68 @@ Outputs:
 
 ## Environment Variables
 
-All environment variables are injected by the Manus platform. Do not commit `.env` files.
+For self-hosted deployments, create a `.env` file in the project root. On the Manus platform, all required variables are injected automatically.
 
-| Variable | Used By | Description |
-|---|---|---|
-| `DATABASE_URL` | Server | MySQL/TiDB connection string |
-| `JWT_SECRET` | Server | Session cookie signing secret |
-| `VITE_APP_ID` | Frontend | Manus OAuth application ID |
-| `OAUTH_SERVER_URL` | Server | Manus OAuth backend base URL |
-| `VITE_OAUTH_PORTAL_URL` | Frontend | Manus login portal URL |
-| `BUILT_IN_FORGE_API_URL` | Server | Manus built-in APIs base URL (LLM, storage, notifications) |
-| `BUILT_IN_FORGE_API_KEY` | Server | Bearer token for built-in APIs (server-side) |
-| `VITE_FRONTEND_FORGE_API_KEY` | Frontend | Bearer token for built-in APIs (frontend) |
-| `VITE_FRONTEND_FORGE_API_URL` | Frontend | Built-in APIs URL for frontend |
-| `OWNER_OPEN_ID` | Server | Platform owner's OAuth ID (for `notifyOwner`) |
-| `OWNER_NAME` | Server | Platform owner's display name |
+### Required (all deployments)
+
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | MySQL/TiDB connection string, e.g. `mysql://user:pass@host:3306/db` |
+| `JWT_SECRET` | Random secret for signing JWT session cookies (min 32 chars) |
+
+### Authentication — choose one
+
+| Variable | Description |
+|---|---|
+| `LOCAL_AUTH_ENABLED=true` | Enable email+password auth (self-hosted) |
+| `VITE_APP_ID` | Manus OAuth app ID (Manus platform only) |
+| `OAUTH_SERVER_URL` | Manus OAuth backend URL (Manus platform only) |
+| `VITE_OAUTH_PORTAL_URL` | Manus login portal URL (Manus platform only) |
+
+### LLM / AI — choose one
+
+| Variable | Description |
+|---|---|
+| `OPENAI_API_KEY` | OpenAI API key (self-hosted) |
+| `OPENAI_API_URL` | Override API base URL (Azure OpenAI, Ollama, etc.) — optional |
+| `BUILT_IN_FORGE_API_KEY` | Manus Forge API key (auto-injected on Manus platform) |
+| `BUILT_IN_FORGE_API_URL` | Manus Forge API URL (auto-injected on Manus platform) |
+
+### File Storage — choose one
+
+| Variable | Description |
+|---|---|
+| `AWS_ACCESS_KEY_ID` | AWS / Cloudflare R2 / MinIO access key |
+| `AWS_SECRET_ACCESS_KEY` | AWS / Cloudflare R2 / MinIO secret key |
+| `AWS_REGION` | S3 region (e.g. `us-east-1`) |
+| `S3_BUCKET_NAME` | Target S3 bucket name |
+| `S3_ENDPOINT` | Custom endpoint URL for MinIO or Cloudflare R2 (optional) |
+
+### Notifications — choose one
+
+| Variable | Description |
+|---|---|
+| `SMTP_HOST` | SMTP server hostname (e.g. `smtp.gmail.com`) |
+| `SMTP_PORT` | SMTP port — `587` (TLS) or `465` (SSL) |
+| `SMTP_USER` | SMTP username / sender address |
+| `SMTP_PASS` | SMTP password or app password |
+| `SMTP_FROM` | Sender display name and address (optional, defaults to `SMTP_USER`) |
+| `NOTIFY_EMAIL` | Recipient email for owner notifications |
+
+### Maps
+
+| Variable | Description |
+|---|---|
+| `VITE_GOOGLE_MAPS_API_KEY` | Standard Google Maps API key (self-hosted) |
+| `VITE_FRONTEND_FORGE_API_KEY` | Manus Forge frontend key — provides Maps proxy (auto-injected on Manus) |
+| `VITE_FRONTEND_FORGE_API_URL` | Manus Forge frontend URL (auto-injected on Manus) |
+
+### Owner Info
+
+| Variable | Description |
+|---|---|
+| `OWNER_NAME` | Platform owner display name |
+| `OWNER_OPEN_ID` | Platform owner unique ID |
 
 See `server/_core/env.ts` for the full validated environment schema.
 
@@ -390,7 +456,7 @@ All tests mock the database layer and run without a live DB connection.
 
 ## Deployment
 
-TriveraCore is deployed via the **Manus platform**:
+### On the Manus Platform (recommended)
 
 1. Save a checkpoint (creates a git commit)
 2. Click **Publish** in the Management UI header
@@ -398,7 +464,44 @@ TriveraCore is deployed via the **Manus platform**:
 
 Custom domains can be configured in **Settings → Domains** in the Management UI.
 
-> **Note:** Do not attempt manual deployment to external providers (Railway, Vercel, Render) — the platform uses Manus-specific environment injection and OAuth that requires the Manus hosting environment.
+### Self-Hosted (Docker / VPS / Railway / Render)
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/your-org/triveracore.git
+cd triveracore
+
+# 2. Install dependencies
+pnpm install
+
+# 3. Configure environment
+# Create a .env file with the variables listed above
+# At minimum: DATABASE_URL, JWT_SECRET, LOCAL_AUTH_ENABLED=true
+# Add OPENAI_API_KEY for AI features
+# Add SMTP_* vars for email notifications
+
+# 4. Push database schema
+pnpm db:push
+
+# 5. Build
+pnpm build
+
+# 6. Start production server
+node dist/index.js
+```
+
+The server listens on `PORT` (default `3000`). Serve behind a reverse proxy (nginx, Caddy) with HTTPS for production use.
+
+**Docker example:**
+
+```dockerfile
+FROM node:22-alpine
+WORKDIR /app
+COPY . .
+RUN npm install -g pnpm && pnpm install && pnpm build
+EXPOSE 3000
+CMD ["node", "dist/index.js"]
+```
 
 ---
 

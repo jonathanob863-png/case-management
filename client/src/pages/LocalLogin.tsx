@@ -1,0 +1,199 @@
+/**
+ * LocalLogin.tsx — Email + password login/register page for self-hosted deployments.
+ *
+ * Shown when LOCAL_AUTH_ENABLED=true on the server.
+ * Falls back to OAuth redirect when only OAuth is configured.
+ */
+import { useState } from "react";
+import { Shield, Eye, EyeOff, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { trpc } from "@/lib/trpc";
+import { getLoginUrl } from "@/const";
+
+type Mode = "login" | "register";
+
+export default function LocalLogin() {
+  const [mode, setMode] = useState<Mode>("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const authConfigQuery = trpc.auth.config.useQuery();
+  const { localAuthEnabled, oauthEnabled } = authConfigQuery.data ?? {};
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const endpoint = mode === "login" ? "/api/auth/login" : "/api/auth/register";
+      const body: Record<string, string> = { email, password };
+      if (mode === "register" && name) body.name = name;
+
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(body),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Authentication failed");
+        return;
+      }
+      // Reload to trigger auth state refresh
+      window.location.href = "/";
+    } catch (err) {
+      setError("Network error — please try again");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // While loading auth config, show spinner
+  if (authConfigQuery.isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-background">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  // If local auth is disabled but OAuth is available, redirect to OAuth
+  if (!localAuthEnabled && oauthEnabled) {
+    window.location.href = getLoginUrl();
+    return null;
+  }
+
+  return (
+    <div className="flex items-center justify-center min-h-screen bg-background">
+      <div className="flex flex-col items-center gap-8 p-8 max-w-sm w-full">
+        {/* Logo */}
+        <div className="flex flex-col items-center gap-5">
+          <div
+            className="w-14 h-14 rounded-xl flex items-center justify-center"
+            style={{
+              background: "oklch(0.620 0.230 250 / 12%)",
+              border: "1px solid oklch(0.620 0.230 250 / 30%)",
+            }}
+          >
+            <Shield className="h-7 w-7 text-primary" />
+          </div>
+          <div className="text-center">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">TriveraCore</h1>
+            <p className="text-sm text-muted-foreground mt-1">Intelligence Operations Platform</p>
+          </div>
+        </div>
+
+        {/* Form */}
+        <form onSubmit={handleSubmit} className="w-full flex flex-col gap-4">
+          <div className="flex rounded-lg overflow-hidden border border-border text-sm">
+            <button
+              type="button"
+              onClick={() => { setMode("login"); setError(null); }}
+              className={`flex-1 py-2 font-medium transition-colors ${mode === "login" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => { setMode("register"); setError(null); }}
+              className={`flex-1 py-2 font-medium transition-colors ${mode === "register" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
+            >
+              Register
+            </button>
+          </div>
+
+          {mode === "register" && (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="name">Display Name</Label>
+              <Input
+                id="name"
+                type="text"
+                placeholder="Your name"
+                value={name}
+                onChange={e => setName(e.target.value)}
+                autoComplete="name"
+              />
+            </div>
+          )}
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              type="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              required
+              autoComplete="email"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="password">Password</Label>
+            <div className="relative">
+              <Input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                placeholder={mode === "register" ? "At least 8 characters" : "••••••••"}
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                required
+                minLength={mode === "register" ? 8 : 1}
+                autoComplete={mode === "register" ? "new-password" : "current-password"}
+                className="pr-10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(v => !v)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                tabIndex={-1}
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+
+          {error && (
+            <p className="text-sm text-destructive bg-destructive/10 rounded-md px-3 py-2">{error}</p>
+          )}
+
+          <Button type="submit" className="w-full font-semibold" disabled={loading}>
+            {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+            {mode === "login" ? "Sign In" : "Create Account"}
+          </Button>
+        </form>
+
+        {/* OAuth fallback */}
+        {oauthEnabled && (
+          <div className="w-full flex flex-col items-center gap-3">
+            <div className="flex items-center gap-3 w-full">
+              <div className="flex-1 h-px bg-border" />
+              <span className="text-xs text-muted-foreground">or</span>
+              <div className="flex-1 h-px bg-border" />
+            </div>
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => { window.location.href = getLoginUrl(); }}
+            >
+              Sign in with Manus OAuth
+            </Button>
+          </div>
+        )}
+
+        <p className="text-xs text-muted-foreground text-center">
+          This portal is restricted to authorised team members.
+        </p>
+      </div>
+    </div>
+  );
+}
