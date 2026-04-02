@@ -6,10 +6,25 @@ import { z } from "zod";
 import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import { notifyOwner } from "../_core/notification";
+import { makeRequest, GeocodingResult } from "../_core/map";
 import mysql from "mysql2/promise";
 
 async function getRawConn() {
   return mysql.createConnection(process.env.DATABASE_URL!);
+}
+
+/** Geocode a location string to lat/lng using the Maps proxy. Returns null on failure. */
+async function geocodeLocation(location: string): Promise<{ lat: number; lng: number } | null> {
+  try {
+    const result = await makeRequest<GeocodingResult>("/maps/api/geocode/json", { address: location });
+    if (result.status === "OK" && result.results.length > 0) {
+      const { lat, lng } = result.results[0].geometry.location;
+      return { lat, lng };
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 // ── Monitor configurations ─────────────────────────────────────────────────
@@ -73,6 +88,17 @@ export const razorRouter = router({
     .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
+        // Auto-geocode: if location provided but lat/lng missing, resolve coordinates
+        let resolvedLat = input.lat ?? null;
+        let resolvedLng = input.lng ?? null;
+        if (input.location && (resolvedLat === null || resolvedLng === null)) {
+          const coords = await geocodeLocation(input.location);
+          if (coords) {
+            resolvedLat = coords.lat;
+            resolvedLng = coords.lng;
+          }
+        }
+
         const [result] = await conn.execute(`
           INSERT INTO razor_osint_entries
             (monitor_id, title, summary, source, source_url, region, severity, category, location, lat, lng, escalated, dismissed, analyst, created_at)
@@ -81,7 +107,7 @@ export const razorRouter = router({
           input.monitorId, input.title, input.summary, input.source ?? null,
           input.sourceUrl ?? null, input.region ?? null, input.severity,
           input.category ?? null, input.location ?? null,
-          input.lat ?? null, input.lng ?? null,
+          resolvedLat, resolvedLng,
           input.escalated ? 1 : 0, input.dismissed ? 1 : 0,
           ctx.user.name ?? ctx.user.email ?? "Unknown", Date.now()
         ]) as any[];
@@ -527,6 +553,36 @@ export const razorRouter = router({
           presentationId,
           url: "https://docs.google.com/presentation/d/" + presentationId + "/edit",
         };
+      } finally {
+        await conn.end();
+      }
+    }),
+
+  /** Backfill lat/lng for existing entries that have a location but no coordinates */
+  backfillGeocode: protectedProcedure
+    .mutation(async ({ ctx }) => {
+      const conn = await getRawConn();
+      try {
+        const [rows] = await conn.execute(
+          `SELECT id, location FROM razor_osint_entries WHERE lat IS NULL AND location IS NOT NULL AND location != '' LIMIT 50`
+        ) as any[];
+        let updated = 0;
+        let failed = 0;
+        for (const row of rows as any[]) {
+          const coords = await geocodeLocation(row.location);
+          if (coords) {
+            await conn.execute(
+              `UPDATE razor_osint_entries SET lat = ?, lng = ? WHERE id = ?`,
+              [coords.lat, coords.lng, row.id]
+            );
+            updated++;
+          } else {
+            failed++;
+          }
+          // Small delay to avoid rate limiting
+          await new Promise(r => setTimeout(r, 100));
+        }
+        return { success: true, updated, failed, remaining: (rows as any[]).length - updated - failed };
       } finally {
         await conn.end();
       }

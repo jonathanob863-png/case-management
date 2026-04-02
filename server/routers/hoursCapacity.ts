@@ -195,6 +195,44 @@ export const hoursCapacityRouter = router({
       return rows;
     }),
 
+  // Get scheduled hours from schedule_entries for a given week (links Hours Capacity to Schedule)
+  getScheduledHours: protectedProcedure
+    .input(z.object({ weekStart: z.string() }))
+    .query(async ({ input }) => {
+      const db = getDb();
+      // Get all schedule entries within the week window
+      const [rows] = await (db as any).execute(
+        `SELECT analyst_name, region, shift, entry_date
+         FROM schedule_entries
+         WHERE entry_date >= ? AND entry_date < DATE_ADD(?, INTERVAL 7 DAY)
+         ORDER BY analyst_name, entry_date`,
+        [input.weekStart, input.weekStart]
+      ) as [any[], any];
+
+      // Parse shift text to hours (e.g. "7am-5pm" = 10h, "9am-5pm" = 8h)
+      function parseShiftHours(shift: string): number {
+        if (!shift) return 8;
+        const m = shift.match(/(\d+)(?:am|pm)?-(\d+)(?:am|pm)?/i);
+        if (!m) return 8;
+        let [, startH, endH] = m.map(Number);
+        // Normalise to 24h: if end <= start, end is PM
+        if (endH <= startH) endH += 12;
+        return Math.max(endH - startH, 0);
+      }
+
+      // Aggregate by analyst
+      const byAnalyst: Record<string, { analystName: string; region: string; scheduledDays: number; scheduledHours: number }> = {};
+      for (const row of rows) {
+        const key = row.analyst_name;
+        if (!byAnalyst[key]) {
+          byAnalyst[key] = { analystName: row.analyst_name, region: row.region, scheduledDays: 0, scheduledHours: 0 };
+        }
+        byAnalyst[key].scheduledDays += 1;
+        byAnalyst[key].scheduledHours += parseShiftHours(row.shift);
+      }
+      return Object.values(byAnalyst);
+    }),
+
   // Get analyst utilization for the current week
   getCurrentWeekUtilization: protectedProcedure.query(async () => {
     const db = getDb();

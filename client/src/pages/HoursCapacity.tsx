@@ -61,6 +61,7 @@ export default function HoursCapacity() {
 
   const { data: capacity = [], refetch } = trpc.hoursCapacity.getWeeklyCapacity.useQuery({ weekStart: currentWeek });
   const { data: utilization } = trpc.hoursCapacity.getCurrentWeekUtilization.useQuery();
+  const { data: scheduledHours = [] } = trpc.hoursCapacity.getScheduledHours.useQuery({ weekStart: currentWeek });
 
   const upsertMutation = trpc.hoursCapacity.upsertCapacity.useMutation({
     onSuccess: () => { toast.success("Capacity saved"); setShowAddDialog(false); refetch(); },
@@ -93,6 +94,15 @@ export default function HoursCapacity() {
   const avgUtil = totalAvail > 0 ? Math.round((totalLogged / totalAvail) * 100) : 0;
 
   const regions = useMemo(() => Array.from(new Set(capacity.map((r: any) => r.region || "Unknown"))), [capacity]);
+
+  // Build a merged view: capacity row + schedule data for same analyst
+  const scheduleMap = useMemo(() => {
+    const m: Record<string, any> = {};
+    for (const s of scheduledHours as any[]) m[s.analystName] = s;
+    return m;
+  }, [scheduledHours]);
+
+  const totalScheduled = (scheduledHours as any[]).reduce((s, r) => s + (r.scheduledHours || 0), 0);
 
   return (
     <DashboardLayout>
@@ -188,6 +198,64 @@ export default function HoursCapacity() {
             </Card>
           ))}
         </div>
+
+        {/* Schedule vs Capacity — pulled from Schedule page */}
+        {(scheduledHours as any[]).length > 0 && (
+          <Card className="bg-slate-800 border-slate-700">
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-white text-base">Schedule vs Logged Hours</CardTitle>
+                <span className="text-xs text-slate-400 bg-slate-700 px-2 py-1 rounded">Pulled from Schedule</span>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-700">
+                      {["Analyst", "Region", "Scheduled Days", "Scheduled Hrs", "Logged Hrs", "Coverage"].map(h => (
+                        <th key={h} className="text-left text-slate-400 font-medium py-2 px-3">{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(scheduledHours as any[]).map((row: any) => {
+                      const cap = (capacity as any[]).find((c: any) => c.analystName === row.analystName);
+                      const logged = cap?.actualLoggedHours ?? 0;
+                      const coverage = row.scheduledHours > 0 ? Math.round((logged / row.scheduledHours) * 100) : 0;
+                      const coverageColor = coverage >= 80 ? "text-green-400" : coverage >= 50 ? "text-yellow-400" : "text-red-400";
+                      return (
+                        <tr key={row.analystName} className="border-b border-slate-700/50 hover:bg-slate-700/30">
+                          <td className="py-2 px-3 text-white font-medium">{row.analystName}</td>
+                          <td className="py-2 px-3"><Badge variant="outline" className="text-xs">{row.region}</Badge></td>
+                          <td className="py-2 px-3 text-slate-300">{row.scheduledDays}d</td>
+                          <td className="py-2 px-3 text-blue-400 font-medium">{row.scheduledHours}h</td>
+                          <td className="py-2 px-3 text-yellow-400 font-medium">{logged.toFixed(1)}h</td>
+                          <td className="py-2 px-3">
+                            <div className="flex items-center gap-2">
+                              <div className="flex-1 bg-slate-700 rounded-full h-1.5 min-w-[60px]">
+                                <div className={`h-1.5 rounded-full ${coverage >= 80 ? 'bg-green-500' : coverage >= 50 ? 'bg-yellow-500' : 'bg-red-500'}`} style={{ width: `${Math.min(coverage, 100)}%` }} />
+                              </div>
+                              <span className={`text-xs font-medium ${coverageColor}`}>{coverage}%</span>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                  <tfoot>
+                    <tr className="border-t border-slate-600">
+                      <td colSpan={3} className="py-2 px-3 text-slate-400 text-xs font-medium">Total</td>
+                      <td className="py-2 px-3 text-blue-400 font-bold">{totalScheduled}h</td>
+                      <td className="py-2 px-3 text-yellow-400 font-bold">{totalLogged.toFixed(1)}h</td>
+                      <td className="py-2 px-3 text-slate-400 text-xs">{totalScheduled > 0 ? Math.round((totalLogged / totalScheduled) * 100) : 0}% coverage</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Capacity Table */}
         <Card className="bg-slate-800 border-slate-700">

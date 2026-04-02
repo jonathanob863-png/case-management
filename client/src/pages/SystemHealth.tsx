@@ -2,9 +2,10 @@ import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { trpc } from "@/lib/trpc";
 import {
   Activity, CheckCircle, XCircle, AlertTriangle, RefreshCw,
-  Clock, Database, Shield, Zap, Lock, Info
+  Clock, Database, Shield, Zap, Lock, Info, Bell
 } from "lucide-react";
 
 interface HealthCheck {
@@ -49,30 +50,57 @@ export default function SystemHealth() {
   const [lastChecked, setLastChecked] = useState<Date | null>(null);
   const [autoRefresh, setAutoRefresh] = useState(false);
   const [expandedCheck, setExpandedCheck] = useState<string | null>(null);
+  const [retryAttempt, setRetryAttempt] = useState(0);
+  const [notificationSent, setNotificationSent] = useState(false);
+
+  const notifyMutation = trpc.system.notifyOwner.useMutation();
 
   const userRole = (user as any)?.role;
 
-  const runCheck = useCallback(async () => {
+  const runCheck = useCallback(async (isRetry = false) => {
     setLoading(true);
     try {
       const res = await fetch("/api/health");
       const data = await res.json();
       setHealth(data);
       setLastChecked(new Date());
+      
+      // Reset retry counter on success
+      if (data.status === "healthy") {
+        setRetryAttempt(0);
+        setNotificationSent(false);
+      } else if (data.status === "error" || data.status === "degraded") {
+        // Auto-retry logic: retry up to 2 times with exponential backoff
+        if (!isRetry && retryAttempt < 2) {
+          const delay = Math.pow(2, retryAttempt) * 2000; // 2s, 4s
+          setTimeout(() => {
+            setRetryAttempt(prev => prev + 1);
+            runCheck(true);
+          }, delay);
+        } else if (retryAttempt >= 2 && !notificationSent) {
+          // All retries exhausted — send owner notification
+          const failedChecks = data.checks.filter((c: HealthCheck) => c.status === "error");
+          notifyMutation.mutate({
+            title: "🚨 System Health Alert",
+            content: `${failedChecks.length} health check(s) failed after 3 attempts:\n\n${failedChecks.map((c: HealthCheck) => `• ${CHECK_LABELS[c.name]?.label ?? c.name}: ${c.message}`).join("\n")}\n\nView details: ${window.location.origin}/system-health`,
+          });
+          setNotificationSent(true);
+        }
+      }
     } catch (e) {
       setHealth({ status: "error", timestamp: new Date().toISOString(), checks: [] });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [retryAttempt, notificationSent, notifyMutation]);
 
   useEffect(() => {
     runCheck();
-  }, [runCheck]);
+  }, []);
 
   useEffect(() => {
     if (!autoRefresh) return;
-    const interval = setInterval(runCheck, 30000);
+    const interval = setInterval(() => runCheck(), 30000);
     return () => clearInterval(interval);
   }, [autoRefresh, runCheck]);
 
@@ -100,7 +128,7 @@ export default function SystemHealth() {
             System Health
           </h1>
           <p className="text-sm text-gray-400 mt-0.5">
-            Live database query validation — self-diagnosing checks across all platform modules
+            Live database query validation with auto-retry and alerting
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -116,7 +144,7 @@ export default function SystemHealth() {
           </button>
           <Button
             size="sm"
-            onClick={runCheck}
+            onClick={() => runCheck()}
             disabled={loading}
             className="h-8 text-xs"
             style={{ background: "rgba(30,144,255,0.2)", color: "#1e90ff", border: "1px solid rgba(30,144,255,0.3)" }}
@@ -157,14 +185,23 @@ export default function SystemHealth() {
               <p className="text-xs text-gray-400">
                 {okCount} of {health.checks.length} checks passing
                 {errorCount > 0 && ` · ${errorCount} error${errorCount > 1 ? "s" : ""} detected`}
+                {retryAttempt > 0 && ` · Retry ${retryAttempt}/2`}
               </p>
             </div>
           </div>
-          {lastChecked && (
-            <p className="text-xs text-gray-600">
-              Last checked: {lastChecked.toLocaleTimeString()}
-            </p>
-          )}
+          <div className="flex items-center gap-3">
+            {notificationSent && (
+              <div className="flex items-center gap-1.5 text-xs text-yellow-400">
+                <Bell size={12} />
+                <span>Owner notified</span>
+              </div>
+            )}
+            {lastChecked && (
+              <p className="text-xs text-gray-600">
+                Last checked: {lastChecked.toLocaleTimeString()}
+              </p>
+            )}
+          </div>
         </div>
       )}
 
@@ -185,7 +222,7 @@ export default function SystemHealth() {
               style={{ borderColor: check.status === "ok" ? "#21262d" : "rgba(255,71,87,0.4)" }}
             >
               <button
-                className="w-full flex items-center justify-between p-3.5 text-left"
+                className="w-full flex items-center justify-between p-3.5 text-left hover:bg-[#161b22] transition-colors"
                 onClick={() => setExpandedCheck(isExpanded ? null : check.name)}
               >
                 <div className="flex items-center gap-3">
@@ -244,11 +281,11 @@ export default function SystemHealth() {
         })}
       </div>
 
-      {/* About Self-Diagnosis */}
+      {/* Auto-Retry & Alerting Info */}
       <div className="rounded-xl border border-[#30363d] bg-[#0d1117] p-5">
         <h2 className="text-sm font-semibold text-gray-300 mb-3 flex items-center gap-2">
           <Zap size={14} className="text-yellow-400" />
-          About Self-Diagnosis
+          Self-Diagnosis & Auto-Alerting
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-gray-500">
           <div>
@@ -256,8 +293,8 @@ export default function SystemHealth() {
             <p>Each check runs the exact SQL query used by the live platform. If a query fails, the error message and a suggested fix are shown inline — no need to dig through logs.</p>
           </div>
           <div>
-            <p className="font-semibold text-gray-300 mb-1">What it can't do (yet)</p>
-            <p>Automatic fixes require database write access and schema migrations. Currently, suggestions are advisory — a developer must apply the fix. Full auto-remediation is a Phase 2 feature.</p>
+            <p className="font-semibold text-gray-300 mb-1">Auto-retry & Alerts</p>
+            <p>When a check fails, the system automatically retries twice (2s, 4s delay). If all retries fail, an owner notification is sent with the full error context and a link to this page.</p>
           </div>
           <div>
             <p className="font-semibold text-gray-300 mb-1">Auto-refresh</p>

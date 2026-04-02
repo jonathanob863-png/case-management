@@ -28,8 +28,13 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export default function AutomatedReports() {
+  // Read URL params for case-linked report generation
+  const urlParams = new URLSearchParams(window.location.search);
+  const caseRefParam = urlParams.get('caseRef');
+  const caseTitleParam = urlParams.get('caseTitle');
+
   const [activeTab, setActiveTab] = useState("all");
-  const [showGenerateDialog, setShowGenerateDialog] = useState(false);
+  const [showGenerateDialog, setShowGenerateDialog] = useState(!!caseRefParam); // Auto-open if from case
   const [generateType, setGenerateType] = useState<string>("daily_brief");
   const [viewReport, setViewReport] = useState<any>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -111,6 +116,18 @@ export default function AutomatedReports() {
             <Plus className="h-4 w-4 mr-2" />Generate Report
           </Button>
         </div>
+
+        {/* Case context banner — shown when navigating from a case */}
+        {caseRefParam && (
+          <div className="flex items-center gap-3 bg-blue-900/20 border border-blue-700/40 rounded-lg px-4 py-3">
+            <FileText className="h-4 w-4 text-blue-400 flex-shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-blue-300 text-sm font-medium">Generating report for case <span className="font-mono">{caseRefParam}</span></p>
+              {caseTitleParam && <p className="text-blue-400/70 text-xs truncate">{caseTitleParam}</p>}
+            </div>
+            <p className="text-blue-400/60 text-xs">Report dialog opened automatically</p>
+          </div>
+        )}
 
         {/* Report Type Cards */}
         <div className="grid grid-cols-4 gap-4">

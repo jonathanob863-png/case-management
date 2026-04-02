@@ -732,3 +732,16 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Wire live RAZOR osint_entries to map pins with popups and detail card
 - [x] Add scrollable event feed panel on the left (Crisis24/Liveuamap style)
 - [x] Wire System Health (/system-health) and Help Centre (/help) into sidebar nav
+
+## Map & Health Enhancements — April 2026
+- [x] Add server-side geocoding to RAZOR OSINT ingestion (auto-populate lat/lng from location field)
+- [x] Add backfillGeocode procedure for existing RAZOR entries without coordinates
+- [x] Upgrade System Health page: auto-retry failed checks, send owner notification on failure
+- [ ] Add country risk choropleth layer to Geo Intel Map (GeoJSON polygon fills by risk rating)
+
+## Workflow Integration — April 2026
+- [x] Hub disappearing fix — remove p-4 padding on Hub/root routes in DashboardLayout
+- [x] Schedule → Hours Capacity: getScheduledHours procedure + Schedule vs Logged panel in HoursCapacity
+- [x] Case → Report Builder: Generate Report button on case rows navigates to /automated-reports with caseRef pre-filled
+- [x] AutomatedReports: reads caseRef/caseTitle URL params, shows case context banner, auto-opens dialog
+- [x] Service Request → Case: already built (approve mutation creates case + returns caseId)

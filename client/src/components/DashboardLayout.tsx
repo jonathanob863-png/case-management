@@ -365,7 +365,7 @@ function DashboardLayoutContent({
             <NotificationBell />
           </div>
         </div>
-        <main className="flex-1 p-4">{children}</main>
+        <main className={location === "/hub" || location === "/" ? "flex-1 overflow-auto" : "flex-1 p-4"}>{children}</main>
       </SidebarInset>
     </>
   );

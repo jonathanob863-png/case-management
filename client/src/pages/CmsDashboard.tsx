@@ -677,6 +677,11 @@ export default function CmsDashboard() {
                       <Zap size={12} className="mr-1" /> Escalate to RAZOR
                     </Button>
                   )}
+                  <Button size="sm" variant="outline" className="h-7 text-xs border-blue-900/50 text-blue-400 hover:bg-blue-900/20 bg-transparent" onClick={() => {
+                    navigate(`/automated-reports?caseRef=${encodeURIComponent(c.caseRef)}&caseTitle=${encodeURIComponent(c.title)}&caseId=${c.id}`);
+                  }}>
+                    <FileText size={12} className="mr-1" /> Generate Report
+                  </Button>
                   <Button size="sm" variant="outline" className="h-7 text-xs border-red-900/50 text-red-400 hover:bg-red-900/20 bg-transparent ml-auto" onClick={() => {
                     if (confirm(`Delete case ${c.caseRef}?`)) deleteMut.mutate({ id: c.id });
                   }}>
