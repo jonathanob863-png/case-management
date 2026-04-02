@@ -690,4 +690,19 @@ Be specific, actionable, and focused on data-driven solutions that scale globall
         reg_total: regCompliance.total ?? 0,
       };
     }),
+
+  // ─── Regulatory Change Alerts ────────────────────────────────────────────────
+
+  getRegAlerts: protectedProcedure
+    .input(z.object({ limit: z.number().default(50) }).optional())
+    .query(async ({ input }) => {
+      const { getRecentAlerts } = await import('../regulatoryMonitor.js');
+      return getRecentAlerts(input?.limit ?? 50);
+    }),
+
+  runRegMonitor: protectedProcedure
+    .mutation(async () => {
+      const { runRegulatoryMonitor } = await import('../regulatoryMonitor.js');
+      return runRegulatoryMonitor();
+    }),
 });

@@ -912,3 +912,12 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Review all audit framework seeds for SME accuracy (ISO 27001, DORA, GDPR, NIST CSF, SOX, ITIL)
 - [ ] Intel Collection Planning: AI auto-populate CCIRs/PIRs from RSS feed items for a given plan
 - [ ] Geo Intel Map: merge standalone map + show RAZOR intel data underneath map
+
+## Financial Investigations Enhancements (Apr 2026)
+- [ ] CSV bulk import for PEP lists — backend multipart upload + CSV parser
+- [ ] CSV bulk import for sanctions lists — same upload endpoint, different target table
+- [ ] CSV import frontend — drag-drop upload, column mapping, preview, confirm
+- [ ] Due Diligence PDF export — server-side PDF with AI narrative, risk score, findings
+- [ ] DD PDF download button on each report entry in Financial Investigations
+- [ ] Regulatory change monitor — scheduled job checking FATF/FCA/FinCEN RSS/web
+- [ ] Regulatory change alerts — push owner notification when new guidance detected

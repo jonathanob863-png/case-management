@@ -80,6 +80,14 @@ async function startServer() {
     }
   });
 
+  // CSV Bulk Import REST endpoints
+  const { csvImportRouter } = await import('../csvImport.js');
+  app.use('/api/import', csvImportRouter);
+
+  // Due Diligence PDF Export
+  const { ddPdfRouter } = await import('../ddPdfExport.js');
+  app.use('/api/dd-report', ddPdfRouter);
+
   // tRPC API
   app.use(
     "/api/trpc",
@@ -143,6 +151,25 @@ setInterval(async () => {
     console.error('[Location Monitor] Proximity check error:', e?.message);
   }
 }, 15 * 60 * 1000);
+
+// ─── Regulatory Change Monitor ──────────────────────────────────────────────
+import("../regulatoryMonitor.js").then(async ({ runRegulatoryMonitor }) => {
+  // Initial run on startup (delayed 2 min to let server settle)
+  setTimeout(async () => {
+    try {
+      const result = await runRegulatoryMonitor();
+      console.log(`[RegMonitor] Startup check — checked: ${result.checked}, alerts: ${result.alerts}`);
+    } catch (e: any) { console.error('[RegMonitor] Startup error:', e?.message); }
+  }, 2 * 60 * 1000);
+
+  // Run every 6 hours
+  setInterval(async () => {
+    try {
+      const result = await runRegulatoryMonitor();
+      if (result.alerts > 0) console.log(`[RegMonitor] Poll — ${result.alerts} new regulatory alerts`);
+    } catch (e: any) { console.error('[RegMonitor] Poll error:', e?.message); }
+  }, 6 * 60 * 60 * 1000);
+}).catch((e: any) => console.error('[RegMonitor] Import error:', e?.message));
 
 // ─── GDPR Notification & Auto-Purge Job ─────────────────────────────────────
 import("../gdprNotificationJob.js").then(({ startGdprNotificationJob }) => {

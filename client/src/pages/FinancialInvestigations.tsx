@@ -1,11 +1,12 @@
 import { useState, useMemo } from "react";
+import { CsvImportModal } from "@/components/CsvImportModal";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import {
   Search, Plus, Loader2, X, AlertTriangle, CheckCircle, Clock,
   Shield, FileText, Users, Globe, BookOpen, Sparkles, ChevronDown,
   ChevronUp, ExternalLink, Eye, Trash2, RefreshCw, Filter, BarChart2,
-  Flag, Scale, Building2, Zap
+  Flag, Scale, Building2, Zap, Upload
 } from "lucide-react";
 
 // ─── Colour helpers ──────────────────────────────────────────────────────────
@@ -290,6 +291,10 @@ function DueDiligenceTab() {
                 onClick={() => narrativeMut.mutate({ reportId: selectedId })}>
                 {narrativeMut.isPending ? <><Loader2 size={14} className="animate-spin mr-2" />Generating...</> : <><Sparkles size={14} className="mr-2" />Generate AI Narrative</>}
               </Button>
+              <Button variant="outline" className="border-green-700/50 text-green-400 hover:bg-green-950/20"
+                onClick={() => window.open(`/api/dd-report/${selectedId}/pdf`, "_blank")}>
+                <FileText size={14} className="mr-2" />Download PDF
+              </Button>
             </div>
 
             {/* Screening Results */}
@@ -446,9 +451,12 @@ function PEPScreeningTab() {
       <div>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-white font-semibold">PEP Register ({peps.length})</h3>
-          <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5">
-            <Search size={12} className="text-gray-500" />
-            <input className="bg-transparent text-white text-xs placeholder-gray-500 outline-none w-40" placeholder="Search PEPs..." value={search} onChange={e => setSearch(e.target.value)} />
+          <div className="flex items-center gap-3">
+            <PEPImportButton onRefresh={() => pepQ.refetch()} />
+            <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5">
+              <Search size={12} className="text-gray-500" />
+              <input className="bg-transparent text-white text-xs placeholder-gray-500 outline-none w-40" placeholder="Search PEPs..." value={search} onChange={e => setSearch(e.target.value)} />
+            </div>
           </div>
         </div>
         {pepQ.isLoading ? <div className="text-center py-8"><Loader2 className="animate-spin text-blue-400 mx-auto" size={20} /></div>
@@ -508,6 +516,7 @@ function SanctionsTab() {
             <option value="">All Lists</option>
             {lists.map(l => <option key={l} value={l}>{l}</option>)}
           </select>
+          <SanctionsImportButton onRefresh={() => sanctionsQ.refetch()} />
           <Button size="sm" className="bg-red-700 hover:bg-red-600" onClick={() => setShowAdd(v => !v)}><Plus size={14} className="mr-1" />Add Entry</Button>
         </div>
       </div>
@@ -741,6 +750,71 @@ function RegulatoryFrameworksTab() {
             ))}
           </div>
         )}
+
+      {/* Regulatory Change Alerts */}
+      <RegAlertsPanel />
+    </div>
+  );
+}
+
+// ─── Regulatory Change Alerts Panel ────────────────────────────────────────────────
+function RegAlertsPanel() {
+  const alertsQ = trpc.finInvestigations.getRegAlerts.useQuery({ limit: 30 });
+  const runMut = trpc.finInvestigations.runRegMonitor.useMutation({ onSuccess: () => alertsQ.refetch() });
+  const alerts = (alertsQ.data as any[]) || [];
+  const highAlerts = alerts.filter((a: any) => a.relevance_score >= 70);
+  const modAlerts = alerts.filter((a: any) => a.relevance_score >= 40 && a.relevance_score < 70);
+  const lowAlerts = alerts.filter((a: any) => a.relevance_score < 40);
+
+  return (
+    <div className="mt-6 border-t border-white/10 pt-6">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <Zap size={16} className="text-yellow-400" />
+          <h3 className="text-white font-semibold">Regulatory Change Monitor</h3>
+          <span className="text-gray-500 text-xs">FATF · FCA · FinCEN · EBA — checked every 6 hours</span>
+          {highAlerts.length > 0 && <span className="bg-red-700 text-white text-xs px-2 py-0.5 rounded-full">{highAlerts.length} critical</span>}
+        </div>
+        <Button size="sm" variant="ghost" className="text-yellow-400 border border-yellow-700/40 hover:bg-yellow-950/20 text-xs"
+          onClick={() => runMut.mutate()} disabled={runMut.isPending}>
+          {runMut.isPending ? <><Loader2 size={12} className="animate-spin mr-1" />Checking...</> : <><RefreshCw size={12} className="mr-1" />Check Now</>}
+        </Button>
+      </div>
+
+      {alertsQ.isLoading ? (
+        <div className="text-center py-6"><Loader2 className="animate-spin text-yellow-400 mx-auto" size={18} /></div>
+      ) : alerts.length === 0 ? (
+        <div className="text-center py-6 text-gray-600 text-sm">No regulatory alerts yet. Click "Check Now" to run the first scan.</div>
+      ) : (
+        <div className="space-y-2">
+          {alerts.map((a: any) => (
+            <div key={a.id} className={`rounded-lg p-3 border flex items-start gap-3 ${
+              a.relevance_score >= 70 ? "bg-red-950/15 border-red-900/40" :
+              a.relevance_score >= 40 ? "bg-yellow-950/15 border-yellow-900/40" :
+              "bg-white/3 border-white/8"
+            }`}>
+              <div className={`mt-0.5 w-2 h-2 rounded-full flex-shrink-0 ${
+                a.relevance_score >= 70 ? "bg-red-500" :
+                a.relevance_score >= 40 ? "bg-yellow-500" : "bg-gray-600"
+              }`} />
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-xs font-bold text-blue-400">[{a.feed_name}]</span>
+                  <span className="text-white text-xs font-medium truncate">{a.item_title}</span>
+                  <span className={`text-xs px-1.5 py-0.5 rounded flex-shrink-0 ${
+                    a.relevance_score >= 70 ? "bg-red-900/40 text-red-300" :
+                    a.relevance_score >= 40 ? "bg-yellow-900/40 text-yellow-300" : "bg-white/10 text-gray-400"
+                  }`}>{a.relevance_score}/100</span>
+                </div>
+                {a.relevance_summary && <p className="text-gray-400 text-xs">{a.relevance_summary}</p>}
+                {a.frameworks_affected && <p className="text-blue-500 text-xs mt-1">Frameworks: {a.frameworks_affected}</p>}
+                {a.item_url && <a href={a.item_url} target="_blank" rel="noopener noreferrer" className="text-blue-400 text-xs hover:underline mt-1 inline-flex items-center gap-1"><ExternalLink size={10} />View source</a>}
+              </div>
+              <span className="text-gray-600 text-xs flex-shrink-0">{new Date(a.created_at).toLocaleDateString()}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -888,6 +962,31 @@ function PEPListTab() {
 }
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
+// ─── Import Button helpers ──────────────────────────────────────────────────
+function PEPImportButton({ onRefresh }: { onRefresh: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button size="sm" variant="ghost" className="text-orange-400 hover:text-orange-300 border border-orange-700/40 hover:bg-orange-950/20 text-xs" onClick={() => setOpen(true)}>
+        <Upload size={12} className="mr-1" />Bulk Import
+      </Button>
+      <CsvImportModal open={open} onClose={() => setOpen(false)} type="pep" onSuccess={() => { setOpen(false); onRefresh(); }} />
+    </>
+  );
+}
+
+function SanctionsImportButton({ onRefresh }: { onRefresh: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button size="sm" variant="ghost" className="text-red-400 hover:text-red-300 border border-red-700/40 hover:bg-red-950/20 text-xs" onClick={() => setOpen(true)}>
+        <Upload size={12} className="mr-1" />Bulk Import
+      </Button>
+      <CsvImportModal open={open} onClose={() => setOpen(false)} type="sanctions" onSuccess={() => { setOpen(false); onRefresh(); }} />
+    </>
+  );
+}
+
 export default function FinancialInvestigations() {
   const [activeTab, setActiveTab] = useState("dd");
 
