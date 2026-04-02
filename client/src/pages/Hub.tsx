@@ -386,6 +386,50 @@ export default function Hub() {
         {/* ── Tool sections ───────────────────────────────────────────────────── */}
         {!filtered && (
           <div style={{ display: "flex", flexDirection: "column", gap: 36 }}>
+
+            {/* ── Manager Portal section (role-gated) ─────────────────────────── */}
+            {isManager && (
+              <section>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
+                  <div style={{ height: 1, flex: 1, background: "oklch(0.620 0.230 250 / 20%)" }} />
+                  <div style={{
+                    display: "inline-flex", alignItems: "center", gap: 7,
+                    background: "oklch(0.620 0.230 250 / 10%)",
+                    border: "1px solid oklch(0.620 0.230 250 / 25%)",
+                    borderRadius: 20, padding: "4px 14px",
+                  }}>
+                    <Building2 style={{ width: 11, height: 11, color: "oklch(0.720 0.180 250)" }} />
+                    <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "oklch(0.720 0.180 250)" }}>
+                      Manager Portal
+                    </span>
+                  </div>
+                  <div style={{ height: 1, flex: 1, background: "oklch(0.620 0.230 250 / 20%)" }} />
+                </div>
+
+                {/* Manager KPI strip */}
+                {managerKpis.length > 0 && (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
+                    {managerKpis.map(kpi => (
+                      <KpiCard key={kpi.label} label={kpi.label} value={kpi.value} status={kpi.status} />
+                    ))}
+                    <div style={{
+                      background: "oklch(0.130 0.012 250)",
+                      border: "1px solid oklch(1 0 0 / 7%)",
+                      borderRadius: 8, padding: "16px 18px",
+                      position: "relative", overflow: "hidden",
+                      flex: "1 1 120px", minWidth: 110,
+                    }}>
+                      <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: "oklch(0.680 0.180 145)", borderRadius: "8px 8px 0 0" }} />
+                      <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "oklch(0.540 0.012 250)", marginBottom: 8 }}>SLA Approaching</div>
+                      <div style={{ fontSize: 26, fontWeight: 800, color: srApproachingCount > 0 ? "oklch(0.800 0.160 65)" : "oklch(0.760 0.150 145)", lineHeight: 1, letterSpacing: "-0.02em" }}>{srApproachingCount}</div>
+                    </div>
+                  </div>
+                )}
+
+                <ToolSection title="Management Tools" tools={MANAGER_TOOLS} onNavigate={navigate} />
+              </section>
+            )}
+
             <ToolSection title="Core Workflow" tools={CORE_TOOLS} onNavigate={navigate} />
             <ToolSection title="Intelligence & Monitoring" tools={INTEL_TOOLS} onNavigate={navigate} />
             <ToolSection title="Operations & Reporting" tools={OPS_TOOLS} onNavigate={navigate} />

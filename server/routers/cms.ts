@@ -110,6 +110,31 @@ export const cmsRouter = router({
           createdBy: ctx.user.id,
         });
         await logAudit(db, "CASE_CREATED", ctx.user.email ?? "", ctx.user.name ?? "", caseRef, `Created case: ${input.title}`);
+        
+        // Fire-and-forget AI-L1 auto-triage
+        (async () => {
+          try {
+            const caseRow = await db.select().from(cases).where(eq(cases.caseRef, caseRef)).limit(1);
+            if (caseRow.length === 0) return;
+            const caseData = caseRow[0];
+            const prompt = `Triage this case:\n\nTitle: ${caseData.title}\nTemplate: ${caseData.template ?? 'N/A'}\nPriority: ${caseData.priority ?? 'regular'}\nRegion: ${caseData.region}\n\nProvide a JSON response with: escalate (boolean), confidence (0-1), reasoning (string), priority (low/medium/high/critical).`;
+            const resp = await invokeLLM({ messages: [{ role: 'user', content: prompt }] });
+            const rawContent = resp.choices[0]?.message?.content ?? '{}';
+            const content = typeof rawContent === 'string' ? rawContent : '{}';
+            let decision: any = {};
+            try { decision = JSON.parse(content); } catch {}
+            const verdict = `**AI-L1 Triage:**\n- Escalate: ${decision.escalate ? 'Yes' : 'No'}\n- Confidence: ${Math.round((decision.confidence ?? 0) * 100)}%\n- Priority: ${decision.priority ?? 'medium'}\n- Reasoning: ${decision.reasoning ?? 'N/A'}`;
+            await db.insert(caseNotes).values({
+              caseId: caseData.id,
+              note: verdict,
+              createdBy: 0, // System user
+              createdAt: new Date(),
+            });
+          } catch (err) {
+            console.error('[AI-L1 Auto-Triage Error]', err);
+          }
+        })();
+        
         return { success: true, caseRef };
       }),
 

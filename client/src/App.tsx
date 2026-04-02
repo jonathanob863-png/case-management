@@ -5,7 +5,9 @@ import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import DashboardLayout from "./components/DashboardLayout";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import Landing from "./pages/Landing";
+import Landing from "@/pages/Landing";
+import DemoMode from "@/pages/DemoMode";
+import HowItWorks from "@/pages/HowItWorks";
 import Hub from "./pages/Hub";
 import SopBot from "./pages/SopBot";
 import TdDashboard from "./pages/TdDashboard";
@@ -146,7 +148,9 @@ function Router() {
   return (
     <Switch>
       {/* Public landing page — no auth required */}
-      <Route path={"/"} component={Landing} />
+        <Route path="/" component={Landing} />
+        <Route path="/demo" component={DemoMode} />
+        <Route path="/how-it-works" component={HowItWorks} />
       {/* Requester portal — lightweight, separate from main dashboard */}
       <Route path={"/request-portal"} component={RequesterPortal} />
       {/* Stakeholder view — public token-based access */}

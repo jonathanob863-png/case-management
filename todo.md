@@ -869,3 +869,7 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Fix all db.execute errors across all routers
 - [x] Build Admin Console at /admin
 - [x] Role-based login redirect (requester → /request-portal, analyst → /hub, admin → /admin)
+- [ ] Wire AI-L1 auto-triage on case creation
+- [ ] Build Manager Portal role-gated view on Hub
+- [ ] Build public demo mode with sample data
+- [ ] Build How It Works interactive mindmap page
