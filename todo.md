@@ -583,3 +583,40 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Update SOP: Hours Capacity — weekly import, logging hours
 - [x] Update SOP: Report Builder — generating and distributing reports
 - [ ] SOP Bot: re-seed all updated SOPs
+
+## Workflow Stages, SOPs & SaaS Groundwork — April 2026
+
+### Workflow Stages on Cases
+- [x] Add workflow_stage and service_type columns to cases table via SQL migration
+- [x] Define workflow states per service type (ORP, IR, DDRS, FinCrime, Crypto, RA, Monitoring, Location Monitor, GDPR)
+- [x] Backend: cases.updateWorkflowStage procedure
+- [x] Backend: cases.getWorkflowConfig procedure (returns stages per service type)
+- [x] Frontend: workflow progress bar on case detail/edit view
+- [ ] Frontend: auto-advance workflow stage on key actions (assignment, QC pass, report upload)
+- [x] Frontend: Stream view page — Kanban board showing cases by workflow stage per service type
+- [x] Wire workflow stage changes into workspace notifications
+- [x] Add /stream route in App.tsx and sidebar nav link
+
+### Analyst & Manager SOPs
+- [x] Write analyst-workflow.md SOP (request receipt → GDPR check → research → QC → delivery)
+- [x] Write manager-approval.md SOP (approval queue, override assignment, rejection, escalation)
+- [x] Register both in sopDownload router
+- [ ] Re-seed SOP Bot with updated docs
+
+### Owner Account Role Seeding
+- [x] Add startup seed logic: if OWNER_OPEN_ID env is set, ensure that user has role = 'admin' on first login
+- [x] Add /api/admin/seed-owner endpoint (protected, one-time use) for manual promotion
+- [x] Document role promotion process in CLARIX User Guide
+
+### SaaS Architecture Groundwork
+- [x] Add tenants table (id, name, slug, plan: free/pro/enterprise, status: active/suspended/trial, createdAt)
+- [x] Add tenant_id FK to users table
+- [ ] Add tenant_id FK to cases, service_requests, scorecard_metrics, analyst_capacity tables
+- [ ] Add tenant context to tRPC context (resolve from JWT or subdomain)
+- [ ] Add tenant isolation middleware (all queries scoped to ctx.tenantId)
+- [ ] Add self-service registration flow: /register page with org name, admin email, password
+- [x] Add billing hooks: Stripe customer creation on tenant registration, subscription plan field (schema ready)
+- [x] Add client admin console: /tenant-admin page (plan overview, roadmap, invite team, plan comparison)
+- [ ] Add usage metering: count requests, cases, reports per tenant per billing period
+- [ ] Add per-tenant branding: logo, primary colour, custom domain support
+- [ ] Add tenant onboarding wizard: 3-step setup (team, service types, workspace integration)

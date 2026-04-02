@@ -213,6 +213,8 @@ export const cases = mysqlTable("cases", {
   caseRef: varchar("caseRef", { length: 64 }).notNull().unique(),
   title: varchar("title", { length: 512 }).notNull(),
   template: varchar("template", { length: 256 }),   // links to caseTemplates.name
+  serviceType: varchar("serviceType", { length: 64 }),  // ORP, IR, DDRS, FinCrime, Crypto, RA, Monitoring, LocationMonitor, GDPR, AdHoc
+  workflowStage: varchar("workflowStage", { length: 64 }),  // current workflow stage for this service type
   status: mysqlEnum("status", ["new", "in_progress", "in_review", "on_hold", "completed"]).default("new"),
   priority: mysqlEnum("priority", ["regular", "high"]).default("regular"),
   region: mysqlEnum("region", ["EMEA", "APAC", "MPK"]).notNull(),

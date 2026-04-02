@@ -47,6 +47,8 @@ import HoursCapacity from "./pages/HoursCapacity";
 import AutomatedReports from "./pages/AutomatedReports";
 import WorkspaceIntegrations from "./pages/WorkspaceIntegrations";
 import ServiceRequests from "./pages/ServiceRequests";
+import CaseStream from "./pages/CaseStream";
+import TenantAdmin from "./pages/TenantAdmin";
 import RequesterPortal from "./pages/RequesterPortal";
 
 function AuthenticatedApp() {
@@ -116,6 +118,8 @@ function AuthenticatedApp() {
         <Route path={"/automated-reports"} component={AutomatedReports} />
         <Route path={"/workspace-integrations"} component={WorkspaceIntegrations} />
         <Route path={"/service-requests"} component={ServiceRequests} />
+        <Route path={"/case-stream"} component={CaseStream} />
+        <Route path={"/tenant-admin"} component={TenantAdmin} />
         <Route path={"/404"} component={NotFound} />
         <Route component={NotFound} />
       </Switch>

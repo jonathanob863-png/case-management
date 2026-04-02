@@ -51,6 +51,8 @@ import {
   Zap,
   TrendingUp,
   Inbox,
+  Layers,
+  Building2,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -87,6 +89,7 @@ const ALL_MENU_ITEMS = [
   { icon: MapPin, label: "Location Monitor", path: "/location-monitor", roles: ["all"] },
   { icon: Eye, label: "Subject Monitoring", path: "/subject-monitoring", roles: ["all"] },
   { icon: Inbox, label: "Service Requests", path: "/service-requests", roles: ["all"] },
+  { icon: Layers, label: "Case Stream", path: "/case-stream", roles: ["all"] },
   // Manager/Admin only — metrics, compliance, capacity, integrations
   { icon: BarChart2, label: "Scorecard Dashboard", path: "/scorecard", roles: ["manager", "admin"] },
   { icon: CheckSquare, label: "ISO Audit Tracker", path: "/iso-audit", roles: ["manager", "admin"] },
@@ -94,6 +97,7 @@ const ALL_MENU_ITEMS = [
   { icon: Clock, label: "Hours Capacity", path: "/hours-capacity", roles: ["manager", "admin"] },
   { icon: TrendingUp, label: "Report Builder", path: "/automated-reports", roles: ["manager", "admin"] },
   { icon: Zap, label: "Workspace Integrations", path: "/workspace-integrations", roles: ["manager", "admin"] },
+  { icon: Building2, label: "Tenant Admin (SaaS)", path: "/tenant-admin", roles: ["admin"] },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";

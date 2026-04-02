@@ -210,6 +210,62 @@ export const cmsRouter = router({
         }
         return stats;
       }),
+
+    updateWorkflowStage: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        serviceType: z.string(),
+        workflowStage: z.string(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new Error("DB unavailable");
+        await db.update(cases).set({
+          serviceType: input.serviceType,
+          workflowStage: input.workflowStage,
+        } as any).where(eq(cases.id, input.id));
+        const rows = await db.select().from(cases).where(eq(cases.id, input.id)).limit(1);
+        if (rows[0]) {
+          await logAudit(db, "CASE_UPDATED", ctx.user.email ?? "", ctx.user.name ?? "", rows[0].caseRef,
+            `Workflow stage: ${input.workflowStage} (${input.serviceType})`);
+        }
+        // Notify on key stages
+        const notifyStages = ["qc", "delivered", "closed", "escalation", "alert"];
+        if (notifyStages.includes(input.workflowStage) && rows[0]) {
+          try {
+            const { sendWorkspaceNotification } = await import("./workspaceIntegrations");
+            await sendWorkspaceNotification(
+              "escalation",
+              `\uD83D\uDD04 Case ${rows[0].caseRef} workflow updated`,
+              `Case "${rows[0].title}" moved to stage: **${input.workflowStage}** (${input.serviceType})`
+            );
+          } catch { /* non-fatal */ }
+        }
+        return { success: true };
+      }),
+
+    getWorkflowConfig: protectedProcedure
+      .input(z.object({ serviceType: z.string().optional() }))
+      .query(({ input }) => {
+        // Import workflow config inline to avoid ESM/CJS issues
+        const configs: Record<string, any> = {
+          ORP: { stages: ["requested","gdpr_confirmed","assigned","research","drafting","qc","delivered"] },
+          IR: { stages: ["requested","gdpr_confirmed","assigned","scoping","research","analysis","drafting","qc","delivered"] },
+          DDRS: { stages: ["requested","gdpr_confirmed","assigned","research","sanctions_check","adverse_media","drafting","qc","delivered"] },
+          FinCrime: { stages: ["requested","assigned","transaction_analysis","entity_mapping","sanctions_check","drafting","qc","delivered"] },
+          Crypto: { stages: ["requested","assigned","wallet_tracing","exchange_analysis","risk_scoring","drafting","qc","delivered"] },
+          RA: { stages: ["requested","assigned","threat_assessment","vulnerability_review","risk_matrix","recommendations","qc","delivered"] },
+          Monitoring: { stages: ["requested","gdpr_confirmed","assigned","search_setup","active_monitoring","alert_review","escalation","closed"] },
+          LocationMonitor: { stages: ["requested","assigned","location_setup","active","alert","closed"] },
+          GDPR: { stages: ["received","identity_verified","assigned","data_search","review","response_drafted","delivered"] },
+          AdHoc: { stages: ["requested","assigned","in_progress","review","delivered"] },
+        };
+        const options = Object.keys(configs).map(k => ({ value: k, label: k }));
+        if (input.serviceType && configs[input.serviceType]) {
+          return { stages: configs[input.serviceType].stages, options };
+        }
+        return { stages: [], options, allConfigs: configs };
+      }),
   }),
 
   // ── Case Notes ─────────────────────────────────────────────────────────────

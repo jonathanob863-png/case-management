@@ -25,6 +25,8 @@ const SOP_DOCS: Record<string, { filename: string; title: string }> = {
   "iso-audit-tracker": { filename: "iso-audit-tracker.md", title: "ISO Audit Tracker SOP" },
   // Requests & integrations
   "service-requests": { filename: "service-requests.md", title: "Service Request Portal SOP" },
+  "analyst-workflow": { filename: "analyst-workflow.md", title: "Analyst Workflow SOP" },
+  "manager-approval-process": { filename: "manager-approval-process.md", title: "Manager Approval Process SOP" },
   "workspace-integrations": { filename: "workspace-integrations.md", title: "Workspace Integrations SOP" },
 };
 

@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Plus, Search, RefreshCw, Archive, Trash2, ChevronDown, ChevronUp, ExternalLink, Users, BarChart2, Calendar, FileText, Shield, Settings, Zap, Sparkles, Pencil, Bot, Copy, CheckCheck } from "lucide-react";
 import { Link, useLocation } from "wouter";
+import { WorkflowProgressBar } from "@/components/WorkflowProgressBar";
 
 const STATUS_COLORS: Record<string, string> = {
   new: "#8b949e",
@@ -460,6 +461,15 @@ export default function CmsDashboard() {
             {/* Expanded detail */}
             {expandedCase === c.id && (
               <div className="border-t border-[#30363d] p-4 bg-[#0d1117]">
+                {/* Workflow Progress Bar — shown when case has a service type */}
+                {(c as any).serviceType && (
+                  <div className="mb-4 p-3 rounded-lg bg-[#161b22] border border-[#30363d]">
+                    <WorkflowProgressBar
+                      serviceType={(c as any).serviceType}
+                      currentStage={(c as any).workflowStage}
+                    />
+                  </div>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
                   <div>
                     <Label className="text-xs text-gray-500">Status</Label>
