@@ -873,3 +873,8 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Build Manager Portal role-gated view on Hub
 - [ ] Build public demo mode with sample data
 - [ ] Build How It Works interactive mindmap page
+
+## Next Steps (April 2026)
+- [ ] Add reassign case button and dropdown to Team Workload drill-down for real-time workload rebalancing
+- [ ] Wire Financial Intelligence Suite to live case data (Transaction Network and UBO Mapping)
+- [ ] Add choropleth heatmap overlay to Globe Intel map with country polygon fills based on risk score

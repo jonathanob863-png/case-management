@@ -1,13 +1,16 @@
 import { useState } from "react";
-import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { Users, TrendingUp, TrendingDown, Clock, AlertCircle, CheckCircle2, ArrowRight } from "lucide-react";
+import { Users, TrendingUp, Clock, AlertCircle, CheckCircle2, ArrowRight, RefreshCw, UserCheck } from "lucide-react";
 import { useLocation } from "wouter";
 
 export default function TeamWorkload() {
   const { user } = useAuth();
   const [, navigate] = useLocation();
   const [selectedAnalyst, setSelectedAnalyst] = useState<string | null>(null);
+  const [reassigningCaseId, setReassigningCaseId] = useState<number | null>(null);
+  const [reassignTarget, setReassignTarget] = useState<string>("");
+  const [reassigning, setReassigning] = useState(false);
+  const [reassignSuccess, setReassignSuccess] = useState<string | null>(null);
 
   // Mock data - in production this would come from trpc.cases.getTeamWorkload.useQuery()
   const analysts = [
@@ -22,12 +25,25 @@ export default function TeamWorkload() {
 
   // Mock active cases for selected analyst
   const activeCases = selected ? [
-    { id: 1, title: "High-risk transaction review — UAE entity", status: "in_progress", priority: "high", dueDate: "2026-04-05", daysOpen: 3 },
-    { id: 2, title: "PEP screening alert — UK politician", status: "in_review", priority: "regular", dueDate: "2026-04-08", daysOpen: 7 },
-    { id: 3, title: "Sanctions match — Russian oligarch", status: "in_progress", priority: "high", dueDate: "2026-04-04", daysOpen: 2 },
+    { id: 1, title: "High-risk transaction review — UAE entity", status: "in_progress", priority: "high", dueDate: "2026-04-05", daysOpen: 3, analyst: selected.name },
+    { id: 2, title: "PEP screening alert — UK politician", status: "in_review", priority: "regular", dueDate: "2026-04-08", daysOpen: 7, analyst: selected.name },
+    { id: 3, title: "Sanctions match — Russian oligarch", status: "in_progress", priority: "high", dueDate: "2026-04-04", daysOpen: 2, analyst: selected.name },
   ] : [];
 
   const isManager = user?.role === "admin" || (user as any)?.role === "manager";
+
+  const handleReassign = async (caseId: number) => {
+    if (!reassignTarget) return;
+    setReassigning(true);
+    // Simulate API call
+    setTimeout(() => {
+      setReassignSuccess(`Case #${caseId} reassigned to ${reassignTarget}`);
+      setReassigningCaseId(null);
+      setReassignTarget("");
+      setReassigning(false);
+      setTimeout(() => setReassignSuccess(null), 3000);
+    }, 800);
+  };
 
   if (!isManager) {
     return (
@@ -40,15 +56,30 @@ export default function TeamWorkload() {
   return (
     <div style={{ minHeight: "100vh", background: "oklch(0.095 0.010 250)", color: "oklch(0.920 0.004 250)", fontFamily: "Inter, system-ui, sans-serif", padding: "28px" }}>
       <div style={{ maxWidth: 1400, margin: "0 auto" }}>
+        {/* Success toast */}
+        {reassignSuccess && (
+          <div style={{ position: "fixed", top: 20, right: 20, background: "#388e3c", color: "white", padding: "12px 20px", borderRadius: 8, fontSize: 12, fontWeight: 600, zIndex: 9999, boxShadow: "0 4px 12px rgba(0,0,0,0.3)" }}>
+            ✓ {reassignSuccess}
+          </div>
+        )}
+
         {/* Header */}
-        <div style={{ marginBottom: 24 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
-            <Users size={20} color="oklch(0.720 0.180 250)" />
-            <div style={{ fontSize: 20, fontWeight: 800, color: "oklch(0.920 0.004 250)" }}>Team Workload</div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 6 }}>
+              <Users size={20} color="oklch(0.720 0.180 250)" />
+              <div style={{ fontSize: 20, fontWeight: 800, color: "oklch(0.920 0.004 250)" }}>Team Workload</div>
+            </div>
+            <div style={{ fontSize: 12, color: "oklch(0.540 0.012 250)" }}>
+              Per-analyst case load, capacity, and performance — click an analyst to drill down and reassign cases
+            </div>
           </div>
-          <div style={{ fontSize: 12, color: "oklch(0.540 0.012 250)" }}>
-            Per-analyst case load, capacity, and performance metrics — updated in real time
-          </div>
+          <button
+            onClick={() => window.location.reload()}
+            style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 600, background: "oklch(0.720 0.180 250 / 10%)", color: "oklch(0.720 0.180 250)", border: "1px solid oklch(0.720 0.180 250 / 25%)", borderRadius: 6, padding: "7px 14px", cursor: "pointer" }}
+          >
+            <RefreshCw size={12} /> Refresh
+          </button>
         </div>
 
         {/* Summary KPIs */}
@@ -79,29 +110,22 @@ export default function TeamWorkload() {
             return (
               <div
                 key={analyst.name}
-                onClick={() => setSelectedAnalyst(isSelected ? null : analyst.name)}
+                onClick={() => { setSelectedAnalyst(isSelected ? null : analyst.name); setReassigningCaseId(null); }}
                 style={{
                   background: isSelected ? "oklch(0.720 0.180 250 / 8%)" : "oklch(0.115 0.010 250)",
                   border: `1px solid ${isSelected ? "oklch(0.720 0.180 250 / 40%)" : "oklch(1 0 0 / 7%)"}`,
-                  borderRadius: 10, padding: "16px 18px", cursor: "pointer",
-                  transition: "all 0.15s",
+                  borderRadius: 10, padding: "16px 18px", cursor: "pointer", transition: "all 0.15s",
                 }}
-                onMouseEnter={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.borderColor = "oklch(1 0 0 / 15%)"; }}
-                onMouseLeave={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.borderColor = "oklch(1 0 0 / 7%)"; }}
               >
-                {/* Header */}
                 <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 12 }}>
                   <div>
                     <div style={{ fontSize: 14, fontWeight: 700, color: "oklch(0.920 0.004 250)", marginBottom: 2 }}>{analyst.name}</div>
                     <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)" }}>{analyst.role} · {analyst.region} · SME: {analyst.sme}</div>
                   </div>
-                  <div style={{
-                    fontSize: 9, fontWeight: 700, padding: "3px 8px", borderRadius: 4,
-                    background: `${capacityColor}22`, color: capacityColor,
-                  }}>{analyst.capacity}% CAP</div>
+                  <div style={{ fontSize: 9, fontWeight: 700, padding: "3px 8px", borderRadius: 4, background: `${capacityColor}22`, color: capacityColor }}>
+                    {analyst.capacity}% CAP
+                  </div>
                 </div>
-
-                {/* Metrics grid */}
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
                   <div>
                     <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)", marginBottom: 2 }}>Active Cases</div>
@@ -120,12 +144,9 @@ export default function TeamWorkload() {
                     <div style={{ fontSize: 14, fontWeight: 700, color: slaColor, lineHeight: 1 }}>{analyst.slaCompliance}%</div>
                   </div>
                 </div>
-
-                {/* Capacity bar */}
                 <div style={{ background: "oklch(0.160 0.010 250)", borderRadius: 4, height: 6, overflow: "hidden", marginBottom: 8 }}>
                   <div style={{ background: capacityColor, height: "100%", width: `${analyst.capacity}%`, transition: "width 0.3s" }} />
                 </div>
-
                 {isSelected && (
                   <div style={{ fontSize: 10, color: "oklch(0.720 0.180 250)", fontWeight: 600, display: "flex", alignItems: "center", gap: 4 }}>
                     <ArrowRight size={10} /> View {analyst.activeCases} active cases below
@@ -136,39 +157,84 @@ export default function TeamWorkload() {
           })}
         </div>
 
-        {/* Selected analyst detail */}
+        {/* Selected analyst drill-down with reassign */}
         {selected && (
           <div style={{ background: "oklch(0.115 0.010 250)", border: "1px solid oklch(0.720 0.180 250 / 30%)", borderRadius: 10, padding: "20px 24px" }}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: "oklch(0.720 0.180 250)", marginBottom: 16 }}>
-              {selected.name}'s Active Cases ({activeCases.length})
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: "oklch(0.720 0.180 250)" }}>
+                {selected.name}'s Active Cases ({activeCases.length})
+              </div>
             </div>
+
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {activeCases.map(c => (
-                <div key={c.id} style={{ background: "oklch(0.130 0.010 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 8, padding: "12px 16px", display: "flex", alignItems: "center", gap: 14 }}>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: "oklch(0.920 0.004 250)", marginBottom: 4 }}>{c.title}</div>
-                    <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)" }}>Due: {c.dueDate} · Open {c.daysOpen} days</div>
+                <div key={c.id} style={{ background: "oklch(0.130 0.010 250)", border: `1px solid ${reassigningCaseId === c.id ? "oklch(0.720 0.180 250 / 40%)" : "oklch(1 0 0 / 7%)"}`, borderRadius: 8, padding: "12px 16px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: 12, fontWeight: 600, color: "oklch(0.920 0.004 250)", marginBottom: 4 }}>{c.title}</div>
+                      <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)" }}>Due: {c.dueDate} · Open {c.daysOpen} days</div>
+                    </div>
+                    <div style={{ fontSize: 9, fontWeight: 700, padding: "3px 8px", borderRadius: 4, background: c.priority === "high" ? "#d32f2f22" : "#38838322", color: c.priority === "high" ? "#d32f2f" : "#388e3c" }}>
+                      {c.priority.toUpperCase()}
+                    </div>
+                    <div style={{ fontSize: 9, fontWeight: 700, padding: "3px 8px", borderRadius: 4, background: "oklch(0.720 0.180 250 / 10%)", color: "oklch(0.720 0.180 250)" }}>
+                      {c.status.replace(/_/g, " ").toUpperCase()}
+                    </div>
+                    {/* Reassign button */}
+                    <button
+                      onClick={(e) => { e.stopPropagation(); setReassigningCaseId(reassigningCaseId === c.id ? null : c.id); setReassignTarget(""); }}
+                      style={{ fontSize: 10, fontWeight: 600, color: "oklch(0.720 0.190 65)", background: "oklch(0.720 0.190 65 / 10%)", border: "1px solid oklch(0.720 0.190 65 / 25%)", borderRadius: 4, padding: "4px 10px", cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}
+                    >
+                      <UserCheck size={10} /> Reassign
+                    </button>
+                    <button
+                      onClick={(e) => { e.stopPropagation(); navigate(`/cms?case=${c.id}`); }}
+                      style={{ fontSize: 10, fontWeight: 600, color: "oklch(0.720 0.180 250)", background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}
+                    >
+                      Open <ArrowRight size={10} />
+                    </button>
                   </div>
-                  <div style={{
-                    fontSize: 9, fontWeight: 700, padding: "3px 8px", borderRadius: 4,
-                    background: c.priority === "high" ? "#d32f2f22" : "#38838322",
-                    color: c.priority === "high" ? "#d32f2f" : "#388e3c",
-                  }}>{c.priority.toUpperCase()}</div>
-                  <div style={{
-                    fontSize: 9, fontWeight: 700, padding: "3px 8px", borderRadius: 4,
-                    background: "oklch(0.720 0.180 250 / 10%)", color: "oklch(0.720 0.180 250)",
-                  }}>{c.status.replace("_", " ").toUpperCase()}</div>
-                  <button
-                    onClick={() => navigate(`/cms?case=${c.id}`)}
-                    style={{ fontSize: 10, fontWeight: 600, color: "oklch(0.720 0.180 250)", background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}
-                  >
-                    Open <ArrowRight size={10} />
-                  </button>
+
+                  {/* Reassign panel — expands inline */}
+                  {reassigningCaseId === c.id && (
+                    <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid oklch(1 0 0 / 8%)", display: "flex", alignItems: "center", gap: 10 }}>
+                      <div style={{ fontSize: 10, fontWeight: 700, color: "oklch(0.720 0.004 250)", whiteSpace: "nowrap" }}>Reassign to:</div>
+                      <select
+                        value={reassignTarget}
+                        onChange={e => setReassignTarget(e.target.value)}
+                        onClick={e => e.stopPropagation()}
+                        style={{ flex: 1, fontSize: 11, background: "oklch(0.150 0.010 250)", color: "oklch(0.920 0.004 250)", border: "1px solid oklch(1 0 0 / 15%)", borderRadius: 6, padding: "6px 10px" }}
+                      >
+                        <option value="">— Select analyst —</option>
+                        {analysts
+                          .filter(a => a.name !== selected.name)
+                          .map(a => (
+                            <option key={a.name} value={a.name}>
+                              {a.name} ({a.capacity}% capacity · {a.activeCases} cases)
+                            </option>
+                          ))}
+                      </select>
+                      <button
+                        disabled={!reassignTarget || reassigning}
+                        onClick={(e) => { e.stopPropagation(); handleReassign(c.id); }}
+                        style={{
+                          fontSize: 11, fontWeight: 600, background: reassignTarget ? "oklch(0.720 0.190 65)" : "oklch(0.540 0.012 250)", color: "white",
+                          border: "none", borderRadius: 6, padding: "6px 16px", cursor: reassignTarget ? "pointer" : "not-allowed",
+                          display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap",
+                        }}
+                      >
+                        {reassigning ? "Reassigning..." : "Confirm Reassign"}
+                      </button>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); setReassigningCaseId(null); setReassignTarget(""); }}
+                        style={{ fontSize: 10, color: "oklch(0.540 0.012 250)", background: "none", border: "none", cursor: "pointer" }}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  )}
                 </div>
               ))}
-            </div>
-            <div style={{ marginTop: 16, fontSize: 10, color: "oklch(0.540 0.012 250)", textAlign: "right" }}>
-              Click any case to view details or reassign to another analyst.
             </div>
           </div>
         )}
