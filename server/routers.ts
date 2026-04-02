@@ -2126,6 +2126,40 @@ export const appRouter = router({
         const busyA = Number(busyAnalysts?.cnt ?? 0);
         const capacityPct = totalA > 0 ? Math.round((busyA / totalA) * 100) : null;
 
+        // ── Week-over-week deltas ─────────────────────────────────────────────
+        // Last week's open cases (Mon–Sun of previous week)
+        const [_lastWkOpen] = await conn.execute(
+          "SELECT COUNT(*) as cnt FROM cases WHERE status != 'completed' AND createdAt < DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)"
+        );
+        const lastWkOpen = Number((_lastWkOpen as any[])[0]?.cnt ?? 0);
+
+        // Last week's SLA breaches
+        const [_lastWkSla] = await conn.execute(
+          "SELECT COUNT(*) as cnt FROM cases WHERE status != 'completed' AND createdAt < DATE_SUB(NOW(), INTERVAL 14 DAY)"
+        );
+        const lastWkSla = Number((_lastWkSla as any[])[0]?.cnt ?? 0);
+
+        // Last week's high priority
+        const [_lastWkHigh] = await conn.execute(
+          "SELECT COUNT(*) as cnt FROM cases WHERE status != 'completed' AND priority = 'high' AND createdAt < DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)"
+        );
+        const lastWkHigh = Number((_lastWkHigh as any[])[0]?.cnt ?? 0);
+
+        // Last week's completed
+        const [_lastWkClosed] = await conn.execute(
+          "SELECT COUNT(*) as cnt FROM cases WHERE status = 'completed' AND updatedAt >= DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) + 7 DAY) AND updatedAt < DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)"
+        );
+        const lastWkClosed = Number((_lastWkClosed as any[])[0]?.cnt ?? 0);
+
+        // Last week's active SRs
+        const [_lastWkSr] = await conn.execute(
+          "SELECT COUNT(*) as cnt FROM service_requests WHERE status = 'active' AND createdAt < DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)"
+        );
+        const lastWkSr = Number((_lastWkSr as any[])[0]?.cnt ?? 0);
+
+        // Helper: compute delta (positive = increase, negative = decrease)
+        const delta = (now: number, prev: number) => prev === 0 ? null : now - prev;
+
         // 7-day trends: cases opened per day for last 7 days
         const [_caseTrend] = await conn.execute(`
           SELECT DATE(createdAt) as day, COUNT(*) as cnt
@@ -2181,15 +2215,27 @@ export const appRouter = router({
         `);
         const srTrend = buildTrend(_srTrend as Array<{ day: string; cnt: number }>);
 
+        const openCasesNow = Number(openCases?.cnt ?? 0);
+        const slaBreachesNow = Number(slaBreach?.cnt ?? 0);
+        const highPriNow = Number(highPri?.cnt ?? 0);
+        const closedWeekNow = Number(closedWeek?.cnt ?? 0);
+        const srActiveNow = Number(srActive?.cnt ?? 0);
+
         return {
           approvalQueueDepth: Number(srPending?.cnt ?? 0),
-          slaBreaches: Number(slaBreach?.cnt ?? 0),
+          slaBreaches: slaBreachesNow,
           slaApproaching: Number(slaWarn?.cnt ?? 0),
-          openCases: Number(openCases?.cnt ?? 0),
-          closedThisWeek: Number(closedWeek?.cnt ?? 0),
-          activeServiceRequests: Number(srActive?.cnt ?? 0),
-          highPriorityCases: Number(highPri?.cnt ?? 0),
+          openCases: openCasesNow,
+          closedThisWeek: closedWeekNow,
+          activeServiceRequests: srActiveNow,
+          highPriorityCases: highPriNow,
           teamCapacityPct: capacityPct,
+          // Week-over-week deltas (null = no prior data)
+          deltaOpenCases: delta(openCasesNow, lastWkOpen),
+          deltaSlaBreaches: delta(slaBreachesNow, lastWkSla),
+          deltaHighPriority: delta(highPriNow, lastWkHigh),
+          deltaClosedThisWeek: delta(closedWeekNow, lastWkClosed),
+          deltaActiveServiceRequests: delta(srActiveNow, lastWkSr),
           // 7-day sparkline trends
           openCasesTrend,
           slaBreachTrend,

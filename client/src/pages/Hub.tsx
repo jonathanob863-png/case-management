@@ -1,5 +1,5 @@
 // Hub.tsx — Operations Hub (redesigned v2)
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import {
@@ -146,12 +146,13 @@ function ToolSection({
 
 // ── KPI card ─────────────────────────────────────────────────────────────────
 function KpiCard({
-  label, value, status, trend,
+  label, value, status, trend, delta,
 }: {
   label: string;
   value: string | number;
   status: "ok" | "warn" | "alert" | "neutral";
   trend?: number[]; // 7-day history for sparkline
+  delta?: number | null; // week-over-week change
 }) {
   const statusStyles = {
     ok:      { topColor: "oklch(0.680 0.180 145)", valueColor: "oklch(0.760 0.150 145)" },
@@ -200,8 +201,22 @@ function KpiCard({
           </svg>
         )}
       </div>
-      <div style={{ fontSize: 26, fontWeight: 800, color: s.valueColor, lineHeight: 1, letterSpacing: "-0.02em" }}>
-        {value}
+      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        <div style={{ fontSize: 26, fontWeight: 800, color: s.valueColor, lineHeight: 1, letterSpacing: "-0.02em" }}>
+          {value}
+        </div>
+        {delta !== undefined && delta !== null && (
+          <div style={{
+            display: "inline-flex", alignItems: "center", gap: 2,
+            fontSize: 9, fontWeight: 700, letterSpacing: "0.04em",
+            color: delta > 0 ? "oklch(0.700 0.200 27)" : delta < 0 ? "oklch(0.760 0.150 145)" : "oklch(0.540 0.012 250)",
+            background: delta > 0 ? "oklch(0.700 0.200 27 / 15%)" : delta < 0 ? "oklch(0.760 0.150 145 / 15%)" : "oklch(0.540 0.012 250 / 10%)",
+            borderRadius: 4, padding: "2px 5px",
+          }}>
+            <span style={{ fontSize: 8 }}>{delta > 0 ? "▲" : delta < 0 ? "▼" : "●"}</span>
+            <span>{Math.abs(delta)}</span>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -233,6 +248,12 @@ export default function Hub() {
     return "csv";
   });
   const [scheduleSaved, setScheduleSaved] = useState(false);
+  const [notificationThreshold, setNotificationThreshold] = useState<number>(() => {
+    if (typeof window !== "undefined") return Number(localStorage.getItem("clarix_notification_threshold") ?? "5");
+    return 5;
+  });
+  const [hasShownAlert, setHasShownAlert] = useState(false);
+  const [showPrintView, setShowPrintView] = useState(false);
   const { user } = useAuth();
   const isManager = user?.role === "admin" || (user as any)?.role === "manager";
 
@@ -274,6 +295,28 @@ export default function Hub() {
         t.desc.toLowerCase().includes(search.toLowerCase())
       )
     : null;
+
+  // Notification bell: fire toast when approval queue exceeds threshold
+  const alertFiredRef = useRef(false);
+  useEffect(() => {
+    if (!isManager || !managerMetrics) return;
+    const queueDepth = managerMetrics.approvalQueueDepth;
+    if (queueDepth >= notificationThreshold && !alertFiredRef.current) {
+      alertFiredRef.current = true;
+      // Show a browser notification if permitted, else use a visible toast
+      if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
+        new Notification("CLARIX Manager Alert", {
+          body: `Approval queue has ${queueDepth} pending request${queueDepth !== 1 ? "s" : ""} (threshold: ${notificationThreshold})`,
+          icon: "/favicon.ico",
+        });
+      }
+      setHasShownAlert(true);
+      // Auto-dismiss after 8 seconds
+      setTimeout(() => setHasShownAlert(false), 8000);
+    } else if (queueDepth < notificationThreshold) {
+      alertFiredRef.current = false;
+    }
+  }, [managerMetrics?.approvalQueueDepth, notificationThreshold, isManager]);
 
   const managerKpis = managerMetrics && isManager ? [
     { label: "Approval Queue",     value: managerMetrics.approvalQueueDepth,     status: (managerMetrics.approvalQueueDepth > 5 ? "warn" : "ok") as "ok" | "warn" | "alert" | "neutral" },
@@ -561,6 +604,25 @@ For detailed analysis, visit the Manager Portal in CLARIX Hub.
                   <div style={{ height: 1, flex: 1, background: "oklch(0.620 0.230 250 / 20%)" }} />
                 </div>
 
+                {/* Notification bell alert toast */}
+                {hasShownAlert && managerMetrics && (
+                  <div style={{
+                    display: "flex", alignItems: "center", gap: 10,
+                    background: "oklch(0.720 0.190 65 / 12%)",
+                    border: "1px solid oklch(0.720 0.190 65 / 35%)",
+                    borderRadius: 8, padding: "10px 14px", marginBottom: 12,
+                  }}>
+                    <Bell style={{ width: 14, height: 14, color: "oklch(0.800 0.160 65)", flexShrink: 0 }} />
+                    <span style={{ fontSize: 12, color: "oklch(0.860 0.080 65)", flex: 1 }}>
+                      <strong>Approval queue alert:</strong> {managerMetrics.approvalQueueDepth} pending request{managerMetrics.approvalQueueDepth !== 1 ? "s" : ""} — threshold of {notificationThreshold} reached.
+                    </span>
+                    <button
+                      onClick={() => setHasShownAlert(false)}
+                      style={{ background: "none", border: "none", cursor: "pointer", color: "oklch(0.600 0.050 65)", fontSize: 14, padding: "0 2px" }}
+                    >✕</button>
+                  </div>
+                )}
+
                 {/* Manager KPI strip + export controls */}
                 {managerMetrics && (
                   <div style={{ marginBottom: 16 }}>
@@ -568,11 +630,11 @@ For detailed analysis, visit the Manager Portal in CLARIX Hub.
                       {managerKpis.map(kpi => (
                         <KpiCard key={kpi.label} label={kpi.label} value={kpi.value} status={kpi.status} />
                       ))}
-                      <KpiCard label="SLA Approaching" value={managerMetrics.slaApproaching} status={managerMetrics.slaApproaching > 0 ? "warn" : "ok"} trend={managerMetrics.slaBreachTrend} />
-                      <KpiCard label="Active Cases" value={managerMetrics.openCases} status={managerMetrics.openCases > 15 ? "warn" : "ok"} trend={managerMetrics.openCasesTrend} />
-                      <KpiCard label="High Priority" value={managerMetrics.highPriorityCases} status={managerMetrics.highPriorityCases > 3 ? "alert" : "ok"} />
-                      <KpiCard label="Completed This Wk" value={managerMetrics.closedThisWeek} status="neutral" trend={managerMetrics.completedTrend} />
-                      <KpiCard label="Active SRs" value={managerMetrics.activeServiceRequests} status="neutral" trend={managerMetrics.srTrend} />
+                      <KpiCard label="SLA Approaching" value={managerMetrics.slaApproaching} status={managerMetrics.slaApproaching > 0 ? "warn" : "ok"} trend={managerMetrics.slaBreachTrend} delta={managerMetrics.deltaSlaBreaches} />
+                      <KpiCard label="Active Cases" value={managerMetrics.openCases} status={managerMetrics.openCases > 15 ? "warn" : "ok"} trend={managerMetrics.openCasesTrend} delta={managerMetrics.deltaOpenCases} />
+                      <KpiCard label="High Priority" value={managerMetrics.highPriorityCases} status={managerMetrics.highPriorityCases > 3 ? "alert" : "ok"} delta={managerMetrics.deltaHighPriority} />
+                      <KpiCard label="Completed This Wk" value={managerMetrics.closedThisWeek} status="neutral" trend={managerMetrics.completedTrend} delta={managerMetrics.deltaClosedThisWeek} />
+                      <KpiCard label="Active SRs" value={managerMetrics.activeServiceRequests} status="neutral" trend={managerMetrics.srTrend} delta={managerMetrics.deltaActiveServiceRequests} />
                     </div>
                     {/* Export buttons */}
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -630,6 +692,23 @@ For detailed analysis, visit the Manager Portal in CLARIX Hub.
                       >
                         <FileDown style={{ width: 11, height: 11 }} />
                         {exportingPdf ? "Exporting…" : "Export Report"}
+                      </button>
+                      <button
+                        onClick={() => setShowPrintView(true)}
+                        style={{
+                          display: "flex", alignItems: "center", gap: 6,
+                          fontSize: 11, fontWeight: 600,
+                          color: "oklch(0.540 0.012 250)",
+                          background: "oklch(0.200 0.010 250)",
+                          border: "1px solid oklch(1 0 0 / 10%)",
+                          borderRadius: 6, padding: "5px 12px", cursor: "pointer",
+                          transition: "all 0.15s",
+                        }}
+                        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = "oklch(1 0 0 / 20%)"; }}
+                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = "oklch(1 0 0 / 10%)"; }}
+                      >
+                        <ExternalLink style={{ width: 11, height: 11 }} />
+                        Print / Share
                       </button>
                     </div>
 
@@ -726,6 +805,70 @@ For detailed analysis, visit the Manager Portal in CLARIX Hub.
           </div>
         )}
       </div>
+
+      {/* Print/Share view modal */}
+      {showPrintView && managerMetrics && (
+        <div style={{
+          position: "fixed", inset: 0, zIndex: 9999,
+          background: "white", overflow: "auto",
+          padding: "40px 60px",
+        }}>
+          <div style={{ maxWidth: 900, margin: "0 auto" }}>
+            {/* Header with close button */}
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 30, borderBottom: "2px solid #222", paddingBottom: 16 }}>
+              <div>
+                <div style={{ fontSize: 28, fontWeight: 800, color: "#111", letterSpacing: "-0.02em" }}>CLARIX Manager Portal</div>
+                <div style={{ fontSize: 13, color: "#666", marginTop: 4 }}>Metrics Snapshot — {new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })} at {new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</div>
+              </div>
+              <button
+                onClick={() => setShowPrintView(false)}
+                style={{
+                  background: "#f5f5f5", border: "1px solid #ddd", borderRadius: 6,
+                  padding: "8px 16px", fontSize: 12, fontWeight: 600, color: "#333", cursor: "pointer",
+                }}
+              >Close</button>
+            </div>
+
+            {/* KPI grid */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 16, marginBottom: 30 }}>
+              {[
+                { label: "Approval Queue", value: managerMetrics.approvalQueueDepth, delta: null },
+                { label: "SLA Breaches", value: managerMetrics.slaBreaches, delta: managerMetrics.deltaSlaBreaches },
+                { label: "SLA Approaching", value: managerMetrics.slaApproaching, delta: managerMetrics.deltaSlaBreaches },
+                { label: "Active Cases", value: managerMetrics.openCases, delta: managerMetrics.deltaOpenCases },
+                { label: "High Priority", value: managerMetrics.highPriorityCases, delta: managerMetrics.deltaHighPriority },
+                { label: "Completed This Week", value: managerMetrics.closedThisWeek, delta: managerMetrics.deltaClosedThisWeek },
+                { label: "Active Service Requests", value: managerMetrics.activeServiceRequests, delta: managerMetrics.deltaActiveServiceRequests },
+                { label: "Team Capacity", value: managerMetrics.teamCapacityPct !== null ? `${managerMetrics.teamCapacityPct}%` : "—", delta: null },
+              ].map(kpi => (
+                <div key={kpi.label} style={{ background: "#fafafa", border: "1px solid #e0e0e0", borderRadius: 8, padding: 16 }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "#888", marginBottom: 8 }}>{kpi.label}</div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <div style={{ fontSize: 32, fontWeight: 800, color: "#111", lineHeight: 1 }}>{kpi.value}</div>
+                    {kpi.delta !== undefined && kpi.delta !== null && (
+                      <div style={{
+                        display: "inline-flex", alignItems: "center", gap: 3,
+                        fontSize: 10, fontWeight: 700,
+                        color: kpi.delta > 0 ? "#d32f2f" : kpi.delta < 0 ? "#388e3c" : "#666",
+                        background: kpi.delta > 0 ? "#ffebee" : kpi.delta < 0 ? "#e8f5e9" : "#f5f5f5",
+                        borderRadius: 4, padding: "3px 6px",
+                      }}>
+                        <span>{kpi.delta > 0 ? "▲" : kpi.delta < 0 ? "▼" : "●"}</span>
+                        <span>{Math.abs(kpi.delta)}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Footer instructions */}
+            <div style={{ fontSize: 12, color: "#999", textAlign: "center", marginTop: 40, paddingTop: 20, borderTop: "1px solid #e0e0e0" }}>
+              Use your browser’s print function (Ctrl+P / Cmd+P) to print or save as PDF. Screenshot this view to share via email or Slack.
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
