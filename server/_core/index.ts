@@ -181,6 +181,11 @@ import("../ddReviewReminder.js").then(({ startDDReviewReminderScheduler }) => {
   startDDReviewReminderScheduler();
 }).catch((e: any) => console.error('[DD Review Reminder] Import error:', e?.message));
 
+// ─── Sanctions List Auto-Refresh (daily at 02:00 UTC) ────────────────────────
+import("../sanctionsRefresh.js").then(({ startSanctionsRefreshScheduler }) => {
+  startSanctionsRefreshScheduler();
+}).catch((e: any) => console.error('[Sanctions Refresh] Import error:', e?.message));
+
 // ─── Scheduled Jobs ──────────────────────────────────────────────────────────
 
 /**

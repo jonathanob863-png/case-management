@@ -323,27 +323,95 @@ export const financialInvestigationsRouter = router({
         }
       }
 
-      // 3. Calculate risk score
+      // 3. Adverse Media Enrichment (AI-powered)
+      let adverseMediaHits: Array<{ headline: string; source: string; date: string; severity: string; category: string }> = [];
+      let adverseMediaSummary = "";
+      let adverseMediaFound = false;
+      try {
+        const adverseResponse = await invokeLLM({
+          messages: [
+            {
+              role: "system",
+              content: `You are an adverse media screening specialist. Your task is to assess whether a named individual or entity has any known adverse media coverage based on your training data. Return structured JSON only.`,
+            },
+            {
+              role: "user",
+              content: `Subject: "${input.subjectName}"\nNationality: ${input.subjectNationality ?? "Unknown"}\nType: ${input.subjectType}\n\nSearch your knowledge for any adverse media, negative news, or red flags associated with this subject. Look for: fraud, corruption, bribery, money laundering, sanctions violations, criminal convictions, regulatory actions, financial misconduct, terrorism links, human rights violations.\n\nReturn JSON in this exact format:\n{\n  "adverseMediaFound": boolean,\n  "summary": "brief summary or 'No adverse media identified'",\n  "hits": [\n    {\n      "headline": "news headline or description",\n      "source": "publication/source name",\n      "date": "approximate date or year",\n      "severity": "high|medium|low",\n      "category": "fraud|corruption|sanctions|criminal|regulatory|financial|other"\n    }\n  ]\n}\nIf no adverse media found, return adverseMediaFound: false and empty hits array.`,
+            },
+          ],
+          response_format: {
+            type: "json_schema" as const,
+            json_schema: {
+              name: "adverse_media_result",
+              strict: true,
+              schema: {
+                type: "object",
+                properties: {
+                  adverseMediaFound: { type: "boolean" },
+                  summary: { type: "string" },
+                  hits: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        headline: { type: "string" },
+                        source: { type: "string" },
+                        date: { type: "string" },
+                        severity: { type: "string" },
+                        category: { type: "string" },
+                      },
+                      required: ["headline", "source", "date", "severity", "category"],
+                      additionalProperties: false,
+                    },
+                  },
+                },
+                required: ["adverseMediaFound", "summary", "hits"],
+                additionalProperties: false,
+              },
+            },
+          },
+        });
+        const parsed = JSON.parse(adverseResponse.choices[0].message.content as string);
+        adverseMediaFound = parsed.adverseMediaFound ?? false;
+        adverseMediaHits = parsed.hits ?? [];
+        adverseMediaSummary = parsed.summary ?? "";
+
+        // Persist adverse media results to the latest screening result row
+        if (adverseMediaHits.length > 0) {
+          await conn.execute(
+            `INSERT INTO screening_results (report_id, screen_type, match_name, match_score, match_type, matched_list, status, adverse_media_hits, adverse_media_summary, screened_at)
+             VALUES (?, 'adverse_media', ?, ?, 'ai_enrichment', 'Adverse Media Scan', 'pending', ?, ?, ?)`,
+            [input.reportId, `Adverse Media: ${adverseMediaHits.length} hit(s)`, adverseMediaHits.length * 20, JSON.stringify(adverseMediaHits), adverseMediaSummary, now]
+          );
+        }
+      } catch (err) {
+        console.error("[FinInv] Adverse media enrichment failed:", err);
+      }
+
+      // 4. Calculate risk score
       const pepMatch = results.some(r => r.type === "pep");
       const sanctionsMatch = results.some(r => r.type === "sanctions");
       const highRiskCountry = isHighRiskCountry(input.subjectNationality);
       const { score: riskScore, rating } = calculateRiskScore({
-        pepMatch, sanctionsMatch, adverseMedia: false, subjectType: input.subjectType,
+        pepMatch, sanctionsMatch, adverseMedia: adverseMediaFound, subjectType: input.subjectType,
         reportType: input.reportType, highRiskCountry, screeningHits: results.length,
       });
 
       // Update report with screening results
       await conn.execute(
-        `UPDATE due_diligence_reports SET pep_match=?, sanctions_match=?, risk_score=?, risk_rating=?, status='in_progress', updated_at=? WHERE id=?`,
-        [pepMatch ? 1 : 0, sanctionsMatch ? 1 : 0, riskScore, rating, now, input.reportId]
+        `UPDATE due_diligence_reports SET pep_match=?, sanctions_match=?, adverse_media=?, risk_score=?, risk_rating=?, status='in_progress', updated_at=? WHERE id=?`,
+        [pepMatch ? 1 : 0, sanctionsMatch ? 1 : 0, adverseMediaFound ? 1 : 0, riskScore, rating, now, input.reportId]
       );
 
       return {
         pepHits: results.filter(r => r.type === "pep"),
         sanctionsHits: results.filter(r => r.type === "sanctions"),
+        adverseMediaHits,
+        adverseMediaSummary,
+        adverseMediaFound,
         riskScore,
         riskRating: rating,
-        totalHits: results.length,
+        totalHits: results.length + (adverseMediaFound ? 1 : 0),
         highRiskCountry,
       };
     }),
@@ -707,5 +775,58 @@ Be specific, actionable, and focused on data-driven solutions that scale globall
     .mutation(async () => {
       const { runRegulatoryMonitor } = await import('../regulatoryMonitor.js');
       return runRegulatoryMonitor();
+    }),
+
+  // ─── Audit Trail ─────────────────────────────────────────────────────────────
+  getAuditLog: protectedProcedure
+    .input(z.object({
+      reportId: z.number().optional(),
+      entityType: z.enum(["report", "pep_entity", "sanctions_entry", "screening_result"]).optional(),
+      limit: z.number().default(100),
+    }).optional())
+    .query(async ({ ctx, input }) => {
+      const { getAuditLog } = await import('../finInvAudit.js');
+      return getAuditLog(input?.reportId, input?.entityType as any, input?.limit ?? 100);
+    }),
+
+  logAuditEvent: protectedProcedure
+    .input(z.object({
+      reportId: z.number().optional(),
+      entityType: z.enum(["report", "pep_entity", "sanctions_entry", "screening_result"]),
+      entityId: z.number().optional(),
+      action: z.string(),
+      notes: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const { logAudit } = await import('../finInvAudit.js');
+      await logAudit({
+        reportId: input.reportId,
+        entityType: input.entityType as any,
+        entityId: input.entityId,
+        action: input.action,
+        actor: ctx.user?.name ?? ctx.user?.openId ?? "unknown",
+        actorRole: ctx.user?.role ?? "user",
+        notes: input.notes,
+      });
+      return { success: true };
+    }),
+
+  // ─── Sanctions Refresh ───────────────────────────────────────────────────────
+  getSanctionsRefreshLog: protectedProcedure
+    .input(z.object({ limit: z.number().default(20) }).optional())
+    .query(async ({ input }) => {
+      const conn = await getConn();
+      const [rows] = await conn.execute(
+        `SELECT * FROM sanctions_refresh_log ORDER BY refreshed_at DESC LIMIT ${Number(input?.limit ?? 20)}`
+      ) as any;
+      await conn.end();
+      return rows;
+    }),
+
+  triggerSanctionsRefresh: protectedProcedure
+    .input(z.object({ listName: z.string().optional() }).optional())
+    .mutation(async ({ input }) => {
+      const { refreshSanctionsList } = await import('../sanctionsRefresh.js');
+      return refreshSanctionsList(input?.listName);
     }),
 });

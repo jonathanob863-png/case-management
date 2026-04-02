@@ -6,7 +6,7 @@ import {
   Search, Plus, Loader2, X, AlertTriangle, CheckCircle, Clock, Calendar,
   Shield, FileText, Users, Globe, BookOpen, Sparkles, ChevronDown,
   ChevronUp, ExternalLink, Eye, Trash2, RefreshCw, Filter, BarChart2,
-  Flag, Scale, Building2, Zap, Upload
+  Flag, Scale, Building2, Zap, Upload, ClipboardList, Database, Activity
 } from "lucide-react";
 
 // ─── Colour helpers ──────────────────────────────────────────────────────────
@@ -43,11 +43,12 @@ const SCREENING_STATUS_COLORS: Record<string, string> = {
 };
 
 const TABS = [
-  { id: "dd",    label: "Due Diligence",      icon: FileText },
-  { id: "pep",   label: "PEP Screening",      icon: Users },
-  { id: "sanc",  label: "Sanctions",          icon: Shield },
-  { id: "reg",   label: "Regulatory Frameworks", icon: Scale },
-  { id: "peplist", label: "PEP List",         icon: Flag },
+  { id: "dd",      label: "Due Diligence",         icon: FileText },
+  { id: "pep",     label: "PEP Screening",         icon: Users },
+  { id: "sanc",    label: "Sanctions",             icon: Shield },
+  { id: "reg",     label: "Regulatory Frameworks", icon: Scale },
+  { id: "peplist", label: "PEP List",              icon: Flag },
+  { id: "audit",   label: "Audit Trail",           icon: ClipboardList },
 ];
 
 // ─── Due Diligence Tab ───────────────────────────────────────────────────────
@@ -366,6 +367,33 @@ function DueDiligenceTab() {
                 {screeningResult.highRiskCountry && (
                   <div className="mt-2 text-xs text-orange-300 flex items-center gap-1"><Globe size={10} /> High-risk country identified</div>
                 )}
+              </div>
+            )}
+
+            {/* Adverse Media */}
+            {screeningResult?.adverseMedia && (screeningResult.adverseMedia as any[]).length > 0 && (
+              <div className="bg-red-950/20 border border-red-800/30 rounded-lg p-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <AlertTriangle size={14} className="text-red-400" />
+                  <h3 className="text-red-300 font-semibold text-sm">Adverse Media Hits ({(screeningResult.adverseMedia as any[]).length})</h3>
+                </div>
+                <div className="space-y-2">
+                  {(screeningResult.adverseMedia as any[]).map((hit: any, i: number) => (
+                    <div key={i} className="bg-white/5 rounded p-3">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className={`text-xs px-2 py-0.5 rounded font-semibold ${
+                          hit.severity === 'critical' ? 'bg-red-900/60 text-red-300' :
+                          hit.severity === 'high'     ? 'bg-orange-900/60 text-orange-300' :
+                          hit.severity === 'medium'   ? 'bg-yellow-900/60 text-yellow-300' :
+                                                        'bg-gray-700 text-gray-300'
+                        }`}>{hit.severity?.toUpperCase()}</span>
+                        <span className="text-gray-500 text-xs">{hit.category}</span>
+                      </div>
+                      <p className="text-gray-300 text-xs">{hit.summary}</p>
+                      {hit.source && <p className="text-gray-500 text-xs mt-1">Source: {hit.source}</p>}
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -1019,6 +1047,135 @@ function SanctionsImportButton({ onRefresh }: { onRefresh: () => void }) {
   );
 }
 
+// ─── Audit Trail Tab ───────────────────────────────────────────────────────
+function AuditTrailTab() {
+  const [entityFilter, setEntityFilter] = useState("");
+  const [reportId, setReportId] = useState("");
+  const { data, isLoading, refetch } = trpc.finInvestigations.getAuditLog.useQuery(
+    { reportId: reportId ? Number(reportId) : undefined, entityType: (entityFilter || undefined) as "report" | "pep_entity" | "sanctions_entry" | "screening_result" | undefined, limit: 100 },
+    { refetchInterval: 30000 }
+  );
+  const runRefreshMut = trpc.finInvestigations.triggerSanctionsRefresh.useMutation({ onSuccess: () => refetch() });
+  const { data: refreshLog } = trpc.finInvestigations.getSanctionsRefreshLog.useQuery(undefined, { refetchInterval: 60000 });
+
+  const ACTION_COLORS: Record<string, string> = {
+    created:        "bg-green-900/40 text-green-300",
+    updated:        "bg-blue-900/40 text-blue-300",
+    deleted:        "bg-red-900/40 text-red-300",
+    screened:       "bg-purple-900/40 text-purple-300",
+    status_changed: "bg-yellow-900/40 text-yellow-300",
+    exported:       "bg-gray-700 text-gray-300",
+  };
+
+  return (
+    <div className="p-6 space-y-6">
+      {/* Sanctions Refresh Status */}
+      <div className="bg-[#0d1321] border border-white/10 rounded-xl p-5">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <Database size={16} className="text-blue-400" />
+            <h2 className="text-white font-semibold text-sm">Sanctions List Auto-Refresh</h2>
+            <span className="text-gray-500 text-xs">(OFAC / UN / HMT / EU — runs daily at 02:00 UTC)</span>
+          </div>
+          <Button size="sm" variant="outline" className="text-xs border-blue-500/40 text-blue-400 hover:bg-blue-950/40"
+            onClick={() => runRefreshMut.mutate({})} disabled={runRefreshMut.isPending}>
+            {runRefreshMut.isPending ? <Loader2 size={12} className="animate-spin mr-1" /> : <RefreshCw size={12} className="mr-1" />}
+            Refresh Now
+          </Button>
+        </div>
+        {refreshLog && (refreshLog as any[]).length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead><tr className="text-gray-500 border-b border-white/10">
+                <th className="text-left py-2 pr-4">List</th>
+                <th className="text-left py-2 pr-4">Status</th>
+                <th className="text-right py-2 pr-4">Added</th>
+                <th className="text-right py-2 pr-4">Updated</th>
+                <th className="text-right py-2 pr-4">Total</th>
+                <th className="text-left py-2">Last Run</th>
+              </tr></thead>
+              <tbody>
+                {(refreshLog as any[]).map((r: any) => (
+                  <tr key={r.id} className="border-b border-white/5 hover:bg-white/5">
+                    <td className="py-2 pr-4 text-white font-medium">{r.list_name}</td>
+                    <td className="py-2 pr-4">
+                      <span className={`px-2 py-0.5 rounded text-xs ${r.status === 'success' ? 'bg-green-900/40 text-green-300' : 'bg-red-900/40 text-red-300'}`}>{r.status}</span>
+                    </td>
+                    <td className="py-2 pr-4 text-right text-green-300">{r.entries_added ?? 0}</td>
+                    <td className="py-2 pr-4 text-right text-blue-300">{r.entries_updated ?? 0}</td>
+                    <td className="py-2 pr-4 text-right text-gray-300">{r.total_fetched ?? 0}</td>
+                    <td className="py-2 text-gray-400">{r.created_at ? new Date(r.created_at).toLocaleString() : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-gray-500 text-xs">No refresh runs yet. Click "Refresh Now" to pull the latest OFAC/UN/HMT/EU sanctions data.</p>
+        )}
+      </div>
+
+      {/* Audit Log */}
+      <div className="bg-[#0d1321] border border-white/10 rounded-xl p-5">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <Activity size={16} className="text-blue-400" />
+            <h2 className="text-white font-semibold text-sm">Immutable Audit Log</h2>
+            <span className="text-gray-500 text-xs">(all actions logged for regulatory compliance)</span>
+          </div>
+          <div className="flex gap-2">
+            <input value={reportId} onChange={e => setReportId(e.target.value)} placeholder="Filter by Report ID"
+              className="bg-white/5 border border-white/10 rounded px-2 py-1 text-xs text-white placeholder-gray-500 w-32" />
+            <select value={entityFilter} onChange={e => setEntityFilter(e.target.value)}
+              className="bg-white/5 border border-white/10 rounded px-2 py-1 text-xs text-white">
+              <option value="">All types</option>
+              <option value="report">Reports</option>
+              <option value="pep_entity">PEP Entities</option>
+              <option value="sanctions_entry">Sanctions</option>
+              <option value="screening_result">Screening</option>
+            </select>
+            <Button size="sm" variant="outline" className="text-xs border-white/20" onClick={() => refetch()}>
+              <RefreshCw size={11} />
+            </Button>
+          </div>
+        </div>
+        {isLoading ? (
+          <div className="flex justify-center py-8"><Loader2 size={20} className="animate-spin text-blue-400" /></div>
+        ) : (data as any[])?.length === 0 ? (
+          <p className="text-gray-500 text-xs text-center py-8">No audit entries yet. Actions on reports, PEP entities, and screening results will appear here.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead><tr className="text-gray-500 border-b border-white/10">
+                <th className="text-left py-2 pr-3">Time</th>
+                <th className="text-left py-2 pr-3">Action</th>
+                <th className="text-left py-2 pr-3">Entity Type</th>
+                <th className="text-left py-2 pr-3">Entity ID</th>
+                <th className="text-left py-2 pr-3">Actor</th>
+                <th className="text-left py-2">Notes</th>
+              </tr></thead>
+              <tbody>
+                {(data as any[])?.map((entry: any) => (
+                  <tr key={entry.id} className="border-b border-white/5 hover:bg-white/5">
+                    <td className="py-2 pr-3 text-gray-400 whitespace-nowrap">{new Date(entry.created_at).toLocaleString()}</td>
+                    <td className="py-2 pr-3">
+                      <span className={`px-2 py-0.5 rounded text-xs ${ACTION_COLORS[entry.action] ?? 'bg-gray-700 text-gray-300'}`}>{entry.action?.replace('_', ' ')}</span>
+                    </td>
+                    <td className="py-2 pr-3 text-gray-300">{entry.entity_type?.replace('_', ' ')}</td>
+                    <td className="py-2 pr-3 text-gray-400">{entry.report_id ?? entry.entity_id ?? '—'}</td>
+                    <td className="py-2 pr-3 text-white">{entry.actor_name ?? 'System'}</td>
+                    <td className="py-2 text-gray-400 max-w-xs truncate">{entry.notes ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function FinancialInvestigations() {
   const [activeTab, setActiveTab] = useState("dd");
 
@@ -1055,6 +1212,7 @@ export default function FinancialInvestigations() {
           {activeTab === "sanc"    && <SanctionsTab />}
           {activeTab === "reg"     && <RegulatoryFrameworksTab />}
           {activeTab === "peplist" && <PEPListTab />}
+          {activeTab === "audit"   && <AuditTrailTab />}
         </div>
       </div>
 
