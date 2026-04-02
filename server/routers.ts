@@ -26,6 +26,7 @@ import { workspaceIntegrationsRouter } from "./routers/workspaceIntegrations";
 import { serviceRequestsRouter } from "./routers/serviceRequests";
 import { saasRouter } from "./routers/saas";
 import { aiAnalystsRouter } from "./routers/aiAnalysts";
+import { ragRecommenderRouter } from "./routers/ragRecommender";
 import { lmsRouter } from "./routers/lms";
 import { complianceRouter } from "./routers/compliance";
 import { getSessionCookieOptions } from "./_core/cookies";
@@ -51,6 +52,7 @@ import { z } from "zod";
 import { nanoid } from "nanoid";
 
 export const appRouter = router({
+  ragRecommender: ragRecommenderRouter,
   system: systemRouter,
   // ── Admin: user management ─────────────────────────────────────────────────
   admin: router({

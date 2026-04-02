@@ -849,3 +849,12 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Audit platform for duplication and consolidate redundant features
 - [ ] Build CLARIX presentation/mindmap showing full system workflow
 - [ ] Implement team sharing and workspace duplication capabilities
+
+## Phase: RAG + Presentation + Team Sharing
+- [ ] RAG escalation recommender — DB table for case embeddings
+- [ ] RAG escalation recommender — embedding generation on case create/update
+- [ ] RAG escalation recommender — similarity search + LLM recommendation procedure
+- [ ] RAG escalation recommender — UI panel in case detail and RAZOR alert
+- [ ] CLARIX presentation/mindmap — interactive system overview page
+- [ ] Team workspace sharing — clone tenant config, SOPs, team structure
+- [ ] Team workspace sharing — share link generation and acceptance flow

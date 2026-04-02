@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { Plus, Search, RefreshCw, Archive, Trash2, ChevronDown, ChevronUp, ExternalLink, Users, BarChart2, Calendar, FileText, Shield, Settings, Zap, Sparkles, Pencil, Bot, Copy, CheckCheck } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { WorkflowProgressBar } from "@/components/WorkflowProgressBar";
+import { RagRecommendationPanel } from "@/components/RagRecommendationPanel";
 
 const STATUS_COLORS: Record<string, string> = {
   new:         "oklch(0.620 0.230 250)",
@@ -463,6 +464,17 @@ export default function CmsDashboard() {
             {/* Expanded detail */}
             {expandedCase === c.id && (
               <div className="p-4" style={{ borderTop: "1px solid var(--border)", background: "var(--background)" }}>
+                {/* RAG Escalation Recommender */}
+                <div className="mb-4">
+                  <RagRecommendationPanel
+                    caseId={c.id}
+                    caseType="case"
+                    title={c.title ?? ""}
+                    description={c.notes ?? ""}
+                    severity={c.priority === "high" ? "high" : "medium"}
+                    category={c.template ?? c.region ?? ""}
+                  />
+                </div>
                 {/* Workflow Progress Bar — shown when case has a service type */}
                 {(c as any).serviceType && (
                   <div className="mb-4 p-3 rounded-lg bg-[#161b22] border border-[#30363d]">
