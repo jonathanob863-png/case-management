@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Loader2, BookOpen, Plus, Search, Sparkles, GitBranch, Clock, ChevronRight, ArrowLeft, Save, History } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 
 const STATUS_COLORS: Record<string, string> = {
   draft: "bg-slate-500/20 text-slate-400 border-slate-500/30",
@@ -25,7 +25,7 @@ const FREQ_LABELS: Record<string, string> = {
 };
 
 export default function PeriodicReviews() {
-  const { toast } = useToast();
+  
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState("all");
   const [filterStatus, setFilterStatus] = useState("all");
@@ -61,19 +61,19 @@ export default function PeriodicReviews() {
 
   const createMutation = trpc.periodicReviews.create.useMutation({
     onSuccess: (data) => {
-      toast({ title: `Review created: ${data.reviewRef}` });
+      toast.success(`Review created: ${data.reviewRef}`);
       setShowAddDialog(false);
       refetch();
     },
   });
 
   const updateMutation = trpc.periodicReviews.update.useMutation({
-    onSuccess: () => { toast({ title: "Saved" }); refetchDetail(); },
+    onSuccess: () => { toast.success("Saved"); refetchDetail(); },
   });
 
   const saveVersionMutation = trpc.periodicReviews.saveVersion.useMutation({
     onSuccess: (data) => {
-      toast({ title: `Version ${data.newVersion} saved` });
+      toast.success(`Version ${data.newVersion} saved`);
       refetchDetail();
     },
   });
@@ -82,21 +82,21 @@ export default function PeriodicReviews() {
     onSuccess: (data) => {
       setLocalSections(data.sections);
       setSectionsInitialised(true);
-      toast({ title: `AI drafted all sections (${data.razorEntriesUsed} RAZOR entries used)` });
+      toast.success(`AI drafted all sections (${data.razorEntriesUsed} RAZOR entries used)`);
     },
-    onError: (e) => toast({ title: "AI draft failed", description: e.message, variant: "destructive" }),
+    onError: (e) => toast.error(`AI draft failed: ${e.message}`),
   });
 
   const aiDeltaMutation = trpc.periodicReviews.aiDeltaAnalysis.useMutation({
     onSuccess: (data) => {
-      toast({ title: data.hasPreviousVersion ? "Delta analysis complete" : "First review — no previous version to compare" });
+      toast.success(data.hasPreviousVersion ? 'Delta analysis complete' : 'First review — no previous version to compare');
       // Show delta in a toast or modal — for now show in a toast
       if (data.delta) {
         setDeltaResult(data.delta);
         setShowDeltaDialog(true);
       }
     },
-    onError: (e) => toast({ title: "Delta analysis failed", description: e.message, variant: "destructive" }),
+    onError: (e) => toast.error(`Delta analysis failed: ${e.message}`),
   });
 
   const [deltaResult, setDeltaResult] = useState("");

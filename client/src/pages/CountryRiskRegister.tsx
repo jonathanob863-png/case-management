@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Loader2, Globe, TrendingUp, TrendingDown, Minus, RefreshCw, Plus, Search, Shield } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 
 const RISK_COLORS: Record<string, string> = {
   Low: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
@@ -15,7 +15,7 @@ const RISK_COLORS: Record<string, string> = {
   Critical: "bg-red-500/20 text-red-400 border-red-500/30",
 };
 
-const TREND_ICON: Record<string, JSX.Element> = {
+const TREND_ICON: Record<string, React.ReactElement> = {
   Improving: <TrendingUp size={14} className="text-emerald-400" />,
   Stable: <Minus size={14} className="text-slate-400" />,
   Deteriorating: <TrendingDown size={14} className="text-red-400" />,
@@ -35,7 +35,7 @@ function ScoreBar({ score, label }: { score: number; label: string }) {
 }
 
 export default function CountryRiskRegister() {
-  const { toast } = useToast();
+  
   const [search, setSearch] = useState("");
   const [filterRegion, setFilterRegion] = useState("all");
   const [filterRisk, setFilterRisk] = useState("all");
@@ -50,14 +50,14 @@ export default function CountryRiskRegister() {
 
   const seedMutation = trpc.countryRisk.seed.useMutation({
     onSuccess: (data) => {
-      toast({ title: `Seeded ${data.seeded} countries`, description: "Country risk register populated with default entries." });
+      toast.success(`Seeded ${data.seeded} countries: Country risk register populated with default entries.`);
       refetch();
     },
   });
 
   const createMutation = trpc.countryRisk.create.useMutation({
     onSuccess: () => {
-      toast({ title: "Country added" });
+      toast.success("Country added");
       setShowAddDialog(false);
       refetch();
     },

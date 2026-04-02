@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Loader2, Users, Plus, Search, Sparkles, Link2, FileText, Shield, AlertTriangle } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 
 const RISK_COLORS: Record<string, string> = {
   UNASSESSED: "bg-slate-500/20 text-slate-400 border-slate-500/30",
@@ -22,7 +22,7 @@ const TYPE_ICONS: Record<string, string> = {
 };
 
 export default function EntityRegister() {
-  const { toast } = useToast();
+  
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState("all");
   const [filterRisk, setFilterRisk] = useState("all");
@@ -47,7 +47,7 @@ export default function EntityRegister() {
 
   const createMutation = trpc.entityRegister.create.useMutation({
     onSuccess: (data) => {
-      toast({ title: `Entity created: ${data.entityRef}` });
+      toast.success(`Entity created: ${data.entityRef}`);
       setShowAddDialog(false);
       refetch();
     },
@@ -55,10 +55,10 @@ export default function EntityRegister() {
 
   const aiSynthesisMutation = trpc.entityRegister.aiProfileSynthesis.useMutation({
     onSuccess: () => {
-      toast({ title: "AI profile synthesised and saved" });
+      toast.success("AI profile synthesised and saved");
       refetch();
     },
-    onError: (e) => toast({ title: "AI synthesis failed", description: e.message, variant: "destructive" }),
+    onError: (e) => toast.error(`AI synthesis failed: ${e.message}`),
   });
 
   const { data: stats = [] } = trpc.entityRegister.stats.useQuery();

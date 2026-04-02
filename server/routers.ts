@@ -1,3 +1,4 @@
+import mysql from "mysql2/promise";
 import { COOKIE_NAME } from "@shared/const";
 import { cmsRouter } from "./routers/cms";
 import { fincrimeRouter } from "./routers/fincrime";

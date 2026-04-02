@@ -7,7 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Loader2, Bell, Plus, Trash2, Activity, CheckCircle } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
 
 const TRIGGER_VALUE_HINTS: Record<string, string> = {
@@ -24,7 +24,7 @@ const TRIGGER_VALUE_HINTS: Record<string, string> = {
 const TRIGGER_NEEDS_VALUE = new Set(["razor_severity", "razor_keyword", "razor_country", "case_status_change", "country_risk_change"]);
 
 export default function NotificationRules() {
-  const { toast } = useToast();
+  
   const [showDialog, setShowDialog] = useState(false);
   const [activeTab, setActiveTab] = useState<"rules" | "log">("rules");
   const [form, setForm] = useState({
@@ -37,8 +37,8 @@ export default function NotificationRules() {
   const { data: triggerTypes = [] } = trpc.notificationRules.getTriggerTypes.useQuery();
 
   const createMutation = trpc.notificationRules.create.useMutation({
-    onSuccess: () => { toast({ title: "Rule created" }); setShowDialog(false); refetch(); },
-    onError: (e) => toast({ title: "Failed", description: e.message, variant: "destructive" }),
+    onSuccess: () => { toast.success("Rule created"); setShowDialog(false); refetch(); },
+    onError: (e) => toast.error(`Failed: ${e.message}`),
   });
 
   const toggleMutation = trpc.notificationRules.toggle.useMutation({
@@ -46,7 +46,7 @@ export default function NotificationRules() {
   });
 
   const deleteMutation = trpc.notificationRules.delete.useMutation({
-    onSuccess: () => { toast({ title: "Rule deleted" }); refetch(); },
+    onSuccess: () => { toast.success("Rule deleted"); refetch(); },
   });
 
   const selectedTrigger = (triggerTypes as any[]).find((t: any) => t.key === form.triggerType);

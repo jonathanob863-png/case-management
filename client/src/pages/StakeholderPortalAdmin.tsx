@@ -7,11 +7,11 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Loader2, Share2, Plus, Copy, ExternalLink, Trash2, CheckCircle, Clock } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
 
 export default function StakeholderPortalAdmin() {
-  const { toast } = useToast();
+  
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [createdToken, setCreatedToken] = useState<string | null>(null);
   const [form, setForm] = useState({
@@ -27,17 +27,17 @@ export default function StakeholderPortalAdmin() {
       setCreatedToken(data.token);
       refetch();
     },
-    onError: (e) => toast({ title: "Failed to create portal", description: e.message, variant: "destructive" }),
+    onError: (e) => toast.error(`Failed to create portal: ${e.message}`),
   });
 
   const revokeMutation = trpc.stakeholderPortal.revokePortal.useMutation({
-    onSuccess: () => { toast({ title: "Portal revoked" }); refetch(); },
+    onSuccess: () => { toast.success("Portal revoked"); refetch(); },
   });
 
   const copyLink = (token: string) => {
     const url = `${window.location.origin}/stakeholder/${token}`;
     navigator.clipboard.writeText(url);
-    toast({ title: "Link copied to clipboard" });
+    toast.success("Link copied to clipboard");
   };
 
   return (
@@ -193,7 +193,7 @@ export default function StakeholderPortalAdmin() {
             </div>
             <div className="flex gap-2">
               <Button className="flex-1 bg-teal-600 hover:bg-teal-700"
-                onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/stakeholder/${createdToken}`); toast({ title: "Copied!" }); }}>
+                onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/stakeholder/${createdToken}`); toast.success("Copied!"); }}>
                 <Copy size={14} className="mr-1" /> Copy Link
               </Button>
               <Button variant="outline" className="border-slate-600 text-slate-300"
