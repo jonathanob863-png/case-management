@@ -30,7 +30,7 @@ const STATS = [
 const PORTAL_CARDS = [
   {
     id: "request",
-    label: "CLARIX Request",
+    label: "TriveraCore Request",
     icon: FileText,
     accent: "#06b6d4",
     accentDim: "rgba(6,182,212,0.08)",
@@ -41,7 +41,7 @@ const PORTAL_CARDS = [
   },
   {
     id: "analyst",
-    label: "CLARIX Analyst",
+    label: "TriveraCore Analyst",
     icon: Search,
     accent: "#2563eb",
     accentDim: "rgba(37,99,235,0.08)",
@@ -52,7 +52,7 @@ const PORTAL_CARDS = [
   },
   {
     id: "manager",
-    label: "CLARIX Command",
+    label: "TriveraCore Command",
     icon: BarChart2,
     accent: "#9c5fff",
     accentDim: "rgba(156,95,255,0.08)",
@@ -130,7 +130,7 @@ export default function Landing() {
               letterSpacing: "0.18em",
             }}
           >
-            CLARIX
+            TriveraCore
           </span>
         </div>
 
@@ -184,7 +184,7 @@ export default function Landing() {
         </h1>
 
         <p className="text-base sm:text-lg max-w-xl mx-auto leading-relaxed mb-10" style={{ color: "#64748b" }}>
-          CLARIX is the end-to-end operations platform for intelligence teams — from request intake
+          TriveraCore is the end-to-end operations platform for intelligence teams — from request intake
           and case management to live monitoring, geo-intelligence, and compliance.
         </p>
 
@@ -342,7 +342,7 @@ export default function Landing() {
               </div>
               <div>
                 <div className="text-xs font-bold tracking-widest mb-1" style={{ color: "#22d3ee", letterSpacing: "0.14em" }}>INTERACTIVE DEMO</div>
-                <h3 className="text-base font-bold mb-1" style={{ fontFamily: "'Sora', sans-serif", color: "#e2e8f0" }}>See CLARIX in action — no login required</h3>
+                <h3 className="text-base font-bold mb-1" style={{ fontFamily: "'Sora', sans-serif", color: "#e2e8f0" }}>See TriveraCore in action — no login required</h3>
                 <p className="text-xs leading-relaxed" style={{ color: "#64748b" }}>
                   Explore live cases, RAZOR intelligence alerts, service requests, and AI analyst decisions with sample data.
                 </p>
@@ -383,7 +383,7 @@ export default function Landing() {
               {[...Array(5)].map((_, i) => <Star key={i} className="w-4 h-4 fill-current" style={{ color: "#fbbf24" }} />)}
             </div>
             <p className="text-sm leading-relaxed mb-4" style={{ color: "#94a3b8" }}>
-              "CLARIX has transformed how our team manages intelligence operations. The case management,
+              "TriveraCore has transformed how our team manages intelligence operations. The case management,
               RAZOR feed, and compliance tools are exactly what we needed in one place."
             </p>
             <div className="flex items-center justify-center gap-2">
@@ -404,7 +404,7 @@ export default function Landing() {
             <div className="w-6 h-6 rounded flex items-center justify-center" style={{ background: "linear-gradient(135deg, #1d4ed8, #0891b2)" }}>
               <Shield className="w-3.5 h-3.5 text-white" />
             </div>
-            <span className="text-xs font-bold tracking-widest" style={{ color: "#334155", letterSpacing: "0.15em" }}>CLARIX</span>
+            <span className="text-xs font-bold tracking-widest" style={{ color: "#334155", letterSpacing: "0.15em" }}>TriveraCore</span>
           </div>
           <div className="flex items-center gap-4">
             <button onClick={() => setLocation("/demo")} className="text-xs" style={{ color: "#334155", background: "none", border: "none", cursor: "pointer" }}>Demo</button>
@@ -415,7 +415,7 @@ export default function Landing() {
             </div>
           </div>
           <div className="text-xs" style={{ color: "#1e293b" }}>
-            © {new Date().getFullYear()} CLARIX — Confidential
+            © {new Date().getFullYear()} TriveraCore — Confidential
           </div>
         </div>
       </footer>

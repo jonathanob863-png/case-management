@@ -120,7 +120,7 @@ export default function RequestStatus() {
             This page requires a status token in the URL. Check the link in your confirmation email.
           </p>
           <a href="/" className="text-blue-400 hover:text-blue-300 text-sm flex items-center justify-center gap-1">
-            <Home size={14} /> Return to CLARIX
+            <Home size={14} /> Return to TriveraCore
           </a>
         </div>
       </div>
@@ -148,7 +148,7 @@ export default function RequestStatus() {
             The status token in this link is invalid or has expired. Please check your confirmation email for the correct link.
           </p>
           <a href="/" className="text-blue-400 hover:text-blue-300 text-sm flex items-center justify-center gap-1">
-            <Home size={14} /> Return to CLARIX
+            <Home size={14} /> Return to TriveraCore
           </a>
         </div>
       </div>
@@ -175,7 +175,7 @@ export default function RequestStatus() {
               <Shield size={16} className="text-white" />
             </div>
             <div>
-              <span className="text-white font-bold text-sm tracking-widest">CLARIX</span>
+              <span className="text-white font-bold text-sm tracking-widest">TriveraCore</span>
               <div className="text-[10px] text-gray-500">Intelligence Operations</div>
             </div>
           </div>
@@ -339,7 +339,7 @@ export default function RequestStatus() {
             This is a secure status page for request <span className="font-mono text-gray-500">{request.requestRef}</span>.
             For queries, contact your intelligence team directly.
           </p>
-          <p className="text-[10px] text-gray-700 mt-1">CLARIX Intelligence Operations Platform</p>
+          <p className="text-[10px] text-gray-700 mt-1">TriveraCore Intelligence Operations Platform</p>
         </div>
       </div>
     </div>

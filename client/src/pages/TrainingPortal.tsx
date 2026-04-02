@@ -306,7 +306,7 @@ export default function TrainingPortal() {
             <div className="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center">
               <GraduationCap className="w-5 h-5 text-blue-400" />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-white">CLARIX Training Academy</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-white">TriveraCore Training Academy</h1>
           </div>
           <p className="text-muted-foreground max-w-xl mx-auto text-sm sm:text-base">
             Intelligence operations training built from operational SOPs and working instructions.

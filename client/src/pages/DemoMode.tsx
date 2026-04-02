@@ -1,5 +1,5 @@
 /**
- * CLARIX Public Demo Mode
+ * TriveraCore Public Demo Mode
  * A fully interactive, read-only showcase of the platform with sample data.
  * Accessible at /demo without login.
  */
@@ -311,7 +311,7 @@ export default function DemoMode() {
       <div style={{ background: "oklch(0.110 0.012 250)", borderBottom: "1px solid oklch(1 0 0 / 8%)", padding: "0 32px" }}>
         <div style={{ maxWidth: 1280, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", height: 56 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-0.02em", color: "oklch(0.920 0.004 250)" }}>CLARIX</span>
+            <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-0.02em", color: "oklch(0.920 0.004 250)" }}>TriveraCore</span>
             <div style={{ height: 16, width: 1, background: "oklch(1 0 0 / 15%)" }} />
             <div style={{ display: "flex", alignItems: "center", gap: 6, background: "oklch(0.680 0.180 145 / 10%)", border: "1px solid oklch(0.680 0.180 145 / 25%)", borderRadius: 20, padding: "3px 10px" }}>
               <div style={{ width: 5, height: 5, borderRadius: "50%", background: "oklch(0.680 0.180 145)", boxShadow: "0 0 5px oklch(0.680 0.180 145)" }} />
@@ -363,10 +363,10 @@ export default function DemoMode() {
             <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "oklch(0.720 0.180 250)" }}>Interactive Demo</span>
           </div>
           <h1 style={{ fontSize: 36, fontWeight: 800, letterSpacing: "-0.025em", color: "oklch(0.920 0.004 250)", marginBottom: 10, lineHeight: 1.1 }}>
-            CLARIX in action
+            TriveraCore in action
           </h1>
           <p style={{ fontSize: 14, color: "oklch(0.540 0.012 250)", lineHeight: 1.7, maxWidth: 600, marginBottom: 0 }}>
-            Explore a live preview of the CLARIX Intelligence Operations Platform. All data shown is sample data. Navigate between modules to see how cases, intelligence feeds, service requests, and AI analysts work together.
+            Explore a live preview of the TriveraCore Intelligence Operations Platform. All data shown is sample data. Navigate between modules to see how cases, intelligence feeds, service requests, and AI analysts work together.
           </p>
         </div>
 
@@ -438,7 +438,7 @@ export default function DemoMode() {
 
         {/* ── CTA ──────────────────────────────────────────────────────────────── */}
         <div style={{ marginTop: 48, textAlign: "center", background: "oklch(0.620 0.230 250 / 8%)", border: "1px solid oklch(0.620 0.230 250 / 20%)", borderRadius: 16, padding: "40px 32px" }}>
-          <h2 style={{ fontSize: 24, fontWeight: 800, color: "oklch(0.920 0.004 250)", marginBottom: 10 }}>Ready to deploy CLARIX for your team?</h2>
+          <h2 style={{ fontSize: 24, fontWeight: 800, color: "oklch(0.920 0.004 250)", marginBottom: 10 }}>Ready to deploy TriveraCore for your team?</h2>
           <p style={{ fontSize: 14, color: "oklch(0.540 0.012 250)", marginBottom: 24, maxWidth: 480, margin: "0 auto 24px" }}>
             Get your team operational in under 24 hours. Full workspace setup, SOPs, and training included.
           </p>

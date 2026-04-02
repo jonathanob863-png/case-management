@@ -121,6 +121,7 @@ const NAV_GROUPS = [
     items: [
       { icon: ShieldCheck, label: "Compliance Hub",       path: "/compliance" },
       { icon: RefreshCw,   label: "Periodic Reviews",     path: "/periodic-reviews" },
+      { icon: Building2,   label: "Financial Investigations", path: "/financial-investigations" },
     ],
   },
   {
@@ -201,7 +202,7 @@ export default function DashboardLayout({
               <Shield className="h-7 w-7 text-primary" />
             </div>
             <div className="text-center">
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">CLARIX</h1>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">TriveraCore</h1>
               <p className="text-sm text-muted-foreground mt-1">Intelligence Operations Platform</p>
             </div>
             <p className="text-sm text-center text-muted-foreground max-w-xs">
@@ -213,7 +214,7 @@ export default function DashboardLayout({
             size="lg"
             className="w-full font-semibold"
           >
-            Sign in to CLARIX
+            Sign in to TriveraCore
           </Button>
         </div>
       </div>
@@ -315,7 +316,7 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
                 <>
                   {/* Brand — wordmark only */}
                   <div className="flex items-center gap-2 flex-1 min-w-0">
-                    <span className="font-bold text-sm tracking-tight text-foreground truncate">CLARIX</span>
+                    <span className="font-bold text-sm tracking-tight text-foreground truncate">TriveraCore</span>
                   </div>
                 </>
               )}
@@ -450,7 +451,7 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
                 onClick={() => setLocation("/hub")}
                 className="text-muted-foreground hover:text-foreground transition-colors font-medium"
               >
-                CLARIX
+                TriveraCore
               </button>
               {location !== "/hub" && activeMenuItem && (
                 <>

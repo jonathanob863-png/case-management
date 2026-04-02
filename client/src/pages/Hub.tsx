@@ -309,7 +309,7 @@ export default function Hub() {
       alertFiredRef.current = true;
       // Show a browser notification if permitted, else use a visible toast
       if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
-        new Notification("CLARIX Manager Alert", {
+        new Notification("TriveraCore Manager Alert", {
           body: `Approval queue has ${queueDepth} pending request${queueDepth !== 1 ? "s" : ""} (threshold: ${notificationThreshold})`,
           icon: "/favicon.ico",
         });
@@ -430,7 +430,7 @@ export default function Hub() {
       const timestamp = new Date().toISOString().split('T')[0];
       const filename = `manager-metrics-${timestamp}.txt`;
       const content = `
-CLARIX Manager Portal — Live Metrics
+TriveraCore Manager Portal — Live Metrics
 Generated: ${new Date().toLocaleString()}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -456,7 +456,7 @@ TEAM CAPACITY
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 This report was auto-generated from live database metrics.
-For detailed analysis, visit the Manager Portal in CLARIX Hub.
+For detailed analysis, visit the Manager Portal in TriveraCore Hub.
       `.trim();
       const blob = new Blob([content], { type: "text/plain" });
       const url = URL.createObjectURL(blob);
@@ -890,7 +890,7 @@ For detailed analysis, visit the Manager Portal in CLARIX Hub.
             {/* Header with close button */}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 30, borderBottom: "2px solid #222", paddingBottom: 16 }}>
               <div>
-                <div style={{ fontSize: 28, fontWeight: 800, color: "#111", letterSpacing: "-0.02em" }}>CLARIX Manager Portal</div>
+                <div style={{ fontSize: 28, fontWeight: 800, color: "#111", letterSpacing: "-0.02em" }}>TriveraCore Manager Portal</div>
                 <div style={{ fontSize: 13, color: "#666", marginTop: 4 }}>Metrics Snapshot — {new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })} at {new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</div>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -900,7 +900,7 @@ For detailed analysis, visit the Manager Portal in CLARIX Hub.
                     try {
                       await sendToSlackMutation.mutateAsync({
                         eventType: "manager_metrics",
-                        title: "CLARIX Manager Portal — Metrics Snapshot",
+                        title: "TriveraCore Manager Portal — Metrics Snapshot",
                         message: `Approval Queue: ${managerMetrics.approvalQueueDepth} | SLA Breaches: ${managerMetrics.slaBreaches} | Active Cases: ${managerMetrics.openCases} | Completed This Week: ${managerMetrics.closedThisWeek}`,
                         severity: "info",
                       });
@@ -929,7 +929,7 @@ For detailed analysis, visit the Manager Portal in CLARIX Hub.
                     try {
                       await sendToSlackMutation.mutateAsync({
                         eventType: "manager_metrics",
-                        title: "CLARIX Manager Portal — Metrics Snapshot",
+                        title: "TriveraCore Manager Portal — Metrics Snapshot",
                         message: `Approval Queue: ${managerMetrics.approvalQueueDepth} | SLA Breaches: ${managerMetrics.slaBreaches} | Active Cases: ${managerMetrics.openCases} | Completed This Week: ${managerMetrics.closedThisWeek}`,
                         severity: "info",
                       });

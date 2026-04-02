@@ -46,7 +46,7 @@ export default function TenantOnboard() {
   return (
     <div style={{ minHeight: "100vh", background: "oklch(0.095 0.010 250)", color: "oklch(0.920 0.004 250)", fontFamily: "'Inter', sans-serif", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 24 }}>
 
-      {/* CLARIX wordmark */}
+      {/* TriveraCore wordmark */}
       <div style={{ marginBottom: 32, textAlign: "center" }}>
         <div style={{ fontSize: 22, fontWeight: 900, letterSpacing: "-0.04em", color: "oklch(0.920 0.004 250)" }}>
           CL<span style={{ color: "oklch(0.620 0.230 250)" }}>A</span>RIX
@@ -70,7 +70,7 @@ export default function TenantOnboard() {
             </div>
             <h2 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 8px" }}>Invite Not Found</h2>
             <p style={{ fontSize: 13, color: "oklch(0.540 0.012 250)", margin: 0 }}>
-              This invite link is invalid, expired, or has already been used. Please contact your CLARIX administrator for a new link.
+              This invite link is invalid, expired, or has already been used. Please contact your TriveraCore administrator for a new link.
             </p>
           </div>
         </div>
@@ -91,7 +91,7 @@ export default function TenantOnboard() {
             </div>
           </div>
           <div style={{ background: "oklch(0.095 0.010 250)", borderRadius: 8, padding: "12px 16px", marginBottom: 20, fontSize: 12, color: "oklch(0.580 0.012 250)" }}>
-            Sign in to your CLARIX account to accept this invitation and access your workspace.
+            Sign in to your TriveraCore account to accept this invitation and access your workspace.
           </div>
           <a href={`${getLoginUrl()}&returnPath=${encodeURIComponent(`/onboard?token=${token}`)}`} style={{ display: "block", textDecoration: "none" }}>
             <Button className="w-full gap-2">

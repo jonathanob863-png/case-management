@@ -1,5 +1,5 @@
 /**
- * CLARIX Pricing Page — public-facing
+ * TriveraCore Pricing Page — public-facing
  * Model: Flat monthly seat fee + per-report charges for intelligence deliverables
  */
 import { useState } from "react";
@@ -287,7 +287,7 @@ export default function Pricing() {
 
         {/* ── CTA ──────────────────────────────────────────────────────────── */}
         <div style={{ textAlign: "center", padding: "48px 32px", background: "oklch(0.130 0.012 250)", border: "1px solid oklch(0.620 0.230 250 / 20%)", borderRadius: 16 }}>
-          <h2 style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-0.02em", margin: "0 0 10px" }}>Ready to see CLARIX in action?</h2>
+          <h2 style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-0.02em", margin: "0 0 10px" }}>Ready to see TriveraCore in action?</h2>
           <p style={{ fontSize: 14, color: "oklch(0.580 0.012 250)", margin: "0 0 24px" }}>Start your 30-day free trial. No credit card required.</p>
           <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
             <a href="/hub" style={{ textDecoration: "none" }}>

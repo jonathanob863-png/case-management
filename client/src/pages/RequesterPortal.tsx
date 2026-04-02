@@ -95,7 +95,7 @@ export default function RequesterPortal() {
             className="text-2xl font-bold mb-2 tracking-widest"
             style={{ fontFamily: "'Sora', sans-serif", color: "#e2e8f0", letterSpacing: "0.15em" }}
           >
-            CLARIX
+            TriveraCore
           </h1>
           <p className="text-sm mb-1" style={{ color: "#94a3b8" }}>
             Request Portal
@@ -115,7 +115,7 @@ export default function RequesterPortal() {
             className="mt-4 text-xs underline"
             style={{ color: "#334155" }}
           >
-            ← Back to CLARIX
+            ← Back to TriveraCore
           </button>
         </div>
       </div>
@@ -152,7 +152,7 @@ export default function RequesterPortal() {
                 letterSpacing: "0.15em",
               }}
             >
-              CLARIX
+              TriveraCore
             </span>
             <span className="text-xs ml-2" style={{ color: "#475569" }}>
               Request Portal
@@ -443,7 +443,7 @@ export default function RequesterPortal() {
         className="text-center py-4 text-xs"
         style={{ color: "#1e293b", borderTop: "1px solid rgba(255,255,255,0.04)" }}
       >
-        CLARIX Request Portal · Confidential
+        TriveraCore Request Portal · Confidential
       </footer>
     </div>
   );

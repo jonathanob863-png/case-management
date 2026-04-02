@@ -31,6 +31,7 @@ import { workspaceSharingRouter } from "./routers/workspaceSharing";
 import { lmsRouter } from "./routers/lms";
 import { complianceRouter } from "./routers/compliance";
 import { auditFrameworksRouter } from "./routers/auditFrameworks";
+import { financialInvestigationsRouter } from "./routers/financialInvestigations";
 import { icpRouter } from "./routers/icp";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
@@ -2050,6 +2051,7 @@ export const appRouter = router({
   sopDownload: sopDownloadRouter,
   isoAudit: isoAuditRouter,
   auditFrameworks: auditFrameworksRouter,
+  finInvestigations: financialInvestigationsRouter,
   rssFeeds: rssFeedsRouter,
   countryRisk: countryRiskRouter,
   entityRegister: entityRegisterRouter,

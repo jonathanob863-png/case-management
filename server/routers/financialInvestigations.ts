@@ -1,0 +1,693 @@
+import { z } from "zod";
+import { router, protectedProcedure } from "../_core/trpc";
+import { invokeLLM } from "../_core/llm";
+
+async function getConn() {
+  const mysql = await import('mysql2/promise');
+  return mysql.createConnection(process.env.DATABASE_URL!);
+}
+
+// ─── Levenshtein distance for fuzzy name matching ───────────────────────────
+function levenshtein(a: string, b: string): number {
+  const m = a.length, n = b.length;
+  const dp: number[][] = Array.from({ length: m + 1 }, (_, i) =>
+    Array.from({ length: n + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0))
+  );
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      dp[i][j] = a[i - 1] === b[j - 1]
+        ? dp[i - 1][j - 1]
+        : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+    }
+  }
+  return dp[m][n];
+}
+
+// Normalise name for comparison
+function normaliseName(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+}
+
+// Similarity score 0-100
+function nameSimilarity(a: string, b: string): number {
+  const na = normaliseName(a);
+  const nb = normaliseName(b);
+  if (na === nb) return 100;
+  const maxLen = Math.max(na.length, nb.length);
+  if (maxLen === 0) return 100;
+  const dist = levenshtein(na, nb);
+  return Math.round((1 - dist / maxLen) * 100);
+}
+
+// Phonetic encoding (simplified Soundex)
+function soundex(name: string): string {
+  const s = normaliseName(name).replace(/\s/g, "");
+  if (!s) return "";
+  const codes: Record<string, string> = {
+    b: "1", f: "1", p: "1", v: "1",
+    c: "2", g: "2", j: "2", k: "2", q: "2", s: "2", x: "2", z: "2",
+    d: "3", t: "3",
+    l: "4",
+    m: "5", n: "5",
+    r: "6",
+  };
+  let result = s[0].toUpperCase();
+  let prev = codes[s[0]] ?? "0";
+  for (let i = 1; i < s.length && result.length < 4; i++) {
+    const code = codes[s[i]] ?? "0";
+    if (code !== "0" && code !== prev) result += code;
+    prev = code;
+  }
+  return result.padEnd(4, "0");
+}
+
+// ─── Risk scoring model ──────────────────────────────────────────────────────
+function calculateRiskScore(params: {
+  pepMatch: boolean;
+  sanctionsMatch: boolean;
+  adverseMedia: boolean;
+  subjectType: string;
+  reportType: string;
+  highRiskCountry: boolean;
+  screeningHits: number;
+}): { score: number; rating: "low" | "medium" | "high" | "critical" } {
+  let score = 0;
+
+  // PEP match: +40 critical factor
+  if (params.pepMatch) score += 40;
+  // Sanctions match: +50 critical factor
+  if (params.sanctionsMatch) score += 50;
+  // Adverse media: +20
+  if (params.adverseMedia) score += 20;
+  // High-risk country: +15
+  if (params.highRiskCountry) score += 15;
+  // Multiple screening hits: +5 per additional hit
+  score += Math.min(params.screeningHits * 5, 25);
+  // Enhanced due diligence type: baseline +10
+  if (params.reportType === "enhanced") score += 10;
+  // Entity/organisation: slightly higher baseline
+  if (params.subjectType !== "individual") score += 5;
+
+  score = Math.min(score, 100);
+
+  let rating: "low" | "medium" | "high" | "critical";
+  if (score >= 70) rating = "critical";
+  else if (score >= 45) rating = "high";
+  else if (score >= 20) rating = "medium";
+  else rating = "low";
+
+  return { score, rating };
+}
+
+// ─── High-risk countries list (FATF grey/black list + known high-risk) ───────
+const HIGH_RISK_COUNTRIES = new Set([
+  "afghanistan", "myanmar", "north korea", "iran", "russia", "belarus",
+  "cuba", "syria", "venezuela", "yemen", "somalia", "south sudan",
+  "haiti", "mali", "burkina faso", "niger", "democratic republic of congo",
+  "libya", "sudan", "eritrea", "laos", "cayman islands", "panama",
+  "vanuatu", "barbados", "philippines", "pakistan", "nigeria", "kenya",
+  "senegal", "tanzania", "mozambique", "ethiopia", "cambodia", "vietnam",
+]);
+
+function isHighRiskCountry(country: string | null | undefined): boolean {
+  if (!country) return false;
+  return HIGH_RISK_COUNTRIES.has(country.toLowerCase().trim());
+}
+
+// ─── Seed regulatory frameworks ──────────────────────────────────────────────
+const REGULATORY_SEED = [
+  // AML / KYC
+  { framework_name: "EU 6AMLD", jurisdiction: "European Union", category: "aml", requirement: "Criminalise 22 predicate offences for money laundering; extend liability to legal persons; impose criminal penalties of minimum 4 years imprisonment.", priority: "critical", effective_date: "2021-06-03" },
+  { framework_name: "EU 6AMLD", jurisdiction: "European Union", category: "aml", requirement: "Implement aiding and abetting provisions; ensure cross-border cooperation between Member States for joint investigations.", priority: "high", effective_date: "2021-06-03" },
+  { framework_name: "FATF Recommendations", jurisdiction: "Global", category: "aml", requirement: "Recommendation 10: Customer Due Diligence — identify and verify customer identity using reliable, independent source documents.", priority: "critical", effective_date: "2012-02-16" },
+  { framework_name: "FATF Recommendations", jurisdiction: "Global", category: "aml", requirement: "Recommendation 12: Politically Exposed Persons — apply enhanced due diligence measures to PEPs, including senior management approval and enhanced ongoing monitoring.", priority: "critical", effective_date: "2012-02-16" },
+  { framework_name: "FATF Recommendations", jurisdiction: "Global", category: "aml", requirement: "Recommendation 20: Reporting of Suspicious Transactions — report to FIU when there are reasonable grounds to suspect funds are proceeds of crime.", priority: "critical", effective_date: "2012-02-16" },
+  { framework_name: "UK MLR 2017", jurisdiction: "United Kingdom", category: "aml", requirement: "Regulation 28: Customer due diligence measures — verify identity before establishing business relationship or carrying out occasional transaction above €15,000.", priority: "critical", effective_date: "2017-06-26" },
+  { framework_name: "UK MLR 2017", jurisdiction: "United Kingdom", category: "pep", requirement: "Regulation 35: Enhanced due diligence for PEPs — establish source of wealth and source of funds; obtain senior management approval; conduct enhanced ongoing monitoring.", priority: "critical", effective_date: "2017-06-26" },
+  { framework_name: "FinCEN AML Programme Rule", jurisdiction: "United States", category: "aml", requirement: "Financial institutions must implement written AML programmes with internal controls, independent testing, designated compliance officer, and ongoing training.", priority: "critical", effective_date: "2002-04-24" },
+  { framework_name: "Bank Secrecy Act (BSA)", jurisdiction: "United States", category: "reporting", requirement: "File Suspicious Activity Reports (SARs) within 30 days of detecting suspicious transactions; file Currency Transaction Reports (CTRs) for cash transactions over $10,000.", priority: "critical", effective_date: "1970-10-26" },
+  // KYC
+  { framework_name: "Basel KYC Guidelines", jurisdiction: "Global", category: "kyc", requirement: "Know Your Customer: establish customer acceptance policy, customer identification procedures, ongoing monitoring of high-risk accounts, and risk management.", priority: "high", effective_date: "2001-10-01" },
+  { framework_name: "EU 5AMLD", jurisdiction: "European Union", category: "kyc", requirement: "Beneficial ownership registers must be publicly accessible; virtual asset service providers must register with national authorities.", priority: "high", effective_date: "2020-01-10" },
+  // Sanctions
+  { framework_name: "EU Sanctions Regulation", jurisdiction: "European Union", category: "sanctions", requirement: "Screen all counterparties against EU consolidated sanctions list; freeze assets and make funds unavailable to designated persons/entities.", priority: "critical", effective_date: "2012-03-18" },
+  { framework_name: "OFAC SDN List Compliance", jurisdiction: "United States", category: "sanctions", requirement: "Screen against OFAC Specially Designated Nationals list; block transactions with SDN-listed parties; report blocked transactions within 10 business days.", priority: "critical", effective_date: "1994-01-01" },
+  { framework_name: "UN Security Council Sanctions", jurisdiction: "Global", category: "sanctions", requirement: "Implement asset freezes, travel bans, and arms embargoes as mandated by UN Security Council resolutions; report compliance to relevant UN committees.", priority: "critical", effective_date: "1945-06-26" },
+  { framework_name: "UK Financial Sanctions (OFSI)", jurisdiction: "United Kingdom", category: "sanctions", requirement: "Screen against UK HM Treasury consolidated list; report suspected sanctions breaches to OFSI within one month; obtain licences for permitted transactions.", priority: "critical", effective_date: "2017-04-01" },
+  // PEP
+  { framework_name: "FATF Guidance on PEPs", jurisdiction: "Global", category: "pep", requirement: "Define PEP categories: domestic PEPs, foreign PEPs, international organisation PEPs; apply risk-based approach to PEP screening with enhanced ongoing monitoring.", priority: "high", effective_date: "2013-06-01" },
+  { framework_name: "Wolfsberg AML Principles", jurisdiction: "Global", category: "pep", requirement: "Establish PEP identification procedures covering family members and close associates; document source of wealth; apply enhanced scrutiny to PEP transactions.", priority: "high", effective_date: "2019-01-01" },
+  // CFT
+  { framework_name: "FATF Recommendation 6", jurisdiction: "Global", category: "cft", requirement: "Targeted financial sanctions related to terrorism and terrorist financing — implement without delay UN Security Council resolutions on terrorist asset freezing.", priority: "critical", effective_date: "2012-02-16" },
+  { framework_name: "EU Counter-Terrorism Regulation", jurisdiction: "European Union", category: "cft", requirement: "Freeze funds and economic resources of listed terrorist individuals/groups; prohibit making funds available to listed parties.", priority: "critical", effective_date: "2001-12-27" },
+  // Data Protection
+  { framework_name: "GDPR Article 5", jurisdiction: "European Union", category: "data_protection", requirement: "Personal data processed for AML/KYC must be adequate, relevant, limited to what is necessary; retained only as long as necessary for compliance purposes.", priority: "high", effective_date: "2018-05-25" },
+  { framework_name: "GDPR Article 30", jurisdiction: "European Union", category: "data_protection", requirement: "Maintain records of processing activities for all AML/KYC data; document purposes, data categories, recipients, and retention periods.", priority: "high", effective_date: "2018-05-25" },
+];
+
+export const financialInvestigationsRouter = router({
+
+  // ─── Due Diligence Reports ─────────────────────────────────────────────────
+
+  listReports: protectedProcedure
+    .input(z.object({
+      status: z.string().optional(),
+      riskRating: z.string().optional(),
+      search: z.string().optional(),
+      limit: z.number().default(50),
+      offset: z.number().default(0),
+    }))
+    .query(async ({ ctx, input }) => {
+      const conn = await getConn();
+      let sql = "SELECT * FROM due_diligence_reports WHERE 1=1";
+      const params: any[] = [];
+      if (input.status) { sql += " AND status = ?"; params.push(input.status); }
+      if (input.riskRating) { sql += " AND risk_rating = ?"; params.push(input.riskRating); }
+      if (input.search) { sql += " AND (subject_name LIKE ? OR report_ref LIKE ?)"; params.push(`%${input.search}%`, `%${input.search}%`); }
+      sql += " ORDER BY created_at DESC LIMIT ? OFFSET ?";
+      params.push(input.limit, input.offset);
+      const [rows] = await conn.execute(sql, params) as any;
+      return rows as any[];
+    }),
+
+  getReport: protectedProcedure
+    .input(z.object({ reportId: z.number() }))
+    .query(async ({ ctx, input }) => {
+      const conn = await getConn();
+      const [[report]] = await conn.execute("SELECT * FROM due_diligence_reports WHERE id = ?", [input.reportId]) as any;
+      if (!report) throw new Error("Report not found");
+      const [screenings] = await conn.execute("SELECT * FROM screening_results WHERE report_id = ? ORDER BY screened_at DESC", [input.reportId]) as any;
+      return { report, screenings: screenings as any[] };
+    }),
+
+  createReport: protectedProcedure
+    .input(z.object({
+      report_ref: z.string().min(1),
+      subject_name: z.string().min(1),
+      subject_type: z.enum(["individual", "entity", "organisation"]).default("individual"),
+      subject_nationality: z.string().optional(),
+      subject_dob: z.string().optional(),
+      subject_id_number: z.string().optional(),
+      report_type: z.enum(["standard", "enhanced", "simplified", "adverse_media"]).default("standard"),
+      gdpr_consent: z.boolean().default(false),
+      data_retention_region: z.string().optional(),
+      assigned_to: z.string().optional(),
+      summary: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const conn = await getConn();
+      const now = Date.now();
+      const [result] = await conn.execute(
+        `INSERT INTO due_diligence_reports
+          (report_ref, subject_name, subject_type, subject_nationality, subject_dob, subject_id_number,
+           report_type, status, risk_rating, risk_score, pep_match, sanctions_match, adverse_media,
+           gdpr_consent, data_retention_region, assigned_to, summary, created_by, created_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,'draft','medium',0,0,0,0,?,?,?,?,?,?,?)`,
+        [
+          input.report_ref, input.subject_name, input.subject_type,
+          input.subject_nationality ?? null, input.subject_dob ?? null, input.subject_id_number ?? null,
+          input.report_type, input.gdpr_consent ? 1 : 0,
+          input.data_retention_region ?? null, input.assigned_to ?? null,
+          input.summary ?? null, ctx.user.name ?? ctx.user.openId, now, now,
+        ]
+      ) as any;
+      return { id: result.insertId };
+    }),
+
+  updateReport: protectedProcedure
+    .input(z.object({
+      reportId: z.number(),
+      status: z.string().optional(),
+      risk_rating: z.string().optional(),
+      risk_score: z.number().optional(),
+      pep_match: z.boolean().optional(),
+      sanctions_match: z.boolean().optional(),
+      adverse_media: z.boolean().optional(),
+      findings: z.string().optional(),
+      recommendations: z.string().optional(),
+      summary: z.string().optional(),
+      assigned_to: z.string().optional(),
+      gdpr_consent: z.boolean().optional(),
+      data_retention_region: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const conn = await getConn();
+      const { reportId, ...fields } = input;
+      const sets: string[] = [];
+      const params: any[] = [];
+      for (const [k, v] of Object.entries(fields)) {
+        if (v !== undefined) {
+          if (k === "pep_match" || k === "sanctions_match" || k === "adverse_media" || k === "gdpr_consent") {
+            sets.push(`${k} = ?`); params.push(v ? 1 : 0);
+          } else {
+            sets.push(`${k} = ?`); params.push(v);
+          }
+        }
+      }
+      sets.push("updated_at = ?"); params.push(Date.now());
+      params.push(reportId);
+      await conn.execute(`UPDATE due_diligence_reports SET ${sets.join(", ")} WHERE id = ?`, params);
+      return { success: true };
+    }),
+
+  deleteReport: protectedProcedure
+    .input(z.object({ reportId: z.number() }))
+    .mutation(async ({ ctx, input }) => {
+      const conn = await getConn();
+      await conn.execute("DELETE FROM screening_results WHERE report_id = ?", [input.reportId]);
+      await conn.execute("DELETE FROM due_diligence_reports WHERE id = ?", [input.reportId]);
+      return { success: true };
+    }),
+
+  // ─── AI-Powered Screening Engine ──────────────────────────────────────────
+
+  runScreening: protectedProcedure
+    .input(z.object({
+      reportId: z.number(),
+      subjectName: z.string(),
+      subjectNationality: z.string().optional(),
+      subjectDob: z.string().optional(),
+      subjectType: z.string().default("individual"),
+      reportType: z.string().default("standard"),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const conn = await getConn();
+      const now = Date.now();
+      const results: any[] = [];
+
+      // 1. PEP Screening
+      const [pepRows] = await conn.execute("SELECT * FROM pep_entities WHERE status != 'inactive'") as any;
+      for (const pep of pepRows as any[]) {
+        const score = nameSimilarity(input.subjectName, pep.full_name);
+        let aliasScore = 0;
+        if (pep.aliases) {
+          const aliases = pep.aliases.split(",").map((a: string) => a.trim());
+          aliasScore = Math.max(...aliases.map((a: string) => nameSimilarity(input.subjectName, a)));
+        }
+        const phonScore = soundex(input.subjectName) === soundex(pep.full_name) ? 75 : 0;
+        const bestScore = Math.max(score, aliasScore, phonScore);
+
+        if (bestScore >= 70) {
+          const matchType = score >= 95 ? "exact" : aliasScore > score ? "alias" : phonScore > score ? "phonetic" : "fuzzy";
+          await conn.execute(
+            `INSERT INTO screening_results (report_id, screen_type, match_name, match_score, match_type, matched_entity_id, matched_list, status, screened_at)
+             VALUES (?, 'pep', ?, ?, ?, ?, 'Internal PEP List', 'pending', ?)`,
+            [input.reportId, pep.full_name, bestScore, matchType, pep.id, now]
+          );
+          results.push({ type: "pep", name: pep.full_name, score: bestScore, matchType, entity: pep });
+        }
+      }
+
+      // 2. Sanctions Screening
+      const [sanctionRows] = await conn.execute("SELECT * FROM sanctions_entries WHERE status = 'active'") as any;
+      for (const sanction of sanctionRows as any[]) {
+        const score = nameSimilarity(input.subjectName, sanction.full_name);
+        let aliasScore = 0;
+        if (sanction.aliases) {
+          const aliases = sanction.aliases.split(",").map((a: string) => a.trim());
+          aliasScore = Math.max(...aliases.map((a: string) => nameSimilarity(input.subjectName, a)));
+        }
+        const bestScore = Math.max(score, aliasScore);
+
+        if (bestScore >= 70) {
+          const matchType = score >= 95 ? "exact" : aliasScore > score ? "alias" : "fuzzy";
+          await conn.execute(
+            `INSERT INTO screening_results (report_id, screen_type, match_name, match_score, match_type, matched_entity_id, matched_list, status, screened_at)
+             VALUES (?, 'sanctions', ?, ?, ?, ?, ?, 'pending', ?)`,
+            [input.reportId, sanction.full_name, bestScore, matchType, sanction.id, sanction.list_name, now]
+          );
+          results.push({ type: "sanctions", name: sanction.full_name, score: bestScore, matchType, entity: sanction });
+        }
+      }
+
+      // 3. Calculate risk score
+      const pepMatch = results.some(r => r.type === "pep");
+      const sanctionsMatch = results.some(r => r.type === "sanctions");
+      const highRiskCountry = isHighRiskCountry(input.subjectNationality);
+      const { score: riskScore, rating } = calculateRiskScore({
+        pepMatch, sanctionsMatch, adverseMedia: false, subjectType: input.subjectType,
+        reportType: input.reportType, highRiskCountry, screeningHits: results.length,
+      });
+
+      // Update report with screening results
+      await conn.execute(
+        `UPDATE due_diligence_reports SET pep_match=?, sanctions_match=?, risk_score=?, risk_rating=?, status='in_progress', updated_at=? WHERE id=?`,
+        [pepMatch ? 1 : 0, sanctionsMatch ? 1 : 0, riskScore, rating, now, input.reportId]
+      );
+
+      return {
+        pepHits: results.filter(r => r.type === "pep"),
+        sanctionsHits: results.filter(r => r.type === "sanctions"),
+        riskScore,
+        riskRating: rating,
+        totalHits: results.length,
+        highRiskCountry,
+      };
+    }),
+
+  // ─── AI Due Diligence Narrative ───────────────────────────────────────────
+
+  generateNarrative: protectedProcedure
+    .input(z.object({ reportId: z.number() }))
+    .mutation(async ({ ctx, input }) => {
+      const conn = await getConn();
+      const [[report]] = await conn.execute("SELECT * FROM due_diligence_reports WHERE id = ?", [input.reportId]) as any;
+      if (!report) throw new Error("Report not found");
+      const [screenings] = await conn.execute("SELECT * FROM screening_results WHERE report_id = ?", [input.reportId]) as any;
+
+      const prompt = `You are a Senior Financial Crime Compliance Analyst. Generate a professional due diligence narrative report for the following subject.
+
+Subject: ${report.subject_name}
+Type: ${report.subject_type}
+Nationality: ${report.subject_nationality ?? "Unknown"}
+Date of Birth: ${report.subject_dob ?? "Unknown"}
+Report Type: ${report.report_type}
+Risk Score: ${report.risk_score}/100
+Risk Rating: ${report.risk_rating?.toUpperCase()}
+PEP Match: ${report.pep_match ? "YES - FLAGGED" : "No match"}
+Sanctions Match: ${report.sanctions_match ? "YES - FLAGGED" : "No match"}
+Adverse Media: ${report.adverse_media ? "YES - Identified" : "None identified"}
+Screening Hits: ${(screenings as any[]).length} total
+
+Screening Details:
+${(screenings as any[]).map((s: any) => `- ${s.screen_type.toUpperCase()}: ${s.match_name} (${s.match_score}% match, ${s.match_type}, List: ${s.matched_list ?? "Internal"})`).join("\n") || "No matches identified"}
+
+Analyst Findings: ${report.findings ?? "Pending"}
+
+Write a structured due diligence narrative covering:
+1. Executive Summary (2-3 sentences)
+2. Subject Profile
+3. PEP & Sanctions Screening Results
+4. Risk Assessment with justification
+5. Recommendations (Enhanced Due Diligence, Decline, Accept with monitoring, etc.)
+6. Compliance Notes (GDPR, data retention: ${report.data_retention_region ?? "EU"})
+
+Be precise, professional, and compliance-focused. Use formal financial crime compliance language.`;
+
+      const response = await invokeLLM({
+        messages: [
+          { role: "system", content: "You are an expert financial crime compliance analyst specialising in AML, KYC, PEP screening, and sanctions compliance. Write formal, precise due diligence narratives." },
+          { role: "user", content: prompt },
+        ],
+      });
+
+      const narrative = (response.choices[0]?.message?.content as string) ?? "";
+      await conn.execute("UPDATE due_diligence_reports SET ai_narrative=?, updated_at=? WHERE id=?", [narrative, Date.now(), input.reportId]);
+      return { narrative };
+    }),
+
+  // ─── PEP List Management ──────────────────────────────────────────────────
+
+  listPEPs: protectedProcedure
+    .input(z.object({
+      search: z.string().optional(),
+      category: z.string().optional(),
+      country: z.string().optional(),
+      riskLevel: z.string().optional(),
+      limit: z.number().default(50),
+      offset: z.number().default(0),
+    }))
+    .query(async ({ ctx, input }) => {
+      const conn = await getConn();
+      let sql = "SELECT * FROM pep_entities WHERE 1=1";
+      const params: any[] = [];
+      if (input.search) { sql += " AND (full_name LIKE ? OR aliases LIKE ? OR position LIKE ?)"; params.push(`%${input.search}%`, `%${input.search}%`, `%${input.search}%`); }
+      if (input.category) { sql += " AND category = ?"; params.push(input.category); }
+      if (input.country) { sql += " AND country LIKE ?"; params.push(`%${input.country}%`); }
+      if (input.riskLevel) { sql += " AND risk_level = ?"; params.push(input.riskLevel); }
+      sql += " ORDER BY risk_level = 'critical' DESC, risk_level = 'high' DESC, created_at DESC LIMIT ? OFFSET ?";
+      params.push(input.limit, input.offset);
+      const [rows] = await conn.execute(sql, params) as any;
+      return rows as any[];
+    }),
+
+  createPEP: protectedProcedure
+    .input(z.object({
+      full_name: z.string().min(1),
+      aliases: z.string().optional(),
+      nationality: z.string().optional(),
+      dob: z.string().optional(),
+      position: z.string().optional(),
+      category: z.enum(["head_of_state", "government_official", "judicial", "military", "state_owned_enterprise", "international_org", "family_member", "close_associate"]).default("government_official"),
+      country: z.string().optional(),
+      region: z.string().optional(),
+      risk_level: z.enum(["low", "medium", "high", "critical"]).default("high"),
+      source: z.string().optional(),
+      source_url: z.string().optional(),
+      notes: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const conn = await getConn();
+      const now = Date.now();
+      const [result] = await conn.execute(
+        `INSERT INTO pep_entities (full_name, aliases, nationality, dob, position, category, country, region, risk_level, status, source, source_url, notes, created_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,'active',?,?,?,?,?)`,
+        [input.full_name, input.aliases ?? null, input.nationality ?? null, input.dob ?? null,
+         input.position ?? null, input.category, input.country ?? null, input.region ?? null,
+         input.risk_level, input.source ?? null, input.source_url ?? null, input.notes ?? null, now, now]
+      ) as any;
+      return { id: result.insertId };
+    }),
+
+  updatePEP: protectedProcedure
+    .input(z.object({
+      pepId: z.number(),
+      full_name: z.string().optional(),
+      aliases: z.string().optional(),
+      position: z.string().optional(),
+      category: z.string().optional(),
+      country: z.string().optional(),
+      region: z.string().optional(),
+      risk_level: z.string().optional(),
+      status: z.string().optional(),
+      notes: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const conn = await getConn();
+      const { pepId, ...fields } = input;
+      const sets: string[] = [];
+      const params: any[] = [];
+      for (const [k, v] of Object.entries(fields)) {
+        if (v !== undefined) { sets.push(`${k} = ?`); params.push(v); }
+      }
+      sets.push("updated_at = ?"); params.push(Date.now());
+      params.push(pepId);
+      await conn.execute(`UPDATE pep_entities SET ${sets.join(", ")} WHERE id = ?`, params);
+      return { success: true };
+    }),
+
+  deletePEP: protectedProcedure
+    .input(z.object({ pepId: z.number() }))
+    .mutation(async ({ ctx, input }) => {
+      const conn = await getConn();
+      await conn.execute("DELETE FROM pep_entities WHERE id = ?", [input.pepId]);
+      return { success: true };
+    }),
+
+  // ─── Sanctions Management ─────────────────────────────────────────────────
+
+  listSanctions: protectedProcedure
+    .input(z.object({
+      search: z.string().optional(),
+      listName: z.string().optional(),
+      status: z.string().optional(),
+      limit: z.number().default(50),
+      offset: z.number().default(0),
+    }))
+    .query(async ({ ctx, input }) => {
+      const conn = await getConn();
+      let sql = "SELECT * FROM sanctions_entries WHERE 1=1";
+      const params: any[] = [];
+      if (input.search) { sql += " AND (full_name LIKE ? OR aliases LIKE ? OR entry_ref LIKE ?)"; params.push(`%${input.search}%`, `%${input.search}%`, `%${input.search}%`); }
+      if (input.listName) { sql += " AND list_name = ?"; params.push(input.listName); }
+      if (input.status) { sql += " AND status = ?"; params.push(input.status); }
+      sql += " ORDER BY created_at DESC LIMIT ? OFFSET ?";
+      params.push(input.limit, input.offset);
+      const [rows] = await conn.execute(sql, params) as any;
+      return rows as any[];
+    }),
+
+  createSanction: protectedProcedure
+    .input(z.object({
+      list_name: z.string().min(1),
+      entry_ref: z.string().optional(),
+      full_name: z.string().min(1),
+      aliases: z.string().optional(),
+      entity_type: z.enum(["individual", "entity", "vessel", "aircraft"]).default("individual"),
+      nationality: z.string().optional(),
+      dob: z.string().optional(),
+      country: z.string().optional(),
+      sanction_type: z.string().optional(),
+      sanction_reason: z.string().optional(),
+      listed_date: z.string().optional(),
+      source: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const conn = await getConn();
+      const now = Date.now();
+      const [result] = await conn.execute(
+        `INSERT INTO sanctions_entries (list_name, entry_ref, full_name, aliases, entity_type, nationality, dob, country, sanction_type, sanction_reason, listed_date, status, source, created_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,'active',?,?,?)`,
+        [input.list_name, input.entry_ref ?? null, input.full_name, input.aliases ?? null,
+         input.entity_type, input.nationality ?? null, input.dob ?? null, input.country ?? null,
+         input.sanction_type ?? null, input.sanction_reason ?? null, input.listed_date ?? null,
+         input.source ?? null, now, now]
+      ) as any;
+      return { id: result.insertId };
+    }),
+
+  deleteSanction: protectedProcedure
+    .input(z.object({ sanctionId: z.number() }))
+    .mutation(async ({ ctx, input }) => {
+      const conn = await getConn();
+      await conn.execute("DELETE FROM sanctions_entries WHERE id = ?", [input.sanctionId]);
+      return { success: true };
+    }),
+
+  // ─── Screening Result Management ─────────────────────────────────────────
+
+  updateScreeningResult: protectedProcedure
+    .input(z.object({
+      resultId: z.number(),
+      status: z.enum(["pending", "confirmed_match", "false_positive", "under_review"]),
+      analyst_notes: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const conn = await getConn();
+      await conn.execute(
+        "UPDATE screening_results SET status=?, analyst_notes=?, reviewed_at=?, reviewed_by=? WHERE id=?",
+        [input.status, input.analyst_notes ?? null, Date.now(), ctx.user.name ?? ctx.user.openId, input.resultId]
+      );
+      return { success: true };
+    }),
+
+  // ─── Regulatory Frameworks ────────────────────────────────────────────────
+
+  listRegFrameworks: protectedProcedure
+    .input(z.object({
+      category: z.string().optional(),
+      jurisdiction: z.string().optional(),
+      status: z.string().optional(),
+    }))
+    .query(async ({ ctx, input }) => {
+      const conn = await getConn();
+      let sql = "SELECT * FROM fin_regulatory_frameworks WHERE 1=1";
+      const params: any[] = [];
+      if (input.category) { sql += " AND category = ?"; params.push(input.category); }
+      if (input.jurisdiction) { sql += " AND jurisdiction LIKE ?"; params.push(`%${input.jurisdiction}%`); }
+      if (input.status) { sql += " AND implementation_status = ?"; params.push(input.status); }
+      sql += " ORDER BY priority = 'critical' DESC, priority = 'high' DESC, framework_name ASC";
+      const [rows] = await conn.execute(sql, params) as any;
+      return rows as any[];
+    }),
+
+  seedRegFrameworks: protectedProcedure
+    .mutation(async ({ ctx }) => {
+      const conn = await getConn();
+      const [existing] = await conn.execute("SELECT COUNT(*) as cnt FROM fin_regulatory_frameworks") as any;
+      if (existing[0].cnt > 0) return { seeded: 0, message: "Already seeded" };
+      const now = Date.now();
+      for (const fw of REGULATORY_SEED) {
+        await conn.execute(
+          `INSERT INTO fin_regulatory_frameworks (framework_name, jurisdiction, category, requirement, implementation_status, priority, effective_date, created_at, updated_at)
+           VALUES (?,?,?,?,'not_started',?,?,?,?)`,
+          [fw.framework_name, fw.jurisdiction, fw.category, fw.requirement, fw.priority, fw.effective_date, now, now]
+        );
+      }
+      return { seeded: REGULATORY_SEED.length };
+    }),
+
+  updateRegFramework: protectedProcedure
+    .input(z.object({
+      frameworkId: z.number(),
+      implementation_status: z.string().optional(),
+      owner: z.string().optional(),
+      evidence: z.string().optional(),
+      notes: z.string().optional(),
+      deadline: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const conn = await getConn();
+      const { frameworkId, ...fields } = input;
+      const sets: string[] = [];
+      const params: any[] = [];
+      for (const [k, v] of Object.entries(fields)) {
+        if (v !== undefined) { sets.push(`${k} = ?`); params.push(v); }
+      }
+      sets.push("updated_at = ?"); params.push(Date.now());
+      params.push(frameworkId);
+      await conn.execute(`UPDATE fin_regulatory_frameworks SET ${sets.join(", ")} WHERE id = ?`, params);
+      return { success: true };
+    }),
+
+  // ─── AI Regulatory Translation ────────────────────────────────────────────
+
+  translateRegulation: protectedProcedure
+    .input(z.object({
+      regulation: z.string().min(1),
+      jurisdiction: z.string().optional(),
+      context: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const conn = await getConn();
+      const response = await invokeLLM({
+        messages: [
+          { role: "system", content: "You are a regulatory compliance expert specialising in AML, KYC, PEP, sanctions, and financial crime. Translate complex regulatory requirements into clear, actionable, data-driven implementation steps that can be scaled globally." },
+          { role: "user", content: `Translate this regulatory requirement into actionable implementation steps:
+
+Regulation: ${input.regulation}
+Jurisdiction: ${input.jurisdiction ?? "Global"}
+Context: ${input.context ?? "Financial services compliance"}
+
+Provide:
+1. Plain English Summary (2-3 sentences)
+2. Key Obligations (bullet list)
+3. Data Requirements (what data needs to be collected/processed)
+4. Technology Implementation Steps (specific, actionable, scalable)
+5. Screening/Monitoring Requirements
+6. Reporting Obligations
+7. Risk of Non-Compliance
+8. Timeline/Deadlines
+
+Be specific, actionable, and focused on data-driven solutions that scale globally.` },
+        ],
+      });
+      return { translation: (response.choices[0]?.message?.content as string) ?? "" };
+    }),
+
+  // ─── Dashboard Stats ──────────────────────────────────────────────────────
+
+  getDashboardStats: protectedProcedure
+    .query(async ({ ctx }) => {
+      const conn = await getConn();
+      const [[totals]] = await conn.execute(`
+        SELECT
+          COUNT(*) as total_reports,
+          SUM(status = 'completed') as completed,
+          SUM(status = 'flagged') as flagged,
+          SUM(status = 'in_progress') as in_progress,
+          SUM(pep_match = 1) as pep_matches,
+          SUM(sanctions_match = 1) as sanctions_matches,
+          SUM(risk_rating = 'critical') as critical_risk,
+          SUM(risk_rating = 'high') as high_risk
+        FROM due_diligence_reports
+      `) as any;
+      const [[pepCount]] = await conn.execute("SELECT COUNT(*) as cnt FROM pep_entities WHERE status = 'active'") as any;
+      const [[sanctionCount]] = await conn.execute("SELECT COUNT(*) as cnt FROM sanctions_entries WHERE status = 'active'") as any;
+      const [[pendingScreenings]] = await conn.execute("SELECT COUNT(*) as cnt FROM screening_results WHERE status = 'pending'") as any;
+      const [[regCompliance]] = await conn.execute(`
+        SELECT
+          SUM(implementation_status = 'implemented') as implemented,
+          COUNT(*) as total
+        FROM fin_regulatory_frameworks
+      `) as any;
+      return {
+        ...totals,
+        active_peps: pepCount.cnt,
+        active_sanctions: sanctionCount.cnt,
+        pending_screenings: pendingScreenings.cnt,
+        reg_implemented: regCompliance.implemented ?? 0,
+        reg_total: regCompliance.total ?? 0,
+      };
+    }),
+});

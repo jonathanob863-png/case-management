@@ -1,5 +1,5 @@
 /**
- * CLARIX — How It Works
+ * TriveraCore — How It Works
  * Interactive architecture overview: portals, AI tiers, case flow,
  * intelligence pipeline, compliance layer, and SaaS structure.
  * Public page — no auth required.
@@ -36,7 +36,7 @@ interface NodeDef {
 
 const NODES: NodeDef[] = [
   // Root
-  { id: "clarix",      label: "CLARIX Platform",       color: "oklch(0.720 0.180 250)", icon: Layers,        description: "Multi-tenant intelligence operations platform for corporate clients.", details: ["SaaS architecture", "Role-based access", "AI-augmented workflows", "Isolated workspaces"] },
+  { id: "clarix",      label: "TriveraCore Platform",       color: "oklch(0.720 0.180 250)", icon: Layers,        description: "Multi-tenant intelligence operations platform for corporate clients.", details: ["SaaS architecture", "Role-based access", "AI-augmented workflows", "Isolated workspaces"] },
 
   // Portals
   { id: "portals",     label: "4-Portal Architecture", parent: "clarix",  color: "oklch(0.720 0.180 250)", icon: Users,        description: "Four dedicated portals for every user type.", details: [] },
@@ -257,7 +257,7 @@ export default function HowItWorks() {
       <div style={{ background: "oklch(0.110 0.012 250)", borderBottom: "1px solid oklch(1 0 0 / 8%)", padding: "0 32px" }}>
         <div style={{ maxWidth: 1280, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", height: 56 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-0.02em", color: "oklch(0.920 0.004 250)" }}>CLARIX</span>
+            <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-0.02em", color: "oklch(0.920 0.004 250)" }}>TriveraCore</span>
             <div style={{ height: 16, width: 1, background: "oklch(1 0 0 / 15%)" }} />
             <span style={{ fontSize: 12, color: "oklch(0.540 0.012 250)" }}>How It Works</span>
           </div>
@@ -281,10 +281,10 @@ export default function HowItWorks() {
             <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "oklch(0.720 0.180 250)" }}>Platform Architecture</span>
           </div>
           <h1 style={{ fontSize: 40, fontWeight: 800, letterSpacing: "-0.025em", color: "oklch(0.920 0.004 250)", marginBottom: 12, lineHeight: 1.1 }}>
-            How CLARIX works
+            How TriveraCore works
           </h1>
           <p style={{ fontSize: 15, color: "oklch(0.540 0.012 250)", lineHeight: 1.7, maxWidth: 600, margin: "0 auto" }}>
-            An interactive map of the CLARIX intelligence operations platform. Click any section or component to explore its capabilities in detail.
+            An interactive map of the TriveraCore intelligence operations platform. Click any section or component to explore its capabilities in detail.
           </p>
         </div>
 
@@ -305,7 +305,7 @@ export default function HowItWorks() {
                 <Layers style={{ width: 22, height: 22, color: "oklch(0.720 0.180 250)" }} />
               </div>
               <div>
-                <div style={{ fontSize: 18, fontWeight: 800, color: "oklch(0.920 0.004 250)", letterSpacing: "-0.01em" }}>CLARIX Platform</div>
+                <div style={{ fontSize: 18, fontWeight: 800, color: "oklch(0.920 0.004 250)", letterSpacing: "-0.01em" }}>TriveraCore Platform</div>
                 <div style={{ fontSize: 12, color: "oklch(0.540 0.012 250)" }}>Multi-tenant intelligence operations platform · Click to explore</div>
               </div>
               <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
@@ -423,7 +423,7 @@ export default function HowItWorks() {
             <div style={{ textAlign: "center" }}>
               <div style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "oklch(0.620 0.230 250 / 8%)", border: "1px solid oklch(0.620 0.230 250 / 20%)", borderRadius: 8, padding: "10px 20px" }}>
                 <Database style={{ width: 14, height: 14, color: "oklch(0.720 0.180 250)" }} />
-                <span style={{ fontSize: 12, color: "oklch(0.720 0.180 250)", fontWeight: 600 }}>Shared CLARIX infrastructure · Full row-level tenant isolation</span>
+                <span style={{ fontSize: 12, color: "oklch(0.720 0.180 250)", fontWeight: 600 }}>Shared TriveraCore infrastructure · Full row-level tenant isolation</span>
               </div>
             </div>
           </div>

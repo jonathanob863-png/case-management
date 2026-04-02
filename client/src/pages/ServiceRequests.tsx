@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
-import DashboardLayout from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -162,7 +161,7 @@ export default function ServiceRequests() {
   };
 
   return (
-    <DashboardLayout>
+    <>
       <div className="p-6 space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -338,7 +337,8 @@ export default function ServiceRequests() {
           </div>
         </DialogContent>
       </Dialog>
-    </DashboardLayout>
+
+    </>
   );
 }
 

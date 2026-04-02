@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
-import DashboardLayout from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -110,7 +109,7 @@ export default function IntelCollectionPlan() {
   const selectedSIR = sirQ.data;
 
   return (
-    <DashboardLayout>
+    <>
       <div className="flex h-full min-h-screen bg-[#0a0f1a]">
         {/* ── Left: Plans List ── */}
         <div className="w-72 border-r border-white/10 flex flex-col bg-[#0d1321]">
@@ -655,6 +654,7 @@ export default function IntelCollectionPlan() {
           </div>
         </div>
       )}
-    </DashboardLayout>
+
+    </>
   );
 }
