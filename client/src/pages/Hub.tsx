@@ -254,6 +254,7 @@ export default function Hub() {
   });
   const [hasShownAlert, setHasShownAlert] = useState(false);
   const [showPrintView, setShowPrintView] = useState(false);
+  const [sendingToSlack, setSendingToSlack] = useState(false);
   const { user } = useAuth();
   const isManager = user?.role === "admin" || (user as any)?.role === "manager";
 
@@ -269,6 +270,7 @@ export default function Hub() {
     }
   });
 
+  const sendToSlackMutation = trpc.workspaceIntegrations.sendNotification.useMutation();
   const { data: razorStats } = trpc.razor.getDashboardStats.useQuery(undefined, { refetchInterval: 60000 });
   const { data: liveMetrics } = trpc.hub.getLiveMetrics.useQuery(undefined, { refetchInterval: 30000 });
   const { data: managerMetrics } = trpc.hub.getManagerMetrics.useQuery(undefined, { refetchInterval: 30000, enabled: isManager });
@@ -601,6 +603,30 @@ For detailed analysis, visit the Manager Portal in CLARIX Hub.
                       Manager Portal
                     </span>
                   </div>
+                  {/* Threshold configuration input */}
+                  <div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "oklch(0.130 0.012 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 20, padding: "3px 10px 3px 8px" }}>
+                    <Bell style={{ width: 10, height: 10, color: "oklch(0.800 0.160 65)" }} />
+                    <span style={{ fontSize: 9, color: "oklch(0.540 0.012 250)", letterSpacing: "0.04em" }}>Alert when queue &gt;</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={50}
+                      value={notificationThreshold}
+                      onChange={e => {
+                        const v = Math.max(1, Math.min(50, Number(e.target.value)));
+                        setNotificationThreshold(v);
+                        localStorage.setItem("clarix_notification_threshold", String(v));
+                      }}
+                      style={{
+                        width: 36, fontSize: 10, fontWeight: 700,
+                        background: "oklch(0.160 0.010 250)",
+                        border: "1px solid oklch(1 0 0 / 15%)",
+                        borderRadius: 4, padding: "2px 4px",
+                        color: "oklch(0.800 0.160 65)", textAlign: "center",
+                        outline: "none",
+                      }}
+                    />
+                  </div>
                   <div style={{ height: 1, flex: 1, background: "oklch(0.620 0.230 250 / 20%)" }} />
                 </div>
 
@@ -820,13 +846,44 @@ For detailed analysis, visit the Manager Portal in CLARIX Hub.
                 <div style={{ fontSize: 28, fontWeight: 800, color: "#111", letterSpacing: "-0.02em" }}>CLARIX Manager Portal</div>
                 <div style={{ fontSize: 13, color: "#666", marginTop: 4 }}>Metrics Snapshot — {new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })} at {new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</div>
               </div>
-              <button
-                onClick={() => setShowPrintView(false)}
-                style={{
-                  background: "#f5f5f5", border: "1px solid #ddd", borderRadius: 6,
-                  padding: "8px 16px", fontSize: 12, fontWeight: 600, color: "#333", cursor: "pointer",
-                }}
-              >Close</button>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <button
+                  onClick={async () => {
+                    setSendingToSlack(true);
+                    try {
+                      await sendToSlackMutation.mutateAsync({
+                        eventType: "manager_metrics",
+                        title: "CLARIX Manager Portal — Metrics Snapshot",
+                        message: `Approval Queue: ${managerMetrics.approvalQueueDepth} | SLA Breaches: ${managerMetrics.slaBreaches} | Active Cases: ${managerMetrics.openCases} | Completed This Week: ${managerMetrics.closedThisWeek}`,
+                        severity: "info",
+                      });
+                      alert("Metrics sent to Slack!");
+                    } catch (err: any) {
+                      alert(`Failed to send to Slack: ${err.message}`);
+                    } finally {
+                      setSendingToSlack(false);
+                    }
+                  }}
+                  disabled={sendingToSlack}
+                  style={{
+                    display: "flex", alignItems: "center", gap: 6,
+                    background: sendingToSlack ? "#e0e0e0" : "#4A154B",
+                    color: sendingToSlack ? "#999" : "white",
+                    border: "none", borderRadius: 6,
+                    padding: "8px 16px", fontSize: 12, fontWeight: 600,
+                    cursor: sendingToSlack ? "default" : "pointer",
+                  }}
+                >
+                  {sendingToSlack ? "Sending..." : "Send to Slack"}
+                </button>
+                <button
+                  onClick={() => setShowPrintView(false)}
+                  style={{
+                    background: "#f5f5f5", border: "1px solid #ddd", borderRadius: 6,
+                    padding: "8px 16px", fontSize: 12, fontWeight: 600, color: "#333", cursor: "pointer",
+                  }}
+                >Close</button>
+              </div>
             </div>
 
             {/* KPI grid */}
@@ -862,9 +919,63 @@ For detailed analysis, visit the Manager Portal in CLARIX Hub.
               ))}
             </div>
 
+            {/* 30-day trend chart */}
+            {(managerMetrics.trend30Completed || managerMetrics.trend30SlaBreaches) && (() => {
+              const completed = managerMetrics.trend30Completed ?? [];
+              const slaBreaches = managerMetrics.trend30SlaBreaches ?? [];
+              const maxVal = Math.max(
+                ...completed.map((d: { date: string; value: number }) => d.value),
+                ...slaBreaches.map((d: { date: string; value: number }) => d.value),
+                1
+              );
+              const chartH = 120;
+              const chartW = 800;
+              const pts = 30;
+              const barW = Math.floor(chartW / pts) - 2;
+
+              const toBar = (arr: Array<{ date: string; value: number }>, color: string, offsetX: number) =>
+                arr.map((d, i) => {
+                  const h = Math.max(2, Math.round((d.value / maxVal) * chartH));
+                  const x = i * (chartW / pts) + offsetX;
+                  const y = chartH - h;
+                  return <rect key={d.date} x={x} y={y} width={barW / 2} height={h} fill={color} rx={1} opacity={0.85} />;
+                });
+
+              // X-axis labels: show every 5th day
+              const labels = completed.map((d: { date: string; value: number }, i: number) => {
+                if (i % 5 !== 0) return null;
+                const x = i * (chartW / pts) + barW / 2;
+                const label = new Date(d.date).toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
+                return <text key={d.date} x={x} y={chartH + 14} fontSize={8} fill="#aaa" textAnchor="middle">{label}</text>;
+              });
+
+              return (
+                <div style={{ marginBottom: 30 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: "#333", marginBottom: 10 }}>30-Day Trend</div>
+                  <div style={{ display: "flex", gap: 16, marginBottom: 8 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 10, color: "#555" }}>
+                      <div style={{ width: 10, height: 10, background: "#388e3c", borderRadius: 2 }} /> Completed Cases
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 10, color: "#555" }}>
+                      <div style={{ width: 10, height: 10, background: "#d32f2f", borderRadius: 2 }} /> SLA Breaches
+                    </div>
+                  </div>
+                  <svg width="100%" viewBox={`0 0 ${chartW} ${chartH + 20}`} style={{ overflow: "visible" }}>
+                    {/* Grid lines */}
+                    {[0.25, 0.5, 0.75, 1].map(pct => (
+                      <line key={pct} x1={0} y1={chartH - pct * chartH} x2={chartW} y2={chartH - pct * chartH} stroke="#e0e0e0" strokeWidth={0.5} />
+                    ))}
+                    {toBar(completed, "#388e3c", 0)}
+                    {toBar(slaBreaches, "#d32f2f", barW / 2 + 1)}
+                    {labels}
+                  </svg>
+                </div>
+              );
+            })()}
+
             {/* Footer instructions */}
             <div style={{ fontSize: 12, color: "#999", textAlign: "center", marginTop: 40, paddingTop: 20, borderTop: "1px solid #e0e0e0" }}>
-              Use your browser’s print function (Ctrl+P / Cmd+P) to print or save as PDF. Screenshot this view to share via email or Slack.
+              Use your browser's print function (Ctrl+P / Cmd+P) to print or save as PDF. Screenshot this view to share via email or Slack.
             </div>
           </div>
         </div>

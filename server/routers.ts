@@ -2160,6 +2160,40 @@ export const appRouter = router({
         // Helper: compute delta (positive = increase, negative = decrease)
         const delta = (now: number, prev: number) => prev === 0 ? null : now - prev;
 
+        // 30-day trend: completed cases per day for last 30 days
+        const [_trend30Completed] = await conn.execute(`
+          SELECT DATE(updatedAt) as day, COUNT(*) as cnt
+          FROM cases
+          WHERE status = 'completed' AND updatedAt >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+          GROUP BY DATE(updatedAt)
+          ORDER BY day ASC
+        `);
+        // 30-day trend: SLA breaches per day (cases older than 7 days, grouped by creation date)
+        const [_trend30Sla] = await conn.execute(`
+          SELECT DATE(createdAt) as day, COUNT(*) as cnt
+          FROM cases
+          WHERE status != 'completed' AND createdAt < DATE_SUB(NOW(), INTERVAL 7 DAY)
+            AND createdAt >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+          GROUP BY DATE(createdAt)
+          ORDER BY day ASC
+        `);
+
+        // Build 30-slot array (day -29 to today)
+        const build30Trend = (rows: Array<{ day: string; cnt: number }>) => {
+          const map: Record<string, number> = {};
+          for (const r of rows) map[r.day] = Number(r.cnt);
+          const result: Array<{ date: string; value: number }> = [];
+          for (let i = 29; i >= 0; i--) {
+            const d = new Date();
+            d.setDate(d.getDate() - i);
+            const key = d.toISOString().split('T')[0];
+            result.push({ date: key, value: map[key] ?? 0 });
+          }
+          return result;
+        };
+        const trend30Completed = build30Trend(_trend30Completed as Array<{ day: string; cnt: number }>);
+        const trend30SlaBreaches = build30Trend(_trend30Sla as Array<{ day: string; cnt: number }>);
+
         // 7-day trends: cases opened per day for last 7 days
         const [_caseTrend] = await conn.execute(`
           SELECT DATE(createdAt) as day, COUNT(*) as cnt
@@ -2241,6 +2275,9 @@ export const appRouter = router({
           slaBreachTrend,
           completedTrend,
           srTrend,
+          // 30-day trend data for print/share view
+          trend30Completed,
+          trend30SlaBreaches,
         };
       } finally {
         await conn.end();
