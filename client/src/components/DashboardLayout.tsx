@@ -65,6 +65,7 @@ import {
   Database,
   ShieldCheck,
   Share2,
+  Target,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -96,6 +97,7 @@ const NAV_GROUPS = [
       { icon: MapPin,      label: "Location Monitor",     path: "/location-monitor" },
       { icon: Map,         label: "Geo Intel Map",        path: "/geo-intel-map" },
       { icon: FileSearch,  label: "Intel Reports",        path: "/intel-report" },
+      { icon: Target,      label: "Collection Planning",   path: "/intel-collection-plan" },
     ],
   },
   {

@@ -30,6 +30,7 @@ import { ragRecommenderRouter } from "./routers/ragRecommender";
 import { workspaceSharingRouter } from "./routers/workspaceSharing";
 import { lmsRouter } from "./routers/lms";
 import { complianceRouter } from "./routers/compliance";
+import { icpRouter } from "./routers/icp";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -53,6 +54,7 @@ import { z } from "zod";
 import { nanoid } from "nanoid";
 
 export const appRouter = router({
+  icp: icpRouter,
   ragRecommender: ragRecommenderRouter,
   system: systemRouter,
   // ── Admin: user management ─────────────────────────────────────────────────

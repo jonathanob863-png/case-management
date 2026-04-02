@@ -68,6 +68,7 @@ import SavedSnapshots from "./pages/SavedSnapshots";
 import TeamWorkload from "./pages/TeamWorkload";
 import FinancialIntelligence from "./pages/FinancialIntelligence";
 import GlobeIntel from "./pages/GlobeIntel";
+import IntelCollectionPlan from "./pages/IntelCollectionPlan";
 
 function AuthenticatedApp() {
   return (
@@ -79,6 +80,7 @@ function AuthenticatedApp() {
         <Route path={"/team-workload"} component={TeamWorkload} />
         <Route path={"/financial-intelligence"} component={FinancialIntelligence} />
         <Route path={"/globe-intel"} component={GlobeIntel} />
+        <Route path={"/intel-collection-plan"} component={IntelCollectionPlan} />
         {/* Legacy / redirect — keep "/" pointing to hub when authenticated (DashboardLayout handles redirect) */}
         <Route path={"/"} component={Hub} />
         <Route path={"/sop-bot"} component={SopBot} />

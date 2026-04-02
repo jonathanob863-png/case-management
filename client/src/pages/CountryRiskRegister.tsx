@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, Globe, TrendingUp, TrendingDown, Minus, RefreshCw, Plus, Search, Shield } from "lucide-react";
+import { Loader2, Globe, TrendingUp, TrendingDown, Minus, RefreshCw, Plus, Search, Shield, Target } from "lucide-react";
+import { useLocation } from "wouter";
 import { toast } from "sonner";
 
 const RISK_COLORS: Record<string, string> = {
@@ -35,7 +36,7 @@ function ScoreBar({ score, label }: { score: number; label: string }) {
 }
 
 export default function CountryRiskRegister() {
-  
+  const [, setLocation] = useLocation();
   const [search, setSearch] = useState("");
   const [filterRegion, setFilterRegion] = useState("all");
   const [filterRisk, setFilterRisk] = useState("all");
@@ -91,6 +92,9 @@ export default function CountryRiskRegister() {
               Load Defaults
             </Button>
           )}
+          <Button size="sm" variant="outline" className="gap-1 text-blue-400 border-blue-700/50 hover:bg-blue-950/30" onClick={() => setLocation("/intel-collection-plan")}>
+            <Target size={14} /> Collection Planning
+          </Button>
           <Button size="sm" className="bg-blue-600 hover:bg-blue-700" onClick={() => setShowAddDialog(true)}>
             <Plus size={14} className="mr-1" /> Add Country
           </Button>

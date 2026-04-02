@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { FileText, Zap, Clock, Shield, Copy, Download, Loader2, ChevronRight, Database, Globe, Users, AlertTriangle } from "lucide-react";
+import { FileText, Zap, Clock, Shield, Copy, Download, Loader2, ChevronRight, Database, Globe, Users, AlertTriangle, Target } from "lucide-react";
+import { useLocation } from "wouter";
 import { toast } from "sonner";
 import { Streamdown } from "streamdown";
 
@@ -47,6 +48,7 @@ const EXAMPLE_QUERIES = [
 ];
 
 export default function IntelReportGenerator() {
+  const [, setLocation] = useLocation();
   const [query, setQuery] = useState("");
   const [reportType, setReportType] = useState("intelligence_assessment");
   const [timeframeHours, setTimeframeHours] = useState(24);
@@ -109,6 +111,9 @@ export default function IntelReportGenerator() {
             Generate structured intelligence reports on any topic. Pulls from your live RAZOR feed, country risk register, and entity database.
           </p>
         </div>
+        <Button variant="outline" size="sm" className="gap-2 text-blue-400 border-blue-700/50 hover:bg-blue-950/30" onClick={() => setLocation("/intel-collection-plan")}>
+          <Target size={14} /> Collection Planning
+        </Button>
       </div>
 
       <div className="grid grid-cols-3 gap-6">
