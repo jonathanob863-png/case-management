@@ -1,10 +1,18 @@
 import { useState, useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   HelpCircle, Search, BookOpen, Keyboard, ChevronDown, ChevronRight,
   Shield, FileText, BarChart2, Users, Zap, Globe, Clock, CheckSquare,
-  GraduationCap, Bell, Settings, Activity, Lock, Star
+  GraduationCap, Bell, Settings, Activity, Lock, Star,
+  Plus, Edit2, Trash2, Eye, EyeOff, ThumbsUp, ThumbsDown,
+  ArrowLeft, Tag, RefreshCw, Loader2, X, Save
 } from "lucide-react";
+import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { toast } from "sonner";
 
 interface FAQItem {
   q: string;
@@ -160,12 +168,225 @@ const SHORTCUTS = [
 ];
 
 const CATEGORIES = ["All", "Case Management", "RAZOR Intelligence", "Training Portal", "Reports", "Roles & Access", "System Health", "General"];
+const CMS_CATEGORIES = ["Getting Started", "Intelligence", "Compliance", "Administration", "Integrations", "Troubleshooting", "General"];
+
+// ─── Markdown renderer ────────────────────────────────────────────────────────
+function renderMarkdown(md: string): string {
+  return md
+    .replace(/^### (.+)$/gm, "<h3 class='text-base font-semibold mt-4 mb-1'>$1</h3>")
+    .replace(/^## (.+)$/gm, "<h2 class='text-lg font-bold mt-5 mb-2'>$1</h2>")
+    .replace(/^# (.+)$/gm, "<h1 class='text-xl font-bold mt-6 mb-3'>$1</h1>")
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*(.+?)\*/g, "<em>$1</em>")
+    .replace(/`(.+?)`/g, "<code class='bg-[#161b22] px-1 rounded text-xs font-mono text-blue-300'>$1</code>")
+    .replace(/^---$/gm, "<hr class='my-4 border-[#30363d]' />")
+    .replace(/^- (.+)$/gm, "<li class='ml-4 list-disc text-sm text-gray-400'>$1</li>")
+    .replace(/^\d+\. (.+)$/gm, "<li class='ml-4 list-decimal text-sm text-gray-400'>$1</li>")
+    .replace(/(<li[^]*?<\/li>\n?)+/g, (list) => `<ul class='my-2 space-y-1'>${list}</ul>`)
+    .replace(/\n\n/g, "<br/><br/>")
+    .replace(/\n/g, "<br/>");
+}
+
+// ─── CMS Article Editor ───────────────────────────────────────────────────────
+function CmsArticleEditor({ article, onClose, onSaved }: {
+  article?: any;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [title, setTitle] = useState(article?.title ?? "");
+  const [category, setCategory] = useState(article?.category ?? "General");
+  const [content, setContent] = useState(article?.content ?? "");
+  const [excerpt, setExcerpt] = useState(article?.excerpt ?? "");
+  const [tags, setTags] = useState<string[]>(article?.tags ?? []);
+  const [tagInput, setTagInput] = useState("");
+  const [isPublished, setIsPublished] = useState(article?.is_published ?? false);
+  const [preview, setPreview] = useState(false);
+
+  const createMut = trpc.helpCentre.create.useMutation({ onSuccess: () => { toast.success("Article created"); onSaved(); } });
+  const updateMut = trpc.helpCentre.update.useMutation({ onSuccess: () => { toast.success("Article updated"); onSaved(); } });
+  const saving = createMut.isPending || updateMut.isPending;
+
+  function addTag() {
+    const t = tagInput.trim();
+    if (t && !tags.includes(t)) setTags([...tags, t]);
+    setTagInput("");
+  }
+
+  function save() {
+    if (!title.trim()) { toast.error("Title is required"); return; }
+    if (!content.trim()) { toast.error("Content is required"); return; }
+    if (article?.id) {
+      updateMut.mutate({ id: article.id, title, category, content, excerpt, tags, is_published: isPublished });
+    } else {
+      createMut.mutate({ title, category, content, excerpt, tags, is_published: isPublished });
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/70 z-50 flex items-start justify-center pt-8 px-4 overflow-y-auto">
+      <div className="bg-[#0d1117] border border-[#30363d] rounded-lg w-full max-w-4xl mb-8">
+        <div className="flex items-center justify-between p-4 border-b border-[#21262d]">
+          <h2 className="font-semibold text-white">{article?.id ? "Edit Article" : "New Article"}</h2>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setPreview(!preview)} className="text-gray-400">
+              {preview ? <Edit2 size={14} className="mr-1" /> : <Eye size={14} className="mr-1" />}
+              {preview ? "Edit" : "Preview"}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={onClose} className="text-gray-400"><X size={14} /></Button>
+          </div>
+        </div>
+        <div className="p-4 space-y-4">
+          <div>
+            <label className="text-xs font-medium text-gray-500 mb-1 block">Title</label>
+            <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Article title..." className="w-full h-9 px-3 rounded-md bg-[#161b22] border border-[#30363d] text-gray-200 text-sm focus:outline-none focus:border-blue-500" />
+          </div>
+          <div className="flex gap-3">
+            <div className="flex-1">
+              <label className="text-xs font-medium text-gray-500 mb-1 block">Category</label>
+              <select value={category} onChange={e => setCategory(e.target.value)} className="w-full h-9 px-3 rounded-md bg-[#161b22] border border-[#30363d] text-gray-200 text-sm focus:outline-none">
+                {CMS_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+            <div className="flex items-end gap-2 pb-0.5">
+              <label className="flex items-center gap-2 cursor-pointer text-sm text-gray-300">
+                <input type="checkbox" checked={isPublished} onChange={e => setIsPublished(e.target.checked)} className="rounded" />
+                Published
+              </label>
+            </div>
+          </div>
+          <div>
+            <label className="text-xs font-medium text-gray-500 mb-1 block">Excerpt</label>
+            <input value={excerpt} onChange={e => setExcerpt(e.target.value)} placeholder="Short description..." className="w-full h-9 px-3 rounded-md bg-[#161b22] border border-[#30363d] text-gray-200 text-sm focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-gray-500 mb-1 block">Tags</label>
+            <div className="flex gap-2 flex-wrap mb-2">
+              {tags.map(t => (
+                <span key={t} className="text-xs bg-blue-900/30 text-blue-400 border border-blue-800 rounded-full px-2 py-0.5 flex items-center gap-1">
+                  {t}<button onClick={() => setTags(tags.filter(x => x !== t))}><X size={10} /></button>
+                </span>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <input value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={e => e.key === "Enter" && addTag()} placeholder="Add tag..." className="flex-1 h-9 px-3 rounded-md bg-[#161b22] border border-[#30363d] text-gray-200 text-sm focus:outline-none" />
+              <Button variant="outline" size="sm" onClick={addTag} className="border-[#30363d] text-gray-400">Add</Button>
+            </div>
+          </div>
+          <div>
+            <label className="text-xs font-medium text-gray-500 mb-1 block">Content (Markdown)</label>
+            {preview ? (
+              <div className="min-h-[300px] border border-[#30363d] rounded-md p-4 text-sm text-gray-300" dangerouslySetInnerHTML={{ __html: renderMarkdown(content) }} />
+            ) : (
+              <textarea value={content} onChange={e => setContent(e.target.value)} placeholder="Write article content in Markdown..." className="w-full min-h-[300px] px-3 py-2 rounded-md bg-[#161b22] border border-[#30363d] text-gray-200 text-sm font-mono focus:outline-none focus:border-blue-500 resize-y" />
+            )}
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="outline" onClick={onClose} className="border-[#30363d] text-gray-400">Cancel</Button>
+            <Button onClick={save} disabled={saving} className="bg-blue-600 hover:bg-blue-700">
+              {saving ? <Loader2 size={14} className="mr-1 animate-spin" /> : <Save size={14} className="mr-1" />}
+              {article?.id ? "Save Changes" : "Create Article"}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── CMS Article Reader ───────────────────────────────────────────────────────
+function CmsArticleReader({ slug, onBack, isAdmin, onEdit }: {
+  slug: string;
+  onBack: () => void;
+  isAdmin: boolean;
+  onEdit: (article: any) => void;
+}) {
+  const { data: article, isLoading, refetch } = trpc.helpCentre.getBySlug.useQuery({ slug });
+  const feedbackMut = trpc.helpCentre.submitFeedback.useMutation({
+    onSuccess: () => { toast.success("Thank you for your feedback"); refetch(); }
+  });
+
+  if (isLoading) return <div className="flex items-center justify-center py-20"><Loader2 size={24} className="animate-spin text-gray-600" /></div>;
+  if (!article) return <div className="text-center py-20 text-gray-600">Article not found.</div>;
+
+  return (
+    <div className="max-w-3xl mx-auto">
+      <div className="flex items-center justify-between mb-6">
+        <button onClick={onBack} className="flex items-center gap-1 text-sm text-gray-400 hover:text-gray-200 transition-colors">
+          <ArrowLeft size={14} /> Back to Help Centre
+        </button>
+        {isAdmin && (
+          <Button variant="outline" size="sm" onClick={() => onEdit(article)} className="border-[#30363d] text-gray-400">
+            <Edit2 size={14} className="mr-1" /> Edit
+          </Button>
+        )}
+      </div>
+      <div className="mb-6">
+        <div className="flex items-center gap-2 mb-2">
+          <span className="text-xs px-2 py-0.5 rounded-full bg-blue-900/30 text-blue-400 border border-blue-800">{article.category}</span>
+          {!article.is_published && <span className="text-xs px-2 py-0.5 rounded-full bg-red-900/30 text-red-400 border border-red-800">Draft</span>}
+        </div>
+        <h1 className="text-2xl font-bold text-white mb-2">{article.title}</h1>
+        <div className="flex items-center gap-4 text-xs text-gray-500">
+          {article.author_name && <span>By {article.author_name}</span>}
+          {article.published_at && <span>{new Date(article.published_at).toLocaleDateString()}</span>}
+          <span>{article.view_count} views</span>
+        </div>
+        {article.tags?.length > 0 && (
+          <div className="flex gap-1 flex-wrap mt-3">
+            {article.tags.map((t: string) => (
+              <span key={t} className="text-xs bg-[#161b22] text-gray-500 border border-[#30363d] rounded-full px-2 py-0.5">{t}</span>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="text-sm text-gray-300 leading-relaxed mb-8" dangerouslySetInnerHTML={{ __html: renderMarkdown(article.content) }} />
+      <div className="border-t border-[#21262d] pt-6">
+        <p className="text-sm font-medium text-gray-300 mb-3">Was this article helpful?</p>
+        <div className="flex items-center gap-3">
+          <button onClick={() => feedbackMut.mutate({ article_id: article.id, helpful: true })} className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-green-400 transition-colors border border-[#30363d] rounded-md px-3 py-1.5">
+            <ThumbsUp size={14} className="text-green-500" /> Yes ({article.helpful_count ?? 0})
+          </button>
+          <button onClick={() => feedbackMut.mutate({ article_id: article.id, helpful: false })} className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-red-400 transition-colors border border-[#30363d] rounded-md px-3 py-1.5">
+            <ThumbsDown size={14} className="text-red-500" /> No ({article.not_helpful_count ?? 0})
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function HelpCentre() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
   const [expandedFAQ, setExpandedFAQ] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"faq" | "guides" | "shortcuts">("faq");
+  const [activeTab, setActiveTab] = useState<"faq" | "guides" | "shortcuts" | "articles">("faq");
+
+  // CMS state
+  const [cmsSearch, setCmsSearch] = useState("");
+  const [cmsCategory, setCmsCategory] = useState<string | null>(null);
+  const [viewingSlug, setViewingSlug] = useState<string | null>(null);
+  const [editingArticle, setEditingArticle] = useState<any | null>(null);
+  const [showEditor, setShowEditor] = useState(false);
+  const [showAllArticles, setShowAllArticles] = useState(false);
+
+  const { data: cmsArticles = [], isLoading: cmsLoading, refetch: refetchCms } = trpc.helpCentre.list.useQuery({
+    category: cmsCategory ?? undefined,
+    search: cmsSearch || undefined,
+    includeUnpublished: isAdmin && showAllArticles,
+  });
+  const { data: cmsCategories = [] } = trpc.helpCentre.getCategories.useQuery();
+  const seedMut = trpc.helpCentre.seedDefaults.useMutation({
+    onSuccess: (r: any) => { toast.success(`Seeded ${r.created} default articles`); refetchCms(); }
+  });
+  const deleteMut = trpc.helpCentre.delete.useMutation({
+    onSuccess: () => { toast.success("Article deleted"); refetchCms(); }
+  });
+
+  function openEditor(article?: any) { setEditingArticle(article ?? null); setShowEditor(true); }
+  function closeEditor() { setShowEditor(false); setEditingArticle(null); refetchCms(); }
 
   const filteredFAQ = useMemo(() => {
     return FAQ.filter(item => {
@@ -175,8 +396,20 @@ export default function HelpCentre() {
     });
   }, [search, activeCategory]);
 
+  // Article reader view
+  if (viewingSlug) {
+    return (
+      <div className="p-4 md:p-6 max-w-5xl mx-auto">
+        {showEditor && <CmsArticleEditor article={editingArticle} onClose={closeEditor} onSaved={closeEditor} />}
+        <CmsArticleReader slug={viewingSlug} onBack={() => setViewingSlug(null)} isAdmin={isAdmin} onEdit={(a) => openEditor(a)} />
+      </div>
+    );
+  }
+
   return (
     <div className="p-4 md:p-6 max-w-5xl mx-auto space-y-6">
+      {showEditor && <CmsArticleEditor article={editingArticle} onClose={closeEditor} onSaved={closeEditor} />}
+
       {/* Header */}
       <div>
         <h1 className="text-xl font-bold text-white flex items-center gap-2">
@@ -199,7 +432,7 @@ export default function HelpCentre() {
 
       {/* Tabs */}
       <div className="flex gap-1 border-b border-[#21262d]">
-        {(["faq", "guides", "shortcuts"] as const).map(tab => (
+        {(["faq", "guides", "shortcuts", "articles"] as const).map(tab => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -209,7 +442,7 @@ export default function HelpCentre() {
                 : "border-transparent text-gray-500 hover:text-gray-300"
             }`}
           >
-            {tab === "faq" ? "FAQ" : tab === "guides" ? "How-to Guides" : "Keyboard Shortcuts"}
+            {tab === "faq" ? "FAQ" : tab === "guides" ? "How-to Guides" : tab === "shortcuts" ? "Keyboard Shortcuts" : "Knowledge Base"}
           </button>
         ))}
       </div>
@@ -325,6 +558,131 @@ export default function HelpCentre() {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Knowledge Base (CMS Articles) Tab */}
+      {activeTab === "articles" && (
+        <div>
+          {/* Admin toolbar */}
+          {isAdmin && (
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setShowAllArticles(!showAllArticles)}
+                  className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-gray-200 border border-[#30363d] rounded-md px-3 py-1.5 transition-colors"
+                >
+                  {showAllArticles ? <EyeOff size={12} className="mr-0.5" /> : <Eye size={12} className="mr-0.5" />}
+                  {showAllArticles ? "Published Only" : "Show Drafts"}
+                </button>
+                {(cmsArticles as any[]).length === 0 && (
+                  <button
+                    onClick={() => seedMut.mutate()}
+                    disabled={seedMut.isPending}
+                    className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-gray-200 border border-[#30363d] rounded-md px-3 py-1.5 transition-colors disabled:opacity-50"
+                  >
+                    {seedMut.isPending ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
+                    Seed Defaults
+                  </button>
+                )}
+              </div>
+              <button
+                onClick={() => openEditor()}
+                className="flex items-center gap-1.5 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded-md px-3 py-1.5 transition-colors"
+              >
+                <Plus size={12} /> New Article
+              </button>
+            </div>
+          )}
+
+          {/* CMS Search */}
+          <div className="relative mb-4">
+            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+            <input
+              value={cmsSearch}
+              onChange={e => setCmsSearch(e.target.value)}
+              placeholder="Search knowledge base..."
+              className="w-full h-9 pl-9 pr-4 rounded-lg bg-[#161b22] border border-[#30363d] text-gray-300 text-sm placeholder-gray-600 focus:outline-none focus:border-blue-500"
+            />
+          </div>
+
+          <div className="flex gap-5">
+            {/* Category sidebar */}
+            <div className="w-44 shrink-0">
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Categories</p>
+              <button
+                onClick={() => setCmsCategory(null)}
+                className={`w-full text-left text-xs px-3 py-1.5 rounded-md mb-1 transition-colors ${
+                  !cmsCategory ? "bg-blue-900/30 text-blue-400" : "text-gray-400 hover:text-gray-200 hover:bg-[#161b22]"
+                }`}
+              >
+                All Articles
+              </button>
+              {(cmsCategories as any[]).map((cat: any) => (
+                <button
+                  key={cat.category}
+                  onClick={() => setCmsCategory(cat.category)}
+                  className={`w-full text-left text-xs px-3 py-1.5 rounded-md mb-1 flex items-center justify-between transition-colors ${
+                    cmsCategory === cat.category ? "bg-blue-900/30 text-blue-400" : "text-gray-400 hover:text-gray-200 hover:bg-[#161b22]"
+                  }`}
+                >
+                  <span>{cat.category}</span>
+                  <span className="opacity-60">{cat.article_count}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Article list */}
+            <div className="flex-1">
+              {cmsLoading ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 size={20} className="animate-spin text-gray-600" />
+                </div>
+              ) : (cmsArticles as any[]).length === 0 ? (
+                <div className="text-center py-12 text-gray-600">
+                  <BookOpen size={36} className="mx-auto mb-3 opacity-30" />
+                  <p className="text-sm font-medium text-gray-500">No articles found</p>
+                  <p className="text-xs mt-1">{isAdmin ? 'Click "Seed Defaults" to add starter articles or create a new one.' : "No articles have been published yet."}</p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {(cmsArticles as any[]).map((article: any) => (
+                    <div key={article.id} className="border border-[#21262d] rounded-lg p-4 hover:bg-[#161b22] transition-colors">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex-1 min-w-0 cursor-pointer" onClick={() => setViewingSlug(article.slug)}>
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-900/20 text-blue-400 border border-blue-900">{article.category}</span>
+                            {!article.is_published && <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-900/20 text-red-400 border border-red-900">Draft</span>}
+                          </div>
+                          <h3 className="font-semibold text-gray-200 text-sm hover:text-blue-400 transition-colors">{article.title}</h3>
+                          {article.excerpt && <p className="text-xs text-gray-500 mt-1 line-clamp-2">{article.excerpt}</p>}
+                          <div className="flex items-center gap-3 mt-2">
+                            {article.tags?.slice(0, 3).map((t: string) => (
+                              <span key={t} className="text-[10px] bg-[#161b22] text-gray-500 border border-[#30363d] rounded-full px-2 py-0.5">{t}</span>
+                            ))}
+                            <span className="text-[10px] text-gray-600">{article.view_count} views</span>
+                          </div>
+                        </div>
+                        {isAdmin && (
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button onClick={() => openEditor(article)} className="p-1.5 text-gray-500 hover:text-gray-200 transition-colors">
+                              <Edit2 size={13} />
+                            </button>
+                            <button
+                              onClick={() => { if (confirm("Delete this article?")) deleteMut.mutate({ id: article.id }); }}
+                              className="p-1.5 text-gray-500 hover:text-red-400 transition-colors"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>

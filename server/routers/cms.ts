@@ -5,6 +5,7 @@
 import { protectedProcedure, router } from "../_core/trpc";
 import { notifyOwner } from "../_core/notification";
 import { invokeLLM } from "../_core/llm";
+import { evaluateNotificationRules } from "../notificationEvaluator";
 import { getDb } from "../db";
 import {
   cases, caseNotes, caseArchive, caseTemplates,
@@ -111,6 +112,13 @@ export const cmsRouter = router({
         });
         await logAudit(db, "CASE_CREATED", ctx.user.email ?? "", ctx.user.name ?? "", caseRef, `Created case: ${input.title}`);
         
+        // Fire-and-forget notification rules evaluation
+        evaluateNotificationRules("case_created", {
+          id: undefined,
+          title: input.title,
+          priority: input.priority ?? "regular",
+        }).catch(() => {});
+
         // Fire-and-forget AI-L1 auto-triage
         (async () => {
           try {
@@ -168,6 +176,15 @@ export const cmsRouter = router({
         const rows = await db.select().from(cases).where(eq(cases.id, id)).limit(1);
         if (rows[0]) {
           await logAudit(db, "CASE_UPDATED", ctx.user.email ?? "", ctx.user.name ?? "", rows[0].caseRef, `Updated fields: ${Object.keys(rest).join(", ")}`);
+          // Fire notification rules for status changes
+          if (rest.status) {
+            evaluateNotificationRules("case_status_changed", {
+              id,
+              title: rows[0].title,
+              status: rest.status,
+              priority: rows[0].priority ?? "regular",
+            }).catch(() => {});
+          }
         }
         return { success: true };
       }),

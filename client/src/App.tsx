@@ -75,6 +75,7 @@ import SecurityLog from "./pages/SecurityLog";
 import MonitoringSearches from "./pages/MonitoringSearches";
 import MonitoringEscalation from "./pages/MonitoringEscalation";
 import Onboarding from "./pages/Onboarding";
+import IdentityGovernance from "./pages/IdentityGovernance";
 
 function AuthenticatedApp() {
   return (
@@ -127,6 +128,7 @@ function AuthenticatedApp() {
         <Route path={"/monitoring-searches"} component={MonitoringSearches} />
         <Route path={"/monitoring-escalation"} component={MonitoringEscalation} />
         <Route path={"/onboarding"} component={Onboarding} />
+        <Route path={"/identity-governance"} component={IdentityGovernance} />
         <Route path={"/activity-log"} component={ActivityLog} />        <Route path={"/videos"} component={Videos} />
         {/* Hub pages */}
         <Route path={"/compliance"} component={ComplianceHub} />

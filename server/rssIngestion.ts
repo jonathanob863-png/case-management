@@ -112,6 +112,40 @@ export async function pollRssFeeds(): Promise<{ processed: number; created: numb
           );
           newCount++;
           created++;
+
+          // Evaluate notification rules for this new RAZOR entry (non-fatal)
+          try {
+            const [activeRules] = await conn.execute(
+              "SELECT id, name, trigger_type, trigger_value, notify_via_owner, created_by FROM notification_rules WHERE is_active = 1 AND trigger_type IN ('razor_severity','razor_keyword','razor_country')"
+            ) as [any[], any];
+            const SEV_ORDER = ["info", "low", "medium", "high", "critical"];
+            const entryTitle = item.title.slice(0, 500);
+            const entryRegion = (feed.region ?? "GLOBAL").toLowerCase();
+            for (const rule of activeRules) {
+              let shouldFire = false;
+              if (rule.trigger_type === "razor_severity" && rule.trigger_value) {
+                shouldFire = SEV_ORDER.indexOf(severity) >= SEV_ORDER.indexOf(rule.trigger_value.toLowerCase());
+              } else if (rule.trigger_type === "razor_keyword" && rule.trigger_value) {
+                const kw = rule.trigger_value.toLowerCase();
+                shouldFire = entryTitle.toLowerCase().includes(kw) || summary.toLowerCase().includes(kw);
+              } else if (rule.trigger_type === "razor_country" && rule.trigger_value) {
+                shouldFire = entryRegion.includes(rule.trigger_value.toLowerCase()) || entryTitle.toLowerCase().includes(rule.trigger_value.toLowerCase());
+              }
+              if (shouldFire) {
+                await conn.execute(
+                  `INSERT INTO notification_rule_logs (rule_id, event_type, event_data, fired_at) VALUES (?, ?, ?, NOW())`,
+                  [rule.id, "razor_new", JSON.stringify({ title: entryTitle, severity, region: entryRegion })]
+                ).catch(() => {});
+                if (rule.notify_via_owner) {
+                  const { notifyOwner } = await import("./_core/notification.js");
+                  await notifyOwner({
+                    title: `RAZOR Alert: ${rule.name}`,
+                    content: `Rule "${rule.name}" fired.\nNew RAZOR entry: ${entryTitle}\nSeverity: ${severity} | Region: ${entryRegion}`,
+                  }).catch(() => {});
+                }
+              }
+            }
+          } catch { /* non-fatal */ }
         }
 
         // Update feed source stats

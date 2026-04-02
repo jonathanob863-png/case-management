@@ -300,6 +300,18 @@ export const serviceRequestsRouter = router({
             ]
           );
           caseId = caseResult.insertId;
+          // Evaluate notification rules for new high-priority case (non-fatal)
+          try {
+            const caseRules = await rawQuery(
+              "SELECT id, name, trigger_type, notify_via_owner FROM notification_rules WHERE is_active = 1 AND trigger_type = 'new_case_high_priority'"
+            );
+            if (caseRules.length > 0) {
+              const { notifyOwner } = await import("../_core/notification.js");
+              for (const rule of caseRules) {
+                await notifyOwner({ title: `Case Alert: ${rule.name}`, content: `New case created: ${caseTitle}\nAnalyst: ${analystName || "Unassigned"}` }).catch(() => {});
+              }
+            }
+          } catch { /* non-fatal */ }
         } catch { /* cases table may have different schema */ }
       }
 

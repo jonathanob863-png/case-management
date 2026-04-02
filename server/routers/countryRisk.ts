@@ -6,6 +6,7 @@ import { z } from "zod";
 import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import mysql from "mysql2/promise";
+import { evaluateNotificationRules } from "../notificationEvaluator";
 
 async function getRawConn() {
   return mysql.createConnection(process.env.DATABASE_URL!);
@@ -134,6 +135,21 @@ export const countryRiskRouter = router({
       const conn = await getRawConn();
       try {
         const { id, ...fields } = input;
+
+        // Fetch old risk rating for change detection
+        let oldRating: string | undefined;
+        let countryName: string | undefined;
+        if (fields.riskRating) {
+          const [existing] = await conn.execute(
+            "SELECT risk_rating, country_name FROM country_risk_register WHERE id = ? LIMIT 1",
+            [id]
+          ) as [any[], any];
+          if (existing.length > 0) {
+            oldRating = existing[0].risk_rating;
+            countryName = existing[0].country_name;
+          }
+        }
+
         const setClauses = Object.keys(fields).map(k => {
           const col = k.replace(/([A-Z])/g, '_$1').toLowerCase();
           return `${col} = ?`;
@@ -143,6 +159,17 @@ export const countryRiskRouter = router({
           `UPDATE country_risk_register SET ${setClauses.join(', ')}, last_reviewed_at = NOW(), updated_at = NOW() WHERE id = ?`,
           values
         );
+
+        // Fire notification rules if risk rating changed
+        if (fields.riskRating && oldRating && fields.riskRating !== oldRating) {
+          evaluateNotificationRules("country_risk_changed", {
+            countryName,
+            oldRating,
+            newRating: fields.riskRating,
+            title: `${countryName}: risk changed ${oldRating} → ${fields.riskRating}`,
+          }).catch(() => {});
+        }
+
         return { success: true };
       } finally {
         await conn.end();

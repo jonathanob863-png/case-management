@@ -5,8 +5,9 @@ import {
   isoAudits, isoFindings, isoCorrectiveActions, doraControls, gdprControls,
   type IsoAudit, type IsoFinding, type IsoCorrectiveAction, type DoraControl, type GdprControl,
 } from "../../drizzle/schema";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, lt, ne } from "drizzle-orm";
 import { invokeLLM } from "../_core/llm";
+import { evaluateNotificationRules } from "../notificationEvaluator";
 
 // ─── AUDITS ──────────────────────────────────────────────────────────────────
 export const isoAuditRouter = router({
@@ -164,8 +165,47 @@ export const isoAuditRouter = router({
         ...(targetDate ? { targetDate: new Date(targetDate) } : {}),
         ...(rest.status === "Closed" ? { closedDate: new Date() } : {}),
       }).where(eq(isoCorrectiveActions.id, id));
+      // Fire notification if explicitly marked Overdue
+      if (rest.status === "Overdue") {
+        const rows = await (await getDb()).select().from(isoCorrectiveActions).where(eq(isoCorrectiveActions.id, id)).limit(1);
+        if (rows[0]) {
+          evaluateNotificationRules("iso_action_overdue", {
+            id,
+            title: `ISO Corrective Action Overdue: ${rows[0].description?.substring(0, 80) ?? 'Action #' + id}`,
+          }).catch(() => {});
+        }
+      }
       return { ok: true };
     }),
+
+  // Scan and auto-mark overdue corrective actions (called by scheduler or on-demand)
+  scanOverdueActions: protectedProcedure.mutation(async () => {
+    const db = await getDb();
+    const now = new Date();
+    // Find open/in-progress actions past their target date
+    const overdueRows = await db
+      .select()
+      .from(isoCorrectiveActions)
+      .where(
+        and(
+          lt(isoCorrectiveActions.targetDate, now),
+          ne(isoCorrectiveActions.status, "Closed"),
+          ne(isoCorrectiveActions.status, "Overdue")
+        )
+      );
+    let marked = 0;
+    for (const row of overdueRows) {
+      await db.update(isoCorrectiveActions)
+        .set({ status: "Overdue" })
+        .where(eq(isoCorrectiveActions.id, row.id));
+      evaluateNotificationRules("iso_action_overdue", {
+        id: row.id,
+        title: `ISO Corrective Action Overdue: ${row.description?.substring(0, 80) ?? 'Action #' + row.id}`,
+      }).catch(() => {});
+      marked++;
+    }
+    return { marked };
+  }),
 
   // ─── DORA CONTROLS ─────────────────────────────────────────────────────────
 

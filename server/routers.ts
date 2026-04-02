@@ -33,6 +33,9 @@ import { complianceRouter } from "./routers/compliance";
 import { auditFrameworksRouter } from "./routers/auditFrameworks";
 import { financialInvestigationsRouter } from "./routers/financialInvestigations";
 import { siemEventsRouter } from "./routers/siemEvents";
+import { iamRouter } from "./routers/iam";
+import { jmlRouter } from "./routers/jml";
+import { helpCentreRouter } from "./routers/helpCentre";
 import { icpRouter } from "./routers/icp";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
@@ -60,6 +63,9 @@ import { nanoid } from "nanoid";
 export const appRouter = router({
   icp: icpRouter,
   siemEvents: siemEventsRouter,
+  iam: iamRouter,
+  jml: jmlRouter,
+  helpCentre: helpCentreRouter,
   ragRecommender: ragRecommenderRouter,
   system: systemRouter,
   // ── Admin: user management ─────────────────────────────────────────────────
