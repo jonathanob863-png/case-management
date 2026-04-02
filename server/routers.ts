@@ -113,6 +113,7 @@ export const appRouter = router({
     config: publicProcedure.query(() => ({
       localAuthEnabled: ENV.localAuthEnabled,
       oauthEnabled: !!(ENV.appId && ENV.oAuthServerUrl),
+      allowRegistration: ENV.allowRegistration,
     })),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);

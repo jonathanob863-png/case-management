@@ -962,3 +962,15 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] FIX MEDIUM: PlatformDocs.tsx — replace placeholder GitHub link
 - [x] FIX LOW: useAuth.ts — remove localStorage manus-runtime-user-info write
 - [x] FIX LOW: env.ts — add APP_BASE_URL for self-hosted portal URL in emails
+
+## Three Next Steps (Apr 2026)
+
+- [ ] Vitest: verifySession — empty appId self-hosted path, missing openId rejection, expired JWT
+- [ ] Vitest: localAuth register — first user becomes admin, duplicate email rejection, bcrypt mismatch
+- [ ] Backend: forgot-password — reset token generation, SMTP email, token verification endpoint
+- [ ] DB: password_reset_tokens table (token, userId, expiresAt, usedAt)
+- [ ] Frontend: /forgot-password page — email input, submit, success state
+- [ ] Frontend: /reset-password?token=... page — new password form, validation
+- [ ] Frontend: link "Forgot password?" on LocalLogin page
+- [ ] Backend: ALLOW_REGISTRATION env flag — block register endpoint after first admin exists
+- [ ] Frontend: show "Registration closed" message on LocalLogin when registration is disabled

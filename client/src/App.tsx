@@ -1,5 +1,7 @@
 import { Toaster } from "@/components/ui/sonner";
 import LocalLogin from "@/pages/LocalLogin";
+import ForgotPassword from "@/pages/ForgotPassword";
+import ResetPassword from "@/pages/ResetPassword";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
@@ -195,6 +197,8 @@ function Router() {
       <Route path={"/onboard"} component={TenantOnboard} />
       {/* Self-hosted email+password login page */}
       <Route path={"/login"} component={LocalLogin} />
+      <Route path={"/forgot-password"} component={ForgotPassword} />
+      <Route path={"/reset-password"} component={ResetPassword} />
       {/* All authenticated routes */}
       <Route component={AuthenticatedApp} />
     </Switch>

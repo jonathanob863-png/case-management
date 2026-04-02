@@ -29,6 +29,22 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
+// ─── PASSWORD RESET TOKENS ───────────────────────────────────────────────────
+export const passwordResetTokens = mysqlTable("password_reset_tokens", {
+  id: int("id").autoincrement().primaryKey(),
+  /** The user's openId (matches users.openId) */
+  openId: varchar("openId", { length: 64 }).notNull(),
+  /** Cryptographically random token (hex, 64 chars = 32 bytes) */
+  token: varchar("token", { length: 128 }).notNull().unique(),
+  /** When this token expires (15 minutes from creation) */
+  expiresAt: timestamp("expiresAt").notNull(),
+  /** Set when the token has been consumed */
+  usedAt: timestamp("usedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
+export type InsertPasswordResetToken = typeof passwordResetTokens.$inferInsert;
+
 // ─── TOOL 1: SOP BOT ─────────────────────────────────────────────────────────
 export const sops = mysqlTable("sops", {
   id: int("id").autoincrement().primaryKey(),

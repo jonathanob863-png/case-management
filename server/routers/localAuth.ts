@@ -35,6 +35,11 @@ export function registerLocalAuthRoutes(app: Express) {
       res.status(404).json({ error: "Local auth is not enabled" });
       return;
     }
+    // Block registration when ALLOW_REGISTRATION=false (set after first admin is created)
+    if (process.env.ALLOW_REGISTRATION === "false") {
+      res.status(403).json({ error: "Registration is currently closed. Contact your administrator." });
+      return;
+    }
     const { email, password, name } = req.body ?? {};
     if (!email || typeof email !== "string") return json400(res, "email is required");
     if (!password || typeof password !== "string" || password.length < 8)

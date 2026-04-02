@@ -25,6 +25,9 @@ export const ENV = {
   // Set LOCAL_AUTH_ENABLED=true to enable email+password login (self-hosted)
   // When false, only Manus OAuth is available
   localAuthEnabled: process.env.LOCAL_AUTH_ENABLED === "true",
+  // Set ALLOW_REGISTRATION=false to lock down new account creation after the first admin is set up.
+  // Defaults to true (open registration) so first-time setup works out of the box.
+  allowRegistration: process.env.ALLOW_REGISTRATION !== "false",
 
   // ─── App Base URL ─────────────────────────────────────────────────────────
   // Self-hosted: set APP_BASE_URL to the public URL of the app (e.g. https://portal.example.com)

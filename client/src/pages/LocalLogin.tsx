@@ -24,7 +24,7 @@ export default function LocalLogin() {
   const [loading, setLoading] = useState(false);
 
   const authConfigQuery = trpc.auth.config.useQuery();
-  const { localAuthEnabled, oauthEnabled } = authConfigQuery.data ?? {};
+  const { localAuthEnabled, oauthEnabled, allowRegistration } = authConfigQuery.data ?? {};
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -93,22 +93,25 @@ export default function LocalLogin() {
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="w-full flex flex-col gap-4">
-          <div className="flex rounded-lg overflow-hidden border border-border text-sm">
-            <button
-              type="button"
-              onClick={() => { setMode("login"); setError(null); }}
-              className={`flex-1 py-2 font-medium transition-colors ${mode === "login" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => { setMode("register"); setError(null); }}
-              className={`flex-1 py-2 font-medium transition-colors ${mode === "register" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
-            >
-              Register
-            </button>
-          </div>
+          {/* Show Register tab only when registration is open */}
+          {allowRegistration !== false && (
+            <div className="flex rounded-lg overflow-hidden border border-border text-sm">
+              <button
+                type="button"
+                onClick={() => { setMode("login"); setError(null); }}
+                className={`flex-1 py-2 font-medium transition-colors ${mode === "login" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => { setMode("register"); setError(null); }}
+                className={`flex-1 py-2 font-medium transition-colors ${mode === "register" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
+              >
+                Register
+              </button>
+            </div>
+          )}
 
           {mode === "register" && (
             <div className="flex flex-col gap-1.5">
@@ -170,6 +173,13 @@ export default function LocalLogin() {
             {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
             {mode === "login" ? "Sign In" : "Create Account"}
           </Button>
+          {mode === "login" && (
+            <div className="text-center">
+              <a href="/forgot-password" className="text-xs text-muted-foreground hover:text-foreground underline transition-colors">
+                Forgot your password?
+              </a>
+            </div>
+          )}
         </form>
 
         {/* OAuth fallback */}

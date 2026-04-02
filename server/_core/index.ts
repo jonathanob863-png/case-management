@@ -5,6 +5,7 @@ import net from "net";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { registerLocalAuthRoutes } from "../routers/localAuth";
+import { registerForgotPasswordRoutes } from "../routers/forgotPassword";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
@@ -38,6 +39,8 @@ async function startServer() {
   registerOAuthRoutes(app);
   // Email+password auth for self-hosted deployments (enabled via LOCAL_AUTH_ENABLED=true)
   registerLocalAuthRoutes(app);
+  // Forgot-password / reset-password routes (self-hosted only)
+  registerForgotPasswordRoutes(app);
 
   // DEV-ONLY: Auto-login endpoint for screen recording purposes
   if (process.env.NODE_ENV === 'development') {
