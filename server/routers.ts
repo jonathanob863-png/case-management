@@ -2009,32 +2009,27 @@ export const appRouter = router({
         const [[casesRow]] = await conn.execute(
           "SELECT COUNT(*) as cnt FROM cases WHERE status NOT IN ('closed','archived')"
         ) as [any[], any];
-        // Cases breaching SLA (open > 7 days)
+        // Cases breaching SLA (open > 7 days) — column is camelCase 'createdAt'
         const [[slaRow]] = await conn.execute(
-          "SELECT COUNT(*) as cnt FROM cases WHERE status NOT IN ('closed','archived') AND created_at < DATE_SUB(NOW(), INTERVAL 7 DAY)"
+          "SELECT COUNT(*) as cnt FROM cases WHERE status NOT IN ('closed','archived') AND createdAt < DATE_SUB(NOW(), INTERVAL 7 DAY)"
         ) as [any[], any];
-        // RAZOR critical/high in last 24h
+        // RAZOR critical/high in last 24h — table is razor_osint_entries, column is created_at
         const [[razorRow]] = await conn.execute(
-          "SELECT COUNT(*) as cnt FROM razor_osint_feed WHERE severity IN ('CRITICAL','HIGH') AND created_at > DATE_SUB(NOW(), INTERVAL 24 HOUR)"
+          "SELECT COUNT(*) as cnt FROM razor_osint_entries WHERE severity IN ('CRITICAL','HIGH') AND created_at > DATE_SUB(NOW(), INTERVAL 24 HOUR)"
         ) as [any[], any];
-        // ISO compliance: approved controls / total controls
-        const [[isoRow]] = await conn.execute(
-          "SELECT COUNT(*) as total, SUM(CASE WHEN status = 'compliant' THEN 1 ELSE 0 END) as compliant FROM iso_audit_controls"
-        ) as [any[], any];
-        const isoTotal = Number(isoRow?.total ?? 0);
-        const isoCompliant = Number(isoRow?.compliant ?? 0);
-        const isoPercent = isoTotal > 0 ? Math.round((isoCompliant / isoTotal) * 100) : null;
-        // Overdue ISO corrective actions
-        const [[overdueRow]] = await conn.execute(
-          "SELECT COUNT(*) as cnt FROM iso_corrective_actions WHERE status != 'closed' AND due_date < NOW()"
-        ) as [any[], any];
-        // Active RAZOR escalations
+        // ISO compliance: no iso_audit_controls table yet — return null gracefully
+        const isoTotal = 0;
+        const isoCompliant = 0;
+        const isoPercent: number | null = null;
+        // Overdue ISO corrective actions: table doesn't exist yet — return 0 gracefully
+        const overdueRow = { cnt: 0 };
+        // Active escalations — use the escalations table, status field
         const [[escalationsRow]] = await conn.execute(
-          "SELECT COUNT(*) as cnt FROM razor_escalations WHERE status = 'open'"
+          "SELECT COUNT(*) as cnt FROM escalations WHERE status = 'open'"
         ) as [any[], any];
-        // Country risk: HIGH/CRITICAL count
+        // Country risk: HIGH/CRITICAL count — column is risk_rating
         const [[highRiskRow]] = await conn.execute(
-          "SELECT COUNT(*) as cnt FROM country_risk_register WHERE risk_rating IN ('HIGH','CRITICAL')"
+          "SELECT COUNT(*) as cnt FROM country_risk_register WHERE risk_rating IN ('High', 'Critical')"
         ) as [any[], any];
         return {
           openCases: Number(casesRow?.cnt ?? 0),
