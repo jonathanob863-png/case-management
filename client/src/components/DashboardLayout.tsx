@@ -53,6 +53,7 @@ import {
   Inbox,
   Layers,
   Building2,
+  GraduationCap,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -90,6 +91,8 @@ const ALL_MENU_ITEMS = [
   { icon: Eye, label: "Subject Monitoring", path: "/subject-monitoring", roles: ["all"] },
   { icon: Inbox, label: "Service Requests", path: "/service-requests", roles: ["all"] },
   { icon: Layers, label: "Case Stream", path: "/case-stream", roles: ["all"] },
+  // Training
+  { icon: GraduationCap, label: "Training Portal", path: "/training", roles: ["all"] },
   // Manager/Admin only — metrics, compliance, capacity, integrations
   { icon: BarChart2, label: "Scorecard Dashboard", path: "/scorecard", roles: ["manager", "admin"] },
   { icon: CheckSquare, label: "ISO Audit Tracker", path: "/iso-audit", roles: ["manager", "admin"] },

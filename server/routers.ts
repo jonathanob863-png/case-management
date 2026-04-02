@@ -24,6 +24,7 @@ import { hoursCapacityRouter } from "./routers/hoursCapacity";
 import { automatedReportsRouter } from "./routers/automatedReports";
 import { workspaceIntegrationsRouter } from "./routers/workspaceIntegrations";
 import { serviceRequestsRouter } from "./routers/serviceRequests";
+import { lmsRouter } from "./routers/lms";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -1998,6 +1999,7 @@ export const appRouter = router({
   automatedReports: automatedReportsRouter,
   workspaceIntegrations: workspaceIntegrationsRouter,
   serviceRequests: serviceRequestsRouter,
+  lms: lmsRouter,
   // Hub live metrics
   hub: router({
     getLiveMetrics: protectedProcedure.query(async () => {

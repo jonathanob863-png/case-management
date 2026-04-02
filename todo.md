@@ -620,3 +620,74 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Add usage metering: count requests, cases, reports per tenant per billing period
 - [ ] Add per-tenant branding: logo, primary colour, custom domain support
 - [ ] Add tenant onboarding wizard: 3-step setup (team, service types, workspace integration)
+
+## 4-Week Intelligence Operations Training Programme — April 2026
+
+### Curriculum Design
+- [ ] Read all existing SOPs and WIs to extract methodology and content
+- [ ] Design 4-week curriculum: Week 1 Foundations, Week 2 Core Reports, Week 3 Advanced Intelligence, Week 4 Operational Excellence
+- [ ] Write all module content (methodology-focused, not platform-specific)
+- [ ] Build knowledge check questions for each module
+
+### Training Portal — Backend
+- [ ] training_progress table (userId, moduleId, completedAt, score)
+- [ ] training modules tRPC procedures (list, getModule, markComplete, getProgress)
+
+### Training Portal — Frontend
+- [ ] TrainingPortal.tsx — 4-week overview with progress tracking
+- [ ] TrainingModule.tsx — individual module viewer with content, video placeholder, knowledge check
+- [ ] Progress dashboard — completion percentage, certificates, badges
+- [ ] Wire /training route in App.tsx
+- [ ] Add Training nav link in DashboardLayout sidebar
+
+## CLARIX Learning Management System (LMS) — April 2026
+
+### Curriculum Design (4 / 8 / 12 Week Tracks)
+- [x] Remove all references to "13-week" training from codebase and SOPs
+- [x] Design 4-week track: Foundations + Core Reports (fast-track for experienced hires)
+- [x] Design 8-week track: Foundations + Core Reports + Advanced Intelligence
+- [x] Design 12-week track: Full programme — Foundations, Core Reports, Advanced Intelligence, Operational Excellence
+- [x] Write all module content from SOPs/WIs (methodology-focused, tool-agnostic)
+- [x] Write knowledge-check quizzes (5 questions per module, multiple choice + scenario)
+- [x] Write practice assignment briefs (one per week, simulated real-world cases)
+
+### LMS Database Schema
+- [x] training_modules table (id, trackId, weekNumber, moduleNumber, title, content, quizJson, estimatedMinutes, createdAt)
+- [x] training_tracks table (id, name: 4-week/8-week/12-week, description, totalWeeks, totalModules)
+- [x] training_progress table (id, userId, moduleId, status: not_started/in_progress/completed, quizScore, completedAt)
+- [x] practice_assignments table (id, weekNumber, trackId, title, briefContent, scenarioType, gradingRubric)
+- [x] assignment_submissions table (id, userId, assignmentId, submissionText, aiScore, aiFeedback, instructorScore, instructorFeedback, submittedAt, gradedAt)
+- [x] training_certificates table (id, userId, trackId, issuedAt, completionScore)
+
+### LMS Backend Router
+- [x] training.listTracks — list all available tracks with progress summary for current user
+- [x] training.getTrack — full track with weeks, modules, and user progress
+- [x] training.getModule — single module content + quiz + user progress
+- [x] training.markModuleComplete — mark module done, save quiz score
+- [x] training.getProgress — overall progress dashboard for current user
+- [x] training.listAssignments — list practice assignments for a track/week
+- [x] training.submitAssignment — submit assignment text, trigger AI grading
+- [x] training.getSubmission — get submission with AI + instructor feedback
+- [x] training.issueCertificate — issue completion certificate when track is 100% complete
+
+### Training Portal Frontend
+- [x] TrainingHub.tsx — landing page with 3 track cards (4/8/12 week), progress rings, enrol/continue buttons
+- [x] TrainingTrack.tsx — week-by-week view of a track with module list, progress bar, locked/unlocked states
+- [x] TrainingModule.tsx — module content viewer (rich text, tables, checklists), quiz engine, mark complete button
+- [x] QuizEngine component — 5-question quiz with immediate feedback, score display, retry option
+- [x] TrainingProgress.tsx — personal dashboard: completion %, badges earned, certificates, time spent
+- [x] Wire /training route in App.tsx
+- [x] Add Training nav link in DashboardLayout sidebar (all roles)
+
+### Practice Assignment Portal
+- [x] PracticeAssignments.tsx — list of assignments by week with status (not started / in progress / submitted / graded)
+- [x] AssignmentDetail.tsx — brief display, rich text submission editor, submit button, AI feedback panel
+- [x] AI grading: on submission, call LLM to score against rubric and return structured feedback (score 0-100, strengths, areas to improve, model answer summary)
+- [x] Instructor override: manager can review AI grade and add manual score + comments
+- [x] Wire /training/assignments route in App.tsx
+
+## LMS Consolidation — April 2026
+- [x] Merge PracticeAssignments.tsx into TrainingPortal.tsx as a "Practice" tab
+- [x] Remove separate "Practice Assignments" nav item from DashboardLayout
+- [x] Remove /practice-assignments route from App.tsx
+- [x] Keep /training as the single entry point for all training content

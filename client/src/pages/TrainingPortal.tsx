@@ -1,0 +1,1199 @@
+import { useState } from "react";
+import { trpc } from "@/lib/trpc";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
+import { Streamdown } from "streamdown";
+import {
+  GraduationCap, BookOpen, CheckCircle, Clock, ChevronRight,
+  ChevronLeft, Award, BarChart2, Play, RotateCcw, ArrowLeft,
+  Layers, Target, Users, Zap, FileText, Send, AlertCircle,
+  Star, Loader2
+} from "lucide-react";
+
+type TrackId = "4-week" | "8-week" | "12-week";
+
+// ─── Tab type ────────────────────────────────────────────────────────────────
+type Tab = "training" | "practice";
+
+// ─── Training view states ─────────────────────────────────────────────────────
+type TrainingView = "tracks" | "curriculum" | "module" | "quiz";
+
+// ─── Practice view states ─────────────────────────────────────────────────────
+type PracticeView = "list" | "detail" | "submit" | "feedback" | "grading";
+
+const TRACK_INFO: Record<TrackId, { label: string; color: string; icon: string; audience: string; weeks: number }> = {
+  "4-week": {
+    label: "4-Week Accelerated",
+    color: "text-amber-400 border-amber-400/30 bg-amber-400/10",
+    icon: "⚡",
+    audience: "Experienced analysts transitioning into intelligence roles",
+    weeks: 4,
+  },
+  "8-week": {
+    label: "8-Week Standard",
+    color: "text-blue-400 border-blue-400/30 bg-blue-400/10",
+    icon: "📘",
+    audience: "New analysts with basic research skills",
+    weeks: 8,
+  },
+  "12-week": {
+    label: "12-Week Foundation",
+    color: "text-emerald-400 border-emerald-400/30 bg-emerald-400/10",
+    icon: "🎓",
+    audience: "Complete beginners with no prior intelligence experience",
+    weeks: 12,
+  },
+};
+
+const TRACK_LABELS: Record<TrackId, string> = {
+  "4-week": "4-Week Accelerated",
+  "8-week": "8-Week Standard",
+  "12-week": "12-Week Foundation",
+};
+
+const ASSIGNMENT_STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
+  pending: {
+    label: "Not Started",
+    color: "text-muted-foreground border-white/20 bg-white/5",
+    icon: <Clock className="w-3.5 h-3.5" />,
+  },
+  submitted: {
+    label: "Submitted",
+    color: "text-amber-400 border-amber-400/30 bg-amber-400/10",
+    icon: <Send className="w-3.5 h-3.5" />,
+  },
+  graded: {
+    label: "Graded",
+    color: "text-emerald-400 border-emerald-400/30 bg-emerald-400/10",
+    icon: <CheckCircle className="w-3.5 h-3.5" />,
+  },
+  needs_revision: {
+    label: "Needs Revision",
+    color: "text-red-400 border-red-400/30 bg-red-400/10",
+    icon: <AlertCircle className="w-3.5 h-3.5" />,
+  },
+};
+
+export default function TrainingPortal() {
+  // ─── Top-level tab ──────────────────────────────────────────────────────────
+  const [activeTab, setActiveTab] = useState<Tab>("training");
+
+  // ─── Training state ─────────────────────────────────────────────────────────
+  const [selectedTrack, setSelectedTrack] = useState<TrackId | null>(null);
+  const [selectedModuleId, setSelectedModuleId] = useState<string | null>(null);
+  const [trainingView, setTrainingView] = useState<TrainingView>("tracks");
+  const [quizAnswers, setQuizAnswers] = useState<Record<string, string>>({});
+  const [quizResult, setQuizResult] = useState<any>(null);
+  const [quizSubmitting, setQuizSubmitting] = useState(false);
+
+  // ─── Practice state ─────────────────────────────────────────────────────────
+  const [practiceTrack, setPracticeTrack] = useState<TrackId>("4-week");
+  const [selectedAssignment, setSelectedAssignment] = useState<any>(null);
+  const [practiceView, setPracticeView] = useState<PracticeView>("list");
+  const [submissionText, setSubmissionText] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [gradeScore, setGradeScore] = useState<number>(70);
+  const [gradeNotes, setGradeNotes] = useState("");
+
+  // ─── Training queries ───────────────────────────────────────────────────────
+  const { data: curriculum, isLoading: curriculumLoading } = trpc.lms.getCurriculum.useQuery(
+    { trackId: selectedTrack! },
+    { enabled: !!selectedTrack }
+  );
+
+  const selectedModule = curriculum?.weeks
+    ?.flatMap((w: any) => w.modules)
+    ?.find((m: any) => m.id === selectedModuleId);
+  const moduleLoading = curriculumLoading;
+
+  const { data: quiz } = trpc.lms.getQuiz.useQuery(
+    { trackId: selectedTrack!, moduleId: selectedModuleId! },
+    { enabled: trainingView === "quiz" && !!selectedTrack && !!selectedModuleId }
+  );
+
+  const { data: progress } = trpc.lms.getMyProgress.useQuery();
+
+  // ─── Practice queries ───────────────────────────────────────────────────────
+  const { data: assignments, isLoading: assignmentsLoading, refetch: refetchAssignments } = trpc.lms.getAssignments.useQuery({
+    trackId: practiceTrack,
+  });
+
+  const { data: pendingGrading } = trpc.lms.getPendingGrading.useQuery();
+
+  const { data: assignmentFeedback, isLoading: feedbackLoading } = trpc.lms.getAssignmentFeedback.useQuery(
+    { assignmentId: selectedAssignment?.assignmentId ?? "" },
+    { enabled: practiceView === "feedback" && !!selectedAssignment?.assignmentId }
+  );
+
+  // ─── Training mutations ─────────────────────────────────────────────────────
+  const enrollMutation = trpc.lms.enroll.useMutation({
+    onSuccess: () => {
+      toast.success("Enrolled successfully! Your training has begun.");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const updateProgressMutation = trpc.lms.updateProgress.useMutation({
+    onSuccess: () => {
+      toast.success("Module marked as complete!");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const submitQuizMutation = trpc.lms.submitQuiz.useMutation({
+    onSuccess: (result) => {
+      setQuizResult(result);
+      setQuizSubmitting(false);
+    },
+    onError: (e) => {
+      toast.error(e.message);
+      setQuizSubmitting(false);
+    },
+  });
+
+  // ─── Practice mutations ─────────────────────────────────────────────────────
+  const submitAssignmentMutation = trpc.lms.submitAssignment.useMutation({
+    onSuccess: () => {
+      toast.success("Assignment submitted! AI feedback is being generated — check back shortly.");
+      setSubmitting(false);
+      setPracticeView("list");
+      refetchAssignments();
+    },
+    onError: (e) => {
+      toast.error(e.message);
+      setSubmitting(false);
+    },
+  });
+
+  const gradeMutation = trpc.lms.gradeAssignment.useMutation({
+    onSuccess: () => {
+      toast.success("Assignment graded successfully.");
+      setPracticeView("list");
+      refetchAssignments();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  // ─── Training handlers ──────────────────────────────────────────────────────
+  const handleEnroll = (trackId: TrackId) => {
+    enrollMutation.mutate({ trackId });
+    setSelectedTrack(trackId);
+    setTrainingView("curriculum");
+  };
+
+  const handleSelectTrack = (trackId: TrackId) => {
+    setSelectedTrack(trackId);
+    setTrainingView("curriculum");
+  };
+
+  const handleOpenModule = (moduleId: string) => {
+    setSelectedModuleId(moduleId);
+    setTrainingView("module");
+    setQuizResult(null);
+    setQuizAnswers({});
+  };
+
+  const handleStartQuiz = () => {
+    setTrainingView("quiz");
+    setQuizAnswers({});
+    setQuizResult(null);
+  };
+
+  const handleSubmitQuiz = () => {
+    if (!selectedTrack || !selectedModuleId) return;
+    setQuizSubmitting(true);
+    submitQuizMutation.mutate({
+      trackId: selectedTrack,
+      moduleId: selectedModuleId,
+      answers: quizAnswers,
+    });
+  };
+
+  const handleMarkComplete = () => {
+    if (!selectedTrack || !selectedModuleId || !selectedModule) return;
+    updateProgressMutation.mutate({
+      trackId: selectedTrack,
+      moduleId: selectedModuleId,
+      weekNumber: selectedModule.weekNumber ?? 1,
+      completed: true,
+    });
+  };
+
+  // ─── Practice handlers ──────────────────────────────────────────────────────
+  const handleSubmitAssignment = () => {
+    if (!submissionText.trim()) {
+      toast.error("Please write your submission before submitting.");
+      return;
+    }
+    if (!selectedAssignment) return;
+    setSubmitting(true);
+    submitAssignmentMutation.mutate({
+      trackId: practiceTrack,
+      assignmentId: selectedAssignment.id,
+      weekNumber: selectedAssignment.weekNumber ?? 1,
+      title: selectedAssignment.title,
+      submissionText: submissionText.trim(),
+    });
+  };
+
+  const handleGrade = () => {
+    if (!selectedAssignment?.assignmentId) return;
+    gradeMutation.mutate({
+      userId: selectedAssignment.userId ?? "",
+      assignmentId: selectedAssignment.assignmentId,
+      feedback: gradeNotes || `Score: ${gradeScore}%. ${gradeScore >= 70 ? "Well done — assignment passed." : "Please review the rubric and resubmit."}`,
+      score: gradeScore,
+    });
+  };
+
+  // ─── Derived progress data ──────────────────────────────────────────────────
+  const progressData = progress?.progress ?? [];
+  const trackProgress = progressData.find((p: any) => p.trackId === selectedTrack);
+  const completedModules = trackProgress?.completedModules ?? 0;
+  const totalModules = trackProgress?.totalModules ?? 0;
+  const progressPct = totalModules > 0 ? Math.round((completedModules / totalModules) * 100) : 0;
+
+  // ─── TAB NAV ──────────────────────────────────────────────────────────────────
+  const renderTabNav = () => (
+    <div className="flex gap-1 p-1 rounded-xl border border-white/10 bg-white/5 mb-6 w-fit">
+      <button
+        onClick={() => setActiveTab("training")}
+        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+          activeTab === "training"
+            ? "bg-blue-600 text-white"
+            : "text-muted-foreground hover:text-white"
+        }`}
+      >
+        <GraduationCap className="w-4 h-4" />
+        Training
+      </button>
+      <button
+        onClick={() => setActiveTab("practice")}
+        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+          activeTab === "practice"
+            ? "bg-purple-600 text-white"
+            : "text-muted-foreground hover:text-white"
+        }`}
+      >
+        <FileText className="w-4 h-4" />
+        Practice Assignments
+        {pendingGrading && (pendingGrading as any[]).length > 0 && (
+          <span className="ml-1 w-4 h-4 rounded-full bg-amber-500 text-white text-xs flex items-center justify-center font-bold">
+            {(pendingGrading as any[]).length}
+          </span>
+        )}
+      </button>
+    </div>
+  );
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // TRAINING TAB
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  // ─── TRACK SELECTOR VIEW ─────────────────────────────────────────────────────
+  if (activeTab === "training" && trainingView === "tracks") {
+    return (
+      <div className="min-h-[720px] p-4 sm:p-6 max-w-5xl mx-auto">
+        {renderTabNav()}
+
+        {/* Header */}
+        <div className="mb-8 text-center">
+          <div className="flex items-center justify-center gap-3 mb-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center">
+              <GraduationCap className="w-5 h-5 text-blue-400" />
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-white">CLARIX Training Academy</h1>
+          </div>
+          <p className="text-muted-foreground max-w-xl mx-auto text-sm sm:text-base">
+            Intelligence operations training built from operational SOPs and working instructions.
+            Choose the track that matches your experience level.
+          </p>
+        </div>
+
+        {/* Progress summary if enrolled */}
+        {progressData && progressData.length > 0 && (
+          <div className="mb-6 p-4 rounded-xl border border-blue-500/20 bg-blue-500/5">
+            <div className="flex items-center gap-2 mb-3">
+              <BarChart2 className="w-4 h-4 text-blue-400" />
+              <span className="text-sm font-medium text-blue-400">Your Progress</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {progressData.map((p: any) => {
+                const info = TRACK_INFO[p.trackId as TrackId];
+                if (!info) return null;
+                const pct = p.totalModules > 0 ? Math.round((p.completedModules / p.totalModules) * 100) : 0;
+                return (
+                  <button
+                    key={p.trackId}
+                    onClick={() => handleSelectTrack(p.trackId as TrackId)}
+                    className="text-left p-3 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 transition-colors"
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs text-muted-foreground">{info.label}</span>
+                      <span className="text-xs font-medium text-white">{pct}%</span>
+                    </div>
+                    <Progress value={pct} className="h-1.5" />
+                    <p className="text-xs text-muted-foreground mt-1">{p.completedModules}/{p.totalModules} modules</p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Track cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+          {(Object.entries(TRACK_INFO) as [TrackId, typeof TRACK_INFO[TrackId]][]).map(([trackId, info]) => {
+            const enrolled = progressData.find((p: any) => p.trackId === trackId);
+            const pct = enrolled && enrolled.totalModules > 0
+              ? Math.round((enrolled.completedModules / enrolled.totalModules) * 100)
+              : 0;
+
+            return (
+              <Card key={trackId} className="border border-white/10 bg-card/50 hover:border-white/20 transition-all">
+                <CardHeader className="pb-3">
+                  <div className="text-3xl mb-2">{info.icon}</div>
+                  <CardTitle className="text-lg text-white">{info.label}</CardTitle>
+                  <Badge variant="outline" className={`w-fit text-xs ${info.color}`}>
+                    {info.weeks} weeks
+                  </Badge>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <div className="flex items-start gap-2">
+                      <Users className="w-3.5 h-3.5 text-muted-foreground mt-0.5 shrink-0" />
+                      <p className="text-xs text-muted-foreground">{info.audience}</p>
+                    </div>
+                  </div>
+
+                  {enrolled && (
+                    <div>
+                      <div className="flex justify-between text-xs text-muted-foreground mb-1">
+                        <span>Progress</span>
+                        <span>{pct}%</span>
+                      </div>
+                      <Progress value={pct} className="h-1.5" />
+                    </div>
+                  )}
+
+                  <div className="flex flex-col gap-2">
+                    {enrolled ? (
+                      <Button
+                        size="sm"
+                        onClick={() => handleSelectTrack(trackId)}
+                        className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                      >
+                        <Play className="w-3.5 h-3.5 mr-1.5" />
+                        Continue Training
+                      </Button>
+                    ) : (
+                      <>
+                        <Button
+                          size="sm"
+                          onClick={() => handleEnroll(trackId)}
+                          disabled={enrollMutation.isPending}
+                          className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                        >
+                          <GraduationCap className="w-3.5 h-3.5 mr-1.5" />
+                          Enrol & Start
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleSelectTrack(trackId)}
+                          className="w-full"
+                        >
+                          <BookOpen className="w-3.5 h-3.5 mr-1.5" />
+                          Preview
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+
+        {/* What you'll learn */}
+        <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            { icon: <Target className="w-4 h-4" />, label: "Intelligence Report Writing" },
+            { icon: <Layers className="w-4 h-4" />, label: "OSINT Research Methods" },
+            { icon: <Zap className="w-4 h-4" />, label: "GDPR & Compliance" },
+            { icon: <Award className="w-4 h-4" />, label: "Quality Assurance" },
+          ].map((item, i) => (
+            <div key={i} className="flex items-center gap-2 p-3 rounded-lg border border-white/10 bg-white/5">
+              <div className="text-blue-400">{item.icon}</div>
+              <span className="text-xs text-muted-foreground">{item.label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // ─── CURRICULUM VIEW ──────────────────────────────────────────────────────────
+  if (activeTab === "training" && trainingView === "curriculum" && selectedTrack) {
+    const info = TRACK_INFO[selectedTrack];
+    return (
+      <div className="min-h-[720px] p-4 sm:p-6 max-w-4xl mx-auto">
+        {renderTabNav()}
+
+        <div className="flex items-center gap-3 mb-6">
+          <Button variant="ghost" size="sm" onClick={() => setTrainingView("tracks")} className="text-muted-foreground">
+            <ArrowLeft className="w-4 h-4 mr-1" /> All Tracks
+          </Button>
+          <div className="flex-1" />
+          <Badge variant="outline" className={`text-xs ${info.color}`}>{info.label}</Badge>
+        </div>
+
+        {/* Progress bar */}
+        {trackProgress && (
+          <div className="mb-6 p-4 rounded-xl border border-white/10 bg-white/5">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-medium text-white">Overall Progress</span>
+              <span className="text-sm text-muted-foreground">{completedModules}/{totalModules} modules</span>
+            </div>
+            <Progress value={progressPct} className="h-2" />
+            <p className="text-xs text-muted-foreground mt-1">{progressPct}% complete</p>
+          </div>
+        )}
+
+        {curriculumLoading ? (
+          <div className="space-y-4">
+            {[1, 2, 3].map(i => (
+              <div key={i} className="h-32 rounded-xl bg-white/5 animate-pulse" />
+            ))}
+          </div>
+        ) : curriculum ? (
+          <div className="space-y-6">
+            {curriculum.weeks.map((week: any) => (
+              <div key={week.weekNumber}>
+                <div className="flex items-center gap-2 mb-3">
+                  <div className="w-7 h-7 rounded-full bg-blue-500/20 flex items-center justify-center text-xs font-bold text-blue-400">
+                    {week.weekNumber}
+                  </div>
+                  <h2 className="text-sm font-semibold text-white">{week.title}</h2>
+                </div>
+
+                {week.modules.length === 0 ? (
+                  <div className="ml-9 p-4 rounded-xl border border-white/10 bg-white/5 text-center">
+                    <p className="text-sm text-muted-foreground">
+                      Practice & consolidation week —{" "}
+                      <button
+                        onClick={() => setActiveTab("practice")}
+                        className="text-purple-400 hover:text-purple-300 underline"
+                      >
+                        view practice assignments
+                      </button>
+                    </p>
+                  </div>
+                ) : (
+                  <div className="ml-9 space-y-2">
+                    {week.modules.map((mod: any) => {
+                      const isComplete = mod.progress?.completed;
+                      const quizPassed = mod.quizBest?.passed;
+                      return (
+                        <button
+                          key={mod.id}
+                          onClick={() => handleOpenModule(mod.id)}
+                          className="w-full text-left p-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/20 transition-all group"
+                        >
+                          <div className="flex items-start gap-3">
+                            <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${isComplete ? "bg-emerald-500/20" : "bg-white/10"}`}>
+                              {isComplete ? (
+                                <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
+                              ) : (
+                                <BookOpen className="w-3.5 h-3.5 text-muted-foreground" />
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-sm font-medium text-white group-hover:text-blue-300 transition-colors">
+                                  {mod.title}
+                                </span>
+                                {quizPassed && (
+                                  <Badge variant="outline" className="text-xs text-emerald-400 border-emerald-400/30 bg-emerald-400/10">
+                                    Quiz Passed
+                                  </Badge>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-3 mt-1">
+                                <span className="text-xs text-muted-foreground flex items-center gap-1">
+                                  <Clock className="w-3 h-3" /> {mod.estimatedMinutes} min
+                                </span>
+                                {mod.hasQuiz && (
+                                  <span className="text-xs text-muted-foreground flex items-center gap-1">
+                                    <Target className="w-3 h-3" /> {mod.quizQuestionCount} quiz questions
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-white transition-colors shrink-0" />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-12 text-muted-foreground">Curriculum not found.</div>
+        )}
+      </div>
+    );
+  }
+
+  // ─── MODULE VIEW ──────────────────────────────────────────────────────────────
+  if (activeTab === "training" && trainingView === "module" && selectedModuleId) {
+    return (
+      <div className="min-h-[720px] p-4 sm:p-6 max-w-3xl mx-auto">
+        {renderTabNav()}
+
+        <div className="flex items-center gap-3 mb-6">
+          <Button variant="ghost" size="sm" onClick={() => setTrainingView("curriculum")} className="text-muted-foreground">
+            <ArrowLeft className="w-4 h-4 mr-1" /> Back to Curriculum
+          </Button>
+        </div>
+
+        {moduleLoading ? (
+          <div className="space-y-4">
+            <div className="h-8 w-2/3 rounded bg-white/5 animate-pulse" />
+            <div className="h-4 w-1/3 rounded bg-white/5 animate-pulse" />
+            <div className="h-64 rounded bg-white/5 animate-pulse" />
+          </div>
+        ) : selectedModule ? (
+          <div className="space-y-6">
+            {/* Module header */}
+            <div>
+              <h1 className="text-xl sm:text-2xl font-bold text-white mb-2">{selectedModule.title}</h1>
+              <div className="flex items-center gap-3 flex-wrap">
+                <span className="text-xs text-muted-foreground flex items-center gap-1">
+                  <Clock className="w-3 h-3" /> {selectedModule.estimatedMinutes} minutes
+                </span>
+                {selectedModule.progress?.completed && (
+                  <Badge variant="outline" className="text-xs text-emerald-400 border-emerald-400/30 bg-emerald-400/10">
+                    <CheckCircle className="w-3 h-3 mr-1" /> Completed
+                  </Badge>
+                )}
+              </div>
+            </div>
+
+            {/* Module content */}
+            <div className="prose prose-invert prose-sm max-w-none p-5 rounded-xl border border-white/10 bg-white/5">
+              <Streamdown>{selectedModule.content}</Streamdown>
+            </div>
+
+            {/* Actions */}
+            <div className="flex flex-col sm:flex-row gap-3">
+              {selectedModule.hasQuiz && (
+                <Button
+                  onClick={handleStartQuiz}
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
+                >
+                  <Target className="w-4 h-4 mr-2" />
+                  Take Knowledge Check ({selectedModule.quizQuestionCount} questions)
+                </Button>
+              )}
+              {!selectedModule.progress?.completed && (
+                <Button
+                  variant="outline"
+                  onClick={handleMarkComplete}
+                  disabled={updateProgressMutation.isPending}
+                  className="flex-1"
+                >
+                  <CheckCircle className="w-4 h-4 mr-2" />
+                  Mark as Complete
+                </Button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="text-center py-12 text-muted-foreground">Module not found.</div>
+        )}
+      </div>
+    );
+  }
+
+  // ─── QUIZ VIEW ────────────────────────────────────────────────────────────────
+  if (activeTab === "training" && trainingView === "quiz" && selectedModuleId) {
+    return (
+      <div className="min-h-[720px] p-4 sm:p-6 max-w-2xl mx-auto">
+        {renderTabNav()}
+
+        <div className="flex items-center gap-3 mb-6">
+          <Button variant="ghost" size="sm" onClick={() => setTrainingView("module")} className="text-muted-foreground">
+            <ArrowLeft className="w-4 h-4 mr-1" /> Back to Module
+          </Button>
+        </div>
+
+        {quizResult ? (
+          // Quiz results
+          <div className="space-y-6">
+            <div className={`p-6 rounded-xl border text-center ${quizResult.passed ? "border-emerald-500/30 bg-emerald-500/10" : "border-red-500/30 bg-red-500/10"}`}>
+              <div className="text-4xl mb-3">{quizResult.passed ? "🎉" : "📚"}</div>
+              <h2 className="text-2xl font-bold text-white mb-1">{quizResult.score}%</h2>
+              <p className={`text-sm font-medium ${quizResult.passed ? "text-emerald-400" : "text-red-400"}`}>
+                {quizResult.passed ? "Passed!" : "Not passed — review the module and try again"}
+              </p>
+              <p className="text-xs text-muted-foreground mt-2">
+                {quizResult.correct}/{quizResult.total} correct · Attempt #{quizResult.attemptNumber}
+              </p>
+            </div>
+
+            {/* Per-question results */}
+            <div className="space-y-3">
+              {quiz?.questions.map((q: any, i: number) => {
+                const result = quizResult.results?.[q.id];
+                return (
+                  <div key={q.id} className={`p-4 rounded-xl border ${result?.correct ? "border-emerald-500/20 bg-emerald-500/5" : "border-red-500/20 bg-red-500/5"}`}>
+                    <div className="flex items-start gap-2">
+                      <span className={`text-sm ${result?.correct ? "text-emerald-400" : "text-red-400"}`}>
+                        {result?.correct ? "✓" : "✗"}
+                      </span>
+                      <div>
+                        <p className="text-sm text-white">{i + 1}. {q.question}</p>
+                        {!result?.correct && result?.correctIndex !== undefined && (
+                          <p className="text-xs text-emerald-400 mt-1">
+                            Correct answer: {q.options[result.correctIndex]}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex gap-3">
+              {!quizResult.passed && (
+                <Button
+                  variant="outline"
+                  onClick={() => { setQuizResult(null); setQuizAnswers({}); }}
+                  className="flex-1"
+                >
+                  <RotateCcw className="w-4 h-4 mr-2" /> Retry Quiz
+                </Button>
+              )}
+              <Button
+                onClick={() => setTrainingView("module")}
+                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
+              >
+                {quizResult.passed ? <><Award className="w-4 h-4 mr-2" /> Continue</> : <><ChevronLeft className="w-4 h-4 mr-2" /> Review Module</>}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          // Quiz questions
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-xl font-bold text-white mb-1">Knowledge Check</h2>
+              <p className="text-sm text-muted-foreground">
+                {quiz?.questions.length} questions · 70% to pass
+              </p>
+            </div>
+
+            {quiz?.questions.map((q: any, i: number) => (
+              <div key={q.id} className="p-5 rounded-xl border border-white/10 bg-white/5">
+                <p className="text-sm font-medium text-white mb-4">
+                  {i + 1}. {q.question}
+                </p>
+                <div className="space-y-2">
+                  {q.options.map((option: string, oi: number) => (
+                    <button
+                      key={oi}
+                      onClick={() => setQuizAnswers(prev => ({ ...prev, [q.id]: option }))}
+                      className={`w-full text-left p-3 rounded-lg border text-sm transition-all ${
+                        quizAnswers[q.id] === option
+                          ? "border-blue-500 bg-blue-500/20 text-white"
+                          : "border-white/10 bg-white/5 text-muted-foreground hover:border-white/20 hover:text-white"
+                      }`}
+                    >
+                      <span className="font-medium mr-2">{String.fromCharCode(65 + oi)}.</span>
+                      {option}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+
+            {quiz && (
+              <Button
+                onClick={handleSubmitQuiz}
+                disabled={quizSubmitting || Object.keys(quizAnswers).length < (quiz?.questions?.length ?? 0)}
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+              >
+                {quizSubmitting ? "Submitting..." : `Submit Answers (${Object.keys(quizAnswers).length}/${quiz?.questions?.length ?? 0} answered)`}
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // PRACTICE ASSIGNMENTS TAB
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  // ─── PRACTICE LIST VIEW ───────────────────────────────────────────────────────
+  if (activeTab === "practice" && practiceView === "list") {
+    return (
+      <div className="min-h-[720px] p-4 sm:p-6 max-w-4xl mx-auto">
+        {renderTabNav()}
+
+        {/* Header */}
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-9 h-9 rounded-xl bg-purple-500/20 flex items-center justify-center">
+            <FileText className="w-5 h-5 text-purple-400" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-white">Practice Assignments</h1>
+            <p className="text-xs text-muted-foreground">Simulated intelligence cases for hands-on learning</p>
+          </div>
+        </div>
+
+        {/* Pending grading alert for managers/trainers */}
+        {pendingGrading && (pendingGrading as any[]).length > 0 && (
+          <div className="mb-4 p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 flex items-center gap-3">
+            <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+            <div className="flex-1">
+              <p className="text-sm font-medium text-amber-400">
+                {(pendingGrading as any[]).length} assignment{(pendingGrading as any[]).length > 1 ? "s" : ""} awaiting trainer review
+              </p>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setSelectedAssignment((pendingGrading as any[])[0]);
+                setPracticeView("grading");
+              }}
+              className="border-amber-500/30 text-amber-400 hover:bg-amber-500/10"
+            >
+              Review
+            </Button>
+          </div>
+        )}
+
+        {/* Track selector */}
+        <div className="flex gap-2 mb-6 flex-wrap">
+          {(Object.entries(TRACK_LABELS) as [TrackId, string][]).map(([id, label]) => (
+            <button
+              key={id}
+              onClick={() => setPracticeTrack(id)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
+                practiceTrack === id
+                  ? "border-purple-500 bg-purple-500/20 text-purple-300"
+                  : "border-white/10 bg-white/5 text-muted-foreground hover:border-white/20 hover:text-white"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {/* Stats */}
+        {assignments && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+            {[
+              { label: "Total", value: (assignments as any[]).length, icon: <BookOpen className="w-4 h-4" />, color: "text-blue-400" },
+              { label: "Submitted", value: (assignments as any[]).filter((a: any) => a.status === "submitted").length, icon: <Send className="w-4 h-4" />, color: "text-amber-400" },
+              { label: "Graded", value: (assignments as any[]).filter((a: any) => a.status === "graded").length, icon: <CheckCircle className="w-4 h-4" />, color: "text-emerald-400" },
+              { label: "Avg Score", value: (() => {
+                const graded = (assignments as any[]).filter((a: any) => a.score != null);
+                if (!graded.length) return "—";
+                return Math.round(graded.reduce((s: number, a: any) => s + a.score, 0) / graded.length) + "%";
+              })(), icon: <Star className="w-4 h-4" />, color: "text-purple-400" },
+            ].map((stat, i) => (
+              <div key={i} className="p-3 rounded-xl border border-white/10 bg-white/5">
+                <div className={`${stat.color} mb-1`}>{stat.icon}</div>
+                <div className="text-lg font-bold text-white">{stat.value}</div>
+                <div className="text-xs text-muted-foreground">{stat.label}</div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Assignment list */}
+        {assignmentsLoading ? (
+          <div className="space-y-3">
+            {[1, 2, 3].map(i => (
+              <div key={i} className="h-24 rounded-xl bg-white/5 animate-pulse" />
+            ))}
+          </div>
+        ) : assignments && (assignments as any[]).length > 0 ? (
+          <div className="space-y-3">
+            {(assignments as any[]).map((assignment: any) => {
+              const statusCfg = ASSIGNMENT_STATUS_CONFIG[assignment.status] ?? ASSIGNMENT_STATUS_CONFIG.pending;
+              return (
+                <button
+                  key={assignment.id}
+                  onClick={() => {
+                    setSelectedAssignment(assignment);
+                    setSubmissionText(assignment.submissionText ?? "");
+                    setPracticeView("detail");
+                  }}
+                  className="w-full text-left p-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/20 transition-all group"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-purple-500/20 flex items-center justify-center shrink-0">
+                      <FileText className="w-4 h-4 text-purple-400" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2 flex-wrap">
+                        <div>
+                          <p className="text-sm font-medium text-white group-hover:text-purple-300 transition-colors">
+                            {assignment.title}
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-0.5">Week {assignment.weekNumber}</p>
+                        </div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {assignment.score != null && (
+                            <Badge variant="outline" className="text-xs text-purple-400 border-purple-400/30 bg-purple-400/10">
+                              <Star className="w-3 h-3 mr-1" /> {assignment.score}%
+                            </Badge>
+                          )}
+                          <Badge variant="outline" className={`text-xs flex items-center gap-1 ${statusCfg.color}`}>
+                            {statusCfg.icon}
+                            {statusCfg.label}
+                          </Badge>
+                        </div>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{assignment.brief}</p>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-white transition-colors shrink-0 mt-1" />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="text-center py-12">
+            <FileText className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+            <p className="text-muted-foreground text-sm">No assignments found for this track.</p>
+            <p className="text-xs text-muted-foreground mt-1">Enrol in a training track to unlock practice assignments.</p>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ─── PRACTICE DETAIL VIEW ─────────────────────────────────────────────────────
+  if (activeTab === "practice" && practiceView === "detail" && selectedAssignment) {
+    const statusCfg = ASSIGNMENT_STATUS_CONFIG[selectedAssignment.status] ?? ASSIGNMENT_STATUS_CONFIG.pending;
+    return (
+      <div className="min-h-[720px] p-4 sm:p-6 max-w-3xl mx-auto">
+        {renderTabNav()}
+
+        <div className="flex items-center gap-3 mb-6">
+          <Button variant="ghost" size="sm" onClick={() => setPracticeView("list")} className="text-muted-foreground">
+            <ArrowLeft className="w-4 h-4 mr-1" /> All Assignments
+          </Button>
+          <Badge variant="outline" className={`ml-auto text-xs flex items-center gap-1 ${statusCfg.color}`}>
+            {statusCfg.icon} {statusCfg.label}
+          </Badge>
+        </div>
+
+        <div className="space-y-6">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold text-white mb-1">{selectedAssignment.title}</h1>
+            <p className="text-xs text-muted-foreground">Week {selectedAssignment.weekNumber} · {practiceTrack}</p>
+          </div>
+
+          {/* Brief */}
+          <div className="p-5 rounded-xl border border-white/10 bg-white/5">
+            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Assignment Brief</h3>
+            <div className="prose prose-invert prose-sm max-w-none">
+              <Streamdown>{selectedAssignment.brief}</Streamdown>
+            </div>
+          </div>
+
+          {/* Grading rubric */}
+          {selectedAssignment.gradingRubric && (
+            <div className="p-5 rounded-xl border border-purple-500/20 bg-purple-500/5">
+              <h3 className="text-xs font-semibold text-purple-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                <Target className="w-3.5 h-3.5" /> Grading Rubric
+              </h3>
+              <div className="prose prose-invert prose-sm max-w-none">
+                <Streamdown>{selectedAssignment.gradingRubric}</Streamdown>
+              </div>
+            </div>
+          )}
+
+          {/* Score if graded */}
+          {selectedAssignment.score != null && (
+            <div className={`p-4 rounded-xl border text-center ${selectedAssignment.passed ? "border-emerald-500/30 bg-emerald-500/10" : "border-red-500/30 bg-red-500/10"}`}>
+              <div className="text-3xl font-bold text-white mb-1">{selectedAssignment.score}%</div>
+              <p className={`text-sm ${selectedAssignment.passed ? "text-emerald-400" : "text-red-400"}`}>
+                {selectedAssignment.passed ? "Passed" : "Not passed"}
+              </p>
+            </div>
+          )}
+
+          {/* Actions */}
+          <div className="flex flex-col sm:flex-row gap-3">
+            {(selectedAssignment.status === "pending" || selectedAssignment.status === "needs_revision") && (
+              <Button
+                onClick={() => setPracticeView("submit")}
+                className="flex-1 bg-purple-600 hover:bg-purple-700 text-white"
+              >
+                <Send className="w-4 h-4 mr-2" />
+                {selectedAssignment.status === "needs_revision" ? "Revise & Resubmit" : "Write Submission"}
+              </Button>
+            )}
+            {(selectedAssignment.status === "submitted" || selectedAssignment.status === "graded") && (
+              <Button
+                variant="outline"
+                onClick={() => setPracticeView("feedback")}
+                className="flex-1"
+              >
+                <BarChart2 className="w-4 h-4 mr-2" />
+                View Feedback
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ─── PRACTICE SUBMIT VIEW ─────────────────────────────────────────────────────
+  if (activeTab === "practice" && practiceView === "submit" && selectedAssignment) {
+    return (
+      <div className="min-h-[720px] p-4 sm:p-6 max-w-3xl mx-auto">
+        {renderTabNav()}
+
+        <div className="flex items-center gap-3 mb-6">
+          <Button variant="ghost" size="sm" onClick={() => setPracticeView("detail")} className="text-muted-foreground">
+            <ArrowLeft className="w-4 h-4 mr-1" /> Back to Brief
+          </Button>
+        </div>
+
+        <div className="space-y-6">
+          <div>
+            <h1 className="text-xl font-bold text-white mb-1">{selectedAssignment.title}</h1>
+            <p className="text-xs text-muted-foreground">Write your intelligence report or analysis below</p>
+          </div>
+
+          {/* Brief reminder */}
+          <div className="p-4 rounded-xl border border-white/10 bg-white/5">
+            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Brief</h3>
+            <p className="text-sm text-muted-foreground line-clamp-4">{selectedAssignment.brief}</p>
+          </div>
+
+          {/* Writing tips */}
+          <div className="p-4 rounded-xl border border-purple-500/20 bg-purple-500/5">
+            <h3 className="text-xs font-semibold text-purple-400 uppercase tracking-wider mb-2">Writing Tips</h3>
+            <ul className="text-xs text-muted-foreground space-y-1">
+              <li>• Use structured headings: Executive Summary, Key Findings, Assessment, Recommendations</li>
+              <li>• Cite your sources and reasoning — do not present conclusions without supporting evidence</li>
+              <li>• Use the confidence matrix: Confirmed / Probable / Possible / Unlikely</li>
+              <li>• Keep language professional and objective — avoid speculation</li>
+              <li>• GDPR: do not include real personal data in practice submissions</li>
+            </ul>
+          </div>
+
+          {/* Text area */}
+          <div>
+            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-2">
+              Your Submission
+            </label>
+            <Textarea
+              value={submissionText}
+              onChange={(e) => setSubmissionText(e.target.value)}
+              placeholder="Write your intelligence report here. Use markdown formatting for structure (## headings, **bold**, bullet points)..."
+              className="min-h-[400px] font-mono text-sm bg-white/5 border-white/10 text-white placeholder:text-muted-foreground resize-y"
+            />
+            <p className="text-xs text-muted-foreground mt-1 text-right">
+              {submissionText.length} characters · {submissionText.split(/\s+/).filter(Boolean).length} words
+            </p>
+          </div>
+
+          <Button
+            onClick={handleSubmitAssignment}
+            disabled={submitting || !submissionText.trim()}
+            className="w-full bg-purple-600 hover:bg-purple-700 text-white"
+          >
+            {submitting ? (
+              <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Submitting...</>
+            ) : (
+              <><Send className="w-4 h-4 mr-2" /> Submit Assignment</>
+            )}
+          </Button>
+          <p className="text-xs text-muted-foreground text-center">
+            AI feedback will be generated automatically. A trainer may also review your submission.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // ─── PRACTICE FEEDBACK VIEW ───────────────────────────────────────────────────
+  if (activeTab === "practice" && practiceView === "feedback" && selectedAssignment) {
+    return (
+      <div className="min-h-[720px] p-4 sm:p-6 max-w-3xl mx-auto">
+        {renderTabNav()}
+
+        <div className="flex items-center gap-3 mb-6">
+          <Button variant="ghost" size="sm" onClick={() => setPracticeView("detail")} className="text-muted-foreground">
+            <ArrowLeft className="w-4 h-4 mr-1" /> Back to Assignment
+          </Button>
+        </div>
+
+        <div className="space-y-6">
+          <div>
+            <h1 className="text-xl font-bold text-white mb-1">Feedback — {selectedAssignment.title}</h1>
+          </div>
+
+          {/* Score */}
+          {selectedAssignment.score != null && (
+            <div className={`p-5 rounded-xl border text-center ${selectedAssignment.passed ? "border-emerald-500/30 bg-emerald-500/10" : "border-red-500/30 bg-red-500/10"}`}>
+              <Award className={`w-8 h-8 mx-auto mb-2 ${selectedAssignment.passed ? "text-emerald-400" : "text-red-400"}`} />
+              <div className="text-3xl font-bold text-white mb-1">{selectedAssignment.score}%</div>
+              <p className={`text-sm font-medium ${selectedAssignment.passed ? "text-emerald-400" : "text-red-400"}`}>
+                {selectedAssignment.passed ? "Passed" : "Needs Revision"}
+              </p>
+            </div>
+          )}
+
+          {/* Your submission */}
+          <div className="p-5 rounded-xl border border-white/10 bg-white/5">
+            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Your Submission</h3>
+            <div className="prose prose-invert prose-sm max-w-none">
+              <Streamdown>{selectedAssignment.submissionText ?? "No submission found."}</Streamdown>
+            </div>
+          </div>
+
+          {/* AI Feedback */}
+          {feedbackLoading ? (
+            <div className="p-5 rounded-xl border border-white/10 bg-white/5 flex items-center gap-3">
+              <Loader2 className="w-4 h-4 animate-spin text-purple-400" />
+              <p className="text-sm text-muted-foreground">Loading feedback...</p>
+            </div>
+          ) : assignmentFeedback ? (
+            <div className="space-y-4">
+              {(assignmentFeedback as any).aiFeedback && (
+                <div className="p-5 rounded-xl border border-purple-500/20 bg-purple-500/5">
+                  <h3 className="text-xs font-semibold text-purple-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <Target className="w-3.5 h-3.5" /> AI Assessment
+                  </h3>
+                  <div className="prose prose-invert prose-sm max-w-none">
+                    <Streamdown>{(assignmentFeedback as any).aiFeedback}</Streamdown>
+                  </div>
+                </div>
+              )}
+              {(assignmentFeedback as any).trainerNotes && (
+                <div className="p-5 rounded-xl border border-blue-500/20 bg-blue-500/5">
+                  <h3 className="text-xs font-semibold text-blue-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <Users className="w-3.5 h-3.5" /> Trainer Notes
+                  </h3>
+                  <p className="text-sm text-white">{(assignmentFeedback as any).trainerNotes}</p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="p-5 rounded-xl border border-white/10 bg-white/5 text-center">
+              <p className="text-sm text-muted-foreground">Feedback is being generated. Check back shortly.</p>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ─── PRACTICE GRADING VIEW (trainer/manager) ──────────────────────────────────
+  if (activeTab === "practice" && practiceView === "grading" && selectedAssignment) {
+    return (
+      <div className="min-h-[720px] p-4 sm:p-6 max-w-3xl mx-auto">
+        {renderTabNav()}
+
+        <div className="flex items-center gap-3 mb-6">
+          <Button variant="ghost" size="sm" onClick={() => setPracticeView("list")} className="text-muted-foreground">
+            <ArrowLeft className="w-4 h-4 mr-1" /> Back
+          </Button>
+          <Badge variant="outline" className="text-xs text-amber-400 border-amber-400/30 bg-amber-400/10">
+            Trainer Review
+          </Badge>
+        </div>
+
+        <div className="space-y-6">
+          <div>
+            <h1 className="text-xl font-bold text-white mb-1">Grade: {selectedAssignment.title}</h1>
+            <p className="text-xs text-muted-foreground">Submitted by {selectedAssignment.userName ?? "Trainee"}</p>
+          </div>
+
+          {/* Submission */}
+          <div className="p-5 rounded-xl border border-white/10 bg-white/5">
+            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Submission</h3>
+            <div className="prose prose-invert prose-sm max-w-none">
+              <Streamdown>{selectedAssignment.submissionText ?? "No submission."}</Streamdown>
+            </div>
+          </div>
+
+          {/* Rubric */}
+          {selectedAssignment.gradingRubric && (
+            <div className="p-4 rounded-xl border border-purple-500/20 bg-purple-500/5">
+              <h3 className="text-xs font-semibold text-purple-400 uppercase tracking-wider mb-2">Rubric</h3>
+              <div className="prose prose-invert prose-sm max-w-none">
+                <Streamdown>{selectedAssignment.gradingRubric}</Streamdown>
+              </div>
+            </div>
+          )}
+
+          {/* Grading form */}
+          <div className="p-5 rounded-xl border border-white/10 bg-white/5 space-y-4">
+            <h3 className="text-sm font-semibold text-white">Your Assessment</h3>
+            <div>
+              <label className="text-xs text-muted-foreground block mb-2">Score: {gradeScore}%</label>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={gradeScore}
+                onChange={(e) => setGradeScore(Number(e.target.value))}
+                className="w-full accent-purple-500"
+              />
+              <div className="flex justify-between text-xs text-muted-foreground mt-1">
+                <span>0%</span>
+                <span className={gradeScore >= 70 ? "text-emerald-400" : "text-red-400"}>
+                  {gradeScore >= 70 ? "Pass" : "Fail"} (threshold: 70%)
+                </span>
+                <span>100%</span>
+              </div>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground block mb-2">Trainer Notes (optional)</label>
+              <Textarea
+                value={gradeNotes}
+                onChange={(e) => setGradeNotes(e.target.value)}
+                placeholder="Add specific feedback for the trainee..."
+                className="min-h-[120px] bg-white/5 border-white/10 text-white placeholder:text-muted-foreground text-sm"
+              />
+            </div>
+            <Button
+              onClick={handleGrade}
+              disabled={gradeMutation.isPending}
+              className="w-full bg-purple-600 hover:bg-purple-700 text-white"
+            >
+              {gradeMutation.isPending ? (
+                <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Saving...</>
+              ) : (
+                <><CheckCircle className="w-4 h-4 mr-2" /> Submit Grade</>
+              )}
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+}

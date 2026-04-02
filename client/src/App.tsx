@@ -49,6 +49,7 @@ import WorkspaceIntegrations from "./pages/WorkspaceIntegrations";
 import ServiceRequests from "./pages/ServiceRequests";
 import CaseStream from "./pages/CaseStream";
 import TenantAdmin from "./pages/TenantAdmin";
+import TrainingPortal from "./pages/TrainingPortal";
 import RequesterPortal from "./pages/RequesterPortal";
 
 function AuthenticatedApp() {
@@ -120,6 +121,7 @@ function AuthenticatedApp() {
         <Route path={"/service-requests"} component={ServiceRequests} />
         <Route path={"/case-stream"} component={CaseStream} />
         <Route path={"/tenant-admin"} component={TenantAdmin} />
+        <Route path={"/training"} component={TrainingPortal} />
         <Route path={"/404"} component={NotFound} />
         <Route component={NotFound} />
       </Switch>
