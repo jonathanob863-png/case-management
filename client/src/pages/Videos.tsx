@@ -8,7 +8,7 @@ const OVERVIEW_VIDEO = {
   thumbnail: `${CDN}/overview_portal_thumb_461ab62f.jpg`,
   title: "Full Portal Overview",
   description:
-    "A complete walkthrough of the Operations Portal — navigating through all 10 dashboards including Case Management, RAZOR Intelligence, T&D, Reports, Scorecard, and more.",
+    "A complete walkthrough of the CLARIX — navigating through all 10 dashboards including Case Management, RAZOR Intelligence, T&D, Reports, Scorecard, and more.",
   duration: "~88 sec",
 };
 
@@ -213,11 +213,11 @@ export default function Videos() {
         <div className="mb-10">
           <div className="flex items-center gap-2 text-xs text-white/40 uppercase tracking-widest mb-3">
             <span className="w-4 h-px bg-white/20" />
-            Operations Portal
+            CLARIX
           </div>
           <h1 className="text-4xl font-bold text-white mb-3">Dashboard Videos</h1>
           <p className="text-white/50 text-base max-w-2xl">
-            Short walkthroughs of every dashboard in the Operations Portal — from case management
+            Short walkthroughs of every dashboard in the CLARIX — from case management
             and intelligence monitoring to reporting and analytics.
           </p>
         </div>

@@ -9,13 +9,23 @@ const __dirname = path.dirname(__filename);
 
 // Map of dashboard keys to their SOP document filenames
 const SOP_DOCS: Record<string, { filename: string; title: string }> = {
+  // Platform guides
+  "clarix-user-guide": { filename: "clarix-user-guide.md", title: "CLARIX Platform User Guide" },
+  // Core tools
   "case-management": { filename: "case-management.md", title: "Case Management SOP" },
   "razor-intelligence": { filename: "razor-intelligence.md", title: "RAZOR Intelligence SOP" },
   "monitoring-searches": { filename: "monitoring-searches.md", title: "Monitoring Searches SOP" },
   "sop-bot": { filename: "sop-bot.md", title: "SOP BOT Working Instructions" },
+  // Analytics & reporting
   "scorecard": { filename: "scorecard.md", title: "Scorecard Dashboard SOP" },
   "reports-dashboard": { filename: "reports-dashboard.md", title: "Reports Dashboard SOP" },
+  "automated-reports": { filename: "automated-reports.md", title: "Automated Report Builder SOP" },
+  "hours-capacity": { filename: "hours-capacity.md", title: "Hours Capacity Management SOP" },
+  // Compliance
   "iso-audit-tracker": { filename: "iso-audit-tracker.md", title: "ISO Audit Tracker SOP" },
+  // Requests & integrations
+  "service-requests": { filename: "service-requests.md", title: "Service Request Portal SOP" },
+  "workspace-integrations": { filename: "workspace-integrations.md", title: "Workspace Integrations SOP" },
 };
 
 const SOP_DOCS_DIR = path.resolve(__dirname, "../sop-docs");

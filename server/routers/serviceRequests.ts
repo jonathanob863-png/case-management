@@ -325,13 +325,18 @@ export const serviceRequestsRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const db = getDb();
+       const [[rejReq]] = await (db as any).execute(`SELECT requestType, requesterName FROM service_requests WHERE id=?`, [input.id]) as [any[], any];
       await (db as any).execute(
         `UPDATE service_requests SET status='rejected', rejectedBy=?, rejectedAt=NOW(), managerNotes=?, updatedAt=NOW() WHERE id=?`,
         [ctx.user.name || ctx.user.email, input.managerNotes, input.id]
       );
+      // Notify workspace integrations on rejection
+      try {
+        const serviceType = SERVICE_TYPES.find(s => s.value === (rejReq as any)?.requestType);
+        await sendWorkspaceNotification("new_case", `Service Request Rejected — #${input.id}`, `Request from ${(rejReq as any)?.requesterName || "Unknown"} (${serviceType?.label || (rejReq as any)?.requestType || ""}) was rejected by ${ctx.user.name || ctx.user.email}. Reason: ${input.managerNotes}`, "warning");
+      } catch { /* non-blocking */ }
       return { success: true };
     }),
-
   // ─── Add comment ──────────────────────────────────────────────────────────
   addComment: protectedProcedure
     .input(z.object({

@@ -460,7 +460,7 @@ export default function CmsDashboard() {
             {/* Expanded detail */}
             {expandedCase === c.id && (
               <div className="border-t border-[#30363d] p-4 bg-[#0d1117]">
-                <div className="grid grid-cols-3 gap-4 mb-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
                   <div>
                     <Label className="text-xs text-gray-500">Status</Label>
                     <Select value={c.status ?? "new"} onValueChange={v => updateMut.mutate({ id: c.id, status: v as any })}>
@@ -501,7 +501,7 @@ export default function CmsDashboard() {
                     <p className="text-sm text-gray-300 mt-1">{c.phc ?? 0}h / {c.ahc ?? 0}h</p>
                   </div>
                   {c.notes && (
-                    <div className="col-span-3">
+                    <div className="col-span-1 sm:col-span-3">
                       <Label className="text-xs text-gray-500">Notes</Label>
                       <p className="text-sm text-gray-300 mt-1 whitespace-pre-wrap">{c.notes}</p>
                     </div>
@@ -690,7 +690,7 @@ export default function CmsDashboard() {
               <Label className="text-xs text-gray-400">Title *</Label>
               <Input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="Case title" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-gray-400">Template</Label>
                 <Select value={form.template} onValueChange={v => {
@@ -717,7 +717,7 @@ export default function CmsDashboard() {
                 </Select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-gray-400">Analyst</Label>
                 <div className="flex gap-1.5 mt-1">
@@ -774,7 +774,7 @@ export default function CmsDashboard() {
                 <Input value={form.reviewer} onChange={e => setForm(f => ({ ...f, reviewer: e.target.value }))} placeholder="Name" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <Label className="text-xs text-gray-400">Priority</Label>
                 <Select value={form.priority} onValueChange={v => setForm(f => ({ ...f, priority: v as any }))}>
@@ -840,7 +840,7 @@ export default function CmsDashboard() {
               <Label className="text-xs text-gray-400">Title</Label>
               <Input value={editForm.title} onChange={e => setEditForm(f => ({ ...f, title: e.target.value }))} placeholder="Case title" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-gray-400">Template</Label>
                 <Select value={editForm.template} onValueChange={v => setEditForm(f => ({ ...f, template: v }))}>
@@ -864,7 +864,7 @@ export default function CmsDashboard() {
                 </Select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-gray-400">Analyst</Label>
                 <Input value={editForm.analyst} onChange={e => setEditForm(f => ({ ...f, analyst: e.target.value }))} placeholder="Name" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
@@ -874,7 +874,7 @@ export default function CmsDashboard() {
                 <Input value={editForm.reviewer} onChange={e => setEditForm(f => ({ ...f, reviewer: e.target.value }))} placeholder="Name" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <Label className="text-xs text-gray-400">Priority</Label>
                 <Select value={editForm.priority} onValueChange={v => setEditForm(f => ({ ...f, priority: v as any }))}>

@@ -58,38 +58,42 @@ import { DashboardLayoutSkeleton } from "./DashboardLayoutSkeleton";
 import { Button } from "./ui/button";
 import NotificationBell from "./NotificationBell";
 
-const menuItems = [
-  { icon: LayoutDashboard, label: "Hub", path: "/" },
-  { icon: BookOpen, label: "SOP BOT", path: "/sop-bot" },
-  { icon: Search, label: "Monitoring Searches", path: "/monitoring-searches" },
-  { icon: AlertTriangle, label: "Monitoring Escalation", path: "/monitoring-escalation" },
-  { icon: BarChart2, label: "T&D Task Dashboard", path: "/td-dashboard" },
-  { icon: Users, label: "Onboarding Portal", path: "/onboarding" },
-  { icon: FileText, label: "Reports Dashboard", path: "/reports" },
-  { icon: Briefcase, label: "Case Management", path: "/cms" },
-  { icon: Calendar, label: "Schedule", path: "/cms/schedule" },
-  { icon: Shield, label: "RAZOR Intelligence", path: "/razor" },
-  { icon: BarChart2, label: "Scorecard Dashboard", path: "/scorecard" },
-  { icon: CheckSquare, label: "ISO Audit Tracker", path: "/iso-audit" },
-  { icon: Activity, label: "Activity Log", path: "/activity-log" },
-  { icon: Video, label: "Videos", path: "/videos" },
+// Role definitions:
+// analyst: core tools only (no scorecard, iso audit, gdpr compliance, hours capacity, report builder, workspace integrations)
+// manager/admin: full access to everything
+// user (default): same as analyst until role is explicitly set
+const ALL_MENU_ITEMS = [
+  { icon: LayoutDashboard, label: "Hub", path: "/hub", roles: ["all"] },
+  { icon: BookOpen, label: "SOP BOT", path: "/sop-bot", roles: ["all"] },
+  { icon: Search, label: "Monitoring Searches", path: "/monitoring-searches", roles: ["all"] },
+  { icon: AlertTriangle, label: "Monitoring Escalation", path: "/monitoring-escalation", roles: ["all"] },
+  { icon: BarChart2, label: "T&D Task Dashboard", path: "/td-dashboard", roles: ["all"] },
+  { icon: Users, label: "Onboarding Portal", path: "/onboarding", roles: ["all"] },
+  { icon: FileText, label: "Reports Dashboard", path: "/reports", roles: ["all"] },
+  { icon: Briefcase, label: "Case Management", path: "/cms", roles: ["all"] },
+  { icon: Calendar, label: "Schedule", path: "/cms/schedule", roles: ["all"] },
+  { icon: Shield, label: "RAZOR Intelligence", path: "/razor", roles: ["all"] },
+  { icon: Activity, label: "Activity Log", path: "/activity-log", roles: ["all"] },
+  { icon: Video, label: "Videos", path: "/videos", roles: ["all"] },
   // Intelligence & Analysis
-  { icon: Globe, label: "Country Risk Register", path: "/country-risk" },
-  { icon: Network, label: "Entity Register", path: "/entity-register" },
-  { icon: Map, label: "Geo Intel Map", path: "/geo-intel-map" },
-  { icon: RefreshCw, label: "Periodic Reviews", path: "/periodic-reviews" },
+  { icon: Globe, label: "Country Risk Register", path: "/country-risk", roles: ["all"] },
+  { icon: Network, label: "Entity Register", path: "/entity-register", roles: ["all"] },
+  { icon: Map, label: "Geo Intel Map", path: "/geo-intel-map", roles: ["all"] },
+  { icon: RefreshCw, label: "Periodic Reviews", path: "/periodic-reviews", roles: ["all"] },
   // Distribution & Alerts
-  { icon: ExternalLink, label: "Stakeholder Portals", path: "/stakeholder-portals" },
-  { icon: Bell, label: "Notification Rules", path: "/notification-rules" },
+  { icon: ExternalLink, label: "Stakeholder Portals", path: "/stakeholder-portals", roles: ["all"] },
+  { icon: Bell, label: "Notification Rules", path: "/notification-rules", roles: ["all"] },
   // Monitoring & Compliance
-  { icon: MapPin, label: "Location Monitor", path: "/location-monitor" },
-  { icon: Eye, label: "Subject Monitoring", path: "/subject-monitoring" },
-  { icon: Lock, label: "GDPR Compliance", path: "/gdpr-compliance" },
-  // Capacity & Reporting
-  { icon: Inbox, label: "Service Requests", path: "/service-requests" },
-  { icon: Clock, label: "Hours Capacity", path: "/hours-capacity" },
-  { icon: TrendingUp, label: "Report Builder", path: "/automated-reports" },
-  { icon: Zap, label: "Workspace Integrations", path: "/workspace-integrations" },
+  { icon: MapPin, label: "Location Monitor", path: "/location-monitor", roles: ["all"] },
+  { icon: Eye, label: "Subject Monitoring", path: "/subject-monitoring", roles: ["all"] },
+  { icon: Inbox, label: "Service Requests", path: "/service-requests", roles: ["all"] },
+  // Manager/Admin only — metrics, compliance, capacity, integrations
+  { icon: BarChart2, label: "Scorecard Dashboard", path: "/scorecard", roles: ["manager", "admin"] },
+  { icon: CheckSquare, label: "ISO Audit Tracker", path: "/iso-audit", roles: ["manager", "admin"] },
+  { icon: Lock, label: "GDPR Compliance", path: "/gdpr-compliance", roles: ["manager", "admin"] },
+  { icon: Clock, label: "Hours Capacity", path: "/hours-capacity", roles: ["manager", "admin"] },
+  { icon: TrendingUp, label: "Report Builder", path: "/automated-reports", roles: ["manager", "admin"] },
+  { icon: Zap, label: "Workspace Integrations", path: "/workspace-integrations", roles: ["manager", "admin"] },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";
@@ -131,7 +135,7 @@ export default function DashboardLayout({
               <span style={{ fontSize: 28 }}>🔒</span>
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-center text-white">
-              Operations Portal
+              CLARIX
             </h1>
             <p className="text-sm text-center max-w-sm" style={{ color: "#8b949e" }}>
               This portal is restricted to team members. Sign in with your Meta account to continue.
@@ -182,6 +186,14 @@ function DashboardLayoutContent({
   const isCollapsed = state === "collapsed";
   const [isResizing, setIsResizing] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
+
+  // Filter nav items by role — managers/admins see everything, analysts see core tools only
+  const userRole = (user as any)?.role ?? "user";
+  const isManagerOrAdmin = userRole === "manager" || userRole === "admin";
+  const menuItems = ALL_MENU_ITEMS.filter((item) =>
+    item.roles.includes("all") || isManagerOrAdmin
+  );
+
   const activeMenuItem = menuItems.find((item) => item.path === location);
   const isMobile = useIsMobile();
 
@@ -230,7 +242,7 @@ function DashboardLayoutContent({
               </button>
               {!isCollapsed && (
                 <div className="flex items-center gap-2 min-w-0 flex-1">
-                  <span className="font-bold tracking-tight truncate text-sm">Operations Portal</span>
+                  <span className="font-bold tracking-tight truncate text-sm">CLARIX</span>
                 </div>
               )}
               {!isCollapsed && <GlobalSearch />}
@@ -271,7 +283,20 @@ function DashboardLayoutContent({
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex-1 min-w-0 group-data-[collapsible=icon]:hidden">
-                    <p className="text-xs font-medium truncate leading-none">{user?.name || "-"}</p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-xs font-medium truncate leading-none">{user?.name || "-"}</p>
+                      <span
+                        className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full shrink-0"
+                        style={{
+                          background: userRole === "manager" || userRole === "admin"
+                            ? "rgba(156,95,255,0.2)" : "rgba(37,99,235,0.2)",
+                          color: userRole === "manager" || userRole === "admin"
+                            ? "#c084fc" : "#60a5fa",
+                        }}
+                      >
+                        {userRole === "manager" ? "MGR" : userRole === "admin" ? "ADMIN" : "ANALYST"}
+                      </span>
+                    </div>
                     <p className="text-xs text-muted-foreground truncate mt-1">{user?.email || "-"}</p>
                   </div>
                 </button>
@@ -302,7 +327,7 @@ function DashboardLayoutContent({
             <div className="flex items-center gap-2">
               <SidebarTrigger className="h-9 w-9 rounded-lg bg-background" />
               <span className="text-sm font-medium tracking-tight text-foreground">
-                {activeMenuItem?.label ?? "Operations Portal"}
+                {activeMenuItem?.label ?? "CLARIX"}
               </span>
             </div>
             <div className="flex items-center gap-2">

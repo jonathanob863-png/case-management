@@ -29,7 +29,7 @@ const TOOLS: Record<string, Tool> = {
   "team-portal": {
     id: "team-portal",
     emoji: "🏠",
-    title: "Team Operations Portal",
+    title: "CLARIX",
     subtitle: "Central hub for team tools, apps & links",
     tagline: "Give any team a branded home base — deployed in 15 minutes.",
     accent: "#1e90ff",

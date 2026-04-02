@@ -213,7 +213,7 @@ function AnalystDrilldown({ weekKey, region }: { weekKey: string; region: string
             <User className="w-3 h-3 text-muted-foreground" />
             <span className="text-xs font-semibold text-foreground">{analyst}</span>
           </div>
-          <div className="grid grid-cols-2 gap-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
             {OPS_METRICS.map(m => {
               const val = metrics[m.key] ?? 0;
               if (val === 0) return null;
@@ -424,7 +424,7 @@ export default function Scorecard() {
     setAlertingRegion(region);
     notifyOwnerMut.mutate({
       title: `⚠️ Scorecard Alert — ${region} underperforming (${selectedWeek})`,
-      content: `Region ${region} has ${underKpis.length} KPI${underKpis.length !== 1 ? "s" : ""} below 70% of target for ${selectedWeek}:\n\n${kpiList}\n\nPlease review in the Operations Portal.`,
+      content: `Region ${region} has ${underKpis.length} KPI${underKpis.length !== 1 ? "s" : ""} below 70% of target for ${selectedWeek}:\n\n${kpiList}\n\nPlease review in the CLARIX.`,
     });
   }
 

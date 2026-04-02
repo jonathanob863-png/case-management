@@ -15,7 +15,7 @@ This document describes how to use the SOP BOT — the team's AI-powered knowled
 
 ## 2. Scope
 
-Applicable to all team members with access to the Operations Portal. The SOP BOT is the single source of truth for all team procedures and working instructions.
+Applicable to all team members with access to the CLARIX. The SOP BOT is the single source of truth for all team procedures and working instructions.
 
 ---
 

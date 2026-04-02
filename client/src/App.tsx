@@ -5,6 +5,7 @@ import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import DashboardLayout from "./components/DashboardLayout";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import Landing from "./pages/Landing";
 import Hub from "./pages/Hub";
 import SopBot from "./pages/SopBot";
 import MonitoringSearches from "./pages/MonitoringSearches";
@@ -46,12 +47,15 @@ import HoursCapacity from "./pages/HoursCapacity";
 import AutomatedReports from "./pages/AutomatedReports";
 import WorkspaceIntegrations from "./pages/WorkspaceIntegrations";
 import ServiceRequests from "./pages/ServiceRequests";
+import RequesterPortal from "./pages/RequesterPortal";
 
-function Router() {
+function AuthenticatedApp() {
   return (
     <DashboardLayout>
       <Switch>
-        {/* Primary routes */}
+        {/* Hub — main analyst/manager dashboard */}
+        <Route path={"/hub"} component={Hub} />
+        {/* Legacy / redirect — keep "/" pointing to hub when authenticated (DashboardLayout handles redirect) */}
         <Route path={"/"} component={Hub} />
         <Route path={"/sop-bot"} component={SopBot} />
         <Route path={"/monitoring-searches"} component={MonitoringSearches} />
@@ -62,7 +66,7 @@ function Router() {
         <Route path={"/cases"} component={Cases} />
         <Route path={"/scorecard"} component={Scorecard} />
         <Route path={"/online-risk-profile"} component={OnlineRiskProfile} />
-        {/* /tool/* aliases — used by visual editor preview and external links */}
+        {/* /tool/* aliases */}
         <Route path={"/tool/sop-bot"} component={SopBot} />
         <Route path={"/tool/monitoring-searches"} component={MonitoringSearches} />
         <Route path={"/tool/monitoring-escalation"} component={MonitoringEscalation} />
@@ -96,7 +100,7 @@ function Router() {
         <Route path={"/iso-audit"} component={IsoAuditTracker} />
         <Route path={"/activity-log"} component={ActivityLog} />
         <Route path={"/videos"} component={Videos} />
-        {/* New Intelligence & Distribution Routes */}
+        {/* Intelligence & Distribution Routes */}
         <Route path={"/country-risk"} component={CountryRiskRegister} />
         <Route path={"/entity-register"} component={EntityRegister} />
         <Route path={"/geo-intel-map"} component={GeoIntelMap} />
@@ -116,6 +120,21 @@ function Router() {
         <Route component={NotFound} />
       </Switch>
     </DashboardLayout>
+  );
+}
+
+function Router() {
+  return (
+    <Switch>
+      {/* Public landing page — no auth required */}
+      <Route path={"/"} component={Landing} />
+      {/* Requester portal — lightweight, separate from main dashboard */}
+      <Route path={"/request-portal"} component={RequesterPortal} />
+      {/* Stakeholder view — public token-based access */}
+      <Route path={"/stakeholder-view/:token"} component={StakeholderPortalView} />
+      {/* All authenticated routes */}
+      <Route component={AuthenticatedApp} />
+    </Switch>
   );
 }
 

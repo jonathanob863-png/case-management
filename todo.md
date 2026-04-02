@@ -517,3 +517,69 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add "Service Requests" nav link in DashboardLayout sidebar
 - [ ] Add "New Request" CTA on Hub landing page
 - [x] On case creation from approved request: link case back to service_request.caseId
+
+## CLARIX Rebrand & Redesign — April 2026
+
+### Branding
+- [x] Rename portal to CLARIX throughout (app title, sidebar, login screen, meta tags)
+- [x] Update VITE_APP_TITLE to "CLARIX"
+- [x] Design CLARIX wordmark/logo (text-based, clean)
+- [x] Apply CLARIX colour palette: deep navy #0a0e1a background, electric blue #2563eb primary, cyan #06b6d4 accent, white text
+- [x] Update index.css global theme tokens
+
+### Three-Portal Landing Page
+- [x] New public landing page (/) — not behind auth — with three portal entry cards: CLARIX Request, CLARIX Analyst, CLARIX Command
+- [x] CLARIX Request card: "Submit a request or download your completed reports" → /request-portal
+- [x] CLARIX Analyst card: "Access intelligence tools and case management" → /login?role=analyst (redirects to analyst dashboard)
+- [x] CLARIX Command card: "Full platform access for managers and SOMs" → /login?role=manager (redirects to command dashboard)
+- [x] Landing page: CLARIX wordmark, tagline "Clarity through intelligence", no auth required
+
+### Role-Based Access Control
+- [x] Add role enum to users table: requester | analyst | manager | admin
+- [ ] Seed owner account as admin/manager role
+- [x] useAuth hook exposes user.role
+- [x] Analyst nav: hides Scorecard, ISO Audit, GDPR Compliance, Hours Capacity, Report Builder, Workspace Integrations
+- [x] Manager/Admin nav: full visibility of all pages
+- [x] Requester portal: only /request-portal and /my-reports routes accessible
+- [ ] Route guards: redirect unauthorised role access to correct portal
+- [x] Role badge shown in sidebar user footer
+
+### Requester Portal (/request-portal)
+- [x] Clean standalone layout (no sidebar) for requesters
+- [x] New Request button → 4-step service request form (existing ServiceRequests form, adapted)
+- [x] My Requests tab: list of own submitted requests with status
+- [x] My Reports tab: completed reports available for download (PDF/DOCX)
+- [x] No access to any analyst or manager tools
+- [x] Mobile-optimised card layout
+
+### Mobile-First Responsive Design
+- [x] Sidebar collapses to bottom tab bar on mobile (≤768px)
+- [x] All data tables → card stacks on mobile
+- [x] Scorecard: metric cards stack vertically on mobile
+- [ ] RAZOR: list view replaces split panel on mobile
+- [x] Hub: KPI cards 2-column grid on mobile
+- [x] Service Requests: full-screen detail view on mobile (no split panel)
+- [ ] All dialogs: full-screen on mobile
+- [ ] Touch-friendly tap targets (min 44px)
+- [ ] Test all pages at 375px (iPhone SE) and 390px (iPhone 14)
+
+### Workflow & Stream Integration
+- [ ] Define workflow states per service type (e.g. ORP: Requested → GDPR Confirmed → Assigned → In Progress → QC → Delivered)
+- [ ] Add workflow_stage column to cases table
+- [ ] Workflow progress bar on case detail view
+- [ ] Auto-advance workflow stage on key actions (assignment, QC pass, report upload)
+- [ ] Stream view: Kanban-style board showing cases by workflow stage per service type
+- [ ] Wire workflow stage changes into workspace notifications
+
+### SOP & User Guide Updates
+- [x] Update SOP: CLARIX Platform Overview (all three portals, role descriptions)
+- [x] Update SOP: Service Request Submission (requester guide)
+- [ ] Update SOP: Analyst Workflow — from request receipt to report delivery
+- [ ] Update SOP: Manager Approval Process
+- [x] Update SOP: GDPR Compliance Gate — when it applies, how to complete it
+- [x] Update SOP: Case Management — workflow stages, AHC logging
+- [x] Update SOP: RAZOR Intelligence — entry creation, escalation, proximity alerts
+- [x] Update SOP: Scorecard Dashboard — auto-populate, weekly review
+- [x] Update SOP: Hours Capacity — weekly import, logging hours
+- [x] Update SOP: Report Builder — generating and distributing reports
+- [ ] SOP Bot: re-seed all updated SOPs
