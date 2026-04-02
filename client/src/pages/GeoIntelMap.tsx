@@ -23,6 +23,20 @@ const RISK_COLORS: Record<string, string> = {
   "Medium-Low":    "#84cc1688",
   "Low":           "#22c55e88",
 };
+// Approximate capital city lat/lng by ISO-2 country code for choropleth circles
+const COUNTRY_COORDS: Record<string, [number, number]> = {
+  GB:[51.5,-0.12], US:[38.9,-77.0], DE:[52.5,13.4], FR:[48.9,2.3], IT:[41.9,12.5],
+  ES:[40.4,-3.7], NL:[52.4,4.9], BE:[50.8,4.4], CH:[46.9,7.4], AT:[48.2,16.4],
+  SE:[59.3,18.1], NO:[59.9,10.7], DK:[55.7,12.6], FI:[60.2,24.9], PL:[52.2,21.0],
+  RU:[55.8,37.6], UA:[50.5,30.5], TR:[39.9,32.9], SA:[24.7,46.7], AE:[24.5,54.4],
+  IL:[31.8,35.2], EG:[30.0,31.2], ZA:[25.7,28.2], NG:[9.1,7.4], KE:[1.3,36.8],
+  IN:[28.6,77.2], CN:[39.9,116.4], JP:[35.7,139.7], KR:[37.6,126.9], AU:[-35.3,149.1],
+  BR:[-15.8,-47.9], MX:[19.4,-99.1], AR:[-34.6,-58.4], CA:[45.4,-75.7], CO:[4.7,-74.1],
+  PK:[33.7,73.1], AF:[34.5,69.2], IQ:[33.3,44.4], IR:[35.7,51.4], SY:[33.5,36.3],
+  LY:[32.9,13.2], SO:[2.0,45.3], YE:[15.4,44.2], VE:[10.5,-66.9], MM:[19.7,96.1],
+  PH:[14.6,121.0], ID:[-6.2,106.8], TH:[13.8,100.5], VN:[21.0,105.8], MY:[3.1,101.7],
+};
+
 
 function timeAgo(ts: number | string | null | undefined): string {
   if (!ts) return "";
@@ -130,17 +144,20 @@ export default function GeoIntelMap() {
     const g = (window as any).google;
     if (!g) return;
     (countryRisks as any[]).forEach((cr: any) => {
-      if (!cr.lat || !cr.lng) return;
-      const riskColor = RISK_COLORS[cr.overall_risk ?? "Medium"] ?? "#eab30888";
+      const code = (cr.countryCode ?? cr.country_code ?? "").toUpperCase();
+      const coords = COUNTRY_COORDS[code];
+      if (!coords) return;
+      const rating = cr.riskRating ?? cr.risk_rating ?? "Medium";
+      const riskColor = RISK_COLORS[rating] ?? "#eab30888";
       const circle = new g.maps.Circle({
         map: mapRef.current,
-        center: { lat: parseFloat(cr.lat), lng: parseFloat(cr.lng) },
-        radius: 400000, // ~400km radius as country proxy
+        center: { lat: coords[0], lng: coords[1] },
+        radius: 500000, // ~500km radius as country proxy
         fillColor: riskColor,
-        fillOpacity: 0.35,
-        strokeColor: riskColor.replace("88", "cc"),
+        fillOpacity: 0.3,
+        strokeColor: riskColor.replace("88", "dd"),
         strokeWeight: 1,
-        strokeOpacity: 0.6,
+        strokeOpacity: 0.5,
         clickable: false,
         zIndex: 0,
       });

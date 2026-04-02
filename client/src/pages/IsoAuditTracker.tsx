@@ -933,7 +933,7 @@ function CorrectiveActionsTab() {
   const { data: cas, refetch } = trpc.isoAudit.listCorrectiveActions.useQuery({});
   const createMut = trpc.isoAudit.createCorrectiveAction.useMutation({ onSuccess: () => { toast.success("Corrective action created"); refetch(); setShowCreate(false); } });
   const updateMut = trpc.isoAudit.updateCorrectiveAction.useMutation({ onSuccess: () => { toast.success("Updated"); refetch(); } });
-  const scanMut = trpc.isoAudit.scanOverdueActions.useMutation({ onSuccess: (r: any) => { toast.success(`Scanned: ${r.scanned} actions, ${r.notified} notifications sent`); refetch(); } });
+  const scanMut = trpc.isoAudit.scanOverdueActions.useMutation({ onSuccess: (r: any) => { toast.success(r.marked > 0 ? `${r.marked} action${r.marked !== 1 ? 's' : ''} marked overdue` : 'No new overdue actions found'); refetch(); } });
 
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState({ auditId: "", description: "", rootCause: "", actionOwner: "", targetDate: "", priority: "Medium", standard: "ISO 27001" });

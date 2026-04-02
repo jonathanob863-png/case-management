@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, Bell, Plus, Trash2, Activity, CheckCircle } from "lucide-react";
+import { Loader2, Bell, Plus, Trash2, Activity, CheckCircle, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
 
@@ -124,6 +124,29 @@ export default function NotificationRules() {
 
       {activeTab === "log" && (
         <>
+          {/* CSV export */}
+          {(logs as any[]).length > 0 && (
+            <div className="flex justify-end mb-3">
+              <Button
+                size="sm"
+                variant="outline"
+                className="border-slate-600 text-slate-300 hover:bg-slate-700 gap-1.5"
+                onClick={() => {
+                  const rows = (logs as any[]).map((l: any) => [
+                    l.id, l.rule_name ?? '', l.event_type ?? '', new Date(l.fired_at).toISOString()
+                  ]);
+                  const csv = ['ID,Rule Name,Event Type,Fired At', ...rows.map(r => r.map(String).join(','))].join('\n');
+                  const blob = new Blob([csv], { type: 'text/csv' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url; a.download = `notification-log-${new Date().toISOString().slice(0,10)}.csv`;
+                  a.click(); URL.revokeObjectURL(url);
+                }}
+              >
+                <Download size={13} /> Export CSV
+              </Button>
+            </div>
+          )}
           {logsLoading ? (
             <div className="flex items-center justify-center py-20"><Loader2 className="animate-spin text-orange-400" /></div>
           ) : (
