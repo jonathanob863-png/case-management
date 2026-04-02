@@ -926,3 +926,17 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] PEP deduplication on CSV import — fuzzy-match before insert, flag duplicates with confidence score
 - [ ] DD report review reminders — scheduled job + owner notification at review date
 - [ ] Fix default landing page — should not open on Operations Hub
+
+## Follow-up Sprint 3 (Apr 2026)
+- [ ] MLRO queue widget on TriveraCore Dashboard showing pending sign-off count
+- [ ] Pending Sign-off view in Financial Investigations filtering reports awaiting MLRO decision
+- [ ] Sanctions list version history: log before/after counts per list per refresh cycle
+- [ ] PEP tier upgrade alerts: detect position changes during re-screen, notify analyst
+- [ ] Vitest tests for Financial Investigations backend procedures
+
+## Follow-up Sprint 3 (Apr 2026)
+- [ ] MLRO queue widget on TriveraCore Dashboard
+- [ ] Pending Sign-off view in Financial Investigations
+- [ ] Sanctions list version history per refresh cycle
+- [ ] PEP tier upgrade alerts during re-screen
+- [ ] Vitest tests for Financial Investigations backend

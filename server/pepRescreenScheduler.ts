@@ -10,6 +10,7 @@ import mysql from "mysql2/promise";
 import { ENV } from "./_core/env";
 import { notifyOwner } from "./_core/notification";
 import { invokeLLM } from "./_core/llm";
+import { logPepTierUpgrade } from "./siemLogger";
 
 const DB_URL = ENV.databaseUrl;
 
@@ -32,17 +33,19 @@ export async function runPepRescreenScheduler() {
 
     // Fetch all active PEP entities
     const [rows] = await conn.execute(
-      `SELECT id, full_name, nationality, date_of_birth, position, tier, last_screened_at
+      `SELECT id, full_name, nationality, dob, position, risk_level, updated_at
        FROM pep_entities
        WHERE status = 'active'
-       ORDER BY tier ASC, last_screened_at ASC
+       ORDER BY risk_level DESC, updated_at ASC
        LIMIT 50`
     ) as any[];
 
     for (const pep of rows as any[]) {
-      const tier = pep.tier ?? 3;
+      // Map risk_level to tier for interval calculation
+      const riskToTier: Record<string, number> = { critical: 1, high: 1, medium: 2, low: 3 };
+      const tier = riskToTier[pep.risk_level] ?? 3;
       const intervalDays = TIER_INTERVALS[tier] ?? 90;
-      const lastScreened = pep.last_screened_at ? new Date(pep.last_screened_at) : null;
+      const lastScreened = pep.updated_at ? new Date(Number(pep.updated_at)) : null;
 
       // Calculate if re-screen is due
       const daysSinceLastScreen = lastScreened
@@ -72,8 +75,8 @@ export async function runPepRescreenScheduler() {
 Name: ${pep.full_name}
 Nationality: ${pep.nationality ?? "Unknown"}
 Position: ${pep.position ?? "Unknown"}
-DOB: ${pep.date_of_birth ?? "Unknown"}
-Tier: ${tier}
+DOB: ${pep.dob ?? "Unknown"}
+Risk Level: ${pep.risk_level ?? "Unknown"} (Tier ${tier})
 Last screened: ${lastScreened ? lastScreened.toISOString().split("T")[0] : "Never"}
 
 Check for: adverse media, sanctions exposure, political changes, criminal proceedings.`,
@@ -115,15 +118,67 @@ Check for: adverse media, sanctions exposure, political changes, criminal procee
 
         const result = JSON.parse(aiResponse.choices[0].message.content as string);
 
+        // ─── Tier upgrade detection ───────────────────────────────────────────
+        const newRiskLevel = result.riskRating === 'critical' ? 'critical'
+          : result.riskRating === 'high' ? 'high'
+          : result.riskRating === 'medium' ? 'medium' : 'low';
+        const riskOrder: Record<string, number> = { low: 1, medium: 2, high: 3, critical: 4 };
+        const prevOrder = riskOrder[pep.risk_level] ?? 1;
+        const newOrder = riskOrder[newRiskLevel] ?? 1;
+        const tierUpgrade = newOrder > prevOrder;
+        const newTier = { critical: 1, high: 1, medium: 2, low: 3 }[newRiskLevel] ?? 3;
+
+        if (tierUpgrade) {
+          console.log(`[PEP Rescreen] TIER UPGRADE: ${pep.full_name} ${pep.risk_level} → ${newRiskLevel} (Tier ${tier} → Tier ${newTier})`);
+          // Log tier upgrade to audit trail
+          await conn.execute(
+            `INSERT INTO fin_inv_audit_log (entity_type, entity_id, action, actor, details, created_at)
+             VALUES ('pep_entity', ?, 'tier_upgrade', 'system', ?, NOW())`,
+            [
+              pep.id,
+              JSON.stringify({
+                previousRiskLevel: pep.risk_level,
+                newRiskLevel,
+                previousTier: tier,
+                newTier,
+                riskScore: result.riskScore,
+                notes: result.notes,
+                triggeredBy: 'auto_rescreen',
+              }),
+            ]
+          );
+          // SIEM: log tier upgrade event
+          logPepTierUpgrade({
+            pep_id: pep.id,
+            pep_name: pep.full_name,
+            previous_risk_level: pep.risk_level,
+            new_risk_level: newRiskLevel,
+            previous_tier: tier,
+            new_tier: newTier,
+            risk_score: result.riskScore,
+          }).catch(() => {});
+          // Notify owner of tier upgrade
+          await notifyOwner({
+            title: `🔺 PEP Tier Upgrade Alert: ${pep.full_name}`,
+            content: `PEP subject has been promoted to a higher risk tier during automated re-screening:\n` +
+              `Subject: ${pep.full_name}\n` +
+              `Position: ${pep.position ?? 'Unknown'}\n` +
+              `Previous Risk Level: ${pep.risk_level.toUpperCase()} (Tier ${tier})\n` +
+              `New Risk Level: ${newRiskLevel.toUpperCase()} (Tier ${newTier})\n` +
+              `Risk Score: ${result.riskScore}/100\n` +
+              `Notes: ${result.notes}\n\n` +
+              `Enhanced due diligence and MLRO review required.`,
+          });
+        }
+
         // Update PEP entity with new screening results
         await conn.execute(
           `UPDATE pep_entities SET
-            risk_score = ?,
-            risk_rating = ?,
-            last_screened_at = NOW(),
+            risk_level = ?,
+            updated_at = ?,
             notes = CONCAT(IFNULL(notes, ''), '\n[Re-screen ', NOW(), '] ', ?)
           WHERE id = ?`,
-          [result.riskScore, result.riskRating, result.notes, pep.id]
+          [newRiskLevel, Date.now(), result.notes, pep.id]
         );
 
         // Log to audit trail
@@ -139,6 +194,8 @@ Check for: adverse media, sanctions exposure, political changes, criminal procee
               sanctionsRisk: result.sanctionsRisk,
               daysSinceLastScreen,
               tier,
+              tierUpgrade,
+              previousRiskLevel: tierUpgrade ? pep.risk_level : undefined,
             }),
           ]
         );

@@ -7,6 +7,7 @@
  * Manual trigger: POST /api/trpc/finInvestigations.refreshSanctionsList
  */
 import mysql from "mysql2/promise";
+import { logSanctionsRefresh } from "./siemLogger";
 
 interface SanctionsEntry {
   name: string;
@@ -258,6 +259,13 @@ export async function refreshSanctionsList(listName?: string): Promise<{
     let added = 0;
     let updated = 0;
 
+    // Capture before-count for version history
+    const [[beforeRow]] = await conn.execute<mysql.RowDataPacket[]>(
+      "SELECT COUNT(*) as cnt FROM sanctions_entries WHERE list_name = ? AND status = 'active'",
+      [list]
+    ) as any;
+    const beforeCount: number = beforeRow?.cnt ?? 0;
+
     if (entries.length > 0) {
       // Batch upsert in chunks of 500
       const chunkSize = 500;
@@ -289,15 +297,33 @@ export async function refreshSanctionsList(listName?: string): Promise<{
       }
     }
 
-    // Log the refresh
+    // Capture after-count for version history
+    const [[afterRow]] = await conn.execute<mysql.RowDataPacket[]>(
+      "SELECT COUNT(*) as cnt FROM sanctions_entries WHERE list_name = ? AND status = 'active'",
+      [list]
+    ) as any;
+    const afterCount: number = afterRow?.cnt ?? 0;
+    const netDelta = afterCount - beforeCount;
+
+    // Log the refresh with version history
     await conn.execute(
-      `INSERT INTO sanctions_refresh_log (list_name, status, records_added, records_updated, records_total, error_message, refreshed_at)
-       VALUES (?, ?, ?, ?, ?, ?, NOW())`,
-      [list, fetchError ? "failed" : entries.length === 0 ? "partial" : "success", added, updated, entries.length, fetchError ?? null]
+      `INSERT INTO sanctions_refresh_log (list_name, status, records_added, records_updated, records_total, before_count, after_count, net_delta, error_message, refreshed_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+      [list, fetchError ? "failed" : entries.length === 0 ? "partial" : "success", added, updated, entries.length, beforeCount, afterCount, netDelta, fetchError ?? null]
     );
 
     results.push({ list, added, updated, total: entries.length, error: fetchError });
     console.log(`[SanctionsRefresh] ${list}: +${added} added, ${updated} updated, ${entries.length} total${fetchError ? ` (error: ${fetchError})` : ""}`);
+    // SIEM: log sanctions refresh event
+    logSanctionsRefresh({
+      list_name: list,
+      status: fetchError ? "failed" : entries.length === 0 ? "partial" : "success",
+      records_added: added,
+      records_updated: updated,
+      records_total: entries.length,
+      before_count: beforeCount,
+      after_count: afterCount,
+    }).catch(() => {});
   }
 
   await conn.end();

@@ -3,6 +3,7 @@ import type { Express, Request, Response } from "express";
 import * as db from "../db";
 import { getSessionCookieOptions } from "./cookies";
 import { sdk } from "./sdk";
+import { logLogin, logAuthFailure } from "../siemLogger";
 
 function getQueryParam(req: Request, key: string): string | undefined {
   const value = req.query[key];
@@ -28,7 +29,7 @@ export function registerOAuthRoutes(app: Express) {
         return;
       }
 
-      await db.upsertUser({
+      const upserted = await db.upsertUser({
         openId: userInfo.openId,
         name: userInfo.name || null,
         email: userInfo.email ?? null,
@@ -41,12 +42,30 @@ export function registerOAuthRoutes(app: Express) {
         expiresInMs: ONE_YEAR_MS,
       });
 
+      // SIEM: log successful login
+      logLogin({
+        actor_id: userInfo.openId,
+        actor_name: userInfo.name ?? userInfo.email ?? userInfo.openId,
+        actor_role: (upserted as any)?.role ?? "user",
+        ip_address: req.ip ?? req.socket?.remoteAddress ?? undefined,
+        user_agent: req.headers["user-agent"] ?? undefined,
+        session_id: sessionToken.slice(-16),
+        login_method: userInfo.loginMethod ?? userInfo.platform ?? "oauth",
+      }).catch(() => {});
+
       const cookieOptions = getSessionCookieOptions(req);
       res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: ONE_YEAR_MS });
 
       res.redirect(302, "/");
     } catch (error) {
       console.error("[OAuth] Callback failed", error);
+      // SIEM: log auth failure
+      logAuthFailure({
+        ip_address: req.ip ?? req.socket?.remoteAddress ?? undefined,
+        user_agent: req.headers["user-agent"] ?? undefined,
+        reason: error instanceof Error ? error.message : String(error),
+        resource: "/api/oauth/callback",
+      }).catch(() => {});
       res.status(500).json({ error: "OAuth callback failed" });
     }
   });

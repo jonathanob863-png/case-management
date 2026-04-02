@@ -146,13 +146,14 @@ function ToolSection({
 
 // ── KPI card ─────────────────────────────────────────────────────────────────
 function KpiCard({
-  label, value, status, trend, delta,
+  label, value, status, trend, delta, onClick,
 }: {
   label: string;
   value: string | number;
   status: "ok" | "warn" | "alert" | "neutral";
   trend?: number[]; // 7-day history for sparkline
   delta?: number | null; // week-over-week change
+  onClick?: () => void;
 }) {
   const statusStyles = {
     ok:      { topColor: "oklch(0.680 0.180 145)", valueColor: "oklch(0.760 0.150 145)" },
@@ -179,7 +180,7 @@ function KpiCard({
   }
 
   return (
-    <div style={{
+    <div onClick={onClick} style={{
       background: "oklch(0.130 0.012 250)",
       border: "1px solid oklch(1 0 0 / 7%)",
       borderRadius: 8,
@@ -188,6 +189,7 @@ function KpiCard({
       overflow: "hidden",
       flex: "1 1 120px",
       minWidth: 110,
+      cursor: onClick ? "pointer" : "default",
     }}>
       {/* Top accent line */}
       <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: s.topColor, borderRadius: "8px 8px 0 0" }} />
@@ -342,6 +344,7 @@ export default function Hub() {
       { label: "DD Reports",          value: (finInvStats as any).total_reports ?? 0,   status: "neutral" as const },
       { label: "PEP Matches",         value: (finInvStats as any).pep_matches ?? 0,      status: ((finInvStats as any).pep_matches > 0 ? "warn" : "ok") as "ok" | "warn" | "alert" | "neutral" },
       { label: "Sanctions Hits",      value: (finInvStats as any).sanctions_hits ?? 0,   status: ((finInvStats as any).sanctions_hits > 0 ? "alert" : "ok") as "ok" | "warn" | "alert" | "neutral" },
+      { label: "MLRO Pending",        value: (finInvStats as any).pending_mlro_signoff ?? 0, status: ((finInvStats as any).pending_mlro_signoff > 0 ? "warn" : "ok") as "ok" | "warn" | "alert" | "neutral", onClick: () => navigate("/financial-investigations?mlroPending=1") },
     ] : []),
   ] : [];
 
@@ -554,7 +557,7 @@ For detailed analysis, visit the Manager Portal in TriveraCore Hub.
         {kpis.length > 0 && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 36 }}>
             {kpis.map(kpi => (
-              <KpiCard key={kpi.label} label={kpi.label} value={kpi.value} status={kpi.status} />
+              <KpiCard key={kpi.label} label={kpi.label} value={kpi.value} status={kpi.status} onClick={(kpi as any).onClick} />
             ))}
           </div>
         )}
@@ -690,7 +693,7 @@ For detailed analysis, visit the Manager Portal in TriveraCore Hub.
                   <div style={{ marginBottom: 16 }}>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
                       {managerKpis.map(kpi => (
-                        <KpiCard key={kpi.label} label={kpi.label} value={kpi.value} status={kpi.status} />
+                        <KpiCard key={kpi.label} label={kpi.label} value={kpi.value} status={kpi.status} onClick={(kpi as any).onClick} />
                       ))}
                       <KpiCard label="SLA Approaching" value={managerMetrics.slaApproaching} status={managerMetrics.slaApproaching > 0 ? "warn" : "ok"} trend={managerMetrics.slaBreachTrend} delta={managerMetrics.deltaSlaBreaches} />
                       <KpiCard label="Active Cases" value={managerMetrics.openCases} status={managerMetrics.openCases > 15 ? "warn" : "ok"} trend={managerMetrics.openCasesTrend} delta={managerMetrics.deltaOpenCases} />

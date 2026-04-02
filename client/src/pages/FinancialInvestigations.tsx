@@ -1,4 +1,5 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useLocation } from "wouter";
 import { CsvImportModal } from "@/components/CsvImportModal";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -52,10 +53,11 @@ const TABS = [
 ];
 
 // ─── Due Diligence Tab ───────────────────────────────────────────────────────
-function DueDiligenceTab() {
+function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolean }) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [riskFilter, setRiskFilter] = useState("");
+  const [mlroPendingOnly, setMlroPendingOnly] = useState(autoMlroPending);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [showNew, setShowNew] = useState(false);
   const [showNarrative, setShowNarrative] = useState(false);
@@ -108,7 +110,10 @@ function DueDiligenceTab() {
     { enabled: !!selectedId && showSanctionsDrill }
   );
 
-  const reports = (reportsQ.data as any[]) || [];
+  const allReports = (reportsQ.data as any[]) || [];
+  const reports = mlroPendingOnly
+    ? allReports.filter((r: any) => !r.mlro_status || r.mlro_status === 'pending')
+    : allReports;
   const stats = statsQ.data as any;
   const report = reportQ.data;
 
@@ -163,6 +168,16 @@ function DueDiligenceTab() {
               <option value="low">Low</option>
             </select>
           </div>
+          <button
+            onClick={() => setMlroPendingOnly(v => !v)}
+            className={`w-full text-xs py-1 rounded border transition-colors ${
+              mlroPendingOnly
+                ? 'bg-amber-500/20 border-amber-500/50 text-amber-300 font-semibold'
+                : 'bg-white/5 border-white/10 text-gray-400 hover:text-amber-300'
+            }`}
+          >
+            {mlroPendingOnly ? '✓ MLRO Pending Sign-off Only' : '⏳ Show MLRO Pending Sign-off'}
+          </button>
         </div>
 
         {/* New report form */}
@@ -570,6 +585,7 @@ function PEPScreeningTab() {
   const peps = (pepQ.data as any[]) || [];
 
   const { data: adverseAlerts } = trpc.finInvestigations.getAdverseMediaAlerts.useQuery({ limit: 20 }, { refetchInterval: 60000 });
+  const { data: tierUpgradeAlerts } = trpc.finInvestigations.getTierUpgradeAlerts.useQuery(undefined, { refetchInterval: 120000 });
 
   const batchScreenMut = trpc.finInvestigations.batchScreenPEPs.useMutation({
     onSuccess: (result) => {
@@ -682,6 +698,39 @@ function PEPScreeningTab() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Tier Upgrade Alerts Panel */}
+      {tierUpgradeAlerts && (tierUpgradeAlerts as any[]).length > 0 && (
+        <div className="bg-orange-950/20 border border-orange-800/40 rounded-xl p-5">
+          <div className="flex items-center gap-2 mb-3">
+            <Flag size={15} className="text-orange-400" />
+            <h3 className="text-orange-300 font-semibold text-sm">PEP Tier Upgrade Alerts ({(tierUpgradeAlerts as any[]).length})</h3>
+            <span className="text-gray-500 text-xs">Subjects promoted to higher risk tier during automated re-screening</span>
+          </div>
+          <div className="space-y-2">
+            {(tierUpgradeAlerts as any[]).map((a: any) => {
+              const details = (() => { try { return JSON.parse(a.details ?? '{}'); } catch { return {}; } })();
+              return (
+                <div key={a.id} className="bg-white/5 rounded-lg p-3 flex items-center justify-between">
+                  <div>
+                    <span className="text-white text-sm font-medium">{a.full_name ?? 'Unknown Subject'}</span>
+                    {a.position && <span className="text-gray-400 text-xs ml-2">{a.position}</span>}
+                    <p className="text-orange-300 text-xs mt-0.5 font-medium">
+                      {details.previousRiskLevel?.toUpperCase() ?? '?'} → {details.newRiskLevel?.toUpperCase() ?? a.risk_level?.toUpperCase() ?? '?'}
+                      {details.previousTier && details.newTier ? ` (Tier ${details.previousTier} → Tier ${details.newTier})` : ''}
+                    </p>
+                    {details.notes && <p className="text-gray-400 text-xs mt-0.5 truncate max-w-md">{details.notes}</p>}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs px-2 py-0.5 rounded bg-orange-900/50 text-orange-300 font-semibold">TIER UPGRADE</span>
+                    <span className="text-gray-500 text-xs">{a.created_at ? new Date(a.created_at).toLocaleDateString() : ''}</span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
@@ -1276,6 +1325,10 @@ function AuditTrailTab() {
     screened:       "bg-purple-900/40 text-purple-300",
     status_changed: "bg-yellow-900/40 text-yellow-300",
     exported:       "bg-gray-700 text-gray-300",
+    auto_rescreen:  "bg-indigo-900/40 text-indigo-300",
+    tier_upgrade:   "bg-orange-900/40 text-orange-300",
+    mlro_decision:  "bg-teal-900/40 text-teal-300",
+    sanctions_refresh: "bg-cyan-900/40 text-cyan-300",
   };
 
   return (
@@ -1300,24 +1353,37 @@ function AuditTrailTab() {
               <thead><tr className="text-gray-500 border-b border-white/10">
                 <th className="text-left py-2 pr-4">List</th>
                 <th className="text-left py-2 pr-4">Status</th>
-                <th className="text-right py-2 pr-4">Added</th>
-                <th className="text-right py-2 pr-4">Updated</th>
-                <th className="text-right py-2 pr-4">Total</th>
+                <th className="text-right py-2 pr-3">Before</th>
+                <th className="text-right py-2 pr-3">After</th>
+                <th className="text-right py-2 pr-3">Δ Net</th>
+                <th className="text-right py-2 pr-3">Added</th>
+                <th className="text-right py-2 pr-3">Updated</th>
                 <th className="text-left py-2">Last Run</th>
               </tr></thead>
               <tbody>
-                {(refreshLog as any[]).map((r: any) => (
+                {(refreshLog as any[]).map((r: any) => {
+                  const delta = r.net_delta ?? (r.after_count != null && r.before_count != null ? r.after_count - r.before_count : null);
+                  return (
                   <tr key={r.id} className="border-b border-white/5 hover:bg-white/5">
                     <td className="py-2 pr-4 text-white font-medium">{r.list_name}</td>
                     <td className="py-2 pr-4">
-                      <span className={`px-2 py-0.5 rounded text-xs ${r.status === 'success' ? 'bg-green-900/40 text-green-300' : 'bg-red-900/40 text-red-300'}`}>{r.status}</span>
+                      <span className={`px-2 py-0.5 rounded text-xs ${r.status === 'success' ? 'bg-green-900/40 text-green-300' : r.status === 'partial' ? 'bg-yellow-900/40 text-yellow-300' : 'bg-red-900/40 text-red-300'}`}>{r.status}</span>
                     </td>
-                    <td className="py-2 pr-4 text-right text-green-300">{r.entries_added ?? 0}</td>
-                    <td className="py-2 pr-4 text-right text-blue-300">{r.entries_updated ?? 0}</td>
-                    <td className="py-2 pr-4 text-right text-gray-300">{r.total_fetched ?? 0}</td>
-                    <td className="py-2 text-gray-400">{r.created_at ? new Date(r.created_at).toLocaleString() : '—'}</td>
+                    <td className="py-2 pr-3 text-right text-gray-400">{r.before_count ?? '—'}</td>
+                    <td className="py-2 pr-3 text-right text-gray-300">{r.after_count ?? '—'}</td>
+                    <td className="py-2 pr-3 text-right font-semibold">
+                      {delta != null ? (
+                        <span className={delta > 0 ? 'text-green-300' : delta < 0 ? 'text-red-300' : 'text-gray-500'}>
+                          {delta > 0 ? '+' : ''}{delta}
+                        </span>
+                      ) : '—'}
+                    </td>
+                    <td className="py-2 pr-3 text-right text-green-300">{r.records_added ?? 0}</td>
+                    <td className="py-2 pr-3 text-right text-blue-300">{r.records_updated ?? 0}</td>
+                    <td className="py-2 text-gray-400">{r.refreshed_at ? new Date(r.refreshed_at).toLocaleString() : '—'}</td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -1407,6 +1473,23 @@ function AuditTrailTab() {
 
 export default function FinancialInvestigations() {
   const [activeTab, setActiveTab] = useState("dd");
+  const [location] = useLocation();
+
+  // Auto-activate MLRO pending filter when navigated from dashboard KPI card
+  const [autoMlroPending, setAutoMlroPending] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return new URLSearchParams(window.location.search).get('mlroPending') === '1';
+    }
+    return false;
+  });
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('mlroPending') === '1') {
+      setActiveTab('dd');
+      setAutoMlroPending(true);
+    }
+  }, [location]);
 
   return (
 
@@ -1436,7 +1519,7 @@ export default function FinancialInvestigations() {
 
         {/* Tab Content */}
         <div className="flex-1 overflow-y-auto">
-          {activeTab === "dd"      && <DueDiligenceTab />}
+          {activeTab === "dd"      && <DueDiligenceTab autoMlroPending={autoMlroPending} />}
           {activeTab === "pep"     && <PEPScreeningTab />}
           {activeTab === "sanc"    && <SanctionsTab />}
           {activeTab === "reg"     && <RegulatoryFrameworksTab />}

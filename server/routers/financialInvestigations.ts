@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
+import { logMlroDecision, logDataExport } from "../siemLogger";
 
 async function getConn() {
   const mysql = await import('mysql2/promise');
@@ -746,6 +747,7 @@ Be specific, actionable, and focused on data-driven solutions that scale globall
       const [[pepCount]] = await conn.execute("SELECT COUNT(*) as cnt FROM pep_entities WHERE status = 'active'") as any;
       const [[sanctionCount]] = await conn.execute("SELECT COUNT(*) as cnt FROM sanctions_entries WHERE status = 'active'") as any;
       const [[pendingScreenings]] = await conn.execute("SELECT COUNT(*) as cnt FROM screening_results WHERE status = 'pending'") as any;
+      const [[pendingMlro]] = await conn.execute("SELECT COUNT(*) as cnt FROM due_diligence_reports WHERE mlro_status = 'pending' OR mlro_status IS NULL") as any;
       const [[regCompliance]] = await conn.execute(`
         SELECT
           SUM(implementation_status = 'implemented') as implemented,
@@ -757,6 +759,7 @@ Be specific, actionable, and focused on data-driven solutions that scale globall
         active_peps: pepCount.cnt,
         active_sanctions: sanctionCount.cnt,
         pending_screenings: pendingScreenings.cnt,
+        pending_mlro_signoff: pendingMlro.cnt,
         reg_implemented: regCompliance.implemented ?? 0,
         reg_total: regCompliance.total ?? 0,
       };
@@ -959,6 +962,13 @@ Be specific, actionable, and focused on data-driven solutions that scale globall
         (r.notes ?? '').replace(/,/g, ';'),
         new Date(r.created_at).toISOString(),
       ].join(','));
+      // SIEM: log data export event
+      logDataExport({
+        actor_id: 'user',
+        resource: 'fin_inv_audit_log',
+        record_count: (rows as any[]).length,
+        export_format: 'csv',
+      }).catch(() => {});
       return { csv: [headers.join(','), ...csvRows].join('\n'), count: (rows as any[]).length };
     }),
 
@@ -1010,6 +1020,13 @@ Be specific, actionable, and focused on data-driven solutions that scale globall
         ]
       );
       await conn.end();
+      // SIEM: log MLRO decision
+      logMlroDecision({
+        actor_id: (ctx.user as any)?.openId ?? (ctx.user as any)?.id ?? 'unknown',
+        actor_name: actor,
+        report_id: input.reportId,
+        decision: input.decision,
+      }).catch(() => {});
       // Notify owner if escalated
       if (input.decision === 'escalated') {
         try {
@@ -1073,5 +1090,23 @@ Be specific, actionable, and focused on data-driven solutions that scale globall
         screeningResults: results,
         matchedEntries: entries,
       };
+    }),
+
+  // ─── PEP Tier Upgrade Alerts ─────────────────────────────────────────────────────────────────────────────────
+  getTierUpgradeAlerts: protectedProcedure
+    .input(z.object({ limit: z.number().default(20) }).optional())
+    .query(async ({ input }) => {
+      const conn = await getConn();
+      const [rows] = await conn.execute(
+        `SELECT al.*, pe.full_name, pe.position, pe.nationality, pe.risk_level
+         FROM fin_inv_audit_log al
+         LEFT JOIN pep_entities pe ON al.entity_id = pe.id AND al.entity_type = 'pep_entity'
+         WHERE al.action = 'tier_upgrade'
+         ORDER BY al.created_at DESC
+         LIMIT ?`,
+        [input?.limit ?? 20]
+      ) as any;
+      await conn.end();
+      return rows;
     }),
 });

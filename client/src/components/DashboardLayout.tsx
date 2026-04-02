@@ -139,6 +139,7 @@ const NAV_GROUPS = [
     roles: ["admin"],
     items: [
       { icon: HeartPulse, label: "System Health",         path: "/system-health" },
+      { icon: ShieldAlert, label: "Security Log",          path: "/security-log" },
       { icon: Globe,      label: "SaaS Clients",          path: "/saas-admin" },
       { icon: Bot,        label: "AI Analysts",           path: "/ai-analysts" },
       { icon: Share2,     label: "Workspace Sharing",     path: "/workspace-sharing" },

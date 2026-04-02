@@ -71,6 +71,7 @@ import GlobeIntel from "./pages/GlobeIntel";
 import IntelCollectionPlan from "./pages/IntelCollectionPlan";
 import CountryRiskAssessment from "./pages/CountryRiskAssessment";
 import FinancialInvestigations from "./pages/FinancialInvestigations";
+import SecurityLog from "./pages/SecurityLog";
 
 function AuthenticatedApp() {
   return (
@@ -149,7 +150,9 @@ function AuthenticatedApp() {
         <Route path={"/training/videos"} component={UnifiedTraining} />
         <Route path={"/gdpr-breach"} component={GdprBreachRegister} />
         <Route path={"/intel-report"} component={IntelReportGenerator} />
-        <Route path={"/system-health"} component={SystemHealth} />        <Route path={"/help"} component={HelpCentre} />
+        <Route path={"/system-health"} component={SystemHealth} />
+        <Route path={"/security-log"} component={SecurityLog} />
+        <Route path={"/help"} component={HelpCentre} />
         <Route path={"/system-presentation"} component={SystemPresentation} />
         <Route path={"/workspace-sharing"} component={WorkspaceSharing} />
         <Route path={"/404"} component={NotFound} />
