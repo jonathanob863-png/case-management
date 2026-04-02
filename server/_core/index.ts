@@ -249,6 +249,22 @@ async function sendWeeklyRecap() {
   }
 }
 
+// ─── ISO Audit Overdue Corrective Actions Daily Scan ───────────────────────
+// Runs every day at 08:00 server time to flag overdue corrective actions
+// and fire notification rules for any that have passed their due date.
+setInterval(async () => {
+  const now = new Date();
+  const isEightAM = now.getHours() === 8 && now.getMinutes() === 0;
+  if (!isEightAM) return;
+  try {
+    const { scanOverdueCorrectiveActions } = await import('../routers/isoAudit.js');
+    const result = await scanOverdueCorrectiveActions();
+    if (result.flagged > 0) console.log(`[ISO Audit] Daily scan — ${result.flagged} overdue corrective actions flagged`);
+  } catch (e: any) {
+    console.error('[ISO Audit] Overdue scan error:', e?.message);
+  }
+}, 60 * 1000);
+
 // Check every minute if it's Friday 17:00 (±1 min window)
 setInterval(() => {
   const now = new Date();

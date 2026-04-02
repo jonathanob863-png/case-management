@@ -76,6 +76,7 @@ import MonitoringSearches from "./pages/MonitoringSearches";
 import MonitoringEscalation from "./pages/MonitoringEscalation";
 import Onboarding from "./pages/Onboarding";
 import IdentityGovernance from "./pages/IdentityGovernance";
+import PiiRemoval from "./pages/PiiRemoval";
 
 function AuthenticatedApp() {
   return (
@@ -156,6 +157,7 @@ function AuthenticatedApp() {
         <Route path={"/training/tracks"} component={UnifiedTraining} />
         <Route path={"/training/videos"} component={UnifiedTraining} />
         <Route path={"/gdpr-breach"} component={GdprBreachRegister} />
+        <Route path={"/pii-removal"} component={PiiRemoval} />
         <Route path={"/intel-report"} component={IntelReportGenerator} />
         <Route path={"/system-health"} component={SystemHealth} />
         <Route path={"/security-log"} component={SecurityLog} />

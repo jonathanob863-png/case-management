@@ -933,6 +933,7 @@ function CorrectiveActionsTab() {
   const { data: cas, refetch } = trpc.isoAudit.listCorrectiveActions.useQuery({});
   const createMut = trpc.isoAudit.createCorrectiveAction.useMutation({ onSuccess: () => { toast.success("Corrective action created"); refetch(); setShowCreate(false); } });
   const updateMut = trpc.isoAudit.updateCorrectiveAction.useMutation({ onSuccess: () => { toast.success("Updated"); refetch(); } });
+  const scanMut = trpc.isoAudit.scanOverdueActions.useMutation({ onSuccess: (r: any) => { toast.success(`Scanned: ${r.scanned} actions, ${r.notified} notifications sent`); refetch(); } });
 
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState({ auditId: "", description: "", rootCause: "", actionOwner: "", targetDate: "", priority: "Medium", standard: "ISO 27001" });
@@ -944,10 +945,16 @@ function CorrectiveActionsTab() {
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
         <h2 style={{ color: S.text, fontSize: 18, fontWeight: 700, margin: 0 }}>Corrective Actions</h2>
-        <button onClick={() => setShowCreate(v => !v)}
-          style={{ background: `${S.accent}20`, border: `1px solid ${S.accent}40`, borderRadius: 8, padding: "6px 14px", color: S.accent, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
-          <Plus size={12} /> New Corrective Action
-        </button>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button onClick={() => scanMut.mutate()} disabled={scanMut.isPending}
+            style={{ background: "rgba(255,107,107,0.1)", border: "1px solid rgba(255,107,107,0.3)", borderRadius: 8, padding: "6px 12px", color: "#ff6b6b", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6, opacity: scanMut.isPending ? 0.6 : 1 }}>
+            <AlertTriangle size={12} /> Scan Overdue
+          </button>
+          <button onClick={() => setShowCreate(v => !v)}
+            style={{ background: `${S.accent}20`, border: `1px solid ${S.accent}40`, borderRadius: 8, padding: "6px 14px", color: S.accent, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+            <Plus size={12} /> New Corrective Action
+          </button>
+        </div>
       </div>
 
       {(overdue.length > 0 || critical.length > 0) && (

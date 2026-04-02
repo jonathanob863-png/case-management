@@ -91,6 +91,7 @@ export default function AdminConsole() {
   const [, setLocation] = useLocation();
   const [tab, setTab] = useState<Tab>("overview");
   const [expandedUserId, setExpandedUserId] = useState<number | null>(null);
+  const [userSearch, setUserSearch] = useState("");
   const [healthData, setHealthData] = useState<any>(null);
   const [healthLoading, setHealthLoading] = useState(false);
 
@@ -150,7 +151,7 @@ export default function AdminConsole() {
   ];
 
   const OVERVIEW_METRICS = [
-    { label: "Total Users", value: usersData?.users?.length ?? "—", icon: Users, color: "#2563eb" },
+    { label: "Total Users", value: (usersData as any[])?.length ?? "—", icon: Users, color: "#2563eb" },
     { label: "Active Tenants", value: "—", icon: Building2, color: "#9c5fff" },
     { label: "AI Decisions Today", value: "—", icon: Bot, color: "#06b6d4" },
     { label: "System Status", value: "Live", icon: Activity, color: "#10b981" },
@@ -313,7 +314,7 @@ export default function AdminConsole() {
             </div>
 
             {/* Recent users */}
-            {usersData?.users && usersData.users.length > 0 && (
+              {(usersData as any[])?.length > 0 && (
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <h2 className="text-sm font-semibold" style={{ color: "#94a3b8" }}>Recent Users</h2>
@@ -323,7 +324,7 @@ export default function AdminConsole() {
                   className="rounded-xl overflow-hidden"
                   style={{ border: "1px solid rgba(255,255,255,0.07)" }}
                 >
-                  {usersData.users.slice(0, 5).map((u: any, i: number) => (
+                  {(usersData as any[]).slice(0, 5).map((u: any, i: number) => (
                     <div
                       key={u.id}
                       className="flex items-center justify-between px-5 py-3"
@@ -370,19 +371,32 @@ export default function AdminConsole() {
                 Users & Role Management
               </h2>
               <span className="text-xs" style={{ color: "#475569" }}>
-                {usersData?.users?.length ?? 0} users
+                {(usersData as any[])?.length ?? 0} users
               </span>
+            </div>
+            {/* Search bar */}
+            <div className="relative mb-4">
+              <UserCheck className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5" style={{ color: "#475569" }} />
+              <input
+                value={userSearch}
+                onChange={e => setUserSearch(e.target.value)}
+                placeholder="Search by name or email..."
+                className="w-full h-9 pl-9 pr-4 rounded-lg text-sm outline-none"
+                style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", color: "#e2e8f0" }}
+              />
             </div>
             <div
               className="rounded-xl overflow-hidden"
               style={{ border: "1px solid rgba(255,255,255,0.07)" }}
             >
-              {(usersData?.users ?? []).map((u: any, i: number) => (
+              {((usersData as any[]) ?? []).filter((u: any) =>
+                !userSearch || u.name?.toLowerCase().includes(userSearch.toLowerCase()) || u.email?.toLowerCase().includes(userSearch.toLowerCase())
+              ).map((u: any, i: number) => (
                 <div
                   key={u.id}
                   className="flex flex-col"
                   style={{
-                    borderBottom: i < (usersData?.users?.length ?? 0) - 1 ? "1px solid rgba(255,255,255,0.05)" : "none",
+                    borderBottom: i < ((usersData as any[])?.length ?? 0) - 1 ? "1px solid rgba(255,255,255,0.05)" : "none",
                     background: "rgba(255,255,255,0.02)",
                   }}
                 >
@@ -414,6 +428,7 @@ export default function AdminConsole() {
                         <option value="analyst">Analyst</option>
                         <option value="manager">Manager</option>
                         <option value="admin">Admin</option>
+                        <option value="requester">Requester</option>
                       </select>
                       <button
                         className="flex items-center gap-1 text-xs px-2 py-1 rounded-lg transition-colors"
@@ -431,7 +446,7 @@ export default function AdminConsole() {
                   )}
                 </div>
               ))}
-              {(!usersData?.users || usersData.users.length === 0) && (
+              {(!(usersData as any[]) || (usersData as any[]).length === 0) && (
                 <div className="px-5 py-8 text-center text-sm" style={{ color: "#475569" }}>
                   No users found
                 </div>

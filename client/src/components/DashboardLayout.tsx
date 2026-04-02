@@ -69,6 +69,11 @@ import {
   Target,
   LayoutGrid,
   UserCheck,
+  Scale,
+  Fingerprint,
+  BookMarked,
+  Trash2,
+  ScanSearch,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -124,6 +129,13 @@ const NAV_GROUPS = [
       { icon: ShieldCheck, label: "Compliance Hub",       path: "/compliance" },
       { icon: RefreshCw,   label: "Periodic Reviews",     path: "/periodic-reviews" },
       { icon: Building2,   label: "Financial Investigations", path: "/financial-investigations" },
+      { icon: AlertTriangle, label: "ISO Audit",           path: "/iso-audit" },
+      { icon: Scale,       label: "GDPR Compliance",      path: "/gdpr-compliance" },
+      { icon: BookMarked,  label: "GDPR Breach Register", path: "/gdpr-breach" },
+      { icon: ScanSearch,  label: "Subject Monitoring",   path: "/subject-monitoring" },
+      { icon: Fingerprint, label: "Entity Register",      path: "/entity-register" },
+      { icon: Database,    label: "Country Risk Register", path: "/country-risk" },
+      { icon: Trash2,      label: "PII Removal",          path: "/pii-removal" },
     ],
   },
   {

@@ -9,6 +9,34 @@ import { eq, desc, and, lt, ne } from "drizzle-orm";
 import { invokeLLM } from "../_core/llm";
 import { evaluateNotificationRules } from "../notificationEvaluator";
 
+// ─── Standalone scheduler helper (no auth context) ──────────────────────────
+export async function scanOverdueCorrectiveActions(): Promise<{ flagged: number }> {
+  const db = await getDb();
+  const now = new Date();
+  const overdueRows = await db
+    .select()
+    .from(isoCorrectiveActions)
+    .where(
+      and(
+        lt(isoCorrectiveActions.targetDate, now),
+        ne(isoCorrectiveActions.status, "Closed"),
+        ne(isoCorrectiveActions.status, "Overdue")
+      )
+    );
+  let flagged = 0;
+  for (const row of overdueRows) {
+    await db.update(isoCorrectiveActions)
+      .set({ status: "Overdue" })
+      .where(eq(isoCorrectiveActions.id, row.id));
+    evaluateNotificationRules("iso_action_overdue", {
+      id: row.id,
+      title: `ISO Corrective Action Overdue: ${row.description?.substring(0, 80) ?? 'Action #' + row.id}`,
+    }).catch(() => {});
+    flagged++;
+  }
+  return { flagged };
+}
+
 // ─── AUDITS ──────────────────────────────────────────────────────────────────
 export const isoAuditRouter = router({
 
