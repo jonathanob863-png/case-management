@@ -2,6 +2,13 @@
  * CSV Bulk Import — PEP & Sanctions Lists
  * REST endpoint: POST /api/import/pep  and  POST /api/import/sanctions
  * Uses multer for multipart upload, then parses CSV and bulk-inserts rows.
+ *
+ * PEP import includes fuzzy deduplication:
+ *   - Loads all existing PEP names from DB
+ *   - Runs Levenshtein + token-sort similarity against each incoming name
+ *   - If similarity >= 85% → flags as duplicate (returned in response, not inserted unless forced)
+ *   - If similarity >= 70% and < 85% → flags as potential match (inserted with warning)
+ *   - Pass ?force=true to insert all rows regardless of duplicate flags
  */
 import multer from "multer";
 import { Router } from "express";
@@ -17,7 +24,6 @@ function parseCSV(buffer: Buffer): Record<string, string>[] {
   const text = buffer.toString("utf-8");
   const lines = text.split(/\r?\n/).filter(l => l.trim());
   if (lines.length < 2) return [];
-  // Detect delimiter (comma or tab)
   const delim = lines[0].includes("\t") ? "\t" : ",";
   const headers = lines[0].split(delim).map(h => h.trim().replace(/^"|"$/g, "").toLowerCase());
   const rows: Record<string, string>[] = [];
@@ -38,21 +44,114 @@ function pick(row: Record<string, string>, ...keys: string[]): string {
   return "";
 }
 
+// ─── Fuzzy deduplication helpers ────────────────────────────────────────────
+
+function normaliseName(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+}
+
+function levenshtein(a: string, b: string): number {
+  const m = a.length, n = b.length;
+  if (m === 0) return n;
+  if (n === 0) return m;
+  const dp: number[] = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    let prev = dp[0];
+    dp[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const temp = dp[j];
+      dp[j] = a[i - 1] === b[j - 1] ? prev : 1 + Math.min(prev, dp[j], dp[j - 1]);
+      prev = temp;
+    }
+  }
+  return dp[n];
+}
+
+// Token-sort ratio: sort tokens alphabetically before comparing (handles name order differences)
+function tokenSortSimilarity(a: string, b: string): number {
+  const sortTokens = (s: string) => normaliseName(s).split(" ").sort().join(" ");
+  const na = sortTokens(a);
+  const nb = sortTokens(b);
+  const maxLen = Math.max(na.length, nb.length);
+  if (maxLen === 0) return 100;
+  const dist = levenshtein(na, nb);
+  return Math.round((1 - dist / maxLen) * 100);
+}
+
+// Combined similarity: max of direct and token-sort
+function similarity(a: string, b: string): number {
+  const direct = (() => {
+    const na = normaliseName(a), nb = normaliseName(b);
+    const maxLen = Math.max(na.length, nb.length);
+    if (maxLen === 0) return 100;
+    return Math.round((1 - levenshtein(na, nb) / maxLen) * 100);
+  })();
+  const tokenSort = tokenSortSimilarity(a, b);
+  return Math.max(direct, tokenSort);
+}
+
+interface DuplicateFlag {
+  incomingName: string;
+  matchedName: string;
+  confidence: number; // 0-100
+  type: "duplicate" | "potential";
+}
+
 // ─── PEP Import ─────────────────────────────────────────────────────────────
 
 csvImportRouter.post("/pep", upload.single("file"), async (req, res) => {
+  const force = req.query.force === "true";
+
   try {
     if (!req.file) return res.status(400).json({ error: "No file uploaded" });
     const rows = parseCSV(req.file.buffer);
     if (rows.length === 0) return res.status(400).json({ error: "CSV is empty or has no data rows" });
 
     const conn = await mysql.createConnection(process.env.DATABASE_URL!);
+
+    // Load all existing PEP names for deduplication
+    const [existingRows] = await conn.execute<mysql.RowDataPacket[]>(
+      "SELECT id, name, full_name FROM pep_entities WHERE status != 'deleted'"
+    );
+    const existingNames: Array<{ id: number; name: string }> = existingRows.map(r => ({
+      id: r.id,
+      name: (r.full_name || r.name || "") as string,
+    }));
+
     let inserted = 0;
     let skipped = 0;
+    let duplicatesBlocked = 0;
+    const duplicateFlags: DuplicateFlag[] = [];
 
     for (const row of rows) {
       const name = pick(row, "name", "full_name", "entity_name", "fullname");
       if (!name) { skipped++; continue; }
+
+      // Fuzzy deduplication check
+      let bestMatch: { name: string; score: number } | null = null;
+      for (const existing of existingNames) {
+        const score = similarity(name, existing.name);
+        if (!bestMatch || score > bestMatch.score) {
+          bestMatch = { name: existing.name, score };
+        }
+      }
+
+      const dupType: "duplicate" | "potential" | null =
+        bestMatch && bestMatch.score >= 85 ? "duplicate" :
+        bestMatch && bestMatch.score >= 70 ? "potential" : null;
+
+      if (dupType) {
+        duplicateFlags.push({
+          incomingName: name,
+          matchedName: bestMatch!.name,
+          confidence: bestMatch!.score,
+          type: dupType,
+        });
+        if (dupType === "duplicate" && !force) {
+          duplicatesBlocked++;
+          continue; // Block confirmed duplicates unless force=true
+        }
+      }
 
       const nationality = pick(row, "nationality", "country", "jurisdiction");
       const position = pick(row, "position", "role", "title", "designation");
@@ -62,21 +161,36 @@ csvImportRouter.post("/pep", upload.single("file"), async (req, res) => {
       const aliases = pick(row, "aliases", "alias", "also_known_as");
       const notes = pick(row, "notes", "remarks", "comments");
       const status = pick(row, "status") || "active";
-
-      // Calculate risk score based on tier
       const riskScore = tierNum === 1 ? 90 : tierNum === 2 ? 65 : 40;
+
+      // Map to the correct column names used by the pep_entities table
+      const fullName = name;
+      const riskLevel = riskScore >= 80 ? "high" : riskScore >= 50 ? "medium" : "low";
+      const category = position ? "government" : "other";
 
       await conn.execute(
         `INSERT INTO pep_entities
-          (name, nationality, position, tier, date_of_birth, aliases, notes, status, risk_score, created_at, updated_at)
+          (full_name, country, position, category, risk_level, risk_score, aliases, notes, status, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
          ON DUPLICATE KEY UPDATE updated_at = NOW()`,
-        [name, nationality, position, tierNum, dateOfBirth, aliases, notes, status, riskScore]
+        [fullName, nationality, position, category, riskLevel, riskScore, aliases, notes, status]
       );
       inserted++;
+
+      // Add to in-memory list for within-batch dedup
+      existingNames.push({ id: 0, name: fullName });
     }
 
-    res.json({ success: true, inserted, skipped, total: rows.length });
+    await conn.end();
+
+    res.json({
+      success: true,
+      inserted,
+      skipped,
+      duplicatesBlocked,
+      total: rows.length,
+      duplicateFlags: duplicateFlags.slice(0, 50), // Return up to 50 flags
+    });
   } catch (err: any) {
     console.error("[CSV Import PEP]", err);
     res.status(500).json({ error: err.message });
@@ -118,6 +232,7 @@ csvImportRouter.post("/sanctions", upload.single("file"), async (req, res) => {
       inserted++;
     }
 
+    await conn.end();
     res.json({ success: true, inserted, skipped, total: rows.length });
   } catch (err: any) {
     console.error("[CSV Import Sanctions]", err);

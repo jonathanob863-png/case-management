@@ -80,7 +80,7 @@ const NAV_GROUPS = [
     label: "Core",
     roles: ["analyst", "manager", "admin"],
     items: [
-      { icon: LayoutDashboard, label: "Hub",              path: "/hub" },
+      { icon: LayoutDashboard, label: "Dashboard",         path: "/hub" },
       { icon: Briefcase,       label: "Case Management",  path: "/cms" },
       { icon: Inbox,           label: "Service Requests", path: "/service-requests" },
       { icon: Shield,          label: "RAZOR Intelligence",path: "/razor" },
@@ -462,7 +462,7 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
               {location === "/hub" && (
                 <>
                   <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/50" />
-                  <span className="text-foreground font-semibold">Operations Hub</span>
+                  <span className="text-foreground font-semibold">TriveraCore Dashboard</span>
                 </>
               )}
             </nav>

@@ -1,4 +1,4 @@
-// Hub.tsx — Operations Hub (redesigned v2)
+// Hub.tsx — TriveraCore Dashboard (redesigned v2)
 import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -513,7 +513,7 @@ For detailed analysis, visit the Manager Portal in TriveraCore Hub.
 
           {/* Page title */}
           <h1 style={{ fontSize: 32, fontWeight: 800, letterSpacing: "-0.025em", color: "oklch(0.920 0.004 250)", marginBottom: 6, lineHeight: 1.1 }}>
-            Operations Hub
+            TriveraCore Dashboard
           </h1>
           <p style={{ fontSize: 14, color: "oklch(0.540 0.012 250)", lineHeight: 1.6, maxWidth: 560, marginBottom: 0 }}>
             Your team's unified platform for case management, intelligence monitoring, compliance, and operational analytics.

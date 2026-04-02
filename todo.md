@@ -921,3 +921,8 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] DD PDF download button on each report entry in Financial Investigations
 - [ ] Regulatory change monitor — scheduled job checking FATF/FCA/FinCEN RSS/web
 - [ ] Regulatory change alerts — push owner notification when new guidance detected
+
+## Follow-up Sprint (Apr 2026)
+- [ ] PEP deduplication on CSV import — fuzzy-match before insert, flag duplicates with confidence score
+- [ ] DD report review reminders — scheduled job + owner notification at review date
+- [ ] Fix default landing page — should not open on Operations Hub

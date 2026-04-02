@@ -1,24 +1,38 @@
 /**
- * CsvImportModal — drag-and-drop CSV upload with preview and column mapping
- * Used for both PEP and Sanctions bulk imports.
+ * CsvImportModal — drag-and-drop CSV upload with preview, column mapping, and PEP deduplication report
  */
 import { useState, useRef, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Upload, FileText, CheckCircle2, XCircle, Loader2, AlertTriangle, X } from "lucide-react";
+import { Upload, FileText, CheckCircle2, XCircle, Loader2, AlertTriangle, X, ShieldAlert } from "lucide-react";
 
 interface CsvImportModalProps {
   open: boolean;
   onClose: () => void;
   type: "pep" | "sanctions";
-  onSuccess: (result: { inserted: number; skipped: number; total: number }) => void;
+  onSuccess: (result: ImportResult) => void;
 }
 
 interface PreviewData {
   headers: string[];
   preview: Record<string, string>[];
   total: number;
+}
+
+interface DuplicateFlag {
+  incomingName: string;
+  matchedName: string;
+  confidence: number;
+  type: "duplicate" | "potential";
+}
+
+interface ImportResult {
+  inserted: number;
+  skipped: number;
+  total: number;
+  duplicatesBlocked?: number;
+  duplicateFlags?: DuplicateFlag[];
 }
 
 type ImportState = "idle" | "dragging" | "previewing" | "importing" | "done" | "error";
@@ -43,7 +57,7 @@ export function CsvImportModal({ open, onClose, type, onSuccess }: CsvImportModa
   const [state, setState] = useState<ImportState>("idle");
   const [preview, setPreview] = useState<PreviewData | null>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [result, setResult] = useState<{ inserted: number; skipped: number; total: number } | null>(null);
+  const [result, setResult] = useState<ImportResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -96,15 +110,16 @@ export function CsvImportModal({ open, onClose, type, onSuccess }: CsvImportModa
     if (f) fetchPreview(f);
   };
 
-  const handleImport = async () => {
+  const handleImport = async (force = false) => {
     if (!file) return;
     setState("importing");
     const formData = new FormData();
     formData.append("file", file);
     try {
-      const res = await fetch(endpoint, { method: "POST", body: formData, credentials: "include" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Import failed");
+      const url = force ? `${endpoint}?force=true` : endpoint;
+      const res = await fetch(url, { method: "POST", body: formData, credentials: "include" });
+      const data: ImportResult = await res.json();
+      if (!res.ok) throw new Error((data as any).error || "Import failed");
       setResult(data);
       setState("done");
       onSuccess(data);
@@ -131,9 +146,12 @@ export function CsvImportModal({ open, onClose, type, onSuccess }: CsvImportModa
     ? EXPECTED_COLUMNS[type].filter(c => !preview.headers.includes(c))
     : [];
 
+  const confirmedDups = result?.duplicateFlags?.filter(f => f.type === "duplicate") ?? [];
+  const potentialDups = result?.duplicateFlags?.filter(f => f.type === "potential") ?? [];
+
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-3xl bg-[#0d1321] border border-white/10 text-white">
+      <DialogContent className="max-w-3xl bg-[#0d1321] border border-white/10 text-white max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-white flex items-center gap-2">
             <Upload size={18} className="text-blue-400" />
@@ -141,7 +159,7 @@ export function CsvImportModal({ open, onClose, type, onSuccess }: CsvImportModa
           </DialogTitle>
           <DialogDescription className="text-gray-400">
             Upload a CSV file to import multiple {type === "pep" ? "PEP entities" : "sanctions entries"} at once.
-            Duplicate names will be skipped automatically.
+            {type === "pep" && " Fuzzy-match deduplication runs automatically against existing records."}
           </DialogDescription>
         </DialogHeader>
 
@@ -202,6 +220,13 @@ export function CsvImportModal({ open, onClose, type, onSuccess }: CsvImportModa
                 </div>
               )}
 
+              {type === "pep" && (
+                <div className="flex items-start gap-2 bg-blue-500/10 border border-blue-500/20 rounded-lg px-3 py-2 text-sm">
+                  <ShieldAlert size={15} className="text-blue-400 mt-0.5 flex-shrink-0" />
+                  <p className="text-blue-300 text-xs">Deduplication will run during import — confirmed duplicates (≥85% match) will be blocked. You can force-import them after reviewing the report.</p>
+                </div>
+              )}
+
               {/* Preview table */}
               <div className="overflow-x-auto rounded-lg border border-white/10 max-h-52">
                 <table className="w-full text-xs">
@@ -210,9 +235,7 @@ export function CsvImportModal({ open, onClose, type, onSuccess }: CsvImportModa
                       {preview.headers.map(h => (
                         <th key={h} className="px-3 py-2 text-left text-gray-400 font-mono whitespace-nowrap border-b border-white/10">
                           {h}
-                          {EXPECTED_COLUMNS[type].includes(h) && (
-                            <span className="ml-1 text-green-400">✓</span>
-                          )}
+                          {EXPECTED_COLUMNS[type].includes(h) && <span className="ml-1 text-green-400">✓</span>}
                         </th>
                       ))}
                     </tr>
@@ -236,7 +259,7 @@ export function CsvImportModal({ open, onClose, type, onSuccess }: CsvImportModa
 
               <div className="flex gap-3 pt-1">
                 <Button variant="ghost" className="text-gray-400" onClick={reset}>Cancel</Button>
-                <Button className="flex-1 bg-blue-600 hover:bg-blue-700" onClick={handleImport}>
+                <Button className="flex-1 bg-blue-600 hover:bg-blue-700" onClick={() => handleImport(false)}>
                   Import {preview.total} {type === "pep" ? "PEP Entities" : "Sanctions Entries"}
                 </Button>
               </div>
@@ -248,23 +271,75 @@ export function CsvImportModal({ open, onClose, type, onSuccess }: CsvImportModa
             <div className="flex flex-col items-center justify-center py-12 gap-4">
               <Loader2 size={36} className="text-blue-400 animate-spin" />
               <p className="text-gray-300 font-medium">Importing records…</p>
-              <p className="text-gray-500 text-sm">This may take a moment for large files</p>
+              {type === "pep" && <p className="text-gray-500 text-sm">Running deduplication checks…</p>}
             </div>
           )}
 
           {/* Done */}
           {state === "done" && result && (
-            <div className="flex flex-col items-center justify-center py-10 gap-4">
-              <CheckCircle2 size={40} className="text-green-400" />
-              <div className="text-center">
-                <p className="text-white font-semibold text-lg mb-1">Import Complete</p>
-                <p className="text-gray-400 text-sm">
-                  <span className="text-green-400 font-bold">{result.inserted}</span> records imported
-                  {result.skipped > 0 && <>, <span className="text-yellow-400 font-bold">{result.skipped}</span> skipped (missing name)</>}
-                  {" "}from <span className="text-gray-300 font-bold">{result.total}</span> total rows
-                </p>
+            <div className="space-y-4">
+              <div className="flex flex-col items-center py-6 gap-3">
+                <CheckCircle2 size={40} className="text-green-400" />
+                <div className="text-center">
+                  <p className="text-white font-semibold text-lg mb-1">Import Complete</p>
+                  <div className="flex items-center gap-3 justify-center flex-wrap text-sm">
+                    <span className="text-green-400 font-bold">{result.inserted} inserted</span>
+                    {(result.skipped ?? 0) > 0 && <span className="text-yellow-400">{result.skipped} skipped (no name)</span>}
+                    {(result.duplicatesBlocked ?? 0) > 0 && (
+                      <span className="text-red-400 font-bold">{result.duplicatesBlocked} duplicates blocked</span>
+                    )}
+                    <span className="text-gray-500">of {result.total} total</span>
+                  </div>
+                </div>
               </div>
-              <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleClose}>Done</Button>
+
+              {/* Duplicate flags report */}
+              {confirmedDups.length > 0 && (
+                <div className="bg-red-950/20 border border-red-900/40 rounded-lg p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <ShieldAlert size={16} className="text-red-400" />
+                      <span className="text-red-300 font-semibold text-sm">{confirmedDups.length} Confirmed Duplicate{confirmedDups.length !== 1 ? "s" : ""} Blocked</span>
+                    </div>
+                    <Button size="sm" className="bg-red-700 hover:bg-red-600 text-white text-xs" onClick={() => handleImport(true)}>
+                      Force Import All
+                    </Button>
+                  </div>
+                  <div className="space-y-1 max-h-40 overflow-y-auto">
+                    {confirmedDups.map((d, i) => (
+                      <div key={i} className="flex items-center gap-2 text-xs">
+                        <span className="text-red-400 font-medium truncate max-w-[180px]">{d.incomingName}</span>
+                        <span className="text-gray-600">→ matched</span>
+                        <span className="text-gray-300 truncate max-w-[180px]">{d.matchedName}</span>
+                        <Badge className="bg-red-900/40 text-red-300 border-0 text-xs flex-shrink-0">{d.confidence}%</Badge>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {potentialDups.length > 0 && (
+                <div className="bg-yellow-950/20 border border-yellow-900/40 rounded-lg p-4 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle size={16} className="text-yellow-400" />
+                    <span className="text-yellow-300 font-semibold text-sm">{potentialDups.length} Potential Match{potentialDups.length !== 1 ? "es" : ""} — Inserted with Warning</span>
+                  </div>
+                  <div className="space-y-1 max-h-32 overflow-y-auto">
+                    {potentialDups.map((d, i) => (
+                      <div key={i} className="flex items-center gap-2 text-xs">
+                        <span className="text-yellow-400 font-medium truncate max-w-[180px]">{d.incomingName}</span>
+                        <span className="text-gray-600">→ similar to</span>
+                        <span className="text-gray-300 truncate max-w-[180px]">{d.matchedName}</span>
+                        <Badge className="bg-yellow-900/40 text-yellow-300 border-0 text-xs flex-shrink-0">{d.confidence}%</Badge>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex justify-center">
+                <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleClose}>Done</Button>
+              </div>
             </div>
           )}
 

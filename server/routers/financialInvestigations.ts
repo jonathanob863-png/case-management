@@ -193,6 +193,7 @@ export const financialInvestigationsRouter = router({
       data_retention_region: z.string().optional(),
       assigned_to: z.string().optional(),
       summary: z.string().optional(),
+      review_date: z.string().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const conn = await getConn();
@@ -201,14 +202,15 @@ export const financialInvestigationsRouter = router({
         `INSERT INTO due_diligence_reports
           (report_ref, subject_name, subject_type, subject_nationality, subject_dob, subject_id_number,
            report_type, status, risk_rating, risk_score, pep_match, sanctions_match, adverse_media,
-           gdpr_consent, data_retention_region, assigned_to, summary, created_by, created_at, updated_at)
-         VALUES (?,?,?,?,?,?,?,'draft','medium',0,0,0,0,?,?,?,?,?,?,?)`,
+           gdpr_consent, data_retention_region, assigned_to, summary, review_date, created_by, created_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,'draft','medium',0,0,0,0,?,?,?,?,?,?,?,?)`,
         [
           input.report_ref, input.subject_name, input.subject_type,
           input.subject_nationality ?? null, input.subject_dob ?? null, input.subject_id_number ?? null,
           input.report_type, input.gdpr_consent ? 1 : 0,
           input.data_retention_region ?? null, input.assigned_to ?? null,
-          input.summary ?? null, ctx.user.name ?? ctx.user.openId, now, now,
+          input.summary ?? null, input.review_date ?? null,
+          ctx.user.name ?? ctx.user.openId, now, now,
         ]
       ) as any;
       return { id: result.insertId };
@@ -229,6 +231,7 @@ export const financialInvestigationsRouter = router({
       assigned_to: z.string().optional(),
       gdpr_consent: z.boolean().optional(),
       data_retention_region: z.string().optional(),
+      review_date: z.string().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const conn = await getConn();

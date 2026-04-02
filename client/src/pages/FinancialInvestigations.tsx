@@ -66,7 +66,7 @@ function DueDiligenceTab() {
     report_ref: "", subject_name: "", subject_type: "individual" as any,
     subject_nationality: "", subject_dob: "", subject_id_number: "",
     report_type: "standard" as any, gdpr_consent: false,
-    data_retention_region: "EU", assigned_to: "", summary: "",
+    data_retention_region: "EU", assigned_to: "", summary: "", review_date: "",
   });
 
   const utils = trpc.useUtils();
@@ -75,7 +75,7 @@ function DueDiligenceTab() {
   const statsQ = trpc.finInvestigations.getDashboardStats.useQuery();
 
   const createMut = trpc.finInvestigations.createReport.useMutation({
-    onSuccess: () => { utils.finInvestigations.listReports.invalidate(); utils.finInvestigations.getDashboardStats.invalidate(); setShowNew(false); setForm({ report_ref: "", subject_name: "", subject_type: "individual", subject_nationality: "", subject_dob: "", subject_id_number: "", report_type: "standard", gdpr_consent: false, data_retention_region: "EU", assigned_to: "", summary: "" }); }
+    onSuccess: () => { utils.finInvestigations.listReports.invalidate(); utils.finInvestigations.getDashboardStats.invalidate(); setShowNew(false); setForm({ report_ref: "", subject_name: "", subject_type: "individual", subject_nationality: "", subject_dob: "", subject_id_number: "", report_type: "standard", gdpr_consent: false, data_retention_region: "EU", assigned_to: "", summary: "", review_date: "" }); }
   });
   const screenMut = trpc.finInvestigations.runScreening.useMutation({
     onSuccess: (data) => { setScreeningResult(data); utils.finInvestigations.getReport.invalidate(); utils.finInvestigations.listReports.invalidate(); utils.finInvestigations.getDashboardStats.invalidate(); }
@@ -177,6 +177,10 @@ function DueDiligenceTab() {
                 <option value="APAC">APAC</option>
                 <option value="Global">Global</option>
               </select>
+            </div>
+            <div className="flex items-center gap-2">
+              <label className="text-gray-400 text-xs">Next Review Date:</label>
+              <input type="date" className="flex-1 bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs" value={form.review_date} onChange={e => setForm(f => ({ ...f, review_date: e.target.value }))} />
             </div>
             <div className="flex items-center gap-2">
               <button onClick={() => setForm(f => ({ ...f, gdpr_consent: !f.gdpr_consent }))}

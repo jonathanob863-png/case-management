@@ -176,6 +176,11 @@ import("../gdprNotificationJob.js").then(({ startGdprNotificationJob }) => {
   startGdprNotificationJob();
 }).catch((e: any) => console.error('[GDPR] Job import error:', e?.message));
 
+// ─── Due Diligence Review Reminder ──────────────────────────────────────────
+import("../ddReviewReminder.js").then(({ startDDReviewReminderScheduler }) => {
+  startDDReviewReminderScheduler();
+}).catch((e: any) => console.error('[DD Review Reminder] Import error:', e?.message));
+
 // ─── Scheduled Jobs ──────────────────────────────────────────────────────────
 
 /**

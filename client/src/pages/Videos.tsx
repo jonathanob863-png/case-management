@@ -15,7 +15,7 @@ const OVERVIEW_VIDEO = {
 const DASHBOARD_VIDEOS = [
   {
     id: "hub",
-    title: "Operations Hub",
+    title: "TriveraCore Dashboard",
     description: "Central command — all tools, status indicators, and quick-access cards in one place.",
     url: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/01_hub_c4f80488.mp4",
     thumbnail: `${CDN}/01_hub_thumb_ffd27fce.jpg`,
