@@ -25,8 +25,8 @@ export const DEFAULT_RSS_FEEDS: Array<{
   { monitorId: "cyber", name: "The Hacker News", feedUrl: "https://feeds.feedburner.com/TheHackersNews", region: "GLOBAL" },
   { monitorId: "cyber", name: "Bleeping Computer", feedUrl: "https://www.bleepingcomputer.com/feed/", region: "GLOBAL" },
   // Protest / civil unrest
-  { monitorId: "protest", name: "Reuters World News", feedUrl: "https://feeds.reuters.com/reuters/worldNews", region: "GLOBAL" },
   { monitorId: "protest", name: "BBC World News", feedUrl: "https://feeds.bbci.co.uk/news/world/rss.xml", region: "GLOBAL" },
+  { monitorId: "protest", name: "DW News", feedUrl: "https://rss.dw.com/rdf/rss-en-world", region: "GLOBAL" },
   // Geopolitical
   { monitorId: "worldleaders", name: "Al Jazeera", feedUrl: "https://www.aljazeera.com/xml/rss/all.xml", region: "GLOBAL" },
   { monitorId: "elections", name: "Politico EU", feedUrl: "https://www.politico.eu/feed/", region: "EMEA" },

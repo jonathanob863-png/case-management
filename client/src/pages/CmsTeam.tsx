@@ -105,6 +105,13 @@ export default function CmsTeam() {
 
       {/* Workload Cards */}
       {isLoading && <div className="text-center py-8 text-gray-400">Loading team...</div>}
+      {!isLoading && workload.length === 0 && (
+        <div className="text-center py-12 text-gray-500 bg-[#161b22] border border-[#30363d] rounded-lg">
+          <Users size={40} className="mx-auto mb-3 opacity-30" />
+          <p className="text-sm font-medium text-gray-400">No team members found</p>
+          <p className="text-xs mt-1">Add analysts using the button above to see workload data here.</p>
+        </div>
+      )}
       <div className="grid grid-cols-1 gap-3">
         {workload.map(m => {
           const capacityUsed = m.weeklyCapacityHours ? Math.min(100, Math.round((m.totalPhc / m.weeklyCapacityHours) * 100)) : 0;
