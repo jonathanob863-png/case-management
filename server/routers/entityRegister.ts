@@ -29,7 +29,7 @@ export const entityRegisterRouter = router({
           params.push(q, q, q);
         }
         if (input.entityType) { sql += " AND entity_type = ?"; params.push(input.entityType); }
-        if (input.riskRating) { sql += " AND risk_rating = ?"; params.push(input.riskRating); }
+        if (input.riskRating) { sql += " AND risk_level = ?"; params.push(input.riskRating); }
         sql += " ORDER BY updated_at DESC LIMIT 200";
         const [rows] = await conn.execute(sql, params) as [any[], any];
         return rows as any[];
@@ -119,14 +119,13 @@ export const entityRegisterRouter = router({
         const entityRef = `${prefix}-${String((countRows[0]?.cnt ?? 0) + 1).padStart(4, "0")}`;
 
         await conn.execute(
-          `INSERT INTO subject_entities (entity_ref, entity_type, name, aliases, nationality, date_of_birth, employer, job_title, risk_rating, summary, notes, analyst, created_by, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+          `INSERT INTO subject_entities (entity_ref, entity_type, name, aliases, nationality, dob, risk_level, summary, created_by, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
           [
             entityRef, input.entityType, input.name,
             input.aliases ?? null, input.nationality ?? null, input.dateOfBirth ?? null,
-            input.employer ?? null, input.jobTitle ?? null,
-            input.riskRating ?? "UNASSESSED",
-            input.summary ?? null, input.notes ?? null, input.analyst ?? null,
+            input.riskRating ?? "UNKNOWN",
+            input.summary ?? null,
             ctx.user.id,
           ]
         );
@@ -155,7 +154,7 @@ export const entityRegisterRouter = router({
       try {
         const updates: string[] = [];
         const values: any[] = [];
-        if (input.riskRating !== undefined) { updates.push("risk_rating = ?"); values.push(input.riskRating); }
+        if (input.riskRating !== undefined) { updates.push("risk_level = ?"); values.push(input.riskRating); }
         if (input.summary !== undefined) { updates.push("summary = ?"); values.push(input.summary); }
         if (input.notes !== undefined) { updates.push("notes = ?"); values.push(input.notes); }
         if (input.analyst !== undefined) { updates.push("analyst = ?"); values.push(input.analyst); }
@@ -234,7 +233,7 @@ Entity Ref: ${entity.entity_ref}
 Aliases: ${entity.aliases ?? "None recorded"}
 Nationality: ${entity.nationality ?? "Unknown"}
 Employer: ${entity.employer ?? "Unknown"} — ${entity.jobTitle ?? ""}
-Current Risk Rating: ${entity.risk_rating}
+Current Risk Rating: ${entity.risk_level}
 Existing Summary: ${entity.summary ?? "None"}
 Notes: ${entity.notes ?? "None"}
 
@@ -261,7 +260,7 @@ Generate a comprehensive intelligence profile.`,
     const conn = await getRawConn();
     try {
       const [rows] = await conn.execute(
-        "SELECT entity_type, risk_rating, COUNT(*) as cnt FROM subject_entities GROUP BY entity_type, risk_rating"
+        "SELECT entity_type, risk_level, COUNT(*) as cnt FROM subject_entities GROUP BY entity_type, risk_level"
       ) as [any[], any];
       return rows as any[];
     } finally {

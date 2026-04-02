@@ -889,3 +889,12 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Remove team-specific RAZOR streams (9 hardcoded streams) — make configurable or remove
 - [x] Update embedded videos to working public demo videos (How It Works page)
 - [ ] Assess overall system completion status and identify remaining gaps
+
+## Intelligence Collection Planning (ICP) Module
+- [ ] Design ICP database schema (ccir, pir, sir, eei tables with hierarchy)
+- [ ] Build ICP tRPC router with CRUD + AI-assisted breakdown
+- [ ] Build ICP frontend — CCIR/PIR/SIR/EEI hierarchy UI
+- [ ] Integrate ICP with RAZOR streams (link EEIs to monitors)
+- [ ] Integrate ICP with Case Management (link cases to SIRs)
+- [ ] Integrate ICP with Intel Reports (link reports to CCIRs)
+- [ ] Integrate ICP with Country Risk Register (link countries to EEIs)
