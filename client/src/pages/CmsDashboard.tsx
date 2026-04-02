@@ -15,11 +15,11 @@ import { Link, useLocation } from "wouter";
 import { WorkflowProgressBar } from "@/components/WorkflowProgressBar";
 
 const STATUS_COLORS: Record<string, string> = {
-  new: "#8b949e",
-  in_progress: "#1e90ff",
-  in_review: "#ffa502",
-  on_hold: "#ff4757",
-  completed: "#2ed573",
+  new:         "oklch(0.620 0.230 250)",
+  in_progress: "oklch(0.720 0.190 65)",
+  in_review:   "oklch(0.680 0.200 300)",
+  on_hold:     "oklch(0.580 0.240 27)",
+  completed:   "oklch(0.680 0.180 145)",
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -31,8 +31,8 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const PRIORITY_COLORS: Record<string, string> = {
-  regular: "#8b949e",
-  high: "#ff4757",
+  regular: "oklch(0.540 0.012 250)",
+  high:    "oklch(0.580 0.240 27)",
 };
 
 export default function CmsDashboard() {
@@ -278,46 +278,46 @@ export default function CmsDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0d1117] text-white p-3 sm:p-6">
+    <div className="min-h-screen text-foreground">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-white">Case Management</h1>
-            <SopDownloadButton sopKey="case-management" label="SOP & Working Instructions" variant="compact" />
-          <p className="text-sm text-gray-400 mt-0.5">Track, assign, and manage investigation cases</p>
+          <h1 className="text-2xl font-bold tracking-tight">Case Management</h1>
+          <SopDownloadButton sopKey="case-management" label="SOP & Working Instructions" variant="compact" />
+          <p className="text-sm text-muted-foreground mt-0.5">Track, assign, and manage investigation cases</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/cms/team">
-            <Button variant="outline" size="sm" className="border-gray-700 text-gray-300 hover:text-white bg-transparent">
+            <Button variant="outline" size="sm">
               <Users size={14} className="mr-1.5" /> Team
             </Button>
           </Link>
           <Link href="/cms/archive">
-            <Button variant="outline" size="sm" className="border-gray-700 text-gray-300 hover:text-white bg-transparent">
+            <Button variant="outline" size="sm">
               <Archive size={14} className="mr-1.5" /> Archive
             </Button>
           </Link>
           <Link href="/cms/pto">
-            <Button variant="outline" size="sm" className="border-gray-700 text-gray-300 hover:text-white bg-transparent">
+            <Button variant="outline" size="sm">
               <Calendar size={14} className="mr-1.5" /> PTO
             </Button>
           </Link>
           <Link href="/cms/som">
-            <Button variant="outline" size="sm" className="border-gray-700 text-gray-300 hover:text-white bg-transparent">
+            <Button variant="outline" size="sm">
               <Shield size={14} className="mr-1.5" /> SOM
             </Button>
           </Link>
           <Link href="/cms/analyst">
-            <Button variant="outline" size="sm" className="border-gray-700 text-gray-300 hover:text-white bg-transparent">
+            <Button variant="outline" size="sm">
               <BarChart2 size={14} className="mr-1.5" /> My Portal
             </Button>
           </Link>
           <Link href="/cms/admin">
-            <Button variant="outline" size="sm" className="border-gray-700 text-gray-300 hover:text-white bg-transparent">
+            <Button variant="outline" size="sm">
               <Settings size={14} className="mr-1.5" /> Admin
             </Button>
           </Link>
-          <Button size="sm" onClick={() => setCreateOpen(true)} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-white">
+          <Button size="sm" onClick={() => setCreateOpen(true)}>
             <Plus size={14} className="mr-1.5" /> New Case
           </Button>
         </div>
@@ -327,16 +327,17 @@ export default function CmsDashboard() {
       {stats && (
         <div className="grid grid-cols-3 sm:grid-cols-6 gap-3 mb-6">
           {[
-            { label: "Total", value: stats.total, color: "#8b949e" },
-            { label: "New", value: stats.new, color: STATUS_COLORS.new },
-            { label: "In Progress", value: stats.in_progress, color: STATUS_COLORS.in_progress },
-            { label: "In Review", value: stats.in_review, color: STATUS_COLORS.in_review },
-            { label: "On Hold", value: stats.on_hold, color: STATUS_COLORS.on_hold },
-            { label: "Hi-Pri", value: stats.highPriority, color: PRIORITY_COLORS.high },
+            { label: "Total",       value: stats.total,       color: "oklch(0.540 0.012 250)", topColor: "oklch(0.540 0.012 250)" },
+            { label: "New",         value: stats.new,         color: STATUS_COLORS.new,         topColor: STATUS_COLORS.new },
+            { label: "In Progress", value: stats.in_progress, color: STATUS_COLORS.in_progress, topColor: STATUS_COLORS.in_progress },
+            { label: "In Review",   value: stats.in_review,   color: STATUS_COLORS.in_review,   topColor: STATUS_COLORS.in_review },
+            { label: "On Hold",     value: stats.on_hold,     color: STATUS_COLORS.on_hold,     topColor: STATUS_COLORS.on_hold },
+            { label: "Hi-Pri",      value: stats.highPriority,color: PRIORITY_COLORS.high,      topColor: PRIORITY_COLORS.high },
           ].map(s => (
-            <div key={s.label} className="bg-[#161b22] border border-[#30363d] rounded-lg p-3 text-center">
-              <div className="text-2xl font-bold" style={{ color: s.color }}>{s.value}</div>
-              <div className="text-xs text-gray-400 mt-0.5">{s.label}</div>
+            <div key={s.label} className="rounded-lg p-3 text-center relative overflow-hidden" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
+              <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: s.topColor, borderRadius: "8px 8px 0 0" }} />
+              <div className="text-2xl font-bold tracking-tight" style={{ color: s.color }}>{s.value}</div>
+              <div className="text-xs text-muted-foreground mt-0.5">{s.label}</div>
             </div>
           ))}
         </div>
@@ -345,43 +346,43 @@ export default function CmsDashboard() {
       {/* Filters */}
       <div className="flex items-center gap-3 mb-4 flex-wrap">
         <div className="relative flex-1 min-w-[200px]">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Search cases..."
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="pl-9 bg-[#161b22] border-[#30363d] text-white placeholder:text-gray-500 h-9"
+            className="pl-9 h-9"
           />
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-36 bg-[#161b22] border-[#30363d] text-gray-300 h-9">
+          <SelectTrigger className="w-36 h-9">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
-          <SelectContent className="bg-[#161b22] border-[#30363d]">
+          <SelectContent>
             <SelectItem value="all">All Statuses</SelectItem>
             {Object.entries(STATUS_LABELS).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={regionFilter} onValueChange={setRegionFilter}>
-          <SelectTrigger className="w-28 bg-[#161b22] border-[#30363d] text-gray-300 h-9">
+          <SelectTrigger className="w-28 h-9">
             <SelectValue placeholder="Region" />
           </SelectTrigger>
-          <SelectContent className="bg-[#161b22] border-[#30363d]">
+          <SelectContent>
             <SelectItem value="all">All Regions</SelectItem>
             {["EMEA", "APAC", "AMER"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-          <SelectTrigger className="w-28 bg-[#161b22] border-[#30363d] text-gray-300 h-9">
+          <SelectTrigger className="w-28 h-9">
             <SelectValue placeholder="Priority" />
           </SelectTrigger>
-          <SelectContent className="bg-[#161b22] border-[#30363d]">
+          <SelectContent>
             <SelectItem value="all">All Priority</SelectItem>
             <SelectItem value="regular">Regular</SelectItem>
             <SelectItem value="high">High</SelectItem>
           </SelectContent>
         </Select>
-        <Button variant="outline" size="sm" onClick={() => refetch()} className="border-[#30363d] text-gray-400 hover:text-white bg-transparent h-9">
+        <Button variant="outline" size="sm" onClick={() => refetch()} className="h-9">
           <RefreshCw size={14} />
         </Button>
       </div>
@@ -413,46 +414,47 @@ export default function CmsDashboard() {
           </div>
         )}
         {cases.map(c => (
-          <div key={c.id} className="bg-[#161b22] border border-[#30363d] rounded-lg overflow-hidden">
+          <div key={c.id} className="rounded-lg overflow-hidden" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
             <div
-              className="flex items-center gap-3 p-3 cursor-pointer hover:bg-[#1c2128] transition-colors"
+              className="flex items-center gap-3 p-3 cursor-pointer transition-colors"
+              style={{ borderLeft: `3px solid ${STATUS_COLORS[c.status ?? "new"]}` }}
+              onMouseEnter={e => ((e.currentTarget as HTMLElement).style.background = "var(--accent)")}
+              onMouseLeave={e => ((e.currentTarget as HTMLElement).style.background = "")}
               onClick={() => setExpandedCase(expandedCase === c.id ? null : c.id)}
             >
-              {/* Status dot */}
-              <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: STATUS_COLORS[c.status ?? "new"] }} />
-
               {/* Case ref */}
-              <span className="text-xs font-mono text-gray-400 w-28 flex-shrink-0">{c.caseRef}</span>
+              <span className="text-xs font-mono text-muted-foreground w-28 flex-shrink-0">{c.caseRef}</span>
 
               {/* Title */}
-              <span className="flex-1 text-sm font-medium text-white truncate">{c.title}</span>
+              <span className="flex-1 text-sm font-semibold truncate">{c.title}</span>
 
               {/* Badges */}
               <div className="flex items-center gap-2 flex-shrink-0">
                 {c.priority === "high" && (
-                  <Badge className="text-xs h-5 px-1.5 bg-red-500/20 text-red-400 border-red-500/30">HI-PRI</Badge>
+                  <Badge className="text-xs h-5 px-1.5" style={{ background: "oklch(0.580 0.240 27 / 15%)", color: "oklch(0.700 0.200 27)", border: "1px solid oklch(0.580 0.240 27 / 30%)" }}>HI-PRI</Badge>
                 )}
                 {c.isMonitoring && (
-                  <Badge className="text-xs h-5 px-1.5 bg-blue-500/20 text-blue-400 border-blue-500/30">MON</Badge>
+                  <Badge className="text-xs h-5 px-1.5" style={{ background: "oklch(0.620 0.230 250 / 15%)", color: "oklch(0.720 0.180 250)", border: "1px solid oklch(0.620 0.230 250 / 30%)" }}>MON</Badge>
                 )}
                 {c.isLis && (
-                  <Badge className="text-xs h-5 px-1.5 bg-purple-500/20 text-purple-400 border-purple-500/30">LIS</Badge>
+                  <Badge className="text-xs h-5 px-1.5" style={{ background: "oklch(0.680 0.200 300 / 15%)", color: "oklch(0.760 0.160 300)", border: "1px solid oklch(0.680 0.200 300 / 30%)" }}>LIS</Badge>
                 )}
                 {c.razorEntryId && (
                   <Badge
-                    className="text-xs h-5 px-1.5 bg-orange-500/20 text-orange-400 border-orange-500/30 cursor-pointer hover:bg-orange-500/30"
+                    className="text-xs h-5 px-1.5 cursor-pointer"
+                  style={{ background: "oklch(0.680 0.220 35 / 15%)", color: "oklch(0.780 0.180 35)", border: "1px solid oklch(0.680 0.220 35 / 30%)" }}
                     onClick={(e) => { e.stopPropagation(); navigate("/razor"); }}
                     title={`View RAZOR entry #${c.razorEntryId}`}
                   >
                     <Zap size={9} className="mr-0.5" /> RAZOR
                   </Badge>
                 )}
-                <Badge className="text-xs h-5 px-1.5" style={{ background: `${STATUS_COLORS[c.status ?? "new"]}22`, color: STATUS_COLORS[c.status ?? "new"], borderColor: `${STATUS_COLORS[c.status ?? "new"]}44` }}>
+                <Badge className="text-xs h-5 px-1.5" style={{ background: `${STATUS_COLORS[c.status ?? "new"]}1a`, color: STATUS_COLORS[c.status ?? "new"], border: `1px solid ${STATUS_COLORS[c.status ?? "new"]}33` }}>
                   {STATUS_LABELS[c.status ?? "new"]}
                 </Badge>
-                <span className="text-xs text-gray-500 w-12 text-center">{c.region}</span>
-                {c.analyst && <span className="text-xs text-gray-400 w-24 truncate">{c.analyst}</span>}
-                {c.phc != null && c.phc > 0 && <span className="text-xs text-gray-500 w-16 text-right">{c.phc}h PHC</span>}
+                <span className="text-xs text-muted-foreground w-12 text-center">{c.region}</span>
+                {c.analyst && <span className="text-xs text-muted-foreground w-24 truncate">{c.analyst}</span>}
+                {c.phc != null && c.phc > 0 && <span className="text-xs text-muted-foreground w-16 text-right">{c.phc}h PHC</span>}
               </div>
 
               {expandedCase === c.id ? <ChevronUp size={14} className="text-gray-400" /> : <ChevronDown size={14} className="text-gray-400" />}
@@ -460,7 +462,7 @@ export default function CmsDashboard() {
 
             {/* Expanded detail */}
             {expandedCase === c.id && (
-              <div className="border-t border-[#30363d] p-4 bg-[#0d1117]">
+              <div className="p-4" style={{ borderTop: "1px solid var(--border)", background: "var(--background)" }}>
                 {/* Workflow Progress Bar — shown when case has a service type */}
                 {(c as any).serviceType && (
                   <div className="mb-4 p-3 rounded-lg bg-[#161b22] border border-[#30363d]">

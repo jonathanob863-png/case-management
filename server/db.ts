@@ -6,6 +6,7 @@ import { ENV } from './_core/env';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let _db: any = null;
+let _connection: mysql.Connection | null = null;
 
 // Lazily create the drizzle instance so local tooling can run without a DB.
 // NOTE: We use createConnection (not createPool/URL string) to avoid a TiDB
@@ -13,14 +14,49 @@ let _db: any = null;
 // rejected with "Incorrect arguments to LIMIT". When drizzle is initialised
 // with a raw URL string it creates a pool whose session calls execute();
 // a single connection uses query() which TiDB accepts.
+async function createDbConnection() {
+  const connection = await mysql.createConnection(process.env.DATABASE_URL!);
+  // Keep-alive: ping every 4 minutes to prevent idle connection timeout
+  setInterval(async () => {
+    try {
+      await connection.ping();
+    } catch {
+      // Connection dropped — reset so next getDb() call reconnects
+      console.warn("[Database] Keep-alive ping failed, resetting connection");
+      _db = null;
+      _connection = null;
+    }
+  }, 4 * 60 * 1000);
+  return connection;
+}
+
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
-      const connection = await mysql.createConnection(process.env.DATABASE_URL);
-      _db = drizzle(connection);
+      _connection = await createDbConnection();
+      _db = drizzle(_connection);
     } catch (error) {
       console.warn("[Database] Failed to connect:", error);
       _db = null;
+      _connection = null;
+    }
+  }
+  // If connection was closed externally, reconnect
+  if (_db && _connection) {
+    try {
+      await _connection.ping();
+    } catch {
+      console.warn("[Database] Connection closed, reconnecting...");
+      _db = null;
+      _connection = null;
+      try {
+        _connection = await createDbConnection();
+        _db = drizzle(_connection);
+      } catch (reconnectError) {
+        console.warn("[Database] Reconnect failed:", reconnectError);
+        _db = null;
+        _connection = null;
+      }
     }
   }
   return _db;

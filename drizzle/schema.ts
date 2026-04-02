@@ -1053,3 +1053,104 @@ export const workspaceEventLog = mysqlTable("workspace_event_log", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 export type WorkspaceEventLog = typeof workspaceEventLog.$inferSelect;
+
+// ─── COMPLIANCE HUB (GRC MODULE) ─────────────────────────────────────────────
+
+export const complianceFrameworks = mysqlTable("compliance_frameworks", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 128 }).notNull(),
+  acronym: varchar("acronym", { length: 32 }).notNull(),
+  description: text("description"),
+  status: mysqlEnum("status", ["active", "in-scope", "not-applicable", "under-review"]).default("in-scope").notNull(),
+  owner: varchar("owner", { length: 128 }),
+  complianceScore: int("complianceScore").default(0), // 0-100 percentage
+  lastReviewDate: timestamp("lastReviewDate"),
+  nextReviewDate: timestamp("nextReviewDate"),
+  color: varchar("color", { length: 16 }).default("#3b82f6"), // hex for UI badge
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type ComplianceFramework = typeof complianceFrameworks.$inferSelect;
+export type InsertComplianceFramework = typeof complianceFrameworks.$inferInsert;
+
+export const complianceControls = mysqlTable("compliance_controls", {
+  id: int("id").autoincrement().primaryKey(),
+  controlRef: varchar("controlRef", { length: 64 }).notNull(), // e.g. "ISO-A.5.1"
+  title: varchar("title", { length: 256 }).notNull(),
+  description: text("description"),
+  frameworkIds: json("frameworkIds").$type<number[]>().default([]), // array of framework IDs
+  frameworkTags: json("frameworkTags").$type<string[]>().default([]), // e.g. ["ISO 27001", "NIST"]
+  owner: varchar("owner", { length: 128 }),
+  evidenceStatus: mysqlEnum("evidenceStatus", ["met", "partial", "gap", "not-applicable"]).default("gap").notNull(),
+  lineOfDefence: mysqlEnum("lineOfDefence", ["1", "2", "3"]).default("2").notNull(),
+  linkedCaseIds: json("linkedCaseIds").$type<number[]>().default([]),
+  notes: text("notes"),
+  lastTestedDate: timestamp("lastTestedDate"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type ComplianceControl = typeof complianceControls.$inferSelect;
+export type InsertComplianceControl = typeof complianceControls.$inferInsert;
+
+export const complianceAudits = mysqlTable("compliance_audits", {
+  id: int("id").autoincrement().primaryKey(),
+  frameworkId: int("frameworkId").notNull(),
+  title: varchar("title", { length: 256 }).notNull(),
+  auditor: varchar("auditor", { length: 128 }),
+  status: mysqlEnum("status", ["scheduled", "in-progress", "completed", "cancelled"]).default("scheduled").notNull(),
+  scheduledDate: timestamp("scheduledDate").notNull(),
+  completedDate: timestamp("completedDate"),
+  scope: text("scope"),
+  findings: json("findings").$type<{ controlRef: string; result: "pass" | "fail" | "na"; notes: string }[]>().default([]),
+  overallResult: mysqlEnum("overallResult", ["pass", "fail", "conditional-pass"]),
+  reportUrl: text("reportUrl"),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type ComplianceAudit = typeof complianceAudits.$inferSelect;
+export type InsertComplianceAudit = typeof complianceAudits.$inferInsert;
+
+export const fraudControls = mysqlTable("fraud_controls", {
+  id: int("id").autoincrement().primaryKey(),
+  controlName: varchar("controlName", { length: 256 }).notNull(),
+  requirement: varchar("requirement", { length: 128 }), // e.g. "PSR Article 4", "PSD3 Article 12"
+  regulation: mysqlEnum("regulation", ["PSR", "PSD3", "Both"]).default("Both").notNull(),
+  status: mysqlEnum("status", ["implemented", "in-progress", "gap", "not-applicable"]).default("gap").notNull(),
+  owner: varchar("owner", { length: 128 }),
+  targetDate: timestamp("targetDate"),
+  notes: text("notes"),
+  priority: mysqlEnum("priority", ["critical", "high", "medium", "low"]).default("medium").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type FraudControl = typeof fraudControls.$inferSelect;
+export type InsertFraudControl = typeof fraudControls.$inferInsert;
+
+export const gdprBreachStakeholders = mysqlTable("gdpr_breach_stakeholders", {
+  id: int("id").autoincrement().primaryKey(),
+  breachId: int("breachId").notNull(),
+  userId: int("userId"),
+  name: varchar("name", { length: 128 }).notNull(),
+  email: varchar("email", { length: 320 }),
+  department: varchar("department", { length: 64 }), // Legal, Product, Tech, Risk, Compliance
+  role: mysqlEnum("role", ["lead", "legal", "product", "tech", "risk", "compliance", "dpo", "observer"]).default("observer").notNull(),
+  assignedAt: timestamp("assignedAt").defaultNow().notNull(),
+});
+export type GdprBreachStakeholder = typeof gdprBreachStakeholders.$inferSelect;
+
+export const gdprBreachActions = mysqlTable("gdpr_breach_actions", {
+  id: int("id").autoincrement().primaryKey(),
+  breachId: int("breachId").notNull(),
+  actionItem: text("actionItem").notNull(),
+  assignedTo: varchar("assignedTo", { length: 128 }),
+  assignedUserId: int("assignedUserId"),
+  status: mysqlEnum("status", ["open", "in-progress", "completed", "blocked"]).default("open").notNull(),
+  dueDate: timestamp("dueDate"),
+  completedAt: timestamp("completedAt"),
+  notes: text("notes"),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type GdprBreachAction = typeof gdprBreachActions.$inferSelect;

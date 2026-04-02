@@ -25,6 +25,7 @@ import { automatedReportsRouter } from "./routers/automatedReports";
 import { workspaceIntegrationsRouter } from "./routers/workspaceIntegrations";
 import { serviceRequestsRouter } from "./routers/serviceRequests";
 import { lmsRouter } from "./routers/lms";
+import { complianceRouter } from "./routers/compliance";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";

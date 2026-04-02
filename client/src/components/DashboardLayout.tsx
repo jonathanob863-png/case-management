@@ -5,6 +5,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -31,6 +32,7 @@ import {
   Briefcase,
   Calendar,
   CheckSquare,
+  ChevronRight,
   ExternalLink,
   Eye,
   FileText,
@@ -58,6 +60,7 @@ import {
   FileSearch,
   HelpCircle,
   HeartPulse,
+  Settings,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -65,60 +68,91 @@ import { DashboardLayoutSkeleton } from "./DashboardLayoutSkeleton";
 import { Button } from "./ui/button";
 import NotificationBell from "./NotificationBell";
 
-// Role definitions:
-// analyst: core tools only (no scorecard, iso audit, gdpr compliance, hours capacity, report builder, workspace integrations)
-// manager/admin: full access to everything
-// user (default): same as analyst until role is explicitly set
-// Roles: "analyst" = standard team member, "manager" = team lead/manager, "admin" = platform admin
-// Analysts see: Hub + their core workflow tools only
-// Managers see: everything analysts see + reporting, compliance, capacity tools
-// Admins see: everything
-const ALL_MENU_ITEMS = [
-  // ── Core (all roles) ──────────────────────────────────────────────────────
-  { icon: LayoutDashboard, label: "Hub", path: "/hub", roles: ["analyst", "manager", "admin"] },
-  { icon: Briefcase, label: "Case Management", path: "/cms", roles: ["analyst", "manager", "admin"] },
-  { icon: Inbox, label: "Service Requests", path: "/service-requests", roles: ["analyst", "manager", "admin"] },
-  { icon: Shield, label: "RAZOR Intelligence", path: "/razor", roles: ["analyst", "manager", "admin"] },
-  { icon: BookOpen, label: "SOP BOT", path: "/sop-bot", roles: ["analyst", "manager", "admin"] },
-  { icon: GraduationCap, label: "Training Portal", path: "/training", roles: ["analyst", "manager", "admin"] },
-  { icon: Activity, label: "Activity Log", path: "/activity-log", roles: ["analyst", "manager", "admin"] },
-  { icon: Layers, label: "Case Stream", path: "/case-stream", roles: ["analyst", "manager", "admin"] },
-  // ── Intelligence & Monitoring (analyst+) ─────────────────────────────────
-  { icon: Search, label: "Monitoring Searches", path: "/monitoring-searches", roles: ["analyst", "manager", "admin"] },
-  { icon: AlertTriangle, label: "Monitoring Escalation", path: "/monitoring-escalation", roles: ["analyst", "manager", "admin"] },
-  { icon: Eye, label: "Subject Monitoring", path: "/subject-monitoring", roles: ["analyst", "manager", "admin"] },
-  { icon: MapPin, label: "Location Monitor", path: "/location-monitor", roles: ["analyst", "manager", "admin"] },
-  { icon: Globe, label: "Country Risk Register", path: "/country-risk", roles: ["analyst", "manager", "admin"] },
-  { icon: Network, label: "Entity Register", path: "/entity-register", roles: ["analyst", "manager", "admin"] },
-  { icon: Map, label: "Geo Intel Map", path: "/geo-intel-map", roles: ["analyst", "manager", "admin"] },
-  { icon: RefreshCw, label: "Periodic Reviews", path: "/periodic-reviews", roles: ["analyst", "manager", "admin"] },
-  { icon: FileSearch, label: "Intel Report Generator", path: "/intel-report", roles: ["analyst", "manager", "admin"] },
-  // ── Manager & Admin only ─────────────────────────────────────────────────
-  { icon: BarChart2, label: "T&D Task Dashboard", path: "/td-dashboard", roles: ["manager", "admin"] },
-  { icon: Users, label: "Onboarding Portal", path: "/onboarding", roles: ["manager", "admin"] },
-  { icon: FileText, label: "Reports Dashboard", path: "/reports", roles: ["manager", "admin"] },
-  { icon: Calendar, label: "Schedule", path: "/cms/schedule", roles: ["manager", "admin"] },
-  { icon: ExternalLink, label: "Stakeholder Portals", path: "/stakeholder-portals", roles: ["manager", "admin"] },
-  { icon: Bell, label: "Notification Rules", path: "/notification-rules", roles: ["manager", "admin"] },
-  { icon: Video, label: "Videos", path: "/videos", roles: ["manager", "admin"] },
-  { icon: BarChart2, label: "Scorecard Dashboard", path: "/scorecard", roles: ["manager", "admin"] },
-  { icon: CheckSquare, label: "ISO Audit Tracker", path: "/iso-audit", roles: ["manager", "admin"] },
-  { icon: Lock, label: "GDPR Compliance", path: "/gdpr-compliance", roles: ["manager", "admin"] },
-  { icon: ShieldAlert, label: "GDPR Breach Register", path: "/gdpr-breach", roles: ["manager", "admin"] },
-  { icon: Clock, label: "Hours Capacity", path: "/hours-capacity", roles: ["manager", "admin"] },
-  { icon: TrendingUp, label: "Report Builder", path: "/automated-reports", roles: ["manager", "admin"] },
-  { icon: Zap, label: "Workspace Integrations", path: "/workspace-integrations", roles: ["manager", "admin"] },
-  // ── Admin only ───────────────────────────────────────────────────────────
-  { icon: HeartPulse, label: "System Health", path: "/system-health", roles: ["admin"] },
-  { icon: Building2, label: "Tenant Admin (SaaS)", path: "/tenant-admin", roles: ["admin"] },
-  // ── Help (all roles) ─────────────────────────────────────────────────────
-  { icon: HelpCircle, label: "Help Centre", path: "/help", roles: ["analyst", "manager", "admin"] },
+// ── Nav groups ─────────────────────────────────────────────────────────────
+const NAV_GROUPS = [
+  {
+    label: "Core",
+    roles: ["analyst", "manager", "admin"],
+    items: [
+      { icon: LayoutDashboard, label: "Hub",              path: "/hub" },
+      { icon: Briefcase,       label: "Case Management",  path: "/cms" },
+      { icon: Inbox,           label: "Service Requests", path: "/service-requests" },
+      { icon: Shield,          label: "RAZOR Intelligence",path: "/razor" },
+      { icon: BookOpen,        label: "SOP Bot",          path: "/sop-bot" },
+      { icon: GraduationCap,   label: "Training Portal",  path: "/training" },
+      { icon: Activity,        label: "Activity Log",     path: "/activity-log" },
+      { icon: Layers,          label: "Case Stream",      path: "/case-stream" },
+    ],
+  },
+  {
+    label: "Intelligence",
+    roles: ["analyst", "manager", "admin"],
+    items: [
+      { icon: Search,      label: "Monitoring Searches",  path: "/monitoring-searches" },
+      { icon: AlertTriangle,label: "Escalations",         path: "/monitoring-escalation" },
+      { icon: Eye,         label: "Subject Monitoring",   path: "/subject-monitoring" },
+      { icon: MapPin,      label: "Location Monitor",     path: "/location-monitor" },
+      { icon: Globe,       label: "Country Risk",         path: "/country-risk" },
+      { icon: Network,     label: "Entity Register",      path: "/entity-register" },
+      { icon: Map,         label: "Geo Intel Map",        path: "/geo-intel-map" },
+      { icon: RefreshCw,   label: "Periodic Reviews",     path: "/periodic-reviews" },
+      { icon: FileSearch,  label: "Intel Reports",        path: "/intel-report" },
+    ],
+  },
+  {
+    label: "Operations",
+    roles: ["manager", "admin"],
+    items: [
+      { icon: BarChart2,   label: "T&D Dashboard",        path: "/td-dashboard" },
+      { icon: Users,       label: "Onboarding Portal",    path: "/onboarding" },
+      { icon: FileText,    label: "Reports Dashboard",    path: "/reports" },
+      { icon: Calendar,    label: "Schedule",             path: "/cms/schedule" },
+      { icon: Clock,       label: "Hours Capacity",       path: "/hours-capacity" },
+      { icon: TrendingUp,  label: "Report Builder",       path: "/automated-reports" },
+      { icon: BarChart2,   label: "Scorecard",            path: "/scorecard" },
+    ],
+  },
+  {
+    label: "Compliance",
+    roles: ["manager", "admin"],
+    items: [
+      { icon: CheckSquare, label: "ISO Audit Tracker",    path: "/iso-audit" },
+      { icon: Lock,        label: "GDPR Compliance",      path: "/gdpr-compliance" },
+      { icon: ShieldAlert, label: "GDPR Breach Register", path: "/gdpr-breach" },
+      { icon: Shield,      label: "Compliance Hub",       path: "/compliance" },
+    ],
+  },
+  {
+    label: "Platform",
+    roles: ["manager", "admin"],
+    items: [
+      { icon: ExternalLink, label: "Stakeholder Portals", path: "/stakeholder-portals" },
+      { icon: Bell,         label: "Notification Rules",  path: "/notification-rules" },
+      { icon: Zap,          label: "Integrations",        path: "/workspace-integrations" },
+      { icon: Video,        label: "Videos",              path: "/videos" },
+    ],
+  },
+  {
+    label: "Admin",
+    roles: ["admin"],
+    items: [
+      { icon: HeartPulse, label: "System Health",         path: "/system-health" },
+      { icon: Building2,  label: "Tenant Admin",          path: "/tenant-admin" },
+    ],
+  },
+  {
+    label: "Support",
+    roles: ["analyst", "manager", "admin"],
+    items: [
+      { icon: HelpCircle, label: "Help Centre",           path: "/help" },
+    ],
+  },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";
-const DEFAULT_WIDTH = 260;
+const DEFAULT_WIDTH = 240;
 const MIN_WIDTH = 200;
-const MAX_WIDTH = 400;
+const MAX_WIDTH = 360;
 
 export default function DashboardLayout({
   children,
@@ -141,34 +175,33 @@ export default function DashboardLayout({
 
   if (!user) {
     return (
-      <div
-        className="flex items-center justify-center min-h-screen"
-        style={{ background: "#0a0e14" }}
-      >
-        <div className="flex flex-col items-center gap-8 p-8 max-w-md w-full">
-          <div className="flex flex-col items-center gap-4">
+      <div className="flex items-center justify-center min-h-screen bg-background">
+        <div className="flex flex-col items-center gap-8 p-8 max-w-sm w-full">
+          {/* Logo mark */}
+          <div className="flex flex-col items-center gap-5">
             <div
-              className="w-16 h-16 rounded-2xl flex items-center justify-center"
-              style={{ background: "rgba(30,144,255,0.15)", border: "1px solid rgba(30,144,255,0.3)" }}
+              className="w-14 h-14 rounded-xl flex items-center justify-center"
+              style={{
+                background: "oklch(0.620 0.230 250 / 12%)",
+                border: "1px solid oklch(0.620 0.230 250 / 30%)",
+              }}
             >
-              <span style={{ fontSize: 28 }}>🔒</span>
+              <Shield className="h-7 w-7 text-primary" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-center text-white">
-              CLARIX
-            </h1>
-            <p className="text-sm text-center max-w-sm" style={{ color: "#8b949e" }}>
-              This portal is restricted to team members. Sign in with your Meta account to continue.
+            <div className="text-center">
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">CLARIX</h1>
+              <p className="text-sm text-muted-foreground mt-1">Intelligence Operations Platform</p>
+            </div>
+            <p className="text-sm text-center text-muted-foreground max-w-xs">
+              This portal is restricted to authorised team members. Sign in to continue.
             </p>
           </div>
           <Button
-            onClick={() => {
-              window.location.href = getLoginUrl();
-            }}
+            onClick={() => { window.location.href = getLoginUrl(); }}
             size="lg"
-            className="w-full"
-            style={{ background: "linear-gradient(135deg,#1e90ff,#9c5fff)", border: "none" }}
+            className="w-full font-semibold"
           >
-            Sign in with Meta
+            Sign in to CLARIX
           </Button>
         </div>
       </div>
@@ -177,11 +210,7 @@ export default function DashboardLayout({
 
   return (
     <SidebarProvider
-      style={
-        {
-          "--sidebar-width": `${sidebarWidth}px`,
-        } as CSSProperties
-      }
+      style={{ "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}
     >
       <DashboardLayoutContent setSidebarWidth={setSidebarWidth}>
         {children}
@@ -195,10 +224,7 @@ type DashboardLayoutContentProps = {
   setSidebarWidth: (width: number) => void;
 };
 
-function DashboardLayoutContent({
-  children,
-  setSidebarWidth,
-}: DashboardLayoutContentProps) {
+function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutContentProps) {
   const { user, logout } = useAuth();
   const [location, setLocation] = useLocation();
   const { state, toggleSidebar } = useSidebar();
@@ -206,20 +232,25 @@ function DashboardLayoutContent({
   const [isResizing, setIsResizing] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
 
-  // Filter nav items by role
-  // DB roles: "admin" | "user" — "user" maps to analyst-level access
+  // Role resolution
   const dbRole = (user as any)?.role ?? "user";
-  // Normalise: "user" in DB = "analyst" in nav terms
   const navRole = dbRole === "admin" ? "admin" : dbRole === "manager" ? "manager" : "analyst";
-  const menuItems = ALL_MENU_ITEMS.filter((item) => item.roles.includes(navRole));
 
-  const activeMenuItem = menuItems.find((item) => item.path === location);
+  // Filter groups by role
+  const visibleGroups = NAV_GROUPS
+    .map(group => ({
+      ...group,
+      items: group.roles.includes(navRole) ? group.items : [],
+    }))
+    .filter(group => group.items.length > 0);
+
+  // Flat list for active item lookup
+  const allItems = visibleGroups.flatMap(g => g.items);
+  const activeMenuItem = allItems.find(item => item.path === location);
   const isMobile = useIsMobile();
 
   useEffect(() => {
-    if (isCollapsed) {
-      setIsResizing(false);
-    }
+    if (isCollapsed) setIsResizing(false);
   }, [isCollapsed]);
 
   useEffect(() => {
@@ -227,9 +258,7 @@ function DashboardLayoutContent({
       if (!isResizing) return;
       const sidebarLeft = sidebarRef.current?.getBoundingClientRect().left ?? 0;
       const newWidth = e.clientX - sidebarLeft;
-      if (newWidth >= MIN_WIDTH && newWidth <= MAX_WIDTH) {
-        setSidebarWidth(newWidth);
-      }
+      if (newWidth >= MIN_WIDTH && newWidth <= MAX_WIDTH) setSidebarWidth(newWidth);
     };
     const handleMouseUp = () => setIsResizing(false);
     if (isResizing) {
@@ -246,81 +275,122 @@ function DashboardLayoutContent({
     };
   }, [isResizing, setSidebarWidth]);
 
+  const roleBadge = navRole === "admin" ? { label: "Admin", color: "oklch(0.680 0.200 300 / 20%)", text: "oklch(0.760 0.160 300)" }
+    : navRole === "manager" ? { label: "Manager", color: "oklch(0.620 0.230 250 / 20%)", text: "oklch(0.720 0.180 250)" }
+    : { label: "Analyst", color: "oklch(0.680 0.180 145 / 20%)", text: "oklch(0.760 0.150 145)" };
+
   return (
     <>
       <div className="relative" ref={sidebarRef}>
-        <Sidebar collapsible="icon" className="border-r-0" disableTransition={isResizing}>
-          <SidebarHeader className="h-16 justify-center">
-            <div className="flex items-center gap-3 px-2 transition-all w-full">
+        <Sidebar collapsible="icon" disableTransition={isResizing}
+          style={{ borderRight: "1px solid oklch(1 0 0 / 6%)" }}>
+
+          {/* ── Sidebar header ─────────────────────────────────────────── */}
+          <SidebarHeader style={{ height: 56, borderBottom: "1px solid oklch(1 0 0 / 6%)" }}>
+            <div className="flex items-center gap-2.5 px-2 h-full">
               <button
                 onClick={toggleSidebar}
-                className="h-8 w-8 flex items-center justify-center hover:bg-accent rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
+                className="h-8 w-8 flex items-center justify-center rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
+                style={{ color: "var(--muted-foreground)" }}
+                onMouseEnter={e => (e.currentTarget.style.background = "var(--accent)")}
+                onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
                 aria-label="Toggle navigation"
               >
-                <PanelLeft className="h-4 w-4 text-muted-foreground" />
+                <PanelLeft className="h-4 w-4" />
               </button>
+
               {!isCollapsed && (
-                <div className="flex items-center gap-2 min-w-0 flex-1">
-                  <span className="font-bold tracking-tight truncate text-sm">CLARIX</span>
-                </div>
+                <>
+                  {/* Brand */}
+                  <div className="flex items-center gap-2 flex-1 min-w-0">
+                    <div
+                      className="w-6 h-6 rounded flex items-center justify-center shrink-0"
+                      style={{ background: "var(--primary)", borderRadius: 6 }}
+                    >
+                      <Shield className="h-3.5 w-3.5 text-white" />
+                    </div>
+                    <span className="font-bold text-sm tracking-tight text-foreground truncate">CLARIX</span>
+                  </div>
+                </>
               )}
-              {!isCollapsed && <GlobalSearch />}
-              <NotificationBell />
             </div>
           </SidebarHeader>
 
-          <SidebarContent className="gap-0">
-            <SidebarMenu className="px-2 py-1">
-              {menuItems.map((item) => {
-                const isActive = item.path === "/cms"
-                  ? location === "/cms" || location.startsWith("/cms/")
-                  : location === item.path;
-                return (
-                  <SidebarMenuItem key={item.path}>
-                    <SidebarMenuButton
-                      isActive={isActive}
-                      onClick={() => setLocation(item.path)}
-                      tooltip={item.label}
-                      className="h-9 transition-all font-normal"
-                    >
-                      <item.icon className={`h-4 w-4 ${isActive ? "text-primary" : ""}`} />
-                      <span className="text-sm">{item.label}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
+          {/* ── Sidebar nav ────────────────────────────────────────────── */}
+          <SidebarContent className="gap-0 py-2">
+            {visibleGroups.map((group, gi) => (
+              <div key={group.label} className={gi > 0 ? "mt-1" : ""}>
+                {/* Section label — hidden when collapsed */}
+                {!isCollapsed && (
+                  <div className="nav-section-label px-3 mb-1">{group.label}</div>
+                )}
+                <SidebarMenu className="px-1.5 gap-0.5">
+                  {group.items.map(item => {
+                    const isActive = item.path === "/cms"
+                      ? location === "/cms" || location.startsWith("/cms/")
+                      : location === item.path;
+                    return (
+                      <SidebarMenuItem key={item.path}>
+                        <SidebarMenuButton
+                          isActive={isActive}
+                          onClick={() => setLocation(item.path)}
+                          tooltip={item.label}
+                          className="h-8 gap-2.5 rounded-md transition-all font-normal text-sm"
+                          style={isActive ? {
+                            background: "oklch(0.620 0.230 250 / 12%)",
+                            color: "oklch(0.780 0.160 250)",
+                          } : {}}
+                        >
+                          <item.icon
+                            className="h-3.5 w-3.5 shrink-0"
+                            style={isActive ? { color: "oklch(0.780 0.160 250)" } : { color: "var(--muted-foreground)" }}
+                          />
+                          <span className="truncate">{item.label}</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  })}
+                </SidebarMenu>
+              </div>
+            ))}
           </SidebarContent>
 
-          <SidebarFooter className="p-3">
+          {/* ── Sidebar footer — user profile ──────────────────────────── */}
+          <SidebarFooter style={{ borderTop: "1px solid oklch(1 0 0 / 6%)", padding: "10px 10px" }}>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-3 rounded-lg px-1 py-1 hover:bg-accent/50 transition-colors w-full text-left group-data-[collapsible=icon]:justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  <Avatar className="h-8 w-8 border shrink-0">
-                    <AvatarFallback className="text-xs font-medium">
+                <button
+                  className="flex items-center gap-2.5 rounded-lg px-2 py-2 w-full text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onMouseEnter={e => (e.currentTarget.style.background = "var(--accent)")}
+                  onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
+                >
+                  <Avatar className="h-7 w-7 shrink-0" style={{ border: "1px solid oklch(1 0 0 / 12%)" }}>
+                    <AvatarFallback className="text-xs font-semibold" style={{ background: "oklch(0.620 0.230 250 / 20%)", color: "oklch(0.780 0.160 250)" }}>
                       {user?.name?.charAt(0).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
-                  <div className="flex-1 min-w-0 group-data-[collapsible=icon]:hidden">
-                    <div className="flex items-center gap-1.5">
-                      <p className="text-xs font-medium truncate leading-none">{user?.name || "-"}</p>
-                      <span
-                        className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full shrink-0"
-                        style={{
-                          background: navRole === "manager" || navRole === "admin"
-                            ? "rgba(156,95,255,0.2)" : "rgba(37,99,235,0.2)",
-                          color: navRole === "manager" || navRole === "admin"
-                            ? "#c084fc" : "#60a5fa",
-                        }}
-                      >
-                        {navRole === "manager" ? "MGR" : navRole === "admin" ? "ADMIN" : "ANALYST"}
-                      </span>
+                  {!isCollapsed && (
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <p className="text-xs font-medium truncate leading-none text-foreground">{user?.name || "—"}</p>
+                        <span
+                          className="text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0"
+                          style={{ background: roleBadge.color, color: roleBadge.text }}
+                        >
+                          {roleBadge.label.toUpperCase()}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground truncate mt-0.5">{user?.email || "—"}</p>
                     </div>
-                    <p className="text-xs text-muted-foreground truncate mt-1">{user?.email || "-"}</p>
-                  </div>
+                  )}
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuContent align="end" className="w-52">
+                <div className="px-2 py-1.5">
+                  <p className="text-xs font-medium text-foreground">{user?.name}</p>
+                  <p className="text-xs text-muted-foreground">{user?.email}</p>
+                </div>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={logout}
                   className="cursor-pointer text-destructive focus:text-destructive"
@@ -333,39 +403,64 @@ function DashboardLayoutContent({
           </SidebarFooter>
         </Sidebar>
 
+        {/* Resize handle */}
         <div
-          className={`absolute top-0 right-0 w-1 h-full cursor-col-resize hover:bg-primary/20 transition-colors ${isCollapsed ? "hidden" : ""}`}
+          className={`absolute top-0 right-0 w-1 h-full cursor-col-resize transition-colors ${isCollapsed ? "hidden" : ""}`}
           onMouseDown={() => { if (!isCollapsed) setIsResizing(true); }}
           style={{ zIndex: 50 }}
+          onMouseEnter={e => (e.currentTarget.style.background = "oklch(0.620 0.230 250 / 30%)")}
+          onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
         />
       </div>
 
+      {/* ── Main content area ─────────────────────────────────────────────── */}
       <SidebarInset>
-        {/* Top bar: shown on mobile always; on desktop shown on non-hub pages as breadcrumb */}
-        <div className="flex border-b h-12 items-center justify-between bg-background/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-40">
-          <div className="flex items-center gap-2">
-            {isMobile && <SidebarTrigger className="h-8 w-8 rounded-lg bg-background" />}
-            {location !== "/hub" && (
+        {/* Top bar */}
+        <div
+          className="flex h-14 items-center justify-between px-4 sticky top-0 z-40"
+          style={{
+            background: "oklch(0.095 0.010 250 / 95%)",
+            borderBottom: "1px solid oklch(1 0 0 / 6%)",
+            backdropFilter: "blur(12px)",
+          }}
+        >
+          <div className="flex items-center gap-3">
+            {isMobile && (
+              <SidebarTrigger className="h-8 w-8 rounded-lg" />
+            )}
+            {/* Breadcrumb */}
+            <nav className="flex items-center gap-1.5 text-sm">
               <button
                 onClick={() => setLocation("/hub")}
-                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1 rounded-md hover:bg-accent"
+                className="text-muted-foreground hover:text-foreground transition-colors font-medium"
               >
-                <LayoutDashboard className="h-3.5 w-3.5" />
-                <span>Hub</span>
-                <span className="text-muted-foreground/50 mx-0.5">/</span>
-                <span className="text-foreground font-medium">{activeMenuItem?.label ?? location.replace("/", "").replace("-", " ")}</span>
+                CLARIX
               </button>
-            )}
-            {location === "/hub" && (
-              <span className="text-xs font-semibold text-foreground px-2">CLARIX Operations Hub</span>
-            )}
+              {location !== "/hub" && activeMenuItem && (
+                <>
+                  <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/50" />
+                  <span className="text-foreground font-semibold">{activeMenuItem.label}</span>
+                </>
+              )}
+              {location === "/hub" && (
+                <>
+                  <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/50" />
+                  <span className="text-foreground font-semibold">Operations Hub</span>
+                </>
+              )}
+            </nav>
           </div>
+
           <div className="flex items-center gap-2">
             <GlobalSearch />
             <NotificationBell />
           </div>
         </div>
-        <main className={location === "/hub" || location === "/" ? "flex-1 overflow-auto" : "flex-1 p-4"}>{children}</main>
+
+        {/* Page content */}
+        <main className={location === "/hub" || location === "/" ? "flex-1 overflow-auto" : "flex-1 p-5"}>
+          {children}
+        </main>
       </SidebarInset>
     </>
   );

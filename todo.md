@@ -745,3 +745,54 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Case → Report Builder: Generate Report button on case rows navigates to /automated-reports with caseRef pre-filled
 - [x] AutomatedReports: reads caseRef/caseTitle URL params, shows case context banner, auto-opens dialog
 - [x] Service Request → Case: already built (approve mutation creates case + returns caseId)
+
+## Compliance Hub (GRC Module) — April 2026
+
+### Database Schema
+- [ ] compliance_frameworks table (id, name, acronym, description, status: active/in-scope/not-applicable, owner, lastReviewDate, nextReviewDate, complianceScore)
+- [ ] compliance_controls table (id, controlId, description, frameworkTags: JSON array, owner, evidenceStatus: met/partial/gap, lineOfDefence: 1/2/3, linkedCaseIds: JSON array)
+- [ ] compliance_audits table (id, frameworkId, scheduledDate, status: scheduled/in-progress/completed, auditor, findings: JSON, completedDate)
+- [ ] fraud_controls table (id, controlName, psrPsd3Requirement, status: implemented/in-progress/gap, owner, targetDate, notes)
+- [ ] Push schema migration
+
+### Backend Router (compliance.ts)
+- [ ] compliance.listFrameworks — return all frameworks with compliance scores
+- [ ] compliance.getFramework — single framework detail with linked controls
+- [ ] compliance.updateFramework — update status, owner, review dates, compliance score
+- [ ] compliance.listControls — searchable control library with framework/owner/status filters
+- [ ] compliance.getControl — single control with evidence, linked cases, and audit history
+- [ ] compliance.updateControl — update owner, evidence status, line of defence
+- [ ] compliance.listAudits — audit schedule calendar data
+- [ ] compliance.createAudit — schedule new audit
+- [ ] compliance.updateAudit — update audit status, findings, completion
+- [ ] compliance.get3LoDBreakdown — count controls by line of defence and status
+- [ ] compliance.updateControlLoD — drag-drop assignment of controls to LoD 1/2/3
+- [ ] compliance.getFraudControls — PSR/PSD3 readiness tracker
+- [ ] compliance.updateFraudControl — update fraud control status
+
+### Compliance Hub Frontend
+- [ ] ComplianceHub.tsx — 4 tabs: Framework Register, Control Library, Audit Schedule, Three Lines of Defence
+- [ ] Framework Register tab: grid of framework cards with status, owner, compliance %, next review
+- [ ] Control Library tab: searchable table with framework tags, owner, evidence status, linked cases
+- [ ] Audit Schedule tab: calendar view of audits with status badges, click to open audit detail dialog
+- [ ] Three Lines of Defence tab: 3-column board showing control distribution, drag-drop to reassign
+- [ ] Wire /compliance route in App.tsx
+- [ ] Add Compliance Hub nav link in DashboardLayout sidebar (manager/admin only)
+
+### GDPR Breach Collaboration
+- [ ] Add gdpr_breach_stakeholders table (breachId, userId, role: lead/legal/product/tech, assignedAt)
+- [ ] Add gdpr_breach_actions table (breachId, actionItem, assignedTo, status, dueDate, completedAt)
+- [ ] Extend GdprBreachRegister with Collaborate tab showing stakeholders + action items
+- [ ] Add "Add Stakeholder" and "Add Action" buttons with dialogs
+
+### Fraud Case Type & PSR/PSD3 Readiness
+- [ ] Add "Fraud Control" as a case type in cases table type enum
+- [ ] Add Fraud Controls view in Case Management (filter to type=fraud_control)
+- [ ] Add PSR/PSD3 Readiness card to Compliance Hub showing checklist with RAG status
+- [ ] Seed demo fraud controls data (10 controls across PSR/PSD3 requirements)
+
+### Seed Data
+- [ ] Seed 8 frameworks (COBIT, ITIL, ISO 27001, SOC 2, NIST CSF, CSA CCM, COSO, DORA) with realistic compliance scores
+- [ ] Seed 50 controls across frameworks with evidence status and LoD assignments
+- [ ] Seed 10 scheduled audits (past, current, upcoming)
+- [ ] Seed 5 GDPR breach stakeholders and 10 action items
