@@ -83,6 +83,23 @@ export default function Landing() {
     window.location.href = getLoginUrl();
   };
 
+  // While auth is loading OR user is authenticated (redirect pending), show skeleton
+  // This prevents the marketing landing page flashing before redirect
+  if (loading || user) {
+    return (
+      <div
+        className="min-h-screen flex items-center justify-center"
+        style={{ background: "linear-gradient(160deg, #060a12 0%, #080c18 40%, #0a0f1e 100%)" }}
+      >
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-10 h-10 rounded-xl bg-blue-600/20 animate-pulse" />
+          <div className="w-32 h-2 rounded bg-white/10 animate-pulse" />
+          <div className="w-20 h-1.5 rounded bg-white/5 animate-pulse" />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       className="min-h-screen flex flex-col"

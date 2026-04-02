@@ -978,4 +978,100 @@ Be specific, actionable, and focused on data-driven solutions that scale globall
       await conn.end();
       return rows;
     }),
+
+  // ─── MLRO Sign-off ─────────────────────────────────────────────────────────
+  mlroSignOff: protectedProcedure
+    .input(z.object({
+      reportId: z.number(),
+      decision: z.enum(['approved', 'escalated', 'rejected']),
+      notes: z.string().optional(),
+      escalatedTo: z.string().optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const conn = await getConn();
+      const actor = (ctx.user as any)?.name ?? (ctx.user as any)?.email ?? 'MLRO';
+      const now = Date.now();
+      await conn.execute(
+        `UPDATE due_diligence_reports
+         SET mlro_status = ?, mlro_decision_by = ?, mlro_decision_at = ?,
+             mlro_notes = ?, escalated_to = ?, updated_at = ?
+         WHERE id = ?`,
+        [input.decision, actor, now, input.notes ?? null, input.escalatedTo ?? null, now, input.reportId]
+      );
+      // Log to audit trail
+      await conn.execute(
+        `INSERT INTO fin_inv_audit_log (action, entity_type, entity_id, report_id, actor_name, notes, created_at)
+         VALUES (?, 'report', ?, ?, ?, ?, ?)`,
+        [
+          `mlro_${input.decision}`,
+          input.reportId, input.reportId, actor,
+          `MLRO ${input.decision}: ${input.notes ?? ''}`.trim(),
+          now
+        ]
+      );
+      await conn.end();
+      // Notify owner if escalated
+      if (input.decision === 'escalated') {
+        try {
+          const { notifyOwner } = await import('../_core/notification.js');
+          await notifyOwner({
+            title: `DD Report Escalated — Report #${input.reportId}`,
+            content: `MLRO ${actor} has escalated report #${input.reportId}${input.escalatedTo ? ` to ${input.escalatedTo}` : ''}. Notes: ${input.notes ?? 'None'}`,
+          });
+        } catch {}
+      }
+      return { success: true, decision: input.decision };
+    }),
+
+  getMlroQueue: protectedProcedure
+    .input(z.object({ status: z.string().optional(), limit: z.number().default(50) }))
+    .query(async ({ input }) => {
+      const conn = await getConn();
+      const where = input.status ? `WHERE mlro_status = ?` : `WHERE mlro_status = 'pending' AND status = 'completed'`;
+      const params: any[] = input.status ? [input.status] : [];
+      const [rows] = await conn.execute(
+        `SELECT id, report_ref, subject_name, subject_type, risk_rating, risk_score,
+                pep_match, sanctions_match, adverse_media, mlro_status,
+                mlro_decision_by, mlro_decision_at, mlro_notes, escalated_to,
+                assigned_to, created_at, updated_at
+         FROM due_diligence_reports ${where} ORDER BY updated_at DESC LIMIT ?`,
+        [...params, input.limit]
+      ) as any;
+      await conn.end();
+      return rows;
+    }),
+
+  // ─── Sanctions Hit Drill-down ──────────────────────────────────────────────
+  getSanctionsHitDetails: protectedProcedure
+    .input(z.object({ reportId: z.number() }))
+    .query(async ({ input }) => {
+      const conn = await getConn();
+      // Get all sanctions screening results for this report
+      const [results] = await conn.execute(
+        `SELECT sr.*, ddr.subject_name
+         FROM screening_results sr
+         JOIN due_diligence_reports ddr ON sr.report_id = ddr.id
+         WHERE sr.report_id = ? AND sr.screen_type = 'sanctions'
+         ORDER BY sr.screened_at DESC`,
+        [input.reportId]
+      ) as any;
+      // Get matched sanctions entries from the sanctions_lists table
+      const [entries] = await conn.execute(
+        `SELECT sl.*, sl.list_source as matched_list
+         FROM sanctions_lists sl
+         WHERE LOWER(sl.full_name) LIKE LOWER(CONCAT('%', (
+           SELECT subject_name FROM due_diligence_reports WHERE id = ?
+         ), '%'))
+         OR LOWER(sl.aliases) LIKE LOWER(CONCAT('%', (
+           SELECT subject_name FROM due_diligence_reports WHERE id = ?
+         ), '%'))
+         LIMIT 20`,
+        [input.reportId, input.reportId]
+      ) as any;
+      await conn.end();
+      return {
+        screeningResults: results,
+        matchedEntries: entries,
+      };
+    }),
 });

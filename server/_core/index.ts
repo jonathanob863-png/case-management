@@ -186,6 +186,11 @@ import("../sanctionsRefresh.js").then(({ startSanctionsRefreshScheduler }) => {
   startSanctionsRefreshScheduler();
 }).catch((e: any) => console.error('[Sanctions Refresh] Import error:', e?.message));
 
+// ─── PEP Re-screen Scheduler (Tier 1: 30d, Tier 2: 60d, Tier 3: 90d) ──────────
+import("../pepRescreenScheduler.js").then(({ startPepRescreenScheduler }) => {
+  startPepRescreenScheduler();
+}).catch((e: any) => console.error('[PEP Rescreen] Import error:', e?.message));
+
 // ─── Scheduled Jobs ──────────────────────────────────────────────────────────
 
 /**

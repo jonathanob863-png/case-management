@@ -64,6 +64,11 @@ function DueDiligenceTab() {
   const [reviewDateInput, setReviewDateInput] = useState("");
   const [regulationInput, setRegulationInput] = useState("");
   const [translation, setTranslation] = useState("");
+  const [showMlroPanel, setShowMlroPanel] = useState(false);
+  const [mlroDecision, setMlroDecision] = useState<"approved" | "escalated" | "rejected">("approved");
+  const [mlroNotes, setMlroNotes] = useState("");
+  const [mlroEscalateTo, setMlroEscalateTo] = useState("");
+  const [showSanctionsDrill, setShowSanctionsDrill] = useState(false);
 
   const [form, setForm] = useState({
     report_ref: "", subject_name: "", subject_type: "individual" as any,
@@ -95,6 +100,13 @@ function DueDiligenceTab() {
   const updateReviewDateMut = trpc.finInvestigations.updateReport.useMutation({
     onSuccess: () => { utils.finInvestigations.getReport.invalidate(); setEditingReviewDate(false); }
   });
+  const mlroMut = trpc.finInvestigations.mlroSignOff.useMutation({
+    onSuccess: () => { utils.finInvestigations.getReport.invalidate(); utils.finInvestigations.listReports.invalidate(); setShowMlroPanel(false); setMlroNotes(""); setMlroEscalateTo(""); }
+  });
+  const sanctionsDrillQ = trpc.finInvestigations.getSanctionsHitDetails.useQuery(
+    { reportId: selectedId! },
+    { enabled: !!selectedId && showSanctionsDrill }
+  );
 
   const reports = (reportsQ.data as any[]) || [];
   const stats = statsQ.data as any;
@@ -309,6 +321,16 @@ function DueDiligenceTab() {
                 onClick={() => { setReviewDateInput(report.report.review_date ?? ""); setEditingReviewDate(true); }}>
                 <Calendar size={14} className="mr-2" />Edit Review Date
               </Button>
+              <Button variant="outline" className="border-cyan-700/50 text-cyan-400 hover:bg-cyan-950/20"
+                onClick={() => setShowMlroPanel(p => !p)}>
+                <ClipboardList size={14} className="mr-2" />MLRO Sign-off
+              </Button>
+              {(screeningResult?.sanctionsHits?.length > 0 || report.report.sanctions_match) && (
+                <Button variant="outline" className="border-red-700/50 text-red-400 hover:bg-red-950/20"
+                  onClick={() => setShowSanctionsDrill(p => !p)}>
+                  <Scale size={14} className="mr-2" />Sanctions Drill-down
+                </Button>
+              )}
             </div>
 
             {/* Edit Review Date inline panel */}
@@ -327,6 +349,95 @@ function DueDiligenceTab() {
                   </Button>
                   <Button size="sm" variant="ghost" className="text-gray-400" onClick={() => setEditingReviewDate(false)}>Cancel</Button>
                 </div>
+              </div>
+            )}
+
+            {/* MLRO Sign-off Panel */}
+            {showMlroPanel && (
+              <div className="bg-cyan-950/20 border border-cyan-800/40 rounded-lg p-4 space-y-3">
+                <div className="flex items-center gap-2">
+                  <ClipboardList size={16} className="text-cyan-400" />
+                  <h3 className="text-cyan-300 font-semibold text-sm">MLRO Sign-off Decision</h3>
+                  {report.report.mlro_status && report.report.mlro_status !== 'pending' && (
+                    <span className={`ml-auto text-xs px-2 py-0.5 rounded-full font-semibold ${
+                      report.report.mlro_status === 'approved' ? 'bg-green-900/50 text-green-300' :
+                      report.report.mlro_status === 'escalated' ? 'bg-orange-900/50 text-orange-300' :
+                      'bg-red-900/50 text-red-300'
+                    }`}>
+                      {report.report.mlro_status.toUpperCase()} by {report.report.mlro_decision_by}
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['approved', 'escalated', 'rejected'] as const).map(d => (
+                    <button key={d} onClick={() => setMlroDecision(d)}
+                      className={`py-2 rounded text-xs font-semibold border transition-colors ${
+                        mlroDecision === d
+                          ? d === 'approved' ? 'bg-green-700 border-green-600 text-white'
+                            : d === 'escalated' ? 'bg-orange-700 border-orange-600 text-white'
+                            : 'bg-red-700 border-red-600 text-white'
+                          : 'bg-white/5 border-white/10 text-gray-400 hover:bg-white/10'
+                      }`}>
+                      {d === 'approved' ? '✓ Approve' : d === 'escalated' ? '↑ Escalate' : '✗ Reject'}
+                    </button>
+                  ))}
+                </div>
+                {mlroDecision === 'escalated' && (
+                  <input className="w-full bg-white/5 border border-white/10 rounded px-3 py-1.5 text-white text-xs placeholder-gray-500"
+                    placeholder="Escalate to (name / role)" value={mlroEscalateTo} onChange={e => setMlroEscalateTo(e.target.value)} />
+                )}
+                <textarea className="w-full bg-white/5 border border-white/10 rounded px-3 py-2 text-white text-xs placeholder-gray-500 resize-none"
+                  rows={2} placeholder="MLRO notes (rationale, conditions, instructions)..."
+                  value={mlroNotes} onChange={e => setMlroNotes(e.target.value)} />
+                <div className="flex gap-2">
+                  <Button size="sm" className={`${
+                    mlroDecision === 'approved' ? 'bg-green-700 hover:bg-green-600' :
+                    mlroDecision === 'escalated' ? 'bg-orange-700 hover:bg-orange-600' :
+                    'bg-red-700 hover:bg-red-600'
+                  } text-white`}
+                    disabled={mlroMut.isPending}
+                    onClick={() => mlroMut.mutate({ reportId: selectedId!, decision: mlroDecision, notes: mlroNotes || undefined, escalatedTo: mlroEscalateTo || undefined })}>
+                    {mlroMut.isPending ? <Loader2 size={12} className="animate-spin" /> : `Confirm ${mlroDecision.charAt(0).toUpperCase() + mlroDecision.slice(1)}`}
+                  </Button>
+                  <Button size="sm" variant="ghost" className="text-gray-400" onClick={() => setShowMlroPanel(false)}>Cancel</Button>
+                </div>
+              </div>
+            )}
+
+            {/* Sanctions Drill-down Panel */}
+            {showSanctionsDrill && (
+              <div className="bg-red-950/20 border border-red-800/40 rounded-lg p-4 space-y-3">
+                <div className="flex items-center gap-2">
+                  <Scale size={16} className="text-red-400" />
+                  <h3 className="text-red-300 font-semibold text-sm">Sanctions Hit Drill-down</h3>
+                  <Button size="sm" variant="ghost" className="ml-auto text-gray-400 h-6 px-2" onClick={() => setShowSanctionsDrill(false)}>✕</Button>
+                </div>
+                {sanctionsDrillQ.isLoading ? (
+                  <div className="flex items-center gap-2 text-gray-400 text-xs"><Loader2 size={12} className="animate-spin" />Loading sanctions details...</div>
+                ) : (
+                  <>
+                    {(sanctionsDrillQ.data?.matchedEntries as any[] || []).length === 0 ? (
+                      <p className="text-gray-400 text-xs">No exact sanctions list matches found for this subject. Review screening results above for fuzzy matches.</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {(sanctionsDrillQ.data?.matchedEntries as any[] || []).map((e: any, i: number) => (
+                          <div key={i} className="bg-red-950/30 rounded p-3 text-xs space-y-1">
+                            <div className="flex items-center gap-2">
+                              <span className="text-white font-semibold">{e.full_name}</span>
+                              <span className="bg-red-800/60 text-red-200 px-2 py-0.5 rounded-full text-xs font-semibold">{e.matched_list || e.list_source}</span>
+                              {e.list_name && <span className="text-gray-400">{e.list_name}</span>}
+                            </div>
+                            {e.aliases && <p className="text-gray-400">Aliases: {e.aliases}</p>}
+                            {e.nationality && <p className="text-gray-400">Nationality: {e.nationality}</p>}
+                            {e.date_of_birth && <p className="text-gray-400">DOB: {e.date_of_birth}</p>}
+                            {e.reason && <p className="text-orange-300">Reason: {e.reason}</p>}
+                            {e.listed_on && <p className="text-gray-500">Listed: {new Date(e.listed_on).toLocaleDateString()}</p>}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
             )}
 
