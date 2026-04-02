@@ -146,11 +146,12 @@ function ToolSection({
 
 // ── KPI card ─────────────────────────────────────────────────────────────────
 function KpiCard({
-  label, value, status,
+  label, value, status, trend,
 }: {
   label: string;
   value: string | number;
   status: "ok" | "warn" | "alert" | "neutral";
+  trend?: number[]; // 7-day history for sparkline
 }) {
   const statusStyles = {
     ok:      { topColor: "oklch(0.680 0.180 145)", valueColor: "oklch(0.760 0.150 145)" },
@@ -159,6 +160,22 @@ function KpiCard({
     neutral: { topColor: "oklch(0.620 0.230 250)", valueColor: "oklch(0.720 0.180 250)" },
   };
   const s = statusStyles[status];
+
+  // Build sparkline path
+  let sparklinePath = "";
+  if (trend && trend.length > 1) {
+    const width = 60;
+    const height = 16;
+    const max = Math.max(...trend, 1);
+    const min = Math.min(...trend, 0);
+    const range = max - min || 1;
+    const points = trend.map((v, i) => {
+      const x = (i / (trend.length - 1)) * width;
+      const y = height - ((v - min) / range) * height;
+      return `${x},${y}`;
+    });
+    sparklinePath = `M ${points.join(" L ")}`;
+  }
 
   return (
     <div style={{
@@ -173,8 +190,15 @@ function KpiCard({
     }}>
       {/* Top accent line */}
       <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: s.topColor, borderRadius: "8px 8px 0 0" }} />
-      <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "oklch(0.540 0.012 250)", marginBottom: 8 }}>
-        {label}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+        <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "oklch(0.540 0.012 250)" }}>
+          {label}
+        </div>
+        {sparklinePath && (
+          <svg width="60" height="16" style={{ opacity: 0.6 }}>
+            <path d={sparklinePath} fill="none" stroke={s.valueColor} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
       </div>
       <div style={{ fontSize: 26, fontWeight: 800, color: s.valueColor, lineHeight: 1, letterSpacing: "-0.02em" }}>
         {value}
@@ -198,8 +222,31 @@ export default function Hub() {
   const [search, setSearch] = useState("");
   const [exportingCsv, setExportingCsv] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [recentExports, setRecentExports] = useState<Array<{ id: string; type: string; timestamp: string; filename: string }>>([]);
+  const [showSchedulePanel, setShowSchedulePanel] = useState(false);
+  const [scheduleCadence, setScheduleCadence] = useState<string>(() => {
+    if (typeof window !== "undefined") return localStorage.getItem("clarix_export_cadence") ?? "none";
+    return "none";
+  });
+  const [scheduleFormat, setScheduleFormat] = useState<string>(() => {
+    if (typeof window !== "undefined") return localStorage.getItem("clarix_export_format") ?? "csv";
+    return "csv";
+  });
+  const [scheduleSaved, setScheduleSaved] = useState(false);
   const { user } = useAuth();
   const isManager = user?.role === "admin" || (user as any)?.role === "manager";
+
+  // Load recent exports from localStorage on mount
+  useState(() => {
+    if (typeof window !== "undefined" && isManager) {
+      const stored = localStorage.getItem("clarix_recent_exports");
+      if (stored) {
+        try {
+          setRecentExports(JSON.parse(stored));
+        } catch {}
+      }
+    }
+  });
 
   const { data: razorStats } = trpc.razor.getDashboardStats.useQuery(undefined, { refetchInterval: 60000 });
   const { data: liveMetrics } = trpc.hub.getLiveMetrics.useQuery(undefined, { refetchInterval: 30000 });
@@ -246,11 +293,26 @@ export default function Hub() {
   ] : [];
 
   // Export helpers
+  const saveExportToHistory = (type: string, filename: string) => {
+    const newExport = {
+      id: Date.now().toString(),
+      type,
+      timestamp: new Date().toISOString(),
+      filename,
+    };
+    const updated = [newExport, ...recentExports].slice(0, 5); // Keep last 5
+    setRecentExports(updated);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("clarix_recent_exports", JSON.stringify(updated));
+    }
+  };
+
   const handleExportCsv = () => {
     if (!managerMetrics) return;
     setExportingCsv(true);
     try {
       const timestamp = new Date().toISOString().split('T')[0];
+      const filename = `manager-metrics-${timestamp}.csv`;
       const rows = [
         ["Metric", "Value"],
         ["Approval Queue Depth", managerMetrics.approvalQueueDepth],
@@ -269,12 +331,22 @@ export default function Hub() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `manager-metrics-${timestamp}.csv`;
+      a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
+      saveExportToHistory("CSV", filename);
     } finally {
       setTimeout(() => setExportingCsv(false), 1000);
     }
+  };
+
+  const handleSaveSchedule = () => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem("clarix_export_cadence", scheduleCadence);
+      localStorage.setItem("clarix_export_format", scheduleFormat);
+    }
+    setScheduleSaved(true);
+    setTimeout(() => setScheduleSaved(false), 2500);
   };
 
   const handleExportPdf = () => {
@@ -282,6 +354,7 @@ export default function Hub() {
     setExportingPdf(true);
     try {
       const timestamp = new Date().toISOString().split('T')[0];
+      const filename = `manager-metrics-${timestamp}.txt`;
       const content = `
 CLARIX Manager Portal — Live Metrics
 Generated: ${new Date().toLocaleString()}
@@ -315,9 +388,10 @@ For detailed analysis, visit the Manager Portal in CLARIX Hub.
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `manager-metrics-${timestamp}.txt`;
+      a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
+      saveExportToHistory("Report", filename);
     } finally {
       setTimeout(() => setExportingPdf(false), 1000);
     }
@@ -494,16 +568,33 @@ For detailed analysis, visit the Manager Portal in CLARIX Hub.
                       {managerKpis.map(kpi => (
                         <KpiCard key={kpi.label} label={kpi.label} value={kpi.value} status={kpi.status} />
                       ))}
-                      <KpiCard label="SLA Approaching" value={managerMetrics.slaApproaching} status={managerMetrics.slaApproaching > 0 ? "warn" : "ok"} />
-                      <KpiCard label="Active Cases" value={managerMetrics.openCases} status={managerMetrics.openCases > 15 ? "warn" : "ok"} />
+                      <KpiCard label="SLA Approaching" value={managerMetrics.slaApproaching} status={managerMetrics.slaApproaching > 0 ? "warn" : "ok"} trend={managerMetrics.slaBreachTrend} />
+                      <KpiCard label="Active Cases" value={managerMetrics.openCases} status={managerMetrics.openCases > 15 ? "warn" : "ok"} trend={managerMetrics.openCasesTrend} />
                       <KpiCard label="High Priority" value={managerMetrics.highPriorityCases} status={managerMetrics.highPriorityCases > 3 ? "alert" : "ok"} />
-                      <KpiCard label="Completed This Wk" value={managerMetrics.closedThisWeek} status="neutral" />
-                      <KpiCard label="Active SRs" value={managerMetrics.activeServiceRequests} status="neutral" />
+                      <KpiCard label="Completed This Wk" value={managerMetrics.closedThisWeek} status="neutral" trend={managerMetrics.completedTrend} />
+                      <KpiCard label="Active SRs" value={managerMetrics.activeServiceRequests} status="neutral" trend={managerMetrics.srTrend} />
                     </div>
                     {/* Export buttons */}
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                       <span style={{ fontSize: 10, color: "oklch(0.400 0.010 250)", letterSpacing: "0.04em" }}>Live data · refreshes every 30s</span>
                       <div style={{ flex: 1 }} />
+                      <button
+                        onClick={() => setShowSchedulePanel(!showSchedulePanel)}
+                        style={{
+                          display: "flex", alignItems: "center", gap: 6,
+                          fontSize: 11, fontWeight: 600,
+                          color: showSchedulePanel ? "oklch(0.800 0.160 65)" : "oklch(0.540 0.012 250)",
+                          background: showSchedulePanel ? "oklch(0.720 0.190 65 / 12%)" : "oklch(0.200 0.010 250)",
+                          border: `1px solid ${showSchedulePanel ? "oklch(0.720 0.190 65 / 30%)" : "oklch(1 0 0 / 10%)"}`,
+                          borderRadius: 6, padding: "5px 12px", cursor: "pointer",
+                          transition: "all 0.15s",
+                        }}
+                        onMouseEnter={e => { if (!showSchedulePanel) { (e.currentTarget as HTMLElement).style.background = "oklch(0.200 0.010 250)"; (e.currentTarget as HTMLElement).style.borderColor = "oklch(1 0 0 / 20%)"; } }}
+                        onMouseLeave={e => { if (!showSchedulePanel) { (e.currentTarget as HTMLElement).style.background = "oklch(0.200 0.010 250)"; (e.currentTarget as HTMLElement).style.borderColor = "oklch(1 0 0 / 10%)"; } }}
+                      >
+                        <Calendar style={{ width: 11, height: 11 }} />
+                        {scheduleCadence !== "none" ? "Scheduled" : "Schedule"}
+                      </button>
                       <button
                         onClick={handleExportCsv}
                         disabled={exportingCsv}
@@ -541,6 +632,85 @@ For detailed analysis, visit the Manager Portal in CLARIX Hub.
                         {exportingPdf ? "Exporting…" : "Export Report"}
                       </button>
                     </div>
+
+                    {/* Schedule configuration panel */}
+                    {showSchedulePanel && (
+                      <div style={{ marginTop: 14, background: "oklch(0.115 0.010 250)", border: "1px solid oklch(0.720 0.190 65 / 30%)", borderRadius: 8, padding: "14px 16px" }}>
+                        <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "oklch(0.540 0.012 250)", marginBottom: 12 }}>Scheduled Export</div>
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
+                          <div>
+                            <label style={{ display: "block", fontSize: 10, fontWeight: 600, color: "oklch(0.540 0.012 250)", marginBottom: 6 }}>Cadence</label>
+                            <select
+                              value={scheduleCadence}
+                              onChange={e => setScheduleCadence(e.target.value)}
+                              style={{ width: "100%", background: "oklch(0.130 0.012 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 6, padding: "6px 10px", fontSize: 11, color: "oklch(0.920 0.004 250)", cursor: "pointer" }}
+                            >
+                              <option value="none">None (manual only)</option>
+                              <option value="weekly">Weekly (Monday 9am)</option>
+                              <option value="biweekly">Bi-weekly (every 2 weeks)</option>
+                              <option value="monthly">Monthly (1st of month)</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label style={{ display: "block", fontSize: 10, fontWeight: 600, color: "oklch(0.540 0.012 250)", marginBottom: 6 }}>Format</label>
+                            <select
+                              value={scheduleFormat}
+                              onChange={e => setScheduleFormat(e.target.value)}
+                              style={{ width: "100%", background: "oklch(0.130 0.012 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 6, padding: "6px 10px", fontSize: 11, color: "oklch(0.920 0.004 250)", cursor: "pointer" }}
+                            >
+                              <option value="csv">CSV</option>
+                              <option value="report">Report (TXT)</option>
+                            </select>
+                          </div>
+                        </div>
+                        <button
+                          onClick={handleSaveSchedule}
+                          style={{
+                            display: "flex", alignItems: "center", gap: 6,
+                            fontSize: 11, fontWeight: 600,
+                            color: scheduleSaved ? "oklch(0.760 0.150 145)" : "oklch(0.800 0.160 65)",
+                            background: scheduleSaved ? "oklch(0.680 0.180 145 / 12%)" : "oklch(0.720 0.190 65 / 12%)",
+                            border: `1px solid ${scheduleSaved ? "oklch(0.680 0.180 145 / 30%)" : "oklch(0.720 0.190 65 / 30%)"}`,
+                            borderRadius: 6, padding: "6px 14px", cursor: "pointer",
+                            transition: "all 0.2s",
+                          }}
+                        >
+                          {scheduleSaved ? <><CheckCircle2 style={{ width: 11, height: 11 }} /> Saved!</> : <>Save Schedule</>}
+                        </button>
+                        <div style={{ fontSize: 10, color: "oklch(0.400 0.010 250)", marginTop: 10, lineHeight: 1.5 }}>
+                          Note: Scheduled exports are stored locally in your browser. For production use, configure server-side scheduling via the Admin Console.
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Recent Exports history */}
+                    {recentExports.length > 0 && (
+                      <div style={{ marginTop: 14, background: "oklch(0.115 0.010 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 8, padding: "12px 14px" }}>
+                        <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "oklch(0.540 0.012 250)", marginBottom: 10 }}>Recent Exports</div>
+                        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                          {recentExports.map(exp => {
+                            const date = new Date(exp.timestamp);
+                            const timeAgo = (() => {
+                              const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+                              if (seconds < 60) return "Just now";
+                              const minutes = Math.floor(seconds / 60);
+                              if (minutes < 60) return `${minutes}m ago`;
+                              const hours = Math.floor(minutes / 60);
+                              if (hours < 24) return `${hours}h ago`;
+                              const days = Math.floor(hours / 24);
+                              return `${days}d ago`;
+                            })();
+                            return (
+                              <div key={exp.id} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 11, color: "oklch(0.720 0.004 250)" }}>
+                                <div style={{ width: 50, fontSize: 9, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: exp.type === "CSV" ? "oklch(0.720 0.180 250)" : "oklch(0.760 0.150 145)" }}>{exp.type}</div>
+                                <div style={{ flex: 1, fontFamily: "monospace", fontSize: 10, color: "oklch(0.540 0.012 250)" }}>{exp.filename}</div>
+                                <div style={{ fontSize: 10, color: "oklch(0.400 0.010 250)" }}>{timeAgo}</div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 

@@ -2126,6 +2126,61 @@ export const appRouter = router({
         const busyA = Number(busyAnalysts?.cnt ?? 0);
         const capacityPct = totalA > 0 ? Math.round((busyA / totalA) * 100) : null;
 
+        // 7-day trends: cases opened per day for last 7 days
+        const [_caseTrend] = await conn.execute(`
+          SELECT DATE(createdAt) as day, COUNT(*) as cnt
+          FROM cases
+          WHERE createdAt >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+          GROUP BY DATE(createdAt)
+          ORDER BY day ASC
+        `);
+        const caseTrendRows = _caseTrend as Array<{ day: string; cnt: number }>;
+        // Build a 7-slot array (day -6 to today)
+        const buildTrend = (rows: Array<{ day: string; cnt: number }>) => {
+          const map: Record<string, number> = {};
+          for (const r of rows) map[r.day] = Number(r.cnt);
+          const result: number[] = [];
+          for (let i = 6; i >= 0; i--) {
+            const d = new Date();
+            d.setDate(d.getDate() - i);
+            const key = d.toISOString().split('T')[0];
+            result.push(map[key] ?? 0);
+          }
+          return result;
+        };
+        const openCasesTrend = buildTrend(caseTrendRows);
+
+        // 7-day SLA breach trend
+        const [_slaTrend] = await conn.execute(`
+          SELECT DATE(createdAt) as day, COUNT(*) as cnt
+          FROM cases
+          WHERE status != 'completed' AND createdAt < DATE_SUB(NOW(), INTERVAL 7 DAY)
+            AND createdAt >= DATE_SUB(CURDATE(), INTERVAL 14 DAY)
+          GROUP BY DATE(createdAt)
+          ORDER BY day ASC
+        `);
+        const slaBreachTrend = buildTrend(_slaTrend as Array<{ day: string; cnt: number }>);
+
+        // 7-day completed cases trend
+        const [_completedTrend] = await conn.execute(`
+          SELECT DATE(updatedAt) as day, COUNT(*) as cnt
+          FROM cases
+          WHERE status = 'completed' AND updatedAt >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+          GROUP BY DATE(updatedAt)
+          ORDER BY day ASC
+        `);
+        const completedTrend = buildTrend(_completedTrend as Array<{ day: string; cnt: number }>);
+
+        // 7-day SR trend
+        const [_srTrend] = await conn.execute(`
+          SELECT DATE(createdAt) as day, COUNT(*) as cnt
+          FROM service_requests
+          WHERE createdAt >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+          GROUP BY DATE(createdAt)
+          ORDER BY day ASC
+        `);
+        const srTrend = buildTrend(_srTrend as Array<{ day: string; cnt: number }>);
+
         return {
           approvalQueueDepth: Number(srPending?.cnt ?? 0),
           slaBreaches: Number(slaBreach?.cnt ?? 0),
@@ -2135,6 +2190,11 @@ export const appRouter = router({
           activeServiceRequests: Number(srActive?.cnt ?? 0),
           highPriorityCases: Number(highPri?.cnt ?? 0),
           teamCapacityPct: capacityPct,
+          // 7-day sparkline trends
+          openCasesTrend,
+          slaBreachTrend,
+          completedTrend,
+          srTrend,
         };
       } finally {
         await conn.end();
