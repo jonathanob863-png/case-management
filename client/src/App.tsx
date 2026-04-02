@@ -53,6 +53,8 @@ import TrainingPortal from "./pages/TrainingPortal";
 import RequesterPortal from "./pages/RequesterPortal";
 import GdprBreachRegister from "./pages/GdprBreachRegister";
 import IntelReportGenerator from "./pages/IntelReportGenerator";
+import SystemHealth from "./pages/SystemHealth";
+import HelpCentre from "./pages/HelpCentre";
 
 function AuthenticatedApp() {
   return (
@@ -126,6 +128,8 @@ function AuthenticatedApp() {
         <Route path={"/training"} component={TrainingPortal} />
         <Route path={"/gdpr-breach"} component={GdprBreachRegister} />
         <Route path={"/intel-report"} component={IntelReportGenerator} />
+        <Route path={"/system-health"} component={SystemHealth} />
+        <Route path={"/help"} component={HelpCentre} />
         <Route path={"/404"} component={NotFound} />
         <Route component={NotFound} />
       </Switch>

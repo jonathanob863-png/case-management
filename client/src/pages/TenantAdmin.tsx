@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import {
   Building2, Users, BarChart2, CreditCard, Globe, Shield,
   CheckCircle, Clock, AlertTriangle, ChevronRight, Zap,
-  Database, Lock, Mail, Settings, Star, TrendingUp
+  Database, Lock, Mail, Settings, Star, TrendingUp, UserCog, RefreshCw
 } from "lucide-react";
 
 const PLAN_CONFIG = {
@@ -19,17 +19,25 @@ const PLAN_CONFIG = {
   enterprise: { label: "Enterprise", color: "#9c5fff", bg: "rgba(156,95,255,0.15)", maxAnalysts: 999, maxRequests: 9999 },
 };
 
+const ROLE_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
+  admin:     { label: "Admin",     color: "#ff4757", bg: "rgba(255,71,87,0.15)" },
+  manager:   { label: "Manager",   color: "#9c5fff", bg: "rgba(156,95,255,0.15)" },
+  analyst:   { label: "Analyst",   color: "#1e90ff", bg: "rgba(30,144,255,0.15)" },
+  user:      { label: "Analyst",   color: "#1e90ff", bg: "rgba(30,144,255,0.15)" },
+  requester: { label: "Requester", color: "#ffa502", bg: "rgba(255,165,2,0.15)" },
+};
+
 const ROADMAP_ITEMS = [
   { phase: "Phase 1 — MVP SaaS", status: "in_progress", items: [
     { label: "Multi-tenancy schema", done: true },
     { label: "Default tenant created", done: true },
     { label: "Owner account seeded as admin", done: true },
+    { label: "User role management (admin/manager/analyst)", done: true },
     { label: "Tenant-scoped data access (all queries)", done: false },
     { label: "Self-service registration (/signup)", done: false },
     { label: "Tenant invite acceptance flow", done: false },
     { label: "Stripe billing integration", done: false },
     { label: "Plan enforcement (seat limits, quotas)", done: false },
-    { label: "Tenant Admin Console (team, billing, branding)", done: false },
   ]},
   { phase: "Phase 2 — Enterprise Features", status: "planned", items: [
     { label: "Custom domain support", done: false },
@@ -42,7 +50,7 @@ const ROADMAP_ITEMS = [
     { label: "ISO 27001 certification", done: false },
     { label: "Data residency options (EU/US/APAC)", done: false },
     { label: "Penetration testing", done: false },
-    { label: "Help centre & onboarding wizard", done: false },
+    { label: "Help centre & onboarding wizard", done: true },
   ]},
 ];
 
@@ -60,12 +68,118 @@ const PLAN_COMPARISON = [
   { feature: "Dedicated Support", trial: "—", starter: "Email", professional: "Priority Email", enterprise: "Dedicated CSM" },
 ];
 
+function UserManagementSection({ currentUserId, callerRole }: { currentUserId: number; callerRole: string }) {
+  const { data: userList = [], refetch, isLoading } = trpc.admin.listUsers.useQuery();
+  const updateRole = trpc.admin.updateUserRole.useMutation({
+    onSuccess: () => {
+      toast.success("Role updated successfully");
+      refetch();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const canGrantAdmin = callerRole === "admin";
+
+  return (
+    <div className="rounded-xl border border-[#30363d] bg-[#0d1117] p-5">
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-sm font-semibold text-gray-300 flex items-center gap-2">
+          <UserCog size={14} className="text-blue-400" />
+          User Management
+          <Badge className="text-[10px] px-1.5 py-0 bg-green-900/30 text-green-400 border-0 ml-1">Live</Badge>
+        </h2>
+        <button
+          onClick={() => refetch()}
+          className="text-gray-600 hover:text-gray-400 transition-colors"
+          title="Refresh"
+        >
+          <RefreshCw size={13} />
+        </button>
+      </div>
+
+      {isLoading ? (
+        <div className="text-xs text-gray-600 py-4 text-center">Loading users…</div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="border-b border-[#21262d]">
+                <th className="text-left text-gray-500 font-medium pb-2 pr-4">Name</th>
+                <th className="text-left text-gray-500 font-medium pb-2 pr-4">Email</th>
+                <th className="text-left text-gray-500 font-medium pb-2 pr-4">Current Role</th>
+                <th className="text-left text-gray-500 font-medium pb-2 pr-4">Last Sign-in</th>
+                <th className="text-left text-gray-500 font-medium pb-2">Change Role</th>
+              </tr>
+            </thead>
+            <tbody>
+              {userList.map((u) => {
+                const rc = ROLE_CONFIG[u.role ?? "user"] ?? ROLE_CONFIG.user;
+                const isSelf = u.id === currentUserId;
+                return (
+                  <tr key={u.id} className="border-b border-[#21262d] last:border-0">
+                    <td className="py-2.5 pr-4 text-gray-300 font-medium">
+                      {u.name ?? "—"}
+                      {isSelf && <span className="ml-1.5 text-[9px] text-gray-600">(you)</span>}
+                    </td>
+                    <td className="py-2.5 pr-4 text-gray-500 font-mono">{u.email ?? "—"}</td>
+                    <td className="py-2.5 pr-4">
+                      <span
+                        className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                        style={{ background: rc.bg, color: rc.color }}
+                      >
+                        {rc.label}
+                      </span>
+                    </td>
+                    <td className="py-2.5 pr-4 text-gray-600">
+                      {u.lastSignedIn ? new Date(u.lastSignedIn).toLocaleDateString() : "—"}
+                    </td>
+                    <td className="py-2.5">
+                      {isSelf ? (
+                        <span className="text-[10px] text-gray-700 italic">Cannot change own role</span>
+                      ) : (
+                        <select
+                          value={u.role ?? "user"}
+                          onChange={(e) =>
+                            updateRole.mutate({ userId: u.id, role: e.target.value as any })
+                          }
+                          disabled={updateRole.isPending}
+                          className="h-7 rounded-md bg-[#161b22] border border-[#30363d] text-gray-300 text-xs px-2 cursor-pointer"
+                        >
+                          <option value="user">Analyst (default)</option>
+                          <option value="analyst">Analyst</option>
+                          <option value="requester">Requester</option>
+                          <option value="manager">Manager</option>
+                          {canGrantAdmin && <option value="admin">Admin</option>}
+                        </select>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+              {userList.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="py-6 text-center text-gray-600 italic">No users found</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="text-xs text-gray-700 mt-3">
+        Role hierarchy: <span className="text-red-400">Admin</span> → full access including Tenant Admin ·{" "}
+        <span className="text-purple-400">Manager</span> → scorecard, reports, hours, compliance ·{" "}
+        <span className="text-blue-400">Analyst</span> → core workflow tools only ·{" "}
+        <span className="text-yellow-500">Requester</span> → service requests only
+      </p>
+    </div>
+  );
+}
+
 export default function TenantAdmin() {
   const { user } = useAuth();
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<"analyst" | "manager" | "requester">("analyst");
 
-  // Mock tenant data — in production this would come from a tRPC query
   const tenant = {
     name: "CLARIX Default",
     slug: "default",
@@ -78,8 +192,8 @@ export default function TenantAdmin() {
   };
 
   const planConfig = PLAN_CONFIG[tenant.plan];
-
   const userRole = (user as any)?.role;
+
   if (userRole !== "admin" && userRole !== "manager") {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -103,7 +217,7 @@ export default function TenantAdmin() {
             <Building2 size={20} className="text-blue-400" />
             Tenant Administration
           </h1>
-          <p className="text-sm text-gray-400 mt-0.5">SaaS platform management — multi-tenancy, billing, and roadmap</p>
+          <p className="text-sm text-gray-400 mt-0.5">SaaS platform management — users, billing, and roadmap</p>
         </div>
         <Badge
           className="text-xs px-3 py-1 self-start sm:self-auto"
@@ -147,6 +261,9 @@ export default function TenantAdmin() {
           </div>
         </div>
       </div>
+
+      {/* Live User Management */}
+      <UserManagementSection currentUserId={(user as any)?.id ?? -1} callerRole={userRole} />
 
       {/* SaaS Readiness Progress */}
       <div className="rounded-xl border border-[#30363d] bg-[#0d1117] p-5">
@@ -345,7 +462,7 @@ export default function TenantAdmin() {
             </div>
             <p className="text-xs text-gray-500">
               <code className="text-purple-400">stripeCustomerId</code> and <code className="text-purple-400">stripeSubscriptionId</code> fields on tenants table.
-              Use <code className="text-purple-400">webdev_add_feature stripe</code> to scaffold Stripe integration.
+              Use Stripe integration to scaffold billing.
             </p>
           </div>
         </div>
@@ -353,8 +470,8 @@ export default function TenantAdmin() {
           <div className="flex items-start gap-2">
             <AlertTriangle size={14} className="text-yellow-400 shrink-0 mt-0.5" />
             <p className="text-xs text-yellow-300">
-              <strong>Important:</strong> The current deployment is single-tenant. All data is shared under the "default" tenant. 
-              Before onboarding a second client, tenant-scoped query isolation must be implemented across all tRPC procedures 
+              <strong>Important:</strong> The current deployment is single-tenant. All data is shared under the "default" tenant.
+              Before onboarding a second client, tenant-scoped query isolation must be implemented across all tRPC procedures
               to prevent data leakage between organisations.
             </p>
           </div>

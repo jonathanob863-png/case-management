@@ -1,273 +1,340 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import { MapView } from "@/components/Map";
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, MapPin, AlertTriangle, Globe, X } from "lucide-react";
+import { Loader2, MapPin, AlertTriangle, X, Clock } from "lucide-react";
 
-const SEV_COLOR: Record<string, string> = {
-  CRITICAL: "#ef4444",
-  HIGH: "#f97316",
-  MEDIUM: "#eab308",
-  LOW: "#22c55e",
-  INFO: "#3b82f6",
+const SEV_CONFIG: Record<string, { color: string; label: string; level: number; bg: string; border: string }> = {
+  critical: { color: "#ef4444", label: "S1", level: 1, bg: "rgba(239,68,68,0.15)", border: "rgba(239,68,68,0.4)" },
+  high:     { color: "#f97316", label: "S2", level: 2, bg: "rgba(249,115,22,0.15)", border: "rgba(249,115,22,0.4)" },
+  medium:   { color: "#eab308", label: "S3", level: 3, bg: "rgba(234,179,8,0.15)",  border: "rgba(234,179,8,0.4)"  },
+  low:      { color: "#22c55e", label: "S4", level: 4, bg: "rgba(34,197,94,0.15)",  border: "rgba(34,197,94,0.4)"  },
+  info:     { color: "#3b82f6", label: "S5", level: 5, bg: "rgba(59,130,246,0.15)", border: "rgba(59,130,246,0.4)" },
 };
 
-const COUNTRY_RISK_COLOR: Record<string, string> = {
-  CRITICAL: "#7f1d1d",
-  HIGH: "#7c2d12",
-  MEDIUM: "#713f12",
-  LOW: "#14532d",
-  UNASSESSED: "#1e293b",
-};
+function timeAgo(ts: number | string | null | undefined): string {
+  if (!ts) return "";
+  const ms = typeof ts === "number" ? ts : new Date(ts).getTime();
+  const diff = Date.now() - ms;
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+
+function getSevKey(sev: string | null | undefined): string {
+  return (sev ?? "info").toLowerCase();
+}
 
 export default function GeoIntelMap() {
-  const [filterLayer, setFilterLayer] = useState<"all" | "razor" | "countries">("all");
-  const [selectedItem, setSelectedItem] = useState<any>(null);
-  const mapRef = useRef<any>(null);
+  const [activeSeverities, setActiveSeverities] = useState<Set<string>>(
+    new Set(["critical", "high", "medium", "low", "info"])
+  );
+  const [activeCategory, setActiveCategory] = useState<string>("All");
+  const [selectedEntry, setSelectedEntry] = useState<any>(null);
+  const mapRef = useRef<google.maps.Map | null>(null);
   const markersRef = useRef<any[]>([]);
-  const infoWindowRef = useRef<any>(null);
 
-  const { data: razorEntries = [], isLoading: loadingRazor } = trpc.razor.getOsintFeed.useQuery({
-    limit: 100,
+  const { data: razorEntries = [], isLoading } = trpc.razor.getOsintFeed.useQuery({
+    limit: 200,
     severity: undefined,
     region: undefined,
     monitorId: undefined,
   });
 
-  const { data: countryRisks = [], isLoading: loadingCountries } = trpc.countryRisk.list.useQuery({});
+  const categories = useMemo(() => {
+    const cats = new Set<string>();
+    (razorEntries as any[]).forEach((e: any) => { if (e.category) cats.add(e.category); });
+    return ["All", ...Array.from(cats)];
+  }, [razorEntries]);
 
-  const isLoading = loadingRazor || loadingCountries;
+  const filteredEntries = useMemo(() => {
+    return (razorEntries as any[]).filter((e: any) => {
+      const sevKey = getSevKey(e.severity);
+      return activeSeverities.has(sevKey) && (activeCategory === "All" || e.category === activeCategory);
+    });
+  }, [razorEntries, activeSeverities, activeCategory]);
+
+  const toggleSeverity = (sev: string) => {
+    setActiveSeverities(prev => {
+      const next = new Set(prev);
+      if (next.has(sev)) next.delete(sev); else next.add(sev);
+      return next;
+    });
+  };
 
   const clearMarkers = () => {
     markersRef.current.forEach((m: any) => m.setMap(null));
     markersRef.current = [];
   };
 
-  const onMapReady = useCallback(({ Marker, InfoWindow, Geocoder }: any) => {
-    const geocoder = new Geocoder();
+  const renderMarkers = useCallback((entries: any[]) => {
+    if (!mapRef.current) return;
+    clearMarkers();
+    const g = (window as any).google;
+    if (!g) return;
 
-    const addMarker = (lat: number, lng: number, title: string, color: string, data: any) => {
-      const marker = new Marker({
+    entries.forEach((entry: any) => {
+      const lat = parseFloat(entry.lat);
+      const lng = parseFloat(entry.lng);
+      if (isNaN(lat) || isNaN(lng)) return;
+
+      const sevKey = getSevKey(entry.severity);
+      const cfg = SEV_CONFIG[sevKey] ?? SEV_CONFIG.info;
+
+      const marker = new g.maps.Marker({
         position: { lat, lng },
         map: mapRef.current,
-        title,
+        title: entry.title,
         icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          scale: 8,
-          fillColor: color,
+          path: g.maps.SymbolPath.CIRCLE,
+          scale: sevKey === "critical" ? 10 : sevKey === "high" ? 8 : 6,
+          fillColor: cfg.color,
           fillOpacity: 0.9,
           strokeColor: "#fff",
           strokeWeight: 1.5,
         },
+        zIndex: 6 - cfg.level,
       });
+
       marker.addListener("click", () => {
-        setSelectedItem(data);
-        if (infoWindowRef.current) infoWindowRef.current.close();
-        const iw = new InfoWindow({
-          content: `<div style="color:#111;max-width:220px;font-family:sans-serif">
-            <div style="font-weight:700;margin-bottom:4px">${data.title ?? data.name ?? title}</div>
-            <div style="font-size:12px;color:#555">${data.summary ?? data.description ?? ""}</div>
-          </div>`,
-        });
-        iw.open(mapRef.current, marker);
-        infoWindowRef.current = iw;
+        setSelectedEntry(entry);
+        mapRef.current?.panTo({ lat, lng });
       });
+
       markersRef.current.push(marker);
-    };
+    });
+  }, []);
 
-    const geocodeAndPin = (location: string, title: string, color: string, data: any) => {
-      geocoder.geocode({ address: location }, (results: any, status: string) => {
-        if (status === "OK" && results && results[0]) {
-          const { lat, lng } = results[0].geometry.location;
-          addMarker(lat(), lng(), title, color, data);
-        }
-      });
-    };
+  const handleMapReady = useCallback((mapInstance: google.maps.Map) => {
+    mapRef.current = mapInstance;
+    setTimeout(() => renderMarkers(filteredEntries), 400);
+  }, []);
 
-    clearMarkers();
+  // Re-render markers when filters change
+  const filterKey = useMemo(() => JSON.stringify(Array.from(activeSeverities).sort()) + activeCategory, [activeSeverities, activeCategory]);
+  const prevFilterRef = useRef("");
+  if (filterKey !== prevFilterRef.current && mapRef.current) {
+    prevFilterRef.current = filterKey;
+    setTimeout(() => renderMarkers(filteredEntries), 0);
+  }
 
-    if (filterLayer === "all" || filterLayer === "razor") {
-      (razorEntries as any[]).forEach((entry: any) => {
-        const location = entry.location || entry.country;
-        if (location) {
-          geocodeAndPin(location, entry.title, SEV_COLOR[entry.severity] ?? "#6366f1", {
-            ...entry, _type: "razor",
-          });
-        }
-      });
+  const panToEntry = (entry: any) => {
+    const lat = parseFloat(entry.lat);
+    const lng = parseFloat(entry.lng);
+    if (!isNaN(lat) && !isNaN(lng) && mapRef.current) {
+      mapRef.current.panTo({ lat, lng });
+      mapRef.current.setZoom(6);
     }
+    setSelectedEntry(entry);
+  };
 
-    if (filterLayer === "all" || filterLayer === "countries") {
-      (countryRisks as any[]).forEach((cr: any) => {
-        if (cr.country_name) {
-          geocodeAndPin(cr.country_name, cr.country_name, COUNTRY_RISK_COLOR[cr.risk_rating] ?? "#1e293b", {
-            ...cr, _type: "country", title: cr.country_name,
-            summary: `Risk: ${cr.risk_rating} | ${cr.threat_summary ?? ""}`,
-          });
-        }
-      });
-    }
-  }, [razorEntries, countryRisks, filterLayer]);
+  const criticalCount = (razorEntries as any[]).filter((e: any) => getSevKey(e.severity) === "critical").length;
 
   return (
-    <div className="min-h-screen bg-[#0a0f1a] text-white flex flex-col">
-      {/* Header */}
-      <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700/50">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-blue-500/20 rounded-lg border border-blue-500/30">
-            <MapPin size={20} className="text-blue-400" />
+    <div className="flex text-white overflow-hidden" style={{ height: "calc(100vh - 48px)", background: "#0a0f1a" }}>
+
+      {/* ── Left Feed Panel ─────────────────────────────────────────────────── */}
+      <div className="w-80 flex-shrink-0 flex flex-col border-r border-[#1e2a3a]" style={{ background: "#0d1520" }}>
+
+        {/* Feed Header */}
+        <div className="px-4 pt-4 pb-0 border-b border-[#1e2a3a]">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+              <span className="text-xs font-bold text-red-400 tracking-widest">LIVE</span>
+              <span className="text-xs text-gray-500">·</span>
+              <span className="text-xs text-gray-400">{filteredEntries.length} events</span>
+            </div>
+            {criticalCount > 0 && (
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ background: "rgba(239,68,68,0.2)", color: "#ef4444", border: "1px solid rgba(239,68,68,0.3)" }}>
+                {criticalCount} CRITICAL
+              </span>
+            )}
           </div>
-          <div>
-            <h1 className="text-xl font-bold text-white">Geographic Intelligence Map</h1>
-            <p className="text-sm text-slate-400">RAZOR entries and country risk ratings plotted on live map</p>
+
+          {/* Tabs */}
+          <div className="flex gap-1 -mx-4 px-4 border-b border-[#1e2a3a]">
+            {["FEED", "REPORTS"].map(tab => (
+              <button
+                key={tab}
+                className="text-xs font-medium px-3 py-1.5 border-b-2 -mb-px transition-colors border-blue-500 text-blue-400"
+              >
+                {tab}
+              </button>
+            ))}
           </div>
         </div>
-        <Select value={filterLayer} onValueChange={(v: any) => setFilterLayer(v)}>
-          <SelectTrigger className="w-44 h-8 text-sm bg-slate-800/50 border-slate-700 text-white">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className="bg-slate-800 border-slate-700">
-            <SelectItem value="all">All Layers</SelectItem>
-            <SelectItem value="razor">RAZOR Entries</SelectItem>
-            <SelectItem value="countries">Country Risk</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
 
-      {/* Legend */}
-      <div className="flex items-center gap-4 px-6 py-2 bg-slate-900/50 border-b border-slate-700/30 text-xs flex-wrap">
-        <span className="text-slate-400 font-medium">RAZOR:</span>
-        {Object.entries(SEV_COLOR).map(([sev, color]) => (
-          <span key={sev} className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-full inline-block" style={{ background: color }} />
-            <span className="text-slate-300">{sev}</span>
-          </span>
-        ))}
-        <span className="text-slate-600 mx-1">|</span>
-        <span className="text-slate-400 font-medium">Country Risk:</span>
-        {["CRITICAL", "HIGH", "MEDIUM", "LOW"].map(r => (
-          <span key={r} className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-full inline-block border border-white/20" style={{ background: COUNTRY_RISK_COLOR[r] }} />
-            <span className="text-slate-300">{r}</span>
-          </span>
-        ))}
-      </div>
+        {/* Severity Filters */}
+        <div className="px-4 py-2.5 border-b border-[#1e2a3a] flex items-center gap-1.5 flex-wrap">
+          {Object.entries(SEV_CONFIG).map(([sev, cfg]) => (
+            <button
+              key={sev}
+              onClick={() => toggleSeverity(sev)}
+              className="text-[10px] font-bold px-2 py-0.5 rounded transition-all"
+              style={{
+                background: activeSeverities.has(sev) ? cfg.color : "rgba(255,255,255,0.05)",
+                color: activeSeverities.has(sev) ? "#fff" : "#6b7280",
+                border: `1px solid ${activeSeverities.has(sev) ? cfg.color : "rgba(255,255,255,0.1)"}`,
+              }}
+            >
+              {cfg.label}
+            </button>
+          ))}
+          <span className="text-gray-700 text-xs mx-0.5">|</span>
+          {categories.slice(0, 5).map(cat => (
+            <button
+              key={cat}
+              onClick={() => setActiveCategory(cat)}
+              className="text-[10px] px-2 py-0.5 rounded border transition-colors"
+              style={{
+                background: activeCategory === cat ? "rgba(59,130,246,0.2)" : "transparent",
+                color: activeCategory === cat ? "#60a5fa" : "#6b7280",
+                borderColor: activeCategory === cat ? "rgba(59,130,246,0.4)" : "rgba(255,255,255,0.1)",
+              }}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
 
-      {/* Map + sidebar */}
-      <div className="flex flex-1" style={{ height: "calc(100vh - 130px)" }}>
-        <div className="flex-1 relative">
+        {/* Event Feed */}
+        <div className="flex-1 overflow-y-auto">
           {isLoading && (
-            <div className="absolute inset-0 flex items-center justify-center bg-slate-900/80 z-10">
-              <Loader2 className="animate-spin text-blue-400" size={32} />
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="animate-spin text-blue-400" size={20} />
             </div>
           )}
-          <MapView
-            onMapReady={(mapInstance: google.maps.Map) => {
-              mapRef.current = mapInstance;
-              // Access Google Maps services after map is ready
-              const Marker = (google.maps as any).Marker;
-              const InfoWindow = (google.maps as any).InfoWindow;
-              const Geocoder = (google.maps as any).Geocoder;
-              onMapReady({ map: mapInstance, Marker, InfoWindow, Geocoder });
-            }}
-            className="w-full h-full"
-            initialCenter={{ lat: 20, lng: 10 }}
-            initialZoom={2}
-          />
+          {!isLoading && filteredEntries.length === 0 && (
+            <div className="text-center py-12 text-gray-600 text-sm px-4">
+              No events match current filters.<br />
+              <span className="text-xs text-gray-700">Add RAZOR OSINT entries to populate this feed.</span>
+            </div>
+          )}
+          {filteredEntries.map((entry: any) => {
+            const sevKey = getSevKey(entry.severity);
+            const cfg = SEV_CONFIG[sevKey] ?? SEV_CONFIG.info;
+            const isSelected = selectedEntry?.id === entry.id;
+            const ts = typeof entry.created_at === "number"
+              ? entry.created_at
+              : entry.createdAt ? new Date(entry.createdAt).getTime() : null;
+
+            return (
+              <button
+                key={entry.id}
+                onClick={() => panToEntry(entry)}
+                className="w-full text-left px-4 py-3 border-b border-[#1a2332] transition-colors"
+                style={{ background: isSelected ? "#111927" : "transparent" }}
+                onMouseEnter={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = "#0f1a28"; }}
+                onMouseLeave={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = "transparent"; }}
+              >
+                <div className="flex items-start justify-between gap-2 mb-1">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span
+                      className="text-[10px] font-bold px-1.5 py-0 rounded"
+                      style={{ background: cfg.bg, color: cfg.color, border: `1px solid ${cfg.border}` }}
+                    >
+                      {cfg.label}
+                    </span>
+                    {entry.category && (
+                      <span className="text-[10px] text-gray-500">{entry.category}</span>
+                    )}
+                  </div>
+                  {ts && (
+                    <span className="text-[10px] text-gray-600 shrink-0 flex items-center gap-1">
+                      <Clock size={9} />
+                      {timeAgo(ts)}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs font-medium text-gray-200 leading-snug mb-1 line-clamp-2">{entry.title}</p>
+                {(entry.location || entry.region) && (
+                  <p className="text-[10px] text-gray-500 flex items-center gap-1">
+                    <MapPin size={9} />
+                    {entry.location ?? entry.region}
+                  </p>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ── Map Area ─────────────────────────────────────────────────────────── */}
+      <div className="flex-1 relative">
+        {/* Map top bar */}
+        <div className="absolute top-0 left-0 right-0 z-10 flex items-center justify-between px-4 py-2 border-b border-[#1e2a3a]" style={{ background: "rgba(10,15,26,0.85)", backdropFilter: "blur(6px)" }}>
+          <div className="flex items-center gap-3">
+            <MapPin size={13} className="text-blue-400" />
+            <span className="text-xs font-semibold text-gray-300">Geographic Intelligence Map</span>
+            <span className="text-[10px] text-gray-600">·</span>
+            <span className="text-[10px] text-gray-500">RAZOR OSINT · {(razorEntries as any[]).length} entries</span>
+          </div>
+          <div className="flex items-center gap-3 text-[10px] text-gray-500">
+            {Object.entries(SEV_CONFIG).map(([sev, cfg]) => (
+              <span key={sev} className="flex items-center gap-1">
+                <span className="w-2 h-2 rounded-full" style={{ background: cfg.color }} />
+                {cfg.label}
+              </span>
+            ))}
+          </div>
         </div>
 
-        {/* Side panel */}
-        <div className="w-80 bg-slate-900 border-l border-slate-700/50 overflow-y-auto flex-shrink-0">
-          {selectedItem ? (
-            <div className="p-4">
-              <div className="flex items-center justify-between mb-3">
-                <Badge className={`text-xs border ${selectedItem._type === "razor" ? "bg-amber-500/20 text-amber-400 border-amber-500/30" : "bg-blue-500/20 text-blue-400 border-blue-500/30"}`}>
-                  {selectedItem._type === "razor" ? "RAZOR" : "Country Risk"}
-                </Badge>
-                <button onClick={() => setSelectedItem(null)} className="text-slate-400 hover:text-white">
+        {/* Map */}
+        <MapView
+          onMapReady={handleMapReady}
+          className="w-full h-full"
+          initialCenter={{ lat: 30, lng: 15 }}
+          initialZoom={3}
+        />
+
+        {/* Selected Entry Detail Card */}
+        {selectedEntry && (() => {
+          const sevKey = getSevKey(selectedEntry.severity);
+          const cfg = SEV_CONFIG[sevKey] ?? SEV_CONFIG.info;
+          const ts = typeof selectedEntry.created_at === "number"
+            ? selectedEntry.created_at
+            : selectedEntry.createdAt ? new Date(selectedEntry.createdAt).getTime() : null;
+          return (
+            <div
+              className="absolute bottom-4 right-4 w-96 rounded-xl border p-4 z-20"
+              style={{ background: "rgba(13,21,32,0.97)", borderColor: "#1e2a3a", backdropFilter: "blur(8px)" }}
+            >
+              <div className="flex items-start justify-between gap-2 mb-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded" style={{ background: cfg.bg, color: cfg.color, border: `1px solid ${cfg.border}` }}>
+                    {cfg.label} · {(selectedEntry.severity ?? "INFO").toUpperCase()}
+                  </span>
+                  {selectedEntry.category && (
+                    <span className="text-[10px] px-2 py-0.5 rounded bg-[#1e2a3a] text-gray-400">{selectedEntry.category}</span>
+                  )}
+                </div>
+                <button onClick={() => setSelectedEntry(null)} className="text-gray-500 hover:text-white shrink-0">
                   <X size={14} />
                 </button>
               </div>
-              <h3 className="font-bold text-white mb-2">{selectedItem.title ?? selectedItem.name}</h3>
-              {selectedItem.severity && (
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="w-2.5 h-2.5 rounded-full" style={{ background: SEV_COLOR[selectedItem.severity] }} />
-                  <span className="text-sm text-slate-300">{selectedItem.severity}</span>
-                </div>
+              <h3 className="text-sm font-bold text-white mb-2 leading-snug">{selectedEntry.title}</h3>
+              {selectedEntry.summary && (
+                <p className="text-xs text-gray-400 leading-relaxed mb-3 line-clamp-4">{selectedEntry.summary}</p>
               )}
-              {selectedItem.risk_rating && (
-                <div className="text-sm text-slate-300 mb-2">Risk: <span className="font-medium">{selectedItem.risk_rating}</span></div>
-              )}
-              {selectedItem.summary && (
-                <p className="text-sm text-slate-400 leading-relaxed">{selectedItem.summary}</p>
-              )}
-              {selectedItem.threat_summary && (
-                <p className="text-sm text-slate-400 leading-relaxed mt-2">{selectedItem.threat_summary}</p>
-              )}
-              {selectedItem.category && (
-                <div className="mt-2 text-xs text-slate-500">Category: {selectedItem.category}</div>
-              )}
-            </div>
-          ) : (
-            <div className="p-4">
-              <div className="text-sm font-medium text-slate-300 mb-3">Intelligence Summary</div>
-              <div className="space-y-2">
-                <div className="bg-slate-800/50 rounded p-3 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <AlertTriangle size={14} className="text-amber-400" />
-                    <span className="text-sm text-slate-300">RAZOR Entries (with location)</span>
-                  </div>
-                  <span className="text-white font-bold">
-                    {(razorEntries as any[]).filter((e: any) => e.location || e.country).length}
-                  </span>
-                </div>
-                <div className="bg-slate-800/50 rounded p-3 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Globe size={14} className="text-blue-400" />
-                    <span className="text-sm text-slate-300">Country Profiles</span>
-                  </div>
-                  <span className="text-white font-bold">{(countryRisks as any[]).length}</span>
-                </div>
+              <div className="flex items-center justify-between text-[10px] text-gray-600">
+                <span className="flex items-center gap-1">
+                  <MapPin size={9} />
+                  {selectedEntry.location ?? selectedEntry.region ?? "Unknown location"}
+                </span>
+                {ts && <span className="flex items-center gap-1"><Clock size={9} />{timeAgo(ts)}</span>}
               </div>
-              <div className="mt-4 text-xs text-slate-500 leading-relaxed">
-                Click any marker to view details. Use the layer filter to show specific data types.
-              </div>
-              {(razorEntries as any[]).length > 0 && (
-                <div className="mt-4">
-                  <div className="text-xs text-slate-400 uppercase tracking-wider mb-2">RAZOR by Severity</div>
-                  {(["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"] as const).map(sev => {
-                    const count = (razorEntries as any[]).filter((e: any) => e.severity === sev && (e.location || e.country)).length;
-                    if (!count) return null;
-                    return (
-                      <div key={sev} className="flex items-center gap-2 py-1">
-                        <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: SEV_COLOR[sev] }} />
-                        <span className="text-xs text-slate-400 flex-1">{sev}</span>
-                        <span className="text-xs font-medium text-white">{count}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              {(countryRisks as any[]).length > 0 && (
-                <div className="mt-4">
-                  <div className="text-xs text-slate-400 uppercase tracking-wider mb-2">Country Risk Breakdown</div>
-                  {(["CRITICAL", "HIGH", "MEDIUM", "LOW", "UNASSESSED"] as const).map(r => {
-                    const count = (countryRisks as any[]).filter((c: any) => c.risk_rating === r).length;
-                    if (!count) return null;
-                    return (
-                      <div key={r} className="flex items-center gap-2 py-1">
-                        <span className="w-2 h-2 rounded-full flex-shrink-0 border border-white/20" style={{ background: COUNTRY_RISK_COLOR[r] }} />
-                        <span className="text-xs text-slate-400 flex-1">{r}</span>
-                        <span className="text-xs font-medium text-white">{count}</span>
-                      </div>
-                    );
-                  })}
+              {selectedEntry.escalated && (
+                <div className="mt-2 flex items-center gap-1.5 text-[10px] text-amber-400">
+                  <AlertTriangle size={10} />
+                  Escalated
                 </div>
               )}
             </div>
-          )}
-        </div>
+          );
+        })()}
       </div>
     </div>
   );

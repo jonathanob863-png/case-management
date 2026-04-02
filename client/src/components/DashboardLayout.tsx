@@ -56,6 +56,8 @@ import {
   GraduationCap,
   ShieldAlert,
   FileSearch,
+  HelpCircle,
+  HeartPulse,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -107,7 +109,10 @@ const ALL_MENU_ITEMS = [
   { icon: TrendingUp, label: "Report Builder", path: "/automated-reports", roles: ["manager", "admin"] },
   { icon: Zap, label: "Workspace Integrations", path: "/workspace-integrations", roles: ["manager", "admin"] },
   // ── Admin only ───────────────────────────────────────────────────────────
+  { icon: HeartPulse, label: "System Health", path: "/system-health", roles: ["admin"] },
   { icon: Building2, label: "Tenant Admin (SaaS)", path: "/tenant-admin", roles: ["admin"] },
+  // ── Help (all roles) ─────────────────────────────────────────────────────
+  { icon: HelpCircle, label: "Help Centre", path: "/help", roles: ["analyst", "manager", "admin"] },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";

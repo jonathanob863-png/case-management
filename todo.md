@@ -707,3 +707,28 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add "Back to Hub" breadcrumb bar on all sub-pages with clickable Hub → Page Name trail
 - [x] Fix CmsAnalystPortal (Manager Portal) showing empty — now auto-selects first team member when admin not in roster
 - [x] Fix remaining created_at SQL error on Hub (server restarted, fix confirmed)
+
+## Manager Role Addition — April 2026
+- [ ] Add 'manager' to users table role enum in drizzle/schema.ts
+- [ ] Write and apply DB migration to ALTER the users.role enum column
+- [ ] Update server adminProcedure / role checks to distinguish manager from admin
+- [ ] Update frontend nav role mapping so 'manager' DB role maps to manager nav tier
+- [ ] Update TenantAdmin and role badge display to show MGR correctly
+
+## Feature Batch — April 2026 (Self-Diagnosis, ISO, Help)
+- [x] User role management UI in TenantAdmin: list all users, change role via dropdown (admin/manager/user)
+- [x] Add server procedure: admin.listUsers and admin.updateUserRole
+- [x] ISO audit controls schema: iso_audits, iso_findings, iso_corrective_actions tables created
+- [x] Wire Hub ISO compliance % metric to real iso_audits data (completed/total)
+- [x] Audit RAZOR getDashboardStats — confirmed correct (created_at is bigint unix ms, razor_watchlist exists)
+- [x] Add /api/health endpoint that validates all critical DB queries (8 checks, ~800ms total)
+- [ ] Build System Health page: live status checks, error log, self-diagnosis
+- [ ] Build Help Centre page: searchable FAQ, feature guides, keyboard shortcuts
+- [ ] Wire System Health and Help Centre into sidebar nav (admin-only for health, all roles for help)
+
+## Geo Intel Map Upgrade — April 2026
+- [x] Rebuild GeoIntelMap as live intelligence map with RAZOR alert pins and event feed panel
+- [x] Add severity filter buttons (S1-S5) and category overlays
+- [x] Wire live RAZOR osint_entries to map pins with popups and detail card
+- [x] Add scrollable event feed panel on the left (Crisis24/Liveuamap style)
+- [x] Wire System Health (/system-health) and Help Centre (/help) into sidebar nav

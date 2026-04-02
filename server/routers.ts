@@ -40,7 +40,7 @@ import {
   irReports, ddrsReports, raReports,
   poiProfiles, poiCitations, watchlist, monitoringAuditLog,
   monitoringCategories, monitoringAlerts,
-  reportExports
+  reportExports, users
 } from "../drizzle/schema";
 import { eq, like, or, desc, and } from "drizzle-orm";
 import { z } from "zod";
@@ -48,6 +48,44 @@ import { nanoid } from "nanoid";
 
 export const appRouter = router({
   system: systemRouter,
+  // ── Admin: user management ─────────────────────────────────────────────────
+  admin: router({
+    listUsers: protectedProcedure.query(async ({ ctx }) => {
+      if (!['admin', 'manager'].includes(ctx.user.role ?? '')) {
+        return [];
+      }
+      const db = await getDb();
+      if (!db) return [];
+      const allUsers = await db
+        .select({ id: users.id, name: users.name, email: users.email, role: users.role, createdAt: users.createdAt, lastSignedIn: users.lastSignedIn })
+        .from(users)
+        .orderBy(desc(users.lastSignedIn));
+      return allUsers;
+    }),
+    updateUserRole: protectedProcedure
+      .input(z.object({
+        userId: z.number(),
+        role: z.enum(['user', 'analyst', 'manager', 'admin', 'requester']),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        // Only admins can change roles; managers can promote to analyst/manager but not admin
+        const callerRole = ctx.user.role ?? 'user';
+        if (callerRole !== 'admin' && callerRole !== 'manager') {
+          throw new Error('Insufficient permissions');
+        }
+        if (callerRole === 'manager' && input.role === 'admin') {
+          throw new Error('Managers cannot grant admin role');
+        }
+        // Prevent self-demotion
+        if (ctx.user.id === input.userId && input.role !== 'admin') {
+          throw new Error('Cannot change your own role');
+        }
+        const db = await getDb();
+        if (!db) throw new Error('DB unavailable');
+        await db.update(users).set({ role: input.role }).where(eq(users.id, input.userId));
+        return { success: true };
+      }),
+  }),
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {
@@ -2017,12 +2055,20 @@ export const appRouter = router({
         const [[razorRow]] = await conn.execute(
           "SELECT COUNT(*) as cnt FROM razor_osint_entries WHERE severity IN ('CRITICAL','HIGH') AND created_at > DATE_SUB(NOW(), INTERVAL 24 HOUR)"
         ) as [any[], any];
-        // ISO compliance: no iso_audit_controls table yet — return null gracefully
-        const isoTotal = 0;
-        const isoCompliant = 0;
-        const isoPercent: number | null = null;
-        // Overdue ISO corrective actions: table doesn't exist yet — return 0 gracefully
-        const overdueRow = { cnt: 0 };
+        // ISO compliance: completed audits / total audits
+        const [[isoTotalRow]] = await conn.execute(
+          "SELECT COUNT(*) as cnt FROM iso_audits"
+        ) as [any[], any];
+        const [[isoCompliantRow]] = await conn.execute(
+          "SELECT COUNT(*) as cnt FROM iso_audits WHERE status = 'completed'"
+        ) as [any[], any];
+        const isoTotal = Number(isoTotalRow?.cnt ?? 0);
+        const isoCompliant = Number(isoCompliantRow?.cnt ?? 0);
+        const isoPercent: number | null = isoTotal > 0 ? Math.round((isoCompliant / isoTotal) * 100) : null;
+        // Overdue ISO corrective actions
+        const [[overdueRow]] = await conn.execute(
+          "SELECT COUNT(*) as cnt FROM iso_corrective_actions WHERE status = 'overdue' OR (status != 'completed' AND dueDate < CURDATE())"
+        ) as [any[], any];
         // Active escalations — use the escalations table, status field
         const [[escalationsRow]] = await conn.execute(
           "SELECT COUNT(*) as cnt FROM escalations WHERE status = 'open'"

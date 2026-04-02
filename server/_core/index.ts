@@ -64,6 +64,22 @@ async function startServer() {
     });
   }
 
+  // Health check endpoint — validates all critical DB queries
+  app.get('/api/health', async (_req, res) => {
+    try {
+      const { runHealthChecks } = await import('../health');
+      const checks = await runHealthChecks();
+      const allOk = checks.every(c => c.status === 'ok');
+      res.status(allOk ? 200 : 207).json({
+        status: allOk ? 'healthy' : 'degraded',
+        timestamp: new Date().toISOString(),
+        checks,
+      });
+    } catch (e: any) {
+      res.status(500).json({ status: 'error', message: e.message });
+    }
+  });
+
   // tRPC API
   app.use(
     "/api/trpc",
