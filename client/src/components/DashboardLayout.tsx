@@ -67,43 +67,46 @@ import NotificationBell from "./NotificationBell";
 // analyst: core tools only (no scorecard, iso audit, gdpr compliance, hours capacity, report builder, workspace integrations)
 // manager/admin: full access to everything
 // user (default): same as analyst until role is explicitly set
+// Roles: "analyst" = standard team member, "manager" = team lead/manager, "admin" = platform admin
+// Analysts see: Hub + their core workflow tools only
+// Managers see: everything analysts see + reporting, compliance, capacity tools
+// Admins see: everything
 const ALL_MENU_ITEMS = [
-  { icon: LayoutDashboard, label: "Hub", path: "/hub", roles: ["all"] },
-  { icon: BookOpen, label: "SOP BOT", path: "/sop-bot", roles: ["all"] },
-  { icon: Search, label: "Monitoring Searches", path: "/monitoring-searches", roles: ["all"] },
-  { icon: AlertTriangle, label: "Monitoring Escalation", path: "/monitoring-escalation", roles: ["all"] },
-  { icon: BarChart2, label: "T&D Task Dashboard", path: "/td-dashboard", roles: ["all"] },
-  { icon: Users, label: "Onboarding Portal", path: "/onboarding", roles: ["all"] },
-  { icon: FileText, label: "Reports Dashboard", path: "/reports", roles: ["all"] },
-  { icon: Briefcase, label: "Case Management", path: "/cms", roles: ["all"] },
-  { icon: Calendar, label: "Schedule", path: "/cms/schedule", roles: ["all"] },
-  { icon: Shield, label: "RAZOR Intelligence", path: "/razor", roles: ["all"] },
-  { icon: Activity, label: "Activity Log", path: "/activity-log", roles: ["all"] },
-  { icon: Video, label: "Videos", path: "/videos", roles: ["all"] },
-  // Intelligence & Analysis
-  { icon: Globe, label: "Country Risk Register", path: "/country-risk", roles: ["all"] },
-  { icon: Network, label: "Entity Register", path: "/entity-register", roles: ["all"] },
-  { icon: Map, label: "Geo Intel Map", path: "/geo-intel-map", roles: ["all"] },
-  { icon: RefreshCw, label: "Periodic Reviews", path: "/periodic-reviews", roles: ["all"] },
-  // Distribution & Alerts
-  { icon: ExternalLink, label: "Stakeholder Portals", path: "/stakeholder-portals", roles: ["all"] },
-  { icon: Bell, label: "Notification Rules", path: "/notification-rules", roles: ["all"] },
-  // Monitoring & Compliance
-  { icon: MapPin, label: "Location Monitor", path: "/location-monitor", roles: ["all"] },
-  { icon: Eye, label: "Subject Monitoring", path: "/subject-monitoring", roles: ["all"] },
-  { icon: Inbox, label: "Service Requests", path: "/service-requests", roles: ["all"] },
-  { icon: Layers, label: "Case Stream", path: "/case-stream", roles: ["all"] },
-  // Training
-  { icon: GraduationCap, label: "Training Portal", path: "/training", roles: ["all"] },
-  // Manager/Admin only — metrics, compliance, capacity, integrations
+  // ── Core (all roles) ──────────────────────────────────────────────────────
+  { icon: LayoutDashboard, label: "Hub", path: "/hub", roles: ["analyst", "manager", "admin"] },
+  { icon: Briefcase, label: "Case Management", path: "/cms", roles: ["analyst", "manager", "admin"] },
+  { icon: Inbox, label: "Service Requests", path: "/service-requests", roles: ["analyst", "manager", "admin"] },
+  { icon: Shield, label: "RAZOR Intelligence", path: "/razor", roles: ["analyst", "manager", "admin"] },
+  { icon: BookOpen, label: "SOP BOT", path: "/sop-bot", roles: ["analyst", "manager", "admin"] },
+  { icon: GraduationCap, label: "Training Portal", path: "/training", roles: ["analyst", "manager", "admin"] },
+  { icon: Activity, label: "Activity Log", path: "/activity-log", roles: ["analyst", "manager", "admin"] },
+  { icon: Layers, label: "Case Stream", path: "/case-stream", roles: ["analyst", "manager", "admin"] },
+  // ── Intelligence & Monitoring (analyst+) ─────────────────────────────────
+  { icon: Search, label: "Monitoring Searches", path: "/monitoring-searches", roles: ["analyst", "manager", "admin"] },
+  { icon: AlertTriangle, label: "Monitoring Escalation", path: "/monitoring-escalation", roles: ["analyst", "manager", "admin"] },
+  { icon: Eye, label: "Subject Monitoring", path: "/subject-monitoring", roles: ["analyst", "manager", "admin"] },
+  { icon: MapPin, label: "Location Monitor", path: "/location-monitor", roles: ["analyst", "manager", "admin"] },
+  { icon: Globe, label: "Country Risk Register", path: "/country-risk", roles: ["analyst", "manager", "admin"] },
+  { icon: Network, label: "Entity Register", path: "/entity-register", roles: ["analyst", "manager", "admin"] },
+  { icon: Map, label: "Geo Intel Map", path: "/geo-intel-map", roles: ["analyst", "manager", "admin"] },
+  { icon: RefreshCw, label: "Periodic Reviews", path: "/periodic-reviews", roles: ["analyst", "manager", "admin"] },
+  { icon: FileSearch, label: "Intel Report Generator", path: "/intel-report", roles: ["analyst", "manager", "admin"] },
+  // ── Manager & Admin only ─────────────────────────────────────────────────
+  { icon: BarChart2, label: "T&D Task Dashboard", path: "/td-dashboard", roles: ["manager", "admin"] },
+  { icon: Users, label: "Onboarding Portal", path: "/onboarding", roles: ["manager", "admin"] },
+  { icon: FileText, label: "Reports Dashboard", path: "/reports", roles: ["manager", "admin"] },
+  { icon: Calendar, label: "Schedule", path: "/cms/schedule", roles: ["manager", "admin"] },
+  { icon: ExternalLink, label: "Stakeholder Portals", path: "/stakeholder-portals", roles: ["manager", "admin"] },
+  { icon: Bell, label: "Notification Rules", path: "/notification-rules", roles: ["manager", "admin"] },
+  { icon: Video, label: "Videos", path: "/videos", roles: ["manager", "admin"] },
   { icon: BarChart2, label: "Scorecard Dashboard", path: "/scorecard", roles: ["manager", "admin"] },
   { icon: CheckSquare, label: "ISO Audit Tracker", path: "/iso-audit", roles: ["manager", "admin"] },
   { icon: Lock, label: "GDPR Compliance", path: "/gdpr-compliance", roles: ["manager", "admin"] },
   { icon: ShieldAlert, label: "GDPR Breach Register", path: "/gdpr-breach", roles: ["manager", "admin"] },
-  { icon: FileSearch, label: "Intel Report Generator", path: "/intel-report", roles: ["all"] },
   { icon: Clock, label: "Hours Capacity", path: "/hours-capacity", roles: ["manager", "admin"] },
   { icon: TrendingUp, label: "Report Builder", path: "/automated-reports", roles: ["manager", "admin"] },
   { icon: Zap, label: "Workspace Integrations", path: "/workspace-integrations", roles: ["manager", "admin"] },
+  // ── Admin only ───────────────────────────────────────────────────────────
   { icon: Building2, label: "Tenant Admin (SaaS)", path: "/tenant-admin", roles: ["admin"] },
 ];
 
@@ -198,12 +201,12 @@ function DashboardLayoutContent({
   const [isResizing, setIsResizing] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
 
-  // Filter nav items by role — managers/admins see everything, analysts see core tools only
-  const userRole = (user as any)?.role ?? "user";
-  const isManagerOrAdmin = userRole === "manager" || userRole === "admin";
-  const menuItems = ALL_MENU_ITEMS.filter((item) =>
-    item.roles.includes("all") || isManagerOrAdmin
-  );
+  // Filter nav items by role
+  // DB roles: "admin" | "user" — "user" maps to analyst-level access
+  const dbRole = (user as any)?.role ?? "user";
+  // Normalise: "user" in DB = "analyst" in nav terms
+  const navRole = dbRole === "admin" ? "admin" : dbRole === "manager" ? "manager" : "analyst";
+  const menuItems = ALL_MENU_ITEMS.filter((item) => item.roles.includes(navRole));
 
   const activeMenuItem = menuItems.find((item) => item.path === location);
   const isMobile = useIsMobile();
@@ -299,13 +302,13 @@ function DashboardLayoutContent({
                       <span
                         className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full shrink-0"
                         style={{
-                          background: userRole === "manager" || userRole === "admin"
+                          background: navRole === "manager" || navRole === "admin"
                             ? "rgba(156,95,255,0.2)" : "rgba(37,99,235,0.2)",
-                          color: userRole === "manager" || userRole === "admin"
+                          color: navRole === "manager" || navRole === "admin"
                             ? "#c084fc" : "#60a5fa",
                         }}
                       >
-                        {userRole === "manager" ? "MGR" : userRole === "admin" ? "ADMIN" : "ANALYST"}
+                        {navRole === "manager" ? "MGR" : navRole === "admin" ? "ADMIN" : "ANALYST"}
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground truncate mt-1">{user?.email || "-"}</p>
@@ -333,20 +336,30 @@ function DashboardLayoutContent({
       </div>
 
       <SidebarInset>
-        {isMobile && (
-          <div className="flex border-b h-14 items-center justify-between bg-background/95 px-2 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-40">
-            <div className="flex items-center gap-2">
-              <SidebarTrigger className="h-9 w-9 rounded-lg bg-background" />
-              <span className="text-sm font-medium tracking-tight text-foreground">
-                {activeMenuItem?.label ?? "CLARIX"}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <GlobalSearch />
-              <NotificationBell />
-            </div>
+        {/* Top bar: shown on mobile always; on desktop shown on non-hub pages as breadcrumb */}
+        <div className="flex border-b h-12 items-center justify-between bg-background/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-40">
+          <div className="flex items-center gap-2">
+            {isMobile && <SidebarTrigger className="h-8 w-8 rounded-lg bg-background" />}
+            {location !== "/hub" && (
+              <button
+                onClick={() => setLocation("/hub")}
+                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1 rounded-md hover:bg-accent"
+              >
+                <LayoutDashboard className="h-3.5 w-3.5" />
+                <span>Hub</span>
+                <span className="text-muted-foreground/50 mx-0.5">/</span>
+                <span className="text-foreground font-medium">{activeMenuItem?.label ?? location.replace("/", "").replace("-", " ")}</span>
+              </button>
+            )}
+            {location === "/hub" && (
+              <span className="text-xs font-semibold text-foreground px-2">CLARIX Operations Hub</span>
+            )}
           </div>
-        )}
+          <div className="flex items-center gap-2">
+            <GlobalSearch />
+            <NotificationBell />
+          </div>
+        </div>
         <main className="flex-1 p-4">{children}</main>
       </SidebarInset>
     </>

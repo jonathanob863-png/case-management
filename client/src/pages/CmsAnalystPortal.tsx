@@ -22,16 +22,35 @@ export default function CmsAnalystPortal() {
 
   const { data: teamList = [] } = trpc.cms.team.list.useQuery({});
 
+  // If the logged-in user is not in the team roster (e.g. admin/manager),
+  // auto-select the first team member so the page is never blank.
+  const resolvedEmail = targetEmail || (
+    teamList.some(m => m.email === user?.email)
+      ? (user?.email ?? "")
+      : (teamList[0]?.email ?? "")
+  );
+
   const { data: portal, isLoading } = trpc.cms.team.myPortal.useQuery({
-    targetEmail: targetEmail || undefined,
-  });
+    targetEmail: resolvedEmail || undefined,
+  }, { enabled: !!resolvedEmail || teamList.length > 0 });
 
-  const effectiveEmail = targetEmail || user?.email || "";
+  const effectiveEmail = resolvedEmail;
 
-  if (isLoading) {
+  if (isLoading || (teamList.length > 0 && !portal)) {
     return (
       <div className="min-h-screen bg-[#0d1117] text-white flex items-center justify-center">
         <div className="text-gray-400">Loading portal...</div>
+      </div>
+    );
+  }
+
+  if (teamList.length === 0) {
+    return (
+      <div className="min-h-screen bg-[#0d1117] text-white flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-gray-400 mb-2">No team members in the roster yet.</p>
+          <p className="text-xs text-gray-600">Add analysts via Case Management → Team Roster.</p>
+        </div>
       </div>
     );
   }
@@ -52,14 +71,16 @@ export default function CmsAnalystPortal() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Select value={targetEmail || "__self__"} onValueChange={v => setTargetEmail(v === "__self__" ? "" : v)}>
+          <Select value={targetEmail || resolvedEmail || "__self__"} onValueChange={v => setTargetEmail(v === "__self__" ? "" : v)}>
             <SelectTrigger className="w-52 bg-[#161b22] border-[#30363d] text-gray-300 h-9">
               <SelectValue placeholder="View analyst..." />
             </SelectTrigger>
             <SelectContent className="bg-[#161b22] border-[#30363d]">
-              <SelectItem value="__self__">My Portal ({user?.email})</SelectItem>
-              {teamList.filter(m => m.email !== user?.email).map(m => (
-                <SelectItem key={m.email} value={m.email}>{m.name} ({m.region})</SelectItem>
+              {teamList.some(m => m.email === user?.email) && (
+                <SelectItem value="__self__">My Portal ({user?.email})</SelectItem>
+              )}
+              {teamList.map(m => (
+                <SelectItem key={m.email} value={m.email}>{m.name} — {m.region}</SelectItem>
               ))}
             </SelectContent>
           </Select>

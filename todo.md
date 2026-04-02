@@ -700,3 +700,10 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Delete orphaned page files: Home.tsx (Apps Script showcase), ToolDetail.tsx (Apps Script setup guide), PracticeAssignments.tsx (merged into TrainingPortal)
 - [x] Wire GdprBreachRegister.tsx into App.tsx routes (/gdpr-breach) and DashboardLayout sidebar
 - [x] Wire IntelReportGenerator.tsx into App.tsx routes (/intel-report) and DashboardLayout sidebar
+
+## Sidebar & Navigation Fixes — April 2026
+- [x] Fix sidebar duplicating all nav items (items appear twice in the list)
+- [x] Fix role-based nav: analysts (role=user) see core workflow tools only; managers/admins see full nav
+- [x] Add "Back to Hub" breadcrumb bar on all sub-pages with clickable Hub → Page Name trail
+- [x] Fix CmsAnalystPortal (Manager Portal) showing empty — now auto-selects first team member when admin not in roster
+- [x] Fix remaining created_at SQL error on Hub (server restarted, fix confirmed)
