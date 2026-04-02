@@ -276,7 +276,7 @@ export default function SaasTenantAdmin() {
                   ))}
                 </div>
                 <div style={{ display: "flex", gap: 6, marginTop: 14, flexWrap: "wrap" }}>
-                  {(["trial", "active", "suspended", "cancelled"] as const).map(s => (
+                  {(["active", "suspended", "cancelled"] as const).map(s => (
                     <button key={s} onClick={() => updateTenant.mutate({ id: tenant.id, status: s })}
                       style={{
                         fontSize: 10, fontWeight: 700, padding: "3px 10px", borderRadius: 5, border: "1px solid",

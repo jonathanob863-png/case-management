@@ -1,15 +1,17 @@
 /**
  * SaaS Tenant Router
  * Covers: tenant CRUD, user membership, invite links, billing records, AI autonomy config
+ *
+ * Actual tenants table columns:
+ *   id, name, slug, plan (trial|starter|professional|enterprise),
+ *   status (active|suspended|cancelled), maxAnalysts, maxRequestsPerMonth,
+ *   customDomain, logoUrl, primaryColor, contactEmail, billingEmail,
+ *   stripeCustomerId, stripeSubscriptionId, trialEndsAt, createdAt, updatedAt
  */
 import { router, protectedProcedure, publicProcedure } from "../_core/trpc";
 import { z } from "zod";
 import { rawQuery, rawExecute } from "../rawDb";
 import { randomBytes } from "crypto";
-
-function genTenantRef() {
-  return `TEN-${Date.now().toString(36).toUpperCase()}`;
-}
 
 function genSlug(name: string) {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48);
@@ -51,7 +53,7 @@ export const saasRouter = router({
       );
 
       const aiConfigs = await rawQuery(`SELECT * FROM tenant_ai_config WHERE tenantId = ?`, [input.id]);
-      const aiConfig = aiConfigs[0];
+      const aiConfig = aiConfigs[0] ?? null;
 
       return { ...tenant, users, invites, billing, aiConfig };
     }),
@@ -60,24 +62,29 @@ export const saasRouter = router({
   createTenant: protectedProcedure
     .input(z.object({
       name: z.string().min(2),
-      industry: z.string().optional(),
-      region: z.string().optional(),
-      planTier: z.enum(["starter", "professional", "enterprise"]).default("starter"),
-      seatCount: z.number().min(1).default(5),
+      plan: z.enum(["trial", "starter", "professional", "enterprise"]).default("trial"),
+      maxAnalysts: z.number().min(1).default(5),
+      maxRequestsPerMonth: z.number().min(1).default(50),
+      contactEmail: z.string().email().optional(),
       billingEmail: z.string().email().optional(),
-      notes: z.string().optional(),
+      customDomain: z.string().optional(),
+      primaryColor: z.string().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       if (ctx.user.role !== "admin") throw new Error("Admin only");
-      const ref = genTenantRef();
       const slug = genSlug(input.name);
-      const trialEndsAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30-day trial
+      const now = Date.now();
+      const trialEndsAt = now + 30 * 24 * 60 * 60 * 1000; // 30-day trial
 
       const result = await rawExecute(
-        `INSERT INTO tenants (tenantRef, name, slug, industry, region, planTier, seatCount, billingEmail, notes, trialEndsAt)
-         VALUES (?,?,?,?,?,?,?,?,?,?)`,
-        [ref, input.name, slug, input.industry || null, input.region || null,
-         input.planTier, input.seatCount, input.billingEmail || null, input.notes || null, trialEndsAt]
+        `INSERT INTO tenants (name, slug, plan, maxAnalysts, maxRequestsPerMonth, contactEmail, billingEmail, customDomain, primaryColor, trialEndsAt, createdAt, updatedAt)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [
+          input.name, slug, input.plan, input.maxAnalysts, input.maxRequestsPerMonth,
+          input.contactEmail || null, input.billingEmail || null,
+          input.customDomain || null, input.primaryColor || "#1e90ff",
+          trialEndsAt, now, now,
+        ]
       );
 
       // Create default AI config for tenant
@@ -86,7 +93,7 @@ export const saasRouter = router({
         [result.insertId]
       );
 
-      return { id: result.insertId, ref, slug };
+      return { id: result.insertId, slug };
     }),
 
   // ─── Update tenant ────────────────────────────────────────────────────────
@@ -94,24 +101,22 @@ export const saasRouter = router({
     .input(z.object({
       id: z.number(),
       name: z.string().optional(),
-      status: z.enum(["trial", "active", "suspended", "cancelled"]).optional(),
-      planTier: z.enum(["starter", "professional", "enterprise"]).optional(),
-      seatCount: z.number().optional(),
+      status: z.enum(["active", "suspended", "cancelled"]).optional(),
+      plan: z.enum(["trial", "starter", "professional", "enterprise"]).optional(),
+      maxAnalysts: z.number().optional(),
+      maxRequestsPerMonth: z.number().optional(),
+      contactEmail: z.string().optional(),
       billingEmail: z.string().optional(),
-      notes: z.string().optional(),
-      industry: z.string().optional(),
-      region: z.string().optional(),
+      customDomain: z.string().optional(),
+      primaryColor: z.string().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       if (ctx.user.role !== "admin") throw new Error("Admin only");
       const { id, ...fields } = input;
-      const sets = Object.entries(fields)
-        .filter(([, v]) => v !== undefined)
-        .map(([k]) => `${k}=?`).join(", ");
-      const vals = Object.entries(fields)
-        .filter(([, v]) => v !== undefined)
-        .map(([, v]) => v);
-      if (!sets) return { success: true };
+      const defined = Object.entries(fields).filter(([, v]) => v !== undefined);
+      if (!defined.length) return { success: true };
+      const sets = [...defined.map(([k]) => `${k}=?`), "updatedAt=?"].join(", ");
+      const vals = [...defined.map(([, v]) => v), Date.now()];
       await rawExecute(`UPDATE tenants SET ${sets} WHERE id=?`, [...vals, id]);
       return { success: true };
     }),
@@ -121,34 +126,34 @@ export const saasRouter = router({
     .input(z.object({
       tenantId: z.number(),
       email: z.string().email().optional(),
-      role: z.enum(["owner", "admin", "analyst", "viewer"]).default("analyst"),
+      role: z.enum(["requester", "analyst", "manager", "admin"]).default("analyst"),
       expiryDays: z.number().min(1).max(30).default(7),
     }))
     .mutation(async ({ ctx, input }) => {
       if (ctx.user.role !== "admin") throw new Error("Admin only");
       const token = randomBytes(32).toString("hex");
-      const expiresAt = new Date(Date.now() + input.expiryDays * 24 * 60 * 60 * 1000);
+      const expiresAt = Date.now() + input.expiryDays * 24 * 60 * 60 * 1000;
+      const now = Date.now();
 
       await rawExecute(
-        `INSERT INTO tenant_invites (tenantId, inviteToken, email, role, invitedBy, expiresAt)
-         VALUES (?,?,?,?,?,?)`,
-        [input.tenantId, token, input.email || null, input.role,
-         ctx.user.name || ctx.user.email, expiresAt]
+        `INSERT INTO tenant_invites (tenantId, email, role, token, expiresAt, createdBy, createdAt)
+         VALUES (?,?,?,?,?,?,?)`,
+        [input.tenantId, input.email || null, input.role, token, expiresAt, ctx.user.id, now]
       );
 
       return { token, expiresAt };
     }),
 
-  // ─── Accept invite (public — no login required at first) ──────────────────
+  // ─── Get invite (public — no login required) ──────────────────────────────
   getInvite: publicProcedure
     .input(z.object({ token: z.string().min(1) }))
     .query(async ({ input }) => {
       const invites = await rawQuery(
-        `SELECT ti.*, t.name as tenantName, t.slug as tenantSlug, t.logoUrl, t.industry
+        `SELECT ti.*, t.name as tenantName, t.slug as tenantSlug, t.logoUrl
          FROM tenant_invites ti
          JOIN tenants t ON t.id = ti.tenantId
-         WHERE ti.inviteToken = ? AND ti.status = 'pending' AND ti.expiresAt > NOW()`,
-        [input.token]
+         WHERE ti.token = ? AND ti.acceptedAt IS NULL AND ti.expiresAt > ?`,
+        [input.token, Date.now()]
       );
       return invites[0] ?? null;
     }),
@@ -158,8 +163,8 @@ export const saasRouter = router({
     .input(z.object({ token: z.string().min(1) }))
     .mutation(async ({ ctx, input }) => {
       const invites = await rawQuery(
-        `SELECT * FROM tenant_invites WHERE inviteToken=? AND status='pending' AND expiresAt > NOW()`,
-        [input.token]
+        `SELECT * FROM tenant_invites WHERE token=? AND acceptedAt IS NULL AND expiresAt > ?`,
+        [input.token, Date.now()]
       );
       const invite = invites[0];
       if (!invite) throw new Error("Invite not found or expired");
@@ -174,8 +179,8 @@ export const saasRouter = router({
 
       // Mark invite accepted
       await rawExecute(
-        `UPDATE tenant_invites SET status='accepted', acceptedAt=NOW() WHERE id=?`,
-        [invite.id]
+        `UPDATE tenant_invites SET acceptedAt=? WHERE id=?`,
+        [Date.now(), invite.id]
       );
 
       return { tenantId: invite.tenantId, role: invite.role };
@@ -212,8 +217,8 @@ export const saasRouter = router({
     .mutation(async ({ ctx, input }) => {
       if (ctx.user.role !== "admin") throw new Error("Admin only");
       await rawExecute(
-        `UPDATE tenant_billing SET status=?, billedAt=IF(?='invoiced' OR ?='paid', NOW(), billedAt) WHERE id=?`,
-        [input.status, input.status, input.status, input.id]
+        `UPDATE tenant_billing SET status=? WHERE id=?`,
+        [input.status, input.id]
       );
       return { success: true };
     }),
@@ -232,15 +237,13 @@ export const saasRouter = router({
     .mutation(async ({ ctx, input }) => {
       if (ctx.user.role !== "admin") throw new Error("Admin only");
       const { tenantId, ...fields } = input;
-      const sets = Object.entries(fields)
-        .filter(([, v]) => v !== undefined)
-        .map(([k]) => `${k}=?`).join(", ");
-      const vals = Object.entries(fields)
-        .filter(([, v]) => v !== undefined)
-        .map(([, v]) => typeof v === "boolean" ? (v ? 1 : 0) : v);
-      if (!sets) return { success: true };
+      const defined = Object.entries(fields).filter(([, v]) => v !== undefined);
+      if (!defined.length) return { success: true };
+      const cols = defined.map(([k]) => k);
+      const vals = defined.map(([, v]) => typeof v === "boolean" ? (v ? 1 : 0) : v);
+      const sets = cols.map(k => `${k}=?`).join(", ");
       await rawExecute(
-        `INSERT INTO tenant_ai_config (tenantId, ${Object.keys(fields).filter(k => fields[k as keyof typeof fields] !== undefined).join(", ")})
+        `INSERT INTO tenant_ai_config (tenantId, ${cols.join(", ")})
          VALUES (?, ${vals.map(() => "?").join(", ")})
          ON DUPLICATE KEY UPDATE ${sets}`,
         [tenantId, ...vals, ...vals]
@@ -255,15 +258,15 @@ export const saasRouter = router({
       `SELECT
         COUNT(*) as totalTenants,
         SUM(status='active') as activeTenants,
-        SUM(status='trial') as trialTenants,
+        SUM(plan='trial') as trialTenants,
         SUM(status='suspended') as suspendedTenants,
-        SUM(seatCount) as totalSeats
+        SUM(maxAnalysts) as totalSeats
        FROM tenants`
     );
     const billingRows = await rawQuery(
       `SELECT
-        SUM(CASE WHEN status='pending' THEN amount ELSE 0 END) as pendingRevenue,
-        SUM(CASE WHEN status='paid' THEN amount ELSE 0 END) as paidRevenue,
+        COALESCE(SUM(CASE WHEN status='pending' THEN amount ELSE 0 END), 0) as pendingRevenue,
+        COALESCE(SUM(CASE WHEN status='paid' THEN amount ELSE 0 END), 0) as paidRevenue,
         COUNT(CASE WHEN status='pending' THEN 1 END) as pendingInvoices
        FROM tenant_billing`
     );

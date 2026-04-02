@@ -1,7 +1,17 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { Users, TrendingUp, Clock, AlertCircle, CheckCircle2, ArrowRight, RefreshCw, UserCheck } from "lucide-react";
+import { Users, TrendingUp, Clock, AlertCircle, CheckCircle2, ArrowRight, RefreshCw, UserCheck, History, Download } from "lucide-react";
 import { useLocation } from "wouter";
+
+type ReassignmentRecord = {
+  id: string;
+  caseId: number;
+  caseTitle: string;
+  fromAnalyst: string;
+  toAnalyst: string;
+  reassignedBy: string;
+  timestamp: string;
+};
 
 export default function TeamWorkload() {
   const { user } = useAuth();
@@ -11,6 +21,20 @@ export default function TeamWorkload() {
   const [reassignTarget, setReassignTarget] = useState<string>("");
   const [reassigning, setReassigning] = useState(false);
   const [reassignSuccess, setReassignSuccess] = useState<string | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
+  const [reassignmentHistory, setReassignmentHistory] = useState<ReassignmentRecord[]>([]);
+
+  // Load reassignment history from localStorage on mount
+  useEffect(() => {
+    const stored = localStorage.getItem("reassignmentHistory");
+    if (stored) {
+      try {
+        setReassignmentHistory(JSON.parse(stored));
+      } catch (e) {
+        console.error("Failed to parse reassignment history", e);
+      }
+    }
+  }, []);
 
   // Mock data - in production this would come from trpc.cases.getTeamWorkload.useQuery()
   const analysts = [
@@ -33,16 +57,51 @@ export default function TeamWorkload() {
   const isManager = user?.role === "admin" || (user as any)?.role === "manager";
 
   const handleReassign = async (caseId: number) => {
-    if (!reassignTarget) return;
+    if (!reassignTarget || !selected) return;
     setReassigning(true);
+    const caseObj = activeCases.find(c => c.id === caseId);
     // Simulate API call
     setTimeout(() => {
+      const record: ReassignmentRecord = {
+        id: `${Date.now()}-${caseId}`,
+        caseId,
+        caseTitle: caseObj?.title || `Case #${caseId}`,
+        fromAnalyst: selected.name,
+        toAnalyst: reassignTarget,
+        reassignedBy: user?.name || "Manager",
+        timestamp: new Date().toISOString(),
+      };
+      const newHistory = [record, ...reassignmentHistory];
+      setReassignmentHistory(newHistory);
+      localStorage.setItem("reassignmentHistory", JSON.stringify(newHistory));
+
       setReassignSuccess(`Case #${caseId} reassigned to ${reassignTarget}`);
       setReassigningCaseId(null);
       setReassignTarget("");
       setReassigning(false);
       setTimeout(() => setReassignSuccess(null), 3000);
     }, 800);
+  };
+
+  const exportHistory = () => {
+    const csv = [
+      ["Timestamp", "Case ID", "Case Title", "From Analyst", "To Analyst", "Reassigned By"].join(","),
+      ...reassignmentHistory.map(r => [
+        new Date(r.timestamp).toLocaleString(),
+        r.caseId,
+        `"${r.caseTitle.replace(/"/g, '""')}"`,
+        r.fromAnalyst,
+        r.toAnalyst,
+        r.reassignedBy,
+      ].join(","))
+    ].join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `reassignment-history-${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   if (!isManager) {
@@ -74,13 +133,79 @@ export default function TeamWorkload() {
               Per-analyst case load, capacity, and performance — click an analyst to drill down and reassign cases
             </div>
           </div>
-          <button
-            onClick={() => window.location.reload()}
-            style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 600, background: "oklch(0.720 0.180 250 / 10%)", color: "oklch(0.720 0.180 250)", border: "1px solid oklch(0.720 0.180 250 / 25%)", borderRadius: 6, padding: "7px 14px", cursor: "pointer" }}
-          >
-            <RefreshCw size={12} /> Refresh
-          </button>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button
+              onClick={() => setShowHistory(!showHistory)}
+              style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 600, background: showHistory ? "oklch(0.720 0.190 65)" : "oklch(0.720 0.190 65 / 10%)", color: showHistory ? "white" : "oklch(0.720 0.190 65)", border: `1px solid oklch(0.720 0.190 65 / ${showHistory ? "100" : "25"}%)`, borderRadius: 6, padding: "7px 14px", cursor: "pointer" }}
+            >
+              <History size={12} /> {showHistory ? "Hide History" : `History (${reassignmentHistory.length})`}
+            </button>
+            <button
+              onClick={() => window.location.reload()}
+              style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 600, background: "oklch(0.720 0.180 250 / 10%)", color: "oklch(0.720 0.180 250)", border: "1px solid oklch(0.720 0.180 250 / 25%)", borderRadius: 6, padding: "7px 14px", cursor: "pointer" }}
+            >
+              <RefreshCw size={12} /> Refresh
+            </button>
+          </div>
         </div>
+
+        {/* Reassignment History Panel */}
+        {showHistory && (
+          <div style={{ background: "oklch(0.115 0.010 250)", border: "1px solid oklch(0.720 0.190 65 / 30%)", borderRadius: 10, padding: "18px 22px", marginBottom: 24 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: "oklch(0.720 0.190 65)" }}>
+                Case Reassignment History
+              </div>
+              {reassignmentHistory.length > 0 && (
+                <button
+                  onClick={exportHistory}
+                  style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 10, fontWeight: 600, background: "oklch(0.720 0.190 65 / 10%)", color: "oklch(0.720 0.190 65)", border: "1px solid oklch(0.720 0.190 65 / 25%)", borderRadius: 5, padding: "5px 12px", cursor: "pointer" }}
+                >
+                  <Download size={10} /> Export CSV
+                </button>
+              )}
+            </div>
+            {reassignmentHistory.length === 0 ? (
+              <div style={{ textAlign: "center", padding: "20px", color: "oklch(0.540 0.012 250)", fontSize: 11 }}>
+                No reassignments yet. Reassign a case to see the audit trail here.
+              </div>
+            ) : (
+              <div style={{ maxHeight: 400, overflowY: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}>
+                  <thead>
+                    <tr style={{ borderBottom: "1px solid oklch(1 0 0 / 8%)", textAlign: "left" }}>
+                      <th style={{ padding: "8px 10px", fontSize: 9, fontWeight: 700, color: "oklch(0.540 0.012 250)", letterSpacing: "0.08em", textTransform: "uppercase" }}>Timestamp</th>
+                      <th style={{ padding: "8px 10px", fontSize: 9, fontWeight: 700, color: "oklch(0.540 0.012 250)", letterSpacing: "0.08em", textTransform: "uppercase" }}>Case</th>
+                      <th style={{ padding: "8px 10px", fontSize: 9, fontWeight: 700, color: "oklch(0.540 0.012 250)", letterSpacing: "0.08em", textTransform: "uppercase" }}>From</th>
+                      <th style={{ padding: "8px 10px", fontSize: 9, fontWeight: 700, color: "oklch(0.540 0.012 250)", letterSpacing: "0.08em", textTransform: "uppercase" }}>To</th>
+                      <th style={{ padding: "8px 10px", fontSize: 9, fontWeight: 700, color: "oklch(0.540 0.012 250)", letterSpacing: "0.08em", textTransform: "uppercase" }}>By</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {reassignmentHistory.slice(0, 50).map(record => (
+                      <tr key={record.id} style={{ borderBottom: "1px solid oklch(1 0 0 / 5%)" }}>
+                        <td style={{ padding: "10px", color: "oklch(0.540 0.012 250)", fontSize: 10 }}>
+                          {new Date(record.timestamp).toLocaleString()}
+                        </td>
+                        <td style={{ padding: "10px", color: "oklch(0.920 0.004 250)", fontWeight: 600 }}>
+                          #{record.caseId} — {record.caseTitle.length > 40 ? record.caseTitle.slice(0, 40) + "…" : record.caseTitle}
+                        </td>
+                        <td style={{ padding: "10px", color: "oklch(0.720 0.004 250)" }}>{record.fromAnalyst}</td>
+                        <td style={{ padding: "10px", color: "oklch(0.720 0.190 65)", fontWeight: 600 }}>{record.toAnalyst}</td>
+                        <td style={{ padding: "10px", color: "oklch(0.540 0.012 250)" }}>{record.reassignedBy}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {reassignmentHistory.length > 50 && (
+                  <div style={{ textAlign: "center", padding: "10px", color: "oklch(0.540 0.012 250)", fontSize: 10 }}>
+                    Showing latest 50 of {reassignmentHistory.length} records. Export CSV for full history.
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Summary KPIs */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14, marginBottom: 28 }}>

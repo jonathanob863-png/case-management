@@ -875,6 +875,17 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Build How It Works interactive mindmap page
 
 ## Next Steps (April 2026)
-- [ ] Add reassign case button and dropdown to Team Workload drill-down for real-time workload rebalancing
-- [ ] Wire Financial Intelligence Suite to live case data (Transaction Network and UBO Mapping)
-- [ ] Add choropleth heatmap overlay to Globe Intel map with country polygon fills based on risk score
+- [x] Add reassign case button and dropdown to Team Workload drill-down for real-time workload rebalancing
+- [x] Wire Financial Intelligence Suite to live case data (Transaction Network and UBO Mapping)
+- [x] Add choropleth heatmap overlay to Globe Intel map with country polygon fills based on risk score
+
+## Suggested Features (April 2026 - Round 2)
+- [ ] Add Case Reassignment History log to Team Workload page
+- [ ] Add real GeoJSON/TopoJSON choropleth world map to Globe Intel
+- [ ] Add Generate SAR button on individual case pages wired to Financial Intelligence Suite
+
+## User-Reported Issues (April 2026)
+- [x] Fix admin landing flow — admin should see full portal dashboard on first login, not generic landing
+- [x] Remove team-specific RAZOR streams (9 hardcoded streams) — make configurable or remove
+- [x] Update embedded videos to working public demo videos (How It Works page)
+- [ ] Assess overall system completion status and identify remaining gaps

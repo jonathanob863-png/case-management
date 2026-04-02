@@ -72,10 +72,8 @@ export default function Landing() {
       const role = (user as any)?.role ?? "user";
       if (role === "requester" || role === "user") {
         setLocation("/request-portal");
-      } else if (role === "admin") {
-        setLocation("/admin");
       } else {
-        // analyst, manager → hub
+        // admin, analyst, manager → hub (full portal dashboard)
         setLocation("/hub");
       }
     }

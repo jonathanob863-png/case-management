@@ -6,6 +6,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import DashboardLayout from "./components/DashboardLayout";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Landing from "@/pages/Landing";
+import SmartRoot from "./components/SmartRoot";
 import DemoMode from "@/pages/DemoMode";
 import HowItWorks from "@/pages/HowItWorks";
 import Hub from "./pages/Hub";
@@ -156,7 +157,7 @@ function Router() {
   return (
     <Switch>
       {/* Public landing page — no auth required */}
-        <Route path="/" component={Landing} />
+        <Route path="/" component={SmartRoot} />
         <Route path="/demo" component={DemoMode} />
         <Route path="/how-it-works" component={HowItWorks} />
       {/* Requester portal — lightweight, separate from main dashboard */}
