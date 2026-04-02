@@ -829,4 +829,153 @@ Be specific, actionable, and focused on data-driven solutions that scale globall
       const { refreshSanctionsList } = await import('../sanctionsRefresh.js');
       return refreshSanctionsList(input?.listName);
     }),
+
+  // ─── Batch PEP Screening ─────────────────────────────────────────────────────
+  batchScreenPEPs: protectedProcedure
+    .input(z.object({
+      reportIds: z.array(z.number()).optional(), // if omitted, screen all unscreened
+      limit: z.number().default(50),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const conn = await getConn();
+      let reportIds: number[] = input.reportIds ?? [];
+
+      // If no specific IDs, find all reports with no screening results yet
+      if (reportIds.length === 0) {
+        const [unscreened] = await conn.execute(
+          `SELECT id FROM due_diligence_reports
+           WHERE id NOT IN (SELECT DISTINCT report_id FROM screening_results)
+           LIMIT ?`,
+          [input.limit]
+        ) as any;
+        reportIds = (unscreened as any[]).map((r: any) => r.id);
+      }
+
+      if (reportIds.length === 0) {
+        await conn.end();
+        return { screened: 0, skipped: 0, errors: 0, reportIds: [] };
+      }
+
+      let screened = 0, skipped = 0, errors = 0;
+      const now = Date.now();
+
+      for (const reportId of reportIds) {
+        try {
+          const [[report]] = await conn.execute(
+            `SELECT * FROM due_diligence_reports WHERE id = ?`, [reportId]
+          ) as any;
+          if (!report) { skipped++; continue; }
+
+          // PEP check
+          const [pepRows] = await conn.execute(
+            `SELECT * FROM pep_entities WHERE LOWER(full_name) LIKE LOWER(?) LIMIT 5`,
+            [`%${report.subject_name}%`]
+          ) as any;
+
+          // Sanctions check
+          const [sanctionsRows] = await conn.execute(
+            `SELECT * FROM sanctions_entries WHERE LOWER(name) LIKE LOWER(?) LIMIT 5`,
+            [`%${report.subject_name}%`]
+          ) as any;
+
+          const pepMatch = (pepRows as any[]).length > 0;
+          const sanctionsMatch = (sanctionsRows as any[]).length > 0;
+
+          // Insert screening results
+          for (const pep of pepRows as any[]) {
+            await conn.execute(
+              `INSERT INTO screening_results (report_id, screen_type, match_name, match_score, match_type, matched_list, status, screened_at)
+               VALUES (?, 'pep', ?, ?, 'name_match', 'Internal PEP List', 'pending', ?)`,
+              [reportId, pep.full_name, 85, now]
+            );
+          }
+          for (const sanc of sanctionsRows as any[]) {
+            await conn.execute(
+              `INSERT INTO screening_results (report_id, screen_type, match_name, match_score, match_type, matched_list, status, screened_at)
+               VALUES (?, 'sanctions', ?, ?, 'name_match', ?, 'pending', ?)`,
+              [reportId, sanc.name, 85, sanc.list_name ?? 'Sanctions', now]
+            );
+          }
+
+          // Update report risk flags
+          await conn.execute(
+            `UPDATE due_diligence_reports SET pep_match=?, sanctions_match=?, status='in_progress', updated_at=? WHERE id=?`,
+            [pepMatch ? 1 : 0, sanctionsMatch ? 1 : 0, now, reportId]
+          );
+
+          // Log audit event
+          await conn.execute(
+            `INSERT INTO fin_inv_audit_log (report_id, entity_type, entity_id, action, actor_id, actor_name, notes, created_at)
+             VALUES (?, 'report', ?, 'screened', ?, ?, 'Batch PEP/Sanctions screen', ?)`,
+            [reportId, reportId, ctx.user.id, ctx.user.name ?? ctx.user.email, now]
+          );
+
+          // Notify owner if critical matches found
+          if (pepMatch || sanctionsMatch) {
+            const { notifyOwner } = await import('../_core/notification.js');
+            await notifyOwner({
+              title: `[TriveraCore] Batch Screen: Match Found — ${report.subject_name}`,
+              content: `Report #${reportId} (${report.subject_name}) returned: ${pepMatch ? 'PEP MATCH' : ''}${pepMatch && sanctionsMatch ? ' + ' : ''}${sanctionsMatch ? 'SANCTIONS MATCH' : ''}. Review required.`,
+            });
+          }
+
+          screened++;
+        } catch (err) {
+          console.error(`[BatchScreen] Error on report ${reportId}:`, err);
+          errors++;
+        }
+      }
+
+      await conn.end();
+      return { screened, skipped, errors, reportIds };
+    }),
+
+  // ─── Audit Log CSV Export ─────────────────────────────────────────────────
+  exportAuditLogCsv: protectedProcedure
+    .input(z.object({
+      reportId: z.number().optional(),
+      entityType: z.enum(['report', 'pep_entity', 'sanctions_entry', 'screening_result']).optional(),
+      limit: z.number().default(1000),
+    }))
+    .query(async ({ input }) => {
+      const conn = await getConn();
+      const conditions: string[] = [];
+      const params: (string | number)[] = [];
+      if (input.reportId) { conditions.push('report_id = ?'); params.push(input.reportId); }
+      if (input.entityType) { conditions.push('entity_type = ?'); params.push(input.entityType); }
+      const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+      const [rows] = await conn.execute(
+        `SELECT id, action, entity_type, entity_id, report_id, actor_name, notes, created_at
+         FROM fin_inv_audit_log ${where} ORDER BY created_at DESC LIMIT ${input.limit}`,
+        params
+      ) as any;
+      await conn.end();
+
+      // Build CSV string
+      const headers = ['ID', 'Action', 'Entity Type', 'Entity ID', 'Report ID', 'Actor', 'Notes', 'Timestamp'];
+      const csvRows = (rows as any[]).map((r: any) => [
+        r.id, r.action, r.entity_type, r.entity_id ?? '', r.report_id ?? '',
+        r.actor_name ?? 'System',
+        (r.notes ?? '').replace(/,/g, ';'),
+        new Date(r.created_at).toISOString(),
+      ].join(','));
+      return { csv: [headers.join(','), ...csvRows].join('\n'), count: (rows as any[]).length };
+    }),
+
+  // ─── Adverse Media Critical Alert ─────────────────────────────────────────
+  getAdverseMediaAlerts: protectedProcedure
+    .input(z.object({ limit: z.number().default(50) }))
+    .query(async ({ input }) => {
+      const conn = await getConn();
+      const [rows] = await conn.execute(
+        `SELECT sr.*, ddr.subject_name, ddr.subject_type
+         FROM screening_results sr
+         JOIN due_diligence_reports ddr ON sr.report_id = ddr.id
+         WHERE sr.screen_type = 'adverse_media' AND sr.adverse_media_hits > 0
+         ORDER BY sr.screened_at DESC LIMIT ?`,
+        [input.limit]
+      ) as any;
+      await conn.end();
+      return rows;
+    }),
 });

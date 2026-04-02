@@ -6,7 +6,7 @@ import {
   Search, Plus, Loader2, X, AlertTriangle, CheckCircle, Clock, Calendar,
   Shield, FileText, Users, Globe, BookOpen, Sparkles, ChevronDown,
   ChevronUp, ExternalLink, Eye, Trash2, RefreshCw, Filter, BarChart2,
-  Flag, Scale, Building2, Zap, Upload, ClipboardList, Database, Activity
+  Flag, Scale, Building2, Zap, Upload, ClipboardList, Database, Activity, Download
 } from "lucide-react";
 
 // ─── Colour helpers ──────────────────────────────────────────────────────────
@@ -452,8 +452,27 @@ function PEPScreeningTab() {
   const [screenResult, setScreenResult] = useState<any>(null);
   const [screening, setScreening] = useState(false);
 
+  const [batchResult, setBatchResult] = useState<any>(null);
+  const [batchRunning, setBatchRunning] = useState(false);
+
   const pepQ = trpc.finInvestigations.listPEPs.useQuery({ search: search || undefined, limit: 100 });
   const peps = (pepQ.data as any[]) || [];
+
+  const { data: adverseAlerts } = trpc.finInvestigations.getAdverseMediaAlerts.useQuery({ limit: 20 }, { refetchInterval: 60000 });
+
+  const batchScreenMut = trpc.finInvestigations.batchScreenPEPs.useMutation({
+    onSuccess: (result) => {
+      setBatchResult(result);
+      setBatchRunning(false);
+    },
+    onError: () => setBatchRunning(false),
+  });
+
+  const handleBatchScreen = () => {
+    setBatchRunning(true);
+    setBatchResult(null);
+    batchScreenMut.mutate({ limit: 50 });
+  };
 
   const handleQuickScreen = async () => {
     if (!screenName.trim()) return;
@@ -507,11 +526,66 @@ function PEPScreeningTab() {
         )}
       </div>
 
+      {/* Batch Screen Result Banner */}
+      {batchResult && (
+        <div className={`rounded-xl p-4 border flex items-center justify-between ${
+          batchResult.errors > 0 ? 'bg-yellow-950/20 border-yellow-800/40' : 'bg-green-950/20 border-green-800/40'
+        }`}>
+          <div className="flex items-center gap-3">
+            <CheckCircle size={16} className={batchResult.errors > 0 ? 'text-yellow-400' : 'text-green-400'} />
+            <div>
+              <p className={`text-sm font-semibold ${batchResult.errors > 0 ? 'text-yellow-300' : 'text-green-300'}`}>
+                Batch Screening Complete
+              </p>
+              <p className="text-gray-400 text-xs">
+                {batchResult.screened} report{batchResult.screened !== 1 ? 's' : ''} screened
+                {batchResult.skipped > 0 ? ` · ${batchResult.skipped} skipped` : ''}
+                {batchResult.errors > 0 ? ` · ${batchResult.errors} error${batchResult.errors !== 1 ? 's' : ''}` : ''}
+                {batchResult.screened === 0 ? ' — all reports already screened' : ''}
+              </p>
+            </div>
+          </div>
+          <button onClick={() => setBatchResult(null)} className="text-gray-500 hover:text-white text-xs">✕</button>
+        </div>
+      )}
+
+      {/* Adverse Media Alerts Panel */}
+      {adverseAlerts && (adverseAlerts as any[]).length > 0 && (
+        <div className="bg-red-950/20 border border-red-800/40 rounded-xl p-5">
+          <div className="flex items-center gap-2 mb-3">
+            <AlertTriangle size={15} className="text-red-400" />
+            <h3 className="text-red-300 font-semibold text-sm">Adverse Media Alerts ({(adverseAlerts as any[]).length})</h3>
+            <span className="text-gray-500 text-xs">Subjects with adverse media hits from recent screenings</span>
+          </div>
+          <div className="space-y-2">
+            {(adverseAlerts as any[]).map((a: any) => (
+              <div key={a.id} className="bg-white/5 rounded-lg p-3 flex items-center justify-between">
+                <div>
+                  <span className="text-white text-sm font-medium">{a.subject_name}</span>
+                  <span className="text-gray-400 text-xs ml-2">{a.subject_type}</span>
+                  <p className="text-gray-400 text-xs mt-0.5">{a.adverse_media_summary ?? 'Adverse media identified'}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs px-2 py-0.5 rounded bg-red-900/50 text-red-300">{a.adverse_media_hits} hit{a.adverse_media_hits > 1 ? 's' : ''}</span>
+                  <span className="text-gray-500 text-xs">{a.screened_at ? new Date(a.screened_at).toLocaleDateString() : ''}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* PEP Register */}
       <div>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-white font-semibold">PEP Register ({peps.length})</h3>
           <div className="flex items-center gap-3">
+            <Button size="sm" variant="outline"
+              className="text-xs border-purple-500/40 text-purple-300 hover:bg-purple-950/40"
+              onClick={handleBatchScreen} disabled={batchRunning}>
+              {batchRunning ? <Loader2 size={12} className="animate-spin mr-1" /> : <Zap size={12} className="mr-1" />}
+              Screen All Unscreened
+            </Button>
             <PEPImportButton onRefresh={() => pepQ.refetch()} />
             <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5">
               <Search size={12} className="text-gray-500" />
@@ -1051,12 +1125,38 @@ function SanctionsImportButton({ onRefresh }: { onRefresh: () => void }) {
 function AuditTrailTab() {
   const [entityFilter, setEntityFilter] = useState("");
   const [reportId, setReportId] = useState("");
+  const [exportMsg, setExportMsg] = useState("");
+
   const { data, isLoading, refetch } = trpc.finInvestigations.getAuditLog.useQuery(
     { reportId: reportId ? Number(reportId) : undefined, entityType: (entityFilter || undefined) as "report" | "pep_entity" | "sanctions_entry" | "screening_result" | undefined, limit: 100 },
     { refetchInterval: 30000 }
   );
   const runRefreshMut = trpc.finInvestigations.triggerSanctionsRefresh.useMutation({ onSuccess: () => refetch() });
   const { data: refreshLog } = trpc.finInvestigations.getSanctionsRefreshLog.useQuery(undefined, { refetchInterval: 60000 });
+  const exportQ = trpc.finInvestigations.exportAuditLogCsv.useQuery(
+    { reportId: reportId ? Number(reportId) : undefined, entityType: (entityFilter || undefined) as any, limit: 1000 },
+    { enabled: false }
+  );
+
+  // Adverse media critical alert check
+  const { data: adverseAlerts } = trpc.finInvestigations.getAdverseMediaAlerts.useQuery({ limit: 10 }, { refetchInterval: 120000 });
+  const criticalAlerts = (adverseAlerts as any[] | undefined)?.filter((a: any) => a.adverse_media_hits >= 3) ?? [];
+
+  const handleExportCsv = async () => {
+    setExportMsg("Preparing export...");
+    const result = await exportQ.refetch();
+    if (result.data?.csv) {
+      const blob = new Blob([result.data.csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `triveracore-audit-log-${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setExportMsg(`Exported ${result.data.count} entries`);
+      setTimeout(() => setExportMsg(""), 4000);
+    }
+  };
 
   const ACTION_COLORS: Record<string, string> = {
     created:        "bg-green-900/40 text-green-300",
@@ -1115,6 +1215,20 @@ function AuditTrailTab() {
         )}
       </div>
 
+      {/* Critical Adverse Media Alert Banner */}
+      {criticalAlerts.length > 0 && (
+        <div className="bg-red-950/30 border border-red-700/50 rounded-xl p-4 flex items-center gap-3">
+          <AlertTriangle size={18} className="text-red-400 shrink-0" />
+          <div className="flex-1">
+            <p className="text-red-300 font-semibold text-sm">{criticalAlerts.length} Critical Adverse Media Alert{criticalAlerts.length > 1 ? 's' : ''}</p>
+            <p className="text-gray-400 text-xs mt-0.5">
+              {criticalAlerts.slice(0, 3).map((a: any) => a.subject_name).join(', ')}{criticalAlerts.length > 3 ? ` +${criticalAlerts.length - 3} more` : ''} — high adverse media hit count. MLRO review recommended.
+            </p>
+          </div>
+          <span className="text-red-400 text-xs font-bold px-2 py-1 bg-red-900/40 rounded">ACTION REQUIRED</span>
+        </div>
+      )}
+
       {/* Audit Log */}
       <div className="bg-[#0d1321] border border-white/10 rounded-xl p-5">
         <div className="flex items-center justify-between mb-4">
@@ -1123,7 +1237,11 @@ function AuditTrailTab() {
             <h2 className="text-white font-semibold text-sm">Immutable Audit Log</h2>
             <span className="text-gray-500 text-xs">(all actions logged for regulatory compliance)</span>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 items-center">
+            {exportMsg && <span className="text-green-400 text-xs">{exportMsg}</span>}
+            <Button size="sm" variant="outline" className="text-xs border-green-500/40 text-green-400 hover:bg-green-950/40" onClick={handleExportCsv}>
+              <Download size={11} className="mr-1" />Export CSV
+            </Button>
             <input value={reportId} onChange={e => setReportId(e.target.value)} placeholder="Filter by Report ID"
               className="bg-white/5 border border-white/10 rounded px-2 py-1 text-xs text-white placeholder-gray-500 w-32" />
             <select value={entityFilter} onChange={e => setEntityFilter(e.target.value)}
