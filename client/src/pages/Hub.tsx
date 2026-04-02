@@ -255,6 +255,8 @@ export default function Hub() {
   const [hasShownAlert, setHasShownAlert] = useState(false);
   const [showPrintView, setShowPrintView] = useState(false);
   const [sendingToSlack, setSendingToSlack] = useState(false);
+  const [sendingToTeams, setSendingToTeams] = useState(false);
+  const [trendRange, setTrendRange] = useState<7 | 30 | 90>(30);
   const { user } = useAuth();
   const isManager = user?.role === "admin" || (user as any)?.role === "manager";
 
@@ -337,6 +339,32 @@ export default function Hub() {
     { label: "High-Risk Countries",value: liveMetrics.highRiskCountries,  status: (liveMetrics.highRiskCountries > 3 ? "warn" : "neutral") as "ok" | "warn" | "alert" | "neutral" },
   ] : [];
 
+  // Save a full metric snapshot to localStorage for the Saved Snapshots page
+  const saveMetricSnapshot = (label: string) => {
+    if (!managerMetrics) return;
+    const SNAP_KEY = "clarix_saved_snapshots";
+    const snap = {
+      id: Date.now().toString(),
+      savedAt: new Date().toISOString(),
+      label,
+      metrics: {
+        approvalQueueDepth: managerMetrics.approvalQueueDepth,
+        slaBreaches: managerMetrics.slaBreaches,
+        slaApproaching: managerMetrics.slaApproaching,
+        openCases: managerMetrics.openCases,
+        highPriorityCases: managerMetrics.highPriorityCases,
+        closedThisWeek: managerMetrics.closedThisWeek,
+        activeServiceRequests: managerMetrics.activeServiceRequests,
+        teamCapacityPct: managerMetrics.teamCapacityPct,
+      },
+    };
+    try {
+      const existing = JSON.parse(localStorage.getItem(SNAP_KEY) ?? "[]");
+      const updated = [snap, ...existing].slice(0, 20); // Keep last 20 snapshots
+      localStorage.setItem(SNAP_KEY, JSON.stringify(updated));
+    } catch { /* ignore */ }
+  };
+
   // Export helpers
   const saveExportToHistory = (type: string, filename: string) => {
     const newExport = {
@@ -380,6 +408,7 @@ export default function Hub() {
       a.click();
       URL.revokeObjectURL(url);
       saveExportToHistory("CSV", filename);
+      saveMetricSnapshot(`CSV Export — ${timestamp}`);
     } finally {
       setTimeout(() => setExportingCsv(false), 1000);
     }
@@ -437,6 +466,7 @@ For detailed analysis, visit the Manager Portal in CLARIX Hub.
       a.click();
       URL.revokeObjectURL(url);
       saveExportToHistory("Report", filename);
+      saveMetricSnapshot(`Report Export — ${new Date().toISOString().split('T')[0]}`);
     } finally {
       setTimeout(() => setExportingPdf(false), 1000);
     }
@@ -736,6 +766,23 @@ For detailed analysis, visit the Manager Portal in CLARIX Hub.
                         <ExternalLink style={{ width: 11, height: 11 }} />
                         Print / Share
                       </button>
+                      <button
+                        onClick={() => navigate("/saved-snapshots")}
+                        style={{
+                          display: "flex", alignItems: "center", gap: 6,
+                          fontSize: 11, fontWeight: 600,
+                          color: "oklch(0.720 0.190 65)",
+                          background: "oklch(0.720 0.190 65 / 8%)",
+                          border: "1px solid oklch(0.720 0.190 65 / 25%)",
+                          borderRadius: 6, padding: "5px 12px", cursor: "pointer",
+                          transition: "all 0.15s",
+                        }}
+                        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = "oklch(0.720 0.190 65 / 15%)"; }}
+                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "oklch(0.720 0.190 65 / 8%)"; }}
+                      >
+                        <TrendingUp style={{ width: 11, height: 11 }} />
+                        Saved Snapshots
+                      </button>
                     </div>
 
                     {/* Schedule configuration panel */}
@@ -877,6 +924,35 @@ For detailed analysis, visit the Manager Portal in CLARIX Hub.
                   {sendingToSlack ? "Sending..." : "Send to Slack"}
                 </button>
                 <button
+                  onClick={async () => {
+                    setSendingToTeams(true);
+                    try {
+                      await sendToSlackMutation.mutateAsync({
+                        eventType: "manager_metrics",
+                        title: "CLARIX Manager Portal — Metrics Snapshot",
+                        message: `Approval Queue: ${managerMetrics.approvalQueueDepth} | SLA Breaches: ${managerMetrics.slaBreaches} | Active Cases: ${managerMetrics.openCases} | Completed This Week: ${managerMetrics.closedThisWeek}`,
+                        severity: "info",
+                      });
+                      alert("Metrics sent to Teams!");
+                    } catch (err: any) {
+                      alert(`Failed to send to Teams: ${err.message}`);
+                    } finally {
+                      setSendingToTeams(false);
+                    }
+                  }}
+                  disabled={sendingToTeams}
+                  style={{
+                    display: "flex", alignItems: "center", gap: 6,
+                    background: sendingToTeams ? "#e0e0e0" : "#6264A7",
+                    color: sendingToTeams ? "#999" : "white",
+                    border: "none", borderRadius: 6,
+                    padding: "8px 16px", fontSize: 12, fontWeight: 600,
+                    cursor: sendingToTeams ? "default" : "pointer",
+                  }}
+                >
+                  {sendingToTeams ? "Sending..." : "Send to Teams"}
+                </button>
+                <button
                   onClick={() => setShowPrintView(false)}
                   style={{
                     background: "#f5f5f5", border: "1px solid #ddd", borderRadius: 6,
@@ -949,9 +1025,53 @@ For detailed analysis, visit the Manager Portal in CLARIX Hub.
                 return <text key={d.date} x={x} y={chartH + 14} fontSize={8} fill="#aaa" textAnchor="middle">{label}</text>;
               });
 
+              // Slice data based on selected range
+              const sliceData = (arr: Array<{ date: string; value: number }>) => arr.slice(-trendRange);
+              const displayCompleted = sliceData(completed);
+              const displaySlaBreaches = sliceData(slaBreaches);
+              const displayMaxVal = Math.max(
+                ...displayCompleted.map(d => d.value),
+                ...displaySlaBreaches.map(d => d.value),
+                1
+              );
+              const displayPts = trendRange;
+              const displayBarW = Math.floor(chartW / displayPts) - 2;
+
+              const displayToBar = (arr: Array<{ date: string; value: number }>, color: string, offsetX: number) =>
+                arr.map((d, i) => {
+                  const h = Math.max(2, Math.round((d.value / displayMaxVal) * chartH));
+                  const x = i * (chartW / displayPts) + offsetX;
+                  const y = chartH - h;
+                  return <rect key={d.date} x={x} y={y} width={displayBarW / 2} height={h} fill={color} rx={1} opacity={0.85} />;
+                });
+
+              const displayLabels = displayCompleted.map((d, i) => {
+                const skipInterval = trendRange === 7 ? 1 : trendRange === 30 ? 5 : 10;
+                if (i % skipInterval !== 0) return null;
+                const x = i * (chartW / displayPts) + displayBarW / 2;
+                const label = new Date(d.date).toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
+                return <text key={d.date} x={x} y={chartH + 14} fontSize={8} fill="#aaa" textAnchor="middle">{label}</text>;
+              });
+
               return (
                 <div style={{ marginBottom: 30 }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: "#333", marginBottom: 10 }}>30-Day Trend</div>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: "#333" }}>{trendRange}-Day Trend</div>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      {([7, 30, 90] as const).map(r => (
+                        <button
+                          key={r}
+                          onClick={() => setTrendRange(r)}
+                          style={{
+                            background: trendRange === r ? "#4A154B" : "#f5f5f5",
+                            color: trendRange === r ? "white" : "#666",
+                            border: "1px solid #ddd", borderRadius: 4,
+                            padding: "4px 10px", fontSize: 10, fontWeight: 600, cursor: "pointer",
+                          }}
+                        >{r}d</button>
+                      ))}
+                    </div>
+                  </div>
                   <div style={{ display: "flex", gap: 16, marginBottom: 8 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 10, color: "#555" }}>
                       <div style={{ width: 10, height: 10, background: "#388e3c", borderRadius: 2 }} /> Completed Cases
@@ -965,9 +1085,9 @@ For detailed analysis, visit the Manager Portal in CLARIX Hub.
                     {[0.25, 0.5, 0.75, 1].map(pct => (
                       <line key={pct} x1={0} y1={chartH - pct * chartH} x2={chartW} y2={chartH - pct * chartH} stroke="#e0e0e0" strokeWidth={0.5} />
                     ))}
-                    {toBar(completed, "#388e3c", 0)}
-                    {toBar(slaBreaches, "#d32f2f", barW / 2 + 1)}
-                    {labels}
+                    {displayToBar(displayCompleted, "#388e3c", 0)}
+                    {displayToBar(displaySlaBreaches, "#d32f2f", displayBarW / 2 + 1)}
+                    {displayLabels}
                   </svg>
                 </div>
               );

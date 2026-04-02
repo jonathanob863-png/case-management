@@ -63,6 +63,7 @@ import AiAnalysts from "./pages/AiAnalysts";
 import AdminConsole from "./pages/AdminConsole";
 import ComplianceHub from "./pages/ComplianceHub";
 import IntelRegisters from "./pages/IntelRegisters";
+import SavedSnapshots from "./pages/SavedSnapshots";
 
 function AuthenticatedApp() {
   return (
@@ -70,6 +71,7 @@ function AuthenticatedApp() {
       <Switch>
         {/* Hub — main analyst/manager dashboard */}
         <Route path={"/hub"} component={Hub} />
+        <Route path={"/saved-snapshots"} component={SavedSnapshots} />
         {/* Legacy / redirect — keep "/" pointing to hub when authenticated (DashboardLayout handles redirect) */}
         <Route path={"/"} component={Hub} />
         <Route path={"/sop-bot"} component={SopBot} />
