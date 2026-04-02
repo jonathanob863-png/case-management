@@ -1,4 +1,3 @@
-import SopDownloadButton from "@/components/SopDownloadButton";
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -8,11 +7,170 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { BookOpen, Search, Plus, ExternalLink, Trash2, Bot, Loader2, Pencil, Copy, Tag } from "lucide-react";
+import {
+  BookOpen, Search, Plus, ExternalLink, Trash2, Bot, Loader2,
+  Pencil, Copy, Tag, Download, History, X, FileText, Clock, User
+} from "lucide-react";
 import { Streamdown } from "streamdown";
 
 const CATEGORIES = ["Monitoring","Investigation","Onboarding","Case Management","Reporting","Tools","Compliance","General"];
 
+// ── Open SOP in new tab ──────────────────────────────────────────────────────
+function openSopInNewTab(sop: { title: string; content?: string | null; version?: string | null; owner?: string | null; category?: string | null }) {
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>${sop.title}</title>
+<style>
+  body { font-family: 'Segoe UI', Arial, sans-serif; max-width: 860px; margin: 40px auto; padding: 0 24px; color: #1a1a2e; background: #fff; }
+  h1 { font-size: 1.6rem; font-weight: 700; margin-bottom: 4px; color: #0d1b2a; }
+  .meta { font-size: 0.8rem; color: #6b7280; margin-bottom: 24px; display: flex; gap: 16px; flex-wrap: wrap; }
+  .meta span { display: flex; align-items: center; gap: 4px; }
+  .badge { background: #e0e7ff; color: #3730a3; padding: 2px 10px; border-radius: 99px; font-size: 0.75rem; font-weight: 600; }
+  .content { line-height: 1.75; font-size: 0.95rem; white-space: pre-wrap; color: #374151; }
+  .divider { border: none; border-top: 1px solid #e5e7eb; margin: 20px 0; }
+  @media print { body { margin: 20px; } }
+</style>
+</head>
+<body>
+<h1>${sop.title}</h1>
+<div class="meta">
+  ${sop.category ? `<span><span class="badge">${sop.category}</span></span>` : ""}
+  ${sop.version ? `<span>Version: <strong>${sop.version}</strong></span>` : ""}
+  ${sop.owner ? `<span>Owner: <strong>${sop.owner}</strong></span>` : ""}
+</div>
+<hr class="divider" />
+<div class="content">${(sop.content ?? "No content available.").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>
+</body>
+</html>`;
+  const blob = new Blob([html], { type: "text/html" });
+  const url = URL.createObjectURL(blob);
+  window.open(url, "_blank");
+}
+
+// ── Download SOP as HTML (printable PDF) ────────────────────────────────────
+function downloadSop(sop: { title: string; content?: string | null; version?: string | null; owner?: string | null; category?: string | null }) {
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>${sop.title}</title>
+<style>
+  body { font-family: 'Segoe UI', Arial, sans-serif; max-width: 860px; margin: 40px auto; padding: 0 24px; color: #1a1a2e; }
+  h1 { font-size: 1.6rem; font-weight: 700; margin-bottom: 4px; }
+  .meta { font-size: 0.8rem; color: #6b7280; margin-bottom: 24px; }
+  .content { line-height: 1.75; font-size: 0.95rem; white-space: pre-wrap; }
+  @media print { body { margin: 20px; } }
+</style>
+</head>
+<body>
+<h1>${sop.title}</h1>
+<div class="meta">
+  ${sop.category ? `Category: ${sop.category} &nbsp;|&nbsp; ` : ""}
+  ${sop.version ? `Version: ${sop.version} &nbsp;|&nbsp; ` : ""}
+  ${sop.owner ? `Owner: ${sop.owner}` : ""}
+</div>
+<hr />
+<div class="content">${(sop.content ?? "No content available.").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>
+</body>
+</html>`;
+  const blob = new Blob([html], { type: "text/html" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${sop.title.replace(/[^a-z0-9]/gi, "_")}.html`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast.success("Downloaded — open in browser and use Print → Save as PDF");
+}
+
+// ── Version History Panel ────────────────────────────────────────────────────
+function VersionHistoryPanel({ sopId, onClose }: { sopId: number; onClose: () => void }) {
+  const { data: versions, isLoading } = trpc.sop.getVersionHistory.useQuery({ sopId });
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-end"
+      style={{ background: "rgba(0,0,0,0.5)" }}
+      onClick={onClose}
+    >
+      <div
+        className="h-full w-full max-w-md overflow-y-auto"
+        style={{ background: "#0d1117", borderLeft: "1px solid rgba(255,255,255,0.1)" }}
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between px-5 py-4 sticky top-0" style={{ background: "#0d1117", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+          <div className="flex items-center gap-2">
+            <History className="w-4 h-4" style={{ color: "#60a5fa" }} />
+            <span className="font-semibold text-sm" style={{ color: "#e2e8f0" }}>Version History</span>
+          </div>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-300">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        <div className="p-5 space-y-3">
+          {isLoading && (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="w-5 h-5 animate-spin text-gray-500" />
+            </div>
+          )}
+          {!isLoading && (!versions || versions.length === 0) && (
+            <div className="text-center py-8">
+              <History className="w-8 h-8 mx-auto mb-2 opacity-30" style={{ color: "#60a5fa" }} />
+              <p className="text-sm" style={{ color: "#475569" }}>No version history yet. Edits will be tracked here.</p>
+            </div>
+          )}
+          {(versions ?? []).map((v, i) => (
+            <div
+              key={v.id}
+              className="rounded-xl p-4 space-y-2"
+              style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  {v.version && (
+                    <Badge className="text-xs" style={{ background: "rgba(37,99,235,0.15)", border: "1px solid rgba(37,99,235,0.3)", color: "#60a5fa" }}>
+                      {v.version}
+                    </Badge>
+                  )}
+                  <span className="text-xs font-semibold" style={{ color: "#e2e8f0" }}>
+                    {i === 0 ? "Previous version" : `Version ${(versions ?? []).length - i}`}
+                  </span>
+                </div>
+                <span className="text-xs" style={{ color: "#475569" }}>
+                  {new Date(v.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                </span>
+              </div>
+              {v.edited_by_name && (
+                <div className="flex items-center gap-1.5 text-xs" style={{ color: "#64748b" }}>
+                  <User className="w-3 h-3" />
+                  {v.edited_by_name}
+                </div>
+              )}
+              {v.change_note && (
+                <div className="text-xs rounded-lg px-3 py-2" style={{ background: "rgba(255,255,255,0.04)", color: "#94a3b8" }}>
+                  {v.change_note}
+                </div>
+              )}
+              {v.content && (
+                <details className="text-xs" style={{ color: "#475569" }}>
+                  <summary className="cursor-pointer hover:text-gray-300 select-none">View content snapshot</summary>
+                  <div className="mt-2 rounded p-2 whitespace-pre-wrap" style={{ background: "rgba(0,0,0,0.2)", maxHeight: 200, overflowY: "auto" }}>
+                    {v.content}
+                  </div>
+                </details>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Main SopBot component ────────────────────────────────────────────────────
 export default function SopBot() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
@@ -20,14 +178,15 @@ export default function SopBot() {
   const [aiAnswer, setAiAnswer] = useState("");
   const [addOpen, setAddOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const [editSop, setEditSop] = useState<{id:number,title:string,category:string,content:string,tags:string,driveUrl:string,version:string,owner:string}|null>(null);
+  const [editSop, setEditSop] = useState<{id:number;title:string;category:string;content:string;tags:string;driveUrl:string;version:string;owner:string;changeNote:string}|null>(null);
   const [tagFilter, setTagFilter] = useState("");
+  const [historyForSopId, setHistoryForSopId] = useState<number | null>(null);
   const [form, setForm] = useState({ title: "", category: "", content: "", tags: "", driveUrl: "", version: "", owner: "" });
 
   const { data: sops, refetch } = trpc.sop.list.useQuery({ search: search || undefined, category: category === "all" ? undefined : category });
   const createMut = trpc.sop.create.useMutation({ onSuccess: () => { refetch(); setAddOpen(false); setForm({ title: "", category: "", content: "", tags: "", driveUrl: "", version: "", owner: "" }); toast.success("SOP added"); } });
   const deleteMut = trpc.sop.delete.useMutation({ onSuccess: () => { refetch(); toast.success("SOP removed"); } });
-  const updateMut = trpc.sop.update.useMutation({ onSuccess: () => { refetch(); setEditOpen(false); setEditSop(null); toast.success("SOP updated"); } });
+  const updateMut = trpc.sop.update.useMutation({ onSuccess: () => { refetch(); setEditOpen(false); setEditSop(null); toast.success("SOP updated — version saved to history"); } });
   const askMut = trpc.sop.askAI.useMutation({ onSuccess: (data) => setAiAnswer(String(data.answer)) });
   const resolveQueryMut = trpc.sop.aiResolveQuery.useMutation();
   const gapMut = trpc.sop.aiAnalyseGaps.useMutation();
@@ -37,6 +196,7 @@ export default function SopBot() {
   const [gapResult, setGapResult] = useState<any>(null);
   const [gapLoading, setGapLoading] = useState(false);
   const [showAdvancedAI, setShowAdvancedAI] = useState(false);
+
   const handleResolve = async () => {
     setResolveLoading(true);
     try {
@@ -46,6 +206,7 @@ export default function SopBot() {
     } catch { toast.error("Resolution failed"); }
     finally { setResolveLoading(false); }
   };
+
   const handleGapAnalysis = async () => {
     setGapLoading(true);
     try {
@@ -56,8 +217,8 @@ export default function SopBot() {
     finally { setGapLoading(false); }
   };
 
-  const filteredSops = tagFilter ? sops?.filter(s=>s.tags?.split(",").map(t=>t.trim()).includes(tagFilter)) : sops;
-  const allTags: string[] = Array.from(new Set((sops??[]).flatMap(s=>s.tags?s.tags.split(",").map(t=>t.trim()).filter(Boolean):[])));
+  const filteredSops = tagFilter ? sops?.filter(s => s.tags?.split(",").map(t => t.trim()).includes(tagFilter)) : sops;
+  const allTags: string[] = Array.from(new Set((sops ?? []).flatMap(s => s.tags ? s.tags.split(",").map(t => t.trim()).filter(Boolean) : [])));
 
   const handleAsk = () => {
     if (!aiQuestion.trim()) return;
@@ -67,15 +228,15 @@ export default function SopBot() {
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "rgba(30,144,255,0.15)", border: "1px solid rgba(30,144,255,0.3)" }}>
             <BookOpen className="w-5 h-5" style={{ color: "#1e90ff" }} />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-foreground">SOP BOT</h1>
-            <SopDownloadButton sopKey="sop-bot" label="Working Instructions" variant="compact" />
-            <p className="text-xs text-muted-foreground">Search and query standard operating procedures</p>
+            <h1 className="text-xl font-bold text-foreground">SOP & Working Instructions</h1>
+            <p className="text-xs text-muted-foreground">Search, query, and manage standard operating procedures</p>
           </div>
         </div>
         <Dialog open={addOpen} onOpenChange={setAddOpen}>
@@ -85,18 +246,18 @@ export default function SopBot() {
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-lg">
-            <DialogHeader><DialogTitle>Add SOP</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>Add SOP / Working Instruction</DialogTitle></DialogHeader>
             <div className="space-y-3">
               <Input placeholder="Title *" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
               <Select value={form.category} onValueChange={v => setForm(f => ({ ...f, category: v }))}>
                 <SelectTrigger><SelectValue placeholder="Category" /></SelectTrigger>
                 <SelectContent>{CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
               </Select>
-              <Textarea placeholder="Content / description" rows={4} value={form.content} onChange={e => setForm(f => ({ ...f, content: e.target.value }))} />
+              <Textarea placeholder="Content / description" rows={6} value={form.content} onChange={e => setForm(f => ({ ...f, content: e.target.value }))} />
               <Input placeholder="Tags (comma separated)" value={form.tags} onChange={e => setForm(f => ({ ...f, tags: e.target.value }))} />
-              <Input placeholder="Google Drive URL" value={form.driveUrl} onChange={e => setForm(f => ({ ...f, driveUrl: e.target.value }))} />
+              <Input placeholder="Google Drive URL (optional)" value={form.driveUrl} onChange={e => setForm(f => ({ ...f, driveUrl: e.target.value }))} />
               <div className="flex gap-2">
-                <Input placeholder="Version (e.g. v1.2)" value={form.version} onChange={e => setForm(f => ({ ...f, version: e.target.value }))} />
+                <Input placeholder="Version (e.g. v1.0)" value={form.version} onChange={e => setForm(f => ({ ...f, version: e.target.value }))} />
                 <Input placeholder="Owner" value={form.owner} onChange={e => setForm(f => ({ ...f, owner: e.target.value }))} />
               </div>
               <Button className="w-full" disabled={!form.title || createMut.isPending} onClick={() => createMut.mutate(form)}>
@@ -107,6 +268,7 @@ export default function SopBot() {
         </Dialog>
       </div>
 
+      {/* AI Ask */}
       <div className="rounded-xl p-4 space-y-3" style={{ background: "rgba(156,95,255,0.08)", border: "1px solid rgba(156,95,255,0.2)" }}>
         <div className="flex items-center gap-2">
           <Bot className="w-4 h-4" style={{ color: "#9c5fff" }} />
@@ -124,7 +286,8 @@ export default function SopBot() {
           </div>
         )}
       </div>
-      {/* Advanced AI Panel */}
+
+      {/* Advanced AI */}
       <div className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(30,144,255,0.2)" }}>
         <button
           className="w-full flex items-center justify-between px-4 py-3 text-sm font-semibold"
@@ -140,17 +303,8 @@ export default function SopBot() {
               <div className="text-xs font-semibold text-blue-400 mb-2">Multi-Step SOP Resolver</div>
               <p className="text-xs text-muted-foreground mb-3">Describe a complex operational scenario and the AI will search your SOP library, cross-reference procedures, and produce a step-by-step resolution plan.</p>
               <div className="flex gap-2">
-                <input
-                  value={resolveQuery}
-                  onChange={e => setResolveQuery(e.target.value)}
-                  placeholder="e.g. Suspicious login from foreign IP on executive account during off-hours"
-                  style={{ flex: 1, background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "8px 12px", color: "#e6edf3", fontSize: 13 }}
-                />
-                <button
-                  onClick={handleResolve}
-                  disabled={resolveLoading}
-                  style={{ background: "rgba(30,144,255,0.2)", border: "1px solid rgba(30,144,255,0.3)", borderRadius: 8, padding: "8px 16px", color: "#1e90ff", fontWeight: 600, fontSize: 13, cursor: resolveLoading ? "not-allowed" : "pointer", opacity: resolveLoading ? 0.6 : 1 }}
-                >
+                <input value={resolveQuery} onChange={e => setResolveQuery(e.target.value)} placeholder="e.g. Suspicious login from foreign IP on executive account during off-hours" style={{ flex: 1, background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "8px 12px", color: "#e6edf3", fontSize: 13 }} />
+                <button onClick={handleResolve} disabled={resolveLoading} style={{ background: "rgba(30,144,255,0.2)", border: "1px solid rgba(30,144,255,0.3)", borderRadius: 8, padding: "8px 16px", color: "#1e90ff", fontWeight: 600, fontSize: 13, cursor: resolveLoading ? "not-allowed" : "pointer", opacity: resolveLoading ? 0.6 : 1 }}>
                   {resolveLoading ? "Resolving..." : "Resolve"}
                 </button>
               </div>
@@ -160,14 +314,11 @@ export default function SopBot() {
                     <div>
                       <div className="text-xs font-semibold text-blue-400 mb-1">SOPs Referenced ({resolveResult.referencedSops.length}):</div>
                       <div className="flex flex-wrap gap-1">
-                        {resolveResult.referencedSops.map((s: {id:number,title:string,category:string|null}, i: number) => (
-                          <span key={i} className="text-xs px-2 py-0.5 rounded" style={{ background: "rgba(30,144,255,0.15)", color: "#58a6ff" }} title={s.category ?? ""}>{s.title}</span>
+                        {resolveResult.referencedSops.map((s: {id:number;title:string;category:string|null}, i: number) => (
+                          <span key={i} className="text-xs px-2 py-0.5 rounded" style={{ background: "rgba(30,144,255,0.15)", color: "#58a6ff" }}>{s.title}</span>
                         ))}
                       </div>
                     </div>
-                  )}
-                  {resolveResult.searchTerms?.length > 0 && (
-                    <div className="text-xs" style={{color:"#8b949e"}}>Search terms used: {(resolveResult.searchTerms as string[]).join(", ")}</div>
                   )}
                   <div>
                     <div className="text-xs font-semibold text-blue-400 mb-1">Resolution Plan:</div>
@@ -179,11 +330,7 @@ export default function SopBot() {
             <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: 16 }}>
               <div className="text-xs font-semibold text-purple-400 mb-2">SOP Library Gap Analyser</div>
               <p className="text-xs text-muted-foreground mb-3">Scan your entire SOP library to identify coverage gaps, outdated procedures, and recommended new SOPs.</p>
-              <button
-                onClick={handleGapAnalysis}
-                disabled={gapLoading}
-                style={{ background: "rgba(88,28,135,0.3)", border: "1px solid rgba(88,28,135,0.5)", borderRadius: 8, padding: "8px 16px", color: "#c084fc", fontWeight: 600, fontSize: 13, cursor: gapLoading ? "not-allowed" : "pointer", opacity: gapLoading ? 0.6 : 1 }}
-              >
+              <button onClick={handleGapAnalysis} disabled={gapLoading} style={{ background: "rgba(88,28,135,0.3)", border: "1px solid rgba(88,28,135,0.5)", borderRadius: 8, padding: "8px 16px", color: "#c084fc", fontWeight: 600, fontSize: 13, cursor: gapLoading ? "not-allowed" : "pointer", opacity: gapLoading ? 0.6 : 1 }}>
                 {gapLoading ? "Analysing..." : "Analyse Gaps"}
               </button>
               {gapResult && (
@@ -197,6 +344,7 @@ export default function SopBot() {
         )}
       </div>
 
+      {/* Search & filter */}
       <div className="flex gap-3">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -210,16 +358,18 @@ export default function SopBot() {
           </SelectContent>
         </Select>
       </div>
-      {allTags.length>0 && (
+
+      {allTags.length > 0 && (
         <div className="flex gap-1.5 flex-wrap items-center">
-          <Tag className="w-3.5 h-3.5 text-muted-foreground shrink-0"/>
-          {tagFilter && <button onClick={()=>setTagFilter("")} className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground hover:text-foreground">✕ Clear</button>}
-          {allTags.map(tag=>(
-            <button key={tag} onClick={()=>setTagFilter(tagFilter===tag?"":tag)} className="text-xs px-2 py-0.5 rounded-full transition-colors" style={{background:tagFilter===tag?"rgba(30,144,255,0.25)":"rgba(30,144,255,0.08)",color:"#1e90ff",border:`1px solid ${tagFilter===tag?"rgba(30,144,255,0.5)":"transparent"}`}}>{tag}</button>
+          <Tag className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+          {tagFilter && <button onClick={() => setTagFilter("")} className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground hover:text-foreground">✕ Clear</button>}
+          {allTags.map(tag => (
+            <button key={tag} onClick={() => setTagFilter(tf => tf === tag ? "" : tag)} className="text-xs px-2 py-0.5 rounded-full transition-colors" style={{ background: tagFilter === tag ? "rgba(30,144,255,0.25)" : "rgba(30,144,255,0.08)", color: "#1e90ff", border: `1px solid ${tagFilter === tag ? "rgba(30,144,255,0.5)" : "transparent"}` }}>{tag}</button>
           ))}
         </div>
       )}
 
+      {/* SOP list */}
       {!sops ? (
         <div className="flex items-center justify-center h-32"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
       ) : sops.length === 0 ? (
@@ -229,11 +379,19 @@ export default function SopBot() {
         </div>
       ) : (
         <div className="grid gap-3">
-          {(filteredSops??[]).map(sop => (
+          {(filteredSops ?? []).map(sop => (
             <div key={sop.id} className="rounded-xl p-4 flex items-start justify-between gap-4" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
               <div className="flex-1 min-w-0">
+                {/* Clickable title opens in new tab */}
                 <div className="flex items-center gap-2 flex-wrap mb-1">
-                  <span className="font-semibold text-sm text-foreground">{sop.title}</span>
+                  <button
+                    onClick={() => openSopInNewTab(sop)}
+                    className="font-semibold text-sm hover:underline text-left"
+                    style={{ color: "#60a5fa" }}
+                    title="Open in new tab"
+                  >
+                    {sop.title}
+                  </button>
                   {sop.category && <Badge variant="outline" className="text-xs">{sop.category}</Badge>}
                   {sop.version && <Badge variant="secondary" className="text-xs">{sop.version}</Badge>}
                   {sop.owner && <span className="text-xs text-muted-foreground">{sop.owner}</span>}
@@ -243,23 +401,39 @@ export default function SopBot() {
                 {sop.tags && (
                   <div className="flex gap-1 flex-wrap">
                     {sop.tags.split(",").map(t => t.trim()).filter(Boolean).map(tag => (
-                      <button key={tag} onClick={()=>setTagFilter(tf=>tf===tag?"":tag)} className="text-xs px-2 py-0.5 rounded-full transition-colors" style={{ background: tagFilter===tag?"rgba(30,144,255,0.25)":"rgba(30,144,255,0.1)", color: "#1e90ff" }}>{tag}</button>
+                      <button key={tag} onClick={() => setTagFilter(tf => tf === tag ? "" : tag)} className="text-xs px-2 py-0.5 rounded-full transition-colors" style={{ background: tagFilter === tag ? "rgba(30,144,255,0.25)" : "rgba(30,144,255,0.1)", color: "#1e90ff" }}>{tag}</button>
                     ))}
                   </div>
                 )}
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <Button size="icon" variant="ghost" className="h-8 w-8" title="Copy content" onClick={()=>{navigator.clipboard.writeText(sop.content??sop.title);toast.success("Copied");}}>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {/* Open in new tab */}
+                <Button size="icon" variant="ghost" className="h-8 w-8" title="Open in new tab" onClick={() => openSopInNewTab(sop)}>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </Button>
+                {/* Download */}
+                <Button size="icon" variant="ghost" className="h-8 w-8" title="Download as HTML (print to PDF)" onClick={() => downloadSop(sop)}>
+                  <Download className="w-3.5 h-3.5" />
+                </Button>
+                {/* Version history */}
+                <Button size="icon" variant="ghost" className="h-8 w-8" title="Version history" onClick={() => setHistoryForSopId(sop.id)}>
+                  <History className="w-3.5 h-3.5" />
+                </Button>
+                {/* Copy */}
+                <Button size="icon" variant="ghost" className="h-8 w-8" title="Copy content" onClick={() => { navigator.clipboard.writeText(sop.content ?? sop.title); toast.success("Copied"); }}>
                   <Copy className="w-3.5 h-3.5" />
                 </Button>
-                <Button size="icon" variant="ghost" className="h-8 w-8" title="Edit SOP" onClick={()=>{setEditSop({id:sop.id,title:sop.title,category:sop.category??"",content:sop.content??"",tags:sop.tags??"",driveUrl:sop.driveUrl??"",version:sop.version??"",owner:sop.owner??""});setEditOpen(true);}}>
+                {/* Edit */}
+                <Button size="icon" variant="ghost" className="h-8 w-8" title="Edit SOP" onClick={() => { setEditSop({ id: sop.id, title: sop.title, category: sop.category ?? "", content: sop.content ?? "", tags: sop.tags ?? "", driveUrl: sop.driveUrl ?? "", version: sop.version ?? "", owner: sop.owner ?? "", changeNote: "" }); setEditOpen(true); }}>
                   <Pencil className="w-3.5 h-3.5" />
                 </Button>
+                {/* External Drive link */}
                 {sop.driveUrl && (
                   <a href={sop.driveUrl} target="_blank" rel="noreferrer">
-                    <Button size="icon" variant="ghost" className="h-8 w-8"><ExternalLink className="w-3.5 h-3.5" /></Button>
+                    <Button size="icon" variant="ghost" className="h-8 w-8" title="Open in Google Drive"><FileText className="w-3.5 h-3.5" /></Button>
                   </a>
                 )}
+                {/* Delete */}
                 <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => deleteMut.mutate({ id: sop.id })}>
                   <Trash2 className="w-3.5 h-3.5" />
                 </Button>
@@ -268,31 +442,47 @@ export default function SopBot() {
           ))}
         </div>
       )}
+
       {/* Edit SOP Dialog */}
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent className="max-w-lg">
-          <DialogHeader><DialogTitle>Edit SOP</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Edit SOP / Working Instruction</DialogTitle></DialogHeader>
           {editSop && (
             <div className="space-y-3">
-              <Input placeholder="Title *" value={editSop.title} onChange={e=>setEditSop(s=>s?{...s,title:e.target.value}:s)}/>
-              <Select value={editSop.category} onValueChange={v=>setEditSop(s=>s?{...s,category:v}:s)}>
-                <SelectTrigger><SelectValue placeholder="Category"/></SelectTrigger>
-                <SelectContent>{CATEGORIES.map(c=><SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+              <Input placeholder="Title *" value={editSop.title} onChange={e => setEditSop(s => s ? { ...s, title: e.target.value } : s)} />
+              <Select value={editSop.category} onValueChange={v => setEditSop(s => s ? { ...s, category: v } : s)}>
+                <SelectTrigger><SelectValue placeholder="Category" /></SelectTrigger>
+                <SelectContent>{CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
               </Select>
-              <Textarea placeholder="Content" rows={5} value={editSop.content} onChange={e=>setEditSop(s=>s?{...s,content:e.target.value}:s)}/>
-              <Input placeholder="Tags (comma separated)" value={editSop.tags} onChange={e=>setEditSop(s=>s?{...s,tags:e.target.value}:s)}/>
+              <Textarea placeholder="Content" rows={6} value={editSop.content} onChange={e => setEditSop(s => s ? { ...s, content: e.target.value } : s)} />
+              <Input placeholder="Tags (comma separated)" value={editSop.tags} onChange={e => setEditSop(s => s ? { ...s, tags: e.target.value } : s)} />
               <div className="grid grid-cols-2 gap-2">
-                <Input placeholder="Version" value={editSop.version} onChange={e=>setEditSop(s=>s?{...s,version:e.target.value}:s)}/>
-                <Input placeholder="Owner" value={editSop.owner} onChange={e=>setEditSop(s=>s?{...s,owner:e.target.value}:s)}/>
+                <Input placeholder="Version (e.g. v1.2)" value={editSop.version} onChange={e => setEditSop(s => s ? { ...s, version: e.target.value } : s)} />
+                <Input placeholder="Owner" value={editSop.owner} onChange={e => setEditSop(s => s ? { ...s, owner: e.target.value } : s)} />
               </div>
-              <Input placeholder="Google Drive URL" value={editSop.driveUrl} onChange={e=>setEditSop(s=>s?{...s,driveUrl:e.target.value}:s)}/>
-              <Button className="w-full" disabled={!editSop.title||updateMut.isPending} onClick={()=>updateMut.mutate({id:editSop.id,title:editSop.title,category:editSop.category||undefined,content:editSop.content||undefined,tags:editSop.tags||undefined,driveUrl:editSop.driveUrl||undefined,version:editSop.version||undefined,owner:editSop.owner||undefined})}>
-                {updateMut.isPending?<Loader2 className="w-4 h-4 animate-spin"/>:"Save Changes"}
+              <Input placeholder="Google Drive URL" value={editSop.driveUrl} onChange={e => setEditSop(s => s ? { ...s, driveUrl: e.target.value } : s)} />
+              <Input
+                placeholder="Change note (for audit trail) — what changed and why?"
+                value={editSop.changeNote}
+                onChange={e => setEditSop(s => s ? { ...s, changeNote: e.target.value } : s)}
+                style={{ borderColor: "rgba(30,144,255,0.3)" }}
+              />
+              <div className="flex items-center gap-1.5 text-xs" style={{ color: "#475569" }}>
+                <History className="w-3 h-3" />
+                The previous version will be saved to audit history before saving.
+              </div>
+              <Button className="w-full" disabled={!editSop.title || updateMut.isPending} onClick={() => updateMut.mutate({ id: editSop.id, title: editSop.title, category: editSop.category || undefined, content: editSop.content || undefined, tags: editSop.tags || undefined, driveUrl: editSop.driveUrl || undefined, version: editSop.version || undefined, owner: editSop.owner || undefined, changeNote: editSop.changeNote || undefined })}>
+                {updateMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Changes"}
               </Button>
             </div>
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Version History Panel */}
+      {historyForSopId !== null && (
+        <VersionHistoryPanel sopId={historyForSopId} onClose={() => setHistoryForSopId(null)} />
+      )}
     </div>
   );
 }

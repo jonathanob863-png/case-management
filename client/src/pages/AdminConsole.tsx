@@ -1,0 +1,500 @@
+import { useAuth } from "@/_core/hooks/useAuth";
+import { trpc } from "@/lib/trpc";
+import { useLocation } from "wouter";
+import { useEffect, useState } from "react";
+import {
+  Shield, Users, Activity, Bot, Building2, AlertTriangle,
+  CheckCircle, XCircle, RefreshCw, Settings, TrendingUp,
+  Clock, Zap, Database, Eye, Lock, ChevronRight, BarChart2,
+  UserCheck, Globe, FileText
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
+
+type Tab = "overview" | "users" | "tenants" | "ai" | "health";
+
+export default function AdminConsole() {
+  const { user, loading } = useAuth();
+  const [, setLocation] = useLocation();
+  const [tab, setTab] = useState<Tab>("overview");
+  const [healthData, setHealthData] = useState<any>(null);
+  const [healthLoading, setHealthLoading] = useState(false);
+
+  const role = (user as any)?.role ?? "user";
+
+  // Redirect non-admins
+  useEffect(() => {
+    if (!loading && user && role !== "admin") {
+      setLocation("/hub");
+    }
+    if (!loading && !user) {
+      setLocation("/");
+    }
+  }, [loading, user, role, setLocation]);
+
+  const { data: usersData } = trpc.admin.listUsers.useQuery(
+    undefined,
+    { enabled: tab === "users" || tab === "overview" }
+  );
+
+  const updateRole = trpc.admin.updateUserRole.useMutation({
+    onSuccess: () => toast.success("Role updated"),
+    onError: (e) => toast.error(e.message),
+  });
+
+  const fetchHealth = async () => {
+    setHealthLoading(true);
+    try {
+      const res = await fetch("/api/health");
+      const data = await res.json();
+      setHealthData(data);
+    } catch {
+      toast.error("Health check failed");
+    } finally {
+      setHealthLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (tab === "health") fetchHealth();
+  }, [tab]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen" style={{ background: "#060a12" }}>
+        <RefreshCw className="w-6 h-6 animate-spin" style={{ color: "#2563eb" }} />
+      </div>
+    );
+  }
+
+  const TABS: { id: Tab; label: string; icon: any }[] = [
+    { id: "overview", label: "Overview", icon: BarChart2 },
+    { id: "users", label: "Users & Roles", icon: Users },
+    { id: "tenants", label: "Tenants", icon: Building2 },
+    { id: "ai", label: "AI Analysts", icon: Bot },
+    { id: "health", label: "System Health", icon: Activity },
+  ];
+
+  const OVERVIEW_METRICS = [
+    { label: "Total Users", value: usersData?.users?.length ?? "—", icon: Users, color: "#2563eb" },
+    { label: "Active Tenants", value: "—", icon: Building2, color: "#9c5fff" },
+    { label: "AI Decisions Today", value: "—", icon: Bot, color: "#06b6d4" },
+    { label: "System Status", value: "Live", icon: Activity, color: "#10b981" },
+  ];
+
+  const QUICK_LINKS = [
+    { label: "SaaS Tenant Admin", path: "/saas-admin", icon: Building2, desc: "Manage client tenants, invites, and billing" },
+    { label: "AI Analyst Engine", path: "/ai-analysts", icon: Bot, desc: "View AI triage decisions and override rates" },
+    { label: "System Health", path: "/system-health", icon: Activity, desc: "Full health diagnostics and DB checks" },
+    { label: "Workspace Integrations", path: "/workspace-integrations", icon: Globe, desc: "Slack, Teams, webhook configuration" },
+    { label: "Activity Log", path: "/activity-log", icon: Eye, desc: "Full audit trail of platform actions" },
+    { label: "Notification Rules", path: "/notification-rules", icon: Zap, desc: "Configure alert thresholds and routing" },
+    { label: "ISO Audit Tracker", path: "/iso-audit", icon: Lock, desc: "ISO 27001 compliance evidence and controls" },
+    { label: "Automated Reports", path: "/automated-reports", icon: FileText, desc: "Scheduled report configuration" },
+  ];
+
+  return (
+    <div
+      className="min-h-screen"
+      style={{
+        background: "linear-gradient(160deg, #060a12 0%, #080c18 40%, #0a0f1e 100%)",
+        color: "#e2e8f0",
+        fontFamily: "'Inter', sans-serif",
+      }}
+    >
+      {/* Top bar */}
+      <header
+        className="flex items-center justify-between px-8 py-4 sticky top-0 z-20"
+        style={{
+          background: "rgba(6,10,18,0.92)",
+          backdropFilter: "blur(12px)",
+          borderBottom: "1px solid rgba(255,255,255,0.06)",
+        }}
+      >
+        <div className="flex items-center gap-3">
+          <div
+            className="w-8 h-8 rounded-lg flex items-center justify-center"
+            style={{ background: "linear-gradient(135deg, #7c3aed, #2563eb)" }}
+          >
+            <Shield className="w-4 h-4 text-white" />
+          </div>
+          <div>
+            <div className="text-sm font-bold tracking-widest" style={{ fontFamily: "'Sora', sans-serif", letterSpacing: "0.15em" }}>
+              CLARIX
+            </div>
+            <div className="text-xs" style={{ color: "#475569" }}>Admin Console</div>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <Badge
+            className="text-xs"
+            style={{ background: "rgba(124,58,237,0.15)", border: "1px solid rgba(124,58,237,0.3)", color: "#a78bfa" }}
+          >
+            <Shield className="w-3 h-3 mr-1" /> Admin
+          </Badge>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setLocation("/hub")}
+            className="text-xs"
+            style={{ color: "#64748b" }}
+          >
+            Back to Hub
+          </Button>
+        </div>
+      </header>
+
+      {/* Page header */}
+      <div className="px-8 pt-8 pb-4">
+        <h1 className="text-2xl font-bold mb-1" style={{ fontFamily: "'Sora', sans-serif" }}>
+          Admin Console
+        </h1>
+        <p className="text-sm" style={{ color: "#475569" }}>
+          Platform administration, user management, tenant oversight, and system health.
+        </p>
+      </div>
+
+      {/* Tabs */}
+      <div className="px-8 mb-6">
+        <div
+          className="flex gap-1 p-1 rounded-xl w-fit"
+          style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}
+        >
+          {TABS.map(t => {
+            const Icon = t.icon;
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all"
+                style={{
+                  background: active ? "rgba(37,99,235,0.2)" : "transparent",
+                  border: active ? "1px solid rgba(37,99,235,0.35)" : "1px solid transparent",
+                  color: active ? "#60a5fa" : "#64748b",
+                }}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="px-8 pb-12">
+        {/* ── Overview ── */}
+        {tab === "overview" && (
+          <div className="space-y-6">
+            {/* Metric cards */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {OVERVIEW_METRICS.map(m => {
+                const Icon = m.icon;
+                return (
+                  <div
+                    key={m.label}
+                    className="rounded-xl p-5"
+                    style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}
+                  >
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-xs" style={{ color: "#475569" }}>{m.label}</span>
+                      <Icon className="w-4 h-4" style={{ color: m.color }} />
+                    </div>
+                    <div className="text-2xl font-bold" style={{ color: m.color, fontFamily: "'Sora', sans-serif" }}>
+                      {m.value}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Quick links */}
+            <div>
+              <h2 className="text-sm font-semibold mb-3" style={{ color: "#94a3b8" }}>Administration Tools</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {QUICK_LINKS.map(link => {
+                  const Icon = link.icon;
+                  return (
+                    <button
+                      key={link.label}
+                      onClick={() => setLocation(link.path)}
+                      className="text-left rounded-xl p-4 transition-all group"
+                      style={{
+                        background: "rgba(255,255,255,0.025)",
+                        border: "1px solid rgba(255,255,255,0.06)",
+                      }}
+                      onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = "rgba(37,99,235,0.3)"; (e.currentTarget as HTMLElement).style.background = "rgba(37,99,235,0.06)"; }}
+                      onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = "rgba(255,255,255,0.06)"; (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.025)"; }}
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <Icon className="w-4 h-4" style={{ color: "#60a5fa" }} />
+                        <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: "#60a5fa" }} />
+                      </div>
+                      <div className="text-sm font-semibold mb-1" style={{ color: "#e2e8f0" }}>{link.label}</div>
+                      <div className="text-xs leading-relaxed" style={{ color: "#475569" }}>{link.desc}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Recent users */}
+            {usersData?.users && usersData.users.length > 0 && (
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-sm font-semibold" style={{ color: "#94a3b8" }}>Recent Users</h2>
+                  <button onClick={() => setTab("users")} className="text-xs" style={{ color: "#60a5fa" }}>View all →</button>
+                </div>
+                <div
+                  className="rounded-xl overflow-hidden"
+                  style={{ border: "1px solid rgba(255,255,255,0.07)" }}
+                >
+                  {usersData.users.slice(0, 5).map((u: any, i: number) => (
+                    <div
+                      key={u.id}
+                      className="flex items-center justify-between px-5 py-3"
+                      style={{
+                        borderBottom: i < 4 ? "1px solid rgba(255,255,255,0.05)" : "none",
+                        background: "rgba(255,255,255,0.02)",
+                      }}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div
+                          className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold"
+                          style={{ background: "rgba(37,99,235,0.15)", color: "#60a5fa" }}
+                        >
+                          {u.name?.[0] ?? "?"}
+                        </div>
+                        <div>
+                          <div className="text-sm font-medium" style={{ color: "#e2e8f0" }}>{u.name}</div>
+                          <div className="text-xs" style={{ color: "#475569" }}>{u.email}</div>
+                        </div>
+                      </div>
+                      <Badge
+                        className="text-xs capitalize"
+                        style={{
+                          background: u.role === "admin" ? "rgba(124,58,237,0.15)" : u.role === "manager" ? "rgba(37,99,235,0.15)" : "rgba(255,255,255,0.06)",
+                          border: u.role === "admin" ? "1px solid rgba(124,58,237,0.3)" : u.role === "manager" ? "1px solid rgba(37,99,235,0.3)" : "1px solid rgba(255,255,255,0.1)",
+                          color: u.role === "admin" ? "#a78bfa" : u.role === "manager" ? "#60a5fa" : "#94a3b8",
+                        }}
+                      >
+                        {u.role}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ── Users & Roles ── */}
+        {tab === "users" && (
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-semibold" style={{ color: "#e2e8f0" }}>
+                Users & Role Management
+              </h2>
+              <span className="text-xs" style={{ color: "#475569" }}>
+                {usersData?.users?.length ?? 0} users
+              </span>
+            </div>
+            <div
+              className="rounded-xl overflow-hidden"
+              style={{ border: "1px solid rgba(255,255,255,0.07)" }}
+            >
+              {(usersData?.users ?? []).map((u: any, i: number) => (
+                <div
+                  key={u.id}
+                  className="flex items-center justify-between px-5 py-4"
+                  style={{
+                    borderBottom: i < (usersData?.users?.length ?? 0) - 1 ? "1px solid rgba(255,255,255,0.05)" : "none",
+                    background: "rgba(255,255,255,0.02)",
+                  }}
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold"
+                      style={{ background: "rgba(37,99,235,0.15)", color: "#60a5fa" }}
+                    >
+                      {u.name?.[0] ?? "?"}
+                    </div>
+                    <div>
+                      <div className="text-sm font-medium" style={{ color: "#e2e8f0" }}>{u.name}</div>
+                      <div className="text-xs" style={{ color: "#475569" }}>{u.email}</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <select
+                      value={u.role}
+                      onChange={e => updateRole.mutate({ userId: u.id, role: e.target.value as any })}
+                      className="text-xs rounded-lg px-3 py-1.5 outline-none"
+                      style={{
+                        background: "rgba(255,255,255,0.06)",
+                        border: "1px solid rgba(255,255,255,0.12)",
+                        color: "#e2e8f0",
+                      }}
+                    >
+                      <option value="user">User</option>
+                      <option value="analyst">Analyst</option>
+                      <option value="manager">Manager</option>
+                      <option value="admin">Admin</option>
+                    </select>
+                  </div>
+                </div>
+              ))}
+              {(!usersData?.users || usersData.users.length === 0) && (
+                <div className="px-5 py-8 text-center text-sm" style={{ color: "#475569" }}>
+                  No users found
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ── Tenants ── */}
+        {tab === "tenants" && (
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-semibold" style={{ color: "#e2e8f0" }}>Tenant Management</h2>
+              <Button size="sm" onClick={() => setLocation("/saas-admin")} className="text-xs gap-1.5">
+                <Building2 className="w-3.5 h-3.5" /> Open SaaS Admin
+              </Button>
+            </div>
+            <div
+              className="rounded-xl p-8 text-center"
+              style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}
+            >
+              <Building2 className="w-10 h-10 mx-auto mb-3" style={{ color: "#9c5fff" }} />
+              <div className="text-sm font-semibold mb-1" style={{ color: "#e2e8f0" }}>Full Tenant Management</div>
+              <p className="text-xs mb-4" style={{ color: "#475569" }}>
+                Create tenants, send invite links, manage billing plans, and configure per-tenant AI settings in the dedicated SaaS Admin panel.
+              </p>
+              <Button size="sm" onClick={() => setLocation("/saas-admin")}>
+                Open SaaS Admin <ChevronRight className="w-3.5 h-3.5 ml-1" />
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* ── AI Analysts ── */}
+        {tab === "ai" && (
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-semibold" style={{ color: "#e2e8f0" }}>AI Analyst Engine</h2>
+              <Button size="sm" onClick={() => setLocation("/ai-analysts")} className="text-xs gap-1.5">
+                <Bot className="w-3.5 h-3.5" /> Open AI Dashboard
+              </Button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+              {[
+                { tier: "AI-L1", label: "Triage Analyst", color: "#10b981", desc: "Automated first-pass triage: kill chain analysis, FP scoring, priority classification." },
+                { tier: "AI-L2", label: "Investigation Analyst", color: "#2563eb", desc: "Deep investigation, structured report drafting, SOAR recommendation queue." },
+                { tier: "AI-L3", label: "Advisory Analyst", color: "#9c5fff", desc: "Hunting hypotheses, MITRE ATT&CK mapping, strategic advisory on critical cases." },
+              ].map(a => (
+                <div
+                  key={a.tier}
+                  className="rounded-xl p-5"
+                  style={{ background: "rgba(255,255,255,0.03)", border: `1px solid ${a.color}30` }}
+                >
+                  <div className="flex items-center gap-2 mb-3">
+                    <Bot className="w-4 h-4" style={{ color: a.color }} />
+                    <span className="text-sm font-bold" style={{ color: a.color }}>{a.tier}</span>
+                    <Badge className="text-xs ml-auto" style={{ background: `${a.color}15`, border: `1px solid ${a.color}30`, color: a.color }}>Active</Badge>
+                  </div>
+                  <div className="text-xs font-semibold mb-2" style={{ color: "#e2e8f0" }}>{a.label}</div>
+                  <p className="text-xs leading-relaxed" style={{ color: "#475569" }}>{a.desc}</p>
+                </div>
+              ))}
+            </div>
+            <div
+              className="rounded-xl p-5 flex items-center justify-between"
+              style={{ background: "rgba(37,99,235,0.06)", border: "1px solid rgba(37,99,235,0.2)" }}
+            >
+              <div>
+                <div className="text-sm font-semibold mb-0.5" style={{ color: "#e2e8f0" }}>View full AI decision history and override rates</div>
+                <div className="text-xs" style={{ color: "#475569" }}>Track accuracy, override frequency, and per-analyst performance metrics.</div>
+              </div>
+              <Button size="sm" onClick={() => setLocation("/ai-analysts")}>
+                AI Dashboard <ChevronRight className="w-3.5 h-3.5 ml-1" />
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* ── System Health ── */}
+        {tab === "health" && (
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-semibold" style={{ color: "#e2e8f0" }}>System Health</h2>
+              <Button size="sm" variant="outline" onClick={fetchHealth} disabled={healthLoading} className="gap-1.5 text-xs">
+                <RefreshCw className={`w-3.5 h-3.5 ${healthLoading ? "animate-spin" : ""}`} />
+                Refresh
+              </Button>
+            </div>
+            {healthData ? (
+              <div className="space-y-3">
+                <div
+                  className="flex items-center gap-3 rounded-xl px-5 py-4"
+                  style={{
+                    background: healthData.status === "healthy" ? "rgba(16,185,129,0.08)" : "rgba(245,158,11,0.08)",
+                    border: `1px solid ${healthData.status === "healthy" ? "rgba(16,185,129,0.25)" : "rgba(245,158,11,0.25)"}`,
+                  }}
+                >
+                  {healthData.status === "healthy"
+                    ? <CheckCircle className="w-5 h-5" style={{ color: "#10b981" }} />
+                    : <AlertTriangle className="w-5 h-5" style={{ color: "#f59e0b" }} />
+                  }
+                  <div>
+                    <div className="text-sm font-semibold" style={{ color: "#e2e8f0" }}>
+                      {healthData.status === "healthy" ? "All systems operational" : "Some checks degraded"}
+                    </div>
+                    <div className="text-xs" style={{ color: "#475569" }}>
+                      Last checked: {new Date(healthData.timestamp).toLocaleTimeString()}
+                    </div>
+                  </div>
+                </div>
+                {(healthData.checks ?? []).map((check: any) => (
+                  <div
+                    key={check.name}
+                    className="flex items-center justify-between rounded-xl px-5 py-3"
+                    style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}
+                  >
+                    <div className="flex items-center gap-3">
+                      {check.status === "ok"
+                        ? <CheckCircle className="w-4 h-4" style={{ color: "#10b981" }} />
+                        : <XCircle className="w-4 h-4" style={{ color: "#ef4444" }} />
+                      }
+                      <div>
+                        <div className="text-sm font-medium" style={{ color: "#e2e8f0" }}>{check.name}</div>
+                        {check.message && <div className="text-xs" style={{ color: "#475569" }}>{check.message}</div>}
+                      </div>
+                    </div>
+                    <Badge
+                      className="text-xs"
+                      style={{
+                        background: check.status === "ok" ? "rgba(16,185,129,0.12)" : "rgba(239,68,68,0.12)",
+                        border: `1px solid ${check.status === "ok" ? "rgba(16,185,129,0.3)" : "rgba(239,68,68,0.3)"}`,
+                        color: check.status === "ok" ? "#34d399" : "#f87171",
+                      }}
+                    >
+                      {check.status}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12">
+                <Database className="w-10 h-10 mx-auto mb-3" style={{ color: "#2563eb", opacity: 0.5 }} />
+                <div className="text-sm" style={{ color: "#475569" }}>
+                  {healthLoading ? "Running health checks..." : "Click Refresh to run health checks"}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

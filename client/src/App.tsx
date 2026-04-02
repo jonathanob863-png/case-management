@@ -48,7 +48,6 @@ import AutomatedReports from "./pages/AutomatedReports";
 import WorkspaceIntegrations from "./pages/WorkspaceIntegrations";
 import ServiceRequests from "./pages/ServiceRequests";
 import CaseStream from "./pages/CaseStream";
-import TenantAdmin from "./pages/TenantAdmin";
 import TrainingPortal from "./pages/TrainingPortal";
 import UnifiedTraining from "./pages/UnifiedTraining";
 import RequesterPortal from "./pages/RequesterPortal";
@@ -61,6 +60,9 @@ import SaasTenantAdmin from "./pages/SaasTenantAdmin";
 import TenantOnboard from "./pages/TenantOnboard";
 import Pricing from "./pages/Pricing";
 import AiAnalysts from "./pages/AiAnalysts";
+import AdminConsole from "./pages/AdminConsole";
+import ComplianceHub from "./pages/ComplianceHub";
+import IntelRegisters from "./pages/IntelRegisters";
 
 function AuthenticatedApp() {
   return (
@@ -109,11 +111,13 @@ function AuthenticatedApp() {
         <Route path={"/cms/som"} component={CmsSom} />
         <Route path={"/cms/admin"} component={CmsAdmin} />
         <Route path={"/cms/schedule"} component={CmsSchedule} />
-        <Route path={"/razor"} component={Razor} />
-        <Route path={"/iso-audit"} component={IsoAuditTracker} />
+        <Route path={"/razor"} component={Razor} />        <Route path={"/iso-audit"} component={IsoAuditTracker} />
         <Route path={"/activity-log"} component={ActivityLog} />
         <Route path={"/videos"} component={Videos} />
-        {/* Intelligence & Distribution Routes */}
+        {/* Hub pages */}
+        <Route path={"/compliance"} component={ComplianceHub} />
+        <Route path={"/intel-registers"} component={IntelRegisters} />
+        {/* Legacy individual routes — kept for deep links */}
         <Route path={"/country-risk"} component={CountryRiskRegister} />
         <Route path={"/entity-register"} component={EntityRegister} />
         <Route path={"/geo-intel-map"} component={GeoIntelMap} />
@@ -130,7 +134,6 @@ function AuthenticatedApp() {
         <Route path={"/workspace-integrations"} component={WorkspaceIntegrations} />
         <Route path={"/service-requests"} component={ServiceRequests} />
         <Route path={"/case-stream"} component={CaseStream} />
-        <Route path={"/tenant-admin"} component={TenantAdmin} />
         <Route path={"/saas-admin"} component={SaasTenantAdmin} />
         <Route path={"/ai-analysts"} component={AiAnalysts} />
         <Route path={"/onboard"} component={TenantOnboard} />
@@ -162,6 +165,8 @@ function Router() {
       <Route path={"/request-status"} component={RequestStatus} />
       {/* Public pricing page */}
       <Route path={"/pricing"} component={Pricing} />
+      {/* Admin Console — full-screen, no sidebar */}
+      <Route path={"/admin"} component={AdminConsole} />
       {/* Tenant onboarding wizard — public invite acceptance */}
       <Route path={"/onboard"} component={TenantOnboard} />
       {/* All authenticated routes */}

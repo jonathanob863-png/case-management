@@ -138,13 +138,30 @@ export const appRouter = router({
         return { success: true };
       }),
     update: protectedProcedure
-      .input(z.object({ id: z.number(), title: z.string().optional(), category: z.string().optional(), content: z.string().optional(), tags: z.string().optional(), driveUrl: z.string().optional(), version: z.string().optional(), owner: z.string().optional() }))
-      .mutation(async ({ input }) => {
+      .input(z.object({ id: z.number(), title: z.string().optional(), category: z.string().optional(), content: z.string().optional(), tags: z.string().optional(), driveUrl: z.string().optional(), version: z.string().optional(), owner: z.string().optional(), changeNote: z.string().optional() }))
+      .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new Error("DB unavailable");
-        const { id, ...rest } = input;
-        await db.update(sops).set(rest).where(eq(sops.id, id));
+        const { id, changeNote, ...rest } = input;
+        // Snapshot current version before overwriting
+        const [current] = await db.select().from(sops).where(eq(sops.id, id));
+        if (current) {
+          await rawExecute(
+            `INSERT INTO sop_versions (sop_id, version, title, content, tags, drive_url, owner, edited_by_id, edited_by_name, change_note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [id, current.version ?? null, current.title, current.content ?? null, current.tags ?? null, current.driveUrl ?? null, current.owner ?? null, ctx.user.id, ctx.user.name, changeNote ?? null, Date.now()]
+          );
+        }
+        await db.update(sops).set({ ...rest, updatedAt: new Date() }).where(eq(sops.id, id));
         return { success: true };
+      }),
+    getVersionHistory: protectedProcedure
+      .input(z.object({ sopId: z.number() }))
+      .query(async ({ input }) => {
+        const rows = await rawQuery(
+          `SELECT * FROM sop_versions WHERE sop_id = ? ORDER BY created_at DESC LIMIT 20`,
+          [input.sopId]
+        );
+        return rows as Array<{ id: number; sop_id: number; version: string | null; title: string; content: string | null; edited_by_name: string | null; change_note: string | null; created_at: number }>;
       }),
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))

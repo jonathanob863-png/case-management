@@ -62,6 +62,8 @@ import {
   HeartPulse,
   Settings,
   Bot,
+  Database,
+  ShieldCheck,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -89,14 +91,9 @@ const NAV_GROUPS = [
     label: "Intelligence",
     roles: ["analyst", "manager", "admin"],
     items: [
-      { icon: Search,      label: "Monitoring Searches",  path: "/monitoring-searches" },
-      { icon: AlertTriangle,label: "Escalations",         path: "/monitoring-escalation" },
-      { icon: Eye,         label: "Subject Monitoring",   path: "/subject-monitoring" },
+      { icon: Database,    label: "Intel Registers",      path: "/intel-registers" },
       { icon: MapPin,      label: "Location Monitor",     path: "/location-monitor" },
-      { icon: Globe,       label: "Country Risk",         path: "/country-risk" },
-      { icon: Network,     label: "Entity Register",      path: "/entity-register" },
       { icon: Map,         label: "Geo Intel Map",        path: "/geo-intel-map" },
-      { icon: RefreshCw,   label: "Periodic Reviews",     path: "/periodic-reviews" },
       { icon: FileSearch,  label: "Intel Reports",        path: "/intel-report" },
     ],
   },
@@ -117,10 +114,8 @@ const NAV_GROUPS = [
     label: "Compliance",
     roles: ["manager", "admin"],
     items: [
-      { icon: CheckSquare, label: "ISO Audit Tracker",    path: "/iso-audit" },
-      { icon: Lock,        label: "GDPR Compliance",      path: "/gdpr-compliance" },
-      { icon: ShieldAlert, label: "GDPR Breach Register", path: "/gdpr-breach" },
-      { icon: Shield,      label: "Compliance Hub",       path: "/compliance" },
+      { icon: ShieldCheck, label: "Compliance Hub",       path: "/compliance" },
+      { icon: RefreshCw,   label: "Periodic Reviews",     path: "/periodic-reviews" },
     ],
   },
   {
