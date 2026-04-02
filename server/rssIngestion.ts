@@ -71,7 +71,7 @@ export async function pollRssFeeds(): Promise<{ processed: number; created: numb
 
     for (const feed of rows) {
       try {
-        const feedData = await parser.parseURL(feed.feedUrl);
+        const feedData = await parser.parseURL(feed.feed_url || feed.url);
         const items = feedData.items?.slice(0, 10) ?? []; // max 10 per poll
         let newCount = 0;
 
@@ -83,7 +83,7 @@ export async function pollRssFeeds(): Promise<{ processed: number; created: numb
           const sourceUrl = item.link ?? item.guid ?? "";
           if (sourceUrl) {
             const [existing] = await conn.execute(
-              "SELECT id FROM razor_osint_feed WHERE source_url = ? LIMIT 1",
+              "SELECT id FROM razor_osint_entries WHERE source_url = ? LIMIT 1",
               [sourceUrl]
             ) as [any[], any];
             if (existing.length > 0) continue;
@@ -95,7 +95,7 @@ export async function pollRssFeeds(): Promise<{ processed: number; created: numb
 
           // Insert into RAZOR feed
           await conn.execute(
-            `INSERT INTO razor_osint_feed 
+            `INSERT INTO razor_osint_entries 
              (monitor_id, title, summary, source, source_url, region, severity, category, escalated, dismissed, created_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?)`,
             [
@@ -107,7 +107,7 @@ export async function pollRssFeeds(): Promise<{ processed: number; created: numb
               feed.region ?? "GLOBAL",
               severity,
               "RSS Ingestion",
-              Date.now(),
+              new Date(),
             ]
           );
           newCount++;
@@ -140,7 +140,7 @@ export async function seedDefaultFeeds(): Promise<void> {
     for (const feed of DEFAULT_RSS_FEEDS) {
       const [existing] = await conn.execute(
         "SELECT id FROM rss_feed_sources WHERE feed_url = ? LIMIT 1",
-        [feed.feedUrl]
+        [feed.feedUrl]  // feedUrl is from the in-memory DEFAULT_RSS_FEEDS array (camelCase OK here)
       ) as [any[], any];
       if (existing.length > 0) continue;
 

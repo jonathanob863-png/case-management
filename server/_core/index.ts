@@ -95,6 +95,8 @@ startServer().catch(console.error);
 
 // Seed SOP documents into the database on startup
 import("../seedSops.js").then(({ seedSops }) => seedSops()).catch((e: any) => console.error("[SOP Seed] Error:", e));
+// Seed action permissions matrix
+import("../seedActionPermissions.js").then(({ seedActionPermissions }) => seedActionPermissions()).catch((e: any) => console.error("[Action Permissions] Import error:", e?.message));
 
 // ─── RSS Feed Ingestion ─────────────────────────────────────────────────────
 import("../rssIngestion.js").then(async ({ seedDefaultFeeds, pollRssFeeds }) => {
@@ -116,7 +118,24 @@ setInterval(async () => {
   } catch (e: any) {
     console.error('[RSS] Poll error:', e?.message);
   }
+  // Run proximity alert check after each RSS poll
+  try {
+    const { runProximityAlertCheck } = await import('../routers/locationMonitor.js');
+    const { getDb } = await import('../db.js');
+    const db = await getDb();
+    if (db) {
+      const alertResult = await runProximityAlertCheck(db);
+      if (alertResult.alerts > 0) console.log(`[Location Monitor] ${alertResult.alerts} new proximity alerts triggered`);
+    }
+  } catch (e: any) {
+    console.error('[Location Monitor] Proximity check error:', e?.message);
+  }
 }, 15 * 60 * 1000);
+
+// ─── GDPR Notification & Auto-Purge Job ─────────────────────────────────────
+import("../gdprNotificationJob.js").then(({ startGdprNotificationJob }) => {
+  startGdprNotificationJob();
+}).catch((e: any) => console.error('[GDPR] Job import error:', e?.message));
 
 // ─── Scheduled Jobs ──────────────────────────────────────────────────────────
 

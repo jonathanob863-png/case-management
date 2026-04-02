@@ -99,6 +99,23 @@ const ADVANCED_TOOLS = [
   { label: "Dehashed", icon: "🗄️", url: "https://dehashed.com/", category: "Cyber / Threat Intel" },
   { label: "OFAC Sanctions", icon: "🚫", url: "https://sanctionssearch.ofac.treas.gov/", category: "Sanctions" },
   { label: "UN Sanctions List", icon: "🌍", url: "https://www.un.org/securitycouncil/content/un-sc-consolidated-list", category: "Sanctions" },
+  { label: "EU Sanctions Map", icon: "🇪🇺", url: "https://www.sanctionsmap.eu/", category: "Sanctions" },
+  { label: "OpenSanctions", icon: "📋", url: "https://www.opensanctions.org/", category: "Sanctions" },
+  { label: "ICIJ Offshore Leaks", icon: "🏝️", url: "https://offshoreleaks.icij.org/", category: "Sanctions" },
+  { label: "MarineTraffic", icon: "🚢", url: "https://www.marinetraffic.com/", category: "Vessel & Aircraft" },
+  { label: "FlightRadar24", icon: "✈️", url: "https://www.flightradar24.com/", category: "Vessel & Aircraft" },
+  { label: "ADS-B Exchange", icon: "📡", url: "https://globe.adsbexchange.com/", category: "Vessel & Aircraft" },
+  { label: "VesselFinder", icon: "⚓", url: "https://www.vesselfinder.com/", category: "Vessel & Aircraft" },
+  { label: "GDELT Project", icon: "📰", url: "https://gdeltproject.org/", category: "News & Media" },
+  { label: "Reuters", icon: "📡", url: "https://www.reuters.com/", category: "News & Media" },
+  { label: "AP News", icon: "📰", url: "https://apnews.com/", category: "News & Media" },
+  { label: "Censys", icon: "🔭", url: "https://search.censys.io/", category: "Cyber / Threat Intel" },
+  { label: "GreyNoise", icon: "🌫️", url: "https://viz.greynoise.io/", category: "Cyber / Threat Intel" },
+  { label: "URLScan.io", icon: "🔗", url: "https://urlscan.io/", category: "Cyber / Threat Intel" },
+  { label: "ThreatFox", icon: "🦊", url: "https://threatfox.abuse.ch/", category: "Cyber / Threat Intel" },
+  { label: "Sentinel Hub (SAR)", icon: "🛰️", url: "https://apps.sentinel-hub.com/eo-browser/", category: "Geospatial" },
+  { label: "Wayback Machine", icon: "🕰️", url: "https://web.archive.org/", category: "Archives" },
+  { label: "SEC EDGAR", icon: "📊", url: "https://efts.sec.gov/LATEST/search-index", category: "Corporate" },
   { label: "PimEyes (Facial)", icon: "👤", url: "https://pimeyes.com/", category: "Image Search" },
   { label: "Google Images", icon: "🖼️", url: "https://images.google.com/", category: "Image Search" },
   { label: "TinEye", icon: "👁️", url: "https://tineye.com/", category: "Image Search" },
@@ -131,6 +148,50 @@ const PLATFORMS = [
   { id: "telegram", label: "Telegram", url: (q: string) => `https://t.me/s/${encodeURIComponent(q)}` },
   { id: "tiktok", label: "TikTok", url: (q: string) => `https://www.tiktok.com/search?q=${encodeURIComponent(q)}` },
   { id: "news", label: "Google News", url: (q: string) => `https://news.google.com/search?q=${encodeURIComponent(q)}` },
+  // Social & Messaging
+  { id: "linkedin", label: "LinkedIn", url: (q: string) => `https://www.linkedin.com/search/results/all/?keywords=${encodeURIComponent(q)}` },
+  { id: "facebook", label: "Facebook", url: (q: string) => `https://www.facebook.com/search/top?q=${encodeURIComponent(q)}` },
+  { id: "instagram", label: "Instagram", url: (q: string) => `https://www.instagram.com/explore/tags/${encodeURIComponent(q.replace(/\s+/g, ''))}` },
+  { id: "vkontakte", label: "VKontakte", url: (q: string) => `https://vk.com/search?c%5Bq%5D=${encodeURIComponent(q)}&c%5Bsection%5D=auto` },
+  { id: "weibo", label: "Weibo", url: (q: string) => `https://s.weibo.com/weibo?q=${encodeURIComponent(q)}` },
+  // Sanctions & Watchlists
+  { id: "ofac", label: "OFAC SDN List", url: (q: string) => `https://sanctionssearch.ofac.treas.gov/Results.aspx?sType=1&txt=${encodeURIComponent(q)}` },
+  { id: "un_sanctions", label: "UN Sanctions", url: (q: string) => `https://scsanctions.un.org/search/?q=${encodeURIComponent(q)}` },
+  { id: "eu_sanctions", label: "EU Sanctions Map", url: (_q: string) => `https://www.sanctionsmap.eu/#/main` },
+  { id: "open_sanctions", label: "OpenSanctions", url: (q: string) => `https://www.opensanctions.org/search/?q=${encodeURIComponent(q)}` },
+  // Public Records & Corporate
+  { id: "companies_house", label: "Companies House (UK)", url: (q: string) => `https://find-and-update.company-information.service.gov.uk/search?q=${encodeURIComponent(q)}` },
+  { id: "opencorporates", label: "OpenCorporates", url: (q: string) => `https://opencorporates.com/companies?q=${encodeURIComponent(q)}` },
+  { id: "sec_edgar", label: "SEC EDGAR", url: (q: string) => `https://efts.sec.gov/LATEST/search-index?q=${encodeURIComponent(q)}` },
+  { id: "icij_offshoreleaks", label: "ICIJ Offshore Leaks", url: (q: string) => `https://offshoreleaks.icij.org/search?q=${encodeURIComponent(q)}` },
+  // Vessel & Aircraft Tracking
+  { id: "marinetraffic", label: "MarineTraffic", url: (q: string) => `https://www.marinetraffic.com/en/ais/index/search/all/keyword:${encodeURIComponent(q)}` },
+  { id: "flightradar24", label: "FlightRadar24", url: (q: string) => `https://www.flightradar24.com/${encodeURIComponent(q)}` },
+  { id: "adsbexchange", label: "ADS-B Exchange", url: (q: string) => `https://globe.adsbexchange.com/?icao=${encodeURIComponent(q)}` },
+  { id: "vessel_finder", label: "VesselFinder", url: (q: string) => `https://www.vesselfinder.com/?name=${encodeURIComponent(q)}` },
+  // News & Media
+  { id: "gdelt", label: "GDELT Project", url: (q: string) => `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q)}&mode=artlist&maxrecords=25&format=html` },
+  { id: "bbc", label: "BBC News", url: (q: string) => `https://www.bbc.co.uk/search?q=${encodeURIComponent(q)}&filter=news` },
+  { id: "reuters", label: "Reuters", url: (q: string) => `https://www.reuters.com/search/news?blob=${encodeURIComponent(q)}` },
+  { id: "ap_news", label: "AP News", url: (q: string) => `https://apnews.com/search?q=${encodeURIComponent(q)}` },
+  // Cyber & Technical
+  { id: "shodan", label: "Shodan", url: (q: string) => `https://www.shodan.io/search?query=${encodeURIComponent(q)}` },
+  { id: "virustotal", label: "VirusTotal", url: (q: string) => `https://www.virustotal.com/gui/search/${encodeURIComponent(q)}` },
+  { id: "censys", label: "Censys", url: (q: string) => `https://search.censys.io/search?resource=hosts&q=${encodeURIComponent(q)}` },
+  { id: "greynoise", label: "GreyNoise", url: (q: string) => `https://viz.greynoise.io/query/?gnql=${encodeURIComponent(q)}` },
+  { id: "urlscan", label: "URLScan.io", url: (q: string) => `https://urlscan.io/search/#${encodeURIComponent(q)}` },
+  { id: "threatfox", label: "ThreatFox", url: (q: string) => `https://threatfox.abuse.ch/browse.php?search=${encodeURIComponent(q)}` },
+  // People Search
+  { id: "pipl", label: "Pipl", url: (q: string) => `https://pipl.com/search/?q=${encodeURIComponent(q)}` },
+  { id: "spokeo", label: "Spokeo", url: (q: string) => `https://www.spokeo.com/${encodeURIComponent(q.replace(/\s+/g, '-'))}` },
+  // Archives
+  { id: "wayback", label: "Wayback Machine", url: (q: string) => `https://web.archive.org/web/*/${encodeURIComponent(q)}` },
+  // Code & Leaks
+  { id: "github", label: "GitHub Code", url: (q: string) => `https://github.com/search?q=${encodeURIComponent(q)}&type=code` },
+  { id: "pastebin", label: "Pastebin", url: (q: string) => `https://pastebin.com/search?q=${encodeURIComponent(q)}` },
+  // Geospatial
+  { id: "google_maps", label: "Google Maps", url: (q: string) => `https://www.google.com/maps/search/${encodeURIComponent(q)}` },
+  { id: "sentinel_hub", label: "Sentinel Hub (SAR)", url: (_q: string) => `https://apps.sentinel-hub.com/eo-browser/` },
 ];
 
 const DARKWEB_LINKS = {

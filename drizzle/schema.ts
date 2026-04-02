@@ -1,5 +1,5 @@
 import {
-  int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean, json, float
+  int, mysqlEnum, mysqlTable, text, longtext, timestamp, varchar, boolean, json, float
 } from "drizzle-orm/mysql-core";
 
 /**
@@ -963,3 +963,91 @@ export const rssFeedSources = mysqlTable("rss_feed_sources", {
 });
 export type RssFeedSource = typeof rssFeedSources.$inferSelect;
 export type InsertRssFeedSource = typeof rssFeedSources.$inferInsert;
+
+// ─── ANALYST CAPACITY & HOURS LOGGING ────────────────────────────────────────
+export const analystCapacity = mysqlTable("analyst_capacity", {
+  id: int("id").autoincrement().primaryKey(),
+  analystName: varchar("analystName", { length: 256 }).notNull(),
+  analystEmail: varchar("analystEmail", { length: 320 }),
+  region: varchar("region", { length: 64 }),
+  weekStart: varchar("weekStart", { length: 10 }).notNull(),
+  totalCapacityHours: float("totalCapacityHours").default(40),
+  ptoHours: float("ptoHours").default(0),
+  trainingHours: float("trainingHours").default(0),
+  meetingHours: float("meetingHours").default(0),
+  availableHours: float("availableHours").default(40),
+  allocatedHours: float("allocatedHours").default(0),
+  loggedHours: float("loggedHours").default(0),
+  notes: text("notes"),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type AnalystCapacity = typeof analystCapacity.$inferSelect;
+export type InsertAnalystCapacity = typeof analystCapacity.$inferInsert;
+
+export const caseTimeLogs = mysqlTable("case_time_logs", {
+  id: int("id").autoincrement().primaryKey(),
+  caseId: int("caseId").notNull(),
+  caseRef: varchar("caseRef", { length: 64 }),
+  analystName: varchar("analystName", { length: 256 }).notNull(),
+  analystEmail: varchar("analystEmail", { length: 320 }),
+  logDate: varchar("logDate", { length: 10 }).notNull(),
+  hoursLogged: float("hoursLogged").notNull(),
+  activityType: mysqlEnum("activityType", ["research", "writing", "review", "meeting", "admin", "other"]).default("research"),
+  description: text("description"),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type CaseTimeLog = typeof caseTimeLogs.$inferSelect;
+export type InsertCaseTimeLog = typeof caseTimeLogs.$inferInsert;
+
+// ─── AUTOMATED REPORT TEMPLATES & HISTORY ────────────────────────────────────
+export const automatedReports = mysqlTable("automated_reports", {
+  id: int("id").autoincrement().primaryKey(),
+  reportType: mysqlEnum("reportType", ["daily_brief", "weekly_ops", "monthly_summary", "qbr_pack"]).notNull(),
+  title: varchar("title", { length: 512 }).notNull(),
+  periodStart: varchar("periodStart", { length: 10 }).notNull(),
+  periodEnd: varchar("periodEnd", { length: 10 }).notNull(),
+  status: mysqlEnum("status", ["generating", "ready", "sent", "archived"]).default("generating"),
+  content: longtext("content"),
+  recipientEmails: text("recipientEmails"),
+  generatedBy: varchar("generatedBy", { length: 256 }),
+  sentAt: timestamp("sentAt"),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type AutomatedReport = typeof automatedReports.$inferSelect;
+export type InsertAutomatedReport = typeof automatedReports.$inferInsert;
+
+// ─── WORKSPACE INTEGRATIONS ───────────────────────────────────────────────────
+export const workspaceIntegrations = mysqlTable("workspace_integrations", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 256 }).notNull(),
+  platform: mysqlEnum("platform", ["slack", "teams", "google_chat", "email"]).notNull(),
+  webhookUrl: varchar("webhookUrl", { length: 2048 }),
+  channelName: varchar("channelName", { length: 256 }),
+  isActive: boolean("isActive").default(true),
+  triggerEvents: text("triggerEvents"),
+  testStatus: mysqlEnum("testStatus", ["untested", "ok", "failed"]).default("untested"),
+  lastTestedAt: timestamp("lastTestedAt"),
+  lastSentAt: timestamp("lastSentAt"),
+  messagesSent: int("messagesSent").default(0),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type WorkspaceIntegration = typeof workspaceIntegrations.$inferSelect;
+export type InsertWorkspaceIntegration = typeof workspaceIntegrations.$inferInsert;
+
+export const workspaceEventLog = mysqlTable("workspace_event_log", {
+  id: int("id").autoincrement().primaryKey(),
+  integrationId: int("integrationId").notNull(),
+  eventType: varchar("eventType", { length: 128 }).notNull(),
+  payload: text("payload"),
+  status: mysqlEnum("status", ["sent", "failed", "skipped"]).default("sent"),
+  errorMessage: text("errorMessage"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type WorkspaceEventLog = typeof workspaceEventLog.$inferSelect;

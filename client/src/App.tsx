@@ -39,6 +39,12 @@ import PeriodicReviews from "./pages/PeriodicReviews";
 import StakeholderPortalAdmin from "./pages/StakeholderPortalAdmin";
 import StakeholderPortalView from "./pages/StakeholderPortalView";
 import NotificationRules from "./pages/NotificationRules";
+import LocationMonitor from "./pages/LocationMonitor";
+import SubjectMonitoring from "./pages/SubjectMonitoring";
+import GdprComplianceDashboard from "./pages/GdprComplianceDashboard";
+import HoursCapacity from "./pages/HoursCapacity";
+import AutomatedReports from "./pages/AutomatedReports";
+import WorkspaceIntegrations from "./pages/WorkspaceIntegrations";
 
 function Router() {
   return (
@@ -97,6 +103,13 @@ function Router() {
         <Route path={"/stakeholder-portals"} component={StakeholderPortalAdmin} />
         <Route path={"/stakeholder-view/:token"} component={StakeholderPortalView} />
         <Route path={"/notification-rules"} component={NotificationRules} />
+        {/* Monitoring & Compliance Routes */}
+        <Route path={"/location-monitor"} component={LocationMonitor} />
+        <Route path={"/subject-monitoring"} component={SubjectMonitoring} />
+        <Route path={"/gdpr-compliance"} component={GdprComplianceDashboard} />
+        <Route path={"/hours-capacity"} component={HoursCapacity} />
+        <Route path={"/automated-reports"} component={AutomatedReports} />
+        <Route path={"/workspace-integrations"} component={WorkspaceIntegrations} />
         <Route path={"/404"} component={NotFound} />
         <Route component={NotFound} />
       </Switch>

@@ -210,3 +210,285 @@
 - [ ] Gap 9: Full SOP content — detailed SOPs for ERA, TRA, ORP, DDRS, IR, Financial Crime Report, Crypto Report seeded into sops table
 - [ ] Gap 10: Hub live metrics — command bar showing open cases, RAZOR alerts (24h), ISO compliance %, overdue CAs, analysts on shift today
 - [ ] Wire all new pages into sidebar nav, Hub TOOLS array, and globalSearch router
+
+## Subject Monitoring & Management Features — April 2026
+
+- [ ] Schema: subject_monitoring_profiles table
+- [ ] Schema: subject_monitoring_results table  
+- [ ] Schema: hours_log table
+- [ ] Schema: report_schedules table
+- [ ] Subject Monitoring router (CRUD, run searches, sentiment classification, dashboard, export)
+- [ ] Subject Monitoring page — search builder, active monitors, sentiment dashboard, report export
+- [ ] Wire "Activate Monitoring" button into ORP page
+- [ ] Wire "Activate Monitoring" button into DDRS report page
+- [ ] Hours Available vs Used page — weekly capacity view
+- [ ] Actual hours logging on cases
+- [ ] Scorecard auto-population from live case/RAZOR data
+- [ ] Daily Brief auto-generation
+- [ ] Weekly Ops Report builder (one-click PDF/Slides)
+- [ ] Monthly Summary auto-generation
+- [ ] QBR Pack builder (quarterly, AI-narrated, Slides export)
+- [ ] Shift handover auto-population
+- [ ] Resource demand forecasting view
+- [ ] Fix presentation: remove competitor slide, add Subject Monitoring slide
+- [ ] Complete remaining presentation slides
+- [ ] Social media showcase strategy document
+- [ ] CV and work portfolio document
+
+## GDPR Compliance Layer — April 2026
+
+### Schema
+- [ ] gdpr_compliance_records table (subject_id, subject_type, lawful_basis, region, retention_days, created_at, review_due, purge_due, status, notes)
+- [ ] gdpr_data_subject_register table (name, type, region, linked_records JSON, created_at, last_accessed, access_log JSON)
+- [ ] Add gdpr_compliance_id FK to: subject_monitoring_profiles, orp_reports, ddrs_reports, cases, entity_register
+
+### GDPR Gate (all subject-level features)
+- [ ] GDPR compliance modal/gate before creating any ORP, DDRS, Subject Monitoring profile, or Entity Register entry
+- [ ] Lawful basis selector: Legitimate Interest / Legal Obligation / Vital Interests / Public Task / Consent / Contract
+- [ ] Regional retention rules: EU/EEA (GDPR) 30/60/90/180 days, UK (UK GDPR) same, US (no federal law, state-by-state) configurable, APAC (PDPA/PIPL/APPI) configurable, Global default 90 days
+- [ ] Retention countdown shown on every subject record (days remaining before purge due)
+- [ ] Auto-purge warning banner when retention period is within 14 days
+- [ ] GDPR status badge on all subject records: Compliant / Review Due / Purge Due / Purged
+- [ ] "Mark as Reviewed" and "Initiate Purge" actions on each subject record
+- [ ] Data Subject Access Request (DSAR) log — record when a subject's data was accessed and by whom
+- [ ] GDPR compliance dashboard — overview of all subject records by status, region, upcoming purges
+- [ ] SOP for GDPR compliance seeded into SOP library
+- [ ] Wire GDPR compliance layer into: ORP page, DDRS page, Subject Monitoring, Entity Register, Cases
+
+## GDPR Notification & Auto-Purge System
+- [ ] Add manager_email field to gdpr_compliance_records (who to notify alongside creator)
+- [ ] Build gdprNotificationJob.ts — scheduled job that runs daily checking for records 30 days and 14 days before purge
+- [ ] 30-day notification: in-app + notifyOwner alert to record creator AND manager
+- [ ] 14-day notification: escalation alert to creator AND manager
+- [ ] Purge-day: auto-delete subject data, notify creator AND manager, log in audit trail
+- [ ] Wire gdprNotificationJob into server index (runs on startup + daily cron)
+- [ ] User Guide: full GDPR lifecycle documentation (creation, retention rules, notification chain, extension, DSAR, auto-purge)
+
+## DORA & EU AI Act Compliance — April 2026
+
+### DORA (Digital Operational Resilience Act — EU, applies from Jan 2025)
+- [ ] Add DORA framework to ISO Audit Tracker (alongside ISO 27001, ISO 22301, GDPR, DORA, EU AI Act)
+- [ ] DORA ICT Incident Register: log ICT-related incidents with severity, classification (major/significant/minor), RTO/RPO, root cause, resolution
+- [ ] DORA Threat-Led Penetration Testing (TLPT) tracker: schedule, scope, findings, remediation
+- [ ] DORA Third-Party ICT Provider Register: critical/important ICT providers, contractual obligations, concentration risk
+- [ ] DORA resilience testing schedule: TLPT, scenario-based tests, tabletop exercises
+- [ ] DORA notification rules: major ICT incidents must be reported to regulator within 4 hours (initial), 72 hours (intermediate), 1 month (final)
+- [ ] DORA SOP seeded into SOP library
+
+### EU AI Act (applies from Aug 2024, full enforcement Aug 2026)
+- [ ] AI System Register: catalogue all AI systems in use, classify by risk tier (Unacceptable/High/Limited/Minimal)
+- [ ] High-risk AI system compliance checklist: conformity assessment, technical documentation, human oversight, accuracy/robustness/cybersecurity
+- [ ] AI incident log: log AI system failures, unexpected outputs, bias incidents
+- [ ] AI Act notification rules: high-risk AI system incidents must be reported to market surveillance authority
+- [ ] AI Act SOP seeded into SOP library
+- [ ] Wire AI system register into the portal's own AI features (SOP Bot, ORP AI, DDRS AI, Monitoring AI) with risk classification
+
+### Compliance Dashboard Extensions
+- [ ] Add DORA and EU AI Act tabs to the Compliance Dashboard
+- [ ] DORA compliance score (% of controls met)
+- [ ] EU AI Act compliance score (% of registered AI systems with completed assessments)
+- [ ] Cross-framework compliance overview on Hub live metrics bar
+
+## DORA & EU AI Act Compliance — April 2026
+
+### DORA (Digital Operational Resilience Act — EU, applies from Jan 2025)
+- [ ] Add DORA framework to ISO Audit Tracker (alongside ISO 27001, ISO 22301, GDPR)
+- [ ] DORA ICT Incident Register: log ICT incidents with severity, classification (major/significant/minor), RTO/RPO, root cause, resolution
+- [ ] DORA Threat-Led Penetration Testing (TLPT) tracker: schedule, scope, findings, remediation
+- [ ] DORA Third-Party ICT Provider Register: critical/important ICT providers, contractual obligations, concentration risk
+- [ ] DORA notification rules: major ICT incidents reported to regulator within 4h (initial), 72h (intermediate), 1 month (final)
+- [ ] DORA SOP seeded into SOP library
+
+### EU AI Act (applies from Aug 2024, full enforcement Aug 2026)
+- [ ] AI System Register: catalogue all AI systems in use, classify by risk tier (Unacceptable/High/Limited/Minimal)
+- [ ] High-risk AI system compliance checklist: conformity assessment, technical documentation, human oversight
+- [ ] AI incident log: log AI system failures, unexpected outputs, bias incidents
+- [ ] AI Act notification rules: high-risk AI system incidents reported to market surveillance authority
+- [ ] AI Act SOP seeded into SOP library
+- [ ] Wire AI system register into portal AI features (SOP Bot, ORP AI, DDRS AI, Monitoring AI) with risk classification
+
+### Compliance Dashboard Extensions
+- [ ] Add DORA and EU AI Act tabs to Compliance Dashboard
+- [ ] DORA compliance score (% of controls met)
+- [ ] EU AI Act compliance score (% of registered AI systems with completed assessments)
+- [ ] Cross-framework compliance overview on Hub live metrics bar
+
+## Regional Regulatory Compliance Gate — April 2026
+
+### Core Concept
+Before ANY research step on a subject, analyst must:
+1. Declare the subject's region/nationality
+2. Tick which regulatory frameworks apply (auto-suggested by region, manually overridable)
+3. Confirm lawful basis for processing
+4. System then gates which research actions are permitted vs restricted vs prohibited
+
+### Regional Frameworks & Permitted Actions Matrix
+- [ ] EU/EEA — GDPR: full ORP/DDRS/monitoring permitted with documented lawful basis; right to erasure, DSAR obligations
+- [ ] UK — UK GDPR + DPA 2018: same as EU/EEA with UK-specific ICO obligations
+- [ ] US — No federal privacy law; state-level: CCPA (California), CPRA, VCDPA (Virginia), etc. Permitted: most research; restricted: credit/employment screening (FCRA)
+- [ ] APAC — Multiple frameworks:
+  - Australia: Privacy Act 1988 + Australian Privacy Principles (APPs)
+  - Singapore: PDPA 2012 — consent required for collection; restricted: sensitive data
+  - Japan: APPI (Act on Protection of Personal Information) — purpose limitation strict
+  - South Korea: PIPA — one of strictest in world; cross-border transfer restrictions
+  - China: PIPL (Personal Information Protection Law) — consent + purpose limitation; cross-border transfer requires MIIT approval
+  - India: DPDP Act 2023 — consent-based; significant penalties
+  - Hong Kong: PDPO — 6 data protection principles
+- [ ] LATAM — Multiple frameworks:
+  - Brazil: LGPD (Lei Geral de Proteção de Dados) — GDPR-equivalent; lawful basis required
+  - Mexico: LFPDPPP — consent-based; sensitive data extra restrictions
+  - Argentina: PDPL — adequacy decision from EU; similar to GDPR
+  - Colombia: Law 1581 — habeas data; consent required
+  - Chile: Law 19.628 (being updated to GDPR-equivalent)
+- [ ] Middle East:
+  - UAE: DIFC DP Law + ADGM DP Regulations (financial free zones); Federal DPL 2021
+  - Saudi Arabia: PDPL 2021 — consent + purpose limitation
+  - Qatar: PDPL 2016
+- [ ] Africa:
+  - South Africa: POPIA (Protection of Personal Information Act) — 8 conditions for lawful processing
+  - Kenya: Data Protection Act 2019
+  - Nigeria: NDPR 2019
+
+### Action Gating Rules
+- [ ] Build action_permissions table: region × framework × action_type → permitted/restricted/prohibited + reason
+- [ ] Actions to gate: social_media_search, adverse_media_search, financial_records, employment_history, location_tracking, biometric_data, health_data, criminal_records, cross_border_transfer, ai_automated_profiling, monitoring_activation
+- [ ] Restricted actions require: additional justification text + supervisor approval checkbox
+- [ ] Prohibited actions: locked with explanation of why (e.g. "PIPL prohibits cross-border transfer without MIIT approval")
+- [ ] AI automated profiling: gated under EU AI Act high-risk classification for EU/EEA subjects
+- [ ] All gate decisions logged in gdpr_access_log with analyst ID, timestamp, framework, action, justification
+
+### ComplianceGate Component
+- [ ] Step 1: Subject region selector (country dropdown with region auto-detection)
+- [ ] Step 2: Auto-suggested frameworks with checkboxes (analyst confirms which apply)
+- [ ] Step 3: Lawful basis selector (per framework — different options per region)
+- [ ] Step 4: Purpose of processing (free text + dropdown: investigation/due_diligence/monitoring/background_check/threat_assessment)
+- [ ] Step 5: Retention period (auto-calculated from region rules, manually adjustable with justification)
+- [ ] Step 6: Manager email (for 30/14-day notifications)
+- [ ] Step 7: Confirmation checkbox: "I confirm this processing is lawful, proportionate, and necessary"
+- [ ] On submit: creates gdpr_compliance_record, logs in access_log, returns permitted_actions list
+- [ ] Permitted actions displayed as green ticks, restricted as amber warnings, prohibited as red locks
+- [ ] Gate must be re-confirmed if subject region changes
+
+### Integration Points
+- [ ] ORP: ComplianceGate before any section can be filled in
+- [ ] DDRS: ComplianceGate before any section can be filled in
+- [ ] Subject Monitoring: ComplianceGate before monitoring can be activated; monitoring actions gated per region
+- [ ] Entity Register: ComplianceGate when adding a person-type entity
+- [ ] Cases: ComplianceGate when case involves a named individual (not org/asset cases)
+- [ ] RAZOR Watchlist: ComplianceGate when adding a person to watchlist
+
+## Location & Personnel Monitoring on Maps — April 2026
+
+### Core Concept
+Analysts and managers can register office locations and individual people (travellers, executives, field staff) on the GeoIntelMap and RAZOR map. The system monitors for RAZOR intelligence entries that fall within a configurable radius of each registered location/person and fires alerts when a match occurs.
+
+### Location Register
+- [ ] Schema: monitored_locations table (id, name, type: office/data_centre/event_venue/hotel/airport/custom, lat, lng, address, country, region, alert_radius_km, alert_severity_threshold: low/medium/high/critical, date_from, date_to, is_ongoing, created_by, notes)
+- [ ] Bulk upload: CSV import for office locations (name, address, lat/lng, type, radius)
+- [ ] Manual add: form with address autocomplete (Google Places API via existing map proxy)
+- [ ] Map pins: colour-coded by location type, clickable to show details and recent alerts
+- [ ] Alert parameters: per-location radius (1km–500km slider), minimum severity to trigger, notification recipients (email list)
+- [ ] Date range: date_from + date_to for temporary locations (events, travel hotels); is_ongoing toggle for permanent offices
+- [ ] Ongoing locations: no expiry, always monitored
+
+### Personnel Monitoring Register
+- [ ] Schema: monitored_personnel table (id, name, role, email, current_location_lat, current_location_lng, current_location_name, current_location_country, alert_radius_km, alert_severity_threshold, travel_date_from, travel_date_to, is_ongoing, home_base_location_id FK, created_by, notes, gdpr_compliance_record_id FK)
+- [ ] Add individual: name, role, current location (address autocomplete), travel dates or ongoing
+- [ ] Bulk upload: CSV import for personnel (name, role, location, dates)
+- [ ] GDPR gate: adding a person to monitored_personnel requires ComplianceGate completion first
+- [ ] Map pins: person icon, colour-coded by alert status (green=clear, amber=nearby threat, red=active alert)
+- [ ] Travel mode: set travel itinerary (multiple locations + dates) — system monitors each location during the travel window
+- [ ] Home base: link to office location — when travel ends, person reverts to home base monitoring
+
+### Alert Engine
+- [ ] Schema: location_alerts table (id, location_id FK nullable, personnel_id FK nullable, razor_entry_id FK, distance_km, severity, alert_type: proximity/severity/keyword, triggered_at, acknowledged_by, acknowledged_at, notes)
+- [ ] Background job: runs every 15 minutes, checks all active monitored_locations and monitored_personnel against new RAZOR entries
+- [ ] Proximity check: calculate distance between RAZOR entry coordinates and monitored location/person
+- [ ] If distance <= alert_radius_km AND severity >= alert_severity_threshold: create location_alert record
+- [ ] Notification: in-app alert + notifyOwner() with location name, RAZOR entry title, distance, severity
+- [ ] Alert deduplication: don't re-alert for same RAZOR entry + location combination
+- [ ] Alert acknowledgement: analyst can acknowledge and add notes
+
+### Map Integration
+- [ ] GeoIntelMap: show monitored_locations as coloured pins with radius circles
+- [ ] GeoIntelMap: show monitored_personnel as person pins with radius circles
+- [ ] GeoIntelMap: show location_alerts as pulsing red indicators
+- [ ] GeoIntelMap: layer toggles (show/hide offices, personnel, alerts, RAZOR entries, country risk)
+- [ ] RAZOR Central Command: show monitored locations overlay on the map view
+- [ ] RAZOR: alert badge count on the map for active unacknowledged proximity alerts
+
+### Management UI
+- [ ] Dedicated "Location Monitor" page (or tab on GeoIntelMap): list view of all monitored locations + personnel
+- [ ] Filter by: type, region, alert status, date range
+- [ ] Alert history: all triggered alerts with acknowledgement status
+- [ ] Export: CSV export of all active monitors and alert history
+- [ ] Bulk CSV upload UI with template download
+
+## Full Feature Build — April 2026 (Round 3)
+
+### GDPR Breach Management
+- [ ] GDPR breach register table in DB
+- [ ] Breach workflow: severity assessment, 72-hour countdown, supervisory authority draft
+- [ ] Breach notifications to analyst + manager (immediate, 48h escalation)
+- [ ] Breach register page with audit trail
+
+### PII Removal Tool (ORP)
+- [ ] PII removal analysis table in DB
+- [ ] AI PII scan on ORP creation (checkbox to activate)
+- [ ] Gap analysis showing where each PII item was found (source URL, platform, data type)
+- [ ] Removal tracker with opt-out links per platform
+- [ ] 30-day follow-up reminder for removal verification
+
+### Freehand Intel Report Generator
+- [ ] Ad-hoc report generator page (Hub + RAZOR)
+- [ ] Pulls from RAZOR entries + RSS feeds + country risk + entity register
+- [ ] Structured output: Executive Summary, Key Developments, Threat Assessment, Recommended Actions, Sources
+- [ ] Export to PDF / Google Docs / .docx
+
+### Missing OSINT Sources
+- [ ] Add OpenCorporates, ICIJ, GDELT, Censys, Hunter.io to monitoring searches
+- [ ] Add Whoxy/ViewDNS, Yandex Images, Baidu, VK.com, Weibo to monitoring searches
+- [ ] Add FlightAware, ADS-B Exchange, MarineTraffic to monitoring searches
+- [ ] Add OFAC SDN, EU Consolidated, UN, HM Treasury, DFAT sanctions lists
+- [ ] Add Telegago/TGStat for Telegram channel search
+- [ ] Apply regional FCRA gating to US-only people-search sources
+
+### Workspace Integrations
+- [x] Workspace integrations settings page
+- [x] Slack webhook integration
+- [x] Microsoft Teams webhook integration
+- [x] Google Chat webhook integration
+- [x] Wire workspace webhooks into notification rules engine
+- [ ] .docx export for all reports
+- [ ] Google Docs export for all reports
+
+### SSO Login
+- [ ] Google Workspace SSO option on login page
+- [ ] Microsoft SSO option on login page
+
+### Management Reporting
+- [x] case_hours_log table in DB
+- [x] capacity_snapshots table in DB
+- [x] report_schedules table in DB
+- [ ] shift_handovers table in DB
+- [x] Hours Available vs Used weekly capacity view
+- [x] Case hours logging UI
+- [x] Scorecard auto-population from live data
+- [x] Daily Brief auto-generator
+- [x] Weekly Ops Report auto-generator
+- [x] Monthly Summary auto-generator
+- [x] QBR Pack builder
+- [ ] Shift Handover auto-population page
+
+### Compliance Gate
+- [ ] ComplianceGate reusable component
+- [ ] Wire into ORP, DDRS, Subject Monitoring, Entity Register, Cases
+
+### DORA & EU AI Act
+- [ ] DORA compliance module in ISO Audit Tracker
+- [ ] EU AI Act module (AI system register, risk classification)
+
+### Location Monitor Map Integration
+- [ ] Wire monitored locations/personnel into GeoIntelMap
+- [ ] Wire proximity alerts into RAZOR map view
+- [ ] Layer toggles for offices, personnel, alerts

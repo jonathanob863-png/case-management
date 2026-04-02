@@ -1,0 +1,286 @@
+import { useState } from "react";
+import { trpc } from "@/lib/trpc";
+import DashboardLayout from "@/components/DashboardLayout";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { toast } from "sonner";
+import { FileText, Calendar, BarChart2, TrendingUp, Plus, Eye, Archive, Loader2, Send, Trash2 } from "lucide-react";
+import { Streamdown } from "streamdown";
+
+const REPORT_TYPES = [
+  { key: "daily_brief", label: "Daily Brief", icon: FileText, color: "text-blue-400", desc: "Daily operations summary with cases, alerts, and compliance status" },
+  { key: "weekly_ops", label: "Weekly Ops", icon: Calendar, color: "text-green-400", desc: "Weekly performance report with case metrics and team capacity" },
+  { key: "monthly_summary", label: "Monthly Summary", icon: BarChart2, color: "text-purple-400", desc: "Monthly executive summary with KPIs and trend analysis" },
+  { key: "qbr_pack", label: "QBR Pack", icon: TrendingUp, color: "text-yellow-400", desc: "Quarterly Business Review pack for executive leadership" },
+];
+
+const STATUS_COLORS: Record<string, string> = {
+  generating: "bg-yellow-500/20 text-yellow-400",
+  ready: "bg-green-500/20 text-green-400",
+  sent: "bg-blue-500/20 text-blue-400",
+  archived: "bg-slate-500/20 text-slate-400",
+};
+
+export default function AutomatedReports() {
+  const [activeTab, setActiveTab] = useState("all");
+  const [showGenerateDialog, setShowGenerateDialog] = useState(false);
+  const [generateType, setGenerateType] = useState<string>("daily_brief");
+  const [viewReport, setViewReport] = useState<any>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  // Form state
+  const [dailyDate, setDailyDate] = useState(new Date().toISOString().slice(0, 10));
+  const [weeklyWeekStart, setWeeklyWeekStart] = useState(() => {
+    const d = new Date();
+    const day = d.getDay();
+    d.setDate(d.getDate() - day + (day === 0 ? -6 : 1));
+    return d.toISOString().slice(0, 10);
+  });
+  const [monthlyYear, setMonthlyYear] = useState(new Date().getFullYear());
+  const [monthlyMonth, setMonthlyMonth] = useState(new Date().getMonth() + 1);
+  const [qbrYear, setQbrYear] = useState(new Date().getFullYear());
+  const [qbrQuarter, setQbrQuarter] = useState(Math.ceil((new Date().getMonth() + 1) / 3));
+  const [recipientEmails, setRecipientEmails] = useState("");
+
+  const { data: reports = [], refetch } = trpc.automatedReports.list.useQuery({
+    reportType: activeTab === "all" ? "all" : activeTab as any,
+    limit: 50,
+  });
+
+  const { data: fullReport } = trpc.automatedReports.getById.useQuery(
+    { id: viewReport?.id },
+    { enabled: !!viewReport?.id }
+  );
+
+  const dailyMutation = trpc.automatedReports.generateDailyBrief.useMutation({
+    onSuccess: (d: any) => { toast.success("Daily Brief generated"); setShowGenerateDialog(false); setIsGenerating(false); refetch(); },
+    onError: (e: any) => { toast.error("Generation failed", { description: e.message }); setIsGenerating(false); },
+  });
+
+  const weeklyMutation = trpc.automatedReports.generateWeeklyOps.useMutation({
+    onSuccess: () => { toast.success("Weekly Ops Report generated"); setShowGenerateDialog(false); setIsGenerating(false); refetch(); },
+    onError: (e: any) => { toast.error("Generation failed", { description: e.message }); setIsGenerating(false); },
+  });
+
+  const monthlyMutation = trpc.automatedReports.generateMonthlySummary.useMutation({
+    onSuccess: () => { toast.success("Monthly Summary generated"); setShowGenerateDialog(false); setIsGenerating(false); refetch(); },
+    onError: (e: any) => { toast.error("Generation failed", { description: e.message }); setIsGenerating(false); },
+  });
+
+  const qbrMutation = trpc.automatedReports.generateQbrPack.useMutation({
+    onSuccess: () => { toast.success("QBR Pack generated"); setShowGenerateDialog(false); setIsGenerating(false); refetch(); },
+    onError: (e: any) => { toast.error("Generation failed", { description: e.message }); setIsGenerating(false); },
+  });
+
+  const markSentMutation = trpc.automatedReports.markSent.useMutation({
+    onSuccess: () => { toast.success("Marked as sent"); refetch(); },
+  });
+
+  const archiveMutation = trpc.automatedReports.archive.useMutation({
+    onSuccess: () => { toast.success("Report archived"); refetch(); },
+  });
+
+  const deleteMutation = trpc.automatedReports.delete.useMutation({
+    onSuccess: () => { toast.success("Report deleted"); refetch(); },
+  });
+
+  const handleGenerate = () => {
+    setIsGenerating(true);
+    if (generateType === "daily_brief") dailyMutation.mutate({ date: dailyDate, recipientEmails });
+    else if (generateType === "weekly_ops") weeklyMutation.mutate({ weekStart: weeklyWeekStart, recipientEmails });
+    else if (generateType === "monthly_summary") monthlyMutation.mutate({ year: monthlyYear, month: monthlyMonth, recipientEmails });
+    else if (generateType === "qbr_pack") qbrMutation.mutate({ year: qbrYear, quarter: qbrQuarter, recipientEmails });
+  };
+
+  return (
+    <DashboardLayout>
+      <div className="p-6 space-y-6">
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-white">Automated Report Builder</h1>
+            <p className="text-slate-400 text-sm mt-1">AI-powered operational reports generated from live platform data</p>
+          </div>
+          <Button onClick={() => setShowGenerateDialog(true)}>
+            <Plus className="h-4 w-4 mr-2" />Generate Report
+          </Button>
+        </div>
+
+        {/* Report Type Cards */}
+        <div className="grid grid-cols-4 gap-4">
+          {REPORT_TYPES.map(({ key, label, icon: Icon, color, desc }) => {
+            const count = reports.filter((r: any) => r.reportType === key).length;
+            return (
+              <Card key={key} className="bg-slate-800 border-slate-700 cursor-pointer hover:border-slate-500 transition-colors"
+                onClick={() => setActiveTab(key)}>
+                <CardContent className="p-4">
+                  <Icon className={`h-8 w-8 ${color} mb-2`} />
+                  <p className="text-white font-medium text-sm">{label}</p>
+                  <p className="text-slate-500 text-xs mt-1">{desc}</p>
+                  <p className={`text-xs font-medium mt-2 ${color}`}>{count} report{count !== 1 ? "s" : ""}</p>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+
+        {/* Reports List */}
+        <Card className="bg-slate-800 border-slate-700">
+          <CardHeader className="pb-3">
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <TabsList className="bg-slate-700">
+                <TabsTrigger value="all">All</TabsTrigger>
+                <TabsTrigger value="daily_brief">Daily</TabsTrigger>
+                <TabsTrigger value="weekly_ops">Weekly</TabsTrigger>
+                <TabsTrigger value="monthly_summary">Monthly</TabsTrigger>
+                <TabsTrigger value="qbr_pack">QBR</TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </CardHeader>
+          <CardContent>
+            {reports.length === 0 ? (
+              <div className="text-center py-12">
+                <FileText className="h-12 w-12 text-slate-600 mx-auto mb-3" />
+                <p className="text-slate-400">No reports generated yet.</p>
+                <p className="text-slate-500 text-sm">Click "Generate Report" to create your first AI-powered report.</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {reports.map((report: any) => (
+                  <div key={report.id} className="flex items-center gap-4 p-3 rounded-lg bg-slate-700/50 hover:bg-slate-700 transition-colors">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-white font-medium text-sm truncate">{report.title}</p>
+                      <p className="text-slate-400 text-xs mt-0.5">
+                        {report.periodStart} → {report.periodEnd} · Generated by {report.generatedBy || "System"} · {new Date(report.createdAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <Badge className={`text-xs ${STATUS_COLORS[report.status] || ""}`}>{report.status}</Badge>
+                    <div className="flex gap-1">
+                      <Button variant="ghost" size="sm" onClick={() => setViewReport(report)}>
+                        <Eye className="h-4 w-4" />
+                      </Button>
+                      {report.status === "ready" && (
+                        <Button variant="ghost" size="sm" onClick={() => markSentMutation.mutate({ id: report.id })}>
+                          <Send className="h-4 w-4" />
+                        </Button>
+                      )}
+                      {report.status !== "archived" && (
+                        <Button variant="ghost" size="sm" onClick={() => archiveMutation.mutate({ id: report.id })}>
+                          <Archive className="h-4 w-4" />
+                        </Button>
+                      )}
+                      <Button variant="ghost" size="sm" className="text-red-400 hover:text-red-300" onClick={() => deleteMutation.mutate({ id: report.id })}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Generate Dialog */}
+        <Dialog open={showGenerateDialog} onOpenChange={setShowGenerateDialog}>
+          <DialogContent className="bg-slate-800 border-slate-700 max-w-lg">
+            <DialogHeader><DialogTitle className="text-white">Generate Report</DialogTitle></DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label className="text-slate-300">Report Type</Label>
+                <Select value={generateType} onValueChange={setGenerateType}>
+                  <SelectTrigger className="bg-slate-700 border-slate-600 text-white"><SelectValue /></SelectTrigger>
+                  <SelectContent className="bg-slate-800 border-slate-700">
+                    {REPORT_TYPES.map(t => <SelectItem key={t.key} value={t.key}>{t.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {generateType === "daily_brief" && (
+                <div>
+                  <Label className="text-slate-300">Date</Label>
+                  <Input type="date" value={dailyDate} onChange={e => setDailyDate(e.target.value)} className="bg-slate-700 border-slate-600 text-white" />
+                </div>
+              )}
+
+              {generateType === "weekly_ops" && (
+                <div>
+                  <Label className="text-slate-300">Week Start (Monday)</Label>
+                  <Input type="date" value={weeklyWeekStart} onChange={e => setWeeklyWeekStart(e.target.value)} className="bg-slate-700 border-slate-600 text-white" />
+                </div>
+              )}
+
+              {generateType === "monthly_summary" && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label className="text-slate-300">Year</Label>
+                    <Input type="number" value={monthlyYear} onChange={e => setMonthlyYear(+e.target.value)} className="bg-slate-700 border-slate-600 text-white" />
+                  </div>
+                  <div>
+                    <Label className="text-slate-300">Month (1-12)</Label>
+                    <Input type="number" min={1} max={12} value={monthlyMonth} onChange={e => setMonthlyMonth(+e.target.value)} className="bg-slate-700 border-slate-600 text-white" />
+                  </div>
+                </div>
+              )}
+
+              {generateType === "qbr_pack" && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label className="text-slate-300">Year</Label>
+                    <Input type="number" value={qbrYear} onChange={e => setQbrYear(+e.target.value)} className="bg-slate-700 border-slate-600 text-white" />
+                  </div>
+                  <div>
+                    <Label className="text-slate-300">Quarter (1-4)</Label>
+                    <Input type="number" min={1} max={4} value={qbrQuarter} onChange={e => setQbrQuarter(+e.target.value)} className="bg-slate-700 border-slate-600 text-white" />
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <Label className="text-slate-300">Recipient Emails (optional)</Label>
+                <Input value={recipientEmails} onChange={e => setRecipientEmails(e.target.value)} placeholder="email1@example.com, email2@example.com" className="bg-slate-700 border-slate-600 text-white" />
+              </div>
+
+              <div className="bg-slate-700/50 rounded-lg p-3">
+                <p className="text-slate-400 text-xs">
+                  <span className="text-yellow-400 font-medium">AI-powered:</span> This report is generated using live data from Cases, RAZOR Intelligence, Scorecard, and Compliance modules. Generation may take 15-30 seconds.
+                </p>
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setShowGenerateDialog(false)} disabled={isGenerating}>Cancel</Button>
+                <Button onClick={handleGenerate} disabled={isGenerating}>
+                  {isGenerating ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Generating...</> : "Generate"}
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* View Report Dialog */}
+        <Dialog open={!!viewReport} onOpenChange={() => setViewReport(null)}>
+          <DialogContent className="bg-slate-800 border-slate-700 max-w-4xl max-h-[80vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="text-white">{viewReport?.title}</DialogTitle>
+              <p className="text-slate-400 text-sm">{viewReport?.periodStart} → {viewReport?.periodEnd}</p>
+            </DialogHeader>
+            <div className="prose prose-invert max-w-none">
+              {fullReport?.content ? (
+                <Streamdown>{fullReport.content}</Streamdown>
+              ) : (
+                <div className="flex items-center gap-2 text-slate-400">
+                  <Loader2 className="h-4 w-4 animate-spin" />Loading report...
+                </div>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </DashboardLayout>
+  );
+}

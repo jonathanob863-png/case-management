@@ -32,11 +32,14 @@ import {
   Calendar,
   CheckSquare,
   ExternalLink,
+  Eye,
   FileText,
   Globe,
   LayoutDashboard,
+  Lock,
   LogOut,
   Map,
+  MapPin,
   Network,
   PanelLeft,
   RefreshCw,
@@ -44,6 +47,9 @@ import {
   Shield,
   Users,
   Video,
+  Clock,
+  Zap,
+  TrendingUp,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -74,6 +80,14 @@ const menuItems = [
   // Distribution & Alerts
   { icon: ExternalLink, label: "Stakeholder Portals", path: "/stakeholder-portals" },
   { icon: Bell, label: "Notification Rules", path: "/notification-rules" },
+  // Monitoring & Compliance
+  { icon: MapPin, label: "Location Monitor", path: "/location-monitor" },
+  { icon: Eye, label: "Subject Monitoring", path: "/subject-monitoring" },
+  { icon: Lock, label: "GDPR Compliance", path: "/gdpr-compliance" },
+  // Capacity & Reporting
+  { icon: Clock, label: "Hours Capacity", path: "/hours-capacity" },
+  { icon: TrendingUp, label: "Report Builder", path: "/automated-reports" },
+  { icon: Zap, label: "Workspace Integrations", path: "/workspace-integrations" },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";

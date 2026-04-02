@@ -362,6 +362,10 @@ export default function Scorecard() {
 
   const aiNarrativeMut = trpc.scorecard.aiGenerateNarrative.useMutation();
   const aiAnomalyMut = trpc.scorecard.aiDetectAnomalies.useMutation();
+  const autoPopulateMut = trpc.scorecard.autoPopulateFromCases.useMutation({
+    onSuccess: (d: any) => { toast.success(`Auto-populated ${d.populated} metrics from live case data`); refetch(); },
+    onError: (e: any) => toast.error("Auto-populate failed", { description: e.message }),
+  });
   const [aiNarrative, setAiNarrative] = useState<string | null>(null);
   const [aiAnomalies, setAiAnomalies] = useState<any>(null);
   const [aiNarrativeLoading, setAiNarrativeLoading] = useState(false);
@@ -791,6 +795,15 @@ export default function Scorecard() {
               >
                 {aiAnomalyLoading ? <RefreshCw size={11} className="animate-spin" /> : <BrainCircuit size={11} />}
                 Detect Anomalies
+              </button>
+              <button
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border"
+                style={{ background: "rgba(5,150,105,0.2)", borderColor: "rgba(5,150,105,0.4)", color: "#6ee7b7" }}
+                disabled={!selectedWeek || autoPopulateMut.isPending}
+                onClick={() => selectedWeek && autoPopulateMut.mutate({ weekKey: selectedWeek })}
+              >
+                {autoPopulateMut.isPending ? <RefreshCw size={11} className="animate-spin" /> : <RefreshCw size={11} />}
+                Auto-Populate from Cases
               </button>
             </div>
             {aiNarrative && (

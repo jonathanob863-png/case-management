@@ -14,6 +14,15 @@ import { entityRegisterRouter } from "./routers/entityRegister";
 import { periodicReviewsRouter } from "./routers/periodicReviews";
 import { stakeholderPortalRouter } from "./routers/stakeholderPortal";
 import { notificationRulesRouter } from "./routers/notificationRules";
+import { subjectMonitoringRouter } from "./routers/subjectMonitoring";
+import { gdprComplianceRouter } from "./routers/gdprCompliance";
+import { gdprBreachRouter } from "./routers/gdprBreach";
+import { piiRemovalRouter } from "./routers/piiRemoval";
+import { intelReportGenRouter } from "./routers/intelReportGen";
+import { locationMonitorRouter } from "./routers/locationMonitor";
+import { hoursCapacityRouter } from "./routers/hoursCapacity";
+import { automatedReportsRouter } from "./routers/automatedReports";
+import { workspaceIntegrationsRouter } from "./routers/workspaceIntegrations";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -923,6 +932,96 @@ export const appRouter = router({
           ],
         });
         return { anomalies, summary: String(resp.choices?.[0]?.message?.content ?? "") };
+      }),
+
+    // ─── AUTO-POPULATE: Calculate scorecard metrics from live case data ────
+    autoPopulateFromCases: protectedProcedure
+      .input(z.object({ weekKey: z.string() })) // e.g. "2026-W14"
+      .mutation(async ({ input, ctx }) => {
+        const db = getDb();
+        // Parse week key to get date range
+        const [year, weekPart] = input.weekKey.split("-W");
+        const weekNum = parseInt(weekPart || "1", 10);
+        const weekStart = getISOWeekStart(parseInt(year || "2026", 10), weekNum);
+        const weekEnd = new Date(weekStart);
+        weekEnd.setDate(weekEnd.getDate() + 6);
+        const weekEndStr = weekEnd.toISOString().slice(0, 10);
+
+        // Gather metrics from cases table
+        const [caseStats] = await (db as any).execute(
+          `SELECT 
+            region,
+            COUNT(*) as totalCases,
+            SUM(CASE WHEN status='completed' THEN 1 ELSE 0 END) as completedCases,
+            SUM(CASE WHEN priority='high' THEN 1 ELSE 0 END) as highPriorityCases,
+            AVG(ahc) as avgHoursPerCase,
+            SUM(CASE WHEN status NOT IN ('completed','closed') AND created_at < DATE_SUB(NOW(), INTERVAL 7 DAY) THEN 1 ELSE 0 END) as overdueCount
+           FROM cases 
+           WHERE DATE(created_at) BETWEEN ? AND ?
+           GROUP BY region`,
+          [weekStart, weekEndStr]
+        ) as [any[], any];
+
+        // Gather RAZOR intelligence volume
+        const [razorStats] = await (db as any).execute(
+          `SELECT severity, COUNT(*) as cnt FROM osint_entries WHERE DATE(created_at) BETWEEN ? AND ? GROUP BY severity`,
+          [weekStart, weekEndStr]
+        ) as [any[], any];
+
+        // Gather capacity utilisation
+        const [capacityStats] = await (db as any).execute(
+          `SELECT region, 
+            SUM(availableHours) as totalAvail, 
+            SUM(loggedHours) as totalLogged,
+            COUNT(*) as analysts
+           FROM analyst_capacity WHERE weekStart = ?
+           GROUP BY region`,
+          [weekStart]
+        ) as [any[], any];
+
+        const inserted: string[] = [];
+        const regions = ["EMEA", "APAC", "MPK"];
+
+        for (const region of regions) {
+          const caseRow = caseStats.find((r: any) => r.region === region);
+          const capRow = capacityStats.find((r: any) => r.region === region);
+          const razorCritical = razorStats.find((r: any) => r.severity === "critical")?.cnt || 0;
+          const razorHigh = razorStats.find((r: any) => r.severity === "high")?.cnt || 0;
+
+          const metricsToInsert: Array<{ metricType: string; value: number }> = [
+            { metricType: "cases_completed", value: Number(caseRow?.completedCases || 0) },
+            { metricType: "cases_total", value: Number(caseRow?.totalCases || 0) },
+            { metricType: "high_priority_cases", value: Number(caseRow?.highPriorityCases || 0) },
+            { metricType: "avg_hours_per_case", value: Math.round(Number(caseRow?.avgHoursPerCase || 0) * 10) / 10 },
+            { metricType: "overdue_cases", value: Number(caseRow?.overdueCount || 0) },
+            { metricType: "capacity_utilisation_pct", value: capRow?.totalAvail > 0 ? Math.round((capRow.totalLogged / capRow.totalAvail) * 100) : 0 },
+            { metricType: "razor_critical_alerts", value: razorCritical },
+            { metricType: "razor_high_alerts", value: razorHigh },
+          ];
+
+          for (const metric of metricsToInsert) {
+            // Upsert: check if exists
+            const [[existing]] = await (db as any).execute(
+              `SELECT id FROM scorecard_metrics WHERE weekKey=? AND region=? AND metricType=?`,
+              [input.weekKey, region, metric.metricType]
+            ) as [any[], any];
+
+            if (existing) {
+              await (db as any).execute(
+                `UPDATE scorecard_metrics SET value=? WHERE id=?`,
+                [metric.value, existing.id]
+              );
+            } else {
+              await (db as any).execute(
+                `INSERT INTO scorecard_metrics (weekKey, region, metricType, value, createdBy) VALUES (?,?,?,?,?)`,
+                [input.weekKey, region, metric.metricType, metric.value, ctx.user.id]
+              );
+            }
+            inserted.push(`${region}:${metric.metricType}=${metric.value}`);
+          }
+        }
+
+        return { populated: inserted.length, metrics: inserted };
       }),
   }),
   // ─── TOOL 9: ONLINE RISK PROFILE ──────────────────────────────────────────
@@ -1888,7 +1987,15 @@ export const appRouter = router({
   periodicReviews: periodicReviewsRouter,
   stakeholderPortal: stakeholderPortalRouter,
   notificationRules: notificationRulesRouter,
-
+  subjectMonitoring: subjectMonitoringRouter,
+  gdpr: gdprComplianceRouter,
+  gdprBreach: gdprBreachRouter,
+  piiRemoval: piiRemovalRouter,
+  intelReport: intelReportGenRouter,
+  locationMonitor: locationMonitorRouter,
+  hoursCapacity: hoursCapacityRouter,
+  automatedReports: automatedReportsRouter,
+  workspaceIntegrations: workspaceIntegrationsRouter,
   // Hub live metrics
   hub: router({
     getLiveMetrics: protectedProcedure.query(async () => {
@@ -1941,3 +2048,14 @@ export const appRouter = router({
   }),
 });
 export type AppRouter = typeof appRouter;
+
+// ─── HELPER FUNCTIONS ─────────────────────────────────────────────────────────
+function getISOWeekStart(year: number, week: number): string {
+  // Get the date of the Monday of the given ISO week
+  const jan4 = new Date(year, 0, 4); // Jan 4 is always in week 1
+  const startOfWeek1 = new Date(jan4);
+  startOfWeek1.setDate(jan4.getDate() - ((jan4.getDay() + 6) % 7));
+  const weekStart = new Date(startOfWeek1);
+  weekStart.setDate(startOfWeek1.getDate() + (week - 1) * 7);
+  return weekStart.toISOString().slice(0, 10);
+}
