@@ -178,6 +178,7 @@ const NAV_GROUPS = [
     items: [
       { icon: HelpCircle, label: "Help Centre",           path: "/help" },
       { icon: Layers,     label: "System Presentation",   path: "/system-presentation" },
+      { icon: BookOpen,   label: "Platform Docs",          path: "/platform-docs" },
     ],
   },
   {
