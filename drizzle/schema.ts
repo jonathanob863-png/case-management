@@ -1154,3 +1154,51 @@ export const gdprBreachActions = mysqlTable("gdpr_breach_actions", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 export type GdprBreachAction = typeof gdprBreachActions.$inferSelect;
+
+// ── Service Requests ─────────────────────────────────────────────────────────
+export const serviceRequests = mysqlTable("service_requests", {
+  id: int("id").autoincrement().primaryKey(),
+  requestRef: varchar("requestRef", { length: 32 }).notNull(),
+  requesterId: int("requesterId"),
+  requesterName: varchar("requesterName", { length: 128 }).notNull(),
+  requesterEmail: varchar("requesterEmail", { length: 320 }),
+  requesterDepartment: varchar("requesterDepartment", { length: 128 }),
+  requestType: varchar("requestType", { length: 64 }).notNull(),
+  priority: mysqlEnum("sr_priority", ["low", "medium", "high", "critical"]).default("medium").notNull(),
+  region: varchar("region", { length: 32 }),
+  subjectName: varchar("subjectName", { length: 256 }),
+  subjectType: varchar("subjectType", { length: 64 }),
+  subjectRegion: varchar("subjectRegion", { length: 64 }),
+  requestDetails: json("requestDetails"),
+  businessJustification: text("businessJustification"),
+  gdprLawfulBasis: varchar("gdprLawfulBasis", { length: 128 }),
+  gdprDataCategories: json("gdprDataCategories"),
+  gdprRetentionDays: int("gdprRetentionDays"),
+  gdprConfirmedAt: timestamp("gdprConfirmedAt"),
+  gdprConfirmedBy: int("gdprConfirmedBy"),
+  assignedAnalystId: int("assignedAnalystId"),
+  assignedAnalystName: varchar("assignedAnalystName", { length: 128 }),
+  status: mysqlEnum("sr_status", ["pending_gdpr", "pending_approval", "approved", "active", "completed", "rejected"]).default("pending_gdpr").notNull(),
+  reviewedById: int("reviewedById"),
+  reviewedByName: varchar("reviewedByName", { length: 128 }),
+  managerNotes: text("managerNotes"),
+  reviewedAt: timestamp("reviewedAt"),
+  linkedCaseId: int("linkedCaseId"),
+  dueDate: timestamp("dueDate"),
+  completedAt: timestamp("completedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type ServiceRequest = typeof serviceRequests.$inferSelect;
+export type InsertServiceRequest = typeof serviceRequests.$inferInsert;
+
+export const serviceRequestComments = mysqlTable("service_request_comments", {
+  id: int("id").autoincrement().primaryKey(),
+  requestId: int("requestId").notNull(),
+  authorId: int("authorId"),
+  authorName: varchar("authorName", { length: 128 }).notNull(),
+  content: text("content").notNull(),
+  isInternal: boolean("isInternal").default(false).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type ServiceRequestComment = typeof serviceRequestComments.$inferSelect;

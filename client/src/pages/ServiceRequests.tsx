@@ -504,23 +504,22 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
       requestType: selectedType,
       subjectName: form.subjectName || undefined,
       subjectType: form.subjectType || undefined,
-      subjectNationality: form.subjectNationality || undefined,
       subjectRegion: form.subjectRegion || undefined,
       requestDetails: {
         priority: form.priority,
         description: form.description,
         deadline: form.deadline,
         location: form.location,
+        nationality: form.subjectNationality,
       },
+      businessJustification: form.gdprPurpose || undefined,
       requesterName: form.requesterName,
       requesterEmail: form.requesterEmail,
-      requesterTeam: form.requesterTeam || undefined,
+      requesterDepartment: form.requesterTeam || undefined,
       gdprLawfulBasis: form.gdprLawfulBasis || undefined,
-      gdprPurpose: form.gdprPurpose || undefined,
       gdprRetentionDays: form.gdprRetentionDays,
       gdprConfirmed: form.gdprConfirmed,
       assignedAnalystName: assignSuggestion?.analyst?.name || undefined,
-      assignedReason: assignSuggestion?.reason || undefined,
     });
   };
 
