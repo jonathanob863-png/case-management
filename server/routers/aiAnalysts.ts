@@ -1,15 +1,13 @@
 /**
  * AI Analyst Router
  * Powers the Virtual AI Analyst suite: AI-L1 (triage), AI-L2 (investigation), AI-L3 (advisory)
- * Each AI analyst is a real user-like account in the system with its own decision log and override tracking.
  */
-import { router, protectedProcedure, publicProcedure } from "../_core/trpc";
+import { router, protectedProcedure } from "../_core/trpc";
 import { z } from "zod";
-import { getDb } from "../db";
+import { rawQuery, rawExecute } from "../rawDb";
 import { invokeLLM } from "../_core/llm";
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
-
+// ── Helper: log a decision ────────────────────────────────────────────────────
 async function logDecision(params: {
   caseId: number;
   tier: "L1" | "L2" | "L3";
@@ -24,50 +22,71 @@ async function logDecision(params: {
   soarActions?: string[];
   status?: string;
 }) {
-  const db = getDb();
-  const [result] = await (db as any).execute(
-    `INSERT INTO ai_decisions (caseId, tier, decisionType, verdict, confidence, reasoning, killChainStage, recommendedAction, mitreTechniques, blastRadius, soarActions, status)
+  const result = await rawExecute(
+    `INSERT INTO ai_decisions (caseId, tier, decisionType, verdict, confidence, reasoning,
+      killChainStage, recommendedAction, mitreTechniques, blastRadius, soarActions, status)
      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
     [
       params.caseId, params.tier, params.decisionType,
-      params.verdict || null, params.confidence || null, params.reasoning,
-      params.killChainStage || null, params.recommendedAction || null,
+      params.verdict ?? null, params.confidence ?? null, params.reasoning,
+      params.killChainStage ?? null, params.recommendedAction ?? null,
       params.mitreTechniques ? JSON.stringify(params.mitreTechniques) : null,
-      params.blastRadius || null,
+      params.blastRadius ?? null,
       params.soarActions ? JSON.stringify(params.soarActions) : null,
-      params.status || "executed",
+      params.status ?? "executed",
     ]
-  ) as [any, any];
-
-  // Update analyst decision count
-  await (db as any).execute(
+  );
+  await rawExecute(
     `UPDATE ai_analysts SET totalDecisions = totalDecisions + 1 WHERE tier = ?`,
     [params.tier]
   );
-
   return result.insertId;
 }
 
-// ── Router ────────────────────────────────────────────────────────────────────
+// ── Helper: post a comment to a case ─────────────────────────────────────────
+async function postCaseComment(caseId: number, authorId: string, authorName: string, content: string) {
+  // Try the schema used by the CMS case_comments table
+  try {
+    await rawExecute(
+      `INSERT INTO case_comments (caseId, authorId, authorName, authorRole, content, isAiGenerated, createdAt)
+       VALUES (?, ?, ?, 'AI Analyst', ?, 1, NOW())`,
+      [caseId, authorId, authorName, content]
+    );
+  } catch {
+    try {
+      await rawExecute(
+        `INSERT INTO case_comments (caseId, userId, userName, comment, createdAt)
+         VALUES (?, ?, ?, ?, NOW())`,
+        [caseId, authorId, authorName, content]
+      );
+    } catch {
+      // Silently continue — comment table schema may differ
+    }
+  }
+}
 
+// ── Router ────────────────────────────────────────────────────────────────────
 export const aiAnalystsRouter = router({
 
-  // ─── Get all AI analyst profiles ─────────────────────────────────────────
+  // ─── Get AI analyst profiles ──────────────────────────────────────────────
   getProfiles: protectedProcedure.query(async () => {
-    const db = getDb();
-    const [rows] = await (db as any).execute(
-      `SELECT a.*,
-        (SELECT COUNT(*) FROM ai_decisions d WHERE d.tier = a.tier AND d.status = 'overridden') as overrideCount,
-        ROUND(
-          (SELECT COUNT(*) FROM ai_decisions d WHERE d.tier = a.tier AND d.status = 'overridden') /
-          NULLIF((SELECT COUNT(*) FROM ai_decisions d2 WHERE d2.tier = a.tier), 0) * 100, 1
-        ) as overrideRate
-       FROM ai_analysts a ORDER BY a.tier`
-    ) as [any[], any];
-    return rows;
+    try {
+      const rows = await rawQuery(
+        `SELECT a.*,
+          (SELECT COUNT(*) FROM ai_decisions d WHERE d.tier = a.tier AND d.status = 'overridden') as overrideCount,
+          ROUND(
+            (SELECT COUNT(*) FROM ai_decisions d WHERE d.tier = a.tier AND d.status = 'overridden') /
+            NULLIF((SELECT COUNT(*) FROM ai_decisions d2 WHERE d2.tier = a.tier), 0) * 100, 1
+          ) as overrideRate
+         FROM ai_analysts a ORDER BY a.tier`
+      );
+      return rows;
+    } catch {
+      return [];
+    }
   }),
 
-  // ─── Get recent decisions ─────────────────────────────────────────────────
+  // ─── Get decisions ────────────────────────────────────────────────────────
   getDecisions: protectedProcedure
     .input(z.object({
       caseId: z.number().optional(),
@@ -75,24 +94,52 @@ export const aiAnalystsRouter = router({
       limit: z.number().default(50),
     }))
     .query(async ({ input }) => {
-      const db = getDb();
-      const conditions: string[] = [];
-      const vals: any[] = [];
-      if (input.caseId) { conditions.push("d.caseId = ?"); vals.push(input.caseId); }
-      if (input.tier) { conditions.push("d.tier = ?"); vals.push(input.tier); }
-      const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
-      const [rows] = await (db as any).execute(
-        `SELECT d.*, c.title as caseTitle, c.priority as casePriority
-         FROM ai_decisions d
-         LEFT JOIN cases c ON c.id = d.caseId
-         ${where}
-         ORDER BY d.createdAt DESC LIMIT ?`,
-        [...vals, input.limit]
-      ) as [any[], any];
-      return rows;
+      try {
+        const conditions: string[] = [];
+        const vals: any[] = [];
+        if (input.caseId) { conditions.push("d.caseId = ?"); vals.push(input.caseId); }
+        if (input.tier) { conditions.push("d.tier = ?"); vals.push(input.tier); }
+        const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+        const rows = await rawQuery(
+          `SELECT d.*, c.title as caseTitle, c.priority as casePriority
+           FROM ai_decisions d
+           LEFT JOIN cases c ON c.id = d.caseId
+           ${where}
+           ORDER BY d.createdAt DESC LIMIT ?`,
+          [...vals, input.limit]
+        );
+        return rows;
+      } catch {
+        return [];
+      }
     }),
 
-  // ─── AI-L1: Triage a case ────────────────────────────────────────────────
+  // ─── Dashboard stats ──────────────────────────────────────────────────────
+  getDashboardStats: protectedProcedure.query(async () => {
+    try {
+      const rows = await rawQuery(
+        `SELECT
+          COUNT(*) as totalDecisions,
+          SUM(status = 'executed') as executedDecisions,
+          SUM(status = 'overridden') as overriddenDecisions,
+          SUM(decisionType = 'close_fp') as fpClosures,
+          SUM(decisionType = 'escalate') as escalations,
+          ROUND(SUM(status = 'overridden') / NULLIF(COUNT(*), 0) * 100, 1) as overallOverrideRate
+         FROM ai_decisions`
+      );
+      return rows[0] ?? {
+        totalDecisions: 0, executedDecisions: 0, overriddenDecisions: 0,
+        fpClosures: 0, escalations: 0, overallOverrideRate: 0,
+      };
+    } catch {
+      return {
+        totalDecisions: 0, executedDecisions: 0, overriddenDecisions: 0,
+        fpClosures: 0, escalations: 0, overallOverrideRate: 0,
+      };
+    }
+  }),
+
+  // ─── AI-L1: Triage ────────────────────────────────────────────────────────
   triageCase: protectedProcedure
     .input(z.object({
       caseId: z.number(),
@@ -102,16 +149,13 @@ export const aiAnalystsRouter = router({
       caseType: z.string().optional(),
     }))
     .mutation(async ({ input }) => {
-      const db = getDb();
-
-      // Check tenant AI config (default: enabled)
       const prompt = `You are AI-L1, an autonomous L1 Triage Analyst in a Security Operations Centre.
 
 Analyse the following security case and provide a structured triage assessment:
 
 Case Title: ${input.caseTitle}
 Priority: ${input.casePriority}
-Type: ${input.caseType || "Unknown"}
+Type: ${input.caseType ?? "Unknown"}
 Description: ${input.caseDescription}
 
 Respond with a JSON object containing:
@@ -157,104 +201,44 @@ Respond with a JSON object containing:
         aiResponse = JSON.parse(response.choices[0].message.content as string);
       } catch {
         aiResponse = {
-          verdict: "inconclusive",
-          confidence: 0,
-          killChainStage: "Unknown",
+          verdict: "inconclusive", confidence: 0, killChainStage: "Unknown",
           reasoning: "AI triage engine encountered an error. Handing off to human L1 analyst.",
-          recommendedAction: "handoff_to_human",
-          priority: input.casePriority,
-          iocsSummary: "Unable to assess",
+          recommendedAction: "handoff_to_human", priority: input.casePriority, iocsSummary: "Unable to assess",
         };
       }
 
-      // Determine action based on confidence thresholds
-      const fpThreshold = 85; // default — in production, read from tenant_ai_config
+      const fpThreshold = 85;
       const tpThreshold = 70;
-
       let finalAction = aiResponse.recommendedAction;
       let status = "executed";
 
       if (aiResponse.verdict === "false_positive" && aiResponse.confidence >= fpThreshold) {
         finalAction = "close_fp";
-        // Auto-close the case
-        await (db as any).execute(
-          `UPDATE cases SET status = 'closed', updatedAt = NOW() WHERE id = ?`,
-          [input.caseId]
-        );
+        try { await rawExecute(`UPDATE cases SET status = 'closed', updatedAt = NOW() WHERE id = ?`, [input.caseId]); } catch {}
       } else if (aiResponse.verdict === "true_positive" && aiResponse.confidence >= tpThreshold) {
         finalAction = "escalate_to_l2";
-        // Update case to escalated status
-        await (db as any).execute(
-          `UPDATE cases SET priority = ?, updatedAt = NOW() WHERE id = ?`,
-          [aiResponse.priority, input.caseId]
-        );
+        try { await rawExecute(`UPDATE cases SET priority = ?, updatedAt = NOW() WHERE id = ?`, [aiResponse.priority, input.caseId]); } catch {}
       } else {
         finalAction = "handoff_to_human";
         status = "pending";
       }
 
-      // Build the structured comment (visible in case thread)
-      const commentText = `**[AI-L1 TRIAGE ANALYSIS]**
+      const commentText = `**[AI-L1 TRIAGE ANALYSIS]**\n\n**Verdict:** ${aiResponse.verdict.replace(/_/g, " ").toUpperCase()} (${aiResponse.confidence}% confidence)\n**Kill Chain Stage:** ${aiResponse.killChainStage}\n**Priority Assessment:** ${aiResponse.priority.toUpperCase()}\n\n**Reasoning:** ${aiResponse.reasoning}\n\n**IOCs:** ${aiResponse.iocsSummary}\n\n**Action Taken:** ${finalAction.replace(/_/g, " ").toUpperCase()}\n\n---\n*AI-L1 Triage Analyst · Autonomous decision · Override available*`;
 
-**Verdict:** ${aiResponse.verdict.replace(/_/g, " ").toUpperCase()} (${aiResponse.confidence}% confidence)
-**Kill Chain Stage:** ${aiResponse.killChainStage}
-**Priority Assessment:** ${aiResponse.priority.toUpperCase()}
+      await postCaseComment(input.caseId, "ai-l1", "AI-L1 Triage Analyst", commentText);
 
-**Reasoning:** ${aiResponse.reasoning}
-
-**IOCs:** ${aiResponse.iocsSummary}
-
-**Action Taken:** ${finalAction.replace(/_/g, " ").toUpperCase()}
-
----
-*AI-L1 Triage Analyst · Autonomous decision · Override available*`;
-
-      // Post comment to case
-      try {
-        await (db as any).execute(
-          `INSERT INTO case_comments (caseId, authorId, authorName, authorRole, content, isAiGenerated, createdAt)
-           VALUES (?, 'ai-l1', 'AI-L1 Triage Analyst', 'L1 Analyst', ?, 1, NOW())`,
-          [input.caseId, commentText]
-        );
-      } catch {
-        // case_comments table may have different schema — try alternate
-        try {
-          await (db as any).execute(
-            `INSERT INTO case_comments (caseId, userId, userName, comment, createdAt)
-             VALUES (?, 'ai-l1', 'AI-L1 Triage Analyst', ?, NOW())`,
-            [input.caseId, commentText]
-          );
-        } catch {
-          // Silently continue if comments table doesn't exist
-        }
-      }
-
-      // Log the decision
       const decisionId = await logDecision({
-        caseId: input.caseId,
-        tier: "L1",
+        caseId: input.caseId, tier: "L1",
         decisionType: finalAction === "close_fp" ? "close_fp" : finalAction === "escalate_to_l2" ? "escalate" : "handoff",
-        verdict: aiResponse.verdict,
-        confidence: aiResponse.confidence,
-        reasoning: aiResponse.reasoning,
-        killChainStage: aiResponse.killChainStage,
-        recommendedAction: finalAction,
-        status,
+        verdict: aiResponse.verdict, confidence: aiResponse.confidence,
+        reasoning: aiResponse.reasoning, killChainStage: aiResponse.killChainStage,
+        recommendedAction: finalAction, status,
       });
 
-      return {
-        decisionId,
-        verdict: aiResponse.verdict,
-        confidence: aiResponse.confidence,
-        action: finalAction,
-        reasoning: aiResponse.reasoning,
-        killChainStage: aiResponse.killChainStage,
-        priority: aiResponse.priority,
-        comment: commentText,
-      };
+      return { decisionId, verdict: aiResponse.verdict, confidence: aiResponse.confidence, action: finalAction, reasoning: aiResponse.reasoning, killChainStage: aiResponse.killChainStage, priority: aiResponse.priority, comment: commentText };
     }),
 
-  // ─── AI-L2: Investigate a case ───────────────────────────────────────────
+  // ─── AI-L2: Investigate ───────────────────────────────────────────────────
   investigateCase: protectedProcedure
     .input(z.object({
       caseId: z.number(),
@@ -266,25 +250,23 @@ Respond with a JSON object containing:
     .mutation(async ({ input }) => {
       const prompt = `You are AI-L2, a semi-autonomous L2 Investigation Analyst in a Security Operations Centre.
 
-You have received an escalation from AI-L1 with the following context:
-
 Case Title: ${input.caseTitle}
 Description: ${input.caseDescription}
-${input.l1Summary ? `AI-L1 Triage Summary: ${input.l1Summary}` : ""}
+${input.l1Summary ? `AI-L1 Summary: ${input.l1Summary}` : ""}
 ${input.l1Confidence ? `AI-L1 Confidence: ${input.l1Confidence}%` : ""}
 
-Conduct a deep-dive investigation and provide a structured analysis. Respond with JSON:
+Respond with JSON:
 {
-  "rootCauseHypothesis": <primary hypothesis about root cause>,
+  "rootCauseHypothesis": <primary hypothesis>,
   "blastRadius": "contained" | "limited" | "significant" | "severe",
-  "affectedEntities": [<list of entity types potentially affected>],
-  "mitreTechniques": [<list of MITRE ATT&CK technique IDs and names>],
-  "killChainCoverage": <percentage of kill chain observed, e.g. "34%">,
-  "likelyNextStages": [<predicted next kill chain stages>],
-  "investigationReport": <structured 3-4 paragraph investigation report>,
-  "soarRecommendations": [<list of recommended SOAR actions, mark each as "auto" or "requires_approval">],
-  "containmentActions": [<immediate containment steps recommended>],
-  "escalateToL3": <boolean — true only if critical severity>,
+  "affectedEntities": [<entity types>],
+  "mitreTechniques": [<MITRE ATT&CK technique IDs>],
+  "killChainCoverage": <e.g. "34%">,
+  "likelyNextStages": [<predicted stages>],
+  "investigationReport": <3-4 paragraph report>,
+  "soarRecommendations": [<SOAR actions>],
+  "containmentActions": [<immediate steps>],
+  "escalateToL3": <boolean>,
   "confidence": <integer 0-100>
 }`;
 
@@ -315,7 +297,7 @@ Conduct a deep-dive investigation and provide a structured analysis. Respond wit
                   escalateToL3: { type: "boolean" },
                   confidence: { type: "integer" },
                 },
-                required: ["rootCauseHypothesis", "blastRadius", "affectedEntities", "mitreTechniques", "killChainCoverage", "likelyNextStages", "investigationReport", "soarRecommendations", "containmentActions", "escalateToL3", "confidence"],
+                required: ["rootCauseHypothesis","blastRadius","affectedEntities","mitreTechniques","killChainCoverage","likelyNextStages","investigationReport","soarRecommendations","containmentActions","escalateToL3","confidence"],
                 additionalProperties: false,
               },
             },
@@ -323,95 +305,24 @@ Conduct a deep-dive investigation and provide a structured analysis. Respond wit
         });
         aiResponse = JSON.parse(response.choices[0].message.content as string);
       } catch {
-        aiResponse = {
-          rootCauseHypothesis: "Unable to determine — AI investigation engine error.",
-          blastRadius: "limited",
-          affectedEntities: ["Unknown"],
-          mitreTechniques: [],
-          killChainCoverage: "Unknown",
-          likelyNextStages: [],
-          investigationReport: "AI-L2 investigation engine encountered an error. Escalating to human L2 analyst for manual investigation.",
-          soarRecommendations: [],
-          containmentActions: ["Escalate to human L2 analyst immediately"],
-          escalateToL3: false,
-          confidence: 0,
-        };
+        aiResponse = { rootCauseHypothesis: "AI engine error.", blastRadius: "limited", affectedEntities: [], mitreTechniques: [], killChainCoverage: "Unknown", likelyNextStages: [], investigationReport: "AI-L2 engine error. Escalating to human L2.", soarRecommendations: [], containmentActions: ["Escalate to human L2 analyst"], escalateToL3: false, confidence: 0 };
       }
 
-      const commentText = `**[AI-L2 INVESTIGATION REPORT]**
+      const commentText = `**[AI-L2 INVESTIGATION REPORT]**\n\n**Root Cause:** ${aiResponse.rootCauseHypothesis}\n**Blast Radius:** ${aiResponse.blastRadius.toUpperCase()}\n**Kill Chain Coverage:** ${aiResponse.killChainCoverage}\n**Confidence:** ${aiResponse.confidence}%\n\n**MITRE Techniques:**\n${aiResponse.mitreTechniques.map((t: string) => `• ${t}`).join("\n")}\n\n**Investigation Report:**\n${aiResponse.investigationReport}\n\n**SOAR Recommendations:**\n${aiResponse.soarRecommendations.map((r: string) => `• ${r}`).join("\n")}\n\n**Containment:**\n${aiResponse.containmentActions.map((a: string) => `• ${a}`).join("\n")}\n\n---\n*AI-L2 Investigation Analyst · Semi-autonomous · Override available*`;
 
-**Root Cause Hypothesis:** ${aiResponse.rootCauseHypothesis}
-**Blast Radius:** ${aiResponse.blastRadius.toUpperCase()}
-**Kill Chain Coverage:** ${aiResponse.killChainCoverage} observed
-**Confidence:** ${aiResponse.confidence}%
-
-**MITRE ATT&CK Techniques:**
-${aiResponse.mitreTechniques.map((t: string) => `• ${t}`).join("\n")}
-
-**Likely Next Stages:** ${aiResponse.likelyNextStages.join(", ")}
-
----
-**Investigation Report:**
-${aiResponse.investigationReport}
-
----
-**SOAR Recommendations:**
-${aiResponse.soarRecommendations.map((r: string) => `• ${r}`).join("\n")}
-
-**Immediate Containment:**
-${aiResponse.containmentActions.map((a: string) => `• ${a}`).join("\n")}
-
-${aiResponse.escalateToL3 ? "\n⚠️ **Escalating to AI-L3 Threat Hunter for advisory analysis.**" : ""}
-
----
-*AI-L2 Investigation Analyst · Semi-autonomous decision · Override available*`;
-
-      // Post comment to case
-      const db = getDb();
-      try {
-        await (db as any).execute(
-          `INSERT INTO case_comments (caseId, authorId, authorName, authorRole, content, isAiGenerated, createdAt)
-           VALUES (?, 'ai-l2', 'AI-L2 Investigation Analyst', 'L2 Analyst', ?, 1, NOW())`,
-          [input.caseId, commentText]
-        );
-      } catch {
-        try {
-          await (db as any).execute(
-            `INSERT INTO case_comments (caseId, userId, userName, comment, createdAt)
-             VALUES (?, 'ai-l2', 'AI-L2 Investigation Analyst', ?, NOW())`,
-            [input.caseId, commentText]
-          );
-        } catch { /* silently continue */ }
-      }
+      await postCaseComment(input.caseId, "ai-l2", "AI-L2 Investigation Analyst", commentText);
 
       const decisionId = await logDecision({
-        caseId: input.caseId,
-        tier: "L2",
-        decisionType: "investigate",
-        confidence: aiResponse.confidence,
-        reasoning: aiResponse.rootCauseHypothesis,
-        blastRadius: aiResponse.blastRadius,
-        mitreTechniques: aiResponse.mitreTechniques,
-        soarActions: aiResponse.soarRecommendations,
-        status: "executed",
+        caseId: input.caseId, tier: "L2", decisionType: "investigate",
+        confidence: aiResponse.confidence, reasoning: aiResponse.rootCauseHypothesis,
+        blastRadius: aiResponse.blastRadius, mitreTechniques: aiResponse.mitreTechniques,
+        soarActions: aiResponse.soarRecommendations, status: "executed",
       });
 
-      return {
-        decisionId,
-        rootCauseHypothesis: aiResponse.rootCauseHypothesis,
-        blastRadius: aiResponse.blastRadius,
-        mitreTechniques: aiResponse.mitreTechniques,
-        killChainCoverage: aiResponse.killChainCoverage,
-        likelyNextStages: aiResponse.likelyNextStages,
-        soarRecommendations: aiResponse.soarRecommendations,
-        containmentActions: aiResponse.containmentActions,
-        escalateToL3: aiResponse.escalateToL3,
-        confidence: aiResponse.confidence,
-        comment: commentText,
-      };
+      return { decisionId, ...aiResponse, comment: commentText };
     }),
 
-  // ─── AI-L3: Threat hunting advisory ─────────────────────────────────────
+  // ─── AI-L3: Advisory ──────────────────────────────────────────────────────
   advisoryAnalysis: protectedProcedure
     .input(z.object({
       caseId: z.number(),
@@ -421,31 +332,29 @@ ${aiResponse.escalateToL3 ? "\n⚠️ **Escalating to AI-L3 Threat Hunter for ad
       mitreTechniques: z.array(z.string()).optional(),
     }))
     .mutation(async ({ input }) => {
-      const prompt = `You are AI-L3, an advisory-only L3 Threat Hunter in a Security Operations Centre.
-
-You NEVER change case status, execute playbooks, or take direct action. Your role is purely advisory.
+      const prompt = `You are AI-L3, an advisory-only L3 Threat Hunter. You NEVER take direct action.
 
 Case: ${input.caseTitle}
 Description: ${input.caseDescription}
-${input.l2Report ? `L2 Investigation Report: ${input.l2Report}` : ""}
-${input.mitreTechniques?.length ? `MITRE Techniques Identified: ${input.mitreTechniques.join(", ")}` : ""}
+${input.l2Report ? `L2 Report: ${input.l2Report}` : ""}
+${input.mitreTechniques?.length ? `MITRE Techniques: ${input.mitreTechniques.join(", ")}` : ""}
 
-Provide threat hunting advisory. Respond with JSON:
+Respond with JSON:
 {
-  "huntingHypotheses": [<3-5 specific threat hunting hypotheses to investigate>],
-  "mitreAnalysis": <analysis of kill chain coverage and gaps>,
-  "investigationPivots": [<specific search queries or pivots to run>],
-  "attributionIndicators": [<indicators that might help with threat actor attribution>],
-  "longTermRisks": <assessment of longer-term risks if threat actor maintains persistence>,
-  "huntingQueries": [<specific log search queries or detection rules to create>],
-  "advisory": <2-3 paragraph advisory summary for human L3 analyst>
+  "huntingHypotheses": [<3-5 hypotheses>],
+  "mitreAnalysis": <coverage analysis>,
+  "investigationPivots": [<search pivots>],
+  "attributionIndicators": [<attribution clues>],
+  "longTermRisks": <long-term risk assessment>,
+  "huntingQueries": [<detection queries>],
+  "advisory": <2-3 paragraph advisory>
 }`;
 
       let aiResponse: any;
       try {
         const response = await invokeLLM({
           messages: [
-            { role: "system", content: "You are AI-L3, an advisory threat hunting analyst. Always respond with valid JSON only. Never suggest taking direct action." },
+            { role: "system", content: "You are AI-L3, an advisory threat hunting analyst. Always respond with valid JSON only." },
             { role: "user", content: prompt },
           ],
           response_format: {
@@ -464,7 +373,7 @@ Provide threat hunting advisory. Respond with JSON:
                   huntingQueries: { type: "array", items: { type: "string" } },
                   advisory: { type: "string" },
                 },
-                required: ["huntingHypotheses", "mitreAnalysis", "investigationPivots", "attributionIndicators", "longTermRisks", "huntingQueries", "advisory"],
+                required: ["huntingHypotheses","mitreAnalysis","investigationPivots","attributionIndicators","longTermRisks","huntingQueries","advisory"],
                 additionalProperties: false,
               },
             },
@@ -472,84 +381,22 @@ Provide threat hunting advisory. Respond with JSON:
         });
         aiResponse = JSON.parse(response.choices[0].message.content as string);
       } catch {
-        aiResponse = {
-          huntingHypotheses: ["Unable to generate hypotheses — AI advisory engine error."],
-          mitreAnalysis: "Unable to analyse MITRE coverage.",
-          investigationPivots: [],
-          attributionIndicators: [],
-          longTermRisks: "Unable to assess.",
-          huntingQueries: [],
-          advisory: "AI-L3 advisory engine encountered an error. Human L3 analyst should conduct manual threat hunting.",
-        };
+        aiResponse = { huntingHypotheses: ["AI engine error."], mitreAnalysis: "Unable to analyse.", investigationPivots: [], attributionIndicators: [], longTermRisks: "Unable to assess.", huntingQueries: [], advisory: "AI-L3 engine error. Human L3 analyst should conduct manual threat hunting." };
       }
 
-      const commentText = `**[AI-L3 THREAT HUNTING ADVISORY]** ⚠️ *ADVISORY ONLY — NO ACTIONS TAKEN*
+      const commentText = `**[AI-L3 THREAT HUNTING ADVISORY]** ⚠️ *ADVISORY ONLY — NO ACTIONS TAKEN*\n\n**MITRE Analysis:**\n${aiResponse.mitreAnalysis}\n\n**Hunting Hypotheses:**\n${aiResponse.huntingHypotheses.map((h: string, i: number) => `${i + 1}. ${h}`).join("\n")}\n\n**Investigation Pivots:**\n${aiResponse.investigationPivots.map((p: string) => `• ${p}`).join("\n")}\n\n**Advisory:**\n${aiResponse.advisory}\n\n---\n*AI-L3 Threat Hunter · ADVISORY ONLY · No actions taken*`;
 
-**MITRE Coverage Analysis:**
-${aiResponse.mitreAnalysis}
-
-**Hunting Hypotheses:**
-${aiResponse.huntingHypotheses.map((h: string, i: number) => `${i + 1}. ${h}`).join("\n")}
-
-**Investigation Pivots:**
-${aiResponse.investigationPivots.map((p: string) => `• ${p}`).join("\n")}
-
-**Attribution Indicators:**
-${aiResponse.attributionIndicators.map((a: string) => `• ${a}`).join("\n")}
-
-**Long-Term Risk Assessment:**
-${aiResponse.longTermRisks}
-
-**Suggested Detection Queries:**
-${aiResponse.huntingQueries.map((q: string) => `\`${q}\``).join("\n")}
-
----
-**Advisory Summary:**
-${aiResponse.advisory}
-
----
-*AI-L3 Threat Hunter · ADVISORY ONLY · No actions taken · Override not applicable*`;
-
-      const db = getDb();
-      try {
-        await (db as any).execute(
-          `INSERT INTO case_comments (caseId, authorId, authorName, authorRole, content, isAiGenerated, createdAt)
-           VALUES (?, 'ai-l3', 'AI-L3 Threat Hunter', 'L3 Analyst', ?, 1, NOW())`,
-          [input.caseId, commentText]
-        );
-      } catch {
-        try {
-          await (db as any).execute(
-            `INSERT INTO case_comments (caseId, userId, userName, comment, createdAt)
-             VALUES (?, 'ai-l3', 'AI-L3 Threat Hunter', ?, NOW())`,
-            [input.caseId, commentText]
-          );
-        } catch { /* silently continue */ }
-      }
+      await postCaseComment(input.caseId, "ai-l3", "AI-L3 Threat Hunter", commentText);
 
       const decisionId = await logDecision({
-        caseId: input.caseId,
-        tier: "L3",
-        decisionType: "advisory",
-        reasoning: aiResponse.advisory,
-        mitreTechniques: aiResponse.huntingHypotheses,
-        status: "executed",
+        caseId: input.caseId, tier: "L3", decisionType: "advisory",
+        reasoning: aiResponse.advisory, mitreTechniques: aiResponse.huntingHypotheses, status: "executed",
       });
 
-      return {
-        decisionId,
-        huntingHypotheses: aiResponse.huntingHypotheses,
-        mitreAnalysis: aiResponse.mitreAnalysis,
-        investigationPivots: aiResponse.investigationPivots,
-        attributionIndicators: aiResponse.attributionIndicators,
-        longTermRisks: aiResponse.longTermRisks,
-        huntingQueries: aiResponse.huntingQueries,
-        advisory: aiResponse.advisory,
-        comment: commentText,
-      };
+      return { decisionId, ...aiResponse, comment: commentText };
     }),
 
-  // ─── Override a decision ─────────────────────────────────────────────────
+  // ─── Override a decision ──────────────────────────────────────────────────
   overrideDecision: protectedProcedure
     .input(z.object({
       decisionId: z.number(),
@@ -557,49 +404,23 @@ ${aiResponse.advisory}
       reason: z.string().min(10),
     }))
     .mutation(async ({ ctx, input }) => {
-      const db = getDb();
-
-      // Get original decision
-      const [[decision]] = await (db as any).execute(
-        `SELECT * FROM ai_decisions WHERE id = ?`, [input.decisionId]
-      ) as [any[], any];
+      const rows = await rawQuery(`SELECT * FROM ai_decisions WHERE id = ?`, [input.decisionId]);
+      const decision = rows[0];
       if (!decision) throw new Error("Decision not found");
 
-      // Log override
-      await (db as any).execute(
+      await rawExecute(
         `INSERT INTO ai_decision_overrides (decisionId, analystId, analystName, originalVerdict, correctedVerdict, reason)
          VALUES (?,?,?,?,?,?)`,
-        [input.decisionId, ctx.user.id, ctx.user.name || ctx.user.email, decision.verdict, input.correctedVerdict, input.reason]
+        [input.decisionId, ctx.user.id, ctx.user.name ?? ctx.user.email, decision.verdict, input.correctedVerdict, input.reason]
       );
-
-      // Update decision status
-      await (db as any).execute(
+      await rawExecute(
         `UPDATE ai_decisions SET status = 'overridden', overriddenBy = ?, overrideReason = ?, overriddenAt = NOW() WHERE id = ?`,
-        [ctx.user.name || ctx.user.email, input.reason, input.decisionId]
+        [ctx.user.name ?? ctx.user.email, input.reason, input.decisionId]
       );
-
-      // Update analyst override count
-      await (db as any).execute(
+      await rawExecute(
         `UPDATE ai_analysts SET totalOverrides = totalOverrides + 1 WHERE tier = ?`,
         [decision.tier]
       );
-
       return { success: true };
     }),
-
-  // ─── Dashboard stats ──────────────────────────────────────────────────────
-  getDashboardStats: protectedProcedure.query(async () => {
-    const db = getDb();
-    const [[stats]] = await (db as any).execute(
-      `SELECT
-        COUNT(*) as totalDecisions,
-        SUM(status = 'executed') as executedDecisions,
-        SUM(status = 'overridden') as overriddenDecisions,
-        SUM(decisionType = 'close_fp') as fpClosures,
-        SUM(decisionType = 'escalate') as escalations,
-        ROUND(SUM(status = 'overridden') / NULLIF(COUNT(*), 0) * 100, 1) as overallOverrideRate
-       FROM ai_decisions`
-    ) as [any[], any];
-    return stats;
-  }),
 });

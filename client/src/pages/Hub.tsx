@@ -1,6 +1,7 @@
 // Hub.tsx — Operations Hub (redesigned v2)
 import { useState } from "react";
 import { useLocation } from "wouter";
+import { useAuth } from "@/_core/hooks/useAuth";
 import {
   Search, ArrowRight, AlertTriangle, CheckCircle2, TrendingUp,
   Briefcase, Shield, BookOpen, Activity, Layers, Inbox,
@@ -183,9 +184,20 @@ function KpiCard({
 }
 
 // ── Main component ────────────────────────────────────────────────────────────
+const MANAGER_TOOLS = [
+  { icon: Users,        label: "Workload View",       path: "/cms/team",           desc: "Per-analyst task distribution, capacity, and utilisation at a glance." },
+  { icon: Clock,        label: "Approval Queue",      path: "/service-requests",   desc: "Review and approve pending service requests with GDPR compliance gates." },
+  { icon: TrendingUp,   label: "Scorecard",           path: "/scorecard",          desc: "Week-over-week analyst performance metrics with chart views." },
+  { icon: BarChart2,    label: "Report Builder",      path: "/automated-reports",  desc: "AI-generated daily briefs, weekly ops summaries, and QBR packs." },
+  { icon: Calendar,     label: "Schedule",            path: "/cms/schedule",       desc: "Full-year shift schedule with region filters and PTO sync." },
+  { icon: HeartPulse,   label: "System Health",       path: "/system-health",      desc: "Platform health metrics, uptime, and error monitoring." },
+];
+
 export default function Hub() {
   const [, navigate] = useLocation();
   const [search, setSearch] = useState("");
+  const { user } = useAuth();
+  const isManager = user?.role === "admin" || (user as any)?.role === "manager";
 
   const { data: razorStats } = trpc.razor.getDashboardStats.useQuery(undefined, { refetchInterval: 60000 });
   const { data: liveMetrics } = trpc.hub.getLiveMetrics.useQuery(undefined, { refetchInterval: 30000 });
@@ -212,6 +224,12 @@ export default function Hub() {
         t.desc.toLowerCase().includes(search.toLowerCase())
       )
     : null;
+
+  const managerKpis = liveMetrics && isManager ? [
+    { label: "Pending Approvals",  value: srPendingCount,                        status: (srPendingCount > 3 ? "warn" : "ok") as "ok" | "warn" | "alert" | "neutral" },
+    { label: "SLA Breaches (SR)",  value: srBreachingCount,                      status: (srBreachingCount > 0 ? "alert" : "ok") as "ok" | "warn" | "alert" | "neutral" },
+    { label: "Team Capacity",      value: liveMetrics.openCases > 0 ? `${Math.min(100, Math.round((liveMetrics.openCases / 20) * 100))}%` : "—", status: "neutral" as "ok" | "warn" | "alert" | "neutral" },
+  ] : [];
 
   const kpis = liveMetrics ? [
     { label: "SR Pending",          value: srPendingCount,             status: (srPendingCount > 5 ? "warn" : "ok") as "ok" | "warn" | "alert" | "neutral" },

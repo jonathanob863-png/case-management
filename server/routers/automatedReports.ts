@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { protectedProcedure, router } from "../_core/trpc";
-import { getDb } from "../db";
+import { rawQuery, rawExecute } from "../rawDb";
 import { invokeLLM } from "../_core/llm";
 
 // ─── AUTOMATED REPORT BUILDER ROUTER ─────────────────────────────────────────
@@ -15,13 +15,12 @@ export const automatedReportsRouter = router({
       limit: z.number().default(20),
     }))
     .query(async ({ input }) => {
-      const db = getDb();
       const typeFilter = input.reportType !== "all" ? `WHERE reportType = '${input.reportType}'` : "";
-      const [rows] = await (db as any).execute(
+      const rows = await rawQuery(
         `SELECT id, reportType, title, periodStart, periodEnd, status, generatedBy, sentAt, recipientEmails, createdAt 
          FROM automated_reports ${typeFilter} ORDER BY createdAt DESC LIMIT ?`,
         [input.limit]
-      ) as [any[], any];
+      );
       return rows;
     }),
 
@@ -29,10 +28,10 @@ export const automatedReportsRouter = router({
   getById: protectedProcedure
     .input(z.object({ id: z.number() }))
     .query(async ({ input }) => {
-      const db = getDb();
-      const [[report]] = await (db as any).execute(
+      const reportRows = await rawQuery(
         `SELECT * FROM automated_reports WHERE id = ?`, [input.id]
-      ) as [any[], any];
+      );
+      const report = reportRows[0];
       if (!report) throw new Error("Report not found");
       return report;
     }),
@@ -44,32 +43,31 @@ export const automatedReportsRouter = router({
       recipientEmails: z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const db = getDb();
 
       // Gather data for the brief
-      const [newCases] = await (db as any).execute(
+      const newCases = await rawQuery(
         `SELECT caseRef, title, priority, region, analyst, template FROM cases 
          WHERE DATE(createdAt) = ? ORDER BY priority DESC`, [input.date]
-      ) as [any[], any];
+      );
 
-      const [openCases] = await (db as any).execute(
+      const openCases = await rawQuery(
         `SELECT COUNT(*) as cnt, priority FROM cases WHERE status IN ('new','in_progress','in_review') GROUP BY priority`
-      ) as [any[], any];
+      );
 
-      const [razorAlerts] = await (db as any).execute(
+      const razorAlerts = await rawQuery(
         `SELECT title, severity, region, source FROM osint_entries 
          WHERE DATE(created_at) = ? AND severity IN ('high','critical') ORDER BY severity DESC LIMIT 10`,
         [input.date]
-      ) as [any[], any];
+      );
 
-      const [breaches] = await (db as any).execute(
+      const breaches = await rawQuery(
         `SELECT COUNT(*) as cnt FROM gdpr_breach_register WHERE status NOT IN ('closed','resolved')`
-      ) as [any[], any];
+      );
 
-      const [locationAlerts] = await (db as any).execute(
+      const locationAlerts = await rawQuery(
         `SELECT COUNT(*) as cnt FROM location_monitor_alerts WHERE DATE(created_at) = ? AND is_dismissed = 0`,
         [input.date]
-      ) as [any[], any];
+      );
 
       // Build context for LLM
       const dataContext = `
@@ -99,10 +97,10 @@ Keep the brief under 500 words. Include: Executive Summary, Key Cases, Threat La
       const content = llmResponse.choices[0]?.message?.content || "Report generation failed";
       const title = `Daily Operations Brief — ${input.date}`;
 
-      const [result] = await (db as any).execute(
+      const result = await rawExecute(
         `INSERT INTO automated_reports (reportType, title, periodStart, periodEnd, status, content, recipientEmails, generatedBy, createdBy) VALUES (?,?,?,?,?,?,?,?,?)`,
         ["daily_brief", title, input.date, input.date, "ready", content, input.recipientEmails || null, ctx.user.name || "System", ctx.user.id]
-      ) as [any, any];
+      );
 
       return { id: result.insertId, title, content };
     }),
@@ -114,36 +112,35 @@ Keep the brief under 500 words. Include: Executive Summary, Key Cases, Threat La
       recipientEmails: z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const db = getDb();
       const weekEnd = addDays(input.weekStart, 6);
 
-      const [completedCases] = await (db as any).execute(
+      const completedCases = await rawQuery(
         `SELECT COUNT(*) as cnt, region, template FROM cases 
          WHERE status='completed' AND DATE(completedDate) BETWEEN ? AND ? GROUP BY region, template`,
         [input.weekStart, weekEnd]
-      ) as [any[], any];
+      );
 
-      const [openCases] = await (db as any).execute(
+      const openCases = await rawQuery(
         `SELECT COUNT(*) as cnt, status, region FROM cases WHERE status != 'completed' GROUP BY status, region`
-      ) as [any[], any];
+      );
 
-      const [razorSummary] = await (db as any).execute(
+      const razorSummary = await rawQuery(
         `SELECT severity, COUNT(*) as cnt FROM osint_entries 
          WHERE DATE(created_at) BETWEEN ? AND ? GROUP BY severity`,
         [input.weekStart, weekEnd]
-      ) as [any[], any];
+      );
 
-      const [capacitySummary] = await (db as any).execute(
+      const capacitySummary = await rawQuery(
         `SELECT SUM(availableHours) as totalAvail, SUM(loggedHours) as totalLogged, COUNT(*) as analysts 
          FROM analyst_capacity WHERE weekStart = ?`,
         [input.weekStart]
-      ) as [any[], any];
+      );
 
-      const [scorecardData] = await (db as any).execute(
+      const scorecardData = await rawQuery(
         `SELECT metricType, AVG(value) as avgValue, AVG(target) as avgTarget 
          FROM scorecard_metrics WHERE weekKey LIKE ? GROUP BY metricType`,
         [`${input.weekStart.slice(0,4)}-W%`]
-      ) as [any[], any];
+      );
 
       const dataContext = `
 Week: ${input.weekStart} to ${weekEnd}
@@ -171,10 +168,10 @@ Intelligence Highlights, Team Capacity & Utilization, Compliance Status, Risks &
       const content = llmResponse.choices[0]?.message?.content || "Report generation failed";
       const title = `Weekly Operations Report — Week of ${input.weekStart}`;
 
-      const [result] = await (db as any).execute(
+      const result = await rawExecute(
         `INSERT INTO automated_reports (reportType, title, periodStart, periodEnd, status, content, recipientEmails, generatedBy, createdBy) VALUES (?,?,?,?,?,?,?,?,?)`,
         ["weekly_ops", title, input.weekStart, weekEnd, "ready", content, input.recipientEmails || null, ctx.user.name || "System", ctx.user.id]
-      ) as [any, any];
+      );
 
       return { id: result.insertId, title, content };
     }),
@@ -187,12 +184,11 @@ Intelligence Highlights, Team Capacity & Utilization, Compliance Status, Risks &
       recipientEmails: z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const db = getDb();
       const monthStart = `${input.year}-${String(input.month).padStart(2, "0")}-01`;
       const monthEnd = new Date(input.year, input.month, 0).toISOString().slice(0, 10);
       const monthName = new Date(input.year, input.month - 1).toLocaleString("default", { month: "long" });
 
-      const [caseStats] = await (db as any).execute(
+      const caseStats = await rawQuery(
         `SELECT 
           COUNT(*) as total,
           SUM(CASE WHEN status='completed' THEN 1 ELSE 0 END) as completed,
@@ -201,18 +197,18 @@ Intelligence Highlights, Team Capacity & Utilization, Compliance Status, Risks &
           region
          FROM cases WHERE DATE(createdAt) BETWEEN ? AND ? GROUP BY region`,
         [monthStart, monthEnd]
-      ) as [any[], any];
+      );
 
-      const [razorStats] = await (db as any).execute(
+      const razorStats = await rawQuery(
         `SELECT severity, COUNT(*) as cnt FROM osint_entries 
          WHERE DATE(created_at) BETWEEN ? AND ? GROUP BY severity`,
         [monthStart, monthEnd]
-      ) as [any[], any];
+      );
 
-      const [gdprStats] = await (db as any).execute(
+      const gdprStats = await rawQuery(
         `SELECT COUNT(*) as breaches FROM gdpr_breach_register WHERE DATE(detected_at) BETWEEN ? AND ?`,
         [monthStart, monthEnd]
-      ) as [any[], any];
+      );
 
       const dataContext = `
 Month: ${monthName} ${input.year} (${monthStart} to ${monthEnd})
@@ -240,10 +236,10 @@ Team Performance, Strategic Observations, Recommendations for Next Month.`
       const content = llmResponse.choices[0]?.message?.content || "Report generation failed";
       const title = `Monthly Summary — ${monthName} ${input.year}`;
 
-      const [result] = await (db as any).execute(
+      const result = await rawExecute(
         `INSERT INTO automated_reports (reportType, title, periodStart, periodEnd, status, content, recipientEmails, generatedBy, createdBy) VALUES (?,?,?,?,?,?,?,?,?)`,
         ["monthly_summary", title, monthStart, monthEnd, "ready", content, input.recipientEmails || null, ctx.user.name || "System", ctx.user.id]
-      ) as [any, any];
+      );
 
       return { id: result.insertId, title, content };
     }),
@@ -256,29 +252,28 @@ Team Performance, Strategic Observations, Recommendations for Next Month.`
       recipientEmails: z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const db = getDb();
       const qStart = getQuarterStart(input.year, input.quarter);
       const qEnd = getQuarterEnd(input.year, input.quarter);
 
-      const [caseStats] = await (db as any).execute(
+      const caseStats = await rawQuery(
         `SELECT COUNT(*) as total, SUM(CASE WHEN status='completed' THEN 1 ELSE 0 END) as completed,
           SUM(CASE WHEN priority='high' THEN 1 ELSE 0 END) as highPriority,
           AVG(ahc) as avgHours, region
          FROM cases WHERE DATE(createdAt) BETWEEN ? AND ? GROUP BY region`,
         [qStart, qEnd]
-      ) as [any[], any];
+      );
 
-      const [razorStats] = await (db as any).execute(
+      const razorStats = await rawQuery(
         `SELECT severity, COUNT(*) as cnt FROM osint_entries 
          WHERE DATE(created_at) BETWEEN ? AND ? GROUP BY severity`,
         [qStart, qEnd]
-      ) as [any[], any];
+      );
 
-      const [capacityStats] = await (db as any).execute(
+      const capacityStats = await rawQuery(
         `SELECT SUM(availableHours) as totalAvail, SUM(loggedHours) as totalLogged, COUNT(DISTINCT analystName) as analysts
          FROM analyst_capacity WHERE weekStart >= ? AND weekStart <= ?`,
         [qStart, qEnd]
-      ) as [any[], any];
+      );
 
       const dataContext = `
 Quarter: Q${input.quarter} ${input.year} (${qStart} to ${qEnd})
@@ -307,10 +302,10 @@ Challenges & Mitigations, Q${input.quarter + 1} Roadmap & Priorities.`
       const content = llmResponse.choices[0]?.message?.content || "Report generation failed";
       const title = `QBR Pack — Q${input.quarter} ${input.year}`;
 
-      const [result] = await (db as any).execute(
+      const result = await rawExecute(
         `INSERT INTO automated_reports (reportType, title, periodStart, periodEnd, status, content, recipientEmails, generatedBy, createdBy) VALUES (?,?,?,?,?,?,?,?,?)`,
         ["qbr_pack", title, qStart, qEnd, "ready", content, input.recipientEmails || null, ctx.user.name || "System", ctx.user.id]
-      ) as [any, any];
+      );
 
       return { id: result.insertId, title, content };
     }),
@@ -319,8 +314,7 @@ Challenges & Mitigations, Q${input.quarter + 1} Roadmap & Priorities.`
   markSent: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input }) => {
-      const db = getDb();
-      await (db as any).execute(
+      await rawExecute(
         `UPDATE automated_reports SET status='sent', sentAt=NOW() WHERE id=?`, [input.id]
       );
       return { success: true };
@@ -330,8 +324,7 @@ Challenges & Mitigations, Q${input.quarter + 1} Roadmap & Priorities.`
   archive: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input }) => {
-      const db = getDb();
-      await (db as any).execute(
+      await rawExecute(
         `UPDATE automated_reports SET status='archived' WHERE id=?`, [input.id]
       );
       return { success: true };
@@ -341,8 +334,7 @@ Challenges & Mitigations, Q${input.quarter + 1} Roadmap & Priorities.`
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input }) => {
-      const db = getDb();
-      await (db as any).execute(`DELETE FROM automated_reports WHERE id=?`, [input.id]);
+      await rawExecute(`DELETE FROM automated_reports WHERE id=?`, [input.id]);
       return { success: true };
     }),
 });

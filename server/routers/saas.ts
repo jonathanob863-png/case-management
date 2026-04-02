@@ -4,7 +4,7 @@
  */
 import { router, protectedProcedure, publicProcedure } from "../_core/trpc";
 import { z } from "zod";
-import { getDb } from "../db";
+import { rawQuery, rawExecute } from "../rawDb";
 import { randomBytes } from "crypto";
 
 function genTenantRef() {
@@ -20,13 +20,12 @@ export const saasRouter = router({
   // ─── List all tenants (admin only) ────────────────────────────────────────
   listTenants: protectedProcedure.query(async ({ ctx }) => {
     if (ctx.user.role !== "admin") throw new Error("Admin only");
-    const db = getDb();
-    const [rows] = await (db as any).execute(
+    const rows = await rawQuery(
       `SELECT t.*,
         (SELECT COUNT(*) FROM tenant_users tu WHERE tu.tenantId = t.id AND tu.status='active') as userCount,
         (SELECT SUM(amount) FROM tenant_billing tb WHERE tb.tenantId = t.id AND tb.status='pending') as pendingBilling
        FROM tenants t ORDER BY t.createdAt DESC`
-    ) as [any[], any];
+    );
     return rows;
   }),
 
@@ -35,27 +34,24 @@ export const saasRouter = router({
     .input(z.object({ id: z.number() }))
     .query(async ({ ctx, input }) => {
       if (ctx.user.role !== "admin") throw new Error("Admin only");
-      const db = getDb();
-      const [[tenant]] = await (db as any).execute(
-        `SELECT * FROM tenants WHERE id = ?`, [input.id]
-      ) as [any[], any];
+      const tenants = await rawQuery(`SELECT * FROM tenants WHERE id = ?`, [input.id]);
+      const tenant = tenants[0];
       if (!tenant) return null;
 
-      const [users] = await (db as any).execute(
+      const users = await rawQuery(
         `SELECT * FROM tenant_users WHERE tenantId = ? ORDER BY joinedAt DESC`, [input.id]
-      ) as [any[], any];
+      );
 
-      const [invites] = await (db as any).execute(
+      const invites = await rawQuery(
         `SELECT * FROM tenant_invites WHERE tenantId = ? ORDER BY createdAt DESC LIMIT 20`, [input.id]
-      ) as [any[], any];
+      );
 
-      const [billing] = await (db as any).execute(
+      const billing = await rawQuery(
         `SELECT * FROM tenant_billing WHERE tenantId = ? ORDER BY createdAt DESC LIMIT 50`, [input.id]
-      ) as [any[], any];
+      );
 
-      const [[aiConfig]] = await (db as any).execute(
-        `SELECT * FROM tenant_ai_config WHERE tenantId = ?`, [input.id]
-      ) as [any[], any];
+      const aiConfigs = await rawQuery(`SELECT * FROM tenant_ai_config WHERE tenantId = ?`, [input.id]);
+      const aiConfig = aiConfigs[0];
 
       return { ...tenant, users, invites, billing, aiConfig };
     }),
@@ -73,20 +69,19 @@ export const saasRouter = router({
     }))
     .mutation(async ({ ctx, input }) => {
       if (ctx.user.role !== "admin") throw new Error("Admin only");
-      const db = getDb();
       const ref = genTenantRef();
       const slug = genSlug(input.name);
       const trialEndsAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30-day trial
 
-      const [result] = await (db as any).execute(
+      const result = await rawExecute(
         `INSERT INTO tenants (tenantRef, name, slug, industry, region, planTier, seatCount, billingEmail, notes, trialEndsAt)
          VALUES (?,?,?,?,?,?,?,?,?,?)`,
         [ref, input.name, slug, input.industry || null, input.region || null,
          input.planTier, input.seatCount, input.billingEmail || null, input.notes || null, trialEndsAt]
-      ) as [any, any];
+      );
 
       // Create default AI config for tenant
-      await (db as any).execute(
+      await rawExecute(
         `INSERT INTO tenant_ai_config (tenantId) VALUES (?)`,
         [result.insertId]
       );
@@ -109,7 +104,6 @@ export const saasRouter = router({
     }))
     .mutation(async ({ ctx, input }) => {
       if (ctx.user.role !== "admin") throw new Error("Admin only");
-      const db = getDb();
       const { id, ...fields } = input;
       const sets = Object.entries(fields)
         .filter(([, v]) => v !== undefined)
@@ -118,7 +112,7 @@ export const saasRouter = router({
         .filter(([, v]) => v !== undefined)
         .map(([, v]) => v);
       if (!sets) return { success: true };
-      await (db as any).execute(`UPDATE tenants SET ${sets} WHERE id=?`, [...vals, id]);
+      await rawExecute(`UPDATE tenants SET ${sets} WHERE id=?`, [...vals, id]);
       return { success: true };
     }),
 
@@ -132,11 +126,10 @@ export const saasRouter = router({
     }))
     .mutation(async ({ ctx, input }) => {
       if (ctx.user.role !== "admin") throw new Error("Admin only");
-      const db = getDb();
       const token = randomBytes(32).toString("hex");
       const expiresAt = new Date(Date.now() + input.expiryDays * 24 * 60 * 60 * 1000);
 
-      await (db as any).execute(
+      await rawExecute(
         `INSERT INTO tenant_invites (tenantId, inviteToken, email, role, invitedBy, expiresAt)
          VALUES (?,?,?,?,?,?)`,
         [input.tenantId, token, input.email || null, input.role,
@@ -150,30 +143,29 @@ export const saasRouter = router({
   getInvite: publicProcedure
     .input(z.object({ token: z.string().min(1) }))
     .query(async ({ input }) => {
-      const db = getDb();
-      const [[invite]] = await (db as any).execute(
+      const invites = await rawQuery(
         `SELECT ti.*, t.name as tenantName, t.slug as tenantSlug, t.logoUrl, t.industry
          FROM tenant_invites ti
          JOIN tenants t ON t.id = ti.tenantId
          WHERE ti.inviteToken = ? AND ti.status = 'pending' AND ti.expiresAt > NOW()`,
         [input.token]
-      ) as [any[], any];
-      return invite ?? null;
+      );
+      return invites[0] ?? null;
     }),
 
   // ─── Accept invite (after auth) ───────────────────────────────────────────
   acceptInvite: protectedProcedure
     .input(z.object({ token: z.string().min(1) }))
     .mutation(async ({ ctx, input }) => {
-      const db = getDb();
-      const [[invite]] = await (db as any).execute(
+      const invites = await rawQuery(
         `SELECT * FROM tenant_invites WHERE inviteToken=? AND status='pending' AND expiresAt > NOW()`,
         [input.token]
-      ) as [any[], any];
+      );
+      const invite = invites[0];
       if (!invite) throw new Error("Invite not found or expired");
 
       // Add user to tenant
-      await (db as any).execute(
+      await rawExecute(
         `INSERT INTO tenant_users (tenantId, userId, userName, userEmail, role)
          VALUES (?,?,?,?,?)
          ON DUPLICATE KEY UPDATE role=VALUES(role), status='active'`,
@@ -181,7 +173,7 @@ export const saasRouter = router({
       );
 
       // Mark invite accepted
-      await (db as any).execute(
+      await rawExecute(
         `UPDATE tenant_invites SET status='accepted', acceptedAt=NOW() WHERE id=?`,
         [invite.id]
       );
@@ -201,8 +193,7 @@ export const saasRouter = router({
     }))
     .mutation(async ({ ctx, input }) => {
       if (ctx.user.role !== "admin") throw new Error("Admin only");
-      const db = getDb();
-      await (db as any).execute(
+      await rawExecute(
         `INSERT INTO tenant_billing (tenantId, reportType, reportRef, amount, currency, analystId, analystName, notes)
          VALUES (?,?,?,?,?,?,?,?)`,
         [input.tenantId, input.reportType, input.reportRef || null,
@@ -220,8 +211,7 @@ export const saasRouter = router({
     }))
     .mutation(async ({ ctx, input }) => {
       if (ctx.user.role !== "admin") throw new Error("Admin only");
-      const db = getDb();
-      await (db as any).execute(
+      await rawExecute(
         `UPDATE tenant_billing SET status=?, billedAt=IF(?='invoiced' OR ?='paid', NOW(), billedAt) WHERE id=?`,
         [input.status, input.status, input.status, input.id]
       );
@@ -241,7 +231,6 @@ export const saasRouter = router({
     }))
     .mutation(async ({ ctx, input }) => {
       if (ctx.user.role !== "admin") throw new Error("Admin only");
-      const db = getDb();
       const { tenantId, ...fields } = input;
       const sets = Object.entries(fields)
         .filter(([, v]) => v !== undefined)
@@ -250,7 +239,7 @@ export const saasRouter = router({
         .filter(([, v]) => v !== undefined)
         .map(([, v]) => typeof v === "boolean" ? (v ? 1 : 0) : v);
       if (!sets) return { success: true };
-      await (db as any).execute(
+      await rawExecute(
         `INSERT INTO tenant_ai_config (tenantId, ${Object.keys(fields).filter(k => fields[k as keyof typeof fields] !== undefined).join(", ")})
          VALUES (?, ${vals.map(() => "?").join(", ")})
          ON DUPLICATE KEY UPDATE ${sets}`,
@@ -262,8 +251,7 @@ export const saasRouter = router({
   // ─── Dashboard stats ──────────────────────────────────────────────────────
   getStats: protectedProcedure.query(async ({ ctx }) => {
     if (ctx.user.role !== "admin") throw new Error("Admin only");
-    const db = getDb();
-    const [[stats]] = await (db as any).execute(
+    const statsRows = await rawQuery(
       `SELECT
         COUNT(*) as totalTenants,
         SUM(status='active') as activeTenants,
@@ -271,14 +259,14 @@ export const saasRouter = router({
         SUM(status='suspended') as suspendedTenants,
         SUM(seatCount) as totalSeats
        FROM tenants`
-    ) as [any[], any];
-    const [[billing]] = await (db as any).execute(
+    );
+    const billingRows = await rawQuery(
       `SELECT
         SUM(CASE WHEN status='pending' THEN amount ELSE 0 END) as pendingRevenue,
         SUM(CASE WHEN status='paid' THEN amount ELSE 0 END) as paidRevenue,
         COUNT(CASE WHEN status='pending' THEN 1 END) as pendingInvoices
        FROM tenant_billing`
-    ) as [any[], any];
-    return { ...stats, ...billing };
+    );
+    return { ...statsRows[0], ...billingRows[0] };
   }),
 });

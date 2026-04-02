@@ -828,3 +828,24 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Wire AI-L2 investigation on escalation
 - [ ] Wire AI-L3 advisory on critical cases
 - [ ] Add override button to case comment thread
+
+## Four-Portal Architecture
+- [ ] Fix serviceRequests router db.execute errors
+- [ ] Build Requester Portal (no sidebar, card-based, mobile-friendly)
+- [ ] Build Manager Portal view (role-gated hub with operations KPIs)
+- [ ] Build Admin Console (/admin — system health, tenants, AI oversight)
+- [ ] Wire role-based login redirect on auth
+- [ ] Update landing page portal cards to correct destinations
+
+## Phase: Four-Portal Architecture + Platform Improvements
+- [ ] Build dedicated Requester Portal layout (no sidebar, card-based, mobile-friendly)
+- [ ] Build Manager Portal view (role-gated Hub with operations KPIs, workload, approval queue)
+- [ ] Build Admin Console at /admin (system health, tenant management, AI oversight, user roles)
+- [ ] Wire role-based login redirect (requester→/requester, analyst→/hub, manager→/hub, admin→/admin)
+- [ ] Update landing page portal cards to route to correct destinations
+- [ ] Merge Global Monitor and RAZOR into unified Intelligence Feed
+- [ ] SOP/WI: open in new tab and download functionality
+- [ ] SOP/WI: editable content with audit trail for version control
+- [ ] Audit platform for duplication and consolidate redundant features
+- [ ] Build CLARIX presentation/mindmap showing full system workflow
+- [ ] Implement team sharing and workspace duplication capabilities

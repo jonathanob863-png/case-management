@@ -137,12 +137,8 @@ setInterval(async () => {
   // Run proximity alert check after each RSS poll
   try {
     const { runProximityAlertCheck } = await import('../routers/locationMonitor.js');
-    const { getDb } = await import('../db.js');
-    const db = await getDb();
-    if (db) {
-      const alertResult = await runProximityAlertCheck(db);
-      if (alertResult.alerts > 0) console.log(`[Location Monitor] ${alertResult.alerts} new proximity alerts triggered`);
-    }
+    const alertResult = await runProximityAlertCheck();
+    if (alertResult.alerts > 0) console.log(`[Location Monitor] ${alertResult.alerts} new proximity alerts triggered`);
   } catch (e: any) {
     console.error('[Location Monitor] Proximity check error:', e?.message);
   }

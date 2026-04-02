@@ -69,7 +69,15 @@ export default function Landing() {
 
   useEffect(() => {
     if (!loading && user) {
-      setLocation("/hub");
+      const role = (user as any)?.role ?? "user";
+      if (role === "requester" || role === "user") {
+        setLocation("/request-portal");
+      } else if (role === "admin") {
+        setLocation("/admin");
+      } else {
+        // analyst, manager → hub
+        setLocation("/hub");
+      }
     }
   }, [user, loading, setLocation]);
 

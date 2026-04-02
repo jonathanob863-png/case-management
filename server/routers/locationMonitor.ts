@@ -6,7 +6,7 @@
 
 import { z } from "zod";
 import { protectedProcedure, router } from "../_core/trpc";
-import { getDb } from "../db";
+import { rawQuery, rawExecute } from "../rawDb";
 import { notifyOwner } from "../_core/notification";
 import mysql from "mysql2/promise";
 
@@ -80,10 +80,8 @@ export const locationMonitorRouter = router({
 
   // ── Locations ──────────────────────────────────────────────────────────────
 
-  getLocations: protectedProcedure.query(async ({ ctx }) => {
-    const db = await getDb();
-    if (!db) return [];
-    const [rows] = await (db as any).execute(
+  getLocations: protectedProcedure.query(async () => {
+    const rows = await rawQuery(
       `SELECT l.*, 
         (SELECT COUNT(*) FROM location_alerts a WHERE a.location_id = l.id AND a.is_acknowledged = 0) as active_alerts
        FROM monitored_locations l 
@@ -94,9 +92,7 @@ export const locationMonitorRouter = router({
   }),
 
   addLocation: protectedProcedure.input(LocationInput).mutation(async ({ ctx, input }) => {
-    const db = await getDb();
-    if (!db) throw new Error("DB unavailable");
-    const [result] = await (db as any).execute(
+    const result = await rawExecute(
       `INSERT INTO monitored_locations 
         (name, type, lat, lng, address, city, country, region, alert_radius_km, alert_severity_threshold, notification_emails, date_from, date_to, is_ongoing, created_by, notes)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -112,15 +108,13 @@ export const locationMonitorRouter = router({
         input.notes ?? null,
       ]
     );
-    return { id: (result as any).insertId };
+    return { id: result.insertId };
   }),
 
   updateLocation: protectedProcedure
     .input(LocationInput.extend({ id: z.number() }))
-    .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
-      await (db as any).execute(
+    .mutation(async ({ input }) => {
+      await rawExecute(
         `UPDATE monitored_locations SET
           name=?, type=?, lat=?, lng=?, address=?, city=?, country=?, region=?,
           alert_radius_km=?, alert_severity_threshold=?, notification_emails=?,
@@ -143,10 +137,8 @@ export const locationMonitorRouter = router({
 
   deleteLocation: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
-      await (db as any).execute("UPDATE monitored_locations SET is_active=0 WHERE id=?", [input.id]);
+    .mutation(async ({ input }) => {
+      await rawExecute("UPDATE monitored_locations SET is_active=0 WHERE id=?", [input.id]);
       return { success: true };
     }),
 
@@ -165,13 +157,11 @@ export const locationMonitorRouter = router({
       }))
     }))
     .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
       let created = 0;
       let skipped = 0;
       for (const loc of input.locations) {
         if (!loc.lat || !loc.lng) { skipped++; continue; }
-        await (db as any).execute(
+        await rawExecute(
           `INSERT INTO monitored_locations (name, type, lat, lng, address, city, country, alert_radius_km, is_ongoing, created_by)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
           [
@@ -192,10 +182,8 @@ export const locationMonitorRouter = router({
 
   // ── Personnel ──────────────────────────────────────────────────────────────
 
-  getPersonnel: protectedProcedure.query(async ({ ctx }) => {
-    const db = await getDb();
-    if (!db) return [];
-    const [rows] = await (db as any).execute(
+  getPersonnel: protectedProcedure.query(async () => {
+    const rows = await rawQuery(
       `SELECT p.*,
         (SELECT COUNT(*) FROM location_alerts a WHERE a.personnel_id = p.id AND a.is_acknowledged = 0) as active_alerts,
         (SELECT JSON_ARRAYAGG(JSON_OBJECT('id', i.id, 'locationName', i.location_name, 'country', i.country, 'dateFrom', i.date_from, 'dateTo', i.date_to))
@@ -208,9 +196,7 @@ export const locationMonitorRouter = router({
   }),
 
   addPersonnel: protectedProcedure.input(PersonnelInput).mutation(async ({ ctx, input }) => {
-    const db = await getDb();
-    if (!db) throw new Error("DB unavailable");
-    const [result] = await (db as any).execute(
+    const result = await rawExecute(
       `INSERT INTO monitored_personnel 
         (name, role, email, current_location_name, current_location_lat, current_location_lng, current_location_country,
          alert_radius_km, alert_severity_threshold, travel_date_from, travel_date_to, is_ongoing,
@@ -231,11 +217,10 @@ export const locationMonitorRouter = router({
         input.notes ?? null,
       ]
     );
-    const personnelId = (result as any).insertId;
-    // Insert itinerary entries if provided
+    const personnelId = result.insertId;
     if (input.itinerary && input.itinerary.length > 0) {
       for (const stop of input.itinerary) {
-        await (db as any).execute(
+        await rawExecute(
           `INSERT INTO personnel_itinerary (personnel_id, location_name, lat, lng, country, date_from, date_to, notes)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
           [
@@ -252,10 +237,8 @@ export const locationMonitorRouter = router({
 
   deletePersonnel: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
-      await (db as any).execute("UPDATE monitored_personnel SET is_active=0 WHERE id=?", [input.id]);
+    .mutation(async ({ input }) => {
+      await rawExecute("UPDATE monitored_personnel SET is_active=0 WHERE id=?", [input.id]);
       return { success: true };
     }),
 
@@ -268,16 +251,14 @@ export const locationMonitorRouter = router({
       acknowledged: z.boolean().optional(),
       limit: z.number().default(50),
     }))
-    .query(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) return [];
+    .query(async ({ input }) => {
       let where = "1=1";
       const params: any[] = [];
       if (input.locationId) { where += " AND a.location_id=?"; params.push(input.locationId); }
       if (input.personnelId) { where += " AND a.personnel_id=?"; params.push(input.personnelId); }
       if (input.acknowledged !== undefined) { where += " AND a.is_acknowledged=?"; params.push(input.acknowledged ? 1 : 0); }
       params.push(input.limit);
-      const [rows] = await (db as any).execute(
+      const rows = await rawQuery(
         `SELECT a.*, l.name as location_name, p.name as personnel_name
          FROM location_alerts a
          LEFT JOIN monitored_locations l ON a.location_id = l.id
@@ -292,9 +273,7 @@ export const locationMonitorRouter = router({
   acknowledgeAlert: protectedProcedure
     .input(z.object({ id: z.number(), notes: z.string().optional() }))
     .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
-      await (db as any).execute(
+      await rawExecute(
         `UPDATE location_alerts SET is_acknowledged=1, acknowledged_by=?, acknowledged_at=NOW(), notes=? WHERE id=?`,
         [ctx.user.name ?? ctx.user.openId, input.notes ?? null, input.id]
       );
@@ -303,79 +282,70 @@ export const locationMonitorRouter = router({
 
   // ── Proximity Check (manual trigger) ──────────────────────────────────────
 
-  runProximityCheck: protectedProcedure.mutation(async ({ ctx }) => {
-    const db = await getDb();
-    if (!db) throw new Error("DB unavailable");
-    return await runProximityAlertCheck(db);
+  runProximityCheck: protectedProcedure.mutation(async () => {
+    return await runProximityAlertCheck();
   }),
 
   // ── Dashboard Stats ────────────────────────────────────────────────────────
 
-  getStats: protectedProcedure.query(async ({ ctx }) => {
-    const db = await getDb();
-    if (!db) return { locations: 0, personnel: 0, activeAlerts: 0, acknowledgedToday: 0 };
-    const [[locRow]] = await (db as any).execute("SELECT COUNT(*) as cnt FROM monitored_locations WHERE is_active=1") as [any[], any];
-    const [[perRow]] = await (db as any).execute("SELECT COUNT(*) as cnt FROM monitored_personnel WHERE is_active=1") as [any[], any];
-    const [[alertRow]] = await (db as any).execute("SELECT COUNT(*) as cnt FROM location_alerts WHERE is_acknowledged=0") as [any[], any];
-    const [[ackRow]] = await (db as any).execute("SELECT COUNT(*) as cnt FROM location_alerts WHERE is_acknowledged=1 AND DATE(acknowledged_at)=CURDATE()") as [any[], any];
+  getStats: protectedProcedure.query(async () => {
+    const locRows = await rawQuery("SELECT COUNT(*) as cnt FROM monitored_locations WHERE is_active=1");
+    const perRows = await rawQuery("SELECT COUNT(*) as cnt FROM monitored_personnel WHERE is_active=1");
+    const alertRows = await rawQuery("SELECT COUNT(*) as cnt FROM location_alerts WHERE is_acknowledged=0");
+    const ackRows = await rawQuery("SELECT COUNT(*) as cnt FROM location_alerts WHERE is_acknowledged=1 AND DATE(acknowledged_at)=CURDATE()");
     return {
-      locations: locRow.cnt,
-      personnel: perRow.cnt,
-      activeAlerts: alertRow.cnt,
-      acknowledgedToday: ackRow.cnt,
+      locations: locRows[0]?.cnt ?? 0,
+      personnel: perRows[0]?.cnt ?? 0,
+      activeAlerts: alertRows[0]?.cnt ?? 0,
+      acknowledgedToday: ackRows[0]?.cnt ?? 0,
     };
   }),
 });
 
 // ── Background Proximity Check ─────────────────────────────────────────────
 
-export async function runProximityAlertCheck(_drizzleDb: any): Promise<{ checked: number; alerts: number }> {
+export async function runProximityAlertCheck(): Promise<{ checked: number; alerts: number }> {
   const conn = await getRawConn();
   try {
     const SEVERITY_ORDER = ["low", "medium", "high", "critical"];
 
-    // Get all active monitored locations
     const [locations] = await conn.execute(
       `SELECT * FROM monitored_locations WHERE is_active=1 AND (is_ongoing=1 OR (date_from <= NOW() AND date_to >= NOW()))`
-    ) as [any[], any];
+    ) as any[];
 
-    // Get all active monitored personnel with current location
     const [personnel] = await conn.execute(
       `SELECT * FROM monitored_personnel WHERE is_active=1 AND current_location_lat IS NOT NULL AND current_location_lng IS NOT NULL
        AND (is_ongoing=1 OR (travel_date_from <= NOW() AND travel_date_to >= NOW()))`
-    ) as [any[], any];
+    ) as any[];
 
-    // Get recent RAZOR entries (last 24h) that have coordinates
     const [razorEntries] = await conn.execute(
       `SELECT id, title, severity, lat, lng FROM razor_osint_entries 
        WHERE lat IS NOT NULL AND lng IS NOT NULL AND created_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR)
        ORDER BY created_at DESC LIMIT 200`
-    ) as [any[], any];
+    ) as any[];
 
-    if (razorEntries.length === 0) { await conn.end(); return { checked: 0, alerts: 0 }; }
+    if (!razorEntries || razorEntries.length === 0) { await conn.end(); return { checked: 0, alerts: 0 }; }
 
     let alertsCreated = 0;
-    const checked = locations.length + personnel.length;
+    const checked = (locations?.length ?? 0) + (personnel?.length ?? 0);
 
     for (const entry of razorEntries) {
       const entryLat = parseFloat(entry.lat);
       const entryLng = parseFloat(entry.lng);
       const entrySeverityIdx = SEVERITY_ORDER.indexOf(entry.severity ?? "low");
 
-      // Check locations
-      for (const loc of locations) {
+      for (const loc of (locations ?? [])) {
         const thresholdIdx = SEVERITY_ORDER.indexOf(loc.alert_severity_threshold ?? "medium");
         if (entrySeverityIdx < thresholdIdx) continue;
 
         const distKm = haversineKm(parseFloat(loc.lat), parseFloat(loc.lng), entryLat, entryLng);
         if (distKm > loc.alert_radius_km) continue;
 
-        // Check for duplicate
-        const [existing] = await conn.execute(
+        const [existingRows] = await conn.execute(
           "SELECT id FROM location_alerts WHERE location_id=? AND razor_entry_id=?",
           [loc.id, entry.id]
-        ) as [any[], any];
-        if (existing.length > 0) continue;
+        ) as any[];
+        if (existingRows && existingRows.length > 0) continue;
 
         await conn.execute(
           `INSERT INTO location_alerts (location_id, razor_entry_id, razor_entry_title, razor_entry_severity, distance_km, alert_type)
@@ -384,15 +354,13 @@ export async function runProximityAlertCheck(_drizzleDb: any): Promise<{ checked
         );
         alertsCreated++;
 
-        // Notify
         await notifyOwner({
           title: `📍 Location Alert: ${loc.name}`,
           content: `RAZOR entry "${entry.title}" (${entry.severity?.toUpperCase()}) detected ${distKm.toFixed(1)}km from ${loc.name}.\n\nThis exceeds your configured alert threshold of ${loc.alert_radius_km}km.`,
         }).catch(() => {});
       }
 
-      // Check personnel
-      for (const person of personnel) {
+      for (const person of (personnel ?? [])) {
         const thresholdIdx = SEVERITY_ORDER.indexOf(person.alert_severity_threshold ?? "medium");
         if (entrySeverityIdx < thresholdIdx) continue;
 
@@ -403,11 +371,11 @@ export async function runProximityAlertCheck(_drizzleDb: any): Promise<{ checked
         );
         if (distKm > person.alert_radius_km) continue;
 
-        const [existing] = await conn.execute(
+        const [existingRows2] = await conn.execute(
           "SELECT id FROM location_alerts WHERE personnel_id=? AND razor_entry_id=?",
           [person.id, entry.id]
-        ) as [any[], any];
-        if (existing.length > 0) continue;
+        ) as any[];
+        if (existingRows2 && existingRows2.length > 0) continue;
 
         await conn.execute(
           `INSERT INTO location_alerts (personnel_id, razor_entry_id, razor_entry_title, razor_entry_severity, distance_km, alert_type)

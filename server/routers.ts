@@ -33,6 +33,7 @@ import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { invokeLLM } from "./_core/llm";
 import { notifyOwner } from "./_core/notification";
+import { rawQuery, rawExecute } from "./rawDb";
 import { getDb } from "./db";
 import {
   cases, sops, monitoringSearches, escalations,
@@ -991,7 +992,7 @@ export const appRouter = router({
         const weekEndStr = weekEnd.toISOString().slice(0, 10);
 
         // Gather metrics from cases table
-        const [caseStats] = await (db as any).execute(
+        const caseStats = await rawQuery(
           `SELECT 
             region,
             COUNT(*) as totalCases,
@@ -1003,16 +1004,16 @@ export const appRouter = router({
            WHERE DATE(created_at) BETWEEN ? AND ?
            GROUP BY region`,
           [weekStart, weekEndStr]
-        ) as [any[], any];
+        );
 
         // Gather RAZOR intelligence volume
-        const [razorStats] = await (db as any).execute(
+        const razorStats = await rawQuery(
           `SELECT severity, COUNT(*) as cnt FROM osint_entries WHERE DATE(created_at) BETWEEN ? AND ? GROUP BY severity`,
           [weekStart, weekEndStr]
-        ) as [any[], any];
+        );
 
         // Gather capacity utilisation
-        const [capacityStats] = await (db as any).execute(
+        const capacityStats = await rawQuery(
           `SELECT region, 
             SUM(availableHours) as totalAvail, 
             SUM(loggedHours) as totalLogged,
@@ -1020,7 +1021,7 @@ export const appRouter = router({
            FROM analyst_capacity WHERE weekStart = ?
            GROUP BY region`,
           [weekStart]
-        ) as [any[], any];
+        );
 
         const inserted: string[] = [];
         const regions = ["EMEA", "APAC", "AMER"];
@@ -1044,18 +1045,19 @@ export const appRouter = router({
 
           for (const metric of metricsToInsert) {
             // Upsert: check if exists
-            const [[existing]] = await (db as any).execute(
+            const existingRows = await rawQuery(
               `SELECT id FROM scorecard_metrics WHERE weekKey=? AND region=? AND metricType=?`,
               [input.weekKey, region, metric.metricType]
-            ) as [any[], any];
+            );
+            const existing = existingRows[0];
 
             if (existing) {
-              await (db as any).execute(
+              await rawExecute(
                 `UPDATE scorecard_metrics SET value=? WHERE id=?`,
                 [metric.value, existing.id]
               );
             } else {
-              await (db as any).execute(
+              await rawExecute(
                 `INSERT INTO scorecard_metrics (weekKey, region, metricType, value, createdBy) VALUES (?,?,?,?,?)`,
                 [input.weekKey, region, metric.metricType, metric.value, ctx.user.id]
               );
@@ -2049,39 +2051,47 @@ export const appRouter = router({
       const conn = await mysql.createConnection(process.env.DATABASE_URL!);
       try {
         // Open cases
-        const [[casesRow]] = await conn.execute(
+        const [_rows_casesRow] = await conn.execute(
           "SELECT COUNT(*) as cnt FROM cases WHERE status NOT IN ('closed','archived')"
-        ) as [any[], any];
+        );
+        const casesRow = (_rows_casesRow as any[])[0]
         // Cases breaching SLA (open > 7 days) — column is camelCase 'createdAt'
-        const [[slaRow]] = await conn.execute(
+        const [_rows_slaRow] = await conn.execute(
           "SELECT COUNT(*) as cnt FROM cases WHERE status NOT IN ('closed','archived') AND createdAt < DATE_SUB(NOW(), INTERVAL 7 DAY)"
-        ) as [any[], any];
+        );
+        const slaRow = (_rows_slaRow as any[])[0]
         // RAZOR critical/high in last 24h — table is razor_osint_entries, column is created_at
-        const [[razorRow]] = await conn.execute(
+        const [_rows_razorRow] = await conn.execute(
           "SELECT COUNT(*) as cnt FROM razor_osint_entries WHERE severity IN ('CRITICAL','HIGH') AND created_at > DATE_SUB(NOW(), INTERVAL 24 HOUR)"
-        ) as [any[], any];
+        );
+        const razorRow = (_rows_razorRow as any[])[0]
         // ISO compliance: completed audits / total audits
-        const [[isoTotalRow]] = await conn.execute(
+        const [_rows_isoTotalRow] = await conn.execute(
           "SELECT COUNT(*) as cnt FROM iso_audits"
-        ) as [any[], any];
-        const [[isoCompliantRow]] = await conn.execute(
+        );
+        const isoTotalRow = (_rows_isoTotalRow as any[])[0]
+        const [_rows_isoCompliantRow] = await conn.execute(
           "SELECT COUNT(*) as cnt FROM iso_audits WHERE status = 'completed'"
-        ) as [any[], any];
+        );
+        const isoCompliantRow = (_rows_isoCompliantRow as any[])[0]
         const isoTotal = Number(isoTotalRow?.cnt ?? 0);
         const isoCompliant = Number(isoCompliantRow?.cnt ?? 0);
         const isoPercent: number | null = isoTotal > 0 ? Math.round((isoCompliant / isoTotal) * 100) : null;
         // Overdue ISO corrective actions
-        const [[overdueRow]] = await conn.execute(
+        const [_rows_overdueRow] = await conn.execute(
           "SELECT COUNT(*) as cnt FROM iso_corrective_actions WHERE status = 'overdue' OR (status != 'completed' AND dueDate < CURDATE())"
-        ) as [any[], any];
+        );
+        const overdueRow = (_rows_overdueRow as any[])[0]
         // Active escalations — use the escalations table, status field
-        const [[escalationsRow]] = await conn.execute(
+        const [_rows_escalationsRow] = await conn.execute(
           "SELECT COUNT(*) as cnt FROM escalations WHERE status = 'open'"
-        ) as [any[], any];
+        );
+        const escalationsRow = (_rows_escalationsRow as any[])[0]
         // Country risk: HIGH/CRITICAL count — column is risk_rating
-        const [[highRiskRow]] = await conn.execute(
+        const [_rows_highRiskRow] = await conn.execute(
           "SELECT COUNT(*) as cnt FROM country_risk_register WHERE risk_rating IN ('High', 'Critical')"
-        ) as [any[], any];
+        );
+        const highRiskRow = (_rows_highRiskRow as any[])[0]
         return {
           openCases: Number(casesRow?.cnt ?? 0),
           slaCases: Number(slaRow?.cnt ?? 0),

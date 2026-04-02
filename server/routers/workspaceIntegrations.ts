@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { protectedProcedure, router } from "../_core/trpc";
-import { getDb } from "../db";
+import { rawQuery, rawExecute } from "../rawDb";
 
 // ─── WORKSPACE INTEGRATIONS ROUTER ───────────────────────────────────────────
 // Manages Slack, Teams, Google Chat, and Email webhook integrations.
@@ -23,11 +23,10 @@ const EVENT_TYPES = [
 export const workspaceIntegrationsRouter = router({
   // List all integrations
   list: protectedProcedure.query(async () => {
-    const db = getDb();
-    const [rows] = await (db as any).execute(
+    const rows = await rawQuery(
       `SELECT id, name, platform, channelName, isActive, triggerEvents, testStatus, lastTestedAt, lastSentAt, messagesSent, createdAt 
        FROM workspace_integrations ORDER BY platform, name`
-    ) as [any[], any];
+    );
     return rows.map((r: any) => ({
       ...r,
       triggerEvents: r.triggerEvents ? JSON.parse(r.triggerEvents) : [],
@@ -38,11 +37,10 @@ export const workspaceIntegrationsRouter = router({
   getEventLog: protectedProcedure
     .input(z.object({ integrationId: z.number(), limit: z.number().default(50) }))
     .query(async ({ input }) => {
-      const db = getDb();
-      const [rows] = await (db as any).execute(
+      const rows = await rawQuery(
         `SELECT * FROM workspace_event_log WHERE integrationId = ? ORDER BY createdAt DESC LIMIT ?`,
         [input.integrationId, input.limit]
-      ) as [any[], any];
+      );
       return rows;
     }),
 
@@ -56,11 +54,10 @@ export const workspaceIntegrationsRouter = router({
       triggerEvents: z.array(z.string()).default([]),
     }))
     .mutation(async ({ input, ctx }) => {
-      const db = getDb();
-      const [result] = await (db as any).execute(
+      const result = await rawExecute(
         `INSERT INTO workspace_integrations (name, platform, webhookUrl, channelName, triggerEvents, createdBy) VALUES (?,?,?,?,?,?)`,
         [input.name, input.platform, input.webhookUrl || null, input.channelName || null, JSON.stringify(input.triggerEvents), ctx.user.id]
-      ) as [any, any];
+      );
       return { id: result.insertId };
     }),
 
@@ -75,7 +72,6 @@ export const workspaceIntegrationsRouter = router({
       triggerEvents: z.array(z.string()).optional(),
     }))
     .mutation(async ({ input }) => {
-      const db = getDb();
       const updates: string[] = [];
       const values: any[] = [];
 
@@ -89,7 +85,7 @@ export const workspaceIntegrationsRouter = router({
       updates.push("updatedAt=NOW()");
       values.push(input.id);
 
-      await (db as any).execute(
+      await rawExecute(
         `UPDATE workspace_integrations SET ${updates.join(", ")} WHERE id=?`, values
       );
       return { success: true };
@@ -99,8 +95,7 @@ export const workspaceIntegrationsRouter = router({
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input }) => {
-      const db = getDb();
-      await (db as any).execute(`DELETE FROM workspace_integrations WHERE id=?`, [input.id]);
+      await rawExecute(`DELETE FROM workspace_integrations WHERE id=?`, [input.id]);
       return { success: true };
     }),
 
@@ -108,10 +103,10 @@ export const workspaceIntegrationsRouter = router({
   test: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input }) => {
-      const db = getDb();
-      const [[integration]] = await (db as any).execute(
+      const integrations = await rawQuery(
         `SELECT * FROM workspace_integrations WHERE id=?`, [input.id]
-      ) as [any[], any];
+      );
+      const integration = integrations[0];
       if (!integration) throw new Error("Integration not found");
 
       const testPayload = buildTestPayload(integration.platform);
@@ -137,12 +132,12 @@ export const workspaceIntegrationsRouter = router({
         errorMessage = err.message;
       }
 
-      await (db as any).execute(
+      await rawExecute(
         `UPDATE workspace_integrations SET testStatus=?, lastTestedAt=NOW(), updatedAt=NOW() WHERE id=?`,
         [success ? "ok" : "failed", input.id]
       );
 
-      await (db as any).execute(
+      await rawExecute(
         `INSERT INTO workspace_event_log (integrationId, eventType, payload, status, errorMessage) VALUES (?,?,?,?,?)`,
         [input.id, "test", JSON.stringify(testPayload), success ? "sent" : "failed", errorMessage || null]
       );
@@ -160,10 +155,9 @@ export const workspaceIntegrationsRouter = router({
       link: z.string().optional(),
     }))
     .mutation(async ({ input }) => {
-      const db = getDb();
-      const [integrations] = await (db as any).execute(
+      const integrations = await rawQuery(
         `SELECT * FROM workspace_integrations WHERE isActive=1`
-      ) as [any[], any];
+      );
 
       let sent = 0;
       let failed = 0;
@@ -199,13 +193,13 @@ export const workspaceIntegrationsRouter = router({
           errorMessage = err.message;
         }
 
-        await (db as any).execute(
+        await rawExecute(
           `INSERT INTO workspace_event_log (integrationId, eventType, payload, status, errorMessage) VALUES (?,?,?,?,?)`,
           [integration.id, input.eventType, JSON.stringify(payload), success ? "sent" : "failed", errorMessage || null]
         );
 
         if (success) {
-          await (db as any).execute(
+          await rawExecute(
             `UPDATE workspace_integrations SET messagesSent=messagesSent+1, lastSentAt=NOW() WHERE id=?`,
             [integration.id]
           );
@@ -307,11 +301,10 @@ function buildNotificationPayload(platform: string, opts: {
 
 // Export the send function for use by other routers
 export async function sendWorkspaceNotification(eventType: string, title: string, message: string, severity: "info" | "warning" | "critical" = "info", link?: string) {
-  const db = getDb();
   try {
-    const [integrations] = await (db as any).execute(
+    const integrations = await rawQuery(
       `SELECT * FROM workspace_integrations WHERE isActive=1`
-    ) as [any[], any];
+    );
 
     for (const integration of integrations) {
       const events: string[] = integration.triggerEvents ? JSON.parse(integration.triggerEvents) : [];
@@ -327,12 +320,12 @@ export async function sendWorkspaceNotification(eventType: string, title: string
             body: JSON.stringify(payload),
           });
           const success = response.ok;
-          await (db as any).execute(
+          await rawExecute(
             `INSERT INTO workspace_event_log (integrationId, eventType, payload, status) VALUES (?,?,?,?)`,
             [integration.id, eventType, JSON.stringify(payload), success ? "sent" : "failed"]
           );
           if (success) {
-            await (db as any).execute(
+            await rawExecute(
               `UPDATE workspace_integrations SET messagesSent=messagesSent+1, lastSentAt=NOW() WHERE id=?`,
               [integration.id]
             );

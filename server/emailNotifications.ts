@@ -8,6 +8,7 @@
  *    (which can be pointed at an email-to-webhook service like Zapier, Make, etc.)
  */
 
+import { rawQuery, rawExecute } from "./rawDb";
 import { getDb } from "./db";
 import { notifyOwner } from "./_core/notification";
 
@@ -31,7 +32,7 @@ export async function sendEmailNotification(payload: EmailNotificationPayload): 
 
   // 1. Log the notification attempt
   try {
-    await (db as any).execute(
+    await rawExecute(
       `INSERT INTO email_notification_log
         (toEmail, toName, subject, bodyText, eventType, referenceId, referenceRef, status)
        VALUES (?,?,?,?,?,?,?,'pending')`,
@@ -48,7 +49,7 @@ export async function sendEmailNotification(payload: EmailNotificationPayload): 
   } catch {
     // Table may not exist yet — create it silently
     try {
-      await (db as any).execute(`
+      await rawExecute(`
         CREATE TABLE IF NOT EXISTS email_notification_log (
           id INT AUTO_INCREMENT PRIMARY KEY,
           toEmail VARCHAR(320) NOT NULL,
@@ -64,7 +65,7 @@ export async function sendEmailNotification(payload: EmailNotificationPayload): 
           createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
       `);
-      await (db as any).execute(
+      await rawExecute(
         `INSERT INTO email_notification_log
           (toEmail, toName, subject, bodyText, eventType, referenceId, referenceRef, status)
          VALUES (?,?,?,?,?,?,?,'pending')`,
@@ -77,9 +78,9 @@ export async function sendEmailNotification(payload: EmailNotificationPayload): 
 
   // 2. Try webhook-based email integrations (e.g. Zapier/Make pointed at email service)
   try {
-    const [integrations] = await (db as any).execute(
+    const integrations = await rawQuery(
       `SELECT * FROM workspace_integrations WHERE isActive=1 AND platform='email' AND webhookUrl IS NOT NULL`
-    ) as [any[], any];
+    );
 
     for (const integration of integrations) {
       try {
@@ -112,7 +113,7 @@ export async function sendEmailNotification(payload: EmailNotificationPayload): 
 
   // 4. Update log status
   try {
-    await (db as any).execute(
+    await rawExecute(
       `UPDATE email_notification_log SET status=?, sentAt=NOW() WHERE toEmail=? AND referenceRef=? ORDER BY id DESC LIMIT 1`,
       [delivered ? "sent" : "failed", payload.to, payload.referenceRef || ""]
     );

@@ -1,7 +1,7 @@
 import { router, protectedProcedure, publicProcedure } from "../_core/trpc";
 import { randomBytes } from "crypto";
 import { z } from "zod";
-import { getDb } from "../db";
+import { rawQuery, rawExecute } from "../rawDb";
 import { sendWorkspaceNotification } from "./workspaceIntegrations";
 import { sendEmailNotification, buildApprovalEmail, buildRejectionEmail } from "../emailNotifications";
 
@@ -55,14 +55,13 @@ export const serviceRequestsRouter = router({
       limit: z.number().default(50),
     }))
     .query(async ({ input }) => {
-      const db = getDb();
       let sql = `SELECT * FROM service_requests WHERE 1=1`;
       const params: any[] = [];
       if (input.status) { sql += ` AND status = ?`; params.push(input.status); }
       if (input.requestType) { sql += ` AND requestType = ?`; params.push(input.requestType); }
       sql += ` ORDER BY createdAt DESC LIMIT ?`;
       params.push(input.limit);
-      const [rows] = await (db as any).execute(sql, params) as [any[], any];
+      const rows = await rawQuery(sql, params);
       return rows.map((r: any) => ({
         ...r,
         requestDetails: parseJsonField(r.requestDetails),
@@ -74,15 +73,13 @@ export const serviceRequestsRouter = router({
   get: protectedProcedure
     .input(z.object({ id: z.number() }))
     .query(async ({ input }) => {
-      const db = getDb();
-      const [[row]] = await (db as any).execute(
-        `SELECT * FROM service_requests WHERE id = ?`, [input.id]
-      ) as [any[], any];
+      const rows = await rawQuery(`SELECT * FROM service_requests WHERE id = ?`, [input.id]);
+      const row = rows[0];
       if (!row) return null;
-      const [comments] = await (db as any).execute(
+      const comments = await rawQuery(
         `SELECT * FROM service_request_comments WHERE requestId = ? ORDER BY createdAt ASC`,
         [input.id]
-      ) as [any[], any];
+      );
       return {
         ...row,
         requestDetails: parseJsonField(row.requestDetails),
@@ -109,7 +106,7 @@ export const serviceRequestsRouter = router({
       subjectRegion: z.string().optional(),
     }))
     .query(async ({ input }) => {
-      const db = getDb();
+
       const now = new Date();
       const day = now.getDay();
       const diff = (day === 0 ? -6 : 1 - day);
@@ -118,20 +115,20 @@ export const serviceRequestsRouter = router({
       const weekStartStr = weekStart.toISOString().slice(0, 10);
 
       try {
-        const [onShift] = await (db as any).execute(
+        const onShift = await rawQuery(
           `SELECT DISTINCT analyst_name, region FROM schedule_entries 
            WHERE week_start = ? AND shift_type NOT IN ('PTO','LOA','Training')
            ORDER BY analyst_name`,
           [weekStartStr]
-        ) as [any[], any];
+        );
 
-        const [capacity] = await (db as any).execute(
+        const capacity = await rawQuery(
           `SELECT analystName, region, availableHours, loggedHours,
             ROUND((loggedHours / NULLIF(availableHours, 0)) * 100, 1) as utilizationPct
            FROM analyst_capacity WHERE weekStart = ?
            ORDER BY utilizationPct ASC`,
           [weekStartStr]
-        ) as [any[], any];
+        );
 
         const regionFilter = input.subjectRegion;
         let candidates = capacity.filter((c: any) => {
@@ -175,14 +172,13 @@ export const serviceRequestsRouter = router({
       assignedAnalystName: z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const db = getDb();
       const serviceType = SERVICE_TYPES.find(s => s.value === input.requestType);
       const requiresGdpr = serviceType?.requiresSubject ?? false;
       const status = requiresGdpr && !input.gdprConfirmed ? "pending_gdpr" : "pending_approval";
       const ref = genRef();
       const statusToken = randomBytes(24).toString('hex');
 
-      const [result] = await (db as any).execute(
+      const result = await rawExecute(
         `INSERT INTO service_requests
           (requestRef, requesterId, requesterName, requesterEmail, requesterDepartment,
            requestType, priority, region,
@@ -214,11 +210,9 @@ export const serviceRequestsRouter = router({
           input.assignedAnalystName || null,
           status,
           statusToken,
-        ]
-      ) as [any, any];
+        ]        );
 
       const newId = result.insertId;
-
       try {
         await sendWorkspaceNotification(
           "new_case",
@@ -240,8 +234,7 @@ export const serviceRequestsRouter = router({
       gdprRetentionDays: z.number(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const db = getDb();
-      await (db as any).execute(
+      await rawExecute(
         `UPDATE service_requests
          SET gdprLawfulBasis=?, gdprDataCategories=?, gdprRetentionDays=?,
              gdprConfirmedAt=NOW(), gdprConfirmedBy=?,
@@ -265,8 +258,7 @@ export const serviceRequestsRouter = router({
       assignedAnalystName: z.string(),
     }))
     .mutation(async ({ input }) => {
-      const db = getDb();
-      await (db as any).execute(
+      await rawExecute(
         `UPDATE service_requests SET assignedAnalystName=?, updatedAt=NOW() WHERE id=?`,
         [input.assignedAnalystName, input.id]
       );
@@ -281,10 +273,8 @@ export const serviceRequestsRouter = router({
       overrideAnalystName: z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const db = getDb();
-      const [[req]] = await (db as any).execute(
-        `SELECT * FROM service_requests WHERE id = ?`, [input.id]
-      ) as [any[], any];
+      const reqRows = await rawQuery(`SELECT * FROM service_requests WHERE id = ?`, [input.id]);
+      const req = reqRows[0];
       if (!req) throw new Error("Request not found");
 
       const analystName = input.overrideAnalystName || req.assignedAnalystName;
@@ -296,7 +286,7 @@ export const serviceRequestsRouter = router({
         const details = parseJsonField(req.requestDetails);
         const caseTitle = `[${serviceType.label}] ${req.subjectName || details.title || "Untitled"} — ${req.requesterDepartment || req.requesterName}`;
         try {
-          const [caseResult] = await (db as any).execute(
+          const caseResult = await rawExecute(
             `INSERT INTO cases (caseRef, title, status, priority, region, analyst, analystEmail, notes, createdBy)
              VALUES (?,?,'new','regular',?,?,?,?,?)`,
             [
@@ -308,12 +298,12 @@ export const serviceRequestsRouter = router({
               `Auto-created from Service Request ${req.requestRef}. Requester: ${req.requesterName} (${req.requesterEmail || ""}). ${details.description || ""}`,
               ctx.user.id,
             ]
-          ) as [any, any];
+          );
           caseId = caseResult.insertId;
         } catch { /* cases table may have different schema */ }
       }
 
-      await (db as any).execute(
+      await rawExecute(
         `UPDATE service_requests
          SET status=?, reviewedById=?, reviewedByName=?, managerNotes=?,
              reviewedAt=NOW(), assignedAnalystName=?,
@@ -366,12 +356,10 @@ export const serviceRequestsRouter = router({
       managerNotes: z.string().min(1, "Rejection reason is required"),
     }))
     .mutation(async ({ input, ctx }) => {
-      const db = getDb();
-      const [[req]] = await (db as any).execute(
-        `SELECT requestType, requesterName, requestRef FROM service_requests WHERE id=?`, [input.id]
-      ) as [any[], any];
+      const reqRowsR = await rawQuery(`SELECT requestType, requesterName, requestRef FROM service_requests WHERE id=?`, [input.id]);
+      const req = reqRowsR[0];
 
-      await (db as any).execute(
+      await rawExecute(
         `UPDATE service_requests
          SET status='rejected', reviewedById=?, reviewedByName=?, managerNotes=?,
              reviewedAt=NOW(), updatedAt=NOW()
@@ -389,9 +377,10 @@ export const serviceRequestsRouter = router({
         );
 
         // Send email notification to requester
-        const [[fullReq]] = await (db as any).execute(
+        const fullReqRows = await rawQuery(
           `SELECT requesterEmail, requesterName, requestType, requestRef FROM service_requests WHERE id=?`, [input.id]
-        ) as [any[], any];
+        );
+        const fullReq = fullReqRows[0];
         if (fullReq?.requesterEmail) {
           const emailPayload = buildRejectionEmail({
             requesterName: fullReq.requesterName || "Requester",
@@ -417,8 +406,7 @@ export const serviceRequestsRouter = router({
       isInternal: z.boolean().default(false),
     }))
     .mutation(async ({ input, ctx }) => {
-      const db = getDb();
-      await (db as any).execute(
+      await rawExecute(
         `INSERT INTO service_request_comments (requestId, authorId, authorName, content, isInternal)
          VALUES (?,?,?,?,?)`,
         [input.requestId, ctx.user.id, ctx.user.name || ctx.user.email, input.content, input.isInternal ? 1 : 0]
@@ -430,8 +418,7 @@ export const serviceRequestsRouter = router({
   getByToken: publicProcedure
     .input(z.object({ token: z.string().min(1) }))
     .query(async ({ input }) => {
-      const db = getDb();
-      const [[row]] = await (db as any).execute(
+      const tokenRows = await rawQuery(
         `SELECT id, requestRef, requestType, status, priority, region,
                 subjectName, requesterName, requesterDepartment,
                 businessJustification, managerNotes, reviewedByName,
@@ -439,7 +426,8 @@ export const serviceRequestsRouter = router({
                 createdAt, updatedAt, reviewedAt
          FROM service_requests WHERE statusToken = ?`,
         [input.token]
-      ) as [any[], any];
+      );
+      const row = tokenRows[0];
       if (!row) return null;
       // Return only safe public fields — no PII beyond what the requester already knows
       return {
@@ -465,8 +453,7 @@ export const serviceRequestsRouter = router({
 
   // ─── Stats ─────────────────────────────────────────────────────────────────
   getStats: protectedProcedure.query(async () => {
-    const db = getDb();
-    const [[stats]] = await (db as any).execute(
+    const rows = await rawQuery(
       `SELECT
         COUNT(*) as total,
         SUM(status='pending_gdpr') as pendingGdpr,
@@ -475,34 +462,33 @@ export const serviceRequestsRouter = router({
         SUM(status='completed') as completed,
         SUM(status='rejected') as rejected
        FROM service_requests`
-    ) as [any[], any];
-    return stats;
+    );
+    return rows[0] ?? { total: 0, pendingGdpr: 0, pendingApproval: 0, active: 0, completed: 0, rejected: 0 };
   }),
 
   // ─── SLA Status (for Hub warning banner) ──────────────────────────────────
   getSlaStatus: protectedProcedure.query(async () => {
-    const db = getDb();
     const now = new Date();
     const in12h = new Date(now.getTime() + 12 * 60 * 60 * 1000);
 
     // Breaching = dueDate is in the past and still pending
-    const [[breachRow]] = await (db as any).execute(
+    const breachRows = await rawQuery(
       `SELECT COUNT(*) as cnt FROM service_requests
        WHERE status IN ('pending_approval','pending_gdpr')
          AND dueDate IS NOT NULL AND dueDate < NOW()`
-    ) as [any[], any];
+    );
 
     // Approaching = dueDate within next 12 hours and still pending
-    const [[approachRow]] = await (db as any).execute(
+    const approachRows = await rawQuery(
       `SELECT COUNT(*) as cnt FROM service_requests
        WHERE status IN ('pending_approval','pending_gdpr')
          AND dueDate IS NOT NULL AND dueDate >= NOW() AND dueDate <= ?`,
       [in12h]
-    ) as [any[], any];
+    );
 
     return {
-      breaching: Number(breachRow?.cnt ?? 0),
-      approaching: Number(approachRow?.cnt ?? 0),
+      breaching: Number(breachRows[0]?.cnt ?? 0),
+      approaching: Number(approachRows[0]?.cnt ?? 0),
     };
   }),
 });
