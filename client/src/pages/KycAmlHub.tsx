@@ -1,0 +1,669 @@
+/**
+ * KYC / AML Intelligence Hub
+ * Subject profiling, AML red flags, social media search, crypto wallet lookup
+ */
+import { useState } from "react";
+import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { toast } from "sonner";
+import {
+  Shield, Search, Plus, AlertTriangle, CheckCircle, XCircle,
+  User, Building2, Globe, Smartphone, Mail, Bitcoin, Twitter,
+  Facebook, Linkedin, Instagram, Youtube, ExternalLink, Brain,
+  FileText, TrendingUp, Eye, ChevronRight, RefreshCw, Trash2,
+  AlertOctagon, Info, Lock, Unlock
+} from "lucide-react";
+
+// ─── Constants ────────────────────────────────────────────────────────────────
+const RISK_COLORS: Record<string, string> = {
+  Low: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
+  Medium: "bg-amber-500/15 text-amber-400 border-amber-500/30",
+  High: "bg-orange-500/15 text-orange-400 border-orange-500/30",
+  Critical: "bg-red-500/15 text-red-400 border-red-500/30",
+};
+
+const STATUS_COLORS: Record<string, string> = {
+  draft: "bg-slate-500/15 text-slate-400",
+  in_review: "bg-blue-500/15 text-blue-400",
+  approved: "bg-emerald-500/15 text-emerald-400",
+  escalated: "bg-red-500/15 text-red-400",
+  closed: "bg-slate-500/15 text-slate-300",
+};
+
+// AML Social Media & Known Site Search Platforms
+const AML_PLATFORMS = [
+  { id: "twitter", label: "X / Twitter", icon: <Twitter size={14} />, color: "#1DA1F2", searchUrl: (q: string) => `https://x.com/search?q=${encodeURIComponent(q)}` },
+  { id: "linkedin", label: "LinkedIn", icon: <Linkedin size={14} />, color: "#0A66C2", searchUrl: (q: string) => `https://www.linkedin.com/search/results/all/?keywords=${encodeURIComponent(q)}` },
+  { id: "facebook", label: "Facebook", icon: <Facebook size={14} />, color: "#1877F2", searchUrl: (q: string) => `https://www.facebook.com/search/top?q=${encodeURIComponent(q)}` },
+  { id: "instagram", label: "Instagram", icon: <Instagram size={14} />, color: "#E4405F", searchUrl: (q: string) => `https://www.instagram.com/explore/search/keyword/?q=${encodeURIComponent(q)}` },
+  { id: "youtube", label: "YouTube", icon: <Youtube size={14} />, color: "#FF0000", searchUrl: (q: string) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}` },
+  { id: "companies_house", label: "Companies House", icon: <Building2 size={14} />, color: "#00703C", searchUrl: (q: string) => `https://find-and-update.company-information.service.gov.uk/search?q=${encodeURIComponent(q)}` },
+  { id: "opencorporates", label: "OpenCorporates", icon: <Building2 size={14} />, color: "#FF6B35", searchUrl: (q: string) => `https://opencorporates.com/companies?q=${encodeURIComponent(q)}` },
+  { id: "ofac", label: "OFAC SDN List", icon: <AlertOctagon size={14} />, color: "#DC2626", searchUrl: (q: string) => `https://sanctionssearch.ofac.treas.gov/` },
+  { id: "un_sanctions", label: "UN Sanctions", icon: <Globe size={14} />, color: "#009EDB", searchUrl: (_q: string) => `https://main.un.org/securitycouncil/en/content/un-sc-consolidated-list` },
+  { id: "eu_sanctions", label: "EU Sanctions", icon: <Globe size={14} />, color: "#003399", searchUrl: (_q: string) => `https://www.sanctionsmap.eu/` },
+  { id: "worldcheck", label: "World-Check (Refinitiv)", icon: <Shield size={14} />, color: "#FF6600", searchUrl: (_q: string) => `https://www.refinitiv.com/en/financial-crime-and-risk-management/know-your-customer/world-check-one` },
+  { id: "lexisnexis", label: "LexisNexis Risk", icon: <Search size={14} />, color: "#E31837", searchUrl: (_q: string) => `https://risk.lexisnexis.com/` },
+  { id: "dow_jones", label: "Dow Jones Risk", icon: <TrendingUp size={14} />, color: "#0080C6", searchUrl: (_q: string) => `https://www.dowjones.com/professional/risk/` },
+  { id: "btc_explorer", label: "Bitcoin Explorer", icon: <Bitcoin size={14} />, color: "#F7931A", searchUrl: (q: string) => `https://www.blockchain.com/explorer/search?search=${encodeURIComponent(q)}` },
+  { id: "etherscan", label: "Etherscan", icon: <Bitcoin size={14} />, color: "#627EEA", searchUrl: (q: string) => `https://etherscan.io/search?q=${encodeURIComponent(q)}` },
+  { id: "chainalysis", label: "Chainalysis Reactor", icon: <Bitcoin size={14} />, color: "#00B4D8", searchUrl: (_q: string) => `https://www.chainalysis.com/chainalysis-reactor/` },
+  { id: "elliptic", label: "Elliptic", icon: <Bitcoin size={14} />, color: "#7C3AED", searchUrl: (_q: string) => `https://www.elliptic.co/` },
+  { id: "court_records", label: "UK Court Records", icon: <FileText size={14} />, color: "#6B7280", searchUrl: (q: string) => `https://www.find-court-tribunal.service.gov.uk/` },
+  { id: "land_registry", label: "Land Registry", icon: <Building2 size={14} />, color: "#1D4ED8", searchUrl: (q: string) => `https://search-property-information.service.gov.uk/search/search-by-owner-name?ownerName=${encodeURIComponent(q)}` },
+];
+
+const AML_RED_FLAGS = [
+  { flag: "Unusual transaction patterns (structuring / smurfing)", category: "Transaction", severity: "High" },
+  { flag: "Transactions inconsistent with stated source of funds", category: "Transaction", severity: "High" },
+  { flag: "Rapid movement of funds through multiple accounts", category: "Transaction", severity: "High" },
+  { flag: "Use of shell companies or complex ownership structures", category: "Corporate", severity: "High" },
+  { flag: "Beneficial ownership obscured or nominee directors used", category: "Corporate", severity: "High" },
+  { flag: "Business registered in high-risk jurisdiction", category: "Geographic", severity: "Medium" },
+  { flag: "Transactions involving high-risk jurisdictions (FATF grey/black list)", category: "Geographic", severity: "High" },
+  { flag: "PEP status — current or former", category: "Subject", severity: "High" },
+  { flag: "Adverse media — financial crime, fraud, corruption", category: "Subject", severity: "High" },
+  { flag: "Sanctions hit — OFAC, UN, EU, OFSI", category: "Subject", severity: "Critical" },
+  { flag: "Reluctance to provide identification documents", category: "Subject", severity: "Medium" },
+  { flag: "Inconsistent or implausible source of wealth explanation", category: "Subject", severity: "High" },
+  { flag: "Crypto wallet linked to darknet markets or mixers", category: "Crypto", severity: "Critical" },
+  { flag: "Use of privacy coins (Monero, Zcash) without explanation", category: "Crypto", severity: "High" },
+  { flag: "Large cash transactions or cash-intensive business", category: "Transaction", severity: "High" },
+  { flag: "Real estate used as investment without clear business rationale", category: "Transaction", severity: "Medium" },
+  { flag: "Third-party payments with no apparent connection", category: "Transaction", severity: "Medium" },
+  { flag: "Unusual interest in transaction reporting thresholds", category: "Behaviour", severity: "High" },
+];
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+interface Profile {
+  id: number;
+  profileRef: string;
+  subjectName: string;
+  subjectType: string;
+  overallRisk: string;
+  workflowStatus: string;
+  pepStatus: string;
+  sanctionsHit: boolean;
+  adverseMediaHit: boolean;
+  nationality: string;
+  occupation: string;
+  createdAt: string;
+}
+
+// ─── Main Component ───────────────────────────────────────────────────────────
+export default function KycAmlHub() {
+  const { user } = useAuth();
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [selectedProfile, setSelectedProfile] = useState<any>(null);
+  const [showNewProfile, setShowNewProfile] = useState(false);
+  const [activeTab, setActiveTab] = useState("profiles");
+  const [amlSearch, setAmlSearch] = useState("");
+  const [amlSearchType, setAmlSearchType] = useState("social_media");
+  const [aiAnalysing, setAiAnalysing] = useState(false);
+  const [aiResult, setAiResult] = useState<any>(null);
+  const [selectedFlags, setSelectedFlags] = useState<string[]>([]);
+
+  // Form state
+  const [form, setForm] = useState({
+    subjectName: "", subjectType: "Individual", dateOfBirth: "", nationality: "",
+    residenceCountry: "", occupation: "", employer: "", sourceOfWealth: "",
+    sourceOfFunds: "", pepStatus: "None", sanctionsHit: false, adverseMediaHit: false,
+    overallRisk: "Low", notes: "",
+  });
+
+  const { data: profiles = [], refetch } = trpc.kycAml.listProfiles.useQuery({ search, status: statusFilter || undefined });
+  const { data: stats } = trpc.kycAml.getStats.useQuery();
+  const { data: profileDetail, refetch: refetchDetail } = trpc.kycAml.getProfile.useQuery(
+    { id: selectedProfile?.id ?? 0 },
+    { enabled: !!selectedProfile?.id }
+  );
+
+  const saveMutation = trpc.kycAml.saveProfile.useMutation({
+    onSuccess: () => { toast.success("Profile saved"); refetch(); setShowNewProfile(false); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const deleteMutation = trpc.kycAml.deleteProfile.useMutation({
+    onSuccess: () => { toast.success("Profile deleted"); refetch(); setSelectedProfile(null); },
+  });
+
+  const analyseRiskMutation = trpc.kycAml.analyseRisk.useMutation({
+    onSuccess: (data) => { setAiResult(data); setAiAnalysing(false); },
+    onError: (e) => { toast.error(e.message); setAiAnalysing(false); },
+  });
+
+  const logSearchMutation = trpc.kycAml.logSearch.useMutation();
+
+  const handleAiAnalyse = () => {
+    setAiAnalysing(true);
+    setAiResult(null);
+    analyseRiskMutation.mutate({
+      subjectName: form.subjectName || selectedProfile?.subjectName || "Unknown",
+      subjectType: form.subjectType || selectedProfile?.subjectType || "Individual",
+      nationality: form.nationality || selectedProfile?.nationality,
+      occupation: form.occupation || selectedProfile?.occupation,
+      employer: form.employer || selectedProfile?.employer,
+      sourceOfWealth: form.sourceOfWealth || selectedProfile?.sourceOfWealth,
+      pepStatus: form.pepStatus || selectedProfile?.pepStatus,
+      sanctionsHit: form.sanctionsHit || selectedProfile?.sanctionsHit,
+      adverseMediaHit: form.adverseMediaHit || selectedProfile?.adverseMediaHit,
+      notes: form.notes || selectedProfile?.notes,
+      amlRedFlags: selectedFlags.join("; "),
+    });
+  };
+
+  const handlePlatformSearch = (platform: typeof AML_PLATFORMS[0]) => {
+    if (!amlSearch.trim()) return;
+    logSearchMutation.mutate({
+      searchQuery: amlSearch,
+      searchType: "social_media",
+      platform: platform.id,
+      linkedProfileId: selectedProfile?.id,
+      gdprLawfulBasis: "Legitimate Interest",
+    });
+    window.open(platform.searchUrl(amlSearch), "_blank", "noopener,noreferrer");
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0a0f1e] text-white p-6">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/30 to-teal-500/30 border border-emerald-500/30 flex items-center justify-center">
+            <Shield size={20} className="text-emerald-400" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-white">KYC / AML Intelligence Hub</h1>
+            <p className="text-white/40 text-sm">Subject profiling, risk scoring, AML red flags & social media search</p>
+          </div>
+        </div>
+        <Button onClick={() => setShowNewProfile(true)} className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
+          <Plus size={16} /> New KYC Profile
+        </Button>
+      </div>
+
+      {/* Stats */}
+      {stats && (
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+          {[
+            { label: "Total Profiles", value: stats.total, icon: <User size={16} />, color: "text-blue-400" },
+            { label: "High / Critical Risk", value: stats.highRisk, icon: <AlertTriangle size={16} />, color: "text-red-400" },
+            { label: "PEPs", value: stats.peps, icon: <Shield size={16} />, color: "text-amber-400" },
+            { label: "Sanctions Hits", value: stats.sanctions, icon: <AlertOctagon size={16} />, color: "text-red-500" },
+            { label: "Searches (30d)", value: stats.recentSearches, icon: <Search size={16} />, color: "text-emerald-400" },
+          ].map(s => (
+            <div key={s.label} className="bg-white/5 border border-white/10 rounded-xl p-3">
+              <div className={`flex items-center gap-2 ${s.color} mb-1`}>{s.icon}<span className="text-xs text-white/50">{s.label}</span></div>
+              <div className="text-2xl font-bold text-white">{s.value}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList className="bg-white/5 border border-white/10 mb-4">
+          <TabsTrigger value="profiles" className="data-[state=active]:bg-emerald-600/30 data-[state=active]:text-emerald-300">KYC Profiles</TabsTrigger>
+          <TabsTrigger value="aml-search" className="data-[state=active]:bg-emerald-600/30 data-[state=active]:text-emerald-300">AML & Social Media Search</TabsTrigger>
+          <TabsTrigger value="red-flags" className="data-[state=active]:bg-emerald-600/30 data-[state=active]:text-emerald-300">AML Red Flags Reference</TabsTrigger>
+          <TabsTrigger value="ai-analysis" className="data-[state=active]:bg-emerald-600/30 data-[state=active]:text-emerald-300">AI Risk Analysis</TabsTrigger>
+        </TabsList>
+
+        {/* ─── KYC Profiles Tab ─────────────────────────────────────────────── */}
+        <TabsContent value="profiles">
+          <div className="flex gap-3 mb-4">
+            <div className="relative flex-1">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
+              <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name or reference..." className="pl-9 bg-white/5 border-white/10 text-white placeholder:text-white/30" />
+            </div>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-40 bg-white/5 border-white/10 text-white">
+                <SelectValue placeholder="All statuses" />
+              </SelectTrigger>
+              <SelectContent className="bg-[#1a2035] border-white/10">
+                <SelectItem value="">All statuses</SelectItem>
+                {["draft", "in_review", "approved", "escalated", "closed"].map(s => (
+                  <SelectItem key={s} value={s}>{s.replace("_", " ")}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2">
+            {(profiles as Profile[]).length === 0 ? (
+              <div className="text-center py-16 text-white/30">
+                <Shield size={40} className="mx-auto mb-3 opacity-30" />
+                <p>No KYC profiles yet. Create your first profile to begin.</p>
+              </div>
+            ) : (
+              (profiles as Profile[]).map(p => (
+                <div key={p.id} onClick={() => setSelectedProfile(p)}
+                  className={`flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-all ${selectedProfile?.id === p.id ? "bg-emerald-500/10 border-emerald-500/30" : "bg-white/3 border-white/8 hover:bg-white/6 hover:border-white/15"}`}>
+                  <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center text-white/60 flex-shrink-0">
+                    {p.subjectType === "Individual" ? <User size={16} /> : <Building2 size={16} />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-white truncate">{p.subjectName}</span>
+                      {p.sanctionsHit && <Badge className="bg-red-500/20 text-red-400 border-red-500/30 text-xs px-1">SANCTIONS</Badge>}
+                      {p.pepStatus && p.pepStatus !== "None" && <Badge className="bg-amber-500/20 text-amber-400 border-amber-500/30 text-xs px-1">PEP</Badge>}
+                    </div>
+                    <div className="text-white/40 text-xs mt-0.5">{p.profileRef} · {p.subjectType} · {p.nationality || "Unknown nationality"}</div>
+                  </div>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <Badge className={`${RISK_COLORS[p.overallRisk] || ""} border text-xs`}>{p.overallRisk}</Badge>
+                    <Badge className={`${STATUS_COLORS[p.workflowStatus] || ""} text-xs`}>{p.workflowStatus?.replace("_", " ")}</Badge>
+                    <ChevronRight size={14} className="text-white/30" />
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Profile Detail Panel */}
+          {selectedProfile && profileDetail && (
+            <div className="mt-4 bg-white/5 border border-white/10 rounded-xl p-5">
+              <div className="flex items-start justify-between mb-4">
+                <div>
+                  <h3 className="text-lg font-bold text-white">{(profileDetail as any).subjectName}</h3>
+                  <p className="text-white/40 text-sm">{(profileDetail as any).profileRef} · {(profileDetail as any).subjectType}</p>
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="outline" className="border-white/10 text-white/60 hover:text-white" onClick={() => deleteMutation.mutate({ id: selectedProfile.id })}>
+                    <Trash2 size={14} />
+                  </Button>
+                  <Button size="sm" variant="outline" className="border-white/10 text-white/60 hover:text-white" onClick={() => setSelectedProfile(null)}>
+                    ✕
+                  </Button>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                {[
+                  { label: "Risk Rating", value: (profileDetail as any).overallRisk, badge: true },
+                  { label: "PEP Status", value: (profileDetail as any).pepStatus || "None" },
+                  { label: "Sanctions Hit", value: (profileDetail as any).sanctionsHit ? "YES" : "No" },
+                  { label: "Adverse Media", value: (profileDetail as any).adverseMediaHit ? "YES" : "No" },
+                ].map(f => (
+                  <div key={f.label} className="bg-white/5 rounded-lg p-3">
+                    <div className="text-white/40 text-xs mb-1">{f.label}</div>
+                    {f.badge ? (
+                      <Badge className={`${RISK_COLORS[(profileDetail as any).overallRisk] || ""} border text-sm`}>{f.value}</Badge>
+                    ) : (
+                      <div className={`text-sm font-medium ${f.value === "YES" ? "text-red-400" : "text-white/80"}`}>{f.value}</div>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {(profileDetail as any).riskNarrative && (
+                <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-3 mb-3">
+                  <div className="text-amber-400 text-xs font-medium mb-1 flex items-center gap-1"><Info size={12} /> Risk Narrative</div>
+                  <p className="text-white/70 text-sm">{(profileDetail as any).riskNarrative}</p>
+                </div>
+              )}
+              {(profileDetail as any).amlRedFlags && (() => {
+                try {
+                  const flags = JSON.parse((profileDetail as any).amlRedFlags);
+                  return flags.length > 0 ? (
+                    <div className="mb-3">
+                      <div className="text-white/50 text-xs mb-2">AML Red Flags ({flags.length})</div>
+                      <div className="space-y-1">
+                        {flags.map((f: any, i: number) => (
+                          <div key={i} className="flex items-center gap-2 text-sm">
+                            <AlertTriangle size={12} className={f.severity === "High" ? "text-red-400" : f.severity === "Medium" ? "text-amber-400" : "text-yellow-400"} />
+                            <span className="text-white/70">{f.flag}</span>
+                            <Badge className={`ml-auto text-xs ${f.severity === "High" ? "bg-red-500/15 text-red-400" : "bg-amber-500/15 text-amber-400"}`}>{f.severity}</Badge>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null;
+                } catch { return null; }
+              })()}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* ─── AML & Social Media Search Tab ────────────────────────────────── */}
+        <TabsContent value="aml-search">
+          <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 mb-5">
+            <div className="flex items-start gap-3">
+              <AlertTriangle size={18} className="text-amber-400 flex-shrink-0 mt-0.5" />
+              <div>
+                <div className="text-amber-400 font-medium text-sm mb-1">GDPR / Data Protection Notice</div>
+                <p className="text-white/60 text-xs">All searches must have a documented lawful basis under GDPR Article 6. Searches are logged for audit purposes. Only conduct searches where you have a legitimate investigative purpose. Do not search for personal data without authorisation.</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex gap-3 mb-5">
+            <div className="relative flex-1">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
+              <Input value={amlSearch} onChange={e => setAmlSearch(e.target.value)}
+                placeholder="Enter name, company, wallet address, email, phone, domain..."
+                className="pl-9 bg-white/5 border-white/10 text-white placeholder:text-white/30 text-sm" />
+            </div>
+          </div>
+
+          {/* Platform Grid */}
+          <div className="space-y-4">
+            {[
+              { section: "Social Media", platforms: AML_PLATFORMS.filter(p => ["twitter", "linkedin", "facebook", "instagram", "youtube"].includes(p.id)) },
+              { section: "Sanctions & PEP Screening", platforms: AML_PLATFORMS.filter(p => ["ofac", "un_sanctions", "eu_sanctions", "worldcheck", "lexisnexis", "dow_jones"].includes(p.id)) },
+              { section: "Corporate & Registry", platforms: AML_PLATFORMS.filter(p => ["companies_house", "opencorporates", "court_records", "land_registry"].includes(p.id)) },
+              { section: "Crypto / Blockchain Intelligence", platforms: AML_PLATFORMS.filter(p => ["btc_explorer", "etherscan", "chainalysis", "elliptic"].includes(p.id)) },
+            ].map(group => (
+              <div key={group.section}>
+                <div className="text-white/50 text-xs font-medium uppercase tracking-wider mb-2">{group.section}</div>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+                  {group.platforms.map(platform => (
+                    <button key={platform.id} onClick={() => handlePlatformSearch(platform)}
+                      className="flex items-center gap-2 p-3 bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/20 transition-all text-left group">
+                      <span style={{ color: platform.color }}>{platform.icon}</span>
+                      <span className="text-white/70 text-sm group-hover:text-white transition-colors">{platform.label}</span>
+                      <ExternalLink size={10} className="ml-auto text-white/20 group-hover:text-white/50" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-5 bg-white/5 border border-white/10 rounded-xl p-4">
+            <div className="text-white/50 text-xs font-medium uppercase tracking-wider mb-3">AML Typologies to Look For</div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm text-white/60">
+              {[
+                "Unusual lifestyle inconsistent with known income",
+                "References to offshore accounts or tax havens",
+                "Connections to known criminal networks or sanctioned individuals",
+                "Promotion of investment schemes or financial products",
+                "Crypto wallet addresses posted publicly",
+                "Business activity inconsistent with stated occupation",
+                "Travel patterns to high-risk jurisdictions",
+                "Association with shell companies or nominee directors",
+              ].map((tip, i) => (
+                <div key={i} className="flex items-start gap-2">
+                  <ChevronRight size={12} className="text-emerald-400 flex-shrink-0 mt-0.5" />
+                  <span>{tip}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* ─── AML Red Flags Reference Tab ──────────────────────────────────── */}
+        <TabsContent value="red-flags">
+          <div className="mb-4 text-white/50 text-sm">
+            Reference checklist of AML red flags based on FATF guidance, JMLSG, and FinCEN advisories. Use this to identify and document red flags in KYC profiles.
+          </div>
+          {["Transaction", "Corporate", "Geographic", "Subject", "Crypto", "Behaviour"].map(category => {
+            const flags = AML_RED_FLAGS.filter(f => f.category === category);
+            return (
+              <div key={category} className="mb-4">
+                <div className="text-white/50 text-xs font-medium uppercase tracking-wider mb-2">{category} Red Flags</div>
+                <div className="space-y-1">
+                  {flags.map((f, i) => (
+                    <div key={i} onClick={() => setSelectedFlags(prev => prev.includes(f.flag) ? prev.filter(x => x !== f.flag) : [...prev, f.flag])}
+                      className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all ${selectedFlags.includes(f.flag) ? "bg-red-500/15 border-red-500/30" : "bg-white/3 border-white/8 hover:bg-white/6"}`}>
+                      <div className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 ${selectedFlags.includes(f.flag) ? "bg-red-500 border-red-500" : "border-white/30"}`}>
+                        {selectedFlags.includes(f.flag) && <CheckCircle size={12} className="text-white" />}
+                      </div>
+                      <span className="text-white/80 text-sm flex-1">{f.flag}</span>
+                      <Badge className={`text-xs flex-shrink-0 ${f.severity === "Critical" ? "bg-red-500/20 text-red-400" : f.severity === "High" ? "bg-orange-500/20 text-orange-400" : "bg-amber-500/20 text-amber-400"}`}>{f.severity}</Badge>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+          {selectedFlags.length > 0 && (
+            <div className="sticky bottom-4 bg-red-900/80 border border-red-500/30 rounded-xl p-3 flex items-center justify-between backdrop-blur">
+              <span className="text-red-300 text-sm">{selectedFlags.length} red flag(s) selected</span>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" className="border-red-500/30 text-red-300" onClick={() => setSelectedFlags([])}>Clear</Button>
+                <Button size="sm" className="bg-red-600 hover:bg-red-700 text-white" onClick={() => { setActiveTab("ai-analysis"); handleAiAnalyse(); }}>
+                  <Brain size={14} className="mr-1" /> Run AI Analysis
+                </Button>
+              </div>
+            </div>
+          )}
+        </TabsContent>
+
+        {/* ─── AI Risk Analysis Tab ──────────────────────────────────────────── */}
+        <TabsContent value="ai-analysis">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div className="space-y-4">
+              <div className="bg-white/5 border border-white/10 rounded-xl p-4">
+                <h3 className="text-white font-medium mb-3 flex items-center gap-2"><Brain size={16} className="text-emerald-400" /> Subject Details for AI Analysis</h3>
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-white/50 text-xs mb-1 block">Subject Name *</label>
+                      <Input value={form.subjectName} onChange={e => setForm(f => ({ ...f, subjectName: e.target.value }))} className="bg-white/5 border-white/10 text-white text-sm" placeholder="Full name or entity name" />
+                    </div>
+                    <div>
+                      <label className="text-white/50 text-xs mb-1 block">Subject Type</label>
+                      <Select value={form.subjectType} onValueChange={v => setForm(f => ({ ...f, subjectType: v }))}>
+                        <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
+                        <SelectContent className="bg-[#1a2035] border-white/10">
+                          {["Individual", "Entity", "Trust", "Fund", "PEP", "Unknown"].map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-white/50 text-xs mb-1 block">Nationality</label>
+                      <Input value={form.nationality} onChange={e => setForm(f => ({ ...f, nationality: e.target.value }))} className="bg-white/5 border-white/10 text-white text-sm" placeholder="e.g. British" />
+                    </div>
+                    <div>
+                      <label className="text-white/50 text-xs mb-1 block">Occupation</label>
+                      <Input value={form.occupation} onChange={e => setForm(f => ({ ...f, occupation: e.target.value }))} className="bg-white/5 border-white/10 text-white text-sm" placeholder="e.g. Director" />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-white/50 text-xs mb-1 block">Source of Wealth</label>
+                    <Textarea value={form.sourceOfWealth} onChange={e => setForm(f => ({ ...f, sourceOfWealth: e.target.value }))} className="bg-white/5 border-white/10 text-white text-sm resize-none" rows={2} placeholder="How did the subject accumulate their wealth?" />
+                  </div>
+                  <div className="grid grid-cols-3 gap-3">
+                    <div>
+                      <label className="text-white/50 text-xs mb-1 block">PEP Status</label>
+                      <Select value={form.pepStatus} onValueChange={v => setForm(f => ({ ...f, pepStatus: v }))}>
+                        <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
+                        <SelectContent className="bg-[#1a2035] border-white/10">
+                          {["None", "Domestic PEP", "Foreign PEP", "International Organisation", "PEP Associate", "PEP Family Member"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-white/50 text-xs">Sanctions Hit</label>
+                      <button onClick={() => setForm(f => ({ ...f, sanctionsHit: !f.sanctionsHit }))}
+                        className={`flex items-center gap-2 p-2 rounded-lg border text-sm transition-all ${form.sanctionsHit ? "bg-red-500/20 border-red-500/30 text-red-400" : "bg-white/5 border-white/10 text-white/50"}`}>
+                        {form.sanctionsHit ? <AlertOctagon size={14} /> : <CheckCircle size={14} />}
+                        {form.sanctionsHit ? "YES" : "No"}
+                      </button>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-white/50 text-xs">Adverse Media</label>
+                      <button onClick={() => setForm(f => ({ ...f, adverseMediaHit: !f.adverseMediaHit }))}
+                        className={`flex items-center gap-2 p-2 rounded-lg border text-sm transition-all ${form.adverseMediaHit ? "bg-orange-500/20 border-orange-500/30 text-orange-400" : "bg-white/5 border-white/10 text-white/50"}`}>
+                        {form.adverseMediaHit ? <AlertTriangle size={14} /> : <CheckCircle size={14} />}
+                        {form.adverseMediaHit ? "YES" : "No"}
+                      </button>
+                    </div>
+                  </div>
+                  {selectedFlags.length > 0 && (
+                    <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3">
+                      <div className="text-red-400 text-xs font-medium mb-1">Selected Red Flags ({selectedFlags.length})</div>
+                      <div className="text-white/60 text-xs">{selectedFlags.slice(0, 3).join("; ")}{selectedFlags.length > 3 ? ` +${selectedFlags.length - 3} more` : ""}</div>
+                    </div>
+                  )}
+                  <div>
+                    <label className="text-white/50 text-xs mb-1 block">Additional Notes</label>
+                    <Textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} className="bg-white/5 border-white/10 text-white text-sm resize-none" rows={2} placeholder="Any additional context for the AI analysis..." />
+                  </div>
+                  <Button onClick={handleAiAnalyse} disabled={aiAnalysing || !form.subjectName}
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
+                    {aiAnalysing ? <><RefreshCw size={14} className="animate-spin" /> Analysing...</> : <><Brain size={14} /> Run AI Risk Analysis</>}
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            {/* AI Results */}
+            <div>
+              {!aiResult && !aiAnalysing && (
+                <div className="h-full flex items-center justify-center text-white/20 text-sm text-center p-8">
+                  <div>
+                    <Brain size={40} className="mx-auto mb-3 opacity-30" />
+                    <p>Enter subject details and click "Run AI Risk Analysis" to generate an AI-powered KYC risk assessment</p>
+                  </div>
+                </div>
+              )}
+              {aiAnalysing && (
+                <div className="h-full flex items-center justify-center">
+                  <div className="text-center">
+                    <RefreshCw size={32} className="animate-spin text-emerald-400 mx-auto mb-3" />
+                    <p className="text-white/50 text-sm">AI is analysing risk profile...</p>
+                  </div>
+                </div>
+              )}
+              {aiResult && (
+                <div className="space-y-4">
+                  <div className={`p-4 rounded-xl border ${RISK_COLORS[aiResult.riskRating] || "bg-white/5 border-white/10"}`}>
+                    <div className="text-xs font-medium opacity-70 mb-1">AI Risk Assessment</div>
+                    <div className="text-2xl font-bold mb-2">{aiResult.riskRating} Risk</div>
+                    <p className="text-sm opacity-80">{aiResult.riskNarrative}</p>
+                  </div>
+
+                  {aiResult.redFlags?.length > 0 && (
+                    <div className="bg-white/5 border border-white/10 rounded-xl p-4">
+                      <div className="text-white/50 text-xs font-medium uppercase mb-2">Red Flags Identified ({aiResult.redFlags.length})</div>
+                      <div className="space-y-2">
+                        {aiResult.redFlags.map((f: any, i: number) => (
+                          <div key={i} className="flex items-start gap-2 text-sm">
+                            <AlertTriangle size={12} className={`flex-shrink-0 mt-0.5 ${f.severity === "High" ? "text-red-400" : "text-amber-400"}`} />
+                            <div>
+                              <div className="text-white/80">{f.flag}</div>
+                              {f.notes && <div className="text-white/40 text-xs">{f.notes}</div>}
+                            </div>
+                            <Badge className={`ml-auto flex-shrink-0 text-xs ${f.severity === "High" ? "bg-red-500/15 text-red-400" : "bg-amber-500/15 text-amber-400"}`}>{f.severity}</Badge>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {aiResult.eddSteps?.length > 0 && (
+                    <div className="bg-white/5 border border-white/10 rounded-xl p-4">
+                      <div className="text-white/50 text-xs font-medium uppercase mb-2">Recommended EDD Steps</div>
+                      <div className="space-y-1">
+                        {aiResult.eddSteps.map((s: string, i: number) => (
+                          <div key={i} className="flex items-start gap-2 text-sm text-white/70">
+                            <span className="text-emerald-400 flex-shrink-0">{i + 1}.</span>{s}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {aiResult.typologies?.length > 0 && (
+                    <div className="bg-white/5 border border-white/10 rounded-xl p-4">
+                      <div className="text-white/50 text-xs font-medium uppercase mb-2">Applicable Typologies</div>
+                      <div className="flex flex-wrap gap-2">
+                        {aiResult.typologies.map((t: string, i: number) => (
+                          <Badge key={i} className="bg-purple-500/15 text-purple-400 border-purple-500/30 border text-xs">{t}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <Button onClick={() => {
+                    saveMutation.mutate({
+                      subjectName: form.subjectName,
+                      subjectType: form.subjectType as any,
+                      nationality: form.nationality,
+                      occupation: form.occupation,
+                      sourceOfWealth: form.sourceOfWealth,
+                      pepStatus: form.pepStatus,
+                      sanctionsHit: form.sanctionsHit,
+                      adverseMediaHit: form.adverseMediaHit,
+                      overallRisk: aiResult.riskRating as any,
+                      riskNarrative: aiResult.riskNarrative,
+                      amlRedFlags: JSON.stringify(aiResult.redFlags || []),
+                      notes: form.notes,
+                    });
+                  }} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
+                    <Plus size={14} /> Save as KYC Profile
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+        </TabsContent>
+      </Tabs>
+
+      {/* New Profile Dialog */}
+      <Dialog open={showNewProfile} onOpenChange={setShowNewProfile}>
+        <DialogContent className="bg-[#0f1629] border-white/10 text-white max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-white flex items-center gap-2"><Shield size={18} className="text-emerald-400" /> New KYC Profile</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <label className="text-white/50 text-xs mb-1 block">Subject Name *</label>
+              <Input value={form.subjectName} onChange={e => setForm(f => ({ ...f, subjectName: e.target.value }))} className="bg-white/5 border-white/10 text-white" placeholder="Full name or entity name" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-white/50 text-xs mb-1 block">Subject Type</label>
+                <Select value={form.subjectType} onValueChange={v => setForm(f => ({ ...f, subjectType: v }))}>
+                  <SelectTrigger className="bg-white/5 border-white/10 text-white"><SelectValue /></SelectTrigger>
+                  <SelectContent className="bg-[#1a2035] border-white/10">
+                    {["Individual", "Entity", "Trust", "Fund", "PEP", "Unknown"].map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-white/50 text-xs mb-1 block">Overall Risk</label>
+                <Select value={form.overallRisk} onValueChange={v => setForm(f => ({ ...f, overallRisk: v }))}>
+                  <SelectTrigger className="bg-white/5 border-white/10 text-white"><SelectValue /></SelectTrigger>
+                  <SelectContent className="bg-[#1a2035] border-white/10">
+                    {["Low", "Medium", "High", "Critical"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-white/50 text-xs mb-1 block">Nationality</label>
+                <Input value={form.nationality} onChange={e => setForm(f => ({ ...f, nationality: e.target.value }))} className="bg-white/5 border-white/10 text-white" />
+              </div>
+              <div>
+                <label className="text-white/50 text-xs mb-1 block">Occupation</label>
+                <Input value={form.occupation} onChange={e => setForm(f => ({ ...f, occupation: e.target.value }))} className="bg-white/5 border-white/10 text-white" />
+              </div>
+            </div>
+            <div>
+              <label className="text-white/50 text-xs mb-1 block">Source of Wealth</label>
+              <Textarea value={form.sourceOfWealth} onChange={e => setForm(f => ({ ...f, sourceOfWealth: e.target.value }))} className="bg-white/5 border-white/10 text-white resize-none" rows={2} />
+            </div>
+            <div className="flex gap-3">
+              <Button onClick={() => saveMutation.mutate({ subjectName: form.subjectName, subjectType: form.subjectType as any, nationality: form.nationality, occupation: form.occupation, sourceOfWealth: form.sourceOfWealth, overallRisk: form.overallRisk as any })}
+                disabled={!form.subjectName || saveMutation.isPending} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white">
+                {saveMutation.isPending ? "Saving..." : "Create Profile"}
+              </Button>
+              <Button variant="outline" onClick={() => setShowNewProfile(false)} className="border-white/10 text-white/60">Cancel</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

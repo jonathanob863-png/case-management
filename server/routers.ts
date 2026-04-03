@@ -36,6 +36,9 @@ import { complianceRouter } from "./routers/compliance";
 import { complianceWorkspaceRouter } from "./routers/complianceWorkspace";
 import { customDashboardRouter } from "./routers/customDashboard";
 import { entityGraphRouter } from "./routers/entityGraph";
+import { kycAmlRouter } from "./routers/kycAml";
+import { hrInvestigationsRouter } from "./routers/hrInvestigations";
+import { investigationCaseFilesRouter } from "./routers/investigationCaseFiles";
 import { auditFrameworksRouter } from "./routers/auditFrameworks";
 import { financialInvestigationsRouter } from "./routers/financialInvestigations";
 import { siemEventsRouter } from "./routers/siemEvents";
@@ -2551,6 +2554,9 @@ export const appRouter = router({
   complianceWorkspace: complianceWorkspaceRouter,
   customDashboard: customDashboardRouter,
   entityGraph: entityGraphRouter,
+  kycAml: kycAmlRouter,
+  hrInvestigations: hrInvestigationsRouter,
+  investigationCaseFiles: investigationCaseFilesRouter,
   saas: saasRouter,
   aiAnalysts: aiAnalystsRouter,
   workspaceSharing: workspaceSharingRouter,

@@ -1236,3 +1236,18 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Report scheduling — email Weekly Report every Monday, Monthly Report on 1st of month
 - [ ] Intel Hub heatmap mode — Google Maps HeatmapLayer toggle for RAZOR incident density
 - [ ] Training Portal video support — video player in modules, videoUrl field in curriculum
+
+## Sprint v16 — Gap Analysis Follow-ups + Financial Crime + HR + Case File
+
+- [ ] AI Watchlist Monitor — subject/keyword watchlist with LLM-powered alert summaries
+- [ ] OSINT Reverse Lookup — phone, email, username, domain, IP reverse search UI
+- [x] Financial Crime / KYC / AML / Crypto module — enhanced with social media AML search
+- [x] KYC Profile builder — structured subject profile with risk scoring
+- [x] AML Red Flags checklist — transaction pattern analysis
+- [x] Crypto intelligence — wallet address lookup, blockchain explorer links, mixer detection
+- [x] Social media AML search — known platforms and dark-web adjacent sites
+- [x] HR Investigations module — complaint intake, investigation workflow, outcome tracking
+- [x] HR case report template — structured report with findings, evidence, recommendations
+- [x] Investigation Case File — 5 W's checklist framework (Who/What/When/Where/Why)
+- [x] Sample case file — pre-populated demo investigation with all 5 W's completed
+- [x] Investigation checklist — stage-gated workflow keeping investigators on track

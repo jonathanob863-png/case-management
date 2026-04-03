@@ -1437,3 +1437,166 @@ export const analystSchedules = mysqlTable("analyst_schedules", {
 });
 export type AnalystSchedule = typeof analystSchedules.$inferSelect;
 export type InsertAnalystSchedule = typeof analystSchedules.$inferInsert;
+
+// ─── KYC / AML PROFILES ───────────────────────────────────────────────────────
+export const kycProfiles = mysqlTable("kyc_profiles", {
+  id: int("id").autoincrement().primaryKey(),
+  profileRef: varchar("profileRef", { length: 64 }).notNull(),
+  subjectName: varchar("subjectName", { length: 512 }).notNull(),
+  subjectType: mysqlEnum("subjectType", ["Individual", "Entity", "Trust", "Fund", "PEP", "Unknown"]).default("Individual").notNull(),
+  dateOfBirth: varchar("dateOfBirth", { length: 32 }),
+  nationality: varchar("nationality", { length: 128 }),
+  residenceCountry: varchar("residenceCountry", { length: 128 }),
+  idDocuments: text("idDocuments"),
+  addresses: text("addresses"),
+  phoneNumbers: text("phoneNumbers"),
+  emailAddresses: text("emailAddresses"),
+  occupation: varchar("occupation", { length: 256 }),
+  employer: varchar("employer", { length: 256 }),
+  sourceOfWealth: text("sourceOfWealth"),
+  sourceOfFunds: text("sourceOfFunds"),
+  pepStatus: mysqlEnum("pepStatus", ["None", "Domestic PEP", "Foreign PEP", "International Organisation", "PEP Associate", "PEP Family Member"]).default("None"),
+  sanctionsHit: boolean("sanctionsHit").default(false),
+  adverseMediaHit: boolean("adverseMediaHit").default(false),
+  overallRisk: mysqlEnum("overallRisk", ["Low", "Medium", "High", "Critical"]).default("Low"),
+  riskNarrative: text("riskNarrative"),
+  amlRedFlags: text("amlRedFlags"),
+  socialMediaFindings: text("socialMediaFindings"),
+  cryptoFindings: text("cryptoFindings"),
+  workflowStatus: mysqlEnum("workflowStatus", ["draft", "in_review", "approved", "escalated", "closed"]).default("draft"),
+  assignedTo: varchar("assignedTo", { length: 256 }),
+  createdBy: varchar("createdBy", { length: 256 }),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  deletedAt: timestamp("deletedAt"),
+});
+export type KycProfile = typeof kycProfiles.$inferSelect;
+export type InsertKycProfile = typeof kycProfiles.$inferInsert;
+
+// ─── HR INVESTIGATIONS ────────────────────────────────────────────────────────
+export const hrInvestigations = mysqlTable("hr_investigations", {
+  id: int("id").autoincrement().primaryKey(),
+  caseRef: varchar("caseRef", { length: 64 }).notNull(),
+  title: varchar("title", { length: 512 }).notNull(),
+  complaintType: mysqlEnum("complaintType", [
+    "Misconduct", "Harassment", "Discrimination", "Bullying",
+    "Fraud / Theft", "Policy Violation", "Whistleblower",
+    "Conflict of Interest", "Data Breach", "Other"
+  ]).notNull(),
+  severity: mysqlEnum("severity", ["Low", "Medium", "High", "Critical"]).default("Medium"),
+  status: mysqlEnum("status", [
+    "intake", "preliminary_review", "formal_investigation",
+    "findings_draft", "outcome_review", "closed", "appealed"
+  ]).default("intake"),
+  complainantName: varchar("complainantName", { length: 256 }),
+  complainantAnonymous: boolean("complainantAnonymous").default(false),
+  respondentName: varchar("respondentName", { length: 256 }),
+  respondentDepartment: varchar("respondentDepartment", { length: 256 }),
+  respondentJobTitle: varchar("respondentJobTitle", { length: 256 }),
+  witnesses: text("witnesses"),
+  incidentDate: varchar("incidentDate", { length: 32 }),
+  reportedDate: varchar("reportedDate", { length: 32 }),
+  assignedDate: varchar("assignedDate", { length: 32 }),
+  targetCompletionDate: varchar("targetCompletionDate", { length: 32 }),
+  closedDate: varchar("closedDate", { length: 32 }),
+  incidentDescription: text("incidentDescription"),
+  investigationPlan: text("investigationPlan"),
+  evidenceLog: text("evidenceLog"),
+  interviewNotes: text("interviewNotes"),
+  findings: text("findings"),
+  conclusion: text("conclusion"),
+  recommendations: text("recommendations"),
+  outcome: mysqlEnum("outcome", [
+    "Substantiated", "Partially Substantiated", "Unsubstantiated",
+    "Inconclusive", "Withdrawn", "Referred to Police"
+  ]),
+  disciplinaryAction: varchar("disciplinaryAction", { length: 512 }),
+  checklistProgress: text("checklistProgress"),
+  whoInvolved: text("whoInvolved"),
+  whatHappened: text("whatHappened"),
+  whenOccurred: text("whenOccurred"),
+  whereOccurred: text("whereOccurred"),
+  whyMotivation: text("whyMotivation"),
+  investigatorName: varchar("investigatorName", { length: 256 }),
+  createdBy: varchar("createdBy", { length: 256 }),
+  isConfidential: boolean("isConfidential").default(true),
+  gdprLawfulBasis: varchar("gdprLawfulBasis", { length: 128 }).default("Legal Obligation"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  deletedAt: timestamp("deletedAt"),
+});
+export type HrInvestigation = typeof hrInvestigations.$inferSelect;
+export type InsertHrInvestigation = typeof hrInvestigations.$inferInsert;
+
+// ─── INVESTIGATION CASE FILES (5 W's Framework) ───────────────────────────────
+export const investigationCaseFiles = mysqlTable("investigation_case_files", {
+  id: int("id").autoincrement().primaryKey(),
+  caseRef: varchar("caseRef", { length: 64 }).notNull(),
+  title: varchar("title", { length: 512 }).notNull(),
+  caseType: mysqlEnum("caseType", [
+    "Financial Crime", "Fraud", "Corruption", "Cyber Crime",
+    "HR / Misconduct", "Physical Security", "Reputational Risk",
+    "Sanctions / Compliance", "Insider Threat", "Supply Chain",
+    "Counter-Terrorism", "Other"
+  ]).notNull(),
+  priority: mysqlEnum("priority", ["Low", "Medium", "High", "Critical"]).default("Medium"),
+  status: mysqlEnum("status", [
+    "intake", "scoping", "active_investigation", "analysis",
+    "report_drafting", "review", "closed", "referred"
+  ]).default("intake"),
+  classification: mysqlEnum("classification", [
+    "UNCLASSIFIED", "RESTRICTED", "CONFIDENTIAL", "SECRET"
+  ]).default("RESTRICTED"),
+  who: text("who"),
+  what: text("what"),
+  when: text("when"),
+  where: text("where"),
+  why: text("why"),
+  how: text("how"),
+  checklist: text("checklist"),
+  evidenceRegister: text("evidenceRegister"),
+  keyFindings: text("keyFindings"),
+  executiveSummary: text("executiveSummary"),
+  recommendations: text("recommendations"),
+  linkedEntityGraphId: varchar("linkedEntityGraphId", { length: 64 }),
+  linkedCaseId: int("linkedCaseId"),
+  incidentDate: varchar("incidentDate", { length: 32 }),
+  assignedDate: varchar("assignedDate", { length: 32 }),
+  targetCompletionDate: varchar("targetCompletionDate", { length: 32 }),
+  closedDate: varchar("closedDate", { length: 32 }),
+  leadInvestigator: varchar("leadInvestigator", { length: 256 }),
+  supportingInvestigators: text("supportingInvestigators"),
+  createdBy: varchar("createdBy", { length: 256 }),
+  region: varchar("region", { length: 128 }),
+  jurisdiction: varchar("jurisdiction", { length: 256 }),
+  isTemplate: boolean("isTemplate").default(false),
+  isSampleCase: boolean("isSampleCase").default(false),
+  gdprCompliant: boolean("gdprCompliant").default(true),
+  gdprLawfulBasis: varchar("gdprLawfulBasis", { length: 128 }).default("Legal Obligation"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  deletedAt: timestamp("deletedAt"),
+});
+export type InvestigationCaseFile = typeof investigationCaseFiles.$inferSelect;
+export type InsertInvestigationCaseFile = typeof investigationCaseFiles.$inferInsert;
+
+// ─── AML SEARCH LOG ───────────────────────────────────────────────────────────
+export const amlSearchLog = mysqlTable("aml_search_log", {
+  id: int("id").autoincrement().primaryKey(),
+  searchQuery: varchar("searchQuery", { length: 512 }).notNull(),
+  searchType: mysqlEnum("searchType", [
+    "social_media", "crypto_wallet", "dark_web_adjacent",
+    "sanctions", "pep", "adverse_media", "company_registry",
+    "court_records", "phone", "email", "domain", "ip"
+  ]).notNull(),
+  platform: varchar("platform", { length: 128 }),
+  resultSummary: text("resultSummary"),
+  riskIndicators: text("riskIndicators"),
+  linkedProfileId: int("linkedProfileId"),
+  conductedBy: varchar("conductedBy", { length: 256 }),
+  gdprLawfulBasis: varchar("gdprLawfulBasis", { length: 128 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type AmlSearchLog = typeof amlSearchLog.$inferSelect;
+export type InsertAmlSearchLog = typeof amlSearchLog.$inferInsert;

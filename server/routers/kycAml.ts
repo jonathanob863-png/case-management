@@ -1,0 +1,197 @@
+/**
+ * KYC / AML Intelligence Router
+ * Handles KYC profile CRUD, AML search log, and AI-powered risk analysis
+ */
+import { z } from "zod";
+import { router, protectedProcedure } from "../_core/trpc";
+import { rawQuery, rawExecute } from "../rawDb";
+import { invokeLLM } from "../_core/llm";
+
+const PROFILE_TYPES = ["Individual", "Entity", "Trust", "Fund", "PEP", "Unknown"] as const;
+const RISK_LEVELS = ["Low", "Medium", "High", "Critical"] as const;
+const WORKFLOW_STATUSES = ["draft", "in_review", "approved", "escalated", "closed"] as const;
+
+export const kycAmlRouter = router({
+  // ─── KYC Profiles ──────────────────────────────────────────────────────────
+  listProfiles: protectedProcedure
+    .input(z.object({ search: z.string().optional(), status: z.string().optional() }))
+    .query(async ({ input }) => {
+      let sql = "SELECT * FROM kyc_profiles WHERE deletedAt IS NULL";
+      const params: any[] = [];
+      if (input.search) {
+        sql += " AND (subjectName LIKE ? OR profileRef LIKE ?)";
+        params.push(`%${input.search}%`, `%${input.search}%`);
+      }
+      if (input.status) {
+        sql += " AND workflowStatus = ?";
+        params.push(input.status);
+      }
+      sql += " ORDER BY createdAt DESC LIMIT 100";
+      return rawQuery(sql, params);
+    }),
+
+  getProfile: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .query(async ({ input }) => {
+      const rows = await rawQuery("SELECT * FROM kyc_profiles WHERE id = ? AND deletedAt IS NULL", [input.id]);
+      return (rows[0] as any) ?? null;
+    }),
+
+  saveProfile: protectedProcedure
+    .input(z.object({
+      id: z.number().optional(),
+      subjectName: z.string().min(1).max(512),
+      subjectType: z.enum(PROFILE_TYPES).optional(),
+      dateOfBirth: z.string().optional(),
+      nationality: z.string().optional(),
+      residenceCountry: z.string().optional(),
+      occupation: z.string().optional(),
+      employer: z.string().optional(),
+      sourceOfWealth: z.string().optional(),
+      sourceOfFunds: z.string().optional(),
+      pepStatus: z.string().optional(),
+      sanctionsHit: z.boolean().optional(),
+      adverseMediaHit: z.boolean().optional(),
+      overallRisk: z.enum(RISK_LEVELS).optional(),
+      riskNarrative: z.string().optional(),
+      amlRedFlags: z.string().optional(),
+      socialMediaFindings: z.string().optional(),
+      cryptoFindings: z.string().optional(),
+      idDocuments: z.string().optional(),
+      addresses: z.string().optional(),
+      phoneNumbers: z.string().optional(),
+      emailAddresses: z.string().optional(),
+      workflowStatus: z.enum(WORKFLOW_STATUSES).optional(),
+      assignedTo: z.string().optional(),
+      notes: z.string().optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const { id, ...data } = input;
+      // Filter out undefined values
+      const cleanData = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined));
+      if (id) {
+        const sets = Object.keys(cleanData).map(k => `${k} = ?`).join(", ");
+        await rawExecute(`UPDATE kyc_profiles SET ${sets} WHERE id = ?`, [...Object.values(cleanData), id]);
+        return { id };
+      } else {
+        const ref = `KYC-${Date.now().toString(36).toUpperCase()}`;
+        const cols = ["profileRef", "createdBy", ...Object.keys(cleanData)];
+        const vals = [ref, ctx.user?.name ?? "system", ...Object.values(cleanData)];
+        const placeholders = cols.map(() => "?").join(", ");
+        const result = await rawExecute(
+          `INSERT INTO kyc_profiles (${cols.join(", ")}) VALUES (${placeholders})`,
+          vals
+        );
+        return { id: result.insertId };
+      }
+    }),
+
+  deleteProfile: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      await rawExecute("UPDATE kyc_profiles SET deletedAt = NOW() WHERE id = ?", [input.id]);
+      return { ok: true };
+    }),
+
+  // ─── AI Risk Analysis ───────────────────────────────────────────────────────
+  analyseRisk: protectedProcedure
+    .input(z.object({
+      subjectName: z.string(),
+      subjectType: z.string(),
+      nationality: z.string().optional(),
+      occupation: z.string().optional(),
+      employer: z.string().optional(),
+      sourceOfWealth: z.string().optional(),
+      pepStatus: z.string().optional(),
+      sanctionsHit: z.boolean().optional(),
+      adverseMediaHit: z.boolean().optional(),
+      notes: z.string().optional(),
+      amlRedFlags: z.string().optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const prompt = `You are a financial crime compliance analyst. Analyse the following KYC subject profile and provide a structured risk assessment.
+
+Subject: ${input.subjectName}
+Type: ${input.subjectType}
+Nationality: ${input.nationality || "Unknown"}
+Occupation: ${input.occupation || "Unknown"}
+Employer: ${input.employer || "Unknown"}
+Source of Wealth: ${input.sourceOfWealth || "Not stated"}
+PEP Status: ${input.pepStatus || "None"}
+Sanctions Hit: ${input.sanctionsHit ? "YES" : "No"}
+Adverse Media Hit: ${input.adverseMediaHit ? "YES" : "No"}
+Notes: ${input.notes || "None"}
+Existing Red Flags: ${input.amlRedFlags || "None identified"}
+
+Respond in JSON format with these exact fields:
+{
+  "riskRating": "Low|Medium|High|Critical",
+  "riskNarrative": "2-3 sentence summary of risk assessment",
+  "redFlags": [{"flag": "description", "severity": "Low|Medium|High", "notes": "explanation"}],
+  "eddSteps": ["step 1", "step 2"],
+  "typologies": ["typology name"]
+}`;
+
+      const response = await invokeLLM({
+        messages: [
+          { role: "system", content: "You are a financial crime compliance expert. Always respond in valid JSON only." },
+          { role: "user", content: prompt },
+        ],
+      });
+
+      const content = response.choices[0]?.message?.content;
+      const text = typeof content === "string" ? content : JSON.stringify(content);
+      try {
+        return JSON.parse(text);
+      } catch {
+        return { riskRating: "Medium", riskNarrative: text, redFlags: [], eddSteps: [], typologies: [] };
+      }
+    }),
+
+  // ─── AML Search Log ─────────────────────────────────────────────────────────
+  logSearch: protectedProcedure
+    .input(z.object({
+      searchQuery: z.string().min(1),
+      searchType: z.enum(["social_media", "crypto_wallet", "dark_web_adjacent", "sanctions", "pep", "adverse_media", "company_registry", "court_records", "phone", "email", "domain", "ip"]),
+      platform: z.string().optional(),
+      resultSummary: z.string().optional(),
+      riskIndicators: z.string().optional(),
+      linkedProfileId: z.number().optional(),
+      gdprLawfulBasis: z.string().optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      await rawExecute(
+        `INSERT INTO aml_search_log (searchQuery, searchType, platform, resultSummary, riskIndicators, linkedProfileId, conductedBy, gdprLawfulBasis)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [input.searchQuery, input.searchType, input.platform ?? null, input.resultSummary ?? null,
+         input.riskIndicators ?? null, input.linkedProfileId ?? null,
+         ctx.user?.name ?? "system", input.gdprLawfulBasis ?? "Legitimate Interest"]
+      );
+      return { ok: true };
+    }),
+
+  getSearchLog: protectedProcedure
+    .input(z.object({ profileId: z.number().optional() }))
+    .query(async ({ input }) => {
+      if (input.profileId) {
+        return rawQuery("SELECT * FROM aml_search_log WHERE linkedProfileId = ? ORDER BY createdAt DESC LIMIT 50", [input.profileId]);
+      }
+      return rawQuery("SELECT * FROM aml_search_log ORDER BY createdAt DESC LIMIT 100", []);
+    }),
+
+  // ─── Stats ──────────────────────────────────────────────────────────────────
+  getStats: protectedProcedure.query(async () => {
+    const [total] = await rawQuery<any>("SELECT COUNT(*) as cnt FROM kyc_profiles WHERE deletedAt IS NULL", []);
+    const [highRisk] = await rawQuery<any>("SELECT COUNT(*) as cnt FROM kyc_profiles WHERE overallRisk IN ('High','Critical') AND deletedAt IS NULL", []);
+    const [peps] = await rawQuery<any>("SELECT COUNT(*) as cnt FROM kyc_profiles WHERE pepStatus != 'None' AND deletedAt IS NULL", []);
+    const [sanctions] = await rawQuery<any>("SELECT COUNT(*) as cnt FROM kyc_profiles WHERE sanctionsHit = 1 AND deletedAt IS NULL", []);
+    const [searches] = await rawQuery<any>("SELECT COUNT(*) as cnt FROM aml_search_log WHERE createdAt > DATE_SUB(NOW(), INTERVAL 30 DAY)", []);
+    return {
+      total: total?.cnt ?? 0,
+      highRisk: highRisk?.cnt ?? 0,
+      peps: peps?.cnt ?? 0,
+      sanctions: sanctions?.cnt ?? 0,
+      recentSearches: searches?.cnt ?? 0,
+    };
+  }),
+});
