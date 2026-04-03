@@ -297,6 +297,13 @@ function DashboardLayoutContent({ children, setSidebarWidth, moduleStatus }: Das
   const dbRole = (user as any)?.role ?? "user";
   const navRole = dbRole === "admin" ? "admin" : dbRole === "manager" ? "manager" : "analyst";
 
+  // RAZOR escalation badge — count of active (non-dismissed) escalated entries
+  const { data: razorStats } = trpc.razor.getDashboardStats.useQuery(undefined, {
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+  });
+  const razorEscalationCount = razorStats?.activeEscalations ?? 0;
+
   // Filter groups by role and module gating
   const visibleGroups = NAV_GROUPS
     .map(group => ({
@@ -418,6 +425,14 @@ function DashboardLayoutContent({ children, setSidebarWidth, moduleStatus }: Das
                           <span className="truncate flex-1">{item.label}</span>
                           {isExternal && !isCollapsed && (
                             <ExternalLink className="h-3 w-3 shrink-0 opacity-40" />
+                          )}
+                          {item.path === "/razor" && razorEscalationCount > 0 && (
+                            <span
+                              className="shrink-0 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold flex items-center justify-center"
+                              style={{ background: "oklch(0.600 0.230 25 / 90%)", color: "#fff" }}
+                            >
+                              {razorEscalationCount > 99 ? "99+" : razorEscalationCount}
+                            </span>
                           )}
                         </SidebarMenuButton>
                       </SidebarMenuItem>

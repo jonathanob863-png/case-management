@@ -13,7 +13,7 @@ import {
   Shield, AlertTriangle, Eye, Search, Bot, FileText, List,
   Plus, RefreshCw, ChevronRight, MapPin, Clock, Globe,
   TrendingUp, Zap, Target, Radio, X, ExternalLink, Send,
-  Sparkles, BrainCircuit, Copy, CheckCheck, Filter, Rss, ToggleLeft, ToggleRight, Trash2
+  Sparkles, BrainCircuit, Copy, CheckCheck, Filter, Rss, ToggleLeft, ToggleRight, Trash2, FolderOpen
 } from "lucide-react";
 import { MapView } from "@/components/Map";
 
@@ -52,10 +52,11 @@ function timeAgo(ts: number): string {
 
 // ── Sub-views ────────────────────────────────────────────────────────────────
 
-function CentralCommand({ stats, feed, onRefresh }: {
+function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
   stats: any;
   feed: any[];
   onRefresh: () => void;
+  onEscalateToCase?: (entry: any) => void;
 }) {
   const classifyMut = trpc.razor.aiClassifyThreat.useMutation();
   const patternMut = trpc.razor.aiAnalysePatterns.useMutation();
@@ -137,6 +138,16 @@ function CentralCommand({ stats, feed, onRefresh }: {
                   </div>
                 </div>
                 <div className="flex gap-1.5 flex-shrink-0 mt-1">
+                  {onEscalateToCase && !entry.dismissed && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-6 text-[10px] text-blue-400 hover:bg-blue-900/20 px-1.5"
+                      onClick={() => onEscalateToCase(entry)}
+                    >
+                      <FolderOpen size={9} className="mr-1" /> Case
+                    </Button>
+                  )}
                   <Button
                     size="sm"
                     variant="ghost"
@@ -1280,6 +1291,36 @@ export default function Razor() {
   const [refreshInterval, setRefreshInterval] = useState(300000);
   const [lastRefreshed, setLastRefreshed] = useState<Date>(new Date());
 
+  // Lifted escalate-to-case state so both CentralCommand and MonitorDetail can share the dialog
+  const [globalEscalateEntry, setGlobalEscalateEntry] = useState<any | null>(null);
+  const [globalCaseForm, setGlobalCaseForm] = useState<{ title: string; region: 'EMEA' | 'APAC' | 'AMER'; priority: 'high' | 'regular'; notes: string }>({ title: '', region: 'EMEA', priority: 'regular', notes: '' });
+  const globalCreateCaseMut = trpc.cms.cases.create.useMutation();
+  const globalUpdateEntry = trpc.razor.updateOsintEntry.useMutation();
+  const globalUtils = trpc.useUtils();
+
+  const openGlobalEscalate = (entry: any) => {
+    const regionMap: Record<string, 'EMEA' | 'APAC' | 'AMER'> = { EMEA: 'EMEA', APAC: 'APAC', AMER: 'AMER' };
+    setGlobalCaseForm({
+      title: entry.title ?? '',
+      region: regionMap[entry.region] ?? 'EMEA',
+      priority: (entry.severity === 'critical' || entry.severity === 'high') ? 'high' : 'regular',
+      notes: `RAZOR Entry #${entry.id}\nMonitor: ${entry.monitor_id ?? 'N/A'}\nSeverity: ${entry.severity}\nLocation: ${entry.location ?? 'N/A'}\n\n${entry.summary ?? ''}`,
+    });
+    setGlobalEscalateEntry(entry);
+  };
+
+  const confirmGlobalEscalate = async () => {
+    if (!globalEscalateEntry || !globalCaseForm.title.trim()) return;
+    try {
+      await globalCreateCaseMut.mutateAsync({ title: globalCaseForm.title, region: globalCaseForm.region, priority: globalCaseForm.priority, notes: globalCaseForm.notes, template: 'Due Diligence' });
+      await globalUpdateEntry.mutateAsync({ id: globalEscalateEntry.id, escalated: true });
+      globalUtils.razor.getOsintFeed.invalidate();
+      globalUtils.razor.getDashboardStats.invalidate();
+      toast.success('Case created and entry marked as escalated');
+      setGlobalEscalateEntry(null);
+    } catch { toast.error('Failed to create case'); }
+  };
+
   const { data: stats, refetch: refetchStats } = trpc.razor.getDashboardStats.useQuery(
     undefined,
     { refetchInterval: refreshInterval > 0 ? refreshInterval : false }
@@ -1376,7 +1417,7 @@ export default function Razor() {
       {/* Content */}
       <div className="p-3 sm:p-6">
         {activeView === "central" && (
-          <CentralCommand stats={stats} feed={feed} onRefresh={handleRefresh} />
+          <CentralCommand stats={stats} feed={feed} onRefresh={handleRefresh} onEscalateToCase={openGlobalEscalate} />
         )}
         {activeView === "monitors" && !selectedMonitor && (
           <MonitorGrid configs={configs} feed={feed} onSelectMonitor={id => setSelectedMonitor(id)} />
@@ -1398,6 +1439,75 @@ export default function Razor() {
         {activeView === "watchlist" && <WatchlistView />}
         {activeView === "feeds" && <FeedSourcesView />}
       </div>
+
+      {/* Global Escalate to Case Dialog */}
+      <Dialog open={globalEscalateEntry !== null} onOpenChange={(o) => { if (!o) setGlobalEscalateEntry(null); }}>
+        <DialogContent className="bg-gray-900 border-gray-700 text-white max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-white flex items-center gap-2">
+              <FolderOpen size={16} className="text-blue-400" /> Escalate to Case
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 pt-1">
+            <div>
+              <Label className="text-xs text-gray-400 mb-1 block">Case Title</Label>
+              <Input
+                value={globalCaseForm.title}
+                onChange={e => setGlobalCaseForm(f => ({ ...f, title: e.target.value }))}
+                className="bg-gray-800 border-gray-700 text-white text-sm"
+                placeholder="Case title..."
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs text-gray-400 mb-1 block">Region</Label>
+                <Select value={globalCaseForm.region} onValueChange={(v: 'EMEA' | 'APAC' | 'AMER') => setGlobalCaseForm(f => ({ ...f, region: v }))}>
+                  <SelectTrigger className="bg-gray-800 border-gray-700 text-white text-sm h-8">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-gray-800 border-gray-700">
+                    <SelectItem value="EMEA">EMEA</SelectItem>
+                    <SelectItem value="APAC">APAC</SelectItem>
+                    <SelectItem value="AMER">AMER</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs text-gray-400 mb-1 block">Priority</Label>
+                <Select value={globalCaseForm.priority} onValueChange={(v: 'high' | 'regular') => setGlobalCaseForm(f => ({ ...f, priority: v }))}>
+                  <SelectTrigger className="bg-gray-800 border-gray-700 text-white text-sm h-8">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-gray-800 border-gray-700">
+                    <SelectItem value="high">High</SelectItem>
+                    <SelectItem value="regular">Regular</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div>
+              <Label className="text-xs text-gray-400 mb-1 block">Notes (pre-filled from RAZOR entry)</Label>
+              <Textarea
+                value={globalCaseForm.notes}
+                onChange={e => setGlobalCaseForm(f => ({ ...f, notes: e.target.value }))}
+                className="bg-gray-800 border-gray-700 text-white text-xs min-h-[80px]"
+                rows={4}
+              />
+            </div>
+            <div className="flex gap-2 pt-1">
+              <Button size="sm" variant="ghost" onClick={() => setGlobalEscalateEntry(null)} className="flex-1 text-gray-400">Cancel</Button>
+              <Button
+                size="sm"
+                disabled={!globalCaseForm.title.trim() || globalCreateCaseMut.isPending}
+                onClick={confirmGlobalEscalate}
+                className="flex-1 bg-blue-700 hover:bg-blue-600 text-white"
+              >
+                {globalCreateCaseMut.isPending ? 'Creating...' : 'Create Case'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

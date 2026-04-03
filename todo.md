@@ -1076,3 +1076,9 @@ Analysts and managers can register office locations and individual people (trave
 - [x] System Health auto-notify: already implemented (auto-retry x2 with exponential backoff, notifyOwner on failure, "Owner notified" badge in status banner)
 - [x] RAZOR → Case escalation: "Case" button on each RAZOR feed entry opens pre-filled dialog (title, region, priority, notes from entry), creates case via tRPC and marks entry as escalated in one action
 - [x] 0 TS errors · 95 tests pass
+
+## Follow-up Sprint (Apr 2026 — v5)
+- [x] Fix RAZOR Alerts KPI — UPPER(severity) IN ('CRITICAL','HIGH') case-insensitive fix in Hub getLiveMetrics and ExecSummary getExecSummary
+- [x] Add "Case" escalation button to Central Command live feed — dialog state lifted to Razor page, shared via onEscalateToCase prop, global dialog at page level
+- [x] Add RAZOR escalation badge to sidebar nav — red pill with activeEscalations count, auto-refreshes every 60s, capped at 99+, hidden when 0
+- [x] 0 TS errors · 95 tests pass

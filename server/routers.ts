@@ -2743,9 +2743,9 @@ export const appRouter = router({
           "SELECT COUNT(*) as cnt FROM cases WHERE status NOT IN ('closed','archived') AND createdAt < DATE_SUB(NOW(), INTERVAL 7 DAY)"
         );
         const slaRow = (_rows_slaRow as any[])[0]
-        // RAZOR critical/high in last 24h — table is razor_osint_entries, column is created_at
+        // RAZOR critical/high in last 7 days — table is razor_osint_entries, column is created_at (YYYYMMDDHHMMSS int)
         const [_rows_razorRow] = await conn.execute(
-          "SELECT COUNT(*) as cnt FROM razor_osint_entries WHERE severity IN ('CRITICAL','HIGH') AND created_at > DATE_SUB(NOW(), INTERVAL 24 HOUR)"
+          "SELECT COUNT(*) as cnt FROM razor_osint_entries WHERE UPPER(severity) IN ('CRITICAL','HIGH') AND created_at > DATE_FORMAT(NOW() - INTERVAL 7 DAY, '%Y%m%d%H%i%S')"
         );
         const razorRow = (_rows_razorRow as any[])[0]
         // ISO compliance: completed audits / total audits
@@ -2930,10 +2930,10 @@ export const appRouter = router({
         const slaPass = Number(slaPassRow?.cnt ?? 0);
         const slaRate = slaTotal > 0 ? Math.round((slaPass / slaTotal) * 100) : null;
         const [[isoRow]] = await conn.execute("SELECT value FROM scorecard_metrics WHERE metricType = 'customerSatisfaction' ORDER BY weekKey DESC LIMIT 1") as any;
-        const [[razorRow]] = await conn.execute("SELECT COUNT(*) as cnt FROM razor_osint_entries WHERE severity IN ('high','critical') AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)") as any;
+        const [[razorRow]] = await conn.execute("SELECT COUNT(*) as cnt FROM razor_osint_entries WHERE UPPER(severity) IN ('HIGH','CRITICAL') AND created_at >= DATE_FORMAT(NOW() - INTERVAL 7 DAY, '%Y%m%d%H%i%S')") as any;
         const [[sopRow]] = await conn.execute("SELECT value FROM scorecard_metrics WHERE metricType = 'sop_compliance_pct' ORDER BY weekKey DESC LIMIT 1") as any;
         const [[activeAnalystsRow]] = await conn.execute("SELECT COUNT(DISTINCT analyst) as cnt FROM cases WHERE status NOT IN ('closed','archived','completed') AND analyst IS NOT NULL AND analyst != ''") as any;
-        const [[highRiskRow]] = await conn.execute("SELECT COUNT(*) as cnt FROM country_risk_register WHERE risk_rating IN ('HIGH','CRITICAL')") as any;
+        const [[highRiskRow]] = await conn.execute("SELECT COUNT(*) as cnt FROM country_risk_register WHERE UPPER(risk_rating) IN ('HIGH','CRITICAL')") as any;
         const [[overdueRow]] = await conn.execute("SELECT COUNT(*) as cnt FROM cases WHERE dueDate < NOW() AND status NOT IN ('completed','closed','archived')") as any;
         const [[highPriorityRow]] = await conn.execute("SELECT COUNT(*) as cnt FROM cases WHERE priority = 'high' AND status NOT IN ('completed','closed','archived')") as any;
         const [trendRows] = await conn.execute(`
