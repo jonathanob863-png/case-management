@@ -20,7 +20,7 @@ export const ENV = {
   openaiApiKey: process.env.OPENAI_API_KEY ?? process.env.BUILT_IN_FORGE_API_KEY ?? "",
   // Prefer OPENAI_BASE_URL / OPENAI_API_BASE (standard env vars) over BUILT_IN_FORGE_API_URL
   // because BUILT_IN_FORGE_API_URL points to forge.manus.ai which is not the LLM proxy.
-  openaiApiUrl: process.env.OPENAI_API_URL ?? process.env.OPENAI_BASE_URL ?? process.env.OPENAI_API_BASE ?? process.env.BUILT_IN_FORGE_API_URL ?? "",
+  openaiApiUrl: process.env.OPENAI_API_URL ?? process.env.OPENAI_BASE_URL ?? process.env.OPENAI_API_BASE ?? (process.env.BUILT_IN_FORGE_API_URL ? process.env.BUILT_IN_FORGE_API_URL.replace(/\/$/, "") + "/v1" : ""),
 
   // ─── Google Maps ─────────────────────────────────────────────────────────
   // Set GOOGLE_MAPS_API_KEY to enable server-side Maps API calls (geocoding, directions, etc.)

@@ -597,6 +597,97 @@ export const razorRouter = router({
         await conn.end();
       }
     }),
+
+  // ── MonitorCore Globe Data ─────────────────────────────────────────────────
+  getGlobeData: protectedProcedure
+    .input(z.object({
+      layers: z.array(z.string()).default(["conflicts","hotspots","sanctions","military","cyber","natural"]),
+      timeRange: z.enum(["24h","7d","30d","90d"]).default("7d"),
+    }))
+    .query(async ({ input }) => {
+      const conn = await getRawConn();
+      try {
+        const hoursMap: Record<string,number> = { "24h": 24, "7d": 168, "30d": 720, "90d": 2160 };
+        const hours = hoursMap[input.timeRange] || 168;
+        const cutoff = Date.now() - hours * 3600 * 1000;
+
+        const REGION_COORDS: Record<string,[number,number]> = {
+          "EMEA": [48.0, 15.0], "APAC": [25.0, 115.0], "AMER": [37.0, -95.0],
+          "GLOBAL": [20.0, 0.0], "LATAM": [-15.0, -60.0],
+          "MEA": [25.0, 45.0], "EU": [50.0, 10.0], "NA": [40.0, -100.0],
+          "APAC-EAST": [35.0, 135.0], "APAC-SE": [10.0, 105.0],
+        };
+
+        const MONITOR_LAYER: Record<string,string> = {
+          "cyber": "cyber", "insider": "cyber", "darkweb": "cyber",
+          "financial": "sanctions", "sanctions": "sanctions",
+          "geopolitical": "conflicts", "idc": "conflicts",
+          "physical": "hotspots", "protest": "hotspots",
+          "reputational": "hotspots", "supply_chain": "hotspots",
+          "naval": "military", "worldleaders": "hotspots",
+          "elections": "hotspots", "weather": "natural",
+        };
+
+        const [rows] = await conn.execute(
+          `SELECT id, monitor_id, title, summary, severity, region, lat, lng, source, created_at
+           FROM razor_osint_entries
+           WHERE created_at >= ?
+           ORDER BY created_at DESC
+           LIMIT 600`,
+          [cutoff]
+        ) as any[];
+
+        const jitter = () => (Math.random() - 0.5) * 10;
+        const events = (rows as any[]).map((r: any) => {
+          let lat = r.lat ? parseFloat(r.lat) : null;
+          let lng = r.lng ? parseFloat(r.lng) : null;
+          if (lat === null || lng === null || isNaN(lat) || isNaN(lng)) {
+            const region = (r.region || "GLOBAL").toUpperCase();
+            const coords = REGION_COORDS[region] || REGION_COORDS["GLOBAL"];
+            lat = coords[0] + jitter();
+            lng = coords[1] + jitter();
+          }
+          const layer = MONITOR_LAYER[r.monitor_id] || "hotspots";
+          return {
+            id: r.id, title: r.title, summary: r.summary, severity: r.severity,
+            region: r.region, lat, lng, source: r.source, monitorId: r.monitor_id,
+            layer, createdAt: r.created_at
+          };
+        }).filter((e: any) => input.layers.includes(e.layer));
+
+        const [riskRows] = await conn.execute(
+          `SELECT country, risk_score, risk_level, region FROM country_risk_register ORDER BY risk_score DESC LIMIT 200`
+        ) as any[];
+
+        const counts = { critical: 0, high: 0, severe: 0, medium: 0, low: 0, total: 0 };
+        for (const e of events) {
+          counts.total++;
+          const s = (e.severity || "low").toLowerCase();
+          if (s === "critical") counts.critical++;
+          else if (s === "high") counts.high++;
+          else if (s === "severe") counts.severe++;
+          else if (s === "medium") counts.medium++;
+          else counts.low++;
+        }
+
+        const watchlist = (riskRows as any[])
+          .filter((r: any) => r.risk_score >= 70)
+          .slice(0, 12)
+          .map((r: any) => ({ country: r.country, riskScore: r.risk_score, riskLevel: r.risk_level }));
+
+        const [feedRows] = await conn.execute(
+          `SELECT id, monitor_id, title, summary, severity, region, source, created_at
+           FROM razor_osint_entries
+           WHERE dismissed = 0
+           ORDER BY created_at DESC
+           LIMIT 20`
+        ) as any[];
+
+        return { events, countryRisk: riskRows, counts, watchlist, recentFeed: feedRows };
+      } finally {
+        await conn.end();
+      }
+    }),
 });
 
 // ─── RSS Feed Source Management (appended) ────────────────────────────────────

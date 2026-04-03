@@ -1116,3 +1116,26 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Ecosystem cross-linking: ExecSummary, ISO Audit, GDPR Breach cross-nav buttons added
 - [x] Fix Hub Sanctions Hits field name (sanctions_hits → sanctions_matches)
 - [x] 0 TS errors · 95 tests pass
+
+## Sprint v10 (Apr 3, 2026)
+- [ ] Fix Country Risk Assessment AI — "Assessment failed. Please try again." error when running AI assessment
+- [ ] Seed completed ISO audit with findings, corrective actions, and compliance score (94%)
+- [ ] Full review/debug pass across all dashboards — identify and fix broken features
+- [ ] Fix Country Risk Assessment AI LLM endpoint (forge.manus.ai/v1 path fix)
+- [ ] Make RAZOR monitoring feed tiles editable by admins (add/edit/delete/reorder via Manage Feeds UI)
+- [ ] Fix ISO Corrective Actions overdue scan schema mismatch error
+
+## Sprint v11 (Apr 3, 2026)
+- [ ] Build GlobalCore Monitoring page — 3D globe, conflict layers, critical watchlist, live RAZOR feed sidebar (worldmonitor.app / Hegemon style)
+- [ ] Rebuild RAZOR map view to match Hegemon Global style (globe + live news sidebar)
+- [ ] Add team dashboard customisation — admins select visible dashboards/tiles for their team
+- [ ] Fix Country Risk Assessment AI (json_schema response_format issue)
+- [ ] Make RAZOR monitoring feed tiles editable by admins (add/edit/delete/reorder)
+
+## Sprint v12 — MonitorCore (Apr 3, 2026)
+- [ ] Add getGlobeData backend procedure (RAZOR pins with geocoding + country risk layer)
+- [ ] Build MonitorCore page — globe.gl 3D globe, 12 layer toggles, critical watchlist, live events feed, breaking news sidebar (worldmonitor + Hegemon style)
+- [ ] Register MonitorCore route in App.tsx and sidebar
+- [ ] Rebuild RAZOR map to Hegemon Global style
+- [ ] Add team dashboard customisation (admin selects visible dashboards/tiles)
+- [ ] Fix Country Risk Assessment AI json_schema issue

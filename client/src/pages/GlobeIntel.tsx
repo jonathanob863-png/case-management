@@ -1,446 +1,564 @@
-import { useState, useEffect, useRef } from "react";
+/**
+ * GlobalCore Monitoring — MonitorCore
+ * Full 3D globe interface with conflict layers, RAZOR intelligence feed,
+ * critical watchlist, breaking news panel, and layer controls.
+ */
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
-import { Globe, RefreshCw } from "lucide-react";
-import * as topojson from "topojson-client";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Globe, Radio, AlertTriangle, Shield, Zap, Activity,
+  ChevronRight, RefreshCw, Clock, MapPin, Eye, EyeOff,
+  TrendingUp, Layers, Crosshair, Wifi, WifiOff, X,
+  Flame, Swords, DollarSign, Cpu, CloudLightning, Anchor,
+  BarChart2, ExternalLink
+} from "lucide-react";
+import { Link } from "wouter";
 
-// Hardcoded country data for map dots — supplemented by live DB data
-const COUNTRY_DATA: Record<string, { risk: number; aml: number; sanctions: boolean; cases: number; lat: number; lng: number; region: string }> = {
-  "Russia": { risk: 92, aml: 88, sanctions: true, cases: 47, lat: 55.75, lng: 37.62, region: "Europe" },
-  "Iran": { risk: 95, aml: 94, sanctions: true, cases: 31, lat: 35.69, lng: 51.39, region: "Middle East" },
-  "North Korea": { risk: 98, aml: 97, sanctions: true, cases: 12, lat: 39.02, lng: 125.75, region: "Asia" },
-  "Myanmar": { risk: 85, aml: 82, sanctions: false, cases: 18, lat: 16.87, lng: 96.18, region: "Asia" },
-  "Venezuela": { risk: 78, aml: 75, sanctions: true, cases: 22, lat: 10.49, lng: -66.88, region: "Americas" },
-  "Syria": { risk: 90, aml: 87, sanctions: true, cases: 9, lat: 33.51, lng: 36.29, region: "Middle East" },
-  "Panama": { risk: 62, aml: 68, sanctions: false, cases: 35, lat: 8.99, lng: -79.52, region: "Americas" },
-  "United Arab Emirates": { risk: 55, aml: 58, sanctions: false, cases: 28, lat: 25.20, lng: 55.27, region: "Middle East" },
-  "Cayman Islands": { risk: 60, aml: 65, sanctions: false, cases: 41, lat: 19.31, lng: -81.25, region: "Americas" },
-  "British Virgin Islands": { risk: 58, aml: 62, sanctions: false, cases: 38, lat: 18.42, lng: -64.64, region: "Americas" },
-  "China": { risk: 65, aml: 60, sanctions: false, cases: 52, lat: 39.91, lng: 116.39, region: "Asia" },
-  "Nigeria": { risk: 72, aml: 70, sanctions: false, cases: 29, lat: 6.45, lng: 3.39, region: "Africa" },
-  "Belarus": { risk: 80, aml: 76, sanctions: true, cases: 14, lat: 53.90, lng: 27.57, region: "Europe" },
-  "Cuba": { risk: 70, aml: 67, sanctions: true, cases: 8, lat: 23.13, lng: -82.38, region: "Americas" },
-  "Sudan": { risk: 82, aml: 79, sanctions: true, cases: 11, lat: 15.55, lng: 32.53, region: "Africa" },
-  "Libya": { risk: 76, aml: 73, sanctions: true, cases: 7, lat: 32.90, lng: 13.18, region: "Africa" },
-  "Afghanistan": { risk: 88, aml: 85, sanctions: false, cases: 15, lat: 34.52, lng: 69.18, region: "Asia" },
-  "Haiti": { risk: 68, aml: 64, sanctions: false, cases: 6, lat: 18.54, lng: -72.34, region: "Americas" },
-};
+// ── Types ──────────────────────────────────────────────────────────────────────
+interface GlobeEvent {
+  id: number;
+  title: string;
+  summary: string;
+  severity: string;
+  region: string;
+  lat: number;
+  lng: number;
+  source: string;
+  monitorId: string;
+  layer: string;
+  createdAt: number;
+}
 
-const FLOWS = [
-  { from: "Russia", to: "United Arab Emirates", amount: 450, type: "sanctions_evasion" },
-  { from: "Iran", to: "United Arab Emirates", amount: 220, type: "sanctions_evasion" },
-  { from: "Panama", to: "Cayman Islands", amount: 180, type: "layering" },
-  { from: "China", to: "British Virgin Islands", amount: 320, type: "capital_flight" },
-  { from: "Nigeria", to: "United Arab Emirates", amount: 95, type: "fraud" },
-  { from: "Venezuela", to: "Panama", amount: 140, type: "layering" },
-  { from: "Belarus", to: "Russia", amount: 85, type: "sanctions_evasion" },
-  { from: "Afghanistan", to: "United Arab Emirates", amount: 60, type: "fraud" },
+interface WatchlistEntry {
+  country: string;
+  riskScore: number;
+  riskLevel: string;
+}
+
+interface FeedEntry {
+  id: number;
+  monitor_id: string;
+  title: string;
+  summary: string;
+  severity: string;
+  region: string;
+  source: string;
+  created_at: number;
+}
+
+// ── Layer config ───────────────────────────────────────────────────────────────
+const LAYERS = [
+  { id: "conflicts",  label: "Conflicts",      icon: Swords,        color: "#ef4444", glow: "rgba(239,68,68,0.6)" },
+  { id: "hotspots",   label: "Hotspots",       icon: Flame,         color: "#f97316", glow: "rgba(249,115,22,0.6)" },
+  { id: "cyber",      label: "Cyber",          icon: Cpu,           color: "#06b6d4", glow: "rgba(6,182,212,0.6)" },
+  { id: "sanctions",  label: "Sanctions",      icon: DollarSign,    color: "#a855f7", glow: "rgba(168,85,247,0.6)" },
+  { id: "military",   label: "Military",       icon: Anchor,        color: "#3b82f6", glow: "rgba(59,130,246,0.6)" },
+  { id: "natural",    label: "Natural Events", icon: CloudLightning, color: "#eab308", glow: "rgba(234,179,8,0.6)" },
 ];
 
-function riskColor(risk: number, alpha = 1) {
-  if (risk >= 85) return `rgba(211,47,47,${alpha})`;
-  if (risk >= 65) return `rgba(245,124,0,${alpha})`;
-  if (risk >= 45) return `rgba(251,192,45,${alpha})`;
-  return `rgba(56,142,60,${alpha})`;
+const SEVERITY_COLORS: Record<string, string> = {
+  critical: "#ef4444",
+  high:     "#f97316",
+  severe:   "#f97316",
+  medium:   "#eab308",
+  low:      "#22c55e",
+};
+
+const TIME_RANGES = [
+  { value: "24h", label: "24H" },
+  { value: "7d",  label: "7D"  },
+  { value: "30d", label: "30D" },
+  { value: "90d", label: "90D" },
+];
+
+const MONITOR_LAYER: Record<string,string> = {
+  "cyber": "cyber", "insider": "cyber", "darkweb": "cyber",
+  "financial": "sanctions", "sanctions": "sanctions",
+  "geopolitical": "conflicts", "idc": "conflicts",
+  "physical": "hotspots", "protest": "hotspots",
+  "reputational": "hotspots", "supply_chain": "hotspots",
+  "naval": "military", "worldleaders": "hotspots",
+  "elections": "hotspots", "weather": "natural",
+};
+
+function severityColor(s: string) {
+  return SEVERITY_COLORS[(s || "low").toLowerCase()] ?? "#22c55e";
 }
 
-function riskLabel(risk: number) {
-  if (risk >= 85) return "Critical";
-  if (risk >= 65) return "High";
-  if (risk >= 45) return "Medium";
-  return "Low";
+function timeAgo(ts: number): string {
+  const diff = Date.now() - ts;
+  if (diff < 60_000) return "just now";
+  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m ago`;
+  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h ago`;
+  return `${Math.floor(diff / 86_400_000)}d ago`;
 }
 
-export default function GlobeIntel() {
-  const [selectedCountry, setSelectedCountry] = useState<string | null>(null);
-  const [activeLayer, setActiveLayer] = useState<"risk" | "aml" | "cases" | "flows">("risk");
-  const [showSanctionsOnly, setShowSanctionsOnly] = useState(false);
-  const [showChoropleth, setShowChoropleth] = useState(true);
-  const [worldData, setWorldData] = useState<any>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+// ── Globe component ────────────────────────────────────────────────────────────
+function GlobeVisualization({
+  events,
+  activeLayers,
+  onEventClick,
+}: {
+  events: GlobeEvent[];
+  activeLayers: Set<string>;
+  onEventClick: (e: GlobeEvent) => void;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const globeRef = useRef<any>(null);
+  const [ready, setReady] = useState(false);
 
-  // Live country risk data from DB
-  const { data: dbCountries, isLoading: dbLoading } = trpc.countryRisk.list.useQuery({}, {
-    refetchInterval: 60000,
-  });
+  const visibleEvents = useMemo(
+    () => events.filter(e => activeLayers.has(e.layer)),
+    [events, activeLayers]
+  );
 
-  // Load TopoJSON world map
-  useEffect(() => {
-    fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json")
-      .then(res => res.json())
-      .then(data => {
-        const countries = topojson.feature(data, data.objects.countries as any);
-        setWorldData(countries);
-      })
-      .catch(err => console.error("Failed to load TopoJSON:", err));
-  }, []);
-
-  // Merge DB data with hardcoded data
-  const mergedData = { ...COUNTRY_DATA };
-  if (dbCountries) {
-    dbCountries.forEach((row: any) => {
-      const name = row.countryName;
-      const riskScore = row.riskRating === "Critical" ? 90 : row.riskRating === "High" ? 70 : row.riskRating === "Medium" ? 50 : 30;
-      if (mergedData[name]) {
-        mergedData[name] = { ...mergedData[name], risk: riskScore, aml: mergedData[name].aml };
-      } else {
-        // Try to add new countries from DB if we have lat/lng
-        const existing = Object.values(mergedData).find(c => c.region === row.region);
-        if (existing) {
-          mergedData[name] = {
-            risk: riskScore, aml: 50, sanctions: false,
-            cases: 0, lat: existing.lat, lng: existing.lng, region: row.region ?? "Unknown",
-          };
-        }
-      }
-    });
-  }
-
-  const countries = Object.entries(mergedData)
-    .filter(([, d]) => !showSanctionsOnly || d.sanctions)
-    .sort(([, a], [, b]) => b.risk - a.risk);
+  const pointsData = useMemo(() =>
+    visibleEvents.map(e => ({
+      lat: e.lat,
+      lng: e.lng,
+      size: e.severity === "critical" ? 0.6 : (e.severity === "high" || e.severity === "severe") ? 0.45 : 0.3,
+      color: LAYERS.find(l => l.id === e.layer)?.color ?? "#ffffff",
+      event: e,
+    })),
+    [visibleEvents]
+  );
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || !worldData) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    if (!containerRef.current) return;
+    let globe: any;
+    let destroyed = false;
 
-    const W = canvas.width;
-    const H = canvas.height;
+    import("globe.gl").then(({ default: Globe }) => {
+      if (destroyed || !containerRef.current) return;
+      globe = new Globe(containerRef.current);
+      globeRef.current = globe;
 
-    ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = "#0d1117";
-    ctx.fillRect(0, 0, W, H);
+      globe
+        .globeImageUrl("//unpkg.com/three-globe/example/img/earth-night.jpg")
+        .backgroundImageUrl("//unpkg.com/three-globe/example/img/night-sky.png")
+        .atmosphereColor("#1e40af")
+        .atmosphereAltitude(0.18)
+        .pointsData([])
+        .pointLat("lat")
+        .pointLng("lng")
+        .pointColor("color")
+        .pointAltitude("size")
+        .pointRadius(0.4)
+        .pointsMerge(false)
+        .onPointClick((pt: any) => { if (pt?.event) onEventClick(pt.event); })
+        .pointLabel((pt: any) => {
+          const e = pt?.event as GlobeEvent;
+          if (!e) return "";
+          return `<div style="background:#0f172a;border:1px solid #334155;padding:8px 12px;border-radius:6px;max-width:260px;font-family:monospace;font-size:12px;color:#e2e8f0">
+            <div style="color:${severityColor(e.severity)};font-weight:bold;margin-bottom:4px">${(e.severity ?? "unknown").toUpperCase()} — ${e.layer.toUpperCase()}</div>
+            <div style="margin-bottom:4px">${e.title}</div>
+            <div style="color:#94a3b8;font-size:11px">${e.region ?? ""} · ${timeAgo(e.createdAt)}</div>
+          </div>`;
+        });
 
-    // Grid lines
-    ctx.strokeStyle = "rgba(255,255,255,0.04)";
-    ctx.lineWidth = 1;
-    for (let lat = -80; lat <= 80; lat += 20) {
-      const y = H / 2 - (lat / 90) * (H / 2);
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-    }
-    for (let lng = -180; lng <= 180; lng += 30) {
-      const x = (lng + 180) / 360 * W;
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
-    }
+      globe.controls().autoRotate = true;
+      globe.controls().autoRotateSpeed = 0.3;
+      globe.controls().enableZoom = true;
 
-    const project = (lat: number, lng: number) => ({
-      x: ((lng + 180) / 360) * W,
-      y: H / 2 - (lat / 90) * (H / 2),
-    });
+      setReady(true);
+    }).catch(console.error);
 
-    // ── Choropleth overlay (real country polygons from TopoJSON) ──
-    if (showChoropleth && activeLayer !== "flows" && worldData) {
-      worldData.features.forEach((feature: any) => {
-        const countryName = feature.properties.name;
-        const countryData = mergedData[countryName];
-        if (!countryData) return;
-        if (showSanctionsOnly && !countryData.sanctions) return;
-
-        const value = activeLayer === "risk" ? countryData.risk : activeLayer === "aml" ? countryData.aml : countryData.cases;
-        const alpha = activeLayer === "cases" ? Math.min(0.5, countryData.cases / 80) : Math.min(0.5, value / 100);
-        const fillColor = activeLayer === "cases"
-          ? `rgba(114,144,250,${alpha})`
-          : riskColor(value, alpha);
-
-        ctx.fillStyle = fillColor;
-        ctx.strokeStyle = activeLayer === "cases" ? "rgba(114,144,250,0.4)" : riskColor(value, 0.5);
-        ctx.lineWidth = 0.5;
-
-        // Draw polygon(s)
-        const geom = feature.geometry;
-        if (geom.type === "Polygon") {
-          drawPolygon(ctx, geom.coordinates, project);
-        } else if (geom.type === "MultiPolygon") {
-          geom.coordinates.forEach((poly: any) => drawPolygon(ctx, poly, project));
-        }
-      });
-    }
-
-    // ── Flow arcs ──
-    if (activeLayer === "flows") {
-      FLOWS.forEach(flow => {
-        const from = mergedData[flow.from];
-        const to = mergedData[flow.to];
-        if (!from || !to) return;
-        const p1 = project(from.lat, from.lng);
-        const p2 = project(to.lat, to.lng);
-        const mx = (p1.x + p2.x) / 2;
-        const my = Math.min(p1.y, p2.y) - 70;
-        const flowColor = flow.type === "sanctions_evasion" ? "#d32f2f" : flow.type === "layering" ? "#f57c00" : "#9c27b0";
-        ctx.strokeStyle = flowColor;
-        ctx.lineWidth = Math.max(1, flow.amount / 120);
-        ctx.globalAlpha = 0.65;
-        ctx.beginPath();
-        ctx.moveTo(p1.x, p1.y);
-        ctx.quadraticCurveTo(mx, my, p2.x, p2.y);
-        ctx.stroke();
-        // Arrowhead
-        const angle = Math.atan2(p2.y - my, p2.x - mx);
-        ctx.fillStyle = flowColor;
-        ctx.beginPath();
-        ctx.moveTo(p2.x, p2.y);
-        ctx.lineTo(p2.x - 8 * Math.cos(angle - 0.3), p2.y - 8 * Math.sin(angle - 0.3));
-        ctx.lineTo(p2.x - 8 * Math.cos(angle + 0.3), p2.y - 8 * Math.sin(angle + 0.3));
-        ctx.closePath();
-        ctx.fill();
-        ctx.globalAlpha = 1;
-      });
-    }
-
-    // ── Country dots ──
-    Object.entries(mergedData).forEach(([name, data]) => {
-      if (showSanctionsOnly && !data.sanctions) return;
-      const { x, y } = project(data.lat, data.lng);
-      const value = activeLayer === "risk" ? data.risk : activeLayer === "aml" ? data.aml : data.cases;
-      const color = activeLayer === "cases" ? "#7290fa" : riskColor(data.risk).replace(/,[\d.]+\)/, ",1)");
-      const size = activeLayer === "cases" ? Math.max(5, data.cases / 8) : Math.max(5, value / 10);
-
-      ctx.beginPath();
-      ctx.arc(x, y, size, 0, Math.PI * 2);
-      ctx.fillStyle = color.replace(/,1\)/, ",0.25)");
-      ctx.fill();
-      ctx.strokeStyle = color;
-      ctx.lineWidth = data.sanctions ? 2.5 : 1.5;
-      ctx.stroke();
-
-      if (name === selectedCountry) {
-        ctx.beginPath();
-        ctx.arc(x, y, size + 7, 0, Math.PI * 2);
-        ctx.strokeStyle = "white";
-        ctx.lineWidth = 2;
-        ctx.setLineDash([3, 2]);
-        ctx.stroke();
-        ctx.setLineDash([]);
+    return () => {
+      destroyed = true;
+      if (globe) {
+        try { globe._destructor?.(); } catch {}
       }
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-      ctx.fillStyle = "rgba(255,255,255,0.9)";
-      ctx.font = "bold 8px Inter, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(name.length > 9 ? name.slice(0, 8) + "…" : name, x, y + size + 11);
-    });
-  }, [activeLayer, showSanctionsOnly, selectedCountry, showChoropleth, mergedData, worldData]);
-
-  const selected = selectedCountry ? mergedData[selectedCountry] : null;
-  const dbSelected = dbCountries?.find((r: any) => r.countryName === selectedCountry);
+  useEffect(() => {
+    if (globeRef.current && ready) {
+      globeRef.current.pointsData(pointsData);
+    }
+  }, [pointsData, ready]);
 
   return (
-    <div style={{ minHeight: "100vh", background: "oklch(0.090 0.010 250)", color: "oklch(0.920 0.004 250)", fontFamily: "Inter, system-ui, sans-serif" }}>
-      {/* Header */}
-      <div style={{ background: "oklch(0.115 0.010 250)", borderBottom: "1px solid oklch(1 0 0 / 8%)", padding: "14px 24px", display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
-        <Globe size={20} color="oklch(0.720 0.180 250)" />
-        <div>
-          <div style={{ fontSize: 17, fontWeight: 800, color: "oklch(0.920 0.004 250)" }}>Geo-Intelligence Globe</div>
-          <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)" }}>
-            Financial crime hotspots · TopoJSON choropleth heatmap · Transaction flow arcs
-            {dbLoading && <span style={{ marginLeft: 8, color: "oklch(0.720 0.180 250)" }}>Loading live data…</span>}
-            {dbCountries && <span style={{ marginLeft: 8, color: "oklch(0.680 0.180 145)" }}>✓ {dbCountries.length} countries from DB</span>}
-            {!worldData && <span style={{ marginLeft: 8, color: "oklch(0.580 0.240 27)" }}>Loading world map…</span>}
+    <div ref={containerRef} className="w-full h-full relative" style={{ background: "#020617" }}>
+      {!ready && (
+        <div className="absolute inset-0 flex items-center justify-center bg-slate-950">
+          <div className="text-center">
+            <Globe className="w-12 h-12 text-blue-400 mx-auto mb-3 animate-pulse" />
+            <p className="text-slate-400 text-sm font-mono">Initialising GlobalCore...</p>
           </div>
         </div>
-        <div style={{ flex: 1 }} />
-        {/* Layer controls */}
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {(["risk", "aml", "cases", "flows"] as const).map(layer => (
-            <button key={layer} onClick={() => setActiveLayer(layer)} style={{
-              fontSize: 10, fontWeight: 600, padding: "5px 12px", borderRadius: 5, cursor: "pointer",
-              background: activeLayer === layer ? "oklch(0.720 0.180 250)" : "oklch(0.160 0.010 250)",
-              color: activeLayer === layer ? "white" : "oklch(0.540 0.012 250)",
-              border: `1px solid ${activeLayer === layer ? "oklch(0.720 0.180 250)" : "oklch(1 0 0 / 10%)"}`,
-            }}>
-              {layer === "risk" ? "Risk Score" : layer === "aml" ? "AML Score" : layer === "cases" ? "Active Cases" : "Flow Arcs"}
-            </button>
-          ))}
+      )}
+    </div>
+  );
+}
+
+// ── Main page ──────────────────────────────────────────────────────────────────
+export default function GlobeIntel() {
+  const [activeLayers, setActiveLayers] = useState<Set<string>>(
+    new Set(LAYERS.map(l => l.id))
+  );
+  const [timeRange, setTimeRange] = useState<"24h" | "7d" | "30d" | "90d">("7d");
+  const [selectedEvent, setSelectedEvent] = useState<GlobeEvent | null>(null);
+  const [activeTab, setActiveTab] = useState<"feed" | "watchlist">("feed");
+  const [lastRefresh, setLastRefresh] = useState(Date.now());
+
+  const { data, isLoading, refetch } = trpc.razor.getGlobeData.useQuery(
+    { layers: Array.from(activeLayers), timeRange },
+    { refetchInterval: 60_000, staleTime: 30_000 }
+  );
+
+  const handleRefresh = useCallback(() => {
+    refetch();
+    setLastRefresh(Date.now());
+  }, [refetch]);
+
+  const toggleLayer = (layerId: string) => {
+    setActiveLayers(prev => {
+      const next = new Set(prev);
+      if (next.has(layerId)) next.delete(layerId);
+      else next.add(layerId);
+      return next;
+    });
+  };
+
+  const events: GlobeEvent[] = data?.events ?? [];
+  const watchlist: WatchlistEntry[] = data?.watchlist ?? [];
+  const feed: FeedEntry[] = data?.recentFeed ?? [];
+  const counts = data?.counts ?? { critical: 0, high: 0, severe: 0, medium: 0, low: 0, total: 0 };
+
+  return (
+    <div className="flex flex-col bg-slate-950 text-slate-100 overflow-hidden" style={{ height: "calc(100vh - 0px)", fontFamily: "'Space Grotesk', 'Inter', sans-serif" }}>
+
+      {/* ── Top bar ── */}
+      <div className="flex items-center justify-between px-4 py-2 border-b border-slate-800 bg-slate-950/90 backdrop-blur-sm z-20 shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Globe className="w-5 h-5 text-blue-400" />
+            <span className="font-bold text-sm tracking-widest text-blue-300 uppercase">MonitorCore</span>
+            <span className="text-slate-600 text-xs">|</span>
+            <span className="text-slate-400 text-xs font-mono">GlobalCore Monitoring</span>
+          </div>
+          <div className="flex items-center gap-1 ml-2">
+            <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse inline-block" />
+            <span className="text-green-400 text-xs font-mono">LIVE</span>
+          </div>
         </div>
-        {/* Choropleth toggle */}
-        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 10, color: showChoropleth ? "oklch(0.720 0.180 250)" : "oklch(0.540 0.012 250)", cursor: "pointer", background: showChoropleth ? "oklch(0.720 0.180 250 / 10%)" : "oklch(0.160 0.010 250)", border: `1px solid ${showChoropleth ? "oklch(0.720 0.180 250 / 30%)" : "oklch(1 0 0 / 10%)"}`, borderRadius: 5, padding: "5px 10px" }}>
-          <input type="checkbox" checked={showChoropleth} onChange={e => setShowChoropleth(e.target.checked)} style={{ accentColor: "#7290fa" }} />
-          Choropleth
-        </label>
-        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 10, color: "oklch(0.720 0.004 250)", cursor: "pointer" }}>
-          <input type="checkbox" checked={showSanctionsOnly} onChange={e => setShowSanctionsOnly(e.target.checked)} style={{ accentColor: "#d32f2f" }} />
-          Sanctions only
-        </label>
+
+        <div className="flex items-center gap-2">
+          <div className="flex gap-1 bg-slate-900 rounded-md p-0.5 border border-slate-800">
+            {TIME_RANGES.map(tr => (
+              <button
+                key={tr.value}
+                onClick={() => setTimeRange(tr.value as any)}
+                className={`px-2.5 py-1 rounded text-xs font-mono transition-colors ${
+                  timeRange === tr.value
+                    ? "bg-blue-600 text-white"
+                    : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                {tr.label}
+              </button>
+            ))}
+          </div>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleRefresh}
+            className="text-slate-400 hover:text-slate-200 h-7 px-2"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
+          </Button>
+
+          <span className="text-slate-600 text-xs font-mono hidden sm:block">
+            {timeAgo(lastRefresh)}
+          </span>
+        </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", height: "calc(100vh - 80px)" }}>
-        {/* Globe canvas */}
-        <div style={{ position: "relative", background: "#0d1117" }}>
-          <canvas
-            ref={canvasRef}
-            width={1000}
-            height={600}
-            style={{ width: "100%", height: "100%", cursor: "crosshair" }}
-            onClick={e => {
-              const canvas = canvasRef.current;
-              if (!canvas) return;
-              const rect = canvas.getBoundingClientRect();
-              const scaleX = canvas.width / rect.width;
-              const scaleY = canvas.height / rect.height;
-              const cx = (e.clientX - rect.left) * scaleX;
-              const cy = (e.clientY - rect.top) * scaleY;
-              const W = canvas.width;
-              const H = canvas.height;
-              let closest: string | null = null;
-              let minDist = 35;
-              Object.entries(mergedData).forEach(([name, data]) => {
-                const x = ((data.lng + 180) / 360) * W;
-                const y = H / 2 - (data.lat / 90) * (H / 2);
-                const dist = Math.sqrt((cx - x) ** 2 + (cy - y) ** 2);
-                if (dist < minDist) { minDist = dist; closest = name; }
-              });
-              setSelectedCountry(closest);
-            }}
-          />
+      {/* ── Severity KPI strip ── */}
+      <div className="flex items-center gap-3 px-4 py-1.5 border-b border-slate-800/60 bg-slate-900/40 shrink-0 overflow-x-auto">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <Activity className="w-3.5 h-3.5 text-slate-500" />
+          <span className="text-slate-500 text-xs font-mono">EVENTS:</span>
+          <span className="text-slate-200 text-xs font-mono font-bold">{counts.total}</span>
+        </div>
+        <span className="text-slate-700">|</span>
+        {[
+          { label: "CRITICAL", val: counts.critical, color: "#ef4444" },
+          { label: "HIGH",     val: (counts.high ?? 0) + (counts.severe ?? 0), color: "#f97316" },
+          { label: "MEDIUM",   val: counts.medium, color: "#eab308" },
+          { label: "LOW",      val: counts.low, color: "#22c55e" },
+        ].map(item => (
+          <div key={item.label} className="flex items-center gap-1 shrink-0">
+            <span className="w-2 h-2 rounded-full inline-block" style={{ background: item.color }} />
+            <span className="text-xs font-mono" style={{ color: item.color }}>{item.label}</span>
+            <span className="text-xs font-mono text-slate-300 font-bold">{item.val}</span>
+          </div>
+        ))}
+        <span className="text-slate-700 hidden sm:block">|</span>
+        <Link href="/razor" className="hidden sm:flex items-center gap-1 text-blue-400 hover:text-blue-300 text-xs font-mono shrink-0">
+          <ExternalLink className="w-3 h-3" />
+          RAZOR Dashboard
+        </Link>
+      </div>
+
+      {/* ── Main layout ── */}
+      <div className="flex flex-1 overflow-hidden">
+
+        {/* ── Left panel: Layer controls ── */}
+        <div className="w-44 shrink-0 border-r border-slate-800 bg-slate-950/80 flex flex-col overflow-hidden">
+          <div className="px-3 py-2 border-b border-slate-800">
+            <div className="flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-slate-500" />
+              <span className="text-slate-400 text-xs font-mono uppercase tracking-wider">Layers</span>
+            </div>
+          </div>
+          <div className="flex-1 overflow-y-auto py-2 px-2 space-y-1">
+            {LAYERS.map(layer => {
+              const Icon = layer.icon;
+              const active = activeLayers.has(layer.id);
+              const count = events.filter(e => e.layer === layer.id).length;
+              return (
+                <button
+                  key={layer.id}
+                  onClick={() => toggleLayer(layer.id)}
+                  className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-xs transition-all ${
+                    active
+                      ? "bg-slate-800 text-slate-100"
+                      : "text-slate-600 hover:text-slate-400 hover:bg-slate-900"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: active ? layer.color : undefined }} />
+                  <span className="flex-1 text-left font-mono">{layer.label}</span>
+                  {active && count > 0 && (
+                    <span
+                      className="text-xs font-bold px-1 rounded"
+                      style={{ background: layer.color + "33", color: layer.color }}
+                    >
+                      {count}
+                    </span>
+                  )}
+                  {active
+                    ? <Eye className="w-3 h-3 text-slate-500 shrink-0" />
+                    : <EyeOff className="w-3 h-3 text-slate-700 shrink-0" />
+                  }
+                </button>
+              );
+            })}
+          </div>
 
           {/* Legend */}
-          <div style={{ position: "absolute", bottom: 16, left: 16, background: "rgba(13,17,23,0.92)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "10px 14px" }}>
-            <div style={{ fontSize: 9, fontWeight: 700, color: "oklch(0.540 0.012 250)", marginBottom: 6, letterSpacing: "0.08em", textTransform: "uppercase" }}>
-              {activeLayer === "cases" ? "Case Volume" : "Risk Level"}
-            </div>
-            {activeLayer === "cases" ? (
-              [["High (40+)", "rgba(114,144,250,0.8)"], ["Medium (20-39)", "rgba(114,144,250,0.5)"], ["Low (<20)", "rgba(114,144,250,0.25)"]].map(([label, color]) => (
-                <div key={label} style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                  <div style={{ width: 10, height: 10, borderRadius: 2, background: color as string }} />
-                  <div style={{ fontSize: 9, color: "oklch(0.720 0.004 250)" }}>{label}</div>
-                </div>
-              ))
-            ) : (
-              [["Critical (85+)", "#d32f2f"], ["High (65-84)", "#f57c00"], ["Medium (45-64)", "#fbc02d"], ["Low (<45)", "#388e3c"]].map(([label, color]) => (
-                <div key={label} style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                  <div style={{ width: 10, height: 10, borderRadius: 2, background: color as string }} />
-                  <div style={{ fontSize: 9, color: "oklch(0.720 0.004 250)" }}>{label}</div>
-                </div>
-              ))
-            )}
-            {activeLayer === "flows" && (
-              <>
-                <div style={{ marginTop: 8, fontSize: 9, fontWeight: 700, color: "oklch(0.540 0.012 250)", marginBottom: 4, letterSpacing: "0.08em", textTransform: "uppercase" }}>Flow Type</div>
-                {[["Sanctions Evasion", "#d32f2f"], ["Layering", "#f57c00"], ["Capital Flight", "#9c27b0"]].map(([label, color]) => (
-                  <div key={label} style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                    <div style={{ width: 20, height: 2, background: color as string }} />
-                    <div style={{ fontSize: 9, color: "oklch(0.720 0.004 250)" }}>{label}</div>
-                  </div>
-                ))}
-              </>
-            )}
-            <div style={{ marginTop: 8, fontSize: 8, color: "oklch(0.400 0.012 250)" }}>
-              {showChoropleth ? "Real country polygons (TopoJSON)" : "Dots only mode"}
-            </div>
+          <div className="border-t border-slate-800 px-3 py-2">
+            <p className="text-slate-600 text-xs font-mono mb-1.5 uppercase tracking-wider">Severity</p>
+            {[
+              { label: "Critical", color: "#ef4444" },
+              { label: "High",     color: "#f97316" },
+              { label: "Medium",   color: "#eab308" },
+              { label: "Low",      color: "#22c55e" },
+            ].map(s => (
+              <div key={s.label} className="flex items-center gap-1.5 mb-1">
+                <span className="w-2 h-2 rounded-full shrink-0" style={{ background: s.color }} />
+                <span className="text-xs font-mono text-slate-500">{s.label}</span>
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* Sidebar */}
-        <div style={{ background: "oklch(0.105 0.010 250)", borderLeft: "1px solid oklch(1 0 0 / 8%)", overflowY: "auto" }}>
-          {selected && selectedCountry ? (
-            <div style={{ padding: "16px", borderBottom: "1px solid oklch(1 0 0 / 8%)" }}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
-                <div style={{ fontSize: 14, fontWeight: 800, color: "oklch(0.920 0.004 250)" }}>{selectedCountry}</div>
-                {dbSelected && <div style={{ fontSize: 8, fontWeight: 700, color: "oklch(0.680 0.180 145)", background: "oklch(0.680 0.180 145 / 15%)", padding: "2px 6px", borderRadius: 3 }}>LIVE DB</div>}
+        {/* ── Globe ── */}
+        <div className="flex-1 relative overflow-hidden">
+          <GlobeVisualization
+            events={events}
+            activeLayers={activeLayers}
+            onEventClick={setSelectedEvent}
+          />
+
+          {/* Selected event detail overlay */}
+          {selectedEvent && (
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 w-80 bg-slate-900/95 border border-slate-700 rounded-lg p-4 shadow-2xl backdrop-blur-sm z-10">
+              <div className="flex items-start justify-between gap-2 mb-2">
+                <div className="flex items-center gap-2">
+                  <span
+                    className="w-2.5 h-2.5 rounded-full shrink-0 mt-0.5"
+                    style={{ background: severityColor(selectedEvent.severity) }}
+                  />
+                  <span className="text-xs font-mono font-bold uppercase" style={{ color: severityColor(selectedEvent.severity) }}>
+                    {selectedEvent.severity} — {selectedEvent.layer}
+                  </span>
+                </div>
+                <button onClick={() => setSelectedEvent(null)} className="text-slate-500 hover:text-slate-300">
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)", marginBottom: 12 }}>{selected.region}</div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
-                <div style={{ background: "oklch(0.115 0.010 250)", borderRadius: 8, padding: "10px" }}>
-                  <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)", marginBottom: 2 }}>Risk Score</div>
-                  <div style={{ fontSize: 22, fontWeight: 800, color: riskColor(selected.risk).replace(/,[\d.]+\)/, ",1)") }}>{selected.risk}</div>
-                  <div style={{ fontSize: 9, fontWeight: 700, color: riskColor(selected.risk).replace(/,[\d.]+\)/, ",1)") }}>{riskLabel(selected.risk)}</div>
-                </div>
-                <div style={{ background: "oklch(0.115 0.010 250)", borderRadius: 8, padding: "10px" }}>
-                  <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)", marginBottom: 2 }}>AML Score</div>
-                  <div style={{ fontSize: 22, fontWeight: 800, color: riskColor(selected.aml).replace(/,[\d.]+\)/, ",1)") }}>{selected.aml}</div>
-                  <div style={{ fontSize: 9, fontWeight: 700, color: riskColor(selected.aml).replace(/,[\d.]+\)/, ",1)") }}>{riskLabel(selected.aml)}</div>
-                </div>
-                <div style={{ background: "oklch(0.115 0.010 250)", borderRadius: 8, padding: "10px" }}>
-                  <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)", marginBottom: 2 }}>Active Cases</div>
-                  <div style={{ fontSize: 22, fontWeight: 800, color: "oklch(0.720 0.180 250)" }}>{selected.cases}</div>
-                </div>
-                <div style={{ background: "oklch(0.115 0.010 250)", borderRadius: 8, padding: "10px" }}>
-                  <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)", marginBottom: 2 }}>Sanctions</div>
-                  <div style={{ fontSize: 14, fontWeight: 800, color: selected.sanctions ? "#d32f2f" : "#388e3c" }}>
-                    {selected.sanctions ? "YES" : "NO"}
-                  </div>
-                </div>
+              <p className="text-sm font-semibold text-slate-100 mb-1">{selectedEvent.title}</p>
+              <p className="text-xs text-slate-400 mb-2 line-clamp-3">{selectedEvent.summary}</p>
+              <div className="flex items-center gap-3 text-xs text-slate-500 font-mono">
+                <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{selectedEvent.region ?? "—"}</span>
+                <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{timeAgo(selectedEvent.createdAt)}</span>
               </div>
-              {/* DB extra fields */}
-              {dbSelected && (
-                <div style={{ background: "oklch(0.115 0.010 250)", borderRadius: 8, padding: "10px", marginBottom: 12 }}>
-                  <div style={{ fontSize: 9, fontWeight: 700, color: "oklch(0.540 0.012 250)", marginBottom: 6, letterSpacing: "0.08em", textTransform: "uppercase" }}>Live DB Data</div>
-                  {dbSelected.riskRating && <div style={{ fontSize: 10, color: "oklch(0.720 0.004 250)", marginBottom: 3 }}>Rating: <strong>{dbSelected.riskRating}</strong></div>}
-                  {dbSelected.fatf_status && <div style={{ fontSize: 10, color: "oklch(0.720 0.004 250)", marginBottom: 3 }}>FATF: <strong>{dbSelected.fatf_status}</strong></div>}
-                  {dbSelected.last_updated && <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)" }}>Updated: {new Date(dbSelected.last_updated).toLocaleDateString()}</div>}
-                </div>
-              )}
-              {/* Connected flows */}
-              {FLOWS.filter(f => f.from === selectedCountry || f.to === selectedCountry).length > 0 && (
-                <div>
-                  <div style={{ fontSize: 10, fontWeight: 700, color: "oklch(0.720 0.004 250)", marginBottom: 6 }}>Transaction Flows</div>
-                  {FLOWS.filter(f => f.from === selectedCountry || f.to === selectedCountry).map((flow, idx) => (
-                    <div key={idx} style={{ background: "oklch(0.115 0.010 250)", borderRadius: 6, padding: "8px 10px", marginBottom: 6 }}>
-                      <div style={{ fontSize: 10, color: "oklch(0.720 0.004 250)", marginBottom: 2 }}>
-                        {flow.from === selectedCountry ? `→ ${flow.to}` : `← ${flow.from}`}
-                      </div>
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                        <div style={{ fontSize: 11, fontWeight: 700, color: "oklch(0.720 0.180 250)" }}>${flow.amount}M</div>
-                        <div style={{ fontSize: 8, fontWeight: 700, color: flow.type === "sanctions_evasion" ? "#d32f2f" : "#f57c00" }}>
-                          {flow.type.replace(/_/g, " ").toUpperCase()}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          ) : (
-            <div style={{ padding: "20px 16px", borderBottom: "1px solid oklch(1 0 0 / 8%)", textAlign: "center", color: "oklch(0.540 0.012 250)", fontSize: 11 }}>
-              Click a country node on the map to view details
             </div>
           )}
 
-          {/* Country risk table */}
-          <div style={{ padding: "16px" }}>
-            <div style={{ fontSize: 10, fontWeight: 700, color: "oklch(0.540 0.012 250)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 10 }}>
-              Top Risk Countries
+          {isLoading && (
+            <div className="absolute top-3 right-3 flex items-center gap-2 bg-slate-900/80 rounded-md px-3 py-1.5 text-xs font-mono text-slate-400">
+              <RefreshCw className="w-3 h-3 animate-spin" />
+              Syncing...
             </div>
-            {countries.slice(0, 12).map(([name, data]) => (
-              <div
-                key={name}
-                onClick={() => setSelectedCountry(name)}
-                style={{
-                  display: "flex", alignItems: "center", gap: 10, padding: "7px 10px", borderRadius: 6, marginBottom: 3, cursor: "pointer",
-                  background: selectedCountry === name ? "oklch(0.720 0.180 250 / 10%)" : "transparent",
-                  border: `1px solid ${selectedCountry === name ? "oklch(0.720 0.180 250 / 30%)" : "transparent"}`,
-                }}
-              >
-                <div style={{ width: 8, height: 8, borderRadius: 2, background: riskColor(data.risk).replace(/,[\d.]+\)/, ",1)"), flexShrink: 0 }} />
-                <div style={{ flex: 1, fontSize: 11, color: "oklch(0.920 0.004 250)", fontWeight: 600 }}>{name}</div>
-                <div style={{ fontSize: 10, fontWeight: 700, color: riskColor(data.risk).replace(/,[\d.]+\)/, ",1)") }}>{data.risk}</div>
-                {data.sanctions && <div style={{ fontSize: 8, fontWeight: 700, color: "#d32f2f", background: "#d32f2f22", padding: "2px 5px", borderRadius: 3 }}>SANC</div>}
-                <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)" }}>{data.cases}c</div>
+          )}
+
+          <div className="absolute top-3 left-3 flex items-center gap-1.5 text-xs font-mono text-slate-600">
+            <Crosshair className="w-3.5 h-3.5" />
+            <span>Click a point to inspect</span>
+          </div>
+        </div>
+
+        {/* ── Right panel: Feed + Watchlist ── */}
+        <div className="w-72 shrink-0 border-l border-slate-800 bg-slate-950/80 flex flex-col overflow-hidden">
+
+          {/* Tab switcher */}
+          <div className="flex border-b border-slate-800 shrink-0">
+            <button
+              onClick={() => setActiveTab("feed")}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-mono transition-colors ${
+                activeTab === "feed"
+                  ? "text-blue-400 border-b-2 border-blue-500 bg-slate-900/40"
+                  : "text-slate-500 hover:text-slate-300"
+              }`}
+            >
+              <Radio className="w-3.5 h-3.5" />
+              RAZOR FEED
+            </button>
+            <button
+              onClick={() => setActiveTab("watchlist")}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-mono transition-colors ${
+                activeTab === "watchlist"
+                  ? "text-red-400 border-b-2 border-red-500 bg-slate-900/40"
+                  : "text-slate-500 hover:text-slate-300"
+              }`}
+            >
+              <AlertTriangle className="w-3.5 h-3.5" />
+              WATCHLIST
+            </button>
+          </div>
+
+          {/* Feed tab */}
+          {activeTab === "feed" && (
+            <ScrollArea className="flex-1">
+              <div className="p-2 space-y-1.5">
+                {feed.length === 0 && (
+                  <div className="text-center py-8 text-slate-600 text-xs font-mono">
+                    <Wifi className="w-6 h-6 mx-auto mb-2 opacity-30" />
+                    No recent intelligence
+                  </div>
+                )}
+                {feed.map(entry => {
+                  const layerCfg = LAYERS.find(l => l.id === (MONITOR_LAYER[entry.monitor_id] ?? "hotspots"));
+                  return (
+                    <div
+                      key={entry.id}
+                      className="bg-slate-900/60 border border-slate-800 rounded-md p-2.5 hover:border-slate-600 transition-colors cursor-default"
+                    >
+                      <div className="flex items-start justify-between gap-1 mb-1">
+                        <span
+                          className="text-xs font-mono font-bold uppercase"
+                          style={{ color: severityColor(entry.severity) }}
+                        >
+                          {entry.severity}
+                        </span>
+                        <span className="text-xs font-mono text-slate-600 shrink-0">
+                          {timeAgo(entry.created_at)}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-200 font-semibold leading-snug mb-1 line-clamp-2">
+                        {entry.title}
+                      </p>
+                      <div className="flex items-center gap-2 text-xs text-slate-600 font-mono">
+                        <span>{entry.region ?? "GLOBAL"}</span>
+                        {layerCfg && (
+                          <span style={{ color: layerCfg.color + "aa" }}>{layerCfg.label}</span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            ))}
+              <div className="px-3 pb-3">
+                <Link href="/razor">
+                  <Button variant="outline" size="sm" className="w-full text-xs font-mono border-slate-700 text-slate-400 hover:text-slate-200 hover:border-slate-500">
+                    Open RAZOR Dashboard <ChevronRight className="w-3 h-3 ml-1" />
+                  </Button>
+                </Link>
+              </div>
+            </ScrollArea>
+          )}
+
+          {/* Watchlist tab */}
+          {activeTab === "watchlist" && (
+            <ScrollArea className="flex-1">
+              <div className="p-2 space-y-1.5">
+                <div className="flex items-center gap-1.5 px-1 py-1 mb-1">
+                  <Shield className="w-3.5 h-3.5 text-red-400" />
+                  <span className="text-xs font-mono text-slate-400 uppercase tracking-wider">Critical Risk Countries</span>
+                </div>
+                {watchlist.length === 0 && (
+                  <div className="text-center py-8 text-slate-600 text-xs font-mono">
+                    <WifiOff className="w-6 h-6 mx-auto mb-2 opacity-30" />
+                    No high-risk entries
+                  </div>
+                )}
+                {watchlist.map((entry, i) => {
+                  const score = entry.riskScore ?? 0;
+                  const pct = Math.min(100, score);
+                  const color = score >= 90 ? "#ef4444" : score >= 75 ? "#f97316" : score >= 60 ? "#eab308" : "#22c55e";
+                  return (
+                    <div
+                      key={entry.country + i}
+                      className="bg-slate-900/60 border border-slate-800 rounded-md p-2.5 hover:border-slate-600 transition-colors"
+                    >
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-xs font-semibold text-slate-200">{entry.country}</span>
+                        <span className="text-xs font-mono font-bold" style={{ color }}>{score}</span>
+                      </div>
+                      <div className="w-full bg-slate-800 rounded-full h-1 mb-1.5">
+                        <div
+                          className="h-1 rounded-full transition-all"
+                          style={{ width: `${pct}%`, background: color }}
+                        />
+                      </div>
+                      <span className="text-xs font-mono uppercase" style={{ color }}>
+                        {entry.riskLevel ?? "—"}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="px-3 pb-3">
+                <Link href="/country-risk">
+                  <Button variant="outline" size="sm" className="w-full text-xs font-mono border-slate-700 text-slate-400 hover:text-slate-200 hover:border-slate-500">
+                    Country Risk Register <ChevronRight className="w-3 h-3 ml-1" />
+                  </Button>
+                </Link>
+              </div>
+            </ScrollArea>
+          )}
+
+          {/* Bottom status bar */}
+          <div className="border-t border-slate-800 px-3 py-2 shrink-0">
+            <div className="flex items-center justify-between text-xs font-mono text-slate-600">
+              <span className="flex items-center gap-1">
+                <BarChart2 className="w-3 h-3" />
+                {events.length} plotted
+              </span>
+              <span className="flex items-center gap-1">
+                <TrendingUp className="w-3 h-3" />
+                {watchlist.length} at risk
+              </span>
+            </div>
           </div>
         </div>
       </div>
     </div>
   );
-}
-
-// Helper to draw a polygon on canvas
-function drawPolygon(ctx: CanvasRenderingContext2D, coords: any, project: (lat: number, lng: number) => { x: number; y: number }) {
-  if (!coords || coords.length === 0) return;
-  coords.forEach((ring: any) => {
-    if (ring.length < 2) return;
-    ctx.beginPath();
-    const [lng0, lat0] = ring[0];
-    const p0 = project(lat0, lng0);
-    ctx.moveTo(p0.x, p0.y);
-    for (let i = 1; i < ring.length; i++) {
-      const [lng, lat] = ring[i];
-      const p = project(lat, lng);
-      ctx.lineTo(p.x, p.y);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  });
 }

@@ -2750,7 +2750,7 @@ export const appRouter = router({
         const razorRow = (_rows_razorRow as any[])[0]
         // ISO compliance: average complianceScore from completed audits that have a score
         const [_rows_isoScoreRows] = await conn.execute(
-          "SELECT AVG(complianceScore) as avgScore FROM iso_audits WHERE status = 'Complete' AND complianceScore IS NOT NULL"
+          "SELECT AVG(complianceScore) as avgScore FROM iso_audits WHERE status = 'completed' AND complianceScore IS NOT NULL"
         );
         const isoScoreRow = (_rows_isoScoreRows as any[])[0];
         const rawIsoScore = isoScoreRow?.avgScore != null ? Number(isoScoreRow.avgScore) : null;

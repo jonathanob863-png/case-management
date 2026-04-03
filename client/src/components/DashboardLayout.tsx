@@ -114,7 +114,7 @@ const NAV_GROUPS = [
       { icon: Database,    label: "Intel Registers",      path: "/intel-registers" },
       { icon: MapPin,      label: "Location Monitor",     path: "/location-monitor" },
       { icon: Map,         label: "Geo Intel Map",        path: "/geo-intel-map" },
-      { icon: Globe2,      label: "Globe Intel",           path: "/globe-intel" },
+      { icon: Globe2,      label: "MonitorCore",           path: "/globe-intel" },
       { icon: FileSearch,  label: "Intel Reports",        path: "/intel-report" },
       { icon: Target,      label: "Collection Planning",   path: "/intel-collection-plan" },
       { icon: ClipboardList, label: "Country Risk Assessment", path: "/country-risk-assessment" },
