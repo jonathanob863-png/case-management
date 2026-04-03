@@ -1087,3 +1087,10 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Extend pnpm seed:demo — populate High-Risk Countries, PEP Matches, Sanctions Hits, DD Reports, MLRO Pending so all Hub KPIs are non-zero
 - [ ] RAZOR Shift Brief → Google Slides export button (GWS integration, one-click formatted deck)
 - [ ] ISO Audit findings register — findings table, per-control findings UI, S3 evidence file upload
+
+## Follow-up Sprint v6 (Apr 2026)
+- [x] Corrective Action evidence upload — S3 upload button on each CA row (same pattern as findings)
+- [x] Role-based UI gating — hide Delete/Edit destructive actions from non-admin users using useAuth role
+- [x] ISO Compliance KPI fix — wire Hub "ISO Compliance" KPI to avg complianceScore of most recent completed audit
+- [x] SOP review — audit all SOPs in DB for accuracy against recent platform changes and update stale content
+- [x] Videos page — review all video entries, update descriptions/titles, add new dashboards, add recording scripts for all 27 clips

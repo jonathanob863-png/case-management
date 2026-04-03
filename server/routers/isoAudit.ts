@@ -231,6 +231,25 @@ export const isoAuditRouter = router({
       return { ok: true };
     }),
 
+  /** Upload a file as closure evidence for a corrective action and store the S3 URL */
+  uploadCorrectiveActionEvidence: protectedProcedure
+    .input(z.object({
+      caId: z.number(),
+      fileName: z.string().max(255),
+      fileBase64: z.string(),
+      mimeType: z.string().max(127).default("application/octet-stream"),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const suffix = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const fileKey = `iso-ca-evidence/${ctx.user.id}/${suffix}-${input.fileName.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+      const buffer = Buffer.from(input.fileBase64, "base64");
+      const { url } = await storagePut(fileKey, buffer, input.mimeType);
+      await (await getDb()).update(isoCorrectiveActions)
+        .set({ evidenceUrl: url, evidenceKey: fileKey, evidenceFileName: input.fileName })
+        .where(and(eq(isoCorrectiveActions.id, input.caId), isNull(isoCorrectiveActions.deletedAt)));
+      return { ok: true, url, fileKey };
+    }),
+
   // Scan and auto-mark overdue corrective actions (called by scheduler or on-demand)
   scanOverdueActions: protectedProcedure.mutation(async () => {
     const db = await getDb();

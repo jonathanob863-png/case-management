@@ -2748,18 +2748,13 @@ export const appRouter = router({
           "SELECT COUNT(*) as cnt FROM razor_osint_entries WHERE UPPER(severity) IN ('CRITICAL','HIGH') AND created_at > DATE_FORMAT(NOW() - INTERVAL 7 DAY, '%Y%m%d%H%i%S')"
         );
         const razorRow = (_rows_razorRow as any[])[0]
-        // ISO compliance: completed audits / total audits
-        const [_rows_isoTotalRow] = await conn.execute(
-          "SELECT COUNT(*) as cnt FROM iso_audits"
+        // ISO compliance: average complianceScore from completed audits that have a score
+        const [_rows_isoScoreRows] = await conn.execute(
+          "SELECT AVG(complianceScore) as avgScore FROM iso_audits WHERE status = 'Complete' AND complianceScore IS NOT NULL"
         );
-        const isoTotalRow = (_rows_isoTotalRow as any[])[0]
-        const [_rows_isoCompliantRow] = await conn.execute(
-          "SELECT COUNT(*) as cnt FROM iso_audits WHERE status = 'completed'"
-        );
-        const isoCompliantRow = (_rows_isoCompliantRow as any[])[0]
-        const isoTotal = Number(isoTotalRow?.cnt ?? 0);
-        const isoCompliant = Number(isoCompliantRow?.cnt ?? 0);
-        const isoPercent: number | null = isoTotal > 0 ? Math.round((isoCompliant / isoTotal) * 100) : null;
+        const isoScoreRow = (_rows_isoScoreRows as any[])[0];
+        const rawIsoScore = isoScoreRow?.avgScore != null ? Number(isoScoreRow.avgScore) : null;
+        const isoPercent: number | null = rawIsoScore !== null ? Math.round(rawIsoScore) : null;
         // Overdue ISO corrective actions
         const [_rows_overdueRow] = await conn.execute(
           "SELECT COUNT(*) as cnt FROM iso_corrective_actions WHERE status = 'overdue' OR (status != 'completed' AND dueDate < CURDATE())"

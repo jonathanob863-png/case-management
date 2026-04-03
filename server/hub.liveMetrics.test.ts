@@ -123,12 +123,13 @@ describe("hub.getLiveMetrics", () => {
   });
 
   it("returns isoCompliancePercent as null when no audits exist", async () => {
-    // isoTotal = 0 → percent should be null
+    // AVG(complianceScore) returns null when no completed audits with scores exist
     let callIdx = 0;
-    const counts = [5, 1, 0, 0, 0, 0, 0, 0]; // isoTotal=0
     mockExecute.mockImplementation(() => {
-      const cnt = counts[callIdx++] ?? 0;
-      return Promise.resolve([[{ cnt }], []]);
+      callIdx++;
+      // 4th query is the ISO AVG query — return null avgScore to simulate no audits
+      if (callIdx === 4) return Promise.resolve([[{ avgScore: null }], []]);
+      return Promise.resolve([[{ cnt: 0 }], []]);
     });
 
     const { appRouter } = await import("./routers");
@@ -142,12 +143,13 @@ describe("hub.getLiveMetrics", () => {
   });
 
   it("returns isoCompliancePercent between 0 and 100 when audits exist", async () => {
-    // isoTotal=10, isoCompliant=7 → 70%
+    // AVG(complianceScore) returns 70 → isoCompliancePercent should be 70
     let callIdx = 0;
-    const counts = [5, 1, 0, 10, 7, 0, 0, 0];
     mockExecute.mockImplementation(() => {
-      const cnt = counts[callIdx++] ?? 0;
-      return Promise.resolve([[{ cnt }], []]);
+      callIdx++;
+      // 4th query is the ISO AVG query — return avgScore: 70
+      if (callIdx === 4) return Promise.resolve([[{ avgScore: 70 }], []]);
+      return Promise.resolve([[{ cnt: 5 }], []]);
     });
 
     const { appRouter } = await import("./routers");

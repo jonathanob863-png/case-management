@@ -1,10 +1,11 @@
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 import SopDownloadButton from "@/components/SopDownloadButton";
 import SopEvidenceSelector from "@/components/SopEvidenceSelector";
 import {
   AlertTriangle, CheckCircle, XCircle, Clock, Plus, RefreshCw,
   Shield, FileText, ChevronDown, ChevronRight, Loader2, Sparkles,
-  AlertCircle, TrendingUp, BarChart2, Lock, Globe, BookOpen, Download, ExternalLink
+  AlertCircle, TrendingUp, BarChart2, Lock, Globe, BookOpen, Download, ExternalLink, Upload
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -87,6 +88,8 @@ function StatusBadge({ status }: { status: string }) {
 
 // ─── FINDINGS REGISTER TAB ───────────────────────────────────────────────────
 function FindingsRegisterTab() {
+  const { user } = useAuth();
+  const isAdmin = ['admin', 'manager'].includes((user as any)?.role ?? '');
   const { data: audits } = trpc.isoAudit.listAudits.useQuery();
   const [selectedAuditId, setSelectedAuditId] = useState<number | null>(null);
   const { data: findings, refetch } = trpc.isoAudit.listFindings.useQuery(
@@ -281,8 +284,10 @@ function FindingsRegisterTab() {
                     </label>
                     <button onClick={() => { setEditId(f.id); setEditData({ status: f.status, riskRating: f.riskRating ?? "Medium", findingNotes: f.findingNotes ?? "", evidence: f.evidence ?? "" }); }}
                       style={{ background: `${S.accent}15`, border: `1px solid ${S.accent}30`, borderRadius: 6, padding: "4px 10px", color: S.accent, fontSize: 11, cursor: "pointer" }}>Edit</button>
+                    {isAdmin && (
                     <button onClick={() => { if (confirm("Delete this finding?")) deleteMut.mutate({ id: f.id }); }}
                       style={{ background: `${S.danger}15`, border: `1px solid ${S.danger}30`, borderRadius: 6, padding: "4px 10px", color: S.danger, fontSize: 11, cursor: "pointer" }}>Delete</button>
+                    )}
                   </div>
                 </div>
               )}
@@ -835,8 +840,10 @@ function GdprTab() {
   );
 }
 
-// ─── AUDITS TAB ───────────────────────────────────────────────────────────────
+// ─── AUDITS TAB ─────────────────────────────────────────────────────
 function AuditsTab() {
+  const { user } = useAuth();
+  const isAdmin = ['admin', 'manager'].includes((user as any)?.role ?? '');
   const { data: audits, refetch } = trpc.isoAudit.listAudits.useQuery();
   const createMut = trpc.isoAudit.createAudit.useMutation({ onSuccess: () => { toast.success("Audit created"); refetch(); setShowCreate(false); resetForm(); } });
   const updateStatusMut = trpc.isoAudit.updateAuditStatus.useMutation({ onSuccess: () => { toast.success("Status updated"); refetch(); } });
@@ -939,10 +946,12 @@ function AuditsTab() {
                   style={{ background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "4px 8px", color: S.text, fontSize: 11 }}>
                   {["Planned", "In Progress", "Complete", "Cancelled"].map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
+                {isAdmin && (
                 <button onClick={() => { if (confirm("Delete this audit and all its findings?")) deleteMut.mutate({ id: audit.id }); }}
                   style={{ background: `${S.danger}15`, border: `1px solid ${S.danger}30`, borderRadius: 6, padding: "4px 8px", color: S.danger, fontSize: 11, cursor: "pointer" }}>
                   Delete
                 </button>
+                )}
               </div>
             </div>
           </div>
@@ -952,13 +961,26 @@ function AuditsTab() {
   );
 }
 
-// ─── CORRECTIVE ACTIONS TAB ───────────────────────────────────────────────────
+// ─── CORRECTIVE ACTIONS TAB ─────────────────────────────────────────────────────
 function CorrectiveActionsTab() {
-  const { data: audits } = trpc.isoAudit.listAudits.useQuery();
-  const { data: cas, refetch } = trpc.isoAudit.listCorrectiveActions.useQuery({});
+  const { user } = useAuth();
+  const isAdmin = ['admin', 'manager'].includes((user as any)?.role ?? '');
+  const { data: audits } = trpc.isoAudit.listAudits.useQuery(); const { data: cas, refetch } = trpc.isoAudit.listCorrectiveActions.useQuery({});
   const createMut = trpc.isoAudit.createCorrectiveAction.useMutation({ onSuccess: () => { toast.success("Corrective action created"); refetch(); setShowCreate(false); } });
   const updateMut = trpc.isoAudit.updateCorrectiveAction.useMutation({ onSuccess: () => { toast.success("Updated"); refetch(); } });
   const scanMut = trpc.isoAudit.scanOverdueActions.useMutation({ onSuccess: (r: any) => { toast.success(r.marked > 0 ? `${r.marked} action${r.marked !== 1 ? 's' : ''} marked overdue` : 'No new overdue actions found'); refetch(); } });
+
+  const uploadCaMut = trpc.isoAudit.uploadCorrectiveActionEvidence.useMutation({ onSuccess: () => { toast.success("Evidence uploaded"); refetch(); } });
+  const [uploadingCaId, setUploadingCaId] = useState<number | null>(null);
+  const handleCaEvidenceUpload = async (caId: number, file: File) => {
+    if (file.size > 16 * 1024 * 1024) { toast.error("File too large (max 16 MB)"); return; }
+    setUploadingCaId(caId);
+    try {
+      const base64 = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res((r.result as string).split(",")[1]); r.onerror = rej; r.readAsDataURL(file); });
+      await uploadCaMut.mutateAsync({ caId, fileName: file.name, fileBase64: base64, mimeType: file.type || "application/octet-stream" });
+    } catch { toast.error("Upload failed"); }
+    finally { setUploadingCaId(null); }
+  };
 
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState({ auditId: "", description: "", rootCause: "", actionOwner: "", targetDate: "", priority: "Medium", standard: "ISO 27001" });
@@ -971,14 +993,18 @@ function CorrectiveActionsTab() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
         <h2 style={{ color: S.text, fontSize: 18, fontWeight: 700, margin: 0 }}>Corrective Actions</h2>
         <div style={{ display: "flex", gap: 8 }}>
+          {isAdmin && (
           <button onClick={() => scanMut.mutate()} disabled={scanMut.isPending}
             style={{ background: "rgba(255,107,107,0.1)", border: "1px solid rgba(255,107,107,0.3)", borderRadius: 8, padding: "6px 12px", color: "#ff6b6b", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6, opacity: scanMut.isPending ? 0.6 : 1 }}>
             <AlertTriangle size={12} /> Scan Overdue
           </button>
+          )}
+          {isAdmin && (
           <button onClick={() => setShowCreate(v => !v)}
             style={{ background: `${S.accent}20`, border: `1px solid ${S.accent}40`, borderRadius: 8, padding: "6px 14px", color: S.accent, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
             <Plus size={12} /> New Corrective Action
           </button>
+          )}
         </div>
       </div>
 
@@ -1085,11 +1111,25 @@ function CorrectiveActionsTab() {
                     {ca.targetDate && <span style={{ color: isOverdue ? S.danger : S.muted, fontSize: 12 }}>Due: {new Date(ca.targetDate).toLocaleDateString()}</span>}
                   </div>
                 </div>
-                <select value={ca.status} onChange={e => updateMut.mutate({ id: ca.id, status: e.target.value as any })}
-                  style={{ background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "4px 8px", color: S.text, fontSize: 11, flexShrink: 0 }}>
-                  {["Open", "In Progress", "Pending Verification", "Closed"].map(s => <option key={s} value={s}>{s}</option>)}
-                </select>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-end", flexShrink: 0 }}>
+                  <select value={ca.status} onChange={e => updateMut.mutate({ id: ca.id, status: e.target.value as any })}
+                    style={{ background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "4px 8px", color: S.text, fontSize: 11 }}>
+                    {["Open", "In Progress", "Pending Verification", "Closed"].map(s => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                  <label title="Upload closure evidence" style={{ background: `${S.success}15`, border: `1px solid ${S.success}30`, borderRadius: 6, padding: "4px 10px", color: S.success, fontSize: 11, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}>
+                    <Upload size={11} />
+                    {uploadingCaId === ca.id ? "Uploading…" : "Evidence"}
+                    <input type="file" style={{ display: "none" }} accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.txt,.xlsx,.csv" onChange={e => { const file = e.target.files?.[0]; if (file) handleCaEvidenceUpload(ca.id, file); e.target.value = ""; }} disabled={uploadingCaId !== null} />
+                  </label>
+                </div>
               </div>
+              {(ca as any).evidenceFileName && (
+                <div style={{ marginTop: 8, paddingTop: 8, borderTop: `1px solid ${S.border}` }}>
+                  <a href={(ca as any).evidenceUrl} target="_blank" rel="noopener noreferrer" style={{ color: S.accent, fontSize: 11, display: "flex", alignItems: "center", gap: 4, textDecoration: "none" }}>
+                    <ExternalLink size={11} /> {(ca as any).evidenceFileName}
+                  </a>
+                </div>
+              )}
             </div>
           );
         })}
