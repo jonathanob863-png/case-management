@@ -3,8 +3,9 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Loader2, AlertTriangle, TrendingUp, TrendingDown, Minus, RefreshCw, Shield, Zap, Users, Globe, Clock, CheckCircle, BarChart3, FileText } from "lucide-react";
+import { Loader2, AlertTriangle, TrendingUp, TrendingDown, Minus, RefreshCw, Shield, Zap, Users, Globe, Clock, CheckCircle, BarChart3, FileText, ExternalLink } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { useLocation } from "wouter";
 import { Chart, registerables } from "chart.js";
 
 Chart.register(...registerables);
@@ -144,6 +145,7 @@ function DonutChart({ data, colours, title }: { data: { label: string; value: nu
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function ExecSummary() {
   const { isAuthenticated, loading: authLoading } = useAuth();
+  const [, navigate] = useLocation();
   const { data, isLoading, refetch } = trpc.hub.getExecSummary.useQuery(undefined, {
     enabled: isAuthenticated,
     refetchInterval: 60_000,
@@ -186,7 +188,19 @@ export default function ExecSummary() {
             </div>
             <p className="text-xs text-slate-500 mt-0.5">Operations Intelligence Platform · {timestamp}</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 flex-wrap justify-end">
+            <Button variant="ghost" size="sm" onClick={() => navigate("/cms")} className="text-slate-400 hover:text-white text-xs">
+              <ExternalLink className="w-3 h-3 mr-1" />Cases
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => navigate("/razor")} className="text-slate-400 hover:text-white text-xs">
+              <ExternalLink className="w-3 h-3 mr-1" />RAZOR
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => navigate("/financial-investigations")} className="text-slate-400 hover:text-white text-xs">
+              <ExternalLink className="w-3 h-3 mr-1" />Fin Intel
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => navigate("/iso-audit")} className="text-slate-400 hover:text-white text-xs">
+              <ExternalLink className="w-3 h-3 mr-1" />ISO Audit
+            </Button>
             <Button
               variant="ghost"
               size="sm"
@@ -197,8 +211,8 @@ export default function ExecSummary() {
               <RefreshCw className={`w-4 h-4 mr-1.5 ${isLoading ? "animate-spin" : ""}`} />
               Refresh
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => window.history.back()} className="text-slate-400 hover:text-white">
-              ← Back
+            <Button variant="ghost" size="sm" onClick={() => navigate("/hub")} className="text-slate-400 hover:text-white">
+              ← Hub
             </Button>
           </div>
         </div>

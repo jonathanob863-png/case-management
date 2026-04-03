@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { AlertTriangle, Clock, Shield, Plus, FileText, CheckCircle, Bell, Loader2, ChevronDown, ChevronRight } from "lucide-react";
+import { AlertTriangle, Clock, Shield, Plus, FileText, CheckCircle, Bell, Loader2, ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
+import { useLocation } from "wouter";
 import { toast } from "sonner";
 
 const SEVERITY_COLORS: Record<string, string> = {
@@ -331,6 +332,7 @@ function BreachCard({ breach, onUpdate }: { breach: any; onUpdate: () => void })
 }
 
 export default function GdprBreachRegister() {
+  const [, navigate] = useLocation();
   const { data: dashboard } = trpc.gdprBreach.getDashboard.useQuery();
   const { data: breaches, refetch } = trpc.gdprBreach.list.useQuery({});
 
@@ -344,7 +346,18 @@ export default function GdprBreachRegister() {
           <h1 className="text-2xl font-bold flex items-center gap-2"><AlertTriangle size={22} className="text-red-400" /> GDPR Breach Register</h1>
           <p className="text-muted-foreground text-sm mt-1">Article 33/34 GDPR — 72-hour supervisory authority notification workflow. All breaches are logged, assessed, and tracked to closure.</p>
         </div>
-        <ReportBreachDialog onSuccess={refetch} />
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => navigate("/gdpr-compliance")} className="text-xs gap-1">
+            <ExternalLink size={12} /> GDPR Compliance
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => navigate("/iso-audit")} className="text-xs gap-1">
+            <ExternalLink size={12} /> ISO Audit
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => navigate("/cms")} className="text-xs gap-1">
+            <ExternalLink size={12} /> Open Case
+          </Button>
+          <ReportBreachDialog onSuccess={refetch} />
+        </div>
       </div>
 
       {/* Stats */}

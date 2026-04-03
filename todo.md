@@ -1102,3 +1102,17 @@ Analysts and managers can register office locations and individual people (trave
 - [x] SOP Bot review — removed 24 duplicate SOPs (64 → 40 unique), normalised version strings, renamed CLARIX → TriveraCore in titles, set all to approved status
 - [x] SOP Bot functionality verified — list, search, askAI, aiResolveQuery all working correctly
 - [x] 0 TS errors · 95 tests pass
+
+## Sprint v8 (Apr 3, 2026)
+- [ ] Audit all 40 SOP contents — identify blank, thin, or generic entries
+- [ ] Rewrite all thin/generic SOPs with detailed, accurate, platform-specific content
+- [ ] Implement 3 follow-ups: seed demo data for Hub KPIs, RAZOR Shift Brief Google Slides export, ISO findings register UI
+- [ ] Audit ecosystem cross-linking — ensure dashboards reference and flow into each other
+- [x] 0 TS errors · 95 tests pass
+
+## Sprint v9 (Apr 3, 2026)
+- [x] Remove Platform Docs from analyst sidebar (not needed for analyst role)
+- [x] Add cross-nav links to Financial Investigations dashboard
+- [x] Ecosystem cross-linking: ExecSummary, ISO Audit, GDPR Breach cross-nav buttons added
+- [x] Fix Hub Sanctions Hits field name (sanctions_hits → sanctions_matches)
+- [x] 0 TS errors · 95 tests pass

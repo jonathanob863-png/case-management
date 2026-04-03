@@ -1473,7 +1473,7 @@ function AuditTrailTab() {
 
 export default function FinancialInvestigations() {
   const [activeTab, setActiveTab] = useState("dd");
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
 
   // Auto-activate MLRO pending filter when navigated from dashboard KPI card
   const [autoMlroPending, setAutoMlroPending] = useState(() => {
@@ -1496,9 +1496,25 @@ export default function FinancialInvestigations() {
       <div className="flex flex-col h-full min-h-screen bg-[#0a0f1a]">
         {/* Page Header */}
         <div className="border-b border-white/10 px-6 py-4 bg-[#0d1321]">
-          <div className="flex items-center gap-3 mb-1">
-            <Building2 size={20} className="text-blue-400" />
-            <h1 className="text-white text-xl font-bold">Financial Investigations</h1>
+          <div className="flex items-center justify-between gap-3 mb-1">
+            <div className="flex items-center gap-3">
+              <Building2 size={20} className="text-blue-400" />
+              <h1 className="text-white text-xl font-bold">Financial Investigations</h1>
+            </div>
+            <div className="flex items-center gap-2">
+              <button onClick={() => navigate("/cms")} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-500/10 border border-blue-500/20 text-blue-400 hover:bg-blue-500/20 transition-colors">
+                <ExternalLink size={11} /> Case Management
+              </button>
+              <button onClick={() => navigate("/razor")} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-purple-500/10 border border-purple-500/20 text-purple-400 hover:bg-purple-500/20 transition-colors">
+                <ExternalLink size={11} /> RAZOR
+              </button>
+              <button onClick={() => navigate("/country-risk")} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/10 border border-amber-500/20 text-amber-400 hover:bg-amber-500/20 transition-colors">
+                <ExternalLink size={11} /> Country Risk
+              </button>
+              <button onClick={() => navigate("/exec-summary")} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 transition-colors">
+                <ExternalLink size={11} /> Exec Summary
+              </button>
+            </div>
           </div>
           <p className="text-gray-400 text-sm">Due diligence reports, PEP & sanctions screening, regulatory compliance, and financial crime intelligence.</p>
         </div>

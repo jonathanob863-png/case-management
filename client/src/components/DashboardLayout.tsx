@@ -187,7 +187,7 @@ const NAV_GROUPS = [
     items: [
       { icon: HelpCircle, label: "Help Centre",           path: "/help" },
       { icon: Layers,     label: "System Presentation",   path: "/system-presentation" },
-      { icon: BookOpen,   label: "Platform Docs",          path: "/platform-docs" },
+      { icon: BookOpen,   label: "Platform Docs",          path: "/platform-docs",    roles: ["manager", "admin"] },
     ],
   },
   {
@@ -310,6 +310,8 @@ function DashboardLayoutContent({ children, setSidebarWidth, moduleStatus }: Das
       ...group,
       items: group.roles.includes(navRole)
         ? group.items.filter(item => {
+            // Per-item role override: if the item defines its own roles array, check it
+            if ((item as any).roles && !((item as any).roles as string[]).includes(navRole)) return false;
             // Derive module key from path: strip leading slash, replace hyphens with underscores
             const moduleKey = item.path.replace(/^\//, "").replace(/-/g, "_");
             // If moduleStatus has an explicit false for this key, hide it

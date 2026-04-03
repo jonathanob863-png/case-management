@@ -8,6 +8,7 @@ import {
   AlertCircle, TrendingUp, BarChart2, Lock, Globe, BookOpen, Download, ExternalLink, Upload
 } from "lucide-react";
 import { useState } from "react";
+import { useLocation } from "wouter";
 import { toast } from "sonner";
 
 const S = {
@@ -1266,6 +1267,7 @@ function SopsReferenceTab() {
 
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
 export default function IsoAuditTracker() {
+  const [, navigate] = useLocation();
   const [activeTab, setActiveTab] = useState<"overview" | "iso27009" | "dora" | "gdpr" | "audits" | "findings" | "calendar" | "cas" | "sops">("overview");
   const [exportingPack, setExportingPack] = useState(false);
   const utils = trpc.useUtils();
@@ -1369,6 +1371,12 @@ export default function IsoAuditTracker() {
             {exportingPack ? <><Loader2 size={12} className="animate-spin" /> Exporting…</> : <><Download size={12} /> Export Evidence Pack</>}
           </button>
           <SopDownloadButton sopKey="iso-audit-tracker" label="SOP & Working Instructions" variant="compact" />
+          <button onClick={() => navigate("/gdpr-compliance")} style={{ background: "rgba(6,182,212,0.1)", border: "1px solid rgba(6,182,212,0.3)", borderRadius: 8, padding: "6px 12px", color: "#06b6d4", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}>
+            <Globe size={12} /> GDPR
+          </button>
+          <button onClick={() => navigate("/compliance")} style={{ background: "rgba(156,95,255,0.1)", border: "1px solid rgba(156,95,255,0.3)", borderRadius: 8, padding: "6px 12px", color: "#9c5fff", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}>
+            <BookOpen size={12} /> Compliance Hub
+          </button>
           <button onClick={() => refetchStats()} style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${S.border}`, borderRadius: 8, padding: "6px 10px", color: S.muted, cursor: "pointer" }}>
             <RefreshCw size={14} />
           </button>

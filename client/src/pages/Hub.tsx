@@ -341,7 +341,7 @@ export default function Hub() {
     ...(finInvStats ? [
       { label: "DD Reports",          value: (finInvStats as any).total_reports ?? 0,   status: "neutral" as const },
       { label: "PEP Matches",         value: (finInvStats as any).pep_matches ?? 0,      status: ((finInvStats as any).pep_matches > 0 ? "warn" : "ok") as "ok" | "warn" | "alert" | "neutral" },
-      { label: "Sanctions Hits",      value: (finInvStats as any).sanctions_hits ?? 0,   status: ((finInvStats as any).sanctions_hits > 0 ? "alert" : "ok") as "ok" | "warn" | "alert" | "neutral" },
+      { label: "Sanctions Hits",      value: (finInvStats as any).sanctions_matches ?? 0,   status: ((finInvStats as any).sanctions_matches > 0 ? "alert" : "ok") as "ok" | "warn" | "alert" | "neutral" },
       { label: "MLRO Pending",        value: (finInvStats as any).pending_mlro_signoff ?? 0, status: ((finInvStats as any).pending_mlro_signoff > 0 ? "warn" : "ok") as "ok" | "warn" | "alert" | "neutral", onClick: () => navigate("/financial-investigations?mlroPending=1") },
     ] : []),
   ] : [];
