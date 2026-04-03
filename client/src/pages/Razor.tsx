@@ -4,6 +4,7 @@ import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -272,11 +273,39 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
   const utils = trpc.useUtils();
   const [dismissTarget, setDismissTarget] = useState<number | null>(null);
   const [dismissReason, setDismissReason] = useState("");
+  const [escalateToCaseEntry, setEscalateToCaseEntry] = useState<any | null>(null);
+  const [caseForm, setCaseForm] = useState({ title: "", region: "EMEA" as "EMEA" | "APAC" | "AMER", priority: "high" as "regular" | "high", notes: "" });
+  const createCaseMut = trpc.cms.cases.create.useMutation();
   const DISMISS_REASONS = ["Duplicate", "Not relevant", "False positive", "Already actioned", "Low confidence source", "Other"];
 
   const handleEscalate = async (id: number) => {
     await updateEntry.mutateAsync({ id, escalated: true });
     utils.razor.getOsintFeed.invalidate();
+  };
+  const openEscalateToCase = (entry: any) => {
+    const regionMap: Record<string, "EMEA" | "APAC" | "AMER"> = {
+      EMEA: "EMEA", emea: "EMEA",
+      APAC: "APAC", apac: "APAC",
+      AMER: "AMER", LATAM: "AMER", latam: "AMER",
+    };
+    setCaseForm({
+      title: `[RAZOR] ${entry.title}`,
+      region: regionMap[entry.region] ?? "EMEA",
+      priority: (entry.severity === "critical" || entry.severity === "high") ? "high" : "regular",
+      notes: `**Source:** RAZOR Intelligence Feed\n**Severity:** ${(entry.severity ?? "UNKNOWN").toUpperCase()}\n**Monitor:** ${entry.monitor_id}\n**Location:** ${entry.location ?? "N/A"}\n**Source URL:** ${entry.source ?? "N/A"}\n\n**Summary:**\n${entry.summary ?? ""}`,
+    });
+    setEscalateToCaseEntry(entry);
+  };
+  const confirmEscalateToCase = async () => {
+    if (!escalateToCaseEntry || !caseForm.title.trim()) return;
+    try {
+      const result = await createCaseMut.mutateAsync({ title: caseForm.title, region: caseForm.region, priority: caseForm.priority, notes: caseForm.notes, template: "Due Diligence" });
+      await updateEntry.mutateAsync({ id: escalateToCaseEntry.id, escalated: true });
+      utils.razor.getOsintFeed.invalidate();
+      utils.razor.getDashboardStats.invalidate();
+      toast.success("Case created from RAZOR entry", { description: `Case ${(result as any)?.caseRef ?? ""} created and entry marked as escalated.` });
+      setEscalateToCaseEntry(null);
+    } catch (err: any) { toast.error("Failed to create case", { description: err.message }); }
   };
   const confirmDismiss = async () => {
     if (dismissTarget === null || !dismissReason) return;
@@ -289,6 +318,52 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
 
   return (
     <div>
+      {/* Escalate to Case dialog */}
+      <Dialog open={escalateToCaseEntry !== null} onOpenChange={(o) => { if (!o) setEscalateToCaseEntry(null); }}>
+        <DialogContent className="bg-gray-900 border-gray-700 text-white max-w-md">
+          <DialogHeader><DialogTitle className="text-white text-sm flex items-center gap-2"><FileText size={14} className="text-blue-400" /> Escalate to Case</DialogTitle></DialogHeader>
+          <p className="text-xs text-gray-400 mb-3">A new case will be created in Case Management and this RAZOR entry will be marked as escalated.</p>
+          <div className="space-y-3">
+            <div>
+              <Label className="text-xs text-gray-400 mb-1 block">Case Title</Label>
+              <Input value={caseForm.title} onChange={e => setCaseForm(f => ({ ...f, title: e.target.value }))} className="bg-gray-800 border-gray-700 text-white text-xs h-8" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs text-gray-400 mb-1 block">Region</Label>
+                <Select value={caseForm.region} onValueChange={v => setCaseForm(f => ({ ...f, region: v as any }))}>
+                  <SelectTrigger className="bg-gray-800 border-gray-700 text-white text-xs h-8"><SelectValue /></SelectTrigger>
+                  <SelectContent className="bg-gray-800 border-gray-700 text-white">
+                    <SelectItem value="EMEA">EMEA</SelectItem>
+                    <SelectItem value="APAC">APAC</SelectItem>
+                    <SelectItem value="AMER">AMER</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs text-gray-400 mb-1 block">Priority</Label>
+                <Select value={caseForm.priority} onValueChange={v => setCaseForm(f => ({ ...f, priority: v as any }))}>
+                  <SelectTrigger className="bg-gray-800 border-gray-700 text-white text-xs h-8"><SelectValue /></SelectTrigger>
+                  <SelectContent className="bg-gray-800 border-gray-700 text-white">
+                    <SelectItem value="high">High</SelectItem>
+                    <SelectItem value="regular">Regular</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div>
+              <Label className="text-xs text-gray-400 mb-1 block">Notes (pre-filled from RAZOR entry)</Label>
+              <Textarea value={caseForm.notes} onChange={e => setCaseForm(f => ({ ...f, notes: e.target.value }))} className="bg-gray-800 border-gray-700 text-white text-xs" rows={5} />
+            </div>
+          </div>
+          <div className="flex gap-2 mt-2">
+            <Button size="sm" variant="ghost" onClick={() => setEscalateToCaseEntry(null)} className="flex-1 text-gray-400">Cancel</Button>
+            <Button size="sm" disabled={!caseForm.title.trim() || createCaseMut.isPending} onClick={confirmEscalateToCase} className="flex-1 bg-blue-700 hover:bg-blue-600 text-white">
+              {createCaseMut.isPending ? "Creating..." : "Create Case"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       {/* Dismiss-with-reason dialog */}
       <Dialog open={dismissTarget !== null} onOpenChange={(o) => { if (!o) { setDismissTarget(null); setDismissReason(""); } }}>
         <DialogContent className="bg-gray-900 border-gray-700 text-white max-w-sm">
@@ -345,12 +420,18 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
                 </div>
               </div>
               {!e.dismissed && (
-                <div className="flex gap-1.5 flex-shrink-0">
+                <div className="flex gap-1.5 flex-shrink-0 flex-wrap justify-end">
                   {!e.escalated && (
-                    <Button size="sm" variant="outline" onClick={() => handleEscalate(e.id)}
-                      className="h-7 text-xs border-red-700 text-red-400 hover:bg-red-900/20">
-                      Escalate
-                    </Button>
+                    <>
+                      <Button size="sm" variant="outline" onClick={() => openEscalateToCase(e)}
+                        className="h-7 text-xs border-blue-700 text-blue-400 hover:bg-blue-900/20" title="Create case from this entry">
+                        <FileText size={11} className="mr-1" /> Case
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => handleEscalate(e.id)}
+                        className="h-7 text-xs border-red-700 text-red-400 hover:bg-red-900/20">
+                        Escalate
+                      </Button>
+                    </>
                   )}
                   <Button size="sm" variant="ghost" onClick={() => { setDismissTarget(e.id); setDismissReason(""); }}
                     className="h-7 text-xs text-gray-500 hover:text-white" title="Dismiss with reason">

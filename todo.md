@@ -1070,3 +1070,9 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Debug pass: PEP Rescreen — pep_entities OK, fin_inv_audit_log OK, retry logic added
 - [x] Debug pass: RAG Recommender — case_embeddings and rag_recommendations both OK
 - [x] Leadership perspective analysis document (LEADERSHIP_PERSPECTIVE.md) — 5-min briefing arc, KPI narrative, scrutiny risks, bottom line
+
+## Follow-up Sprint (Apr 2026 — v4)
+- [x] Run pnpm seed:demo — 35 open cases, 426 RAZOR alerts, 9 country risk entries, all Hub KPIs now non-zero
+- [x] System Health auto-notify: already implemented (auto-retry x2 with exponential backoff, notifyOwner on failure, "Owner notified" badge in status banner)
+- [x] RAZOR → Case escalation: "Case" button on each RAZOR feed entry opens pre-filled dialog (title, region, priority, notes from entry), creates case via tRPC and marks entry as escalated in one action
+- [x] 0 TS errors · 95 tests pass
