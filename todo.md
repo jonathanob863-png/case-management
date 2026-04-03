@@ -1094,3 +1094,11 @@ Analysts and managers can register office locations and individual people (trave
 - [x] ISO Compliance KPI fix — wire Hub "ISO Compliance" KPI to avg complianceScore of most recent completed audit
 - [x] SOP review — audit all SOPs in DB for accuracy against recent platform changes and update stale content
 - [x] Videos page — review all video entries, update descriptions/titles, add new dashboards, add recording scripts for all 27 clips
+
+## Sprint v7 (Apr 3, 2026)
+- [x] Create local-auth admin account for jonathanob863@gmail.com (admin role)
+- [x] Demo Request modal form — name, email, organisation, team size, message, GDPR consent checkbox
+- [x] Wire Demo Request form to trpc.demo.submitLead mutation with success/error states
+- [x] SOP Bot review — removed 24 duplicate SOPs (64 → 40 unique), normalised version strings, renamed CLARIX → TriveraCore in titles, set all to approved status
+- [x] SOP Bot functionality verified — list, search, askAI, aiResolveQuery all working correctly
+- [x] 0 TS errors · 95 tests pass

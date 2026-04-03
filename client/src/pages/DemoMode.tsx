@@ -5,6 +5,7 @@
  */
 import { useState } from "react";
 import { useLocation } from "wouter";
+import { trpc } from "@/lib/trpc";
 import {
   Briefcase, Shield, FileText, Users, BarChart2, CheckSquare,
   AlertTriangle, CheckCircle2, Clock, TrendingUp, ArrowRight,
@@ -285,6 +286,20 @@ export default function DemoMode() {
   const [, navigate] = useLocation();
   const [activeTab, setActiveTab] = useState("cases");
   const [copied, setCopied] = useState(false);
+  const [showRequestForm, setShowRequestForm] = useState(false);
+  const [formData, setFormData] = useState({ name: "", email: "", organisation: "", teamSize: "", message: "", gdprConsent: false });
+  const [formSubmitted, setFormSubmitted] = useState(false);
+  const [formError, setFormError] = useState("");
+  const submitLead = trpc.demo.submitLead.useMutation({
+    onSuccess: () => { setFormSubmitted(true); setFormError(""); },
+    onError: (e) => setFormError(e.message),
+  });
+  const handleRequestSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.name.trim() || !formData.email.trim()) { setFormError("Name and email are required."); return; }
+    if (!formData.gdprConsent) { setFormError("Please confirm you agree to our data handling policy."); return; }
+    submitLead.mutate({ name: formData.name, email: formData.email, organisation: formData.organisation, teamSize: formData.teamSize, message: formData.message, source: "demo_request_form" });
+  };
 
   const handleCopyLink = () => {
     const url = `${window.location.origin}/demo`;
@@ -343,7 +358,7 @@ export default function DemoMode() {
               {copied ? "Copied!" : "Share"}
             </button>
             <button
-              onClick={() => navigate("/")}
+              onClick={() => setShowRequestForm(true)}
               style={{ fontSize: 12, fontWeight: 600, color: "oklch(0.095 0.010 250)", background: "oklch(0.720 0.180 250)", border: "none", borderRadius: 6, padding: "6px 14px", cursor: "pointer" }}
               onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = "oklch(0.780 0.160 250)"; }}
               onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "oklch(0.720 0.180 250)"; }}
@@ -444,7 +459,7 @@ export default function DemoMode() {
           </p>
           <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
             <button
-              onClick={() => navigate("/")}
+              onClick={() => setShowRequestForm(true)}
               style={{ fontSize: 13, fontWeight: 700, color: "oklch(0.095 0.010 250)", background: "oklch(0.720 0.180 250)", border: "none", borderRadius: 8, padding: "11px 24px", cursor: "pointer" }}
             >
               Request Access →
@@ -458,6 +473,127 @@ export default function DemoMode() {
           </div>
         </div>
       </div>
+
+      {/* ── Demo Request Modal ────────────────────────────────────────────────── */}
+      {showRequestForm && (
+        <div
+          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}
+          onClick={(e) => { if (e.target === e.currentTarget) { setShowRequestForm(false); setFormSubmitted(false); setFormError(""); } }}
+        >
+          <div style={{ background: "oklch(0.110 0.012 250)", border: "1px solid oklch(1 0 0 / 12%)", borderRadius: 16, padding: 36, width: "100%", maxWidth: 520, maxHeight: "90vh", overflowY: "auto" }}>
+            {formSubmitted ? (
+              <div style={{ textAlign: "center", padding: "24px 0" }}>
+                <div style={{ width: 56, height: 56, borderRadius: "50%", background: "oklch(0.680 0.180 145 / 15%)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px" }}>
+                  <CheckCircle2 style={{ width: 28, height: 28, color: "oklch(0.760 0.150 145)" }} />
+                </div>
+                <h3 style={{ fontSize: 20, fontWeight: 800, color: "oklch(0.920 0.004 250)", marginBottom: 10 }}>Request Received!</h3>
+                <p style={{ fontSize: 14, color: "oklch(0.540 0.012 250)", lineHeight: 1.6, marginBottom: 24 }}>
+                  Thank you, {formData.name}. We'll be in touch at <strong style={{ color: "oklch(0.720 0.180 250)" }}>{formData.email}</strong> within 24 hours to arrange your personalised walkthrough.
+                </p>
+                <button
+                  onClick={() => { setShowRequestForm(false); setFormSubmitted(false); setFormData({ name: "", email: "", organisation: "", teamSize: "", message: "", gdprConsent: false }); }}
+                  style={{ fontSize: 13, fontWeight: 600, color: "oklch(0.095 0.010 250)", background: "oklch(0.720 0.180 250)", border: "none", borderRadius: 8, padding: "10px 24px", cursor: "pointer" }}
+                >
+                  Close
+                </button>
+              </div>
+            ) : (
+              <>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
+                  <div>
+                    <h3 style={{ fontSize: 18, fontWeight: 800, color: "oklch(0.920 0.004 250)", marginBottom: 4 }}>Request Access</h3>
+                    <p style={{ fontSize: 12, color: "oklch(0.540 0.012 250)" }}>We'll set up your team workspace within 24 hours.</p>
+                  </div>
+                  <button
+                    onClick={() => { setShowRequestForm(false); setFormError(""); }}
+                    style={{ background: "none", border: "none", color: "oklch(0.540 0.012 250)", cursor: "pointer", fontSize: 20, lineHeight: 1, padding: 4 }}
+                  >✕</button>
+                </div>
+                <form onSubmit={handleRequestSubmit}>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 14 }}>
+                    <div>
+                      <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "oklch(0.540 0.012 250)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>Full Name *</label>
+                      <input
+                        type="text" required value={formData.name}
+                        onChange={e => setFormData(p => ({ ...p, name: e.target.value }))}
+                        placeholder="Jonathan O'Brien"
+                        style={{ width: "100%", background: "oklch(0.140 0.012 250)", border: "1px solid oklch(1 0 0 / 12%)", borderRadius: 8, padding: "9px 12px", fontSize: 13, color: "oklch(0.920 0.004 250)", outline: "none", boxSizing: "border-box" }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "oklch(0.540 0.012 250)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>Work Email *</label>
+                      <input
+                        type="email" required value={formData.email}
+                        onChange={e => setFormData(p => ({ ...p, email: e.target.value }))}
+                        placeholder="you@organisation.com"
+                        style={{ width: "100%", background: "oklch(0.140 0.012 250)", border: "1px solid oklch(1 0 0 / 12%)", borderRadius: 8, padding: "9px 12px", fontSize: 13, color: "oklch(0.920 0.004 250)", outline: "none", boxSizing: "border-box" }}
+                      />
+                    </div>
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 14 }}>
+                    <div>
+                      <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "oklch(0.540 0.012 250)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>Organisation</label>
+                      <input
+                        type="text" value={formData.organisation}
+                        onChange={e => setFormData(p => ({ ...p, organisation: e.target.value }))}
+                        placeholder="Company or agency name"
+                        style={{ width: "100%", background: "oklch(0.140 0.012 250)", border: "1px solid oklch(1 0 0 / 12%)", borderRadius: 8, padding: "9px 12px", fontSize: 13, color: "oklch(0.920 0.004 250)", outline: "none", boxSizing: "border-box" }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "oklch(0.540 0.012 250)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>Team Size</label>
+                      <select
+                        value={formData.teamSize}
+                        onChange={e => setFormData(p => ({ ...p, teamSize: e.target.value }))}
+                        style={{ width: "100%", background: "oklch(0.140 0.012 250)", border: "1px solid oklch(1 0 0 / 12%)", borderRadius: 8, padding: "9px 12px", fontSize: 13, color: formData.teamSize ? "oklch(0.920 0.004 250)" : "oklch(0.400 0.010 250)", outline: "none", boxSizing: "border-box" }}
+                      >
+                        <option value="">Select team size</option>
+                        <option value="1-5">1–5 analysts</option>
+                        <option value="6-15">6–15 analysts</option>
+                        <option value="16-50">16–50 analysts</option>
+                        <option value="50+">50+ analysts</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div style={{ marginBottom: 14 }}>
+                    <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "oklch(0.540 0.012 250)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>What are you looking to solve?</label>
+                    <textarea
+                      value={formData.message} rows={3}
+                      onChange={e => setFormData(p => ({ ...p, message: e.target.value }))}
+                      placeholder="Describe your current challenges or what you'd like to see in the walkthrough..."
+                      style={{ width: "100%", background: "oklch(0.140 0.012 250)", border: "1px solid oklch(1 0 0 / 12%)", borderRadius: 8, padding: "9px 12px", fontSize: 13, color: "oklch(0.920 0.004 250)", outline: "none", resize: "vertical", boxSizing: "border-box", fontFamily: "inherit" }}
+                    />
+                  </div>
+                  <div style={{ marginBottom: 20 }}>
+                    <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer" }}>
+                      <input
+                        type="checkbox" checked={formData.gdprConsent}
+                        onChange={e => setFormData(p => ({ ...p, gdprConsent: e.target.checked }))}
+                        style={{ marginTop: 2, accentColor: "oklch(0.720 0.180 250)", flexShrink: 0 }}
+                      />
+                      <span style={{ fontSize: 11, color: "oklch(0.540 0.012 250)", lineHeight: 1.55 }}>
+                        I agree that TriveraCore may store and use the information I've provided to contact me about this request. I understand I can withdraw consent at any time. <span style={{ color: "oklch(0.720 0.180 250)" }}>GDPR compliant.</span>
+                      </span>
+                    </label>
+                  </div>
+                  {formError && (
+                    <div style={{ background: "oklch(0.580 0.240 27 / 10%)", border: "1px solid oklch(0.580 0.240 27 / 30%)", borderRadius: 8, padding: "10px 14px", marginBottom: 14, fontSize: 12, color: "oklch(0.780 0.180 27)" }}>
+                      {formError}
+                    </div>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={submitLead.isPending}
+                    style={{ width: "100%", fontSize: 14, fontWeight: 700, color: "oklch(0.095 0.010 250)", background: submitLead.isPending ? "oklch(0.500 0.100 250)" : "oklch(0.720 0.180 250)", border: "none", borderRadius: 8, padding: "12px 24px", cursor: submitLead.isPending ? "not-allowed" : "pointer" }}
+                  >
+                    {submitLead.isPending ? "Submitting..." : "Submit Request →"}
+                  </button>
+                </form>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
