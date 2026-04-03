@@ -396,6 +396,27 @@ setInterval(async () => {
   }
 }, 60 * 1000);
 
+// ─── Weekly SOP Expiry Digest (Monday 08:00 UTC) ────────────────────────────
+// Sends a digest of SOPs expiring within 30 days to the owner every Monday
+setInterval(async () => {
+  const now = new Date();
+  const isMonday = now.getUTCDay() === 1;
+  const isEightAM = now.getUTCHours() === 8 && now.getUTCMinutes() === 0;
+  if (!isMonday || !isEightAM) return;
+  console.log('[SopExpiryDigest] Monday 08:00 UTC — sending weekly SOP expiry digest...');
+  try {
+    const { sendSopExpiryDigest } = await import('../sopExpiryDigest.js');
+    const result = await sendSopExpiryDigest();
+    if (result.count > 0) {
+      console.log(`[SopExpiryDigest] Digest sent — ${result.count} expiring SOPs`);
+    } else {
+      console.log('[SopExpiryDigest] No expiring SOPs this week — digest skipped.');
+    }
+  } catch (e: any) {
+    console.error('[SopExpiryDigest] Scheduler error:', e?.message);
+  }
+}, 60 * 1000);
+
 // ─── Nightly Soft-Delete Purge (02:30 UTC) ────────────────────────────────────
 // Permanently hard-deletes records where deletedAt < NOW() - 90 days
 setInterval(async () => {

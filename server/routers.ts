@@ -497,6 +497,16 @@ export const appRouter = router({
           [cutoff, Date.now()]
         ) as Promise<Array<{ id: number; title: string; owner: string; approval_status: string; expires_at: number; tenant_id: string }>>;
       }),
+
+    /**
+     * Manually trigger the SOP expiry digest (admin only).
+     * The same function runs automatically every Monday 08:00 UTC.
+     */
+    sendExpiryDigest: protectedProcedure.mutation(async ({ ctx }) => {
+      if (ctx.user.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin only' });
+      const { sendSopExpiryDigest } = await import('./sopExpiryDigest.js');
+      return sendSopExpiryDigest();
+    }),
   }),
   // ─── TRAINING PROGRESS ────────────────────────────────────────────────────────────────────────
   trainingProgress: router({

@@ -188,6 +188,60 @@ function SetupChecklist({ setLocation }: { setLocation: (path: string) => void }
   );
 }
 
+// ── Compliance Trend Chart (pure SVG, no external charting library) ─────────────────────
+function ComplianceTrendChart({
+  labels, isoRates, doraRates, gdprRates
+}: { labels: string[]; isoRates: number[]; doraRates: number[]; gdprRates: number[] }) {
+  const W = 700, H = 160, PAD = { top: 10, right: 20, bottom: 30, left: 36 };
+  const innerW = W - PAD.left - PAD.right;
+  const innerH = H - PAD.top - PAD.bottom;
+  const n = labels.length;
+  if (n < 2) return null;
+
+  // Scale helpers
+  const xPos = (i: number) => PAD.left + (i / (n - 1)) * innerW;
+  const yPos = (v: number) => PAD.top + innerH - (Math.min(Math.max(v, 0), 100) / 100) * innerH;
+
+  const polyline = (vals: number[], color: string) => {
+    const pts = vals.map((v, i) => `${xPos(i)},${yPos(v)}`).join(' ');
+    return <polyline key={color} points={pts} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />;
+  };
+
+  const dots = (vals: number[], color: string) =>
+    vals.map((v, i) => (
+      <circle key={i} cx={xPos(i)} cy={yPos(v)} r={3} fill={color} stroke="#0d1117" strokeWidth={1.5}>
+        <title>{`${labels[i]}: ${v}%`}</title>
+      </circle>
+    ));
+
+  // Y-axis grid lines at 0, 25, 50, 75, 100
+  const gridLines = [0, 25, 50, 75, 100].map(v => (
+    <g key={v}>
+      <line x1={PAD.left} y1={yPos(v)} x2={W - PAD.right} y2={yPos(v)}
+        stroke="rgba(255,255,255,0.06)" strokeWidth={1} />
+      <text x={PAD.left - 6} y={yPos(v) + 4} textAnchor="end" fontSize={9} fill="#475569">{v}%</text>
+    </g>
+  ));
+
+  return (
+    <div style={{ width: '100%', overflowX: 'auto' }}>
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: H, display: 'block' }}>
+        {gridLines}
+        {polyline(isoRates, '#60a5fa')}
+        {polyline(doraRates, '#34d399')}
+        {polyline(gdprRates, '#f59e0b')}
+        {dots(isoRates, '#60a5fa')}
+        {dots(doraRates, '#34d399')}
+        {dots(gdprRates, '#f59e0b')}
+        {/* X-axis labels */}
+        {labels.map((l, i) => (
+          <text key={i} x={xPos(i)} y={H - 4} textAnchor="middle" fontSize={9} fill="#64748b">{l}</text>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
 export default function AdminConsole() {
   const { user, loading } = useAuth();
   const [, setLocation] = useLocation();
@@ -951,15 +1005,49 @@ export default function AdminConsole() {
                   Certificate Registry
                   {certsData && <Badge className="ml-1 text-xs" style={{ background: "rgba(245,158,11,0.15)", color: "#f59e0b", border: "1px solid rgba(245,158,11,0.3)" }}>{(certsData as any[]).length}</Badge>}
                 </h2>
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "#64748b" }} />
-                  <input
-                    className="pl-8 pr-3 py-1.5 rounded-lg text-xs"
-                    style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "#e2e8f0", width: 200 }}
-                    placeholder="Search name or cert ID"
-                    value={certSearch}
-                    onChange={e => setCertSearch(e.target.value)}
-                  />
+                <div className="flex items-center gap-2">
+                  {certsData && (certsData as any[]).length > 0 && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 text-xs"
+                      style={{ borderColor: "rgba(52,211,153,0.3)", color: "#34d399" }}
+                      onClick={() => {
+                        const rows = certsData as any[];
+                        const headers = ["Certificate ID", "Holder", "Email", "Module", "Completed", "Issued", "Status"];
+                        const csvRows = rows.map((c: any) => [
+                          c.cert_id ?? "",
+                          c.user_name ?? "",
+                          c.email ?? "",
+                          c.module_title ?? c.module_id ?? "",
+                          c.completed_at ? new Date(c.completed_at).toLocaleDateString() : "",
+                          c.issued_at ? new Date(c.issued_at).toLocaleDateString() : "",
+                          c.revoked ? "Revoked" : "Valid",
+                        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
+                        const csv = [headers.join(","), ...csvRows].join("\n");
+                        const blob = new Blob([csv], { type: "text/csv" });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement("a");
+                        a.href = url;
+                        a.download = `certificate-registry-${new Date().toISOString().slice(0,10)}.csv`;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                        toast.success(`Exported ${rows.length} certificates`);
+                      }}
+                    >
+                      <Download className="w-3 h-3 mr-1" /> Export CSV
+                    </Button>
+                  )}
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "#64748b" }} />
+                    <input
+                      className="pl-8 pr-3 py-1.5 rounded-lg text-xs"
+                      style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "#e2e8f0", width: 200 }}
+                      placeholder="Search name or cert ID"
+                      value={certSearch}
+                      onChange={e => setCertSearch(e.target.value)}
+                    />
+                  </div>
                 </div>
               </div>
               {!certsData ? (
@@ -1043,6 +1131,34 @@ export default function AdminConsole() {
               </h2>
               <span className="text-xs" style={{ color: "#64748b" }}>Auto-generated on the 1st of each month · Manual triggers logged here too</span>
             </div>
+
+            {/* 6-Month Trend Chart */}
+            {reportsData && (reportsData as any[]).length >= 2 && (() => {
+              // Take the most recent 6 reports, oldest first for the chart
+              const chartData = [...(reportsData as any[])].slice(0, 6).reverse();
+              const labels = chartData.map((r: any) => r.report_month);
+              const isoRates = chartData.map((r: any) => r.iso_rate ?? 0);
+              const doraRates = chartData.map((r: any) => r.dora_rate ?? 0);
+              const gdprRates = chartData.map((r: any) => r.gdpr_rate ?? 0);
+              return (
+                <div className="rounded-xl p-5" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-sm font-semibold flex items-center gap-2" style={{ color: "#e2e8f0" }}>
+                      <TrendingUp className="w-4 h-4" style={{ color: "#60a5fa" }} />
+                      Compliance Trend — Last {chartData.length} Reports
+                    </h3>
+                    <div className="flex items-center gap-4 text-xs">
+                      <span className="flex items-center gap-1"><span className="w-3 h-0.5 inline-block rounded" style={{ background: "#60a5fa" }}></span><span style={{ color: "#94a3b8" }}>ISO 27001</span></span>
+                      <span className="flex items-center gap-1"><span className="w-3 h-0.5 inline-block rounded" style={{ background: "#34d399" }}></span><span style={{ color: "#94a3b8" }}>DORA</span></span>
+                      <span className="flex items-center gap-1"><span className="w-3 h-0.5 inline-block rounded" style={{ background: "#f59e0b" }}></span><span style={{ color: "#94a3b8" }}>GDPR</span></span>
+                    </div>
+                  </div>
+                  {/* SVG sparkline chart */}
+                  <ComplianceTrendChart labels={labels} isoRates={isoRates} doraRates={doraRates} gdprRates={gdprRates} />
+                </div>
+              );
+            })()}
+
             {!reportsData ? (
               <div className="flex items-center justify-center py-12">
                 <Loader2 className="w-5 h-5 animate-spin" style={{ color: "#2563eb" }} />

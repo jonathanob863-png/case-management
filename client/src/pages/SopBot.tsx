@@ -234,6 +234,13 @@ export default function SopBot() {
     onSuccess: () => { refetch(); refetchExpiring(); toast.success('Expiry date updated'); },
     onError: (e) => toast.error(e.message),
   });
+  const sendDigestMut = trpc.sop.sendExpiryDigest.useMutation({
+    onSuccess: (data) => {
+      if (data.count > 0) toast.success(`Digest sent — ${data.count} expiring SOP${data.count !== 1 ? 's' : ''} included`);
+      else toast.info('No SOPs expiring within 30 days — digest skipped');
+    },
+    onError: (e) => toast.error(e.message),
+  });
 
   // Helper: days until expiry
   const daysUntil = (ts: number) => Math.ceil((ts - Date.now()) / 86400000);
@@ -628,7 +635,22 @@ export default function SopBot() {
                 </span>
               )}
             </div>
-            <p className="text-xs" style={{ color: "#78716c" }}>Review and update these SOPs before they expire</p>
+            <div className="flex items-center gap-2">
+              <p className="text-xs" style={{ color: "#78716c" }}>Review and update before they expire · Auto-digest every Monday 08:00 UTC</p>
+              {isAdmin && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 text-xs"
+                  style={{ borderColor: "rgba(245,158,11,0.4)", color: "#f59e0b" }}
+                  disabled={sendDigestMut.isPending}
+                  onClick={() => sendDigestMut.mutate()}
+                >
+                  {sendDigestMut.isPending ? <Loader2 size={11} className="animate-spin mr-1" /> : <CalendarClock size={11} className="mr-1" />}
+                  Send Digest Now
+                </Button>
+              )}
+            </div>
           </div>
           {!expiringSops ? (
             <div className="flex items-center justify-center py-8">
