@@ -133,6 +133,7 @@ export const razorRouter = router({
       id: z.number(),
       escalated: z.boolean().optional(),
       dismissed: z.boolean().optional(),
+      dismissReason: z.string().max(500).optional(),
       severity: z.enum(["low", "medium", "high", "critical"]).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
@@ -143,6 +144,7 @@ export const razorRouter = router({
         const params: any[] = [];
         if (rest.escalated !== undefined) { sets.push("escalated = ?"); params.push(rest.escalated ? 1 : 0); }
         if (rest.dismissed !== undefined) { sets.push("dismissed = ?"); params.push(rest.dismissed ? 1 : 0); }
+        if (rest.dismissReason !== undefined) { sets.push("dismiss_reason = ?"); params.push(rest.dismissReason); }
         if (rest.severity !== undefined) { sets.push("severity = ?"); params.push(rest.severity); }
         if (sets.length === 0) return { success: true };
         params.push(id);

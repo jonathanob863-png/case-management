@@ -184,37 +184,31 @@ export const serviceRequestsRouter = router({
 
       const result = await rawExecute(
         `INSERT INTO service_requests
-          (requestRef, requesterId, requesterName, requesterEmail, requesterDepartment,
-           requestType, priority, region,
+          (requestType, requesterName, requesterEmail, requesterTeam,
            subjectName, subjectType, subjectRegion,
-           requestDetails, businessJustification,
-           gdprLawfulBasis, gdprDataCategories, gdprRetentionDays,
-           gdprConfirmedAt, gdprConfirmedBy,
+           requestDetails,
+           gdprLawfulBasis, gdprPurpose, gdprRetentionDays,
+           gdprConfirmed,
            assignedAnalystName, status, statusToken)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         [
-          ref,
-          ctx.user.id,
+          input.requestType,
           input.requesterName,
           input.requesterEmail || ctx.user.email || null,
           input.requesterDepartment || null,
-          input.requestType,
-          input.priority,
-          input.region || null,
           input.subjectName || null,
           input.subjectType || null,
           input.subjectRegion || null,
           JSON.stringify(input.requestDetails || {}),
-          input.businessJustification || null,
           input.gdprLawfulBasis || null,
-          input.gdprDataCategories ? JSON.stringify(input.gdprDataCategories) : null,
+          input.businessJustification || null,
           input.gdprRetentionDays || null,
-          input.gdprConfirmed ? new Date() : null,
-          input.gdprConfirmed ? ctx.user.id : null,
+          input.gdprConfirmed ? 1 : 0,
           input.assignedAnalystName || null,
           status,
           statusToken,
-        ]        );
+        ]
+      );
 
       const newId = result.insertId;
       try {

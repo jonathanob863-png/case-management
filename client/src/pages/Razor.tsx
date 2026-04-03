@@ -270,18 +270,47 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
   const entries = feed.filter((e: any) => e.monitor_id === monitorId);
   const updateEntry = trpc.razor.updateOsintEntry.useMutation();
   const utils = trpc.useUtils();
+  const [dismissTarget, setDismissTarget] = useState<number | null>(null);
+  const [dismissReason, setDismissReason] = useState("");
+  const DISMISS_REASONS = ["Duplicate", "Not relevant", "False positive", "Already actioned", "Low confidence source", "Other"];
 
   const handleEscalate = async (id: number) => {
     await updateEntry.mutateAsync({ id, escalated: true });
     utils.razor.getOsintFeed.invalidate();
   };
-  const handleDismiss = async (id: number) => {
-    await updateEntry.mutateAsync({ id, dismissed: true });
+  const confirmDismiss = async () => {
+    if (dismissTarget === null || !dismissReason) return;
+    await updateEntry.mutateAsync({ id: dismissTarget, dismissed: true, dismissReason });
     utils.razor.getOsintFeed.invalidate();
+    setDismissTarget(null);
+    setDismissReason("");
+    toast.success("Entry dismissed", { description: dismissReason });
   };
 
   return (
     <div>
+      {/* Dismiss-with-reason dialog */}
+      <Dialog open={dismissTarget !== null} onOpenChange={(o) => { if (!o) { setDismissTarget(null); setDismissReason(""); } }}>
+        <DialogContent className="bg-gray-900 border-gray-700 text-white max-w-sm">
+          <DialogHeader><DialogTitle className="text-white text-sm">Dismiss Entry — Select Reason</DialogTitle></DialogHeader>
+          <p className="text-xs text-gray-400 mb-3">This reason is recorded for audit purposes.</p>
+          <div className="grid grid-cols-2 gap-2 mb-4">
+            {DISMISS_REASONS.map(r => (
+              <button key={r} onClick={() => setDismissReason(r)}
+                className={`text-xs px-2 py-1.5 rounded border text-left transition-colors ${
+                  dismissReason === r ? "border-blue-500 bg-blue-900/30 text-blue-300" : "border-gray-700 text-gray-400 hover:border-gray-500"
+                }`}>{r}</button>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <Button size="sm" variant="ghost" onClick={() => { setDismissTarget(null); setDismissReason(""); }} className="flex-1 text-gray-400">Cancel</Button>
+            <Button size="sm" disabled={!dismissReason || updateEntry.isPending} onClick={confirmDismiss}
+              className="flex-1 bg-red-800 hover:bg-red-700 text-white">
+              {updateEntry.isPending ? "Dismissing..." : "Confirm Dismiss"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       <div className="flex items-center gap-3 mb-4">
         <button onClick={onBack} className="text-gray-400 hover:text-white text-sm flex items-center gap-1">
           ← Back
@@ -323,8 +352,8 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
                       Escalate
                     </Button>
                   )}
-                  <Button size="sm" variant="ghost" onClick={() => handleDismiss(e.id)}
-                    className="h-7 text-xs text-gray-500 hover:text-white">
+                  <Button size="sm" variant="ghost" onClick={() => { setDismissTarget(e.id); setDismissReason(""); }}
+                    className="h-7 text-xs text-gray-500 hover:text-white" title="Dismiss with reason">
                     <X size={12} />
                   </Button>
                 </div>

@@ -132,7 +132,7 @@ Check for: adverse media, sanctions exposure, political changes, criminal procee
           console.log(`[PEP Rescreen] TIER UPGRADE: ${pep.full_name} ${pep.risk_level} → ${newRiskLevel} (Tier ${tier} → Tier ${newTier})`);
           // Log tier upgrade to audit trail
           await conn.execute(
-            `INSERT INTO fin_inv_audit_log (entity_type, entity_id, action, actor, details, created_at)
+            `INSERT INTO fin_inv_audit_log (entity_type, entity_id, action, actor, notes, created_at)
              VALUES ('pep_entity', ?, 'tier_upgrade', 'system', ?, NOW())`,
             [
               pep.id,
@@ -183,7 +183,7 @@ Check for: adverse media, sanctions exposure, political changes, criminal procee
 
         // Log to audit trail
         await conn.execute(
-          `INSERT INTO fin_inv_audit_log (entity_type, entity_id, action, actor, details, created_at)
+          `INSERT INTO fin_inv_audit_log (entity_type, entity_id, action, actor, notes, created_at)
            VALUES ('pep_entity', ?, 'auto_rescreen', 'system', ?, NOW())`,
           [
             pep.id,
@@ -248,12 +248,22 @@ export function startPepRescreenScheduler() {
     }
   }, 6 * 60 * 60 * 1000);
 
-  // Run once on startup after 30s delay
+  // Run once on startup after 60s delay (gives DB pool time to warm up)
   setTimeout(async () => {
-    try {
-      await runPepRescreenScheduler();
-    } catch (err) {
-      console.error("[PEP Rescreen] Initial run error:", err);
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        await runPepRescreenScheduler();
+        break;
+      } catch (err: any) {
+        const isTransient = err?.code === 'ETIMEDOUT' || err?.code === 'ECONNREFUSED' || err?.code === 'ECONNRESET';
+        if (attempt < 3 && isTransient) {
+          console.warn(`[PEP Rescreen] Initial run attempt ${attempt} failed (${err.code}), retrying in 30s...`);
+          await new Promise(r => setTimeout(r, 30_000));
+        } else {
+          console.error('[PEP Rescreen] Initial run error:', err?.message ?? err);
+          break;
+        }
+      }
     }
-  }, 30_000);
+  }, 60_000);
 }

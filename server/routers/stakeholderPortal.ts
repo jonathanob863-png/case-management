@@ -138,7 +138,7 @@ export const stakeholderPortalRouter = router({
           const allowedSeverities = SEV_ORDER.slice(minSevIdx);
           const placeholders = allowedSeverities.map(() => "?").join(",");
           const [razorRows] = await conn.execute(
-            `SELECT id, title, summary, severity, category, location, country, created_at FROM razor_osint_feed WHERE severity IN (${placeholders}) ORDER BY created_at DESC LIMIT 50`,
+            `SELECT id, title, summary, severity, category, location, region AS country, created_at FROM razor_osint_entries WHERE severity IN (${placeholders}) AND dismissed = 0 ORDER BY created_at DESC LIMIT 50`,
             allowedSeverities
           ) as [any[], any];
           result.razorEntries = razorRows;

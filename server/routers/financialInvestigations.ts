@@ -1004,9 +1004,9 @@ export const financialInvestigationsRouter = router({
   
             // Log audit event
             await conn.execute(
-              `INSERT INTO fin_inv_audit_log (report_id, entity_type, entity_id, action, actor_id, actor_name, notes, created_at)
-               VALUES (?, 'report', ?, 'screened', ?, ?, 'Batch PEP/Sanctions screen', ?)`,
-              [reportId, reportId, ctx.user.id, ctx.user.name ?? ctx.user.email, now]
+              `INSERT INTO fin_inv_audit_log (report_id, entity_type, entity_id, action, actor, notes, created_at)
+               VALUES (?, 'report', ?, 'screened', ?, 'Batch PEP/Sanctions screen', ?)`,
+              [reportId, reportId, ctx.user.name ?? ctx.user.email ?? String(ctx.user.id), now]
             );
   
             // Notify owner if critical matches found
@@ -1118,7 +1118,7 @@ export const financialInvestigationsRouter = router({
         );
         // Log to audit trail
         await conn.execute(
-          `INSERT INTO fin_inv_audit_log (action, entity_type, entity_id, report_id, actor_name, notes, created_at)
+          `INSERT INTO fin_inv_audit_log (action, entity_type, entity_id, report_id, actor, notes, created_at)
            VALUES (?, 'report', ?, ?, ?, ?, ?)`,
           [
             `mlro_${input.decision}`,

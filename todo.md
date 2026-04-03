@@ -1049,3 +1049,24 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Debug: Country Risk Assessment — LLM model fixed (gpt-4o → gpt-4.1-mini), API URL fixed (OPENAI_BASE_URL priority)
 - [x] Debug: Report Generation — wrong table/column names fixed (osint_entries→razor_osint_entries, overall_risk_level→riskRating, entity_type→entityType)
 - [x] Debug: RSS feed errors — DW News null URL fixed, Politico EU (403) deactivated and replaced with EUobserver, null URL guard added to rssIngestion.ts
+
+## Feature Sprint + Full Debug Pass (Apr 2026 — v3)
+- [x] RAZOR: "Mark as resolved" dismiss-with-reason action on feed entries (dismiss_reason column added, 5 preset reasons + custom text dialog)
+- [x] Exec Summary: auto-refresh every 60s via setInterval (WebSocket upgrade deferred)
+- [x] Debug: fin_inv_audit_log — actor_id/actor_name → actor column in financialInvestigations.ts and pepRescreenScheduler.ts
+- [x] Debug: service_requests INSERT — removed non-existent columns (requestRef, requesterId, businessJustification, gdprDataCategories, gdprConfirmedAt, gdprConfirmedBy)
+- [x] Debug: icp_ccirs and icp_pirs — added missing created_by column to both tables
+- [x] Debug: PEP rescreen ETIMEDOUT — added 60s startup delay with retry logic
+- [x] Debug: RSS feed — DW News null URL fixed, Politico EU 403 replaced with EUobserver, null URL guard added
+- [x] Debug: isoCorrectiveActions overdue scan — DB schema synced (rootCause, actionOwner, targetDate, closedDate columns added)
+- [x] Debug pass: Compliance Hub — compliance_controls uses Drizzle ORM (camelCase OK), notification_rules uses snake_case SQL (OK)
+- [x] Debug pass: workspace_integrations — missing camelCase columns added (platform, channelName, triggerEvents, isActive, testStatus, lastTestedAt, lastSentAt, messagesSent, webhookUrl, createdAt, updatedAt, createdBy)
+- [x] Debug pass: stakeholder_portals — razor_osint_feed → razor_osint_entries (with region AS country, dismissed=0 filter)
+- [x] Debug pass: Automated Reports, Hours/Capacity, Periodic Reviews — all tables and columns verified OK
+- [x] Debug pass: Security Log (SIEM) — security_events, siem_webhook_config, siem_webhook_deliveries, siem_blocked_ips all OK
+- [x] Debug pass: IAM — iam_roles, iam_user_roles, iam_review_decisions all OK
+- [x] Debug pass: FinCrime/Crypto — fincrime_reports (38 cols) and crypto_reports (36 cols) both OK via Drizzle ORM
+- [x] Debug pass: LMS — lms_enrollments, lms_progress, lms_quiz_attempts, lms_assignments all OK
+- [x] Debug pass: PEP Rescreen — pep_entities OK, fin_inv_audit_log OK, retry logic added
+- [x] Debug pass: RAG Recommender — case_embeddings and rag_recommendations both OK
+- [x] Leadership perspective analysis document (LEADERSHIP_PERSPECTIVE.md) — 5-min briefing arc, KPI narrative, scrutiny risks, bottom line
