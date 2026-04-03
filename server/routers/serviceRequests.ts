@@ -52,8 +52,8 @@ export const serviceRequestsRouter = router({
   // ─── List ─────────────────────────────────────────────────────────────────
   list: protectedProcedure
     .input(z.object({
-      status: z.string().optional(),
-      requestType: z.string().optional(),
+      status: z.string().max(1024).optional(),
+      requestType: z.string().max(1024).optional(),
       limit: z.number().default(50),
     }))
     .query(async ({ input }) => {
@@ -104,8 +104,8 @@ export const serviceRequestsRouter = router({
   // ─── Auto-assign suggestion ────────────────────────────────────────────────
   getAutoAssignSuggestion: protectedProcedure
     .input(z.object({
-      requestType: z.string(),
-      subjectRegion: z.string().optional(),
+      requestType: z.string().max(1024),
+      subjectRegion: z.string().max(1024).optional(),
     }))
     .query(async ({ input }) => {
 
@@ -156,22 +156,22 @@ export const serviceRequestsRouter = router({
   // ─── Create ────────────────────────────────────────────────────────────────
   create: protectedProcedure
     .input(z.object({
-      requestType: z.string(),
+      requestType: z.string().max(1024),
       priority: z.enum(["low", "medium", "high", "critical"]).default("medium"),
-      region: z.string().optional(),
-      subjectName: z.string().optional(),
-      subjectType: z.string().optional(),
-      subjectRegion: z.string().optional(),
+      region: z.string().max(1024).optional(),
+      subjectName: z.string().max(1024).optional(),
+      subjectType: z.string().max(1024).optional(),
+      subjectRegion: z.string().max(1024).optional(),
       requestDetails: z.record(z.string(), z.any()).optional(),
-      businessJustification: z.string().optional(),
-      requesterName: z.string(),
-      requesterEmail: z.string().optional(),
-      requesterDepartment: z.string().optional(),
-      gdprLawfulBasis: z.string().optional(),
-      gdprDataCategories: z.array(z.string()).optional(),
+      businessJustification: z.string().max(1024).optional(),
+      requesterName: z.string().max(1024),
+      requesterEmail: z.string().max(1024).optional(),
+      requesterDepartment: z.string().max(1024).optional(),
+      gdprLawfulBasis: z.string().max(1024).optional(),
+      gdprDataCategories: z.array(z.string().max(512)).optional(),
       gdprRetentionDays: z.number().optional(),
       gdprConfirmed: z.boolean().default(false),
-      assignedAnalystName: z.string().optional(),
+      assignedAnalystName: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const serviceType = SERVICE_TYPES.find(s => s.value === input.requestType);
@@ -231,8 +231,8 @@ export const serviceRequestsRouter = router({
   confirmGdpr: protectedProcedure
     .input(z.object({
       id: z.number(),
-      gdprLawfulBasis: z.string(),
-      gdprDataCategories: z.array(z.string()).optional(),
+      gdprLawfulBasis: z.string().max(1024),
+      gdprDataCategories: z.array(z.string().max(512)).optional(),
       gdprRetentionDays: z.number(),
     }))
     .mutation(async ({ input, ctx }) => {
@@ -257,7 +257,7 @@ export const serviceRequestsRouter = router({
   updateAssignment: protectedProcedure
     .input(z.object({
       id: z.number(),
-      assignedAnalystName: z.string(),
+      assignedAnalystName: z.string().max(1024),
     }))
     .mutation(async ({ input }) => {
       await rawExecute(
@@ -271,8 +271,8 @@ export const serviceRequestsRouter = router({
   approve: protectedProcedure
     .input(z.object({
       id: z.number(),
-      managerNotes: z.string().optional(),
-      overrideAnalystName: z.string().optional(),
+      managerNotes: z.string().max(1024).optional(),
+      overrideAnalystName: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const reqRows = await rawQuery(`SELECT * FROM service_requests WHERE id = ?`, [input.id]);

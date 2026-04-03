@@ -37,26 +37,26 @@ export const fincrimeRouter = router({
   save: protectedProcedure
     .input(z.object({
       id: z.number().optional(),
-      reportRef: z.string().optional(),
+      reportRef: z.string().max(1024).optional(),
       caseName: z.string().min(1),
       subjectName: z.string().min(1),
       subjectType: z.enum(["Individual", "Entity", "Both"]).optional(),
-      investigator: z.string().optional(),
-      region: z.string().optional(),
+      investigator: z.string().max(1024).optional(),
+      region: z.string().max(1024).optional(),
       category: z.enum(["Money Laundering", "Fraud", "Bribery & Corruption", "Sanctions Evasion", "Tax Evasion", "Insider Trading", "Embezzlement", "Other"]).optional(),
       riskRating: z.enum(["Low", "Medium", "High", "Critical"]).optional(),
       workflowStatus: z.enum(["analyst_draft", "sme_review", "analyst_accept", "finalized"]).optional(),
       isHighPriority: z.boolean().optional(),
-      execSummary: z.string().optional(),
-      subjectEntityOverview: z.string().optional(),
-      transactionTimeline: z.string().optional(),
-      sourceOfFundsAnalysis: z.string().optional(),
-      beneficialOwnership: z.string().optional(),
-      adverseMediaSanctions: z.string().optional(),
-      regulatoryFilings: z.string().optional(),
-      financialIntelligence: z.string().optional(),
-      findingsTypologies: z.string().optional(),
-      recommendations: z.string().optional(),
+      execSummary: z.string().max(1024).optional(),
+      subjectEntityOverview: z.string().max(1024).optional(),
+      transactionTimeline: z.string().max(1024).optional(),
+      sourceOfFundsAnalysis: z.string().max(1024).optional(),
+      beneficialOwnership: z.string().max(1024).optional(),
+      adverseMediaSanctions: z.string().max(1024).optional(),
+      regulatoryFilings: z.string().max(1024).optional(),
+      financialIntelligence: z.string().max(1024).optional(),
+      findingsTypologies: z.string().max(1024).optional(),
+      recommendations: z.string().max(1024).optional(),
       doneExecSummary: z.boolean().optional(),
       doneSubjectOverview: z.boolean().optional(),
       doneTransactionTimeline: z.boolean().optional(),
@@ -100,11 +100,11 @@ export const fincrimeRouter = router({
   // AI: write a single section
   aiWriteSection: protectedProcedure
     .input(z.object({
-      sectionId: z.string(),
-      subjectName: z.string(),
-      category: z.string(),
-      notes: z.string().optional(),
-      context: z.string().optional(),
+      sectionId: z.string().max(1024),
+      subjectName: z.string().max(1024),
+      category: z.string().max(1024),
+      notes: z.string().max(100000).optional(),
+      context: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input }) => {
       const sectionPrompts: Record<string, string> = {
@@ -134,10 +134,10 @@ export const fincrimeRouter = router({
   agentRunInvestigation: protectedProcedure
     .input(z.object({
       id: z.number(),
-      subjectName: z.string(),
-      category: z.string(),
-      region: z.string().optional(),
-      additionalContext: z.string().optional(),
+      subjectName: z.string().max(1024),
+      category: z.string().max(1024),
+      region: z.string().max(1024).optional(),
+      additionalContext: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
@@ -222,9 +222,9 @@ export const fincrimeRouter = router({
   // Automated searches (OSINT simulation)
   runAutomatedSearches: protectedProcedure
     .input(z.object({
-      subjectName: z.string(),
-      category: z.string(),
-      region: z.string().optional(),
+      subjectName: z.string().max(1024),
+      category: z.string().max(1024),
+      region: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input }) => {
       const resp = await invokeLLM({

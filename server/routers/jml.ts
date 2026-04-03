@@ -58,7 +58,7 @@ export const jmlRouter = router({
   list: protectedProcedure
     .input(z.object({
       type: z.enum(["joiner", "mover", "leaver", "all"]).optional(),
-      status: z.string().optional(),
+      status: z.string().max(1024).optional(),
       limit: z.number().optional(),
     }))
     .query(async ({ input }) => {
@@ -129,12 +129,12 @@ export const jmlRouter = router({
       event_type: z.enum(["joiner", "mover", "leaver"]),
       user_name: z.string().min(1),
       user_email: z.string().email().optional(),
-      department: z.string().optional(),
-      job_title: z.string().optional(),
+      department: z.string().max(1024).optional(),
+      job_title: z.string().max(1024).optional(),
       effective_date: z.number(),
       new_role_id: z.number().optional(),
       previous_role_id: z.number().optional(),
-      notes: z.string().optional(),
+      notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
@@ -197,7 +197,7 @@ export const jmlRouter = router({
     .input(z.object({
       itemId: z.number(),
       status: z.enum(["pending", "in_progress", "completed", "skipped", "blocked"]),
-      notes: z.string().optional(),
+      notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
@@ -238,7 +238,7 @@ export const jmlRouter = router({
       eventId: z.number(),
       task_name: z.string().min(1),
       task_category: z.enum(["access", "systems", "equipment", "training", "compliance", "communication", "offboarding"]),
-      assigned_to: z.string().optional(),
+      assigned_to: z.string().max(1024).optional(),
       due_date: z.number().optional(),
     }))
     .mutation(async ({ input }) => {

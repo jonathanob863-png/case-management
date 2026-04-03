@@ -15,9 +15,9 @@ async function getRawConn() {
 export const entityRegisterRouter = router({
   list: protectedProcedure
     .input(z.object({
-      search: z.string().optional(),
-      entityType: z.string().optional(),
-      riskRating: z.string().optional(),
+      search: z.string().max(1024).optional(),
+      entityType: z.string().max(1024).optional(),
+      riskRating: z.string().max(1024).optional(),
     }))
     .query(async ({ input }) => {
       const conn = await getRawConn();
@@ -101,15 +101,15 @@ export const entityRegisterRouter = router({
     .input(z.object({
       entityType: z.enum(["Person", "Organisation", "Vessel", "Vehicle", "Location", "Other"]),
       name: z.string().min(1),
-      aliases: z.string().optional(),
-      nationality: z.string().optional(),
-      dateOfBirth: z.string().optional(),
-      employer: z.string().optional(),
-      jobTitle: z.string().optional(),
+      aliases: z.string().max(1024).optional(),
+      nationality: z.string().max(1024).optional(),
+      dateOfBirth: z.string().max(1024).optional(),
+      employer: z.string().max(1024).optional(),
+      jobTitle: z.string().max(1024).optional(),
       riskRating: z.enum(["UNASSESSED", "LOW", "MEDIUM", "HIGH", "CRITICAL"]).optional(),
-      summary: z.string().optional(),
-      notes: z.string().optional(),
-      analyst: z.string().optional(),
+      summary: z.string().max(100000).optional(),
+      notes: z.string().max(100000).optional(),
+      analyst: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
@@ -140,11 +140,11 @@ export const entityRegisterRouter = router({
     .input(z.object({
       id: z.number(),
       riskRating: z.enum(["UNASSESSED", "LOW", "MEDIUM", "HIGH", "CRITICAL"]).optional(),
-      summary: z.string().optional(),
-      notes: z.string().optional(),
-      analyst: z.string().optional(),
-      aliases: z.string().optional(),
-      linkedCaseRefs: z.array(z.string()).optional(),
+      summary: z.string().max(100000).optional(),
+      notes: z.string().max(100000).optional(),
+      analyst: z.string().max(1024).optional(),
+      aliases: z.string().max(1024).optional(),
+      linkedCaseRefs: z.array(z.string().max(512)).optional(),
       linkedOrpIds: z.array(z.number()).optional(),
       linkedDdrsIds: z.array(z.number()).optional(),
       linkedWatchlistIds: z.array(z.number()).optional(),

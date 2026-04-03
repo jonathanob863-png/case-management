@@ -48,10 +48,10 @@ export const cmsRouter = router({
       .input(z.object({
         status: z.enum(["new", "in_progress", "in_review", "on_hold", "completed"]).optional(),
         region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
-        analyst: z.string().optional(),
+        analyst: z.string().max(1024).optional(),
         priority: z.enum(["regular", "high"]).optional(),
-        template: z.string().optional(),
-        search: z.string().optional(),
+        template: z.string().max(1024).optional(),
+        search: z.string().max(1024).optional(),
       }))
       .query(async ({ input }) => {
         const db = await getDb();
@@ -87,17 +87,17 @@ export const cmsRouter = router({
     create: protectedProcedure
       .input(z.object({
         title: z.string().min(1),
-        template: z.string().optional(),
+        template: z.string().max(1024).optional(),
         priority: z.enum(["regular", "high"]).optional(),
         region: z.enum(["EMEA", "APAC", "AMER"]),
-        analyst: z.string().optional(),
-        analystEmail: z.string().optional(),
-        supporting: z.string().optional(),
-        reviewer: z.string().optional(),
+        analyst: z.string().max(1024).optional(),
+        analystEmail: z.string().max(320).optional(),
+        supporting: z.string().max(1024).optional(),
+        reviewer: z.string().max(1024).optional(),
         phc: z.number().optional(),
         ahc: z.number().optional(),
         dueDate: z.date().optional(),
-        notes: z.string().optional(),
+        notes: z.string().max(100000).optional(),
         isMonitoring: z.boolean().optional(),
         isLis: z.boolean().optional(),
       }))
@@ -150,19 +150,19 @@ export const cmsRouter = router({
     update: protectedProcedure
       .input(z.object({
         id: z.number(),
-        title: z.string().optional(),
-        template: z.string().optional(),
+        title: z.string().max(512).optional(),
+        template: z.string().max(1024).optional(),
         status: z.enum(["new", "in_progress", "in_review", "on_hold", "completed"]).optional(),
         priority: z.enum(["regular", "high"]).optional(),
         region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
-        analyst: z.string().optional(),
-        analystEmail: z.string().optional(),
-        supporting: z.string().optional(),
-        reviewer: z.string().optional(),
+        analyst: z.string().max(1024).optional(),
+        analystEmail: z.string().max(320).optional(),
+        supporting: z.string().max(1024).optional(),
+        reviewer: z.string().max(1024).optional(),
         phc: z.number().optional(),
         ahc: z.number().optional(),
         dueDate: z.date().optional(),
-        notes: z.string().optional(),
+        notes: z.string().max(100000).optional(),
         isMonitoring: z.boolean().optional(),
         isLis: z.boolean().optional(),
         razorEntryId: z.number().optional(),
@@ -257,8 +257,8 @@ export const cmsRouter = router({
     updateWorkflowStage: protectedProcedure
       .input(z.object({
         id: z.number(),
-        serviceType: z.string(),
-        workflowStage: z.string(),
+        serviceType: z.string().max(1024),
+        workflowStage: z.string().max(1024),
       }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
@@ -368,7 +368,7 @@ export const cmsRouter = router({
         email: z.string().email(),
         region: z.enum(["EMEA", "APAC", "AMER"]),
         role: z.enum(["analyst", "som", "admin"]).optional(),
-        smeProducts: z.string().optional(),
+        smeProducts: z.string().max(1024).optional(),
         ptoAllowance: z.number().optional(),
         weeklyCapacityHours: z.number().optional(),
       }))
@@ -382,10 +382,10 @@ export const cmsRouter = router({
     update: protectedProcedure
       .input(z.object({
         id: z.number(),
-        name: z.string().optional(),
+        name: z.string().max(512).optional(),
         region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
         role: z.enum(["analyst", "som", "admin"]).optional(),
-        smeProducts: z.string().optional(),
+        smeProducts: z.string().max(1024).optional(),
         ptoAllowance: z.number().optional(),
         ptoUsed: z.number().optional(),
         weeklyCapacityHours: z.number().optional(),
@@ -492,12 +492,12 @@ export const cmsRouter = router({
     create: protectedProcedure
       .input(z.object({
         name: z.string().min(1),
-        category: z.string().optional(),
-        description: z.string().optional(),
+        category: z.string().max(1024).optional(),
+        description: z.string().max(100000).optional(),
         defaultPhc: z.number().optional(),
         reviewPhc: z.number().optional(),
-        slaNormalPri: z.string().optional(),
-        slaHiPri: z.string().optional(),
+        slaNormalPri: z.string().max(1024).optional(),
+        slaHiPri: z.string().max(1024).optional(),
       }))
       .mutation(async ({ input }) => {
         const db = await getDb();
@@ -509,13 +509,13 @@ export const cmsRouter = router({
     update: protectedProcedure
       .input(z.object({
         id: z.number(),
-        name: z.string().optional(),
-        category: z.string().optional(),
-        description: z.string().optional(),
+        name: z.string().max(512).optional(),
+        category: z.string().max(1024).optional(),
+        description: z.string().max(100000).optional(),
         defaultPhc: z.number().optional(),
         reviewPhc: z.number().optional(),
-        slaNormalPri: z.string().optional(),
-        slaHiPri: z.string().optional(),
+        slaNormalPri: z.string().max(1024).optional(),
+        slaHiPri: z.string().max(1024).optional(),
         isActive: z.boolean().optional(),
       }))
       .mutation(async ({ input }) => {
@@ -532,10 +532,10 @@ export const cmsRouter = router({
     list: protectedProcedure
       .input(z.object({
         region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
-        analyst: z.string().optional(),
-        template: z.string().optional(),
-        weekKey: z.string().optional(),
-        search: z.string().optional(),
+        analyst: z.string().max(1024).optional(),
+        template: z.string().max(1024).optional(),
+        weekKey: z.string().max(1024).optional(),
+        search: z.string().max(1024).optional(),
         limit: z.number().optional(),
         dateFrom: z.date().optional(),
         dateTo: z.date().optional(),
@@ -646,7 +646,7 @@ export const cmsRouter = router({
       .input(z.object({
         region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
         status: z.enum(["pending", "approved", "rejected"]).optional(),
-        memberEmail: z.string().optional(),
+        memberEmail: z.string().max(1024).optional(),
       }))
       .query(async ({ input }) => {
         const db = await getDb();
@@ -661,14 +661,14 @@ export const cmsRouter = router({
 
     create: protectedProcedure
       .input(z.object({
-        memberEmail: z.string(),
-        memberName: z.string().optional(),
+        memberEmail: z.string().max(1024),
+        memberName: z.string().max(1024).optional(),
         region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
         startDate: z.date(),
         endDate: z.date(),
         days: z.number().optional(),
         type: z.enum(["annual", "sick", "public_holiday", "wfh", "other"]).optional(),
-        notes: z.string().optional(),
+        notes: z.string().max(100000).optional(),
       }))
       .mutation(async ({ input }) => {
         const db = await getDb();
@@ -731,7 +731,7 @@ export const cmsRouter = router({
       list: protectedProcedure
         .input(z.object({
           region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
-          weekKey: z.string().optional(),
+          weekKey: z.string().max(1024).optional(),
         }))
         .query(async ({ input }) => {
           const db = await getDb();
@@ -746,14 +746,14 @@ export const cmsRouter = router({
       save: protectedProcedure
         .input(z.object({
           id: z.number().optional(),
-          somName: z.string(),
-          somEmail: z.string().optional(),
+          somName: z.string().max(1024),
+          somEmail: z.string().max(1024).optional(),
           region: z.enum(["EMEA", "APAC", "AMER"]),
-          weekKey: z.string().optional(),
+          weekKey: z.string().max(1024).optional(),
           content: z.string().min(1),
-          highlights: z.string().optional(),
-          escalations: z.string().optional(),
-          staffingNotes: z.string().optional(),
+          highlights: z.string().max(1024).optional(),
+          escalations: z.string().max(1024).optional(),
+          staffingNotes: z.string().max(1024).optional(),
         }))
         .mutation(async ({ input }) => {
           const db = await getDb();
@@ -802,8 +802,8 @@ export const cmsRouter = router({
   admin: router({
     auditLog: protectedProcedure
       .input(z.object({
-        caseRef: z.string().optional(),
-        userEmail: z.string().optional(),
+        caseRef: z.string().max(1024).optional(),
+        userEmail: z.string().max(320).optional(),
         limit: z.number().optional(),
       }))
       .query(async ({ input }) => {
@@ -876,8 +876,8 @@ export const cmsRouter = router({
     // AI-powered case assignment suggestion
     suggestAssignment: protectedProcedure
       .input(z.object({
-        title: z.string(),
-        template: z.string().optional(),
+        title: z.string().max(512),
+        template: z.string().max(1024).optional(),
         region: z.enum(["EMEA", "APAC", "AMER"]),
       }))
       .mutation(async ({ input }) => {
@@ -974,7 +974,7 @@ export const cmsRouter = router({
       caseId: z.number(),
       recipientType: z.enum(["subject", "legal", "hr", "senior_management", "law_enforcement"]),
       commType: z.enum(["update", "closure", "escalation", "interview_request", "referral"]),
-      additionalContext: z.string().optional(),
+      additionalContext: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input }) => {
       const db = await getDb();

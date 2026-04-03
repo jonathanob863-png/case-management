@@ -16,8 +16,8 @@ export const helpCentreRouter = router({
   // ─── List articles (public — published only; admin sees all) ──────────────
   list: protectedProcedure
     .input(z.object({
-      category: z.string().optional(),
-      search: z.string().optional(),
+      category: z.string().max(1024).optional(),
+      search: z.string().max(1024).optional(),
       includeUnpublished: z.boolean().default(false),
     }))
     .query(async ({ input, ctx }) => {
@@ -89,7 +89,7 @@ export const helpCentreRouter = router({
       category: z.string().min(1).max(100),
       content: z.string().min(10),
       excerpt: z.string().max(500).optional(),
-      tags: z.array(z.string()).optional(),
+      tags: z.array(z.string().max(512)).optional(),
       is_published: z.boolean().default(false),
     }))
     .mutation(async ({ input, ctx }) => {
@@ -128,7 +128,7 @@ export const helpCentreRouter = router({
       category: z.string().min(1).max(100).optional(),
       content: z.string().min(10).optional(),
       excerpt: z.string().max(500).optional(),
-      tags: z.array(z.string()).optional(),
+      tags: z.array(z.string().max(512)).optional(),
       is_published: z.boolean().optional(),
     }))
     .mutation(async ({ input, ctx }) => {

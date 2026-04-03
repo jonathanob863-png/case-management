@@ -175,12 +175,12 @@ export const siemEventsRouter = router({
     .input(z.object({
       limit: z.number().default(100),
       offset: z.number().default(0),
-      event_type: z.string().optional(),
+      event_type: z.string().max(1024).optional(),
       severity: z.enum(["info", "low", "medium", "high", "critical"]).optional(),
       outcome: z.enum(["success", "failure", "blocked"]).optional(),
-      actor_id: z.string().optional(),
-      from_date: z.string().optional(),
-      to_date: z.string().optional(),
+      actor_id: z.string().max(1024).optional(),
+      from_date: z.string().max(1024).optional(),
+      to_date: z.string().max(1024).optional(),
     }).optional())
     .query(async ({ input }) => {
       const conn = await getConn();
@@ -255,7 +255,7 @@ export const siemEventsRouter = router({
 
   // ── Per-user security history ───────────────────────────────────────────────
   userHistory: protectedProcedure
-    .input(z.object({ actor_id: z.string(), limit: z.number().default(50) }))
+    .input(z.object({ actor_id: z.string().max(1024), limit: z.number().default(50) }))
     .query(async ({ input }) => {
       const conn = await getConn();
       const [rows] = await conn.execute(
@@ -301,10 +301,10 @@ export const siemEventsRouter = router({
     .input(z.object({
       name: z.string().min(1).max(120),
       url: z.string().url(),
-      secret: z.string().optional(),
+      secret: z.string().max(256).optional(),
       enabled: z.boolean().default(true),
       min_severity: z.enum(["info", "low", "medium", "high", "critical"]).default("high"),
-      event_types: z.array(z.string()).optional(),
+      event_types: z.array(z.string().max(512)).optional(),
     }))
     .mutation(async ({ input }) => {
       const conn = await getConn();
@@ -326,10 +326,10 @@ export const siemEventsRouter = router({
       id: z.number(),
       name: z.string().min(1).max(120).optional(),
       url: z.string().url().optional(),
-      secret: z.string().optional(),
+      secret: z.string().max(256).optional(),
       enabled: z.boolean().optional(),
       min_severity: z.enum(["info", "low", "medium", "high", "critical"]).optional(),
-      event_types: z.array(z.string()).nullable().optional(),
+      event_types: z.array(z.string().max(512)).nullable().optional(),
     }))
     .mutation(async ({ input }) => {
       const conn = await getConn();

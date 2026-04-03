@@ -25,6 +25,15 @@ vi.mock("mysql2/promise", () => ({
   },
 }));
 
+// ─── Mock cache (bypass caching so tests always hit the mocked DB) ──────────
+vi.mock("./cache", () => ({
+  cacheWrap: vi.fn((_key: string, _ttl: number, fn: () => Promise<unknown>) => fn()),
+  cacheDel: vi.fn().mockResolvedValue(undefined),
+  cacheGet: vi.fn().mockResolvedValue(null),
+  cacheSet: vi.fn().mockResolvedValue(undefined),
+  TTL: { LIVE_METRICS: 30, CASES_LIST: 60, SOPS: 300, COUNTRY_RISK: 600, TRAINING: 120, NOTIFICATIONS: 30, SERVICE_REQUESTS: 60 },
+}));
+
 // ─── Mock getDb (used by other routers but not getLiveMetrics) ─────────────
 vi.mock("../db", () => ({
   getDb: vi.fn().mockResolvedValue(null),

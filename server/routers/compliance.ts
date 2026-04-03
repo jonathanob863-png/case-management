@@ -40,15 +40,15 @@ const frameworkRouter = router({
     .input(
       z.object({
         id: z.number().optional(),
-        name: z.string(),
-        acronym: z.string(),
-        description: z.string().optional(),
+        name: z.string().max(512),
+        acronym: z.string().max(1024),
+        description: z.string().max(100000).optional(),
         status: z.enum(["active", "in-scope", "not-applicable", "under-review"]).optional(),
-        owner: z.string().optional(),
+        owner: z.string().max(1024).optional(),
         complianceScore: z.number().min(0).max(100).optional(),
         lastReviewDate: z.date().optional(),
         nextReviewDate: z.date().optional(),
-        color: z.string().optional(),
+        color: z.string().max(1024).optional(),
       })
     )
     .mutation(async ({ input }) => {
@@ -97,11 +97,11 @@ const controlRouter = router({
   list: protectedProcedure
     .input(
       z.object({
-        search: z.string().optional(),
-        frameworkTag: z.string().optional(),
+        search: z.string().max(1024).optional(),
+        frameworkTag: z.string().max(1024).optional(),
         evidenceStatus: z.enum(["met", "partial", "gap", "not-applicable"]).optional(),
         lineOfDefence: z.enum(["1", "2", "3"]).optional(),
-        owner: z.string().optional(),
+        owner: z.string().max(1024).optional(),
       }).optional()
     )
     .query(async ({ input }) => {
@@ -140,16 +140,16 @@ const controlRouter = router({
     .input(
       z.object({
         id: z.number().optional(),
-        controlRef: z.string(),
-        title: z.string(),
-        description: z.string().optional(),
+        controlRef: z.string().max(1024),
+        title: z.string().max(512),
+        description: z.string().max(100000).optional(),
         frameworkIds: z.array(z.number()).optional(),
-        frameworkTags: z.array(z.string()).optional(),
-        owner: z.string().optional(),
+        frameworkTags: z.array(z.string().max(512)).optional(),
+        owner: z.string().max(1024).optional(),
         evidenceStatus: z.enum(["met", "partial", "gap", "not-applicable"]).optional(),
         lineOfDefence: z.enum(["1", "2", "3"]).optional(),
         linkedCaseIds: z.array(z.number()).optional(),
-        notes: z.string().optional(),
+        notes: z.string().max(100000).optional(),
         lastTestedDate: z.date().optional(),
       })
     )
@@ -229,10 +229,10 @@ const auditRouter = router({
     .input(
       z.object({
         frameworkId: z.number(),
-        title: z.string(),
-        auditor: z.string().optional(),
+        title: z.string().max(512),
+        auditor: z.string().max(1024).optional(),
         scheduledDate: z.date(),
-        scope: z.string().optional(),
+        scope: z.string().max(1024).optional(),
       })
     )
     .mutation(async ({ input, ctx }) => {
@@ -251,13 +251,13 @@ const auditRouter = router({
         id: z.number(),
         status: z.enum(["scheduled", "in-progress", "completed", "cancelled"]).optional(),
         findings: z.array(z.object({
-          controlRef: z.string(),
+          controlRef: z.string().max(1024),
           result: z.enum(["pass", "fail", "na"]),
-          notes: z.string(),
+          notes: z.string().max(100000),
         })).optional(),
         overallResult: z.enum(["pass", "fail", "conditional-pass"]).optional(),
         completedDate: z.date().optional(),
-        reportUrl: z.string().optional(),
+        reportUrl: z.string().max(1024).optional(),
       })
     )
     .mutation(async ({ input }) => {
@@ -288,13 +288,13 @@ const fraudRouter = router({
     .input(
       z.object({
         id: z.number().optional(),
-        controlName: z.string(),
-        requirement: z.string().optional(),
+        controlName: z.string().max(1024),
+        requirement: z.string().max(1024).optional(),
         regulation: z.enum(["PSR", "PSD3", "Both"]).optional(),
         status: z.enum(["implemented", "in-progress", "gap", "not-applicable"]).optional(),
-        owner: z.string().optional(),
+        owner: z.string().max(1024).optional(),
         targetDate: z.date().optional(),
-        notes: z.string().optional(),
+        notes: z.string().max(100000).optional(),
         priority: z.enum(["critical", "high", "medium", "low"]).optional(),
       })
     )
@@ -345,9 +345,9 @@ const gdprCollabRouter = router({
     .input(
       z.object({
         breachId: z.number(),
-        name: z.string(),
-        email: z.string().optional(),
-        department: z.string().optional(),
+        name: z.string().max(512),
+        email: z.string().max(320).optional(),
+        department: z.string().max(1024).optional(),
         role: z.enum(["lead", "legal", "product", "tech", "risk", "compliance", "dpo", "observer"]),
       })
     )
@@ -385,11 +385,11 @@ const gdprCollabRouter = router({
     .input(
       z.object({
         breachId: z.number(),
-        actionItem: z.string(),
-        assignedTo: z.string().optional(),
+        actionItem: z.string().max(1024),
+        assignedTo: z.string().max(1024).optional(),
         status: z.enum(["open", "in-progress", "completed", "blocked"]).optional(),
         dueDate: z.date().optional(),
-        notes: z.string().optional(),
+        notes: z.string().max(100000).optional(),
       })
     )
     .mutation(async ({ input, ctx }) => {
@@ -407,7 +407,7 @@ const gdprCollabRouter = router({
       z.object({
         id: z.number(),
         status: z.enum(["open", "in-progress", "completed", "blocked"]).optional(),
-        notes: z.string().optional(),
+        notes: z.string().max(100000).optional(),
         completedAt: z.date().optional(),
       })
     )

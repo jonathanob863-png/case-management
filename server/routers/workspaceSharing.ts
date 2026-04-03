@@ -85,7 +85,7 @@ export const workspaceSharingRouter = router({
   cloneWorkspace: protectedProcedure
     .input(z.object({
       targetTenantId: z.number().optional(),
-      newTenantName: z.string().optional(),
+      newTenantName: z.string().max(1024).optional(),
       items: z.array(z.enum(["sops", "monitors", "config", "training"])),
     }))
     .mutation(async ({ ctx, input }) => {

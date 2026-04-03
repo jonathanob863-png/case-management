@@ -51,8 +51,8 @@ export const workspaceIntegrationsRouter = router({
       name: z.string().min(1),
       platform: z.enum(["slack", "teams", "google_chat", "email"]),
       webhookUrl: z.string().url().optional(),
-      channelName: z.string().optional(),
-      triggerEvents: z.array(z.string()).default([]),
+      channelName: z.string().max(1024).optional(),
+      triggerEvents: z.array(z.string().max(512)).default([]),
     }))
     .mutation(async ({ input, ctx }) => {
       const result = await rawExecute(
@@ -66,11 +66,11 @@ export const workspaceIntegrationsRouter = router({
   update: protectedProcedure
     .input(z.object({
       id: z.number(),
-      name: z.string().optional(),
-      webhookUrl: z.string().optional(),
-      channelName: z.string().optional(),
+      name: z.string().max(512).optional(),
+      webhookUrl: z.string().max(1024).optional(),
+      channelName: z.string().max(1024).optional(),
       isActive: z.boolean().optional(),
-      triggerEvents: z.array(z.string()).optional(),
+      triggerEvents: z.array(z.string().max(512)).optional(),
     }))
     .mutation(async ({ input }) => {
       const updates: string[] = [];
@@ -149,11 +149,11 @@ export const workspaceIntegrationsRouter = router({
   // Send a notification to all active integrations for an event type
   sendNotification: protectedProcedure
     .input(z.object({
-      eventType: z.string(),
-      title: z.string(),
-      message: z.string(),
+      eventType: z.string().max(1024),
+      title: z.string().max(512),
+      message: z.string().max(100000),
       severity: z.enum(["info", "warning", "critical"]).default("info"),
-      link: z.string().optional(),
+      link: z.string().max(2048).optional(),
     }))
     .mutation(async ({ input }) => {
       const integrations = await rawQuery(

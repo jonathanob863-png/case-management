@@ -26,8 +26,8 @@ export const scheduleRouter = router({
   // Get schedule for a specific month with optional region filter
   getMonthSchedule: protectedProcedure
     .input(z.object({
-      monthSheet: z.string(),
-      region: z.string().optional(),
+      monthSheet: z.string().max(1024),
+      region: z.string().max(1024).optional(),
     }))
     .query(async ({ input }) => {
       const conn = await getRawConn();

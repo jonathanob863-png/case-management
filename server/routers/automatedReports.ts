@@ -40,8 +40,8 @@ export const automatedReportsRouter = router({
   // Generate a Daily Brief
   generateDailyBrief: protectedProcedure
     .input(z.object({
-      date: z.string(), // YYYY-MM-DD
-      recipientEmails: z.string().optional(),
+      date: z.string().max(1024), // YYYY-MM-DD
+      recipientEmails: z.string().max(320).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
 
@@ -109,8 +109,8 @@ Keep the brief under 500 words. Include: Executive Summary, Key Cases, Threat La
   // Generate a Weekly Ops Report
   generateWeeklyOps: protectedProcedure
     .input(z.object({
-      weekStart: z.string(), // YYYY-MM-DD (Monday)
-      recipientEmails: z.string().optional(),
+      weekStart: z.string().max(1024), // YYYY-MM-DD (Monday)
+      recipientEmails: z.string().max(320).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const weekEnd = addDays(input.weekStart, 6);
@@ -182,7 +182,7 @@ Intelligence Highlights, Team Capacity & Utilization, Compliance Status, Risks &
     .input(z.object({
       year: z.number(),
       month: z.number(), // 1-12
-      recipientEmails: z.string().optional(),
+      recipientEmails: z.string().max(320).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const monthStart = `${input.year}-${String(input.month).padStart(2, "0")}-01`;
@@ -250,7 +250,7 @@ Team Performance, Strategic Observations, Recommendations for Next Month.`
     .input(z.object({
       year: z.number(),
       quarter: z.number(), // 1-4
-      recipientEmails: z.string().optional(),
+      recipientEmails: z.string().max(320).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const qStart = getQuarterStart(input.year, input.quarter);

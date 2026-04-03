@@ -51,10 +51,10 @@ export const isoAuditRouter = router({
       name: z.string().min(1),
       standard: z.enum(["ISO 27001", "ISO 27009", "DORA", "GDPR", "Combined"]),
       auditType: z.enum(["Internal", "External", "Surveillance", "Certification", "Gap Assessment"]),
-      scheduledDate: z.string().optional(),
-      leadAuditor: z.string().optional(),
-      scope: z.string().optional(),
-      notes: z.string().optional(),
+      scheduledDate: z.string().max(1024).optional(),
+      leadAuditor: z.string().max(1024).optional(),
+      scope: z.string().max(1024).optional(),
+      notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const [result] = await (await getDb()).insert(isoAudits).values({
@@ -110,13 +110,13 @@ export const isoAuditRouter = router({
   createFinding: protectedProcedure
     .input(z.object({
       auditId: z.number(),
-      controlDomain: z.string(),
-      controlRef: z.string(),
-      controlTitle: z.string().optional(),
+      controlDomain: z.string().max(1024),
+      controlRef: z.string().max(1024),
+      controlTitle: z.string().max(1024).optional(),
       status: z.enum(["Compliant", "Partial", "Non-Compliant", "Not Applicable"]),
       riskRating: z.enum(["Low", "Medium", "High", "Critical"]).optional(),
-      findingNotes: z.string().optional(),
-      evidence: z.string().optional(),
+      findingNotes: z.string().max(1024).optional(),
+      evidence: z.string().max(100000).optional(),
       standard: z.enum(["ISO 27001", "ISO 27009", "DORA", "GDPR"]),
     }))
     .mutation(async ({ input }) => {
@@ -129,8 +129,8 @@ export const isoAuditRouter = router({
       id: z.number(),
       status: z.enum(["Compliant", "Partial", "Non-Compliant", "Not Applicable"]).optional(),
       riskRating: z.enum(["Low", "Medium", "High", "Critical"]).optional(),
-      findingNotes: z.string().optional(),
-      evidence: z.string().optional(),
+      findingNotes: z.string().max(1024).optional(),
+      evidence: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input }) => {
       const { id, ...rest } = input;
@@ -164,9 +164,9 @@ export const isoAuditRouter = router({
       findingId: z.number().optional(),
       auditId: z.number(),
       description: z.string().min(1),
-      rootCause: z.string().optional(),
-      actionOwner: z.string().optional(),
-      targetDate: z.string().optional(),
+      rootCause: z.string().max(1024).optional(),
+      actionOwner: z.string().max(1024).optional(),
+      targetDate: z.string().max(1024).optional(),
       priority: z.enum(["Low", "Medium", "High", "Critical"]).optional(),
       standard: z.enum(["ISO 27001", "ISO 27009", "DORA", "GDPR"]),
     }))
@@ -184,9 +184,9 @@ export const isoAuditRouter = router({
     .input(z.object({
       id: z.number(),
       status: z.enum(["Open", "In Progress", "Pending Verification", "Closed", "Overdue"]).optional(),
-      evidence: z.string().optional(),
-      actionOwner: z.string().optional(),
-      targetDate: z.string().optional(),
+      evidence: z.string().max(100000).optional(),
+      actionOwner: z.string().max(1024).optional(),
+      targetDate: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input }) => {
       const { id, targetDate, ...rest } = input;
@@ -248,14 +248,14 @@ export const isoAuditRouter = router({
   upsertDoraControl: protectedProcedure
     .input(z.object({
       id: z.number().optional(),
-      articleRef: z.string(),
-      articleTitle: z.string(),
-      requirement: z.string(),
+      articleRef: z.string().max(1024),
+      articleTitle: z.string().max(1024),
+      requirement: z.string().max(1024),
       status: z.enum(["Compliant", "Partial", "Non-Compliant", "In Progress", "Not Applicable"]),
-      evidence: z.string().optional(),
-      owner: z.string().optional(),
-      notes: z.string().optional(),
-      nextReview: z.string().optional(),
+      evidence: z.string().max(100000).optional(),
+      owner: z.string().max(1024).optional(),
+      notes: z.string().max(100000).optional(),
+      nextReview: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input }) => {
       const { id, nextReview, ...rest } = input;
@@ -285,14 +285,14 @@ export const isoAuditRouter = router({
   upsertGdprControl: protectedProcedure
     .input(z.object({
       id: z.number().optional(),
-      articleRef: z.string(),
-      articleTitle: z.string(),
-      requirement: z.string(),
+      articleRef: z.string().max(1024),
+      articleTitle: z.string().max(1024),
+      requirement: z.string().max(1024),
       status: z.enum(["Compliant", "Partial", "Non-Compliant", "In Progress", "Not Applicable"]),
-      evidence: z.string().optional(),
-      owner: z.string().optional(),
-      notes: z.string().optional(),
-      nextReview: z.string().optional(),
+      evidence: z.string().max(100000).optional(),
+      owner: z.string().max(1024).optional(),
+      notes: z.string().max(100000).optional(),
+      nextReview: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input }) => {
       const { id, nextReview, ...rest } = input;
@@ -442,15 +442,15 @@ export const isoAuditRouter = router({
   upsertIso27009Control: protectedProcedure
     .input(z.object({
       id: z.number().optional(),
-      clauseRef: z.string(),
-      clauseTitle: z.string(),
-      sector: z.string(),
-      requirement: z.string(),
-      guidance: z.string().optional(),
+      clauseRef: z.string().max(1024),
+      clauseTitle: z.string().max(1024),
+      sector: z.string().max(1024),
+      requirement: z.string().max(1024),
+      guidance: z.string().max(1024).optional(),
       status: z.enum(["Compliant", "Partial", "Non-Compliant", "In Progress", "Not Applicable"]),
-      owner: z.string().optional(),
-      evidence: z.string().optional(),
-      notes: z.string().optional(),
+      owner: z.string().max(1024).optional(),
+      evidence: z.string().max(100000).optional(),
+      notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input }) => {
       const conn = await (await import('mysql2/promise')).createConnection(process.env.DATABASE_URL!);

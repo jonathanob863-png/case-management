@@ -101,15 +101,15 @@ export const ragRecommenderRouter = router({
       z.object({
         caseId: z.number(),
         caseType: z.string().default("case"),
-        title: z.string(),
-        description: z.string().optional(),
-        severity: z.string().optional(),
-        category: z.string().optional(),
-        status: z.string().optional(),
-        outcome: z.string().optional(),
+        title: z.string().max(512),
+        description: z.string().max(100000).optional(),
+        severity: z.string().max(1024).optional(),
+        category: z.string().max(1024).optional(),
+        status: z.string().max(1024).optional(),
+        outcome: z.string().max(1024).optional(),
         wasEscalated: z.boolean().default(false),
-        escalationLevel: z.string().optional(),
-        resolutionSummary: z.string().optional(),
+        escalationLevel: z.string().max(1024).optional(),
+        resolutionSummary: z.string().max(1024).optional(),
       })
     )
     .mutation(async ({ input }) => {
@@ -160,10 +160,10 @@ export const ragRecommenderRouter = router({
       z.object({
         caseId: z.number(),
         caseType: z.string().default("case"),
-        title: z.string(),
-        description: z.string().optional(),
-        severity: z.string().optional(),
-        category: z.string().optional(),
+        title: z.string().max(512),
+        description: z.string().max(100000).optional(),
+        severity: z.string().max(1024).optional(),
+        category: z.string().max(1024).optional(),
         forceRefresh: z.boolean().default(false),
       })
     )
@@ -311,7 +311,7 @@ export const ragRecommenderRouter = router({
       z.object({
         caseId: z.number(),
         caseType: z.string().default("case"),
-        overrideReason: z.string(),
+        overrideReason: z.string().max(1024),
       })
     )
     .mutation(async ({ input }) => {

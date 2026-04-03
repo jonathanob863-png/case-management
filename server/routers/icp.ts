@@ -28,9 +28,9 @@ export const icpRouter = router({
   createPlan: protectedProcedure
     .input(
       z.object({
-        plan_ref: z.string(),
-        title: z.string(),
-        context: z.string().optional(),
+        plan_ref: z.string().max(1024),
+        title: z.string().max(512),
+        context: z.string().max(1024).optional(),
         classification: z.enum(["UNCLASSIFIED", "RESTRICTED", "CONFIDENTIAL", "SECRET"]).default("RESTRICTED"),
       })
     )
@@ -71,8 +71,8 @@ export const icpRouter = router({
     .input(
       z.object({
         plan_id: z.number(),
-        ccir_ref: z.string(),
-        statement: z.string(),
+        ccir_ref: z.string().max(1024),
+        statement: z.string().max(1024),
         priority: z.number().default(1),
       })
     )
@@ -111,8 +111,8 @@ export const icpRouter = router({
     .input(
       z.object({
         ccir_id: z.number(),
-        ccir_statement: z.string(),
-        context: z.string(),
+        ccir_statement: z.string().max(1024),
+        context: z.string().max(1024),
       })
     )
     .mutation(async ({ input }) => {
@@ -183,8 +183,8 @@ Format your response as a JSON array of strings, e.g.:
     .input(
       z.object({
         ccir_id: z.number(),
-        pir_ref: z.string(),
-        question: z.string(),
+        pir_ref: z.string().max(1024),
+        question: z.string().max(1024),
         priority: z.number().default(1),
       })
     )
@@ -221,9 +221,9 @@ Format your response as a JSON array of strings, e.g.:
     .input(
       z.object({
         pir_id: z.number(),
-        ccir_statement: z.string(),
-        pir_question: z.string(),
-        context: z.string(),
+        ccir_statement: z.string().max(1024),
+        pir_question: z.string().max(1024),
+        context: z.string().max(1024),
       })
     )
     .mutation(async ({ input }) => {
@@ -311,9 +311,9 @@ Format your response as a JSON array of strings.`;
     .input(
       z.object({
         pir_id: z.number(),
-        sir_ref: z.string(),
-        question: z.string(),
-        collection_asset: z.string().optional(),
+        sir_ref: z.string().max(1024),
+        question: z.string().max(1024),
+        collection_asset: z.string().max(1024).optional(),
       })
     )
     .mutation(async ({ input }) => {
@@ -343,10 +343,10 @@ Format your response as a JSON array of strings.`;
     .input(
       z.object({
         sir_id: z.number(),
-        ccir_statement: z.string(),
-        pir_question: z.string(),
-        sir_question: z.string(),
-        context: z.string(),
+        ccir_statement: z.string().max(1024),
+        pir_question: z.string().max(1024),
+        sir_question: z.string().max(1024),
+        context: z.string().max(1024),
         limit: z.number().optional(),
       })
     )
@@ -443,8 +443,8 @@ Format your response as a JSON array of objects with fields: "data_point" (strin
     .input(
       z.object({
         sir_id: z.number(),
-        eei_ref: z.string(),
-        data_point: z.string(),
+        eei_ref: z.string().max(1024),
+        data_point: z.string().max(1024),
         answer_type: z.enum(["person", "number", "category", "boolean", "text"]).default("text"),
       })
     )
@@ -460,7 +460,7 @@ Format your response as a JSON array of objects with fields: "data_point" (strin
     .input(
       z.object({
         eei_id: z.number(),
-        answer: z.string(),
+        answer: z.string().max(1024),
       })
     )
     .mutation(async ({ input, ctx }) => {
@@ -476,7 +476,7 @@ Format your response as a JSON array of objects with fields: "data_point" (strin
   autoPopulateFromIntel: protectedProcedure
     .input(z.object({
       planId: z.number(),
-      region: z.string().optional(),
+      region: z.string().max(1024).optional(),
       severity: z.enum(["low", "medium", "high", "critical"]).optional(),
       hoursBack: z.number().default(72),
     }))

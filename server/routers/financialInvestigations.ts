@@ -163,9 +163,9 @@ export const financialInvestigationsRouter = router({
 
   listReports: protectedProcedure
     .input(z.object({
-      status: z.string().optional(),
-      riskRating: z.string().optional(),
-      search: z.string().optional(),
+      status: z.string().max(1024).optional(),
+      riskRating: z.string().max(1024).optional(),
+      search: z.string().max(1024).optional(),
       limit: z.number().default(50),
       offset: z.number().default(0),
     }))
@@ -205,15 +205,15 @@ export const financialInvestigationsRouter = router({
       report_ref: z.string().min(1),
       subject_name: z.string().min(1),
       subject_type: z.enum(["individual", "entity", "organisation"]).default("individual"),
-      subject_nationality: z.string().optional(),
-      subject_dob: z.string().optional(),
-      subject_id_number: z.string().optional(),
+      subject_nationality: z.string().max(1024).optional(),
+      subject_dob: z.string().max(1024).optional(),
+      subject_id_number: z.string().max(1024).optional(),
       report_type: z.enum(["standard", "enhanced", "simplified", "adverse_media"]).default("standard"),
       gdpr_consent: z.boolean().default(false),
-      data_retention_region: z.string().optional(),
-      assigned_to: z.string().optional(),
-      summary: z.string().optional(),
-      review_date: z.string().optional(),
+      data_retention_region: z.string().max(1024).optional(),
+      assigned_to: z.string().max(1024).optional(),
+      summary: z.string().max(100000).optional(),
+      review_date: z.string().max(1024).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const conn = await getConn();
@@ -243,19 +243,19 @@ export const financialInvestigationsRouter = router({
   updateReport: protectedProcedure
     .input(z.object({
       reportId: z.number(),
-      status: z.string().optional(),
-      risk_rating: z.string().optional(),
+      status: z.string().max(1024).optional(),
+      risk_rating: z.string().max(1024).optional(),
       risk_score: z.number().optional(),
       pep_match: z.boolean().optional(),
       sanctions_match: z.boolean().optional(),
       adverse_media: z.boolean().optional(),
-      findings: z.string().optional(),
-      recommendations: z.string().optional(),
-      summary: z.string().optional(),
-      assigned_to: z.string().optional(),
+      findings: z.string().max(100000).optional(),
+      recommendations: z.string().max(1024).optional(),
+      summary: z.string().max(100000).optional(),
+      assigned_to: z.string().max(1024).optional(),
       gdpr_consent: z.boolean().optional(),
-      data_retention_region: z.string().optional(),
-      review_date: z.string().optional(),
+      data_retention_region: z.string().max(1024).optional(),
+      review_date: z.string().max(1024).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const conn = await getConn();
@@ -299,9 +299,9 @@ export const financialInvestigationsRouter = router({
   runScreening: protectedProcedure
     .input(z.object({
       reportId: z.number(),
-      subjectName: z.string(),
-      subjectNationality: z.string().optional(),
-      subjectDob: z.string().optional(),
+      subjectName: z.string().max(1024),
+      subjectNationality: z.string().max(1024).optional(),
+      subjectDob: z.string().max(1024).optional(),
       subjectType: z.string().default("individual"),
       reportType: z.string().default("standard"),
     }))
@@ -511,10 +511,10 @@ export const financialInvestigationsRouter = router({
 
   listPEPs: protectedProcedure
     .input(z.object({
-      search: z.string().optional(),
-      category: z.string().optional(),
-      country: z.string().optional(),
-      riskLevel: z.string().optional(),
+      search: z.string().max(1024).optional(),
+      category: z.string().max(1024).optional(),
+      country: z.string().max(1024).optional(),
+      riskLevel: z.string().max(1024).optional(),
       limit: z.number().default(50),
       offset: z.number().default(0),
     }))
@@ -539,17 +539,17 @@ export const financialInvestigationsRouter = router({
   createPEP: protectedProcedure
     .input(z.object({
       full_name: z.string().min(1),
-      aliases: z.string().optional(),
-      nationality: z.string().optional(),
-      dob: z.string().optional(),
-      position: z.string().optional(),
+      aliases: z.string().max(1024).optional(),
+      nationality: z.string().max(1024).optional(),
+      dob: z.string().max(1024).optional(),
+      position: z.string().max(1024).optional(),
       category: z.enum(["head_of_state", "government_official", "judicial", "military", "state_owned_enterprise", "international_org", "family_member", "close_associate"]).default("government_official"),
-      country: z.string().optional(),
-      region: z.string().optional(),
+      country: z.string().max(1024).optional(),
+      region: z.string().max(1024).optional(),
       risk_level: z.enum(["low", "medium", "high", "critical"]).default("high"),
-      source: z.string().optional(),
-      source_url: z.string().optional(),
-      notes: z.string().optional(),
+      source: z.string().max(1024).optional(),
+      source_url: z.string().max(2048).optional(),
+      notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const conn = await getConn();
@@ -571,15 +571,15 @@ export const financialInvestigationsRouter = router({
   updatePEP: protectedProcedure
     .input(z.object({
       pepId: z.number(),
-      full_name: z.string().optional(),
-      aliases: z.string().optional(),
-      position: z.string().optional(),
-      category: z.string().optional(),
-      country: z.string().optional(),
-      region: z.string().optional(),
-      risk_level: z.string().optional(),
-      status: z.string().optional(),
-      notes: z.string().optional(),
+      full_name: z.string().max(1024).optional(),
+      aliases: z.string().max(1024).optional(),
+      position: z.string().max(1024).optional(),
+      category: z.string().max(1024).optional(),
+      country: z.string().max(1024).optional(),
+      region: z.string().max(1024).optional(),
+      risk_level: z.string().max(1024).optional(),
+      status: z.string().max(1024).optional(),
+      notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const conn = await getConn();
@@ -615,9 +615,9 @@ export const financialInvestigationsRouter = router({
 
   listSanctions: protectedProcedure
     .input(z.object({
-      search: z.string().optional(),
-      listName: z.string().optional(),
-      status: z.string().optional(),
+      search: z.string().max(1024).optional(),
+      listName: z.string().max(1024).optional(),
+      status: z.string().max(1024).optional(),
       limit: z.number().default(50),
       offset: z.number().default(0),
     }))
@@ -641,17 +641,17 @@ export const financialInvestigationsRouter = router({
   createSanction: protectedProcedure
     .input(z.object({
       list_name: z.string().min(1),
-      entry_ref: z.string().optional(),
+      entry_ref: z.string().max(1024).optional(),
       full_name: z.string().min(1),
-      aliases: z.string().optional(),
+      aliases: z.string().max(1024).optional(),
       entity_type: z.enum(["individual", "entity", "vessel", "aircraft"]).default("individual"),
-      nationality: z.string().optional(),
-      dob: z.string().optional(),
-      country: z.string().optional(),
-      sanction_type: z.string().optional(),
-      sanction_reason: z.string().optional(),
-      listed_date: z.string().optional(),
-      source: z.string().optional(),
+      nationality: z.string().max(1024).optional(),
+      dob: z.string().max(1024).optional(),
+      country: z.string().max(1024).optional(),
+      sanction_type: z.string().max(1024).optional(),
+      sanction_reason: z.string().max(1024).optional(),
+      listed_date: z.string().max(1024).optional(),
+      source: z.string().max(1024).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const conn = await getConn();
@@ -689,7 +689,7 @@ export const financialInvestigationsRouter = router({
     .input(z.object({
       resultId: z.number(),
       status: z.enum(["pending", "confirmed_match", "false_positive", "under_review"]),
-      analyst_notes: z.string().optional(),
+      analyst_notes: z.string().max(1024).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const conn = await getConn();
@@ -708,9 +708,9 @@ export const financialInvestigationsRouter = router({
 
   listRegFrameworks: protectedProcedure
     .input(z.object({
-      category: z.string().optional(),
-      jurisdiction: z.string().optional(),
-      status: z.string().optional(),
+      category: z.string().max(1024).optional(),
+      jurisdiction: z.string().max(1024).optional(),
+      status: z.string().max(1024).optional(),
     }))
     .query(async ({ ctx, input }) => {
       const conn = await getConn();
@@ -751,11 +751,11 @@ export const financialInvestigationsRouter = router({
   updateRegFramework: protectedProcedure
     .input(z.object({
       frameworkId: z.number(),
-      implementation_status: z.string().optional(),
-      owner: z.string().optional(),
-      evidence: z.string().optional(),
-      notes: z.string().optional(),
-      deadline: z.string().optional(),
+      implementation_status: z.string().max(1024).optional(),
+      owner: z.string().max(1024).optional(),
+      evidence: z.string().max(100000).optional(),
+      notes: z.string().max(100000).optional(),
+      deadline: z.string().max(1024).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const conn = await getConn();
@@ -780,8 +780,8 @@ export const financialInvestigationsRouter = router({
   translateRegulation: protectedProcedure
     .input(z.object({
       regulation: z.string().min(1),
-      jurisdiction: z.string().optional(),
-      context: z.string().optional(),
+      jurisdiction: z.string().max(1024).optional(),
+      context: z.string().max(1024).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const conn = await getConn();
@@ -888,8 +888,8 @@ export const financialInvestigationsRouter = router({
       reportId: z.number().optional(),
       entityType: z.enum(["report", "pep_entity", "sanctions_entry", "screening_result"]),
       entityId: z.number().optional(),
-      action: z.string(),
-      notes: z.string().optional(),
+      action: z.string().max(1024),
+      notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const { logAudit } = await import('../finInvAudit.js');
@@ -1101,8 +1101,8 @@ export const financialInvestigationsRouter = router({
     .input(z.object({
       reportId: z.number(),
       decision: z.enum(['approved', 'escalated', 'rejected']),
-      notes: z.string().optional(),
-      escalatedTo: z.string().optional(),
+      notes: z.string().max(100000).optional(),
+      escalatedTo: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const conn = await getConn();
@@ -1152,7 +1152,7 @@ export const financialInvestigationsRouter = router({
     }),
 
   getMlroQueue: protectedProcedure
-    .input(z.object({ status: z.string().optional(), limit: z.number().default(50) }))
+    .input(z.object({ status: z.string().max(1024).optional(), limit: z.number().default(50) }))
     .query(async ({ input }) => {
       const conn = await getConn();
       try {
@@ -1243,8 +1243,8 @@ export const financialInvestigationsRouter = router({
     .input(z.object({
       subjectName: z.string().min(1),
       activityType: z.string().min(1),
-      transactionDetails: z.string().optional(),
-      redFlagIndicators: z.string().optional(),
+      transactionDetails: z.string().max(1024).optional(),
+      redFlagIndicators: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input }) => {
       const prompt = `You are a Senior AML Compliance Officer. Generate a professional Suspicious Activity Report (SAR) narrative for the following subject and activity.

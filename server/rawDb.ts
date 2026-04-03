@@ -19,7 +19,7 @@ function getPool(): mysql.Pool {
   if (_pool) return _pool;
   _pool = mysql.createPool({
     uri: process.env.DATABASE_URL!,
-    connectionLimit: 10,
+    connectionLimit: 50,
     waitForConnections: true,
     queueLimit: 0,
     enableKeepAlive: true,

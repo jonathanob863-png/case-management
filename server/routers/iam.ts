@@ -24,9 +24,9 @@ export const iamRouter = router({
   createRole: protectedProcedure
     .input(z.object({
       name: z.string().min(1),
-      description: z.string().optional(),
+      description: z.string().max(100000).optional(),
       category: z.enum(["core", "intelligence", "compliance", "admin", "operations", "financial"]),
-      permissions: z.array(z.string()),
+      permissions: z.array(z.string().max(512)),
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
@@ -51,9 +51,9 @@ export const iamRouter = router({
     .input(z.object({
       id: z.number(),
       name: z.string().min(1).optional(),
-      description: z.string().optional(),
+      description: z.string().max(100000).optional(),
       category: z.enum(["core", "intelligence", "compliance", "admin", "operations", "financial"]).optional(),
-      permissions: z.array(z.string()).optional(),
+      permissions: z.array(z.string().max(512)).optional(),
     }))
     .mutation(async ({ input }) => {
       const db = await getDb();
@@ -131,7 +131,7 @@ export const iamRouter = router({
       userId: z.number(),
       roleId: z.number(),
       expiresAt: z.number().optional(),
-      notes: z.string().optional(),
+      notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
@@ -193,7 +193,7 @@ export const iamRouter = router({
   createAccessReview: protectedProcedure
     .input(z.object({
       name: z.string().min(1),
-      description: z.string().optional(),
+      description: z.string().max(100000).optional(),
       reviewerId: z.number().optional(),
       dueDate: z.number().optional(),
     }))
@@ -255,7 +255,7 @@ export const iamRouter = router({
       userId: z.number(),
       roleId: z.number(),
       decision: z.enum(["approve", "revoke"]),
-      justification: z.string().optional(),
+      justification: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();

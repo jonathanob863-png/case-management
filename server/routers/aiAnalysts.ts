@@ -144,10 +144,10 @@ export const aiAnalystsRouter = router({
   triageCase: protectedProcedure
     .input(z.object({
       caseId: z.number(),
-      caseTitle: z.string(),
-      caseDescription: z.string(),
-      casePriority: z.string(),
-      caseType: z.string().optional(),
+      caseTitle: z.string().max(512),
+      caseDescription: z.string().max(100000),
+      casePriority: z.string().max(1024),
+      caseType: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input }) => {
       const prompt = `You are AI-L1, an autonomous L1 Triage Analyst in a Security Operations Centre.
@@ -243,9 +243,9 @@ Respond with a JSON object containing:
   investigateCase: protectedProcedure
     .input(z.object({
       caseId: z.number(),
-      caseTitle: z.string(),
-      caseDescription: z.string(),
-      l1Summary: z.string().optional(),
+      caseTitle: z.string().max(512),
+      caseDescription: z.string().max(100000),
+      l1Summary: z.string().max(100000).optional(),
       l1Confidence: z.number().optional(),
     }))
     .mutation(async ({ input }) => {
@@ -327,10 +327,10 @@ Respond with JSON:
   advisoryAnalysis: protectedProcedure
     .input(z.object({
       caseId: z.number(),
-      caseTitle: z.string(),
-      caseDescription: z.string(),
-      l2Report: z.string().optional(),
-      mitreTechniques: z.array(z.string()).optional(),
+      caseTitle: z.string().max(512),
+      caseDescription: z.string().max(100000),
+      l2Report: z.string().max(100000).optional(),
+      mitreTechniques: z.array(z.string().max(512)).optional(),
     }))
     .mutation(async ({ input }) => {
       const prompt = `You are AI-L3, an advisory-only L3 Threat Hunter. You NEVER take direct action.
@@ -401,7 +401,7 @@ Respond with JSON:
   overrideDecision: protectedProcedure
     .input(z.object({
       decisionId: z.number(),
-      correctedVerdict: z.string(),
+      correctedVerdict: z.string().max(1024),
       reason: z.string().min(10),
     }))
     .mutation(async ({ ctx, input }) => {

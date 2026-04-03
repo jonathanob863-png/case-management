@@ -37,25 +37,25 @@ export const cryptoRouter = router({
   save: protectedProcedure
     .input(z.object({
       id: z.number().optional(),
-      reportRef: z.string().optional(),
+      reportRef: z.string().max(1024).optional(),
       caseName: z.string().min(1),
       walletAddress: z.string().min(1),
       blockchain: z.enum(["Bitcoin", "Ethereum", "Tron", "BNB Chain", "Solana", "Polygon", "Other"]).optional(),
-      investigator: z.string().optional(),
+      investigator: z.string().max(1024).optional(),
       category: z.enum(["Ransomware", "Scam / Fraud", "Darknet Market", "Stolen Funds", "Sanctions Evasion", "Money Laundering", "NFT Fraud", "Other"]).optional(),
       riskScore: z.number().min(0).max(100).optional(),
       riskRating: z.enum(["Low", "Medium", "High", "Critical"]).optional(),
       workflowStatus: z.enum(["analyst_draft", "sme_review", "analyst_accept", "finalized"]).optional(),
       isHighPriority: z.boolean().optional(),
-      execSummary: z.string().optional(),
-      walletProfile: z.string().optional(),
-      transactionGraphAnalysis: z.string().optional(),
-      exchangeCounterpartyId: z.string().optional(),
-      mixerTumblerDetection: z.string().optional(),
-      riskScoringRationale: z.string().optional(),
-      attributionClustering: z.string().optional(),
-      onOffRampAnalysis: z.string().optional(),
-      findingsReferral: z.string().optional(),
+      execSummary: z.string().max(1024).optional(),
+      walletProfile: z.string().max(1024).optional(),
+      transactionGraphAnalysis: z.string().max(1024).optional(),
+      exchangeCounterpartyId: z.string().max(1024).optional(),
+      mixerTumblerDetection: z.string().max(1024).optional(),
+      riskScoringRationale: z.string().max(1024).optional(),
+      attributionClustering: z.string().max(1024).optional(),
+      onOffRampAnalysis: z.string().max(1024).optional(),
+      findingsReferral: z.string().max(1024).optional(),
       doneExecSummary: z.boolean().optional(),
       doneWalletProfile: z.boolean().optional(),
       doneTransactionGraph: z.boolean().optional(),
@@ -98,11 +98,11 @@ export const cryptoRouter = router({
   // AI: write a single section
   aiWriteSection: protectedProcedure
     .input(z.object({
-      sectionId: z.string(),
-      walletAddress: z.string(),
-      blockchain: z.string(),
-      category: z.string(),
-      notes: z.string().optional(),
+      sectionId: z.string().max(1024),
+      walletAddress: z.string().max(1024),
+      blockchain: z.string().max(1024),
+      category: z.string().max(1024),
+      notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input }) => {
       const sectionPrompts: Record<string, string> = {
@@ -131,10 +131,10 @@ export const cryptoRouter = router({
   agentRunInvestigation: protectedProcedure
     .input(z.object({
       id: z.number(),
-      walletAddress: z.string(),
-      blockchain: z.string(),
-      category: z.string(),
-      additionalContext: z.string().optional(),
+      walletAddress: z.string().max(1024),
+      blockchain: z.string().max(1024),
+      category: z.string().max(1024),
+      additionalContext: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input }) => {
       const db = await getDb();
@@ -204,9 +204,9 @@ export const cryptoRouter = router({
   // Blockchain explorer search (OSINT simulation)
   runBlockchainSearch: protectedProcedure
     .input(z.object({
-      walletAddress: z.string(),
-      blockchain: z.string(),
-      category: z.string(),
+      walletAddress: z.string().max(1024),
+      blockchain: z.string().max(1024),
+      category: z.string().max(1024),
     }))
     .mutation(async ({ input }) => {
       const resp = await invokeLLM({

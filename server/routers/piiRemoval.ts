@@ -116,11 +116,11 @@ export const piiRemovalRouter = router({
   create: protectedProcedure
     .input(z.object({
       subjectName: z.string().min(1),
-      subjectEmail: z.string().optional(),
-      subjectPhone: z.string().optional(),
-      subjectAddress: z.string().optional(),
-      subjectEmployer: z.string().optional(),
-      subjectDob: z.string().optional(),
+      subjectEmail: z.string().max(1024).optional(),
+      subjectPhone: z.string().max(1024).optional(),
+      subjectAddress: z.string().max(1024).optional(),
+      subjectEmployer: z.string().max(1024).optional(),
+      subjectDob: z.string().max(1024).optional(),
       orpId: z.number().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
@@ -249,7 +249,7 @@ For each finding, provide the specific data likely present and removal instructi
     .input(z.object({
       itemId: z.number(),
       status: z.enum(["pending", "requested", "removed", "unremovable", "not_applicable"]),
-      notes: z.string().optional(),
+      notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input }) => {
       const conn = await getConn();

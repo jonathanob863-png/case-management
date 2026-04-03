@@ -80,11 +80,11 @@ export const gdprComplianceRouter = router({
       subjectType: z.enum(["person", "organisation", "vessel", "domain", "other"]).default("person"),
       region: z.enum(["EU_EEA", "UK", "US", "APAC", "LATAM", "GLOBAL"]),
       lawfulBasis: z.enum(["legitimate_interest", "legal_obligation", "vital_interests", "public_task", "consent", "contract"]),
-      lawfulBasisNotes: z.string().optional(),
+      lawfulBasisNotes: z.string().max(1024).optional(),
       retentionDays: z.number().int().positive(),
       recordType: z.enum(["orp", "ddrs", "monitoring", "case", "entity", "investigation", "other"]),
       linkedRecordId: z.number().optional(),
-      notes: z.string().optional(),
+      notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const conn = await getConn();
@@ -139,10 +139,10 @@ export const gdprComplianceRouter = router({
   // ── List compliance records with filters ─────────────────────────────────
   listRecords: protectedProcedure
     .input(z.object({
-      recordType: z.string().optional(),
-      region: z.string().optional(),
-      status: z.string().optional(),
-      search: z.string().optional(),
+      recordType: z.string().max(1024).optional(),
+      region: z.string().max(1024).optional(),
+      status: z.string().max(1024).optional(),
+      search: z.string().max(1024).optional(),
       limit: z.number().default(50),
     }).optional())
     .query(async ({ input }) => {
@@ -180,7 +180,7 @@ export const gdprComplianceRouter = router({
     .input(z.object({
       id: z.number(),
       extendDays: z.number().optional(),
-      notes: z.string().optional(),
+      notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const conn = await getConn();
@@ -290,8 +290,8 @@ export const gdprComplianceRouter = router({
       subjectName: z.string().min(1),
       subjectEmail: z.string().email().optional(),
       requestType: z.enum(["access", "erasure", "rectification", "portability", "restriction", "objection"]),
-      assignedTo: z.string().optional(),
-      notes: z.string().optional(),
+      assignedTo: z.string().max(1024).optional(),
+      notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const conn = await getConn();
@@ -333,8 +333,8 @@ export const gdprComplianceRouter = router({
     .input(z.object({
       id: z.number(),
       status: z.enum(["received", "in_progress", "completed", "rejected", "partially_completed"]),
-      responseSummary: z.string().optional(),
-      rejectionReason: z.string().optional(),
+      responseSummary: z.string().max(1024).optional(),
+      rejectionReason: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input }) => {
       const conn = await getConn();

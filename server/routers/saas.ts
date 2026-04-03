@@ -68,8 +68,8 @@ export const saasRouter = router({
       maxRequestsPerMonth: z.number().min(1).default(50),
       contactEmail: z.string().email().optional(),
       billingEmail: z.string().email().optional(),
-      customDomain: z.string().optional(),
-      primaryColor: z.string().optional(),
+      customDomain: z.string().max(2048).optional(),
+      primaryColor: z.string().max(1024).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
@@ -101,15 +101,15 @@ export const saasRouter = router({
   updateTenant: protectedProcedure
     .input(z.object({
       id: z.number(),
-      name: z.string().optional(),
+      name: z.string().max(512).optional(),
       status: z.enum(["active", "suspended", "cancelled"]).optional(),
       plan: z.enum(["trial", "starter", "professional", "enterprise"]).optional(),
       maxAnalysts: z.number().optional(),
       maxRequestsPerMonth: z.number().optional(),
-      contactEmail: z.string().optional(),
-      billingEmail: z.string().optional(),
-      customDomain: z.string().optional(),
-      primaryColor: z.string().optional(),
+      contactEmail: z.string().max(320).optional(),
+      billingEmail: z.string().max(320).optional(),
+      customDomain: z.string().max(2048).optional(),
+      primaryColor: z.string().max(1024).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
@@ -191,11 +191,11 @@ export const saasRouter = router({
   addBillingRecord: protectedProcedure
     .input(z.object({
       tenantId: z.number(),
-      reportType: z.string(),
-      reportRef: z.string().optional(),
+      reportType: z.string().max(1024),
+      reportRef: z.string().max(1024).optional(),
       amount: z.number().positive(),
       currency: z.string().default("GBP"),
-      notes: z.string().optional(),
+      notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });

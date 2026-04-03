@@ -10,8 +10,8 @@ async function getConn() {
 
 // ─── Search Query Schema ──────────────────────────────────────────────────────
 const SearchQuerySchema = z.object({
-  query: z.string(),
-  label: z.string(),
+  query: z.string().max(1024),
+  label: z.string().max(512),
   active: z.boolean().default(true),
 });
 
@@ -124,7 +124,7 @@ export const subjectMonitoringRouter = router({
   list: protectedProcedure
     .input(z.object({
       activeOnly: z.boolean().optional(),
-      search: z.string().optional(),
+      search: z.string().max(1024).optional(),
     }).optional())
     .query(async ({ input }) => {
       const conn = await getConn();
@@ -184,7 +184,7 @@ export const subjectMonitoringRouter = router({
       searchQueries: z.array(SearchQuerySchema).min(1),
       schedule: z.enum(["daily", "weekly", "fortnightly", "monthly"]).default("weekly"),
       sentimentThreshold: z.enum(["all", "negative_only", "high_risk_only"]).default("all"),
-      notes: z.string().optional(),
+      notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const conn = await getConn();
@@ -210,12 +210,12 @@ export const subjectMonitoringRouter = router({
   update: protectedProcedure
     .input(z.object({
       id: z.number(),
-      subjectName: z.string().optional(),
+      subjectName: z.string().max(1024).optional(),
       searchQueries: z.array(SearchQuerySchema).optional(),
       schedule: z.enum(["daily", "weekly", "fortnightly", "monthly"]).optional(),
       sentimentThreshold: z.enum(["all", "negative_only", "high_risk_only"]).optional(),
       isActive: z.boolean().optional(),
-      notes: z.string().optional(),
+      notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input }) => {
       const conn = await getConn();
@@ -340,8 +340,8 @@ export const subjectMonitoringRouter = router({
   generateReport: protectedProcedure
     .input(z.object({
       id: z.number(),
-      fromDate: z.string().optional(),
-      toDate: z.string().optional(),
+      fromDate: z.string().max(1024).optional(),
+      toDate: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input }) => {
       const conn = await getConn();

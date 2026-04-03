@@ -34,20 +34,20 @@ export const stakeholderPortalRouter = router({
   createPortal: protectedProcedure
     .input(z.object({
       name: z.string().min(1),
-      recipientName: z.string().optional(),
-      recipientOrg: z.string().optional(),
-      recipientEmail: z.string().optional(),
+      recipientName: z.string().max(1024).optional(),
+      recipientOrg: z.string().max(1024).optional(),
+      recipientEmail: z.string().max(320).optional(),
       // What content to expose
       exposeRazor: z.boolean().default(false),
       exposeCountryRisk: z.boolean().default(false),
       exposePeriodicReviews: z.boolean().default(false),
       // Filters
       razorMinSeverity: z.enum(["INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"]).optional(),
-      allowedCountries: z.string().optional(), // comma-separated
-      allowedReviewIds: z.string().optional(), // comma-separated IDs
+      allowedCountries: z.string().max(1024).optional(), // comma-separated
+      allowedReviewIds: z.string().max(1024).optional(), // comma-separated IDs
       // Expiry
-      expiresAt: z.string().optional(),
-      notes: z.string().optional(),
+      expiresAt: z.string().max(1024).optional(),
+      notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();

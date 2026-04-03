@@ -49,9 +49,9 @@ export const razorRouter = router({
   // ── OSINT Feed ───────────────────────────────────────────────────────────
   getOsintFeed: protectedProcedure
     .input(z.object({
-      monitorId: z.string().optional(),
-      region: z.string().optional(),
-      severity: z.string().optional(),
+      monitorId: z.string().max(1024).optional(),
+      region: z.string().max(1024).optional(),
+      severity: z.string().max(1024).optional(),
       limit: z.number().default(50),
     }))
     .query(async ({ input }) => {
@@ -73,15 +73,15 @@ export const razorRouter = router({
 
   createOsintEntry: protectedProcedure
     .input(z.object({
-      monitorId: z.string(),
+      monitorId: z.string().max(1024),
       title: z.string().min(1),
-      summary: z.string(),
-      source: z.string().optional(),
-      sourceUrl: z.string().optional(),
-      region: z.string().optional(),
+      summary: z.string().max(100000),
+      source: z.string().max(1024).optional(),
+      sourceUrl: z.string().max(2048).optional(),
+      region: z.string().max(1024).optional(),
       severity: z.enum(["low", "medium", "high", "critical"]).default("low"),
-      category: z.string().optional(),
-      location: z.string().optional(),
+      category: z.string().max(1024).optional(),
+      location: z.string().max(1024).optional(),
       lat: z.number().optional(),
       lng: z.number().optional(),
       escalated: z.boolean().default(false),
@@ -153,7 +153,7 @@ export const razorRouter = router({
 
   // ── Watchlist ────────────────────────────────────────────────────────────
   getWatchlist: protectedProcedure
-    .input(z.object({ category: z.string().optional(), status: z.string().optional() }))
+    .input(z.object({ category: z.string().max(1024).optional(), status: z.string().optional() }))
     .query(async ({ input }) => {
       const conn = await getRawConn();
       try {
@@ -173,11 +173,11 @@ export const razorRouter = router({
     .input(z.object({
       subject: z.string().min(1),
       category: z.enum(["person", "location", "organisation", "keyword", "vessel", "vehicle"]),
-      description: z.string().optional(),
-      aliases: z.string().optional(),
-      region: z.string().optional(),
+      description: z.string().max(100000).optional(),
+      aliases: z.string().max(1024).optional(),
+      region: z.string().max(1024).optional(),
       priority: z.enum(["low", "medium", "high", "critical"]).default("medium"),
-      linkedMonitors: z.string().optional(),
+      linkedMonitors: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
@@ -301,11 +301,11 @@ export const razorRouter = router({
   aiClassifyThreat: protectedProcedure
     .input(z.object({
       entryId: z.number().optional(),
-      title: z.string(),
-      summary: z.string(),
-      monitorId: z.string().optional(),
-      region: z.string().optional(),
-      source: z.string().optional(),
+      title: z.string().max(512),
+      summary: z.string().max(100000),
+      monitorId: z.string().max(1024).optional(),
+      region: z.string().max(1024).optional(),
+      source: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input }) => {
       const resp = await invokeLLM({
@@ -357,8 +357,8 @@ export const razorRouter = router({
   // ─── AGENTIC AI: Pattern Analyser ─────────────────────────────────────────
   aiAnalysePatterns: protectedProcedure
     .input(z.object({
-      monitorId: z.string().optional(),
-      region: z.string().optional(),
+      monitorId: z.string().max(1024).optional(),
+      region: z.string().max(1024).optional(),
       lookbackHours: z.number().default(72),
     }))
     .mutation(async ({ input }) => {
@@ -414,7 +414,7 @@ export const razorRouter = router({
   askSentinel: protectedProcedure
     .input(z.object({
       question: z.string().min(1),
-      context: z.string().optional(),
+      context: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input }) => {
       const response = await invokeLLM({

@@ -38,15 +38,15 @@ export const hoursCapacityRouter = router({
   // Upsert capacity for an analyst for a given week
   upsertCapacity: protectedProcedure
     .input(z.object({
-      analystName: z.string(),
-      analystEmail: z.string().optional(),
-      region: z.string().optional(),
-      weekStart: z.string(),
+      analystName: z.string().max(1024),
+      analystEmail: z.string().max(320).optional(),
+      region: z.string().max(1024).optional(),
+      weekStart: z.string().max(1024),
       totalCapacityHours: z.number().default(40),
       ptoHours: z.number().default(0),
       trainingHours: z.number().default(0),
       meetingHours: z.number().default(0),
-      notes: z.string().optional(),
+      notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const available = input.totalCapacityHours - input.ptoHours - input.trainingHours - input.meetingHours;
@@ -114,13 +114,13 @@ export const hoursCapacityRouter = router({
   logHours: protectedProcedure
     .input(z.object({
       caseId: z.number(),
-      caseRef: z.string().optional(),
-      analystName: z.string(),
-      analystEmail: z.string().optional(),
-      logDate: z.string(), // YYYY-MM-DD
+      caseRef: z.string().max(1024).optional(),
+      analystName: z.string().max(1024),
+      analystEmail: z.string().max(320).optional(),
+      logDate: z.string().max(1024), // YYYY-MM-DD
       hoursLogged: z.number().min(0.25).max(24),
       activityType: z.enum(["research", "writing", "review", "meeting", "admin", "other"]).default("research"),
-      description: z.string().optional(),
+      description: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const result = await rawExecute(
@@ -169,7 +169,7 @@ export const hoursCapacityRouter = router({
 
   // Get capacity summary for a date range (for management overview)
   getCapacitySummary: protectedProcedure
-    .input(z.object({ fromWeek: z.string(), toWeek: z.string() }))
+    .input(z.object({ fromWeek: z.string().max(1024), toWeek: z.string() }))
     .query(async ({ input }) => {
       const rows = await rawQuery(
         `SELECT 

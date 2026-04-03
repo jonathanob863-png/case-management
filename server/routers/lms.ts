@@ -96,7 +96,7 @@ export const lmsRouter = router({
   updateProgress: protectedProcedure
     .input(z.object({
       trackId: z.enum(["4-week", "8-week", "12-week"]),
-      moduleId: z.string(),
+      moduleId: z.string().max(1024),
       weekNumber: z.number(),
       completed: z.boolean().optional(),
       timeSpentSeconds: z.number().optional(),
@@ -136,7 +136,7 @@ export const lmsRouter = router({
   getQuiz: protectedProcedure
     .input(z.object({
       trackId: z.enum(["4-week", "8-week", "12-week"]),
-      moduleId: z.string(),
+      moduleId: z.string().max(1024),
     }))
     .query(async ({ input }) => {
       const track = curriculum[input.trackId];
@@ -164,7 +164,7 @@ export const lmsRouter = router({
   submitQuiz: protectedProcedure
     .input(z.object({
       trackId: z.enum(["4-week", "8-week", "12-week"]),
-      moduleId: z.string(),
+      moduleId: z.string().max(1024),
       answers: z.record(z.string(), z.string()), // questionId -> selectedOption
     }))
     .mutation(async ({ input, ctx }) => {
@@ -275,10 +275,10 @@ export const lmsRouter = router({
   submitAssignment: protectedProcedure
     .input(z.object({
       trackId: z.enum(["4-week", "8-week", "12-week"]),
-      assignmentId: z.string(),
+      assignmentId: z.string().max(1024),
       weekNumber: z.number(),
-      title: z.string(),
-      submissionText: z.string(),
+      title: z.string().max(512),
+      submissionText: z.string().max(1024),
       isDraft: z.boolean().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
@@ -327,9 +327,9 @@ export const lmsRouter = router({
   // Manager: grade an assignment
   gradeAssignment: protectedProcedure
     .input(z.object({
-      userId: z.string(),
-      assignmentId: z.string(),
-      feedback: z.string(),
+      userId: z.string().max(256),
+      assignmentId: z.string().max(1024),
+      feedback: z.string().max(1024),
       score: z.number().min(0).max(100),
     }))
     .mutation(async ({ input, ctx }) => {

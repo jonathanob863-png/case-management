@@ -35,9 +35,9 @@ const REVIEW_TEMPLATES = {
 export const periodicReviewsRouter = router({
   list: protectedProcedure
     .input(z.object({
-      search: z.string().optional(),
-      reviewType: z.string().optional(),
-      status: z.string().optional(),
+      search: z.string().max(1024).optional(),
+      reviewType: z.string().max(1024).optional(),
+      status: z.string().max(1024).optional(),
     }))
     .query(async ({ input }) => {
       const conn = await getRawConn();
@@ -87,7 +87,7 @@ export const periodicReviewsRouter = router({
       subject: z.string().min(1),
       reviewType: z.enum(["country", "subject", "topic", "incident"]),
       reviewFrequency: z.enum(["weekly", "monthly", "quarterly", "ad_hoc"]).optional(),
-      analyst: z.string().optional(),
+      analyst: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
@@ -118,12 +118,12 @@ export const periodicReviewsRouter = router({
   update: protectedProcedure
     .input(z.object({
       id: z.number(),
-      title: z.string().optional(),
+      title: z.string().max(512).optional(),
       status: z.enum(["draft", "in_review", "approved", "published"]).optional(),
-      sectionsJson: z.string().optional(),
-      analyst: z.string().optional(),
-      reviewFrequency: z.string().optional(),
-      changeSummary: z.string().optional(),
+      sectionsJson: z.string().max(1024).optional(),
+      analyst: z.string().max(1024).optional(),
+      reviewFrequency: z.string().max(1024).optional(),
+      changeSummary: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input }) => {
       const conn = await getRawConn();
@@ -149,8 +149,8 @@ export const periodicReviewsRouter = router({
   saveVersion: protectedProcedure
     .input(z.object({
       id: z.number(),
-      changeSummary: z.string().optional(),
-      analyst: z.string().optional(),
+      changeSummary: z.string().max(1024).optional(),
+      analyst: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input }) => {
       const conn = await getRawConn();

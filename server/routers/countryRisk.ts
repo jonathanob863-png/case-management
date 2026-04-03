@@ -32,7 +32,7 @@ const SEED_COUNTRIES = [
 
 export const countryRiskRouter = router({
   list: protectedProcedure
-    .input(z.object({ region: z.string().optional(), riskRating: z.string().optional() }))
+    .input(z.object({ region: z.string().max(1024).optional(), riskRating: z.string().optional() }))
     .query(async ({ input }) => {
       const conn = await getRawConn();
       try {
@@ -88,10 +88,10 @@ export const countryRiskRouter = router({
       healthScore: z.number().min(0).max(100).optional(),
       naturalDisasterScore: z.number().min(0).max(100).optional(),
       transportScore: z.number().min(0).max(100).optional(),
-      summary: z.string().optional(),
-      travelAdvice: z.string().optional(),
-      keyThreats: z.string().optional(),
-      analyst: z.string().optional(),
+      summary: z.string().max(100000).optional(),
+      travelAdvice: z.string().max(1024).optional(),
+      keyThreats: z.string().max(1024).optional(),
+      analyst: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
@@ -126,10 +126,10 @@ export const countryRiskRouter = router({
       healthScore: z.number().min(0).max(100).optional(),
       naturalDisasterScore: z.number().min(0).max(100).optional(),
       transportScore: z.number().min(0).max(100).optional(),
-      summary: z.string().optional(),
-      travelAdvice: z.string().optional(),
-      keyThreats: z.string().optional(),
-      analyst: z.string().optional(),
+      summary: z.string().max(100000).optional(),
+      travelAdvice: z.string().max(1024).optional(),
+      keyThreats: z.string().max(1024).optional(),
+      analyst: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input }) => {
       const conn = await getRawConn();
@@ -215,9 +215,9 @@ export const countryRiskRouter = router({
   // AI: auto-generate a risk assessment for a country/location
   aiAutoPopulate: protectedProcedure
     .input(z.object({
-      countryName: z.string(),
-      eventName: z.string().optional(),
-      eventDate: z.string().optional(),
+      countryName: z.string().max(1024),
+      eventName: z.string().max(1024).optional(),
+      eventDate: z.string().max(1024).optional(),
       reportType: z.enum(["ERA", "TRA"]),
     }))
     .mutation(async ({ input }) => {
@@ -287,7 +287,7 @@ Key Threats: ${country.key_threats ?? "No specific threats recorded"}`
   runAssessment: protectedProcedure
     .input(z.object({
       country: z.string().min(1),
-      context: z.string().optional(), // optional extra context (event, date, etc.)
+      context: z.string().max(1024).optional(), // optional extra context (event, date, etc.)
     }))
     .mutation(async ({ input }) => {
       const QUESTIONS = [

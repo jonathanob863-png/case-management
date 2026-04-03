@@ -81,10 +81,10 @@ export const gdprBreachRouter = router({
       severity: z.enum(["low", "medium", "high", "critical"]),
       breachType: z.enum(["confidentiality", "integrity", "availability", "combined"]),
       description: z.string().min(1),
-      dataCategories: z.array(z.string()).optional(),
+      dataCategories: z.array(z.string().max(512)).optional(),
       estimatedRecords: z.number().optional(),
-      affectedRegions: z.array(z.string()).optional(),
-      immediateActions: z.string().optional(),
+      affectedRegions: z.array(z.string().max(512)).optional(),
+      immediateActions: z.string().max(1024).optional(),
       managerEmail: z.string().email().optional(),
       supervisoryAuthorityRequired: z.boolean().default(false),
     }))
@@ -136,10 +136,10 @@ export const gdprBreachRouter = router({
     .input(z.object({
       id: z.number(),
       status: z.enum(["discovered", "assessing", "notifying", "remediated", "closed"]).optional(),
-      rootCause: z.string().optional(),
-      immediateActions: z.string().optional(),
+      rootCause: z.string().max(1024).optional(),
+      immediateActions: z.string().max(1024).optional(),
       supervisoryAuthorityRequired: z.boolean().optional(),
-      authorityNotificationDraft: z.string().optional(),
+      authorityNotificationDraft: z.string().max(1024).optional(),
       subjectsNotified: z.boolean().optional(),
     }))
     .mutation(async ({ input, ctx }) => {

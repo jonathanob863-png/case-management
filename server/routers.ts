@@ -139,7 +139,7 @@ export const appRouter = router({
   // ─── TOOL 1: SOP BOT ────────────────────────────────────────────────────────
   sop: router({
     list: protectedProcedure
-      .input(z.object({ search: z.string().optional(), category: z.string().optional() }))
+      .input(z.object({ search: z.string().max(1024).optional(), category: z.string().optional() }))
       .query(async ({ input }) => {
         const db = await getDb();
         if (!db) return [];
@@ -161,12 +161,12 @@ export const appRouter = router({
     create: protectedProcedure
       .input(z.object({
         title: z.string().min(1),
-        category: z.string().optional(),
-        content: z.string().optional(),
-        tags: z.string().optional(),
-        driveUrl: z.string().optional(),
-        version: z.string().optional(),
-        owner: z.string().optional(),
+        category: z.string().max(1024).optional(),
+        content: z.string().max(100000).optional(),
+        tags: z.string().max(1024).optional(),
+        driveUrl: z.string().max(1024).optional(),
+        version: z.string().max(1024).optional(),
+        owner: z.string().max(1024).optional(),
       }))
       .mutation(async ({ input }) => {
         const db = await getDb();
@@ -175,7 +175,7 @@ export const appRouter = router({
         return { success: true };
       }),
     update: protectedProcedure
-      .input(z.object({ id: z.number(), title: z.string().optional(), category: z.string().optional(), content: z.string().optional(), tags: z.string().optional(), driveUrl: z.string().optional(), version: z.string().optional(), owner: z.string().optional(), changeNote: z.string().optional() }))
+      .input(z.object({ id: z.number(), title: z.string().max(512).optional(), category: z.string().max(1024).optional(), content: z.string().max(100000).optional(), tags: z.string().max(1024).optional(), driveUrl: z.string().max(1024).optional(), version: z.string().max(1024).optional(), owner: z.string().max(1024).optional(), changeNote: z.string().optional() }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
@@ -209,7 +209,7 @@ export const appRouter = router({
         return { success: true };
       }),
     askAI: protectedProcedure
-      .input(z.object({ question: z.string(), context: z.string().optional() }))
+      .input(z.object({ question: z.string().max(1024), context: z.string().optional() }))
       .mutation(async ({ input }) => {
         const response = await invokeLLM({
           messages: [
@@ -223,7 +223,7 @@ export const appRouter = router({
     // ─── AGENTIC AI: Multi-step SOP Resolver ──────────────────────────────
     aiResolveQuery: protectedProcedure
       .input(z.object({
-        question: z.string(),
+        question: z.string().max(1024),
         conversationHistory: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string() })).optional(),
       }))
       .mutation(async ({ input }) => {
@@ -297,7 +297,7 @@ export const appRouter = router({
         return db.select().from(monitoringSearches).where(eq(monitoringSearches.isActive, true)).orderBy(monitoringSearches.name);
       }),
     create: protectedProcedure
-      .input(z.object({ name: z.string().min(1), query: z.string().min(1), platforms: z.array(z.string()).optional(), category: z.string().optional(), description: z.string().optional() }))
+      .input(z.object({ name: z.string().min(1), query: z.string().min(1), platforms: z.array(z.string().max(512)).optional(), category: z.string().max(1024).optional(), description: z.string().optional() }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
@@ -316,10 +316,10 @@ export const appRouter = router({
     // ─── AGENTIC AI: Search Term Suggester ────────────────────────────────
     aiSuggestSearchTerms: protectedProcedure
       .input(z.object({
-        topic: z.string(),
-        region: z.string().optional(),
-        threatType: z.string().optional(),
-        existingSearches: z.array(z.string()).optional(),
+        topic: z.string().max(1024),
+        region: z.string().max(1024).optional(),
+        threatType: z.string().max(1024).optional(),
+        existingSearches: z.array(z.string().max(512)).optional(),
       }))
       .mutation(async ({ input }) => {
         const existing = input.existingSearches?.join(", ") ?? "None";
@@ -363,10 +363,10 @@ export const appRouter = router({
     // ─── AGENTIC AI: Hit Classifier ───────────────────────────────────────
     aiClassifyHit: protectedProcedure
       .input(z.object({
-        searchQuery: z.string(),
-        hitContent: z.string(),
-        hitSource: z.string().optional(),
-        hitUrl: z.string().optional(),
+        searchQuery: z.string().max(1024),
+        hitContent: z.string().max(1024),
+        hitSource: z.string().max(1024).optional(),
+        hitUrl: z.string().max(1024).optional(),
       }))
       .mutation(async ({ input }) => {
         const resp = await invokeLLM({
@@ -413,13 +413,13 @@ export const appRouter = router({
     create: protectedProcedure
       .input(z.object({
         subject: z.string().min(1),
-        description: z.string().optional(),
+        description: z.string().max(100000).optional(),
         severity: z.enum(["low", "medium", "high", "critical"]).optional(),
-        platform: z.string().optional(),
-        sourceUrl: z.string().optional(),
-        assignedTo: z.string().optional(),
-        butterflyRef: z.string().optional(),
-        notes: z.string().optional(),
+        platform: z.string().max(1024).optional(),
+        sourceUrl: z.string().max(2048).optional(),
+        assignedTo: z.string().max(1024).optional(),
+        butterflyRef: z.string().max(1024).optional(),
+        notes: z.string().max(100000).optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
@@ -428,7 +428,7 @@ export const appRouter = router({
         return { success: true };
       }),
     update: protectedProcedure
-      .input(z.object({ id: z.number(), status: z.enum(["open", "in_progress", "escalated", "closed"]).optional(), assignedTo: z.string().optional(), butterflyRef: z.string().optional(), notes: z.string().optional() }))
+      .input(z.object({ id: z.number(), status: z.enum(["open", "in_progress", "escalated", "closed"]).optional(), assignedTo: z.string().max(1024).optional(), butterflyRef: z.string().max(1024).optional(), notes: z.string().optional() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
@@ -441,7 +441,7 @@ export const appRouter = router({
   // ─── TOOL 4: T&D TASK DASHBOARD ─────────────────────────────────────────────
   tdTask: router({
     list: protectedProcedure
-      .input(z.object({ weekKey: z.string().optional(), assignee: z.string().optional(), status: z.string().optional() }))
+      .input(z.object({ weekKey: z.string().max(1024).optional(), assignee: z.string().max(1024).optional(), status: z.string().optional() }))
       .query(async ({ input }) => {
         const db = await getDb();
         if (!db) return [];
@@ -455,7 +455,7 @@ export const appRouter = router({
         return db.select().from(tdTasks).orderBy(desc(tdTasks.createdAt));
       }),
     create: protectedProcedure
-      .input(z.object({ name: z.string().min(1), assignee: z.string().optional(), priority: z.enum(["low", "medium", "high", "critical"]).optional(), areaOfFocus: z.string().optional(), dueDate: z.date().optional(), estimatedHours: z.number().optional(), notes: z.string().optional(), smsLink: z.string().optional(), weekKey: z.string().optional() }))
+      .input(z.object({ name: z.string().min(1), assignee: z.string().max(1024).optional(), priority: z.enum(["low", "medium", "high", "critical"]).optional(), areaOfFocus: z.string().max(1024).optional(), dueDate: z.date().optional(), estimatedHours: z.number().optional(), notes: z.string().max(100000).optional(), smsLink: z.string().max(2048).optional(), weekKey: z.string().optional() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
@@ -463,7 +463,7 @@ export const appRouter = router({
         return { success: true };
       }),
     update: protectedProcedure
-      .input(z.object({ id: z.number(), status: z.enum(["not_started", "in_progress", "on_hold", "completed"]).optional(), hoursSpent: z.number().optional(), notes: z.string().optional(), assignee: z.string().optional(), priority: z.enum(["low", "medium", "high", "critical"]).optional() }))
+      .input(z.object({ id: z.number(), status: z.enum(["not_started", "in_progress", "on_hold", "completed"]).optional(), hoursSpent: z.number().optional(), notes: z.string().max(100000).optional(), assignee: z.string().max(1024).optional(), priority: z.enum(["low", "medium", "high", "critical"]).optional() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
@@ -482,7 +482,7 @@ export const appRouter = router({
         return { success: true };
       }),
     generateRecap: protectedProcedure
-      .input(z.object({ weekKey: z.string(), tasks: z.array(z.any()) }))
+      .input(z.object({ weekKey: z.string().max(1024), tasks: z.array(z.any()) }))
       .mutation(async ({ input }) => {
         const taskSummary = input.tasks.map((t: any) =>
           `- ${t.name} (${t.assignee ?? "unassigned"}) — Status: ${t.status}, Hours: ${t.hoursSpent ?? 0}h`
@@ -496,7 +496,7 @@ export const appRouter = router({
         return { recap: response.choices[0]?.message?.content ?? "" };
       }),
     exportRecapToGoogleDocs: protectedProcedure
-      .input(z.object({ weekKey: z.string(), recapText: z.string() }))
+      .input(z.object({ weekKey: z.string().max(1024), recapText: z.string() }))
       .mutation(async ({ input, ctx }) => {
         const { execSync } = await import('child_process');
         // Escape single quotes in the recap text for shell safety
@@ -527,7 +527,7 @@ export const appRouter = router({
         return db.select().from(tdQcStatus).orderBy(desc(tdQcStatus.updatedAt));
       }),
     qcUpdate: protectedProcedure
-      .input(z.object({ id: z.number().optional(), product: z.string(), status: z.enum(["pass", "fail", "pending", "na"]), notes: z.string().optional(), link: z.string().optional(), weekKey: z.string().optional() }))
+      .input(z.object({ id: z.number().optional(), product: z.string().max(1024), status: z.enum(["pass", "fail", "pending", "na"]), notes: z.string().max(100000).optional(), link: z.string().max(2048).optional(), weekKey: z.string().optional() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
@@ -545,7 +545,7 @@ export const appRouter = router({
       return db.select().from(tdPto).orderBy(tdPto.startDate);
     }),
     ptoCreate: protectedProcedure
-      .input(z.object({ coordinator: z.string(), startDate: z.date(), endDate: z.date(), type: z.enum(["annual", "sick", "public_holiday", "other"]).optional(), notes: z.string().optional() }))
+      .input(z.object({ coordinator: z.string().max(1024), startDate: z.date(), endDate: z.date(), type: z.enum(["annual", "sick", "public_holiday", "other"]).optional(), notes: z.string().optional() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
@@ -561,7 +561,7 @@ export const appRouter = router({
         return db.select().from(tdHours).orderBy(desc(tdHours.createdAt));
       }),
     hoursUpdate: protectedProcedure
-      .input(z.object({ coordinator: z.string(), weekKey: z.string(), hours: z.number(), notes: z.string().optional() }))
+      .input(z.object({ coordinator: z.string().max(1024), weekKey: z.string().max(1024), hours: z.number(), notes: z.string().optional() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
@@ -578,7 +578,7 @@ export const appRouter = router({
       return db.select().from(trainees).orderBy(desc(trainees.createdAt));
     }),
     createTrainee: protectedProcedure
-      .input(z.object({ name: z.string().min(1), email: z.string().optional(), region: z.string().optional(), coordinator: z.string().optional(), startDate: z.date().optional() }))
+      .input(z.object({ name: z.string().min(1), email: z.string().max(320).optional(), region: z.string().max(1024).optional(), coordinator: z.string().max(1024).optional(), startDate: z.date().optional() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
@@ -602,7 +602,7 @@ export const appRouter = router({
         return db.select().from(traineeProgress).where(eq(traineeProgress.traineeId, input.traineeId)).orderBy(traineeProgress.week, traineeProgress.day);
       }),
     updateProgress: protectedProcedure
-      .input(z.object({ traineeId: z.number(), week: z.number(), day: z.number(), taskName: z.string(), taskType: z.enum(["quiz", "reflection", "meeting", "document"]).optional(), status: z.enum(["not_started", "in_progress", "completed", "skipped"]), score: z.number().optional(), notes: z.string().optional() }))
+      .input(z.object({ traineeId: z.number(), week: z.number(), day: z.number(), taskName: z.string().max(1024), taskType: z.enum(["quiz", "reflection", "meeting", "document"]).optional(), status: z.enum(["not_started", "in_progress", "completed", "skipped"]), score: z.number().optional(), notes: z.string().optional() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
@@ -621,7 +621,7 @@ export const appRouter = router({
   // ─── TOOL 6: REPORTS DASHBOARD ──────────────────────────────────────────────
   report: router({
     list: protectedProcedure
-      .input(z.object({ status: z.string().optional(), type: z.string().optional(), assignedTo: z.string().optional() }))
+      .input(z.object({ status: z.string().max(1024).optional(), type: z.string().max(1024).optional(), assignedTo: z.string().optional() }))
       .query(async ({ input }) => {
         const db = await getDb();
         if (!db) return [];
@@ -633,7 +633,7 @@ export const appRouter = router({
         return db.select().from(reports).orderBy(desc(reports.updatedAt));
       }),
     create: protectedProcedure
-      .input(z.object({ title: z.string().min(1), type: z.enum(["orp", "ddrs", "era", "tra", "intel", "investigation", "other"]).optional(), subject: z.string().optional(), region: z.string().optional(), priority: z.enum(["low", "medium", "high", "critical"]).optional(), content: z.string().optional(), summary: z.string().optional(), assignedTo: z.string().optional(), docsUrl: z.string().optional() }))
+      .input(z.object({ title: z.string().min(1), type: z.enum(["orp", "ddrs", "era", "tra", "intel", "investigation", "other"]).optional(), subject: z.string().max(512).optional(), region: z.string().max(1024).optional(), priority: z.enum(["low", "medium", "high", "critical"]).optional(), content: z.string().max(100000).optional(), summary: z.string().max(100000).optional(), assignedTo: z.string().max(1024).optional(), docsUrl: z.string().optional() }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
@@ -641,7 +641,7 @@ export const appRouter = router({
         return { success: true };
       }),
     update: protectedProcedure
-      .input(z.object({ id: z.number(), status: z.enum(["draft", "in_review", "approved", "published", "archived"]).optional(), reviewedBy: z.string().optional(), summary: z.string().optional(), content: z.string().optional() }))
+      .input(z.object({ id: z.number(), status: z.enum(["draft", "in_review", "approved", "published", "archived"]).optional(), reviewedBy: z.string().max(1024).optional(), summary: z.string().max(100000).optional(), content: z.string().optional() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
@@ -650,7 +650,7 @@ export const appRouter = router({
         return { success: true };
       }),
     generateSummary: protectedProcedure
-      .input(z.object({ content: z.string(), type: z.string() }))
+      .input(z.object({ content: z.string().max(100000), type: z.string() }))
       .mutation(async ({ input }) => {
         const response = await invokeLLM({
           messages: [
@@ -723,7 +723,7 @@ export const appRouter = router({
   // ─── TOOL 8: SCORECARD DASHBOARD ────────────────────────────────────────────
   scorecard: router({
     list: protectedProcedure
-      .input(z.object({ weekKey: z.string().optional(), analyst: z.string().optional(), region: z.string().optional() }))
+      .input(z.object({ weekKey: z.string().max(1024).optional(), analyst: z.string().max(1024).optional(), region: z.string().optional() }))
       .query(async ({ input }) => {
         const db = await getDb();
         if (!db) return [];
@@ -735,7 +735,7 @@ export const appRouter = router({
         return db.select().from(scorecardMetrics).orderBy(desc(scorecardMetrics.createdAt));
       }),
     upsert: protectedProcedure
-      .input(z.object({ weekKey: z.string(), analyst: z.string().optional(), region: z.string().optional(), metricType: z.string(), value: z.number(), target: z.number().optional(), notes: z.string().optional() }))
+      .input(z.object({ weekKey: z.string().max(1024), analyst: z.string().max(1024).optional(), region: z.string().max(1024).optional(), metricType: z.string().max(1024), value: z.number(), target: z.number().optional(), notes: z.string().optional() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
@@ -745,11 +745,11 @@ export const appRouter = router({
     bulkImport: protectedProcedure
       .input(z.object({
         rows: z.array(z.object({
-          weekKey: z.string(),
-          region: z.string(),
-          metricType: z.string(),
+          weekKey: z.string().max(1024),
+          region: z.string().max(1024),
+          metricType: z.string().max(1024),
           value: z.number(),
-          analyst: z.string().optional(),
+          analyst: z.string().max(1024).optional(),
           target: z.number().optional(),
         }))
       }))
@@ -766,7 +766,7 @@ export const appRouter = router({
         return { imported: valid.length, skipped: input.rows.length - valid.length };
       }),
     getAnalystBreakdown: protectedProcedure
-      .input(z.object({ weekKey: z.string(), region: z.string() }))
+      .input(z.object({ weekKey: z.string().max(1024), region: z.string() }))
       .query(async ({ input }) => {
         const db = await getDb();
         if (!db) return [];
@@ -962,8 +962,8 @@ export const appRouter = router({
     // ─── AGENTIC AI: Regional Narrative Generator ──────────────────────────
     aiGenerateNarrative: protectedProcedure
       .input(z.object({
-        weekKey: z.string(),
-        region: z.string(),
+        weekKey: z.string().max(1024),
+        region: z.string().max(1024),
       }))
       .mutation(async ({ input }) => {
         const db = await getDb();
@@ -1151,8 +1151,8 @@ export const appRouter = router({
     create: protectedProcedure
       .input(z.object({
         subjectName: z.string().min(1),
-        titleCompany: z.string().optional(),
-        caseRef: z.string().optional(),
+        titleCompany: z.string().max(1024).optional(),
+        caseRef: z.string().max(1024).optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
@@ -1172,28 +1172,28 @@ export const appRouter = router({
     update: protectedProcedure
       .input(z.object({
         id: z.number(),
-        subjectName: z.string().optional(),
-        titleCompany: z.string().optional(),
-        caseRef: z.string().optional(),
+        subjectName: z.string().max(1024).optional(),
+        titleCompany: z.string().max(1024).optional(),
+        caseRef: z.string().max(1024).optional(),
         riskCategory: z.enum(['UNASSESSED','LOW','MEDIUM','HIGH','CRITICAL']).optional(),
         mediaProfileLevel: z.enum(['Low','Average','High']).optional(),
         workflowStatus: z.enum(['analyst_draft','sme_review','analyst_accept','ready']).optional(),
-        execSummary: z.string().optional(),
-        subjectNotes: z.string().optional(),
-        addressNotes: z.string().optional(),
-        socialMediaNotes: z.string().optional(),
-        mediaNegative: z.string().optional(),
-        mediaAffiliations: z.string().optional(),
-        familyNotes: z.string().optional(),
-        cyberNotes: z.string().optional(),
-        piiAka: z.string().optional(),
-        piiDob: z.string().optional(),
-        piiResAddress: z.string().optional(),
-        piiBusAddress: z.string().optional(),
-        piiPhones: z.string().optional(),
-        piiEmails: z.string().optional(),
-        piiSpouse: z.string().optional(),
-        piiChildren: z.string().optional(),
+        execSummary: z.string().max(1024).optional(),
+        subjectNotes: z.string().max(1024).optional(),
+        addressNotes: z.string().max(1024).optional(),
+        socialMediaNotes: z.string().max(1024).optional(),
+        mediaNegative: z.string().max(1024).optional(),
+        mediaAffiliations: z.string().max(1024).optional(),
+        familyNotes: z.string().max(1024).optional(),
+        cyberNotes: z.string().max(1024).optional(),
+        piiAka: z.string().max(1024).optional(),
+        piiDob: z.string().max(1024).optional(),
+        piiResAddress: z.string().max(1024).optional(),
+        piiBusAddress: z.string().max(1024).optional(),
+        piiPhones: z.string().max(1024).optional(),
+        piiEmails: z.string().max(1024).optional(),
+        piiSpouse: z.string().max(1024).optional(),
+        piiChildren: z.string().max(1024).optional(),
         doneExec: z.boolean().optional(),
         doneSubject: z.boolean().optional(),
         doneAddress: z.boolean().optional(),
@@ -1245,9 +1245,9 @@ export const appRouter = router({
       }),
     generateSearchUrls: protectedProcedure
       .input(z.object({
-        subjectName: z.string(),
-        phones: z.string().optional(),
-        emails: z.string().optional(),
+        subjectName: z.string().max(1024),
+        phones: z.string().max(1024).optional(),
+        emails: z.string().max(1024).optional(),
       }))
       .mutation(async ({ input }) => {
         const parts = input.subjectName.trim().split(' ');
@@ -1312,24 +1312,24 @@ export const appRouter = router({
     create: protectedProcedure
       .input(z.object({
         subjectName: z.string().min(1),
-        caseRef: z.string().optional(),
-        reportDate: z.string().optional(),
-        employer: z.string().optional(),
-        jobTitle: z.string().optional(),
-        email: z.string().optional(),
-        phone: z.string().optional(),
-        address: z.string().optional(),
-        twitterHandle: z.string().optional(),
-        instagramHandle: z.string().optional(),
-        linkedInProfile: z.string().optional(),
-        tiktokHandle: z.string().optional(),
-        youtubeChannel: z.string().optional(),
-        telegramHandle: z.string().optional(),
-        organizations: z.string().optional(),
-        associates: z.string().optional(),
-        keywords: z.string().optional(),
-        excludeTerms: z.string().optional(),
-        notes: z.string().optional(),
+        caseRef: z.string().max(1024).optional(),
+        reportDate: z.string().max(1024).optional(),
+        employer: z.string().max(1024).optional(),
+        jobTitle: z.string().max(1024).optional(),
+        email: z.string().max(320).optional(),
+        phone: z.string().max(1024).optional(),
+        address: z.string().max(1024).optional(),
+        twitterHandle: z.string().max(1024).optional(),
+        instagramHandle: z.string().max(1024).optional(),
+        linkedInProfile: z.string().max(1024).optional(),
+        tiktokHandle: z.string().max(1024).optional(),
+        youtubeChannel: z.string().max(1024).optional(),
+        telegramHandle: z.string().max(1024).optional(),
+        organizations: z.string().max(1024).optional(),
+        associates: z.string().max(1024).optional(),
+        keywords: z.string().max(1024).optional(),
+        excludeTerms: z.string().max(1024).optional(),
+        notes: z.string().max(100000).optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
@@ -1338,7 +1338,7 @@ export const appRouter = router({
         return { success: true };
       }),
     update: protectedProcedure
-      .input(z.object({ id: z.number(), notes: z.string().optional(), status: z.enum(['draft','active','closed']).optional() }))
+      .input(z.object({ id: z.number(), notes: z.string().max(100000).optional(), status: z.enum(['draft','active','closed']).optional() }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         const { id, ...rest } = input;
@@ -1368,7 +1368,7 @@ export const appRouter = router({
         return db.select().from(poiCitations).orderBy(desc(poiCitations.createdAt));
       }),
     create: protectedProcedure
-      .input(z.object({ poiProfileId: z.number().optional(), url: z.string().min(1), section: z.string().optional(), notes: z.string().optional() }))
+      .input(z.object({ poiProfileId: z.number().optional(), url: z.string().min(1), section: z.string().max(1024).optional(), notes: z.string().optional() }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         await db.insert(poiCitations).values({ ...input, addedBy: ctx.user?.name ?? '' });
@@ -1390,7 +1390,7 @@ export const appRouter = router({
       return db.select().from(watchlist).orderBy(desc(watchlist.createdAt));
     }),
     create: protectedProcedure
-      .input(z.object({ name: z.string().min(1), company: z.string().optional(), reason: z.string().optional() }))
+      .input(z.object({ name: z.string().min(1), company: z.string().max(1024).optional(), reason: z.string().optional() }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         await db.insert(watchlist).values({ ...input, addedBy: ctx.user?.name ?? '' });
@@ -1451,7 +1451,7 @@ export const appRouter = router({
 
     // Get alerts for a specific category
     listAlerts: protectedProcedure
-      .input(z.object({ categoryKey: z.string(), status: z.string().optional() }))
+      .input(z.object({ categoryKey: z.string().max(1024), status: z.string().optional() }))
       .query(async ({ input }) => {
         const db = await getDb(); if (!db) return [];
         if (input.status) {
@@ -1467,16 +1467,16 @@ export const appRouter = router({
     // Create a new alert/escalation
     createAlert: protectedProcedure
       .input(z.object({
-        categoryKey: z.string(),
+        categoryKey: z.string().max(1024),
         title: z.string().min(1),
-        summary: z.string().optional(),
+        summary: z.string().max(100000).optional(),
         severity: z.enum(['low','medium','high','critical']).default('medium'),
         status: z.enum(['pending','reviewed','escalated','closed']).default('pending'),
-        sourceUrl: z.string().optional(),
-        sourceLabel: z.string().optional(),
-        region: z.string().optional(),
-        assignedTo: z.string().optional(),
-        escalationRef: z.string().optional(),
+        sourceUrl: z.string().max(2048).optional(),
+        sourceLabel: z.string().max(1024).optional(),
+        region: z.string().max(1024).optional(),
+        assignedTo: z.string().max(1024).optional(),
+        escalationRef: z.string().max(1024).optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
@@ -1505,7 +1505,7 @@ export const appRouter = router({
       .input(z.object({
         id: z.number(),
         status: z.enum(['pending','reviewed','escalated','closed']),
-        escalationRef: z.string().optional(),
+        escalationRef: z.string().max(1024).optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
@@ -1568,24 +1568,24 @@ export const appRouter = router({
       .input(z.object({
         id: z.number().optional(),
         caseName: z.string().min(1),
-        incidentDate: z.string().optional(),
-        businessUnit: z.string().optional(),
-        ccnGsoc: z.string().optional(),
-        ccnGsii: z.string().optional(),
-        incidentLocation: z.string().optional(),
-        investigator: z.string().optional(),
-        department: z.string().optional(),
-        category: z.string().optional(),
-        subcategory: z.string().optional(),
+        incidentDate: z.string().max(1024).optional(),
+        businessUnit: z.string().max(1024).optional(),
+        ccnGsoc: z.string().max(1024).optional(),
+        ccnGsii: z.string().max(1024).optional(),
+        incidentLocation: z.string().max(1024).optional(),
+        investigator: z.string().max(1024).optional(),
+        department: z.string().max(1024).optional(),
+        category: z.string().max(1024).optional(),
+        subcategory: z.string().max(1024).optional(),
         workflowStatus: z.enum(['analyst_draft','sme_review_1','rtl_review','finalized']).optional(),
         isHighPriority: z.boolean().optional(),
-        basisOfInvestigation: z.string().optional(),
-        summaryOfInvestigation: z.string().optional(),
-        findings: z.string().optional(),
-        timeline: z.string().optional(),
-        timelineDescription: z.string().optional(),
-        evidence: z.string().optional(),
-        additionalEvidence: z.string().optional(),
+        basisOfInvestigation: z.string().max(1024).optional(),
+        summaryOfInvestigation: z.string().max(1024).optional(),
+        findings: z.string().max(100000).optional(),
+        timeline: z.string().max(1024).optional(),
+        timelineDescription: z.string().max(1024).optional(),
+        evidence: z.string().max(100000).optional(),
+        additionalEvidence: z.string().max(1024).optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
@@ -1602,7 +1602,7 @@ export const appRouter = router({
         }
       }),
     aiAssist: protectedProcedure
-      .input(z.object({ fieldId: z.string(), notes: z.string() }))
+      .input(z.object({ fieldId: z.string().max(1024), notes: z.string() }))
       .mutation(async ({ input }) => {
         const prompts: Record<string, string> = {
           basisOfInvestigation: 'You are a professional security investigator. Write a formal Basis of Investigation paragraph based on these notes. Use professional language suitable for an official investigation report.',
@@ -1676,7 +1676,7 @@ export const appRouter = router({
         return rows[0] ?? null;
       }),
     create: protectedProcedure
-      .input(z.object({ subjectName: z.string().min(1), company: z.string().optional(), region: z.string().optional(), reportType: z.enum(['Standard','Enhanced','Expedited','Continuous']).optional() }))
+      .input(z.object({ subjectName: z.string().min(1), company: z.string().max(1024).optional(), region: z.string().max(1024).optional(), reportType: z.enum(['Standard','Enhanced','Expedited','Continuous']).optional() }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         const reportRef = 'DDRS_' + nanoid(8).toUpperCase();
@@ -1687,13 +1687,13 @@ export const appRouter = router({
     update: protectedProcedure
       .input(z.object({
         id: z.number(),
-        subjectName: z.string().optional(), company: z.string().optional(), region: z.string().optional(),
+        subjectName: z.string().max(1024).optional(), company: z.string().max(1024).optional(), region: z.string().max(1024).optional(),
         reportType: z.enum(['Standard','Enhanced','Expedited','Continuous']).optional(),
         riskRating: z.enum(['Low','Medium','High','Critical']).optional(),
         workflowStatus: z.enum(['analyst_draft','sme_review','analyst_accept','ready']).optional(),
-        corporateNotes: z.string().optional(), financialNotes: z.string().optional(), legalNotes: z.string().optional(),
-        reputationalNotes: z.string().optional(), sanctionsNotes: z.string().optional(), adverseMediaNotes: z.string().optional(),
-        pepsNotes: z.string().optional(), cyberNotes: z.string().optional(), execSummary: z.string().optional(),
+        corporateNotes: z.string().max(1024).optional(), financialNotes: z.string().max(1024).optional(), legalNotes: z.string().max(1024).optional(),
+        reputationalNotes: z.string().max(1024).optional(), sanctionsNotes: z.string().max(1024).optional(), adverseMediaNotes: z.string().max(1024).optional(),
+        pepsNotes: z.string().max(1024).optional(), cyberNotes: z.string().max(1024).optional(), execSummary: z.string().max(1024).optional(),
         doneCorporate: z.boolean().optional(), doneFinancial: z.boolean().optional(), doneLegal: z.boolean().optional(),
         doneReputational: z.boolean().optional(), doneSanctions: z.boolean().optional(), doneAdverseMedia: z.boolean().optional(),
         donePeps: z.boolean().optional(), doneCyber: z.boolean().optional(), timeSpentSeconds: z.number().optional(),
@@ -1740,12 +1740,12 @@ export const appRouter = router({
       .input(z.object({
         report: z.object({
           id: z.number().optional(),
-          reportType: z.string().optional(),
-          subjectName: z.string().optional(),
-          subjectWebsite: z.string().optional(),
-          subjectCountry: z.string().optional(),
-          reportDate: z.string().optional(),
-          workflowStage: z.string().optional(),
+          reportType: z.string().max(1024).optional(),
+          subjectName: z.string().max(1024).optional(),
+          subjectWebsite: z.string().max(1024).optional(),
+          subjectCountry: z.string().max(1024).optional(),
+          reportDate: z.string().max(1024).optional(),
+          workflowStage: z.string().max(1024).optional(),
           responses: z.record(z.string(), z.string()).optional(),
           completedSections: z.record(z.string(), z.boolean()).optional(),
         })
@@ -1777,7 +1777,7 @@ export const appRouter = router({
   // ─── RISK ASSESSMENT REPORTS ────────────────────────────────────────────────
   ra: router({
     list: protectedProcedure
-      .input(z.object({ search: z.string().optional(), reportType: z.enum(['TRA','ERA']).optional() }))
+      .input(z.object({ search: z.string().max(1024).optional(), reportType: z.enum(['TRA','ERA']).optional() }))
       .query(async ({ input }) => {
         const db = await getDb(); if (!db) return [];
         let q = db.select().from(raReports);
@@ -1799,7 +1799,7 @@ export const appRouter = router({
         return rows[0] ?? null;
       }),
     create: protectedProcedure
-      .input(z.object({ reportType: z.enum(['TRA','ERA']).default('TRA'), location: z.string().optional(), country: z.string().optional(), eventName: z.string().optional(), venue: z.string().optional() }))
+      .input(z.object({ reportType: z.enum(['TRA','ERA']).default('TRA'), location: z.string().max(1024).optional(), country: z.string().max(1024).optional(), eventName: z.string().max(1024).optional(), venue: z.string().optional() }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         const reportRef = (input.reportType === 'ERA' ? 'ERA_' : 'TRA_') + nanoid(8).toUpperCase();
@@ -1811,14 +1811,14 @@ export const appRouter = router({
       .input(z.object({
         id: z.number(),
         reportType: z.enum(['TRA','ERA']).optional(),
-        location: z.string().optional(), country: z.string().optional(), eventName: z.string().optional(),
-        venue: z.string().optional(), eventDate: z.string().optional(), pubDate: z.string().optional(), asOfDate: z.string().optional(),
+        location: z.string().max(1024).optional(), country: z.string().max(1024).optional(), eventName: z.string().max(1024).optional(),
+        venue: z.string().max(1024).optional(), eventDate: z.string().max(1024).optional(), pubDate: z.string().max(1024).optional(), asOfDate: z.string().max(1024).optional(),
         riskRating: z.enum(['Low','Medium','High','Critical']).optional(),
         workflowStatus: z.enum(['analyst_draft','sme_review','analyst_accept','ready']).optional(),
-        execSummary: z.string().optional(), countryOverview: z.string().optional(), securityEnvironment: z.string().optional(),
-        terrorismNotes: z.string().optional(), crimeNotes: z.string().optional(), civilUnrestNotes: z.string().optional(),
-        healthNotes: z.string().optional(), naturalDisasterNotes: z.string().optional(), transportNotes: z.string().optional(),
-        recommendations: z.string().optional(),
+        execSummary: z.string().max(1024).optional(), countryOverview: z.string().max(1024).optional(), securityEnvironment: z.string().max(1024).optional(),
+        terrorismNotes: z.string().max(1024).optional(), crimeNotes: z.string().max(1024).optional(), civilUnrestNotes: z.string().max(1024).optional(),
+        healthNotes: z.string().max(1024).optional(), naturalDisasterNotes: z.string().max(1024).optional(), transportNotes: z.string().max(1024).optional(),
+        recommendations: z.string().max(1024).optional(),
         doneExec: z.boolean().optional(), doneCountry: z.boolean().optional(), doneSecurity: z.boolean().optional(),
         doneTerrorism: z.boolean().optional(), doneCrime: z.boolean().optional(), doneCivilUnrest: z.boolean().optional(),
         doneHealth: z.boolean().optional(), doneNaturalDisaster: z.boolean().optional(), doneTransport: z.boolean().optional(),
@@ -1866,11 +1866,11 @@ export const appRouter = router({
       .input(z.object({
         report: z.object({
           id: z.number().optional(),
-          reportType: z.string().optional(),
-          subjectName: z.string().optional(),
-          subjectCountry: z.string().optional(),
-          reportDate: z.string().optional(),
-          workflowStage: z.string().optional(),
+          reportType: z.string().max(1024).optional(),
+          subjectName: z.string().max(1024).optional(),
+          subjectCountry: z.string().max(1024).optional(),
+          reportDate: z.string().max(1024).optional(),
+          workflowStage: z.string().max(1024).optional(),
           responses: z.record(z.string(), z.string()).optional(),
           completedSections: z.record(z.string(), z.boolean()).optional(),
         })
@@ -1914,9 +1914,9 @@ export const appRouter = router({
 
     log: protectedProcedure
       .input(z.object({
-        reportType: z.string(),
-        title: z.string(),
-        docsUrl: z.string(),
+        reportType: z.string().max(1024),
+        title: z.string().max(512),
+        docsUrl: z.string().max(1024),
         fileCount: z.number().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
@@ -1939,11 +1939,11 @@ export const appRouter = router({
     // Auto-generate DDRS narrative from subject data
     generateDdrsNarrative: protectedProcedure
       .input(z.object({
-        subjectName: z.string(),
-        company: z.string().optional(),
-        region: z.string().optional(),
-        reportType: z.string().optional(),
-        existingFindings: z.string().optional(),
+        subjectName: z.string().max(1024),
+        company: z.string().max(1024).optional(),
+        region: z.string().max(1024).optional(),
+        reportType: z.string().max(1024).optional(),
+        existingFindings: z.string().max(1024).optional(),
       }))
       .mutation(async ({ input }) => {
         const resp = await invokeLLM({
@@ -1958,11 +1958,11 @@ export const appRouter = router({
     // Auto-generate IR investigation narrative
     generateIrNarrative: protectedProcedure
       .input(z.object({
-        caseName: z.string(),
-        investigator: z.string().optional(),
-        incidentType: z.string().optional(),
-        incidentDate: z.string().optional(),
-        existingFindings: z.string().optional(),
+        caseName: z.string().max(1024),
+        investigator: z.string().max(1024).optional(),
+        incidentType: z.string().max(1024).optional(),
+        incidentDate: z.string().max(1024).optional(),
+        existingFindings: z.string().max(1024).optional(),
       }))
       .mutation(async ({ input }) => {
         const resp = await invokeLLM({
@@ -1977,11 +1977,11 @@ export const appRouter = router({
     // Auto-generate Risk Assessment narrative
     generateRaNarrative: protectedProcedure
       .input(z.object({
-        location: z.string(),
-        country: z.string().optional(),
-        eventName: z.string().optional(),
-        reportType: z.string().optional(),
-        existingFindings: z.string().optional(),
+        location: z.string().max(1024),
+        country: z.string().max(1024).optional(),
+        eventName: z.string().max(1024).optional(),
+        reportType: z.string().max(1024).optional(),
+        existingFindings: z.string().max(1024).optional(),
       }))
       .mutation(async ({ input }) => {
         const resp = await invokeLLM({
@@ -1996,10 +1996,10 @@ export const appRouter = router({
     // Smart section filler — fill any report section with AI content
     fillSection: protectedProcedure
       .input(z.object({
-        reportType: z.string(),
-        sectionName: z.string(),
-        reportContext: z.string(),
-        instruction: z.string().optional(),
+        reportType: z.string().max(1024),
+        sectionName: z.string().max(1024),
+        reportContext: z.string().max(1024),
+        instruction: z.string().max(1024).optional(),
       }))
       .mutation(async ({ input }) => {
         const resp = await invokeLLM({
@@ -2014,8 +2014,8 @@ export const appRouter = router({
     // Executive summary generator for any report
     generateExecutiveSummary: protectedProcedure
       .input(z.object({
-        reportType: z.string(),
-        reportContent: z.string(),
+        reportType: z.string().max(1024),
+        reportContent: z.string().max(1024),
         audienceLevel: z.enum(["operational", "management", "executive"]).default("management"),
       }))
       .mutation(async ({ input }) => {
@@ -2320,7 +2320,10 @@ export const appRouter = router({
       }
     }),
 
-    getLiveMetrics: protectedProcedure.query(async () => {
+    getLiveMetrics: protectedProcedure.query(async ({ ctx }) => {
+      const { cacheWrap, TTL } = await import("./cache");
+      const cacheKey = `hub:liveMetrics:${ctx.user.tenantId ?? 0}`;
+      return cacheWrap(cacheKey, TTL.LIVE_METRICS, async () => {
       const conn = await mysql.createConnection(process.env.DATABASE_URL!);
       try {
         // Open cases
@@ -2377,6 +2380,7 @@ export const appRouter = router({
       } finally {
         await conn.end();
       }
+      }); // end cacheWrap
     }),
 
     // ── Saved Snapshots (DB-backed) ──────────────────────────────────────────
@@ -2397,8 +2401,8 @@ export const appRouter = router({
 
     saveSnapshot: protectedProcedure
       .input(z.object({
-        id: z.string(),
-        label: z.string(),
+        id: z.string().max(256),
+        label: z.string().max(512),
         isBaseline: z.boolean().optional(),
         savedAt: z.number(),
         metrics: z.record(z.string(), z.any()),
@@ -2453,8 +2457,8 @@ export const appRouter = router({
 
     savePrefs: protectedProcedure
       .input(z.object({
-        exportCadence: z.string().optional(),
-        exportFormat: z.string().optional(),
+        exportCadence: z.string().max(1024).optional(),
+        exportFormat: z.string().max(1024).optional(),
         notificationThreshold: z.number().optional(),
         recentExports: z.array(z.any()).optional(),
       }))
@@ -2492,11 +2496,11 @@ export const appRouter = router({
 
     logReassignment: protectedProcedure
       .input(z.object({
-        caseId: z.string(),
-        caseTitle: z.string().optional(),
-        fromAnalyst: z.string().optional(),
-        toAnalyst: z.string(),
-        reason: z.string().optional(),
+        caseId: z.string().max(256),
+        caseTitle: z.string().max(512).optional(),
+        fromAnalyst: z.string().max(1024).optional(),
+        toAnalyst: z.string().max(1024),
+        reason: z.string().max(1024).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         const conn = await mysql.createConnection(process.env.DATABASE_URL!);

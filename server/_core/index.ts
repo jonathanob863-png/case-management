@@ -53,6 +53,10 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 }
 
 async function startServer() {
+  // Initialise cache layer (Redis if REDIS_URL is set, in-process LRU otherwise)
+  const { initCache } = await import("../cache");
+  await initCache();
+
   const app = express();
   const server = createServer(app);
   // Configure body parser with larger size limit for file uploads

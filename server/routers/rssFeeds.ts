@@ -26,10 +26,10 @@ export const rssFeedsRouter = router({
   // Add a new feed source
   create: protectedProcedure
     .input(z.object({
-      monitorId: z.string(),
+      monitorId: z.string().max(1024),
       name: z.string().min(1),
       feedUrl: z.string().url(),
-      region: z.string().optional(),
+      region: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();

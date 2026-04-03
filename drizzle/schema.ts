@@ -13,6 +13,8 @@ export const users = mysqlTable("users", {
    * Use this for relations between tables.
    */
   id: int("id").autoincrement().primaryKey(),
+  /** Tenant this user belongs to. Null for super-admins with cross-tenant access. */
+  tenantId: int("tenantId"),
   /** Unique user identifier — set by OAuth callback (openId) or generated for local-auth users. */
   openId: varchar("openId", { length: 64 }).notNull().unique(),
   name: text("name"),
@@ -48,6 +50,7 @@ export type InsertPasswordResetToken = typeof passwordResetTokens.$inferInsert;
 // ─── TOOL 1: SOP BOT ─────────────────────────────────────────────────────────
 export const sops = mysqlTable("sops", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   title: varchar("title", { length: 512 }).notNull(),
   category: varchar("category", { length: 128 }),
   content: text("content"),
@@ -62,6 +65,7 @@ export const sops = mysqlTable("sops", {
 // ─── TOOL 2: MONITORING SEARCHES ─────────────────────────────────────────────
 export const monitoringSearches = mysqlTable("monitoring_searches", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   name: varchar("name", { length: 256 }).notNull(),
   query: text("query").notNull(),
   platforms: json("platforms").$type<string[]>(),
@@ -76,6 +80,7 @@ export const monitoringSearches = mysqlTable("monitoring_searches", {
 // ─── TOOL 3: MONITORING ESCALATION ───────────────────────────────────────────
 export const escalations = mysqlTable("escalations", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   subject: varchar("subject", { length: 512 }).notNull(),
   description: text("description"),
   severity: mysqlEnum("severity", ["low", "medium", "high", "critical"]).default("medium"),
@@ -93,6 +98,7 @@ export const escalations = mysqlTable("escalations", {
 // ─── TOOL 4: T&D TASK DASHBOARD ──────────────────────────────────────────────
 export const tdTasks = mysqlTable("td_tasks", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   name: varchar("name", { length: 512 }).notNull(),
   assignee: varchar("assignee", { length: 128 }),
   status: mysqlEnum("status", ["not_started", "in_progress", "on_hold", "completed"]).default("not_started"),
@@ -111,6 +117,7 @@ export const tdTasks = mysqlTable("td_tasks", {
 
 export const tdQcStatus = mysqlTable("td_qc_status", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   product: varchar("product", { length: 256 }).notNull(),
   status: mysqlEnum("status", ["pass", "fail", "pending", "na"]).default("pending"),
   notes: text("notes"),
@@ -121,6 +128,7 @@ export const tdQcStatus = mysqlTable("td_qc_status", {
 
 export const tdPto = mysqlTable("td_pto", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   coordinator: varchar("coordinator", { length: 128 }).notNull(),
   startDate: timestamp("startDate").notNull(),
   endDate: timestamp("endDate").notNull(),
@@ -131,6 +139,7 @@ export const tdPto = mysqlTable("td_pto", {
 
 export const tdHours = mysqlTable("td_hours", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   coordinator: varchar("coordinator", { length: 128 }).notNull(),
   weekKey: varchar("weekKey", { length: 16 }).notNull(),
   hours: float("hours").default(0),
@@ -142,6 +151,7 @@ export const tdHours = mysqlTable("td_hours", {
 // ─── TOOL 5: NEW HIRE ONBOARDING PORTAL ─────────────────────────────────────
 export const trainees = mysqlTable("trainees", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   name: varchar("name", { length: 256 }).notNull(),
   email: varchar("email", { length: 320 }),
   region: varchar("region", { length: 64 }),
@@ -157,6 +167,7 @@ export const trainees = mysqlTable("trainees", {
 
 export const traineeProgress = mysqlTable("trainee_progress", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   traineeId: int("traineeId").notNull(),
   week: int("week").notNull(),
   day: int("day").notNull(),
@@ -172,6 +183,7 @@ export const traineeProgress = mysqlTable("trainee_progress", {
 // ─── TOOL 6: REPORTS DASHBOARD ───────────────────────────────────────────────
 export const reports = mysqlTable("reports", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   title: varchar("title", { length: 512 }).notNull(),
   type: mysqlEnum("type", ["orp", "ddrs", "era", "tra", "intel", "investigation", "other"]).default("other"),
   status: mysqlEnum("status", ["draft", "in_review", "approved", "published", "archived"]).default("draft"),
@@ -193,6 +205,7 @@ export const reports = mysqlTable("reports", {
 // Case Templates (product types with default PHC/AHC)
 export const caseTemplates = mysqlTable("case_templates", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   name: varchar("name", { length: 256 }).notNull().unique(),
   category: varchar("category", { length: 128 }),
   description: text("description"),
@@ -210,6 +223,7 @@ export type InsertCaseTemplate = typeof caseTemplates.$inferInsert;
 // Team Members (analyst roster)
 export const teamMembers = mysqlTable("team_members", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   name: varchar("name", { length: 256 }).notNull(),
   email: varchar("email", { length: 320 }).notNull().unique(),
   region: mysqlEnum("region", ["EMEA", "APAC", "AMER"]).notNull(),
@@ -228,6 +242,7 @@ export type InsertTeamMember = typeof teamMembers.$inferInsert;
 // Main Cases (Assigned Work)
 export const cases = mysqlTable("cases", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   caseRef: varchar("caseRef", { length: 64 }).notNull().unique(),
   title: varchar("title", { length: 512 }).notNull(),
   template: varchar("template", { length: 256 }),   // links to caseTemplates.name
@@ -258,6 +273,7 @@ export type InsertCase = typeof cases.$inferInsert;
 // Case Comments / Activity
 export const caseNotes = mysqlTable("case_notes", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   caseId: int("caseId").notNull(),
   content: text("content").notNull(),
   type: mysqlEnum("type", ["note", "passdown", "update", "escalation", "mention"]).default("note"),
@@ -271,6 +287,7 @@ export type CaseNote = typeof caseNotes.$inferSelect;
 // Archive (completed cases)
 export const caseArchive = mysqlTable("case_archive", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   caseRef: varchar("caseRef", { length: 64 }).notNull(),
   title: varchar("title", { length: 512 }).notNull(),
   template: varchar("template", { length: 256 }),
@@ -295,6 +312,7 @@ export type CaseArchive = typeof caseArchive.$inferSelect;
 // PTO Requests
 export const ptoRequests = mysqlTable("pto_requests", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   memberEmail: varchar("memberEmail", { length: 320 }).notNull(),
   memberName: varchar("memberName", { length: 256 }),
   region: mysqlEnum("region", ["EMEA", "APAC", "AMER"]),
@@ -314,6 +332,7 @@ export type InsertPtoRequest = typeof ptoRequests.$inferInsert;
 // SOM Passdowns
 export const somPassdowns = mysqlTable("som_passdowns", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   somName: varchar("somName", { length: 256 }).notNull(),
   somEmail: varchar("somEmail", { length: 320 }),
   region: mysqlEnum("region", ["EMEA", "APAC", "AMER"]).notNull(),
@@ -331,6 +350,7 @@ export type InsertSomPassdown = typeof somPassdowns.$inferInsert;
 // Case Audit Log
 export const caseAuditLog = mysqlTable("case_audit_log", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   caseRef: varchar("caseRef", { length: 64 }),
   userEmail: varchar("userEmail", { length: 320 }),
   userName: varchar("userName", { length: 256 }),
@@ -345,6 +365,7 @@ export type CaseAuditEntry = typeof caseAuditLog.$inferSelect;
 // ─── TOOL 8: MONITORING & SCORECARD DASHBOARD ────────────────────────────────
 export const scorecardMetrics = mysqlTable("scorecard_metrics", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   weekKey: varchar("weekKey", { length: 16 }).notNull(),
   analyst: varchar("analyst", { length: 128 }),
   region: varchar("region", { length: 64 }),
@@ -357,6 +378,7 @@ export const scorecardMetrics = mysqlTable("scorecard_metrics", {
 // ─── TOOL 9: ONLINE RISK PROFILE ─────────────────────────────────────────────
 export const orpProfiles = mysqlTable("orp_profiles", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   profileRef: varchar("profileRef", { length: 64 }).notNull().unique(),
   subjectName: varchar("subjectName", { length: 512 }).notNull(),
   titleCompany: varchar("titleCompany", { length: 512 }),
@@ -405,6 +427,7 @@ export type InsertOrpProfile = typeof orpProfiles.$inferInsert;
 // ─── MONITORING: POI PROFILES ─────────────────────────────────────────────────
 export const poiProfiles = mysqlTable("poi_profiles", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   subjectName: varchar("subjectName", { length: 256 }).notNull(),
   caseRef: varchar("caseRef", { length: 128 }),
   reportDate: varchar("reportDate", { length: 32 }),
@@ -433,6 +456,7 @@ export const poiProfiles = mysqlTable("poi_profiles", {
 // ─── MONITORING: CITATIONS ────────────────────────────────────────────────────
 export const poiCitations = mysqlTable("poi_citations", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   poiProfileId: int("poiProfileId"),
   url: text("url").notNull(),
   section: varchar("section", { length: 128 }),
@@ -444,6 +468,7 @@ export const poiCitations = mysqlTable("poi_citations", {
 // ─── MONITORING: WATCHLIST ────────────────────────────────────────────────────
 export const watchlist = mysqlTable("watchlist", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   name: varchar("name", { length: 256 }).notNull(),
   company: varchar("company", { length: 256 }),
   reason: text("reason"),
@@ -456,6 +481,7 @@ export const watchlist = mysqlTable("watchlist", {
 // ─── MONITORING: AUDIT LOG ────────────────────────────────────────────────────
 export const monitoringAuditLog = mysqlTable("monitoring_audit_log", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   userEmail: varchar("userEmail", { length: 320 }),
   userName: varchar("userName", { length: 128 }),
   action: varchar("action", { length: 256 }).notNull(),
@@ -466,6 +492,7 @@ export const monitoringAuditLog = mysqlTable("monitoring_audit_log", {
 // ─── MONITORING DASHBOARD: Categories & Alerts ───────────────────────────────
 export const monitoringCategories = mysqlTable("monitoring_categories", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   key: varchar("key", { length: 64 }).notNull().unique(),
   name: varchar("name", { length: 128 }).notNull(),
   description: text("description"),
@@ -478,6 +505,7 @@ export const monitoringCategories = mysqlTable("monitoring_categories", {
 
 export const monitoringAlerts = mysqlTable("monitoring_alerts", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   categoryKey: varchar("category_key", { length: 64 }).notNull(),
   title: text("title").notNull(),
   summary: text("summary"),
@@ -499,6 +527,7 @@ export type MonitoringAlert = typeof monitoringAlerts.$inferSelect;
 // ─── INVESTIGATION REPORTS ────────────────────────────────────────────────────
 export const irReports = mysqlTable("ir_reports", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   // Case identification
   caseName: varchar("caseName", { length: 512 }).notNull(),
   incidentDate: varchar("incidentDate", { length: 32 }),
@@ -536,6 +565,7 @@ export type InsertIrReport = typeof irReports.$inferInsert;
 // ─── DDRS REPORTS ─────────────────────────────────────────────────────────────
 export const ddrsReports = mysqlTable("ddrs_reports", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   reportRef: varchar("reportRef", { length: 64 }).notNull().unique(),
   subjectName: varchar("subjectName", { length: 512 }).notNull(),
   reportType: mysqlEnum("reportType", ["Standard", "Enhanced", "Expedited", "Continuous"]).default("Standard"),
@@ -576,6 +606,7 @@ export type InsertDdrsReport = typeof ddrsReports.$inferInsert;
 // ─── RISK ASSESSMENT REPORTS ──────────────────────────────────────────────────
 export const raReports = mysqlTable("ra_reports", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   reportRef: varchar("reportRef", { length: 64 }).notNull().unique(),
   reportType: mysqlEnum("reportType", ["TRA", "ERA"]).default("TRA"),
   // TRA fields
@@ -626,6 +657,7 @@ export type InsertRaReport = typeof raReports.$inferInsert;
 // ─── SCORECARD TARGETS ────────────────────────────────────────────────────────
 export const scorecardTargets = mysqlTable("scorecard_targets", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   metricKey: varchar("metricKey", { length: 64 }).notNull().unique(),
   targetValue: float("targetValue").notNull().default(0),
   updatedAt: int("updatedAt").notNull().default(0),
@@ -635,6 +667,7 @@ export type ScorecardTarget = typeof scorecardTargets.$inferSelect;
 // ─── REPORT EXPORTS HISTORY ──────────────────────────────────────────────────
 export const reportExports = mysqlTable("report_exports", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   reportType: varchar("reportType", { length: 64 }).notNull(), // "ir", "ddrs", "orp", "ra", "td_recap", "batch"
   title: varchar("title", { length: 512 }).notNull(),
   docsUrl: varchar("docsUrl", { length: 1024 }).notNull(),
@@ -648,6 +681,7 @@ export type InsertReportExport = typeof reportExports.$inferInsert;
 // ─── IN-APP NOTIFICATIONS ─────────────────────────────────────────────────────
 export const inAppNotifications = mysqlTable("in_app_notifications", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   type: varchar("type", { length: 64 }).notNull(), // "sla_alert", "weekly_recap", "case_update", "smart_assign", "export"
   title: varchar("title", { length: 256 }).notNull(),
   message: text("message").notNull(),
@@ -662,6 +696,7 @@ export type InsertInAppNotification = typeof inAppNotifications.$inferInsert;
 // ─── FINANCIAL CRIME INVESTIGATION REPORTS ───────────────────────────────────
 export const fincrimeReports = mysqlTable("fincrime_reports", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   reportRef: varchar("reportRef", { length: 64 }).notNull().unique(),
   caseName: varchar("caseName", { length: 512 }).notNull(),
   subjectName: varchar("subjectName", { length: 512 }).notNull(),
@@ -705,6 +740,7 @@ export type InsertFincrimeReport = typeof fincrimeReports.$inferInsert;
 // ─── CRYPTO INVESTIGATION REPORTS ────────────────────────────────────────────
 export const cryptoReports = mysqlTable("crypto_reports", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   reportRef: varchar("reportRef", { length: 64 }).notNull().unique(),
   caseName: varchar("caseName", { length: 512 }).notNull(),
   walletAddress: varchar("walletAddress", { length: 256 }).notNull(),
@@ -747,6 +783,7 @@ export type InsertCryptoReport = typeof cryptoReports.$inferInsert;
 
 export const isoAudits = mysqlTable("iso_audits", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   name: varchar("name", { length: 512 }).notNull(),
   standard: mysqlEnum("standard", ["ISO 27001", "ISO 27009", "DORA", "GDPR", "Combined"]).notNull(),
   auditType: mysqlEnum("auditType", ["Internal", "External", "Surveillance", "Certification", "Gap Assessment"]).notNull(),
@@ -766,6 +803,7 @@ export type InsertIsoAudit = typeof isoAudits.$inferInsert;
 
 export const isoFindings = mysqlTable("iso_findings", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   auditId: int("auditId").notNull(),
   controlDomain: varchar("controlDomain", { length: 256 }).notNull(),
   controlRef: varchar("controlRef", { length: 64 }).notNull(),
@@ -783,6 +821,7 @@ export type InsertIsoFinding = typeof isoFindings.$inferInsert;
 
 export const isoCorrectiveActions = mysqlTable("iso_corrective_actions", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   findingId: int("findingId"),
   auditId: int("auditId").notNull(),
   description: text("description").notNull(),
@@ -802,6 +841,7 @@ export type InsertIsoCorrectiveAction = typeof isoCorrectiveActions.$inferInsert
 
 export const doraControls = mysqlTable("dora_controls", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   articleRef: varchar("articleRef", { length: 64 }).notNull(),
   articleTitle: varchar("articleTitle", { length: 512 }).notNull(),
   requirement: text("requirement").notNull(),
@@ -819,6 +859,7 @@ export type InsertDoraControl = typeof doraControls.$inferInsert;
 
 export const gdprControls = mysqlTable("gdpr_controls", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   articleRef: varchar("articleRef", { length: 64 }).notNull(),
   articleTitle: varchar("articleTitle", { length: 512 }).notNull(),
   requirement: text("requirement").notNull(),
@@ -837,6 +878,7 @@ export type InsertGdprControl = typeof gdprControls.$inferInsert;
 // ─── COUNTRY RISK REGISTER ────────────────────────────────────────────────────
 export const countryRiskRegister = mysqlTable("country_risk_register", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   countryName: varchar("countryName", { length: 256 }).notNull(),
   countryCode: varchar("countryCode", { length: 8 }).notNull(),
   region: mysqlEnum("region", ["EMEA", "APAC", "AMER", "LATAM", "Global"]).default("EMEA"),
@@ -864,6 +906,7 @@ export type InsertCountryRisk = typeof countryRiskRegister.$inferInsert;
 // ─── SUBJECT / ENTITY REGISTER ───────────────────────────────────────────────
 export const subjectEntities = mysqlTable("subject_entities", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   entityRef: varchar("entityRef", { length: 64 }).notNull().unique(),
   entityType: mysqlEnum("entityType", ["Person", "Organisation", "Vessel", "Vehicle", "Location", "Other"]).default("Person").notNull(),
   name: varchar("name", { length: 512 }).notNull(),
@@ -891,6 +934,7 @@ export type InsertSubjectEntity = typeof subjectEntities.$inferInsert;
 // ─── PERIODIC REVIEWS ─────────────────────────────────────────────────────────
 export const periodicReviews = mysqlTable("periodic_reviews", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   reviewRef: varchar("reviewRef", { length: 64 }).notNull().unique(),
   subjectEntityId: int("subjectEntityId"),
   subjectName: varchar("subjectName", { length: 512 }).notNull(),
@@ -919,6 +963,7 @@ export type InsertPeriodicReview = typeof periodicReviews.$inferInsert;
 // ─── STAKEHOLDER PORTAL TOKENS ────────────────────────────────────────────────
 export const stakeholderTokens = mysqlTable("stakeholder_tokens", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   token: varchar("token", { length: 128 }).notNull().unique(),
   label: varchar("label", { length: 256 }).notNull(),
   recipientName: varchar("recipientName", { length: 256 }),
@@ -939,6 +984,7 @@ export type InsertStakeholderToken = typeof stakeholderTokens.$inferInsert;
 // ─── NOTIFICATION RULES ───────────────────────────────────────────────────────
 export const notificationRules = mysqlTable("notification_rules", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   name: varchar("name", { length: 256 }).notNull(),
   description: text("description"),
   triggerType: mysqlEnum("triggerType", [
@@ -967,6 +1013,7 @@ export type InsertNotificationRule = typeof notificationRules.$inferInsert;
 // ─── RSS FEED SOURCES ─────────────────────────────────────────────────────────
 export const rssFeedSources = mysqlTable("rss_feed_sources", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   monitorId: varchar("monitorId", { length: 64 }).notNull(),
   name: varchar("name", { length: 256 }).notNull(),
   feedUrl: varchar("feedUrl", { length: 1024 }).notNull(),
@@ -987,6 +1034,7 @@ export type InsertRssFeedSource = typeof rssFeedSources.$inferInsert;
 // ─── ANALYST CAPACITY & HOURS LOGGING ────────────────────────────────────────
 export const analystCapacity = mysqlTable("analyst_capacity", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   analystName: varchar("analystName", { length: 256 }).notNull(),
   analystEmail: varchar("analystEmail", { length: 320 }),
   region: varchar("region", { length: 64 }),
@@ -1008,6 +1056,7 @@ export type InsertAnalystCapacity = typeof analystCapacity.$inferInsert;
 
 export const caseTimeLogs = mysqlTable("case_time_logs", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   caseId: int("caseId").notNull(),
   caseRef: varchar("caseRef", { length: 64 }),
   analystName: varchar("analystName", { length: 256 }).notNull(),
@@ -1025,6 +1074,7 @@ export type InsertCaseTimeLog = typeof caseTimeLogs.$inferInsert;
 // ─── AUTOMATED REPORT TEMPLATES & HISTORY ────────────────────────────────────
 export const automatedReports = mysqlTable("automated_reports", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   reportType: mysqlEnum("reportType", ["daily_brief", "weekly_ops", "monthly_summary", "qbr_pack"]).notNull(),
   title: varchar("title", { length: 512 }).notNull(),
   periodStart: varchar("periodStart", { length: 10 }).notNull(),
@@ -1044,6 +1094,7 @@ export type InsertAutomatedReport = typeof automatedReports.$inferInsert;
 // ─── WORKSPACE INTEGRATIONS ───────────────────────────────────────────────────
 export const workspaceIntegrations = mysqlTable("workspace_integrations", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   name: varchar("name", { length: 256 }).notNull(),
   platform: mysqlEnum("platform", ["slack", "teams", "google_chat", "email"]).notNull(),
   webhookUrl: varchar("webhookUrl", { length: 2048 }),
@@ -1063,6 +1114,7 @@ export type InsertWorkspaceIntegration = typeof workspaceIntegrations.$inferInse
 
 export const workspaceEventLog = mysqlTable("workspace_event_log", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   integrationId: int("integrationId").notNull(),
   eventType: varchar("eventType", { length: 128 }).notNull(),
   payload: text("payload"),
@@ -1076,6 +1128,7 @@ export type WorkspaceEventLog = typeof workspaceEventLog.$inferSelect;
 
 export const complianceFrameworks = mysqlTable("compliance_frameworks", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   name: varchar("name", { length: 128 }).notNull(),
   acronym: varchar("acronym", { length: 32 }).notNull(),
   description: text("description"),
@@ -1093,6 +1146,7 @@ export type InsertComplianceFramework = typeof complianceFrameworks.$inferInsert
 
 export const complianceControls = mysqlTable("compliance_controls", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   controlRef: varchar("controlRef", { length: 64 }).notNull(), // e.g. "ISO-A.5.1"
   title: varchar("title", { length: 256 }).notNull(),
   description: text("description"),
@@ -1112,6 +1166,7 @@ export type InsertComplianceControl = typeof complianceControls.$inferInsert;
 
 export const complianceAudits = mysqlTable("compliance_audits", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   frameworkId: int("frameworkId").notNull(),
   title: varchar("title", { length: 256 }).notNull(),
   auditor: varchar("auditor", { length: 128 }),
@@ -1131,6 +1186,7 @@ export type InsertComplianceAudit = typeof complianceAudits.$inferInsert;
 
 export const fraudControls = mysqlTable("fraud_controls", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   controlName: varchar("controlName", { length: 256 }).notNull(),
   requirement: varchar("requirement", { length: 128 }), // e.g. "PSR Article 4", "PSD3 Article 12"
   regulation: mysqlEnum("regulation", ["PSR", "PSD3", "Both"]).default("Both").notNull(),
@@ -1147,6 +1203,7 @@ export type InsertFraudControl = typeof fraudControls.$inferInsert;
 
 export const gdprBreachStakeholders = mysqlTable("gdpr_breach_stakeholders", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   breachId: int("breachId").notNull(),
   userId: int("userId"),
   name: varchar("name", { length: 128 }).notNull(),
@@ -1159,6 +1216,7 @@ export type GdprBreachStakeholder = typeof gdprBreachStakeholders.$inferSelect;
 
 export const gdprBreachActions = mysqlTable("gdpr_breach_actions", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   breachId: int("breachId").notNull(),
   actionItem: text("actionItem").notNull(),
   assignedTo: varchar("assignedTo", { length: 128 }),
@@ -1176,6 +1234,7 @@ export type GdprBreachAction = typeof gdprBreachActions.$inferSelect;
 // ── Service Requests ─────────────────────────────────────────────────────────
 export const serviceRequests = mysqlTable("service_requests", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   requestRef: varchar("requestRef", { length: 32 }).notNull(),
   requesterId: int("requesterId"),
   requesterName: varchar("requesterName", { length: 128 }).notNull(),
@@ -1212,6 +1271,7 @@ export type InsertServiceRequest = typeof serviceRequests.$inferInsert;
 
 export const serviceRequestComments = mysqlTable("service_request_comments", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   requestId: int("requestId").notNull(),
   authorId: int("authorId"),
   authorName: varchar("authorName", { length: 128 }).notNull(),
@@ -1224,6 +1284,7 @@ export type ServiceRequestComment = typeof serviceRequestComments.$inferSelect;
 // ─── NIST CSF CONTROLS ────────────────────────────────────────────────────────
 export const nistControls = mysqlTable("nist_controls", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   functionArea: varchar("functionArea", { length: 64 }).notNull(),   // Identify / Protect / Detect / Respond / Recover
   categoryRef: varchar("categoryRef", { length: 32 }).notNull(),     // e.g. ID.AM-1
   categoryTitle: varchar("categoryTitle", { length: 512 }).notNull(),
@@ -1245,6 +1306,7 @@ export type InsertNistControl = typeof nistControls.$inferInsert;
 // ─── SOX CONTROLS ─────────────────────────────────────────────────────────────
 export const soxControls = mysqlTable("sox_controls", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   section: varchar("section", { length: 64 }).notNull(),             // e.g. 302 / 404 / 906
   controlRef: varchar("controlRef", { length: 32 }).notNull(),       // e.g. SOX-302-01
   controlTitle: varchar("controlTitle", { length: 512 }).notNull(),
@@ -1266,6 +1328,7 @@ export type InsertSoxControl = typeof soxControls.$inferInsert;
 // ─── ITIL CONTROLS ────────────────────────────────────────────────────────────
 export const itilControls = mysqlTable("itil_controls", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   practiceArea: varchar("practiceArea", { length: 128 }).notNull(),  // e.g. Service Desk / Change Enablement
   controlRef: varchar("controlRef", { length: 32 }).notNull(),       // e.g. ITIL-SD-01
   controlTitle: varchar("controlTitle", { length: 512 }).notNull(),
@@ -1287,6 +1350,7 @@ export type InsertItilControl = typeof itilControls.$inferInsert;
 // ─── API KEYS (programmatic access) ──────────────────────────────────────────
 export const apiKeys = mysqlTable("api_keys", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
   name: varchar("name", { length: 256 }).notNull(),
   keyHash: varchar("keyHash", { length: 64 }).notNull().unique(),  // SHA-256 of the raw key
   keyPrefix: varchar("keyPrefix", { length: 16 }).notNull(),       // first 8 chars for display

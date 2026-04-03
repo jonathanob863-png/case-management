@@ -140,9 +140,9 @@ export const auditFrameworksRouter = router({
       id: z.number(),
       status: z.enum(["Met", "Partial", "Not Met", "In Progress", "Not Applicable"]).optional(),
       maturityLevel: z.enum(["1", "2", "3", "4"]).optional(),
-      evidence: z.string().optional(),
-      owner: z.string().optional(),
-      notes: z.string().optional(),
+      evidence: z.string().max(100000).optional(),
+      owner: z.string().max(1024).optional(),
+      notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input }) => {
       const { id, ...data } = input;
@@ -221,11 +221,11 @@ Provide:
       status: z.enum(["Effective", "Deficient", "Material Weakness", "In Progress", "Not Applicable"]).optional(),
       controlType: z.enum(["Preventive", "Detective", "Corrective"]).optional(),
       testingFrequency: z.enum(["Annual", "Quarterly", "Monthly", "Continuous"]).optional(),
-      lastTested: z.string().optional(),
-      nextTest: z.string().optional(),
-      evidence: z.string().optional(),
-      owner: z.string().optional(),
-      notes: z.string().optional(),
+      lastTested: z.string().max(1024).optional(),
+      nextTest: z.string().max(1024).optional(),
+      evidence: z.string().max(100000).optional(),
+      owner: z.string().max(1024).optional(),
+      notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input }) => {
       const { id, lastTested, nextTest, ...rest } = input;
@@ -307,9 +307,9 @@ Provide:
       id: z.number(),
       status: z.enum(["Implemented", "Partial", "Not Implemented", "In Progress", "Not Applicable"]).optional(),
       maturityLevel: z.enum(["1", "2", "3", "4", "5"]).optional(),
-      evidence: z.string().optional(),
-      owner: z.string().optional(),
-      notes: z.string().optional(),
+      evidence: z.string().max(100000).optional(),
+      owner: z.string().max(1024).optional(),
+      notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input }) => {
       const { id, ...data } = input;
