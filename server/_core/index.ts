@@ -206,6 +206,20 @@ async function startServer() {
 
 startServer().catch(console.error);
 
+// ─── Graceful shutdown ────────────────────────────────────────────────────────
+async function gracefulShutdown(signal: string) {
+  console.log(`\n[Server] ${signal} received — shutting down gracefully...`);
+  try {
+    const { closeDb } = await import('../rawDb.js');
+    await closeDb();
+  } catch (e: any) {
+    console.error('[Server] Error closing DB pool:', e?.message);
+  }
+  process.exit(0);
+}
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
 // Seed SOP documents into the database on startup
 import("../seedSops.js").then(({ seedSops }) => seedSops()).catch((e: any) => console.error("[SOP Seed] Error:", e));
 // Seed action permissions matrix

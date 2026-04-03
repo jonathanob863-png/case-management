@@ -56,6 +56,7 @@ import CaseStream from "./pages/CaseStream";
 import SystemPresentation from "./pages/SystemPresentation";
 import WorkspaceSharing from "./pages/WorkspaceSharing";
 import UnifiedTraining from "./pages/UnifiedTraining";
+import TrainingCentre from "./pages/TrainingCentre";
 import RequesterPortal from "./pages/RequesterPortal";
 import GdprBreachRegister from "./pages/GdprBreachRegister";
 import IntelReportGenerator from "./pages/IntelReportGenerator";
@@ -159,7 +160,8 @@ function AuthenticatedApp() {
         <Route path={"/service-requests"} component={ServiceRequests} />
         <Route path={"/case-stream"} component={CaseStream} />        <Route path={"/saas-admin"} component={SaasTenantAdmin} />        <Route path={"/ai-analysts"} component={AiAnalysts} />
         <Route path={"/onboard"} component={TenantOnboard} />
-        <Route path={"/training"} component={UnifiedTraining} />
+        <Route path={"/training"} component={TrainingCentre} />
+        <Route path={"/training/modules"} component={TrainingCentre} />
         <Route path={"/training/curriculum"} component={UnifiedTraining} />
         <Route path={"/training/tracks"} component={UnifiedTraining} />
         <Route path={"/training/videos"} component={UnifiedTraining} />

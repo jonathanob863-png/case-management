@@ -303,7 +303,11 @@ export default function MonitoringSearches() {
   const createSearch = trpc.monitoringSearch.create.useMutation({ onSuccess: () => { savedSearches.refetch(); setShowSaveForm(false); setSaveForm({ name: "", query: "", category: "", description: "" }); toast.success("Search saved"); } });
   const deleteSearch = trpc.monitoringSearch.delete.useMutation({ onSuccess: () => savedSearches.refetch() });
   const createPoi = trpc.poi.create.useMutation({ onSuccess: () => { poiList.refetch(); setShowPoiForm(false); setPoiForm(EMPTY_POI); toast.success("POI profile created"); } });
-  const deletePoi = trpc.poi.delete.useMutation({ onSuccess: () => poiList.refetch() });
+  const deletePoi = trpc.poi.delete.useMutation({ onSuccess: () => { poiList.refetch(); toast.success('Profile moved to Recycle Bin'); } });
+  const [showPoiRecycleBin, setShowPoiRecycleBin] = useState(false);
+  const poiUtils = trpc.useUtils();
+  const { data: deletedPois = [] } = trpc.poi.listDeleted.useQuery(undefined, { enabled: showPoiRecycleBin });
+  const restorePoiMut = trpc.poi.restore.useMutation({ onSuccess: () => { poiList.refetch(); poiUtils.poi.listDeleted.invalidate(); toast.success('POI profile restored'); } });
   const createWatch = trpc.watchlistRouter.create.useMutation({ onSuccess: () => { watchlistData.refetch(); setShowWatchForm(false); setWatchForm({ name: "", company: "", reason: "" }); toast.success("Added to watchlist"); } });
   const updateSentiment = trpc.watchlistRouter.updateSentiment.useMutation({ onSuccess: () => watchlistData.refetch() });
   const deleteWatch = trpc.watchlistRouter.delete.useMutation({ onSuccess: () => watchlistData.refetch() });
@@ -552,9 +556,15 @@ export default function MonitoringSearches() {
                 <div style={{ fontSize: 18, fontWeight: 700 }}>POI Dossier Builder</div>
                 <div style={{ fontSize: 13, color: S.muted }}>Create and manage Person of Interest profiles</div>
               </div>
-              <Button onClick={() => setShowPoiForm(!showPoiForm)} style={{ background: "#4f8ef7", color: "#fff" }}>
-                <Plus size={16} style={{ marginRight: 6 }} /> New Profile
-              </Button>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <Button variant="outline" onClick={() => setShowPoiRecycleBin(v => !v)}
+                  style={{ borderColor: showPoiRecycleBin ? '#f97316' : undefined, color: showPoiRecycleBin ? '#f97316' : undefined, background: showPoiRecycleBin ? 'rgba(249,115,22,0.1)' : undefined, fontSize: 13 }}>
+                  🗑️ Recycle Bin {deletedPois.length > 0 && `(${deletedPois.length})`}
+                </Button>
+                <Button onClick={() => setShowPoiForm(!showPoiForm)} style={{ background: "#4f8ef7", color: "#fff" }}>
+                  <Plus size={16} style={{ marginRight: 6 }} /> New Profile
+                </Button>
+              </div>
             </div>
 
             {showPoiForm && (
@@ -620,6 +630,33 @@ export default function MonitoringSearches() {
                 </div>
               ))}
             </div>
+            {/* POI Recycle Bin */}
+            {showPoiRecycleBin && (
+              <div style={{ marginTop: 20, borderRadius: 12, border: '1px solid rgba(249,115,22,0.3)', background: 'rgba(249,115,22,0.05)', padding: 16 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                  <div style={{ fontWeight: 600, fontSize: 14, color: '#f97316' }}>🗑️ POI Recycle Bin ({deletedPois.length})</div>
+                  <span style={{ fontSize: 12, color: S.muted }}>Profiles permanently deleted after 90 days</span>
+                </div>
+                {deletedPois.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: 24, color: S.muted, fontSize: 13 }}>Recycle Bin is empty</div>
+                ) : (
+                  <div style={{ display: 'grid', gap: 8 }}>
+                    {(deletedPois as any[]).map((p: any) => (
+                      <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: S.card, border: `1px solid ${S.border}`, borderRadius: 8, padding: '10px 14px' }}>
+                        <div>
+                          <div style={{ fontWeight: 600, fontSize: 14 }}>{p.subjectName}</div>
+                          <div style={{ fontSize: 12, color: S.muted }}>{p.caseRef && `Ref: ${p.caseRef} · `}Deleted {p.deletedAt ? new Date(p.deletedAt).toLocaleDateString() : ''}</div>
+                        </div>
+                        <Button size="sm" variant="outline" onClick={() => restorePoiMut.mutate({ id: p.id })} disabled={restorePoiMut.isPending}
+                          style={{ borderColor: '#22c55e', color: '#22c55e', background: 'transparent', fontSize: 12 }}>
+                          ↩ Restore
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 

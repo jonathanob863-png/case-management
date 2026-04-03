@@ -11,7 +11,7 @@ import {
   Search, Plus, Trash2, Edit2, Save, ChevronRight, ChevronLeft,
   AlertTriangle, Clock, FileText, User, Brain, Wand2, Copy,
   RefreshCw, X, CheckCircle, Info, Loader2, ArrowRight, ArrowLeft,
-  ClipboardList, ListChecks, Star
+  ClipboardList, ListChecks, Star, Recycle, RotateCcw
 } from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -126,7 +126,18 @@ export default function InvestigationReport() {
   const deleteMut = trpc.ir.delete.useMutation({
     onSuccess: () => {
       utils.ir.list.invalidate();
-      toast.success("Report deleted");
+      utils.ir.listDeleted.invalidate();
+      toast.success("Report moved to Recycle Bin");
+    },
+  });
+
+  const [showIrRecycleBin, setShowIrRecycleBin] = useState(false);
+  const { data: deletedIrReports = [] } = trpc.ir.listDeleted.useQuery(undefined, { enabled: showIrRecycleBin });
+  const restoreIrMut = trpc.ir.restore.useMutation({
+    onSuccess: () => {
+      utils.ir.list.invalidate();
+      utils.ir.listDeleted.invalidate();
+      toast.success('Report restored');
     },
   });
 
@@ -295,9 +306,19 @@ export default function InvestigationReport() {
               Create and manage formal investigation reports with AI-assisted writing
             </p>
           </div>
-          <Button onClick={openNew} className="bg-blue-600 hover:bg-blue-700 text-white">
-            <Plus className="w-4 h-4 mr-2" /> New Investigation
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className={`h-8 text-xs ${showIrRecycleBin ? 'border-orange-500 text-orange-400 bg-orange-500/10' : ''}`}
+              onClick={() => setShowIrRecycleBin(v => !v)}
+            >
+              <Recycle size={13} className="mr-1.5" /> Recycle Bin {(deletedIrReports as any[]).length > 0 && `(${(deletedIrReports as any[]).length})`}
+            </Button>
+            <Button onClick={openNew} className="bg-blue-600 hover:bg-blue-700 text-white">
+              <Plus className="w-4 h-4 mr-2" /> New Investigation
+            </Button>
+          </div>
         </div>
 
         {/* Search */}
@@ -368,6 +389,51 @@ export default function InvestigationReport() {
               </div>
             ))}
           </div>
+        )}
+        {/* IR Reports Recycle Bin */}
+        {showIrRecycleBin && (
+
+            <div className="mt-6 rounded-xl border border-orange-500/30 bg-orange-500/5 p-4">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <Recycle size={16} className="text-orange-400" />
+                  <h2 className="text-sm font-semibold text-orange-300">IR Reports Recycle Bin</h2>
+                  <span className="text-xs text-orange-400/60 bg-orange-500/10 px-2 py-0.5 rounded-full">{(deletedIrReports as any[]).length} item{(deletedIrReports as any[]).length !== 1 ? 's' : ''}</span>
+                </div>
+                <p className="text-xs text-muted-foreground">Reports are permanently deleted after 90 days</p>
+              </div>
+              {(deletedIrReports as any[]).length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground text-sm">
+                  <Recycle size={32} className="mx-auto mb-2 opacity-20" />
+                  Recycle Bin is empty
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {(deletedIrReports as any[]).map((r: any) => (
+                    <div key={r.id} className="flex items-center justify-between rounded-lg px-3 py-2.5 bg-card border border-border">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="text-sm text-foreground truncate font-medium">{r.caseName || 'Untitled'}</span>
+                        {r.investigator && <span className="text-xs text-muted-foreground shrink-0">👤 {r.investigator}</span>}
+                        {r.deletedAt && (
+                          <span className="text-xs text-orange-400/60 shrink-0">
+                            Deleted {new Date(r.deletedAt).toLocaleDateString()}
+                          </span>
+                        )}
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-xs border-green-600/50 text-green-400 hover:bg-green-900/20 bg-transparent shrink-0"
+                        onClick={() => restoreIrMut.mutate({ id: r.id })}
+                        disabled={restoreIrMut.isPending}
+                      >
+                        <RotateCcw size={11} className="mr-1" /> Restore
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
         )}
       </div>
     );

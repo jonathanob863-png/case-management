@@ -9,7 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import {
   BookOpen, Search, Plus, ExternalLink, Trash2, Bot, Loader2,
-  Pencil, Copy, Tag, Download, History, X, FileText, Clock, User
+  Pencil, Copy, Tag, Download, History, X, FileText, Clock, User,
+  Recycle, RotateCcw
 } from "lucide-react";
 import { Streamdown } from "streamdown";
 
@@ -198,6 +199,12 @@ export default function SopBot() {
   const [gapResult, setGapResult] = useState<any>(null);
   const [gapLoading, setGapLoading] = useState(false);
   const [showAdvancedAI, setShowAdvancedAI] = useState(false);
+  const [showRecycleBin, setShowRecycleBin] = useState(false);
+  const utils = trpc.useUtils();
+  const { data: deletedSops = [] } = trpc.sop.listDeleted.useQuery(undefined, { enabled: showRecycleBin });
+  const restoreSopMut = trpc.sop.restore.useMutation({
+    onSuccess: () => { toast.success('SOP restored'); utils.sop.listDeleted.invalidate(); refetch(); },
+  });
 
   const handleResolve = async () => {
     setResolveLoading(true);
@@ -241,6 +248,15 @@ export default function SopBot() {
             <p className="text-xs text-muted-foreground">Search, query, and manage standard operating procedures</p>
           </div>
         </div>
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            className={`h-8 text-xs ${showRecycleBin ? 'border-orange-500 text-orange-400 bg-orange-500/10' : ''}`}
+            onClick={() => setShowRecycleBin(v => !v)}
+          >
+            <Recycle size={13} className="mr-1.5" /> Recycle Bin
+          </Button>
         <Dialog open={addOpen} onOpenChange={setAddOpen}>
           <DialogTrigger asChild>
             <Button size="sm" style={{ background: "linear-gradient(135deg,#1e90ff,#9c5fff)", border: "none" }}>
@@ -268,6 +284,7 @@ export default function SopBot() {
             </div>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       {/* AI Ask */}
@@ -484,6 +501,50 @@ export default function SopBot() {
       {/* Version History Panel */}
       {historyForSopId !== null && (
         <VersionHistoryPanel sopId={historyForSopId} onClose={() => setHistoryForSopId(null)} />
+      )}
+      {/* Recycle Bin Panel */}
+      {showRecycleBin && (
+        <div className="mt-6 rounded-xl border border-orange-500/30 bg-orange-500/5 p-4">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <Recycle size={16} className="text-orange-400" />
+              <h2 className="text-sm font-semibold text-orange-300">SOP Recycle Bin</h2>
+              <span className="text-xs text-orange-400/60 bg-orange-500/10 px-2 py-0.5 rounded-full">{deletedSops.length} item{deletedSops.length !== 1 ? 's' : ''}</span>
+            </div>
+            <p className="text-xs text-muted-foreground">SOPs are permanently deleted after 90 days</p>
+          </div>
+          {deletedSops.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground text-sm">
+              <Recycle size={32} className="mx-auto mb-2 opacity-20" />
+              Recycle Bin is empty
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {deletedSops.map((s: any) => (
+                <div key={s.id} className="flex items-center justify-between rounded-lg px-3 py-2.5" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="text-xs text-muted-foreground shrink-0">{s.category ?? 'General'}</span>
+                    <span className="text-sm text-foreground truncate">{s.title}</span>
+                    {s.deletedAt && (
+                      <span className="text-xs text-orange-400/60 shrink-0">
+                        Deleted {new Date(s.deletedAt).toLocaleDateString()}
+                      </span>
+                    )}
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs border-green-600/50 text-green-400 hover:bg-green-900/20 bg-transparent shrink-0"
+                    onClick={() => restoreSopMut.mutate({ id: s.id })}
+                    disabled={restoreSopMut.isPending}
+                  >
+                    <RotateCcw size={11} className="mr-1" /> Restore
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       )}
     </div>
   );

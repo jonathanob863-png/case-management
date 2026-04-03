@@ -1375,3 +1375,18 @@ export const apiKeys = mysqlTable("api_keys", {
 });
 export type ApiKey = typeof apiKeys.$inferSelect;
 export type InsertApiKey = typeof apiKeys.$inferInsert;
+
+// ─── DEMO LEADS (access request captures from /demo page) ────────────────────
+export const demoLeads = mysqlTable("demo_leads", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 256 }).notNull(),
+  email: varchar("email", { length: 320 }).notNull(),
+  organisation: varchar("organisation", { length: 256 }),
+  teamSize: varchar("teamSize", { length: 64 }),
+  message: text("message"),
+  source: varchar("source", { length: 128 }).default("demo_page"), // e.g. demo_page, pricing, landing
+  status: mysqlEnum("status", ["new", "contacted", "converted", "closed"]).default("new").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type DemoLead = typeof demoLeads.$inferSelect;
+export type InsertDemoLead = typeof demoLeads.$inferInsert;

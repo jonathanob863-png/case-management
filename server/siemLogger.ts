@@ -245,6 +245,46 @@ export function logPepTierUpgrade(opts: {
   });
 }
 
+/** Log a soft-delete (reversible deletion) of a record */
+export function logSoftDelete(opts: {
+  actor_id: string;
+  actor_name?: string;
+  actor_role?: string;
+  resource: string;   // e.g. "sops/42"
+  record_id: number;
+  table_name: string;
+  ip_address?: string;
+}) {
+  return logSecurityEvent({
+    event_type: "data.soft_delete",
+    severity: "low",
+    outcome: "success",
+    ...opts,
+    action: `Soft-deleted ${opts.table_name} record ID ${opts.record_id}`,
+    details: { table_name: opts.table_name, record_id: opts.record_id },
+  });
+}
+
+/** Log a restore (un-delete) of a soft-deleted record */
+export function logRestore(opts: {
+  actor_id: string;
+  actor_name?: string;
+  actor_role?: string;
+  resource: string;   // e.g. "sops/42"
+  record_id: number;
+  table_name: string;
+  ip_address?: string;
+}) {
+  return logSecurityEvent({
+    event_type: "data.restore",
+    severity: "low",
+    outcome: "success",
+    ...opts,
+    action: `Restored soft-deleted ${opts.table_name} record ID ${opts.record_id}`,
+    details: { table_name: opts.table_name, record_id: opts.record_id },
+  });
+}
+
 /** Log an API/server error */
 export function logApiError(opts: {
   actor_id?: string;

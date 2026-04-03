@@ -3,8 +3,11 @@
  * Provides a shared raw mysql2 connection pool for tables that are NOT in the Drizzle schema
  * (e.g. ai_analysts, ai_decisions, service_requests, tenants, etc.)
  *
- * Uses a connection pool for resilience — individual connections are automatically recycled
- * on error, preventing "closed state" failures after server restarts or idle timeouts.
+ * Features:
+ *  - Automatic retry on connection failure (up to 5 attempts, 3s delay)
+ *  - Pool health check with automatic re-initialisation on stale connections
+ *  - Graceful shutdown via closeDb()
+ *  - Startup environment validation via validateEnvironment()
  *
  * Usage:
  *   import { rawQuery, rawExecute } from "./rawDb";
@@ -12,32 +15,167 @@
  *   await rawExecute("INSERT INTO ai_analysts (name) VALUES (?)", ["AI-L1"]);
  */
 import mysql from "mysql2/promise";
+import type { Pool } from "mysql2/promise";
 
-let _pool: mysql.Pool | null = null;
+let pool: Pool | null = null;
+let connectionAttempts = 0;
+const MAX_RETRY_ATTEMPTS = 5;
+const RETRY_DELAY_MS = 3000;
 
-function getPool(): mysql.Pool {
-  if (_pool) return _pool;
-  _pool = mysql.createPool({
-    uri: process.env.DATABASE_URL!,
-    connectionLimit: 50,
-    waitForConnections: true,
-    queueLimit: 0,
-    enableKeepAlive: true,
-    keepAliveInitialDelay: 0,
-  });
-  return _pool;
+// ─── Pool management ──────────────────────────────────────────────────────────
+
+/**
+ * Get database pool with automatic retry logic.
+ * Handles temporary connection failures gracefully.
+ */
+export async function getRawDb(): Promise<Pool> {
+  // Return existing pool if still healthy
+  if (pool) {
+    try {
+      const connection = await pool.getConnection();
+      connection.release();
+      return pool;
+    } catch {
+      console.warn("[DB] Pool connection failed, reinitialising...");
+      pool = null;
+    }
+  }
+  return initializePool();
 }
+
+async function initializePool(): Promise<Pool> {
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) throw new Error("DATABASE_URL environment variable not set");
+
+  try {
+    console.log("[DB] Initialising connection pool...");
+
+    pool = mysql.createPool({
+      uri: databaseUrl,
+      connectionLimit: 20,
+      enableKeepAlive: true,
+      keepAliveInitialDelay: 0,
+      decimalNumbers: true,
+      waitForConnections: true,
+      queueLimit: 0,
+    });
+
+    // Test the connection
+    const testConnection = await pool.getConnection();
+    await testConnection.ping();
+    testConnection.release();
+
+    console.log("✅ Database pool initialised successfully\n");
+    connectionAttempts = 0;
+    return pool;
+  } catch (error) {
+    connectionAttempts++;
+    const msg = error instanceof Error ? error.message : String(error);
+    console.error(`\n❌ Database connection failed (attempt ${connectionAttempts}/${MAX_RETRY_ATTEMPTS}):`);
+    console.error(`   ${msg}\n`);
+    pool = null;
+
+    if (connectionAttempts < MAX_RETRY_ATTEMPTS) {
+      console.log(`Retrying in ${RETRY_DELAY_MS / 1000} seconds...\n`);
+      await sleep(RETRY_DELAY_MS);
+      return initializePool();
+    }
+
+    throw new Error(
+      `Failed to connect to database after ${MAX_RETRY_ATTEMPTS} attempts. ` +
+      `Check DATABASE_URL and ensure your database is running.`
+    );
+  }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// ─── Public query helpers ─────────────────────────────────────────────────────
 
 /** Run a SELECT — returns rows array */
 export async function rawQuery<T = any>(sql: string, params: any[] = []): Promise<T[]> {
-  const pool = getPool();
-  const [rows] = await pool.query(sql, params);
+  const p = await getRawDb();
+  const [rows] = await p.query(sql, params);
   return rows as T[];
 }
 
 /** Run an INSERT/UPDATE/DELETE — returns the ResultSetHeader */
 export async function rawExecute(sql: string, params: any[] = []): Promise<mysql.ResultSetHeader> {
-  const pool = getPool();
-  const [result] = await pool.execute(sql, params);
+  const p = await getRawDb();
+  const [result] = await p.execute(sql, params);
   return result as mysql.ResultSetHeader;
+}
+
+// ─── Lifecycle helpers ────────────────────────────────────────────────────────
+
+/**
+ * Close database connections (for graceful shutdown).
+ */
+export async function closeDb(): Promise<void> {
+  if (pool) {
+    await pool.end();
+    pool = null;
+    console.log("[DB] Database connections closed");
+  }
+}
+
+/**
+ * Get pool status for health checks.
+ */
+export async function getDbHealth(): Promise<{ status: "healthy" | "unhealthy"; error?: string }> {
+  try {
+    const p = await getRawDb();
+    const conn = await p.getConnection();
+    await conn.ping();
+    conn.release();
+    return { status: "healthy" };
+  } catch (error) {
+    return {
+      status: "unhealthy",
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
+}
+
+// ─── Environment validation ───────────────────────────────────────────────────
+
+/**
+ * Validates all required environment variables on startup.
+ * Prevents cryptic errors later by failing fast with clear messages.
+ */
+export function validateEnvironment(): void {
+  const required = ["DATABASE_URL", "JWT_SECRET"];
+  const optional = ["OPENAI_API_KEY", "SMTP_HOST", "AWS_ACCESS_KEY_ID", "VITE_GOOGLE_MAPS_API_KEY"];
+
+  const missing: string[] = [];
+  const warnings: string[] = [];
+
+  for (const key of required) {
+    if (!process.env[key]) {
+      missing.push(key);
+    } else if (key === "JWT_SECRET" && process.env[key]!.length < 32) {
+      missing.push(`${key} (must be at least 32 characters)`);
+    }
+  }
+
+  for (const key of optional) {
+    if (!process.env[key]) warnings.push(key);
+  }
+
+  if (missing.length > 0) {
+    console.error("\n❌ STARTUP ERROR: Missing required environment variables:");
+    missing.forEach(k => console.error(`   - ${k}`));
+    console.error("\nSet these in your .env file and try again.\n");
+    process.exit(1);
+  }
+
+  if (warnings.length > 0) {
+    console.warn("\n⚠️  WARNING: Optional features disabled (env vars not set):");
+    warnings.forEach(k => console.warn(`   - ${k} (some features will be limited)`));
+    console.warn("\nSee README.md for setup instructions.\n");
+  }
+
+  console.log("✅ Environment validation passed\n");
 }

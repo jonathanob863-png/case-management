@@ -43,7 +43,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
-import { logLogout } from "./siemLogger";
+import { logLogout, logSoftDelete, logRestore } from "./siemLogger";
 import { invokeLLM } from "./_core/llm";
 import { notifyOwner } from "./_core/notification";
 import { rawQuery, rawExecute } from "./rawDb";
@@ -58,12 +58,64 @@ import {
   irReports, ddrsReports, raReports,
   poiProfiles, poiCitations, watchlist, monitoringAuditLog,
   monitoringCategories, monitoringAlerts,
-  reportExports, users
+  reportExports, users, demoLeads
 } from "../drizzle/schema";
-import { eq, like, or, desc, and, isNull } from "drizzle-orm";
-import { softDelete as doSoftDelete } from "./softDelete";
+import { eq, like, or, desc, and, isNull, sql } from "drizzle-orm";
+import { softDelete as doSoftDelete, restoreDeleted as doRestoreDeleted } from "./softDelete";
 import { z } from "zod";
 import { nanoid } from "nanoid";
+
+// ─── Demo Lead Router ────────────────────────────────────────────────────────────────────────────────
+const demoRouter = router({
+  /** Submit a demo access request (public — no auth required) */
+  submitLead: publicProcedure
+    .input(z.object({
+      name: z.string().min(1).max(256),
+      email: z.string().email().max(320),
+      organisation: z.string().max(256).optional(),
+      teamSize: z.string().max(64).optional(),
+      message: z.string().max(2000).optional(),
+      source: z.string().max(128).optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'DB unavailable' });
+      await db.insert(demoLeads).values({
+        name: input.name,
+        email: input.email,
+        organisation: input.organisation ?? null,
+        teamSize: input.teamSize ?? null,
+        message: input.message ?? null,
+        source: input.source ?? 'demo_page',
+        status: 'new',
+      });
+      // Notify owner
+      await notifyOwner({
+        title: `🌟 New Demo Request — ${input.name}`,
+        content: `**Name:** ${input.name}\n**Email:** ${input.email}\n**Org:** ${input.organisation ?? 'N/A'}\n**Team size:** ${input.teamSize ?? 'N/A'}\n**Message:** ${input.message ?? 'None'}\n**Source:** ${input.source ?? 'demo_page'}`,
+      });
+      return { success: true };
+    }),
+
+  /** List all demo leads (admin only) */
+  listLeads: protectedProcedure.query(async ({ ctx }) => {
+    if (ctx.user.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
+    const db = await getDb();
+    if (!db) return [];
+    return db.select().from(demoLeads).orderBy(desc(demoLeads.createdAt));
+  }),
+
+  /** Update lead status (admin only) */
+  updateLeadStatus: protectedProcedure
+    .input(z.object({ id: z.number(), status: z.enum(['new', 'contacted', 'converted', 'closed']) }))
+    .mutation(async ({ ctx, input }) => {
+      if (ctx.user.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR' });
+      await db.update(demoLeads).set({ status: input.status }).where(eq(demoLeads.id, input.id));
+      return { success: true };
+    }),
+});
 
 export const appRouter = router({
   icp: icpRouter,
@@ -74,6 +126,7 @@ export const appRouter = router({
   ragRecommender: ragRecommenderRouter,
   system: systemRouter,
   apiKeys: apiKeysRouter,
+  demo: demoRouter,
   // ── Admin: user management ─────────────────────────────────────────────────
   admin: router({
     listUsers: protectedProcedure.query(async ({ ctx }) => {
@@ -205,10 +258,25 @@ export const appRouter = router({
       }),
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await doSoftDelete(db, sops, eq(sops.id, input.id));
+        logSoftDelete({ actor_id: String(ctx.user.id), actor_name: ctx.user.name ?? undefined, actor_role: ctx.user.role ?? undefined, resource: `sops/${input.id}`, record_id: input.id, table_name: 'sops' }).catch(() => {});
+        return { success: true };
+      }),
+    listDeleted: protectedProcedure.query(async ({ ctx }) => {
+      if (!['admin', 'manager'].includes(ctx.user.role ?? '')) throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin only' });
+      const db = await getDb(); if (!db) return [];
+      return db.select().from(sops).where(sql`${sops.deletedAt} IS NOT NULL`).orderBy(desc(sops.deletedAt)).limit(100);
+    }),
+    restore: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        if (!['admin', 'manager'].includes(ctx.user.role ?? '')) throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin only' });
+        const db = await getDb(); if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'DB unavailable' });
+        await doRestoreDeleted(db, sops, eq(sops.id, input.id));
+        logRestore({ actor_id: String(ctx.user.id), actor_name: ctx.user.name ?? undefined, actor_role: ctx.user.role ?? undefined, resource: `sops/${input.id}`, record_id: input.id, table_name: 'sops' }).catch(() => {});
         return { success: true };
       }),
     askAI: protectedProcedure
@@ -1352,6 +1420,22 @@ export const appRouter = router({
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         await doSoftDelete(db, poiProfiles, eq(poiProfiles.id, input.id));
         await db.insert(monitoringAuditLog).values({ userEmail: ctx.user?.email ?? '', userName: ctx.user?.name ?? '', action: 'DELETE_POI', detail: `Soft-deleted POI profile ID ${input.id}` });
+        logSoftDelete({ actor_id: String(ctx.user.id), actor_name: ctx.user.name ?? undefined, actor_role: ctx.user.role ?? undefined, resource: `poi_profiles/${input.id}`, record_id: input.id, table_name: 'poi_profiles' }).catch(() => {});
+        return { success: true };
+      }),
+    listDeleted: protectedProcedure.query(async ({ ctx }) => {
+      if (!['admin', 'manager'].includes(ctx.user.role ?? '')) throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin only' });
+      const db = await getDb(); if (!db) return [];
+      return db.select().from(poiProfiles).where(sql`${poiProfiles.deletedAt} IS NOT NULL`).orderBy(desc(poiProfiles.deletedAt)).limit(100);
+    }),
+    restore: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        if (!['admin', 'manager'].includes(ctx.user.role ?? '')) throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin only' });
+        const db = await getDb(); if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'DB unavailable' });
+        await doRestoreDeleted(db, poiProfiles, eq(poiProfiles.id, input.id));
+        await db.insert(monitoringAuditLog).values({ userEmail: ctx.user?.email ?? '', userName: ctx.user?.name ?? '', action: 'RESTORE_POI', detail: `Restored POI profile ID ${input.id}` });
+        logRestore({ actor_id: String(ctx.user.id), actor_name: ctx.user.name ?? undefined, actor_role: ctx.user.role ?? undefined, resource: `poi_profiles/${input.id}`, record_id: input.id, table_name: 'poi_profiles' }).catch(() => {});
         return { success: true };
       }),
   }),
@@ -1406,9 +1490,10 @@ export const appRouter = router({
       }),
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         await doSoftDelete(db, watchlist, eq(watchlist.id, input.id));
+        logSoftDelete({ actor_id: String(ctx.user.id), actor_name: ctx.user.name ?? undefined, actor_role: ctx.user.role ?? undefined, resource: `watchlist/${input.id}`, record_id: input.id, table_name: 'watchlist' }).catch(() => {});
         return { success: true };
       }),
   }),
@@ -1627,11 +1712,27 @@ export const appRouter = router({
       }),
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         await doSoftDelete(db, irReports, eq(irReports.id, input.id));
+        logSoftDelete({ actor_id: String(ctx.user.id), actor_name: ctx.user.name ?? undefined, actor_role: ctx.user.role ?? undefined, resource: `ir_reports/${input.id}`, record_id: input.id, table_name: 'ir_reports' }).catch(() => {});
         return { success: true };
-      }),    exportToGoogleDocs: protectedProcedure
+      }),
+    listDeleted: protectedProcedure.query(async ({ ctx }) => {
+      if (!['admin', 'manager'].includes(ctx.user.role ?? '')) throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin only' });
+      const db = await getDb(); if (!db) return [];
+      return db.select().from(irReports).where(sql`${irReports.deletedAt} IS NOT NULL`).orderBy(desc(irReports.deletedAt)).limit(100);
+    }),
+    restore: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        if (!['admin', 'manager'].includes(ctx.user.role ?? '')) throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin only' });
+        const db = await getDb(); if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'DB unavailable' });
+        await doRestoreDeleted(db, irReports, eq(irReports.id, input.id));
+        logRestore({ actor_id: String(ctx.user.id), actor_name: ctx.user.name ?? undefined, actor_role: ctx.user.role ?? undefined, resource: `ir_reports/${input.id}`, record_id: input.id, table_name: 'ir_reports' }).catch(() => {});
+        return { success: true };
+      }),
+    exportToGoogleDocs: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });

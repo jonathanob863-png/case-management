@@ -86,6 +86,107 @@ function UserSecurityHistory({ openId, name }: { openId: string; name: string })
   );
 }
 
+// ── First-Run Setup Checklist Component ─────────────────────────────────────
+function SetupChecklist({ setLocation }: { setLocation: (path: string) => void }) {
+  const { data: config } = trpc.system.deploymentConfig.useQuery();
+  const cfg = config as any;
+
+  const steps = [
+    {
+      id: "db",
+      label: "Database connected",
+      done: cfg?.databaseConfigured,
+      action: null,
+      actionLabel: "",
+      desc: "DATABASE_URL is set and reachable",
+    },
+    {
+      id: "llm",
+      label: "AI / LLM configured",
+      done: cfg?.llmConfigured,
+      action: () => setLocation("/deployment-settings"),
+      actionLabel: "Configure",
+      desc: "Required for weekly recap, SOP Bot, and IR drafting",
+    },
+    {
+      id: "smtp",
+      label: "Email (SMTP) configured",
+      done: cfg?.smtpConfigured,
+      action: () => setLocation("/deployment-settings"),
+      actionLabel: "Configure",
+      desc: "Required for @mention notifications and alerts",
+    },
+    {
+      id: "countryRisk",
+      label: "Country Risk defaults seeded",
+      done: undefined, // checked via link
+      action: () => setLocation("/country-risk"),
+      actionLabel: "Seed now",
+      desc: "Populate 30+ country risk ratings from the Country Risk page",
+    },
+    {
+      id: "helpCentre",
+      label: "Help Centre defaults seeded",
+      done: undefined,
+      action: () => setLocation("/help"),
+      actionLabel: "Seed now",
+      desc: "Populate the SOP knowledge base from the Help Centre page",
+    },
+    {
+      id: "users",
+      label: "Team members invited",
+      done: undefined,
+      action: () => setLocation("/saas-admin"),
+      actionLabel: "Invite team",
+      desc: "Invite coordinators and analysts via SaaS Tenant Admin",
+    },
+  ];
+
+  const definitelyDone = steps.filter(s => s.done === true).length;
+  const total = steps.length;
+  const allKnownDone = cfg && definitelyDone >= 3; // db + llm + smtp at minimum
+
+  if (allKnownDone && definitelyDone === total) return null; // hide when fully set up
+
+  return (
+    <div className="rounded-xl p-5" style={{ background: "rgba(37,99,235,0.06)", border: "1px solid rgba(37,99,235,0.2)" }}>
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <Zap size={15} style={{ color: "#60a5fa" }} />
+          <h2 className="text-sm font-semibold" style={{ color: "#e2e8f0" }}>First-Run Setup Checklist</h2>
+        </div>
+        <span className="text-xs" style={{ color: "#475569" }}>{definitelyDone} of {total} confirmed</span>
+      </div>
+      <div className="space-y-2">
+        {steps.map(step => (
+          <div key={step.id} className="flex items-center gap-3 rounded-lg px-3 py-2" style={{ background: "rgba(255,255,255,0.03)" }}>
+            {step.done === true ? (
+              <CheckCircle size={14} style={{ color: "#4ade80", flexShrink: 0 }} />
+            ) : step.done === false ? (
+              <XCircle size={14} style={{ color: "#f87171", flexShrink: 0 }} />
+            ) : (
+              <Clock size={14} style={{ color: "#fbbf24", flexShrink: 0 }} />
+            )}
+            <div className="flex-1 min-w-0">
+              <div className="text-xs font-medium" style={{ color: step.done === true ? "#4ade80" : step.done === false ? "#f87171" : "#e2e8f0" }}>{step.label}</div>
+              <div className="text-xs" style={{ color: "#475569" }}>{step.desc}</div>
+            </div>
+            {step.action && (
+              <button
+                onClick={step.action}
+                className="text-xs px-2 py-0.5 rounded"
+                style={{ background: "rgba(37,99,235,0.15)", color: "#60a5fa", border: "1px solid rgba(37,99,235,0.3)", whiteSpace: "nowrap" }}
+              >
+                {step.actionLabel} →
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function AdminConsole() {
   const { user, loading } = useAuth();
   const [, setLocation] = useLocation();
@@ -312,6 +413,9 @@ export default function AdminConsole() {
                 })}
               </div>
             </div>
+
+            {/* ── First-Run Setup Checklist ── */}
+            <SetupChecklist setLocation={setLocation} />
 
             {/* Recent users */}
               {(usersData as any[])?.length > 0 && (
