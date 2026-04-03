@@ -8,6 +8,7 @@ import RiskAssessment from "./RiskAssessment";
 import NistAudit from "./NistAudit";
 import SoxAudit from "./SoxAudit";
 import ItilAudit from "./ItilAudit";
+import Soc2Audit from "./Soc2Audit";
 
 type View =
   | "gdpr-breach"
@@ -17,7 +18,8 @@ type View =
   | "risk-assessment"
   | "nist-csf"
   | "sox"
-  | "itil";
+  | "itil"
+  | "soc2";
 
 const NAV_GROUPS = [
   {
@@ -32,6 +34,7 @@ const NAV_GROUPS = [
     items: [
       { id: "iso-audit" as View, label: "ISO 27001 Audit", icon: <FileCheck className="w-4 h-4" /> },
       { id: "nist-csf" as View, label: "NIST CSF 2.0", icon: <ShieldCheck className="w-4 h-4" /> },
+      { id: "soc2" as View, label: "SOC 2 Type II", icon: <Shield className="w-4 h-4" /> },
       { id: "sox" as View, label: "SOX Compliance", icon: <FileText className="w-4 h-4" /> },
       { id: "itil" as View, label: "ITIL 4", icon: <Settings className="w-4 h-4" /> },
     ],
@@ -50,6 +53,7 @@ const FRAMEWORK_COLORS: Record<View, string> = {
   "gdpr-compliance": "#22c55e",
   "iso-audit": "#3b82f6",
   "nist-csf": "#3b82f6",
+  "soc2": "#6366f1",
   "sox": "#f59e0b",
   "itil": "#06b6d4",
   "periodic-reviews": "#8b5cf6",
@@ -73,7 +77,7 @@ export default function ComplianceHub() {
         <div>
           <h1 className="text-xl font-bold text-foreground">Compliance Hub</h1>
           <p className="text-xs text-muted-foreground">
-            GDPR · ISO 27001 · NIST CSF 2.0 · SOX · ITIL 4 · Risk Assessments
+            GDPR · ISO 27001 · NIST CSF 2.0 · SOC 2 · SOX · ITIL 4 · Risk Assessments
           </p>
         </div>
       </div>
@@ -120,6 +124,7 @@ export default function ComplianceHub() {
         {view === "periodic-reviews" && <PeriodicReviews />}
         {view === "risk-assessment" && <RiskAssessment />}
         {view === "nist-csf" && <NistAudit />}
+        {view === "soc2" && <Soc2Audit />}
         {view === "sox" && <SoxAudit />}
         {view === "itil" && <ItilAudit />}
       </div>

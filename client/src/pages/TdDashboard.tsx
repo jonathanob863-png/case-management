@@ -57,7 +57,7 @@ export default function TdDashboard() {
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "rgba(255,165,2,0.15)", border: "1px solid rgba(255,165,2,0.3)" }}>
             <CheckSquare className="w-5 h-5" style={{ color: "#ffa502" }} />
@@ -112,7 +112,7 @@ export default function TdDashboard() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
           { label: "Total Tasks", value: stats.total, color: "#8b949e" },
           { label: "In Progress", value: stats.inProgress, color: "#1e90ff" },
@@ -188,7 +188,7 @@ export default function TdDashboard() {
           <p className="text-sm">No tasks found. Add a task to get started.</p>
         </div>
       ) : viewMode==="kanban" ? (
-        <div className="grid grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
           {STATUSES.map(status=>(
             <div key={status} className="rounded-xl p-3 space-y-2" style={{background:"rgba(255,255,255,0.03)",border:"1px solid rgba(255,255,255,0.08)"}}>
               <div className="flex items-center gap-2 mb-2">

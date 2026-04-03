@@ -1,16 +1,32 @@
 /**
- * Email Notification Helper for Service Requests
+ * Email Notification Helper
  *
- * Since there is no native SMTP service, this module:
- * 1. Logs all email notifications to `email_notification_log` for audit trail
- * 2. Sends owner notifications via the Manus notification API
- * 3. Sends webhook notifications to any configured "email" workspace integrations
- *    (which can be pointed at an email-to-webhook service like Zapier, Make, etc.)
+ * Delivery priority:
+ *   1. Direct SMTP via nodemailer (SMTP_HOST + SMTP_USER + SMTP_PASS)
+ *   2. Webhook integrations (workspace_integrations where platform='email')
+ *   3. Manus notifyOwner fallback (when running on Manus platform without SMTP)
+ *
+ * All attempts are logged to `email_notification_log` for audit trail.
  */
 
+import nodemailer from "nodemailer";
 import { rawQuery, rawExecute } from "./rawDb";
-import { getDb } from "./db";
 import { notifyOwner } from "./_core/notification";
+import { ENV } from "./_core/env";
+
+/** Returns a nodemailer transporter if SMTP is configured, or null otherwise. */
+function getSmtpTransporter(): nodemailer.Transporter | null {
+  if (!ENV.smtpHost || !ENV.smtpUser) return null;
+  return nodemailer.createTransport({
+    host: ENV.smtpHost,
+    port: ENV.smtpPort,
+    secure: ENV.smtpPort === 465,
+    auth: {
+      user: ENV.smtpUser,
+      pass: ENV.smtpPass,
+    },
+  });
+}
 
 export interface EmailNotificationPayload {
   to: string;
@@ -28,8 +44,6 @@ export interface EmailNotificationPayload {
  * Returns true if at least one delivery channel succeeded.
  */
 export async function sendEmailNotification(payload: EmailNotificationPayload): Promise<boolean> {
-  const db = getDb();
-
   // 1. Log the notification attempt
   try {
     await rawExecute(
@@ -75,8 +89,27 @@ export async function sendEmailNotification(payload: EmailNotificationPayload): 
   }
 
   let delivered = false;
+  const transporter = getSmtpTransporter();
 
-  // 2. Try webhook-based email integrations (e.g. Zapier/Make pointed at email service)
+  // 2. Try direct SMTP first (self-hosted primary channel)
+  if (transporter) {
+    try {
+      await transporter.sendMail({
+        from: ENV.smtpFrom
+          ? `"CLARIX" <${ENV.smtpFrom}>`
+          : ENV.smtpUser,
+        to: payload.toName ? `"${payload.toName}" <${payload.to}>` : payload.to,
+        subject: payload.subject,
+        text: payload.bodyText,
+        html: payload.bodyHtml ?? payload.bodyText.replace(/\n/g, "<br>"),
+      });
+      delivered = true;
+    } catch (err) {
+      console.error("[EmailNotifications] SMTP delivery failed:", err);
+    }
+  }
+
+  // 3. Try webhook-based email integrations (e.g. Zapier/Make pointed at email service)
   try {
     const integrations = await rawQuery(
       `SELECT * FROM workspace_integrations WHERE isActive=1 AND platform='email' AND webhookUrl IS NOT NULL`
@@ -102,16 +135,18 @@ export async function sendEmailNotification(payload: EmailNotificationPayload): 
     }
   } catch { /* non-blocking */ }
 
-  // 3. Always notify the platform owner so they're aware
-  try {
-    await notifyOwner({
-      title: payload.subject,
-      content: `To: ${payload.toName ? `${payload.toName} <${payload.to}>` : payload.to}\n\n${payload.bodyText}`,
-    });
-    delivered = true;
-  } catch { /* non-blocking */ }
+  // 4. Manus platform fallback (only when SMTP is not configured)
+  if (!transporter) {
+    try {
+      await notifyOwner({
+        title: payload.subject,
+        content: `To: ${payload.toName ? `${payload.toName} <${payload.to}>` : payload.to}\n\n${payload.bodyText}`,
+      });
+      delivered = true;
+    } catch { /* non-blocking */ }
+  }
 
-  // 4. Update log status
+  // 5. Update log status
   try {
     await rawExecute(
       `UPDATE email_notification_log SET status=?, sentAt=NOW() WHERE toEmail=? AND referenceRef=? ORDER BY id DESC LIMIT 1`,

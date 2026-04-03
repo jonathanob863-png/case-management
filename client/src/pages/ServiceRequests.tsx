@@ -162,9 +162,9 @@ export default function ServiceRequests() {
 
   return (
     <>
-      <div className="p-6 space-y-6">
+      <div className="p-4 md:p-6 space-y-4 md:space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-white">Service Requests</h1>
             <p className="text-slate-400 text-sm mt-1">Submit, track, and approve intelligence & operations service requests</p>
@@ -175,7 +175,7 @@ export default function ServiceRequests() {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {[
             { label: "Total", value: stats?.total || 0, color: "#8b949e" },
             { label: "GDPR Pending", value: stats?.pendingGdpr || 0, color: "#ffa502" },
@@ -193,7 +193,7 @@ export default function ServiceRequests() {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1 border-b border-slate-700 pb-0">
+        <div className="flex gap-1 border-b border-slate-700 pb-0 overflow-x-auto">
           {tabs.map(tab => (
             <button
               key={tab.key}

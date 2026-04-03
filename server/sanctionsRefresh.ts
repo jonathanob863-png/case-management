@@ -238,7 +238,7 @@ export async function refreshSanctionsList(listName?: string): Promise<{
 }> {
   const conn = await mysql.createConnection(process.env.DATABASE_URL!);
   const results: Array<{ list: string; added: number; updated: number; total: number; error?: string }> = [];
-
+  try {
   const listsToRefresh = listName
     ? [listName]
     : ["OFAC SDN", "UN Consolidated", "HMT", "EU"];
@@ -326,8 +326,10 @@ export async function refreshSanctionsList(listName?: string): Promise<{
     }).catch(() => {});
   }
 
-  await conn.end();
   return { success: results.every(r => !r.error), results };
+  } finally {
+    await conn.end().catch(() => {});
+  }
 }
 
 // ─── Scheduler: run daily at 02:00 UTC ───────────────────────────────────────

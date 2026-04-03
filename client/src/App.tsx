@@ -2,6 +2,8 @@ import { Toaster } from "@/components/ui/sonner";
 import LocalLogin from "@/pages/LocalLogin";
 import ForgotPassword from "@/pages/ForgotPassword";
 import ResetPassword from "@/pages/ResetPassword";
+import ApiKeys from "@/pages/ApiKeys";
+import DeploymentSettings from "@/pages/DeploymentSettings";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
@@ -199,6 +201,8 @@ function Router() {
       <Route path={"/login"} component={LocalLogin} />
       <Route path={"/forgot-password"} component={ForgotPassword} />
       <Route path={"/reset-password"} component={ResetPassword} />
+      <Route path={"/api-keys"} component={ApiKeys} />
+      <Route path={"/deployment-settings"} component={DeploymentSettings} />
       {/* All authenticated routes */}
       <Route component={AuthenticatedApp} />
     </Switch>

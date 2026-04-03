@@ -974,3 +974,18 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Frontend: link "Forgot password?" on LocalLogin page
 - [ ] Backend: ALLOW_REGISTRATION env flag — block register endpoint after first admin exists
 - [ ] Frontend: show "Registration closed" message on LocalLogin when registration is disabled
+
+## Self-Hosting: Full Portability Pass
+
+- [ ] Fix DB connection leaks in financialInvestigations.ts (17 procedures missing conn.end())
+- [ ] Fix DB connection leak in intelReportGen.ts (line 23)
+- [ ] Fix DB connection leak in sanctionsRefresh.ts (no finally block)
+- [ ] Fix DB connection leak in ddReviewReminder.ts (catch path only, no finally)
+- [ ] Replace Manus-only emailNotifications.ts with direct SMTP via nodemailer
+- [ ] Add programmatic API key system (generate/revoke keys, Bearer token middleware, scopes)
+- [ ] Add mobile-responsive layout to DashboardLayout sidebar
+- [ ] Add mobile-responsive layout to Cases, ServiceRequests, RAZOR pages
+- [ ] Add dynamic module allowlist (env-driven feature gating via ENABLED_MODULES)
+- [ ] Add SOC 2 readiness page (audit log export, access review, retention controls)
+- [ ] Add custom domain / APP_BASE_URL config page in admin settings
+- [ ] Propagate APP_BASE_URL to all email templates and reset links

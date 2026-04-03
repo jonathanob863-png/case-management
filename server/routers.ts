@@ -28,6 +28,7 @@ import { saasRouter } from "./routers/saas";
 import { aiAnalystsRouter } from "./routers/aiAnalysts";
 import { ragRecommenderRouter } from "./routers/ragRecommender";
 import { workspaceSharingRouter } from "./routers/workspaceSharing";
+import { apiKeysRouter } from "./routers/apiKeys";
 import { lmsRouter } from "./routers/lms";
 import { complianceRouter } from "./routers/compliance";
 import { auditFrameworksRouter } from "./routers/auditFrameworks";
@@ -45,6 +46,7 @@ import { logLogout } from "./siemLogger";
 import { invokeLLM } from "./_core/llm";
 import { notifyOwner } from "./_core/notification";
 import { rawQuery, rawExecute } from "./rawDb";
+import { getModuleStatus } from "./moduleGating";
 import { getDb } from "./db";
 import {
   cases, sops, monitoringSearches, escalations,
@@ -69,6 +71,7 @@ export const appRouter = router({
   helpCentre: helpCentreRouter,
   ragRecommender: ragRecommenderRouter,
   system: systemRouter,
+  apiKeys: apiKeysRouter,
   // ── Admin: user management ─────────────────────────────────────────────────
   admin: router({
     listUsers: protectedProcedure.query(async ({ ctx }) => {
@@ -114,6 +117,7 @@ export const appRouter = router({
       localAuthEnabled: ENV.localAuthEnabled,
       oauthEnabled: !!(ENV.appId && ENV.oAuthServerUrl),
       allowRegistration: ENV.allowRegistration,
+      moduleStatus: getModuleStatus(),
     })),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);

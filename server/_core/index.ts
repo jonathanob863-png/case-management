@@ -6,6 +6,7 @@ import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { registerLocalAuthRoutes } from "../routers/localAuth";
 import { registerForgotPasswordRoutes } from "../routers/forgotPassword";
+import { apiKeyMiddleware, createApiV1Router } from "../routers/apiKeys";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
@@ -41,6 +42,10 @@ async function startServer() {
   registerLocalAuthRoutes(app);
   // Forgot-password / reset-password routes (self-hosted only)
   registerForgotPasswordRoutes(app);
+  // API key Bearer token middleware — authenticates programmatic requests
+  app.use(apiKeyMiddleware);
+  // REST API v1 — programmatic access (GET /api/v1/health, GET /api/v1/me)
+  app.use('/api/v1', createApiV1Router());
 
   // DEV-ONLY: Auto-login endpoint for screen recording purposes
   if (process.env.NODE_ENV === 'development') {

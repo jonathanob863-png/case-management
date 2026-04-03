@@ -1283,3 +1283,19 @@ export const itilControls = mysqlTable("itil_controls", {
 });
 export type ItilControl = typeof itilControls.$inferSelect;
 export type InsertItilControl = typeof itilControls.$inferInsert;
+
+// ─── API KEYS (programmatic access) ──────────────────────────────────────────
+export const apiKeys = mysqlTable("api_keys", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 256 }).notNull(),
+  keyHash: varchar("keyHash", { length: 64 }).notNull().unique(),  // SHA-256 of the raw key
+  keyPrefix: varchar("keyPrefix", { length: 16 }).notNull(),       // first 8 chars for display
+  scopes: varchar("scopes", { length: 512 }).notNull().default("read"),  // comma-separated: read,write,admin
+  createdBy: varchar("createdBy", { length: 256 }).notNull(),       // user openId
+  lastUsedAt: timestamp("lastUsedAt"),
+  expiresAt: timestamp("expiresAt"),
+  revokedAt: timestamp("revokedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type ApiKey = typeof apiKeys.$inferSelect;
+export type InsertApiKey = typeof apiKeys.$inferInsert;

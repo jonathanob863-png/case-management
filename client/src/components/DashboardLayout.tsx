@@ -80,6 +80,7 @@ import {
   BookMarked,
   Trash2,
   ScanSearch,
+  KeyRound,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -171,6 +172,8 @@ const NAV_GROUPS = [
       { icon: Globe,      label: "SaaS Clients",          path: "/saas-admin" },
       { icon: Bot,        label: "AI Analysts",           path: "/ai-analysts" },
       { icon: Share2,     label: "Workspace Sharing",     path: "/workspace-sharing" },
+      { icon: KeyRound,   label: "API Keys",               path: "/api-keys" },
+      { icon: Settings,   label: "Deployment Settings",    path: "/deployment-settings" },
     ],
   },
   {
@@ -209,6 +212,7 @@ export default function DashboardLayout({
   const { loading, user } = useAuth();
   const authConfigQuery = trpc.auth.config.useQuery(undefined, { staleTime: Infinity });
   const localAuthEnabled = authConfigQuery.data?.localAuthEnabled ?? false;
+  const moduleStatus = authConfigQuery.data?.moduleStatus ?? {};
 
   useEffect(() => {
     localStorage.setItem(SIDEBAR_WIDTH_KEY, sidebarWidth.toString());
@@ -263,7 +267,7 @@ export default function DashboardLayout({
     <SidebarProvider
       style={{ "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}
     >
-      <DashboardLayoutContent setSidebarWidth={setSidebarWidth}>
+      <DashboardLayoutContent setSidebarWidth={setSidebarWidth} moduleStatus={moduleStatus}>
         {children}
       </DashboardLayoutContent>
     </SidebarProvider>
@@ -273,9 +277,10 @@ export default function DashboardLayout({
 type DashboardLayoutContentProps = {
   children: React.ReactNode;
   setSidebarWidth: (width: number) => void;
+  moduleStatus: Record<string, boolean>;
 };
 
-function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutContentProps) {
+function DashboardLayoutContent({ children, setSidebarWidth, moduleStatus }: DashboardLayoutContentProps) {
   const { user, logout } = useAuth();
   const [location, setLocation] = useLocation();
   const { state, toggleSidebar } = useSidebar();
@@ -287,11 +292,19 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
   const dbRole = (user as any)?.role ?? "user";
   const navRole = dbRole === "admin" ? "admin" : dbRole === "manager" ? "manager" : "analyst";
 
-  // Filter groups by role
+  // Filter groups by role and module gating
   const visibleGroups = NAV_GROUPS
     .map(group => ({
       ...group,
-      items: group.roles.includes(navRole) ? group.items : [],
+      items: group.roles.includes(navRole)
+        ? group.items.filter(item => {
+            // Derive module key from path: strip leading slash, replace hyphens with underscores
+            const moduleKey = item.path.replace(/^\//, "").replace(/-/g, "_");
+            // If moduleStatus has an explicit false for this key, hide it
+            if (moduleKey in moduleStatus) return (moduleStatus as Record<string, boolean>)[moduleKey] !== false;
+            return true;
+          })
+        : [],
     }))
     .filter(group => group.items.length > 0);
 
