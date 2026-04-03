@@ -1264,7 +1264,7 @@ export default function Razor() {
       </div>
 
       {/* Content */}
-      <div className="p-6">
+      <div className="p-3 sm:p-6">
         {activeView === "central" && (
           <CentralCommand stats={stats} feed={feed} onRefresh={handleRefresh} />
         )}

@@ -18,7 +18,9 @@ export const ENV = {
   // BUILT_IN_FORGE_API_KEY / BUILT_IN_FORGE_API_URL are accepted as fallbacks for
   // backwards compatibility when migrating from a managed hosting environment.
   openaiApiKey: process.env.OPENAI_API_KEY ?? process.env.BUILT_IN_FORGE_API_KEY ?? "",
-  openaiApiUrl: process.env.OPENAI_API_URL ?? process.env.BUILT_IN_FORGE_API_URL ?? "",
+  // Prefer OPENAI_BASE_URL / OPENAI_API_BASE (standard env vars) over BUILT_IN_FORGE_API_URL
+  // because BUILT_IN_FORGE_API_URL points to forge.manus.ai which is not the LLM proxy.
+  openaiApiUrl: process.env.OPENAI_API_URL ?? process.env.OPENAI_BASE_URL ?? process.env.OPENAI_API_BASE ?? process.env.BUILT_IN_FORGE_API_URL ?? "",
 
   // ─── Google Maps ─────────────────────────────────────────────────────────
   // Set GOOGLE_MAPS_API_KEY to enable server-side Maps API calls (geocoding, directions, etc.)

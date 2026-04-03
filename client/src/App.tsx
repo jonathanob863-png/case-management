@@ -24,6 +24,7 @@ const HowItWorks = lazy(() => import("@/pages/HowItWorks"));
 const ApiKeys = lazy(() => import("@/pages/ApiKeys"));
 const DeploymentSettings = lazy(() => import("@/pages/DeploymentSettings"));
 const Hub = lazy(() => import("./pages/Hub"));
+const ExecSummary = lazy(() => import("./pages/ExecSummary"));
 const SopBot = lazy(() => import("./pages/SopBot"));
 const TdDashboard = lazy(() => import("./pages/TdDashboard"));
 const Reports = lazy(() => import("./pages/Reports"));
@@ -112,6 +113,7 @@ function AuthenticatedApp() {
         <Switch>
           {/* Hub — main analyst/manager dashboard */}
           <Route path={"/hub"} component={Hub} />
+          <Route path={"/exec-summary"} component={ExecSummary} />
           <Route path={"/saved-snapshots"} component={SavedSnapshots} />
           <Route path={"/team-workload"} component={TeamWorkload} />
           <Route path={"/financial-intelligence"} component={FinancialIntelligence} />

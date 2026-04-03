@@ -12,7 +12,8 @@
     "test": "vitest run",
     "audit:ci": "pnpm audit --audit-level=high",
     "ci": "pnpm audit:ci && pnpm test",
-    "db:push": "drizzle-kit generate && drizzle-kit migrate"
+    "db:push": "drizzle-kit generate && drizzle-kit migrate",
+    "seed:demo": "node scripts/seed-demo.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.693.0",

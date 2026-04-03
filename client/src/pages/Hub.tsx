@@ -475,7 +475,7 @@ For detailed analysis, visit the Manager Portal in TriveraCore Hub.
       color: "oklch(0.920 0.004 250)",
       fontFamily: "'Inter', -apple-system, sans-serif",
     }}>
-      <div style={{ maxWidth: 1280, margin: "0 auto", padding: "36px 32px 64px" }}>
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-8" style={{ paddingTop: 36, paddingBottom: 64 }}>
 
         {/* ── Header ─────────────────────────────────────────────────────────── */}
         <div style={{ marginBottom: 36 }}>

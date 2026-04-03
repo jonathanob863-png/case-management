@@ -2919,6 +2919,54 @@ export const appRouter = router({
           return { ok: true };
         } finally { await conn.end(); }
       }),
+    // ── Executive Summary KPIs ────────────────────────────────────────────────
+    getExecSummary: protectedProcedure.query(async () => {
+      const conn = await mysql.createConnection(process.env.DATABASE_URL!);
+      try {
+        const [[openCasesRow]] = await conn.execute("SELECT COUNT(*) as cnt FROM cases WHERE status NOT IN ('closed','archived','completed')") as any;
+        const [[slaPassRow]] = await conn.execute("SELECT COUNT(*) as cnt FROM cases WHERE status IN ('completed','closed') AND completedDate IS NOT NULL AND TIMESTAMPDIFF(DAY, createdAt, completedDate) <= 7 AND createdAt >= DATE_SUB(NOW(), INTERVAL 30 DAY)") as any;
+        const [[slaTotalRow]] = await conn.execute("SELECT COUNT(*) as cnt FROM cases WHERE status IN ('completed','closed') AND createdAt >= DATE_SUB(NOW(), INTERVAL 30 DAY)") as any;
+        const slaTotal = Number(slaTotalRow?.cnt ?? 0);
+        const slaPass = Number(slaPassRow?.cnt ?? 0);
+        const slaRate = slaTotal > 0 ? Math.round((slaPass / slaTotal) * 100) : null;
+        const [[isoRow]] = await conn.execute("SELECT value FROM scorecard_metrics WHERE metricType = 'customerSatisfaction' ORDER BY weekKey DESC LIMIT 1") as any;
+        const [[razorRow]] = await conn.execute("SELECT COUNT(*) as cnt FROM razor_osint_entries WHERE severity IN ('high','critical') AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)") as any;
+        const [[sopRow]] = await conn.execute("SELECT value FROM scorecard_metrics WHERE metricType = 'sop_compliance_pct' ORDER BY weekKey DESC LIMIT 1") as any;
+        const [[activeAnalystsRow]] = await conn.execute("SELECT COUNT(DISTINCT analyst) as cnt FROM cases WHERE status NOT IN ('closed','archived','completed') AND analyst IS NOT NULL AND analyst != ''") as any;
+        const [[highRiskRow]] = await conn.execute("SELECT COUNT(*) as cnt FROM country_risk_register WHERE risk_rating IN ('HIGH','CRITICAL')") as any;
+        const [[overdueRow]] = await conn.execute("SELECT COUNT(*) as cnt FROM cases WHERE dueDate < NOW() AND status NOT IN ('completed','closed','archived')") as any;
+        const [[highPriorityRow]] = await conn.execute("SELECT COUNT(*) as cnt FROM cases WHERE priority = 'high' AND status NOT IN ('completed','closed','archived')") as any;
+        const [trendRows] = await conn.execute(`
+          SELECT DATE_FORMAT(createdAt, '%Y-W%u') as week,
+            COUNT(*) as opened,
+            SUM(status IN ('completed','closed')) as closed
+          FROM cases WHERE createdAt >= DATE_SUB(NOW(), INTERVAL 28 DAY)
+          GROUP BY week ORDER BY week ASC
+        `) as any;
+        const [regionRows] = await conn.execute(`
+          SELECT region, COUNT(*) as cnt FROM cases
+          WHERE status NOT IN ('closed','archived','completed') GROUP BY region ORDER BY cnt DESC
+        `) as any;
+        const [priorityRows] = await conn.execute(`
+          SELECT priority, COUNT(*) as cnt FROM cases
+          WHERE status NOT IN ('closed','archived','completed') GROUP BY priority
+        `) as any;
+        return {
+          openCases: Number(openCasesRow?.cnt ?? 0),
+          slaRate,
+          isoScore: isoRow?.value ? Math.round(Number(isoRow.value)) : null,
+          razorAlerts7d: Number(razorRow?.cnt ?? 0),
+          sopCompliance: sopRow?.value ? Math.round(Number(sopRow.value)) : null,
+          activeAnalysts: Number(activeAnalystsRow?.cnt ?? 0),
+          highRiskCountries: Number(highRiskRow?.cnt ?? 0),
+          overdueCases: Number(overdueRow?.cnt ?? 0),
+          highPriorityCases: Number(highPriorityRow?.cnt ?? 0),
+          weeklyTrend: (trendRows as any[]).map((r: any) => ({ week: r.week, opened: Number(r.opened), closed: Number(r.closed) })),
+          byRegion: (regionRows as any[]).map((r: any) => ({ region: r.region ?? 'Unknown', count: Number(r.cnt) })),
+          byPriority: (priorityRows as any[]).map((r: any) => ({ priority: r.priority ?? 'unknown', count: Number(r.cnt) })),
+        };
+      } finally { await conn.end(); }
+    }),
     // ── Real analyst workload from cases table ──────────────────────────────────────────────────────────────────────────────────
     getAnalystWorkload: protectedProcedure.query(async () => {
       const conn = await mysql.createConnection(process.env.DATABASE_URL!);

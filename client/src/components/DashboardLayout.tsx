@@ -97,6 +97,7 @@ const NAV_GROUPS = [
     roles: ["analyst", "manager", "admin"],
     items: [
       { icon: LayoutDashboard, label: "Dashboard",         path: "/hub" },
+      { icon: TrendingUp,       label: "Exec Summary",       path: "/exec-summary" },
       { icon: Briefcase,       label: "Case Management",  path: "/cms" },
       { icon: Inbox,           label: "Service Requests", path: "/service-requests" },
       { icon: Shield,          label: "RAZOR Intelligence",path: "/razor" },

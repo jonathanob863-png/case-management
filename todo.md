@@ -178,13 +178,15 @@
 - [ ] Report PDF export — download drafted reports as PDF from Reports dashboard
 
 ## Mobile Responsiveness (Apr 2026)
-- [ ] DashboardLayout: collapsible mobile sidebar with overlay, hamburger menu in header
+- [x] Demo data seeding script (pnpm seed:demo) — 15 cases, 12 RAZOR entries, 24 scorecard metrics, 5 entities, 24 analyst capacity records, 4 watchlist, 4 ORP, 4 IR, 3 country risk
+- [x] Executive Summary page (/exec-summary) — 8 KPIs, 3 charts, 60-second briefing table, auto-refresh every 60s
+- [x] DashboardLayout: collapsible mobile sidebar with overlay, hamburger menu in header (already implemented via shadcn Sheet)
 - [ ] GlobalSearch: full-width modal on mobile
-- [ ] Hub: stat cards 2-col on mobile, charts scroll horizontally
-- [ ] CmsDashboard: table scrolls horizontally, expanded case panel full-screen on mobile
-- [ ] Razor: tabs scroll horizontally, feed cards stack vertically
+- [x] Hub: responsive padding px-4 sm:px-8 (was fixed 32px)
+- [x] CmsDashboard: case rows — secondary metadata (ref/region/analyst) moves to sub-line on mobile, MON/LIS badges hidden on mobile
+- [x] Razor: content padding p-3 sm:p-6, tab bar already has overflow-x-auto
 - [ ] MonitoringSearches: tab bar scrolls, search builder stacks vertically
-- [ ] Scorecard: KPI grid 2-col on mobile, charts full-width
+- [x] Scorecard: KPI grid already grid-cols-1 sm:grid-cols-2 xl:grid-cols-4, history table has overflow-x-auto with sticky first column
 - [ ] SopBot: chat panel full-height on mobile, AI panel stacks below
 - [ ] Reports: report list stacks, form fields full-width
 - [ ] IsoAuditTracker: tabs scroll, stat cards 2-col, findings table scrolls
@@ -1033,3 +1035,10 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Fix url.parse deprecation warning -> WHATWG URL API
 - [ ] Fix pnpm approve-builds warning for @tailwindcss/oxide, core-js, esbuild
 - [ ] Fix 1.2 MB chunk size warning with code splitting
+
+## Bug Fixes + Follow-ups (Apr 2026)
+- [ ] Fix Country Risk Assessment "Assessment failed" error
+- [ ] Fix Report Generation "Generate" button not working
+- [ ] Add pnpm seed:demo script with realistic demo data
+- [ ] Build Executive Summary page (/exec-summary)
+- [ ] Mobile responsiveness audit and fixes on 5 key pages

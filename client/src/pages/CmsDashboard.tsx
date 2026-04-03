@@ -455,22 +455,30 @@ export default function CmsDashboard() {
               onMouseLeave={e => ((e.currentTarget as HTMLElement).style.background = "")}
               onClick={() => setExpandedCase(expandedCase === c.id ? null : c.id)}
             >
-              {/* Case ref */}
-              <span className="text-xs font-mono text-muted-foreground w-28 flex-shrink-0">{c.caseRef}</span>
+              {/* Case ref — hidden on mobile, shown in sub-line instead */}
+              <span className="text-xs font-mono text-muted-foreground w-28 flex-shrink-0 hidden sm:block">{c.caseRef}</span>
 
-              {/* Title */}
-              <span className="flex-1 text-sm font-semibold truncate">{c.title}</span>
+              {/* Title + mobile sub-line */}
+              <div className="flex-1 min-w-0">
+                <span className="text-sm font-semibold truncate block">{c.title}</span>
+                <div className="flex items-center gap-1.5 mt-0.5 sm:hidden text-xs text-muted-foreground">
+                  <span className="font-mono">{c.caseRef}</span>
+                  <span>·</span>
+                  <span>{c.region}</span>
+                  {c.analyst && <><span>·</span><span className="truncate max-w-[90px]">{c.analyst}</span></>}
+                </div>
+              </div>
 
               {/* Badges */}
-              <div className="flex items-center gap-2 flex-shrink-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
                 {c.priority === "high" && (
                   <Badge className="text-xs h-5 px-1.5" style={{ background: "oklch(0.580 0.240 27 / 15%)", color: "oklch(0.700 0.200 27)", border: "1px solid oklch(0.580 0.240 27 / 30%)" }}>HI-PRI</Badge>
                 )}
                 {c.isMonitoring && (
-                  <Badge className="text-xs h-5 px-1.5" style={{ background: "oklch(0.620 0.230 250 / 15%)", color: "oklch(0.720 0.180 250)", border: "1px solid oklch(0.620 0.230 250 / 30%)" }}>MON</Badge>
+                  <Badge className="text-xs h-5 px-1.5 hidden sm:inline-flex" style={{ background: "oklch(0.620 0.230 250 / 15%)", color: "oklch(0.720 0.180 250)", border: "1px solid oklch(0.620 0.230 250 / 30%)" }}>MON</Badge>
                 )}
                 {c.isLis && (
-                  <Badge className="text-xs h-5 px-1.5" style={{ background: "oklch(0.680 0.200 300 / 15%)", color: "oklch(0.760 0.160 300)", border: "1px solid oklch(0.680 0.200 300 / 30%)" }}>LIS</Badge>
+                  <Badge className="text-xs h-5 px-1.5 hidden sm:inline-flex" style={{ background: "oklch(0.680 0.200 300 / 15%)", color: "oklch(0.760 0.160 300)", border: "1px solid oklch(0.680 0.200 300 / 30%)" }}>LIS</Badge>
                 )}
                 {c.razorEntryId && (
                   <Badge
@@ -485,9 +493,9 @@ export default function CmsDashboard() {
                 <Badge className="text-xs h-5 px-1.5" style={{ background: `${STATUS_COLORS[c.status ?? "new"]}1a`, color: STATUS_COLORS[c.status ?? "new"], border: `1px solid ${STATUS_COLORS[c.status ?? "new"]}33` }}>
                   {STATUS_LABELS[c.status ?? "new"]}
                 </Badge>
-                <span className="text-xs text-muted-foreground w-12 text-center">{c.region}</span>
-                {c.analyst && <span className="text-xs text-muted-foreground w-24 truncate">{c.analyst}</span>}
-                {c.phc != null && c.phc > 0 && <span className="text-xs text-muted-foreground w-16 text-right">{c.phc}h PHC</span>}
+                <span className="text-xs text-muted-foreground w-12 text-center hidden sm:block">{c.region}</span>
+                {c.analyst && <span className="text-xs text-muted-foreground w-24 truncate hidden sm:block">{c.analyst}</span>}
+                {c.phc != null && c.phc > 0 && <span className="text-xs text-muted-foreground w-16 text-right hidden sm:block">{c.phc}h PHC</span>}
               </div>
 
               {expandedCase === c.id ? <ChevronUp size={14} className="text-gray-400" /> : <ChevronDown size={14} className="text-gray-400" />}
