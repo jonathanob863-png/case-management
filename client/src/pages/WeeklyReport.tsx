@@ -136,8 +136,25 @@ export default function WeeklyReport() {
   const prevCore = data?.coreMetrics?.prev ?? {};
   const thisCore = data?.coreMetrics?.this ?? {};
 
-  function handleExport() {
-    toast.info("Export to PDF — coming soon");
+  const [exporting, setExporting] = useState(false);
+  async function handleExport() {
+    setExporting(true);
+    try {
+      const res = await fetch(`/api/reports/weekly-pdf?weekStart=${weekStart}`, { credentials: 'include' });
+      if (!res.ok) throw new Error('PDF generation failed');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `weekly-report-${weekStart}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success('Weekly Report PDF downloaded');
+    } catch (e: any) {
+      toast.error(e.message ?? 'Export failed');
+    } finally {
+      setExporting(false);
+    }
   }
 
   return (
@@ -163,8 +180,9 @@ export default function WeeklyReport() {
           <Button size="sm" variant="outline" onClick={() => refetch()} className="border-slate-600 text-slate-300 hover:bg-slate-800">
             <RefreshCw size={14} />
           </Button>
-          <Button size="sm" variant="outline" onClick={handleExport} className="border-slate-600 text-slate-300 hover:bg-slate-800">
-            <Download size={14} className="mr-1" /> Export
+          <Button size="sm" variant="outline" onClick={handleExport} disabled={exporting} className="border-slate-600 text-slate-300 hover:bg-slate-800">
+            {exporting ? <Loader2 size={14} className="mr-1 animate-spin" /> : <Download size={14} className="mr-1" />}
+            {exporting ? 'Generating...' : 'Export PDF'}
           </Button>
         </div>
       </div>

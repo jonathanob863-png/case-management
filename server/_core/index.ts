@@ -179,6 +179,10 @@ async function startServer() {
   const { ddPdfRouter } = await import('../ddPdfExport.js');
   app.use('/api/dd-report', ddPdfRouter);
 
+  // Performance Report PDF Export (Weekly + Monthly)
+  const { performanceReportPdfRouter } = await import('../performanceReportPdf.js');
+  app.use('/api/reports', performanceReportPdfRouter);
+
   // tRPC API
   app.use("/api/trpc", trpcLimiter);
   app.use(

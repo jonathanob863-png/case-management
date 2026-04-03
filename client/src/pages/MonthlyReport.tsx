@@ -1,7 +1,7 @@
 /**
  * MonthlyReport.tsx
  *
- * Structured Monthly Performance Report — matches the reference "IIC PERFORMANCE REPORT — MONTHLY" format:
+ * Structured Monthly Performance Report — matches the reference "PERFORMANCE REPORT — MONTHLY" format:
  *   - Key Highlights KPIs (Products, Hi-Pris, Monitorings, Total Hours) with MoM
  *   - Regional Distribution table (MPK/EMEA/APAC/Global) with Top Region
  *   - Time Allocation (Production/Review/Training/Non-Core) with % share and status
@@ -124,8 +124,25 @@ export default function MonthlyReport() {
   const thisKpi = kpi.this as any;
   const prevKpi = kpi.prev as any;
 
-  function handleExport() {
-    toast.info("Export to PDF — coming soon");
+  const [exporting, setExporting] = useState(false);
+  async function handleExport() {
+    setExporting(true);
+    try {
+      const res = await fetch(`/api/reports/monthly-pdf?year=${year}&month=${month}`, { credentials: 'include' });
+      if (!res.ok) throw new Error('PDF generation failed');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `monthly-report-${year}-${String(month).padStart(2, '0')}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success('Monthly Report PDF downloaded');
+    } catch (e: any) {
+      toast.error(e.message ?? 'Export failed');
+    } finally {
+      setExporting(false);
+    }
   }
 
   return (
@@ -134,7 +151,7 @@ export default function MonthlyReport() {
       <div className="flex items-center justify-between mb-4">
         <div>
           <div className="bg-blue-600 text-white px-4 py-1.5 rounded inline-flex items-center gap-2 font-bold text-base mb-1">
-            📊 IIC PERFORMANCE REPORT — MONTHLY
+            📊 PERFORMANCE REPORT — MONTHLY
           </div>
           <p className="text-slate-400 text-xs">
             Period: {MONTH_NAMES[month - 1]} {year} · Generated: {new Date().toLocaleDateString("en-GB")}
@@ -153,8 +170,9 @@ export default function MonthlyReport() {
           <Button size="sm" variant="outline" onClick={() => refetch()} className="border-slate-600 text-slate-300 hover:bg-slate-800">
             <RefreshCw size={14} />
           </Button>
-          <Button size="sm" variant="outline" onClick={handleExport} className="border-slate-600 text-slate-300 hover:bg-slate-800">
-            <Download size={14} className="mr-1" /> Export
+          <Button size="sm" variant="outline" onClick={handleExport} disabled={exporting} className="border-slate-600 text-slate-300 hover:bg-slate-800">
+            {exporting ? <Loader2 size={14} className="mr-1 animate-spin" /> : <Download size={14} className="mr-1" />}
+            {exporting ? 'Generating...' : 'Export PDF'}
           </Button>
         </div>
       </div>

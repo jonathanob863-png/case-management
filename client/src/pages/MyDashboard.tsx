@@ -61,7 +61,7 @@ const ALL_WIDGETS: WidgetDef[] = [
   { id: "cms-schedule",        title: "Schedule",                description: "Analyst shift schedule with month selector and region filter",               icon: <Clock className="w-5 h-5" />,         path: "/cms/schedule",          category: "Case Management", color: "#f97316" },
   // Reports & Analysis
   { id: "reports",             title: "Reports",                 description: "ORP, DDRS, IR, RA, Financial Crime, and Crypto report builder",             icon: <FileText className="w-5 h-5" />,      path: "/reports",               category: "Reports", color: "#10b981" },
-  { id: "scorecard",           title: "Scorecard",               description: "IIC KPI scorecard with region cards, trend charts, and target tracking",    icon: <Award className="w-5 h-5" />,         path: "/scorecard",             category: "Reports", color: "#eab308" },
+  { id: "scorecard",           title: "Scorecard",               description: "KPI scorecard with region cards, trend charts, and target tracking",    icon: <Award className="w-5 h-5" />,         path: "/scorecard",             category: "Reports", color: "#eab308" },
   { id: "exec-summary",        title: "Executive Summary",       description: "8-KPI command bar with charts and 60-second briefing table",                icon: <TrendingUp className="w-5 h-5" />,    path: "/exec-summary",          category: "Reports", color: "#ef4444" },
   { id: "intel-report",        title: "Intel Report Generator",  description: "AI-powered intelligence report builder with structured output",             icon: <Zap className="w-5 h-5" />,           path: "/intel-report",          category: "Reports", color: "#06b6d4" },
   // Tools

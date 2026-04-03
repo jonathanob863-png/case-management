@@ -1,4 +1,4 @@
-// CLARIX Intelligence Operations Training Programme
+// TriveraCore Intelligence Operations Training Programme
 // Curriculum Data — All Tracks, Modules, Quizzes, and Practice Assignments
 // Generated from SOPs and Working Instructions — April 2026
 
@@ -18,6 +18,7 @@ export type TrainingModule = {
   estimatedMinutes: number;
   content: string; // Markdown
   quiz: QuizQuestion[];
+  videoUrl?: string; // Optional CDN video URL for this module
 };
 
 export type PracticeAssignment = {
@@ -55,6 +56,7 @@ export const modules: TrainingModule[] = [
     moduleNumber: 1,
     title: "What is Intelligence? The Intelligence Cycle",
     estimatedMinutes: 45,
+    videoUrl: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/overview_5ccbe22f.mp4",
     content: `
 # Module 1.1 — What is Intelligence? The Intelligence Cycle
 
@@ -216,6 +218,7 @@ Effective intelligence analysts share certain habits of mind:
     moduleNumber: 2,
     title: "Legal & Ethical Framework — GDPR, Lawful Basis, and Data Minimisation",
     estimatedMinutes: 50,
+    videoUrl: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/gdpr_compliance_fbcc8927.mp4",
     content: `
 # Module 1.2 — Legal & Ethical Framework
 
@@ -375,6 +378,7 @@ Beyond legal compliance, intelligence analysts are bound by ethical standards:
     moduleNumber: 3,
     title: "Source Evaluation — Reliability, Credibility, and the 3-Source Rule",
     estimatedMinutes: 40,
+    videoUrl: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/razor_54ef3403.mp4",
     content: `
 # Module 1.3 — Source Evaluation
 
@@ -532,6 +536,7 @@ Every factual claim in an intelligence report must have a source citation. Inclu
     moduleNumber: 4,
     title: "Case Management — Workflow, Documentation, and SLA Standards",
     estimatedMinutes: 35,
+    videoUrl: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/cms_b3e2725d.mp4",
     content: `
 # Module 1.4 — Case Management: Workflow, Documentation, and SLA Standards
 
@@ -707,6 +712,7 @@ Escalate to your manager or supervisor if:
     moduleNumber: 1,
     title: "Online Risk Profile (ORP) — Methodology and Structure",
     estimatedMinutes: 60,
+    videoUrl: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/orp_08c6e704.mp4",
     content: `
 # Module 2.1 — Online Risk Profile (ORP)
 
@@ -898,6 +904,7 @@ Before submitting for QC review:
     moduleNumber: 2,
     title: "Due Diligence Report (DDRS) — Corporate Structure, Sanctions, and Risk Assessment",
     estimatedMinutes: 65,
+    videoUrl: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/financial_inv_a900018d.mp4",
     content: `
 # Module 2.2 — Due Diligence Report (DDRS)
 
@@ -1097,6 +1104,7 @@ State clearly:
     moduleNumber: 1,
     title: "Investigation Report (IR) — Scope, Evidence, and Findings",
     estimatedMinutes: 70,
+    videoUrl: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/reports_b0f95803.mp4",
     content: `
 # Module 3.1 — Investigation Report (IR)
 
@@ -1279,6 +1287,7 @@ The conclusions section should:
     moduleNumber: 2,
     title: "Risk Assessment (RA) — Threat Identification, Likelihood, Impact, and Controls",
     estimatedMinutes: 60,
+    videoUrl: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/country_risk_f74f1429.mp4",
     content: `
 # Module 3.2 — Risk Assessment (RA)
 
@@ -1450,6 +1459,7 @@ After applying controls, assess the **residual risk** — the risk that remains 
     moduleNumber: 3,
     title: "Intel Hub: Unified Intelligence Operations",
     estimatedMinutes: 45,
+    videoUrl: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/intel_hub_overview.mp4",
     content: `
 # Module 3.3 — Intel Hub: Unified Intelligence Operations
 
@@ -1629,6 +1639,7 @@ Filter the RAZOR feed to a specific region. Enable the choropleth for visual con
     moduleNumber: 1,
     title: "Monitoring Operations — Boolean Search, Hit Classification, and Escalation",
     estimatedMinutes: 50,
+    videoUrl: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/monitoring_4de57736.mp4",
     content: `
 # Module 4.1 — Monitoring Operations
 
@@ -1790,6 +1801,7 @@ A monitoring search library must be actively maintained:
     moduleNumber: 2,
     title: "Report Writing — Clarity, Structure, and Analytical Standards",
     estimatedMinutes: 45,
+    videoUrl: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/automated_reports_917e9693.mp4",
     content: `
 # Module 4.2 — Report Writing: Clarity, Structure, and Analytical Standards
 
@@ -1950,6 +1962,7 @@ Never use high-confidence language for a low-confidence finding. Never use low-c
     moduleNumber: 1,
     title: "Financial Crime Intelligence — Typologies, Red Flags, and Investigation Methodology",
     estimatedMinutes: 65,
+    videoUrl: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/financial_inv_a900018d.mp4",
     content: `
 # Module 5.1 — Financial Crime Intelligence
 
@@ -2105,6 +2118,7 @@ If your investigation identifies a suspicion of money laundering or terrorist fi
     moduleNumber: 2,
     title: "Cryptocurrency Intelligence — Blockchain Analysis and Wallet Tracing",
     estimatedMinutes: 60,
+    videoUrl: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/entity_register_ce49d307.mp4",
     content: `
 # Module 5.2 — Cryptocurrency Intelligence
 
@@ -2242,6 +2256,7 @@ A blockchain is a public, distributed ledger that records all transactions on a 
     moduleNumber: 1,
     title: "OSINT Tradecraft — Advanced Search Techniques and Source Validation",
     estimatedMinutes: 55,
+    videoUrl: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/subject_monitoring_330de728.mp4",
     content: `
 # Module 6.1 — OSINT Tradecraft
 
@@ -2402,6 +2417,7 @@ Use these tools to:
     moduleNumber: 1,
     title: "Analytical Techniques — Link Analysis, Timeline Reconstruction, and Pattern of Life",
     estimatedMinutes: 60,
+    videoUrl: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/exec_summary_8baf09a5.mp4",
     content: `
 # Module 9.1 — Advanced Analytical Techniques
 
@@ -2549,6 +2565,7 @@ List all the assumptions underlying your analysis. For each assumption, ask: wha
     moduleNumber: 1,
     title: "Stakeholder Management — Briefing, Communication, and Managing Expectations",
     estimatedMinutes: 45,
+    videoUrl: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/hub_c9e57f99.mp4",
     content: `
 # Module 10.1 — Stakeholder Management
 
@@ -2688,6 +2705,7 @@ A verbal briefing is often more effective than a written report for senior audie
     moduleNumber: 1,
     title: "Quality Assurance and Peer Review — Standards, Process, and Feedback",
     estimatedMinutes: 40,
+    videoUrl: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/scorecard_91948318.mp4",
     content: `
 # Module 11.1 — Quality Assurance and Peer Review
 
@@ -2837,6 +2855,7 @@ Effective feedback is:
     moduleNumber: 1,
     title: "Operational Excellence — Continuous Improvement, Metrics, and Professional Development",
     estimatedMinutes: 40,
+    videoUrl: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/overview_5ccbe22f.mp4",
     content: `
 # Module 12.1 — Operational Excellence
 

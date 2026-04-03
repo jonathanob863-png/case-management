@@ -248,6 +248,36 @@ const INTELLIGENCE_VIDEOS: VideoEntry[] = [
     tag: "INTELLIGENCE",
     tagColor: "bg-indigo-500/20 text-indigo-400 border-indigo-500/30",
   },
+  {
+    id: "intel-hub",
+    title: "Intel Hub — Unified Intelligence Operations",
+    description: "Full-screen Google Maps canvas with RAZOR incidents, monitored locations, personnel, proximity alerts, and country risk choropleth all plotted in real time. Includes MarkerClusterer clustering, proximity radius rings, heatmap density mode, bulk CSV/Excel location upload, and RAZOR deep-link navigation.",
+    url: `${CDN}/intel_hub_overview.mp4`,
+    thumbnail: `${CDN}/intel_hub_thumb.jpg`,
+    duration: "~25 sec",
+    tag: "INTELLIGENCE",
+    tagColor: "bg-indigo-500/20 text-indigo-400 border-indigo-500/30",
+  },
+  {
+    id: "weekly-report",
+    title: "Weekly Performance Report",
+    description: "Auto-populated structured weekly report — Core Metrics with WoW variance, Regional Distribution, Hours Summary, Staffing vs Actual, Non-Core breakdown, Coming Week plan, and named case highlights. Data flows automatically from Schedule → Cases → Hours.",
+    url: `${CDN}/weekly_report_overview.mp4`,
+    thumbnail: `${CDN}/weekly_report_thumb.jpg`,
+    duration: "~20 sec",
+    tag: "INTELLIGENCE",
+    tagColor: "bg-indigo-500/20 text-indigo-400 border-indigo-500/30",
+  },
+  {
+    id: "monthly-report",
+    title: "Monthly Performance Report",
+    description: "Auto-populated monthly performance report — Key Highlights KPIs, Regional Distribution, Time Allocation, Quality Indicators, Cross-Regional Collaboration routes, 6-week trend sparklines, Next Month Forecast, and Live Incident Support. PDF export with DSS-3 confidential header.",
+    url: `${CDN}/monthly_report_overview.mp4`,
+    thumbnail: `${CDN}/monthly_report_thumb.jpg`,
+    duration: "~20 sec",
+    tag: "INTELLIGENCE",
+    tagColor: "bg-indigo-500/20 text-indigo-400 border-indigo-500/30",
+  },
 ];
 
 const PLATFORM_VIDEOS: VideoEntry[] = [

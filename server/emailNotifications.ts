@@ -96,7 +96,7 @@ export async function sendEmailNotification(payload: EmailNotificationPayload): 
     try {
       await transporter.sendMail({
         from: ENV.smtpFrom
-          ? `"CLARIX" <${ENV.smtpFrom}>`
+          ? `"TriveraCore" <${ENV.smtpFrom}>`
           : ENV.smtpUser,
         to: payload.toName ? `"${payload.toName}" <${payload.to}>` : payload.to,
         subject: payload.subject,
@@ -169,7 +169,7 @@ export function buildApprovalEmail(params: {
   caseId?: number | null;
   portalUrl: string;
 }): EmailNotificationPayload {
-  const subject = `[CLARIX] Your request ${params.requestRef} has been approved`;
+  const subject = `[TriveraCore] Your request ${params.requestRef} has been approved`;
   const bodyText = [
     `Dear ${params.requesterName},`,
     ``,
@@ -182,7 +182,7 @@ export function buildApprovalEmail(params: {
     ``,
     `If you have any questions, please contact your intelligence team directly.`,
     ``,
-    `CLARIX — Intelligence Operations Platform`,
+    `TriveraCore — Intelligence Operations Platform`,
   ].filter(l => l !== null).join("\n");
 
   return {
@@ -205,7 +205,7 @@ export function buildSopReviewEmail(params: {
   adminEmail: string;
   portalUrl: string;
 }): EmailNotificationPayload {
-  const subject = `[CLARIX] SOP Submitted for Review: ${params.sopTitle}`;
+  const subject = `[TriveraCore] SOP Submitted for Review: ${params.sopTitle}`;
   const bodyText = [
     `Dear ${params.adminName},`,
     ``,
@@ -214,10 +214,10 @@ export function buildSopReviewEmail(params: {
     `SOP Title: ${params.sopTitle}`,
     `Submitted By: ${params.submittedBy}`,
     ``,
-    `Please review and approve or reject this SOP in the CLARIX portal:`,
+    `Please review and approve or reject this SOP in the TriveraCore portal:`,
     `${params.portalUrl}/sop-bot`,
     ``,
-    `CLARIX — Intelligence Operations Platform`,
+    `TriveraCore — Intelligence Operations Platform`,
   ].join("\n");
   return {
     to: params.adminEmail,
@@ -239,7 +239,7 @@ export function buildSopApprovedEmail(params: {
   notes?: string;
   portalUrl: string;
 }): EmailNotificationPayload {
-  const subject = `[CLARIX] SOP Approved: ${params.sopTitle}`;
+  const subject = `[TriveraCore] SOP Approved: ${params.sopTitle}`;
   const bodyText = [
     `Dear ${params.authorName},`,
     ``,
@@ -249,7 +249,7 @@ export function buildSopApprovedEmail(params: {
     ``,
     `You can view the approved SOP at: ${params.portalUrl}/sop-bot`,
     ``,
-    `CLARIX — Intelligence Operations Platform`,
+    `TriveraCore — Intelligence Operations Platform`,
   ].filter(l => l !== null).join("\n");
   return {
     to: params.authorEmail,
@@ -271,7 +271,7 @@ export function buildSopRejectedEmail(params: {
   notes: string;
   portalUrl: string;
 }): EmailNotificationPayload {
-  const subject = `[CLARIX] SOP Requires Revision: ${params.sopTitle}`;
+  const subject = `[TriveraCore] SOP Requires Revision: ${params.sopTitle}`;
   const bodyText = [
     `Dear ${params.authorName},`,
     ``,
@@ -281,7 +281,7 @@ export function buildSopRejectedEmail(params: {
     ``,
     `Please update the SOP and resubmit for review: ${params.portalUrl}/sop-bot`,
     ``,
-    `CLARIX — Intelligence Operations Platform`,
+    `TriveraCore — Intelligence Operations Platform`,
   ].join("\n");
   return {
     to: params.authorEmail,
@@ -303,7 +303,7 @@ export function buildRejectionEmail(params: {
   managerNotes: string;
   portalUrl: string;
 }): EmailNotificationPayload {
-  const subject = `[CLARIX] Your request ${params.requestRef} has not been approved`;
+  const subject = `[TriveraCore] Your request ${params.requestRef} has not been approved`;
   const bodyText = [
     `Dear ${params.requesterName},`,
     ``,
@@ -315,7 +315,7 @@ export function buildRejectionEmail(params: {
     ``,
     `You can view the full details at: ${params.portalUrl}`,
     ``,
-    `CLARIX — Intelligence Operations Platform`,
+    `TriveraCore — Intelligence Operations Platform`,
   ].join("\n");
 
   return {

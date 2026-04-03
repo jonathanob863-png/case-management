@@ -1230,3 +1230,9 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Weekly Report and Monthly Report nav items added to Operations group
 - [x] 5 new SOPs seeded (Intel Hub Overview, Bulk Upload, Proximity Alerts, Weekly Report pipeline, Monthly Report pipeline)
 - [x] w3m3 Intel Hub training module added to curriculum (45 min, 5 quiz questions)
+
+## PDF Export + Heatmap + Report Scheduling + Training Videos
+- [ ] Report PDF export — Weekly and Monthly report PDF generation with DSS-3 header
+- [ ] Report scheduling — email Weekly Report every Monday, Monthly Report on 1st of month
+- [ ] Intel Hub heatmap mode — Google Maps HeatmapLayer toggle for RAZOR incident density
+- [ ] Training Portal video support — video player in modules, videoUrl field in curriculum

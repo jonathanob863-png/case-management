@@ -586,6 +586,43 @@ export default function TrainingPortal() {
               </div>
             </div>
 
+            {/* Module video (if available) */}
+            {selectedModule.videoUrl && (() => {
+              const url = selectedModule.videoUrl!;
+              // Detect YouTube URLs and convert to embed format
+              const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([\w-]{11})/);
+              const embedUrl = ytMatch
+                ? `https://www.youtube.com/embed/${ytMatch[1]}?rel=0&modestbranding=1`
+                : null;
+              return (
+                <div className="rounded-xl overflow-hidden border border-white/10 bg-black">
+                  <div className="flex items-center gap-2 px-4 py-2 bg-white/5 border-b border-white/10">
+                    <Play className="w-4 h-4 text-blue-400" />
+                    <span className="text-sm font-medium text-blue-400">Module Video</span>
+                  </div>
+                  {embedUrl ? (
+                    <div className="relative w-full" style={{ paddingTop: '56.25%' }}>
+                      <iframe
+                        src={embedUrl}
+                        title="Module Video"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                        className="absolute inset-0 w-full h-full"
+                      />
+                    </div>
+                  ) : (
+                    <video
+                      src={url}
+                      controls
+                      preload="metadata"
+                      className="w-full max-h-[360px] object-contain"
+                    >
+                      Your browser does not support the video tag.
+                    </video>
+                  )}
+                </div>
+              );
+            })()}
             {/* Module content */}
             <div className="prose prose-invert prose-sm max-w-none p-5 rounded-xl border border-white/10 bg-white/5">
               <Streamdown>{selectedModule.content}</Streamdown>

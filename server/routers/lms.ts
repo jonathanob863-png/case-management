@@ -53,6 +53,7 @@ export const lmsRouter = router({
           moduleNumber: mod.moduleNumber,
           estimatedMinutes: mod.estimatedMinutes,
           content: mod.content,
+          videoUrl: mod.videoUrl ?? null,
           hasQuiz: (mod.quiz?.length ?? 0) > 0,
           quizQuestionCount: mod.quiz?.length ?? 0,
           progress: progressMap.get(mod.id) || null,

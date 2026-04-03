@@ -11,7 +11,7 @@ const __dirname = path.dirname(__filename);
 // Map of dashboard keys to their SOP document filenames
 const SOP_DOCS: Record<string, { filename: string; title: string }> = {
   // Platform guides
-  "clarix-user-guide": { filename: "clarix-user-guide.md", title: "CLARIX Platform User Guide" },
+  "clarix-user-guide": { filename: "clarix-user-guide.md", title: "TriveraCore Platform User Guide" },
   // Core tools
   "case-management": { filename: "case-management.md", title: "Case Management SOP" },
   "razor-intelligence": { filename: "razor-intelligence.md", title: "RAZOR Intelligence SOP" },

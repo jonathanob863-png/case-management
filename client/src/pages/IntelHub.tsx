@@ -125,6 +125,8 @@ export default function IntelHub() {
   const proximityRingRef = useRef<google.maps.Circle | null>(null);
   const infoWindowRef = useRef<google.maps.InfoWindow | null>(null);
   const nonClusteredMarkersRef = useRef<google.maps.Marker[]>([]);
+  const heatmapRef = useRef<google.maps.visualization.HeatmapLayer | null>(null);
+  const [showHeatmap, setShowHeatmap] = useState(false);
 
   const [layers, setLayers] = useState<Record<LayerKey, boolean>>(() =>
     Object.fromEntries(LAYERS.map(l => [l.key, l.defaultOn])) as Record<LayerKey, boolean>
@@ -517,6 +519,42 @@ export default function IntelHub() {
     setLayers(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
+  // ── Heatmap toggle ────────────────────────────────────────────────────────
+  useEffect(() => {
+    if (!mapRef.current) return;
+    if (showHeatmap) {
+      const points = (filteredRazor as any[]).map((r: any) => {
+        const lat = Number(r.lat ?? r.latitude);
+        const lng = Number(r.lng ?? r.longitude);
+        if (!lat || !lng) return null;
+        return new google.maps.LatLng(lat, lng);
+      }).filter(Boolean) as google.maps.LatLng[];
+      if (heatmapRef.current) {
+        heatmapRef.current.setData(points);
+        heatmapRef.current.setMap(mapRef.current);
+      } else {
+        heatmapRef.current = new google.maps.visualization.HeatmapLayer({
+          data: points,
+          map: mapRef.current,
+          radius: 40,
+          opacity: 0.7,
+          gradient: [
+            'rgba(0,0,0,0)',
+            'rgba(0,255,255,0.4)',
+            'rgba(0,191,255,0.6)',
+            'rgba(0,127,255,0.7)',
+            'rgba(0,63,255,0.8)',
+            'rgba(255,165,0,0.85)',
+            'rgba(255,80,0,0.9)',
+            'rgba(255,0,0,1)',
+          ],
+        });
+      }
+    } else {
+      if (heatmapRef.current) heatmapRef.current.setMap(null);
+    }
+  }, [showHeatmap, filteredRazor]);
+
   const flyTo = (lat: number, lng: number, zoom = 8) => {
     if (!mapRef.current) return;
     mapRef.current.panTo({ lat, lng });
@@ -644,6 +682,16 @@ export default function IntelHub() {
               }`}
             >{t}</button>
           ))}
+          <button
+            onClick={() => setShowHeatmap(h => !h)}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-mono border transition-colors ${
+              showHeatmap
+                ? "bg-orange-600/30 border-orange-500/50 text-orange-300"
+                : "bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            <Layers className="w-3 h-3" /> {showHeatmap ? "Heatmap ON" : "Heatmap"}
+          </button>
           <button
             onClick={() => setUploadOpen(true)}
             className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-mono bg-cyan-600/20 border border-cyan-500/30 text-cyan-400 hover:bg-cyan-600/30 transition-colors"
