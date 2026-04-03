@@ -58,6 +58,19 @@ describe("TRPCError code classification", () => {
     expect(violations).toEqual([]);
   });
 
+  it("'already exists' / duplicate messages use CONFLICT code, not INTERNAL_SERVER_ERROR", () => {
+    const violations: string[] = [];
+    for (const { name, content } of files) {
+      const pattern =
+        /TRPCError\(\{[^}]*code:\s*"INTERNAL_SERVER_ERROR"[^}]*message:\s*['"\`]([^'"\`]*(already exists|already in use|duplicate|name taken)[^'"\`]*)['"\`]/gi;
+      let match;
+      while ((match = pattern.exec(content)) !== null) {
+        violations.push(`${name}: "${match[1]}" should use CONFLICT`);
+      }
+    }
+    expect(violations).toEqual([]);
+  });
+
   it("'admin only' / permission messages use FORBIDDEN code, not INTERNAL_SERVER_ERROR", () => {
     const violations: string[] = [];
     for (const { name, content } of files) {

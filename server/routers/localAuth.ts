@@ -22,6 +22,9 @@ const BCRYPT_ROUNDS = 12;
 function json400(res: Response, message: string) {
   res.status(400).json({ error: message });
 }
+function json409(res: Response, message: string) {
+  res.status(409).json({ error: message });
+}
 
 export function registerLocalAuthRoutes(app: Express) {
   /**
@@ -60,7 +63,7 @@ export function registerLocalAuthRoutes(app: Express) {
       .limit(1);
 
     if (existing.length > 0) {
-      return json400(res, "An account with this email already exists");
+      return json409(res, "An account with this email already exists");
     }
 
     // First registered user becomes admin automatically
