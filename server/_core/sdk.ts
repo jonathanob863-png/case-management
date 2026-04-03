@@ -160,7 +160,7 @@ class SDKServer {
   }
 
   /**
-   * Create a session token for a Manus user openId
+   * Create a signed JWT session token for the given user identifier (openId).
    * @example
    * const sessionToken = await sdk.createSessionToken(userInfo.openId);
    */
@@ -274,7 +274,7 @@ class SDKServer {
 
     // If user not in DB, attempt to sync from OAuth server.
     // In self-hosted mode (LOCAL_AUTH_ENABLED=true or no OAUTH_SERVER_URL) we skip this
-    // because there is no Manus OAuth server to call — users must register via /api/auth/register.
+    // because no OAuth server is configured — users must register via /api/auth/register.
     if (!user) {
       const isLocalAuthMode = ENV.localAuthEnabled || !ENV.oAuthServerUrl;
       if (!isLocalAuthMode) {

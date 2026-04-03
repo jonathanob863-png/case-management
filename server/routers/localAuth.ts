@@ -1,9 +1,9 @@
 /**
  * localAuth.ts — email + password authentication
  *
- * Used when the platform runs outside of Manus (self-hosted).
+ * Used for self-hosted deployments with email+password authentication.
  * Registers POST /api/auth/register and POST /api/auth/login Express routes.
- * Session cookies are identical to the Manus OAuth flow so all downstream
+ * Session cookies are identical to the OAuth/SSO flow so all downstream
  * middleware (protectedProcedure, SIEM logging, etc.) works unchanged.
  */
 import bcrypt from "bcryptjs";

@@ -1,25 +1,32 @@
 export const ENV = {
+  // ─── OAuth (optional — only needed when using SSO/OAuth login) ───────────────
+  // Leave these empty for self-hosted deployments using email+password auth.
   appId: process.env.VITE_APP_ID ?? "",
+  oAuthServerUrl: process.env.OAUTH_SERVER_URL ?? "",
+  // Used by the dev-autologin endpoint (development only) to identify the owner account.
+  ownerOpenId: process.env.OWNER_OPEN_ID ?? "",
+
+  // ─── Core ─────────────────────────────────────────────────────────────────
   cookieSecret: process.env.JWT_SECRET ?? "",
   databaseUrl: process.env.DATABASE_URL ?? "",
-  oAuthServerUrl: process.env.OAUTH_SERVER_URL ?? "",
-  ownerOpenId: process.env.OWNER_OPEN_ID ?? "",
   isProduction: process.env.NODE_ENV === "production",
 
   // ─── LLM / OpenAI ────────────────────────────────────────────────────────
   // Set OPENAI_API_KEY for LLM, image generation, and voice transcription.
-  // Set OPENAI_API_URL to override the base URL (Azure OpenAI, local Ollama, etc.)
-  // Legacy Manus Forge env vars are accepted as fallbacks for backwards compatibility.
+  // Set OPENAI_API_URL to override the base URL (Azure OpenAI, local Ollama, or other
+  // OpenAI-compatible endpoints). Defaults to https://api.openai.com/v1.
+  // BUILT_IN_FORGE_API_KEY / BUILT_IN_FORGE_API_URL are accepted as fallbacks for
+  // backwards compatibility when migrating from a managed hosting environment.
   openaiApiKey: process.env.OPENAI_API_KEY ?? process.env.BUILT_IN_FORGE_API_KEY ?? "",
   openaiApiUrl: process.env.OPENAI_API_URL ?? process.env.BUILT_IN_FORGE_API_URL ?? "",
 
   // ─── Google Maps ─────────────────────────────────────────────────────────
-  // Set GOOGLE_MAPS_API_KEY to enable server-side Maps API calls.
+  // Set GOOGLE_MAPS_API_KEY to enable server-side Maps API calls (geocoding, directions, etc.)
   // Set VITE_GOOGLE_MAPS_API_KEY for client-side Maps JS SDK (must be prefixed VITE_).
   googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY ?? "",
 
-  // ─── Notifications ────────────────────────────────────────────────────────
-  // Self-hosted: configure SMTP to send email notifications
+  // ─── Notifications / SMTP ─────────────────────────────────────────────────
+  // Configure SMTP to enable email notifications (password resets, case alerts, etc.)
   smtpHost: process.env.SMTP_HOST ?? "",
   smtpPort: parseInt(process.env.SMTP_PORT ?? "587"),
   smtpUser: process.env.SMTP_USER ?? "",
@@ -28,15 +35,16 @@ export const ENV = {
   notifyEmail: process.env.NOTIFY_EMAIL ?? "",
 
   // ─── Local Auth ───────────────────────────────────────────────────────────
-  // Set LOCAL_AUTH_ENABLED=true to enable email+password login (self-hosted)
-  // When false, only Manus OAuth is available
+  // Set LOCAL_AUTH_ENABLED=true to enable email+password login (required for self-hosted).
+  // When false, only OAuth/SSO is available (requires OAUTH_SERVER_URL to be configured).
   localAuthEnabled: process.env.LOCAL_AUTH_ENABLED === "true",
-  // Set ALLOW_REGISTRATION=false to lock down new account creation after the first admin is set up.
-  // Defaults to true (open registration) so first-time setup works out of the box.
+  // Set ALLOW_REGISTRATION=false to lock down new account creation after the first admin
+  // is set up. Defaults to true (open registration) so first-time setup works out of the box.
   allowRegistration: process.env.ALLOW_REGISTRATION !== "false",
 
   // ─── App Base URL ─────────────────────────────────────────────────────────
-  // Self-hosted: set APP_BASE_URL to the public URL of the app (e.g. https://portal.example.com)
-  // Used in email notifications for portal links. Falls back to VITE_OAUTH_PORTAL_URL on Manus.
+  // Set APP_BASE_URL to the public URL of the app (e.g. https://portal.example.com).
+  // Used in email notifications, password reset links, and service request portal links.
+  // Must not have a trailing slash.
   appBaseUrl: process.env.APP_BASE_URL ?? process.env.VITE_OAUTH_PORTAL_URL ?? "",
 };

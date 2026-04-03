@@ -13,7 +13,7 @@ export const users = mysqlTable("users", {
    * Use this for relations between tables.
    */
   id: int("id").autoincrement().primaryKey(),
-  /** Manus OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
+  /** Unique user identifier — set by OAuth callback (openId) or generated for local-auth users. */
   openId: varchar("openId", { length: 64 }).notNull().unique(),
   name: text("name"),
   email: varchar("email", { length: 320 }),
@@ -139,7 +139,7 @@ export const tdHours = mysqlTable("td_hours", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
-// ─── TOOL 5: IIC NEW HIRE ONBOARDING PORTAL ──────────────────────────────────
+// ─── TOOL 5: NEW HIRE ONBOARDING PORTAL ─────────────────────────────────────
 export const trainees = mysqlTable("trainees", {
   id: int("id").autoincrement().primaryKey(),
   name: varchar("name", { length: 256 }).notNull(),
@@ -188,7 +188,7 @@ export const reports = mysqlTable("reports", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
-// ─── IIC CASE MANAGEMENT SYSTEM ──────────────────────────────────────────────
+// ─── CASE MANAGEMENT SYSTEM ───────────────────────────────────────────────────────────────
 
 // Case Templates (product types with default PHC/AHC)
 export const caseTemplates = mysqlTable("case_templates", {

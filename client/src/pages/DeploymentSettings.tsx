@@ -161,7 +161,7 @@ export default function DeploymentSettings() {
         <EnvRow
           name="LOCAL_AUTH_ENABLED"
           value={d.localAuthEnabled ? "true" : undefined}
-          description="Set to true to enable email + password login. Required for self-hosted deployments without Manus OAuth. The first registered user automatically becomes admin."
+          description="Set to true to enable email + password login. Required for self-hosted deployments without SSO/OAuth configured. The first registered user automatically becomes admin."
           required
         />
         <EnvRow

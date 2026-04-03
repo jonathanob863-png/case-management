@@ -195,7 +195,7 @@ export default function LocalLogin() {
               className="w-full"
               onClick={() => { window.location.href = getLoginUrl() ?? "/login"; }}
             >
-              Sign in with Manus OAuth
+              Sign in with SSO
             </Button>
           </div>
         )}

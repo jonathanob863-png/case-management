@@ -659,7 +659,7 @@ export default function Onboarding() {
                   {[
                     { label: "Full Name *", key: "name", type: "text", placeholder: "Jane Doe" },
                     { label: "Start Date *", key: "startDate", type: "date", placeholder: "" },
-                    { label: "Email", key: "email", type: "email", placeholder: "name@meta.com" },
+                    { label: "Email", key: "email", type: "email", placeholder: "name@example.com" },
                     { label: "Cohort", key: "cohort", type: "text", placeholder: "e.g. Feb 2026" },
                     { label: "Coordinator", key: "coordinator", type: "text", placeholder: "Coordinator name" },
                   ].map(f => (

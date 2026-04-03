@@ -1,7 +1,7 @@
 export { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 
 /**
- * Returns the Manus OAuth login URL, or null when OAuth is not configured (self-hosted mode).
+ * Returns the OAuth/SSO login URL, or null when OAuth is not configured (self-hosted mode).
  * Always check the result before redirecting — use /login instead when null.
  */
 export const getLoginUrl = (): string | null => {
