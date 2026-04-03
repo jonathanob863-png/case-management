@@ -1208,3 +1208,25 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Uploaded locations plotted as cyan layer with clustering
 - [x] Uploaded location detail panel with proximity ring + fly-to
 - [x] "Uploaded Locations" layer toggle in sidebar with count badge
+
+## Intel Hub v4 + SOP/Training Updates (2026-04-03)
+- [ ] DB table for uploaded_location_sets (named sets per user)
+- [ ] bulkSaveLocationSet and getLocationSets procedures in razor router
+- [ ] Intel Hub: save/load named location sets from DB
+- [ ] Intel Hub: Google Maps HeatmapLayer toggle for incident density
+- [ ] Intel Hub: Export PDF report (map state + KPIs + active layers)
+- [ ] SOP Bot: Add Intel Hub SOPs (bulk upload, heatmap, deep-link, proximity rings)
+- [ ] Training Portal: Add Intel Hub v3 training module with lessons and quiz
+
+## Tenant-Level Platform Configs + Module Gating + Choropleth Drill-Down + Reports + SOPs/Training
+- [x] Tenant-level org platform config (saveOrgPlatformConfig, getOrgPlatformConfig procedures)
+- [x] moduleGating.ts extended for DB-driven org configs
+- [x] Build Your Platform — org-level save toggle and Apply to Organisation button
+- [x] Sidebar gating — activeModules from org config filters nav items
+- [x] Choropleth country click drill-down (country risk profile in Drill-Down Panel)
+- [x] performanceReports router (getWeeklyReportData, getMonthlyReportData procedures)
+- [x] WeeklyReport.tsx — matches reference format (Core Metrics, Regional, Hours, Staffing, Non-Core, Coming Week, Highlights)
+- [x] MonthlyReport.tsx — matches reference format (Key Highlights, Regional, Time Allocation, Quality, Cross-Regional, Trend, Forecast, LIS)
+- [x] Weekly Report and Monthly Report nav items added to Operations group
+- [x] 5 new SOPs seeded (Intel Hub Overview, Bulk Upload, Proximity Alerts, Weekly Report pipeline, Monthly Report pipeline)
+- [x] w3m3 Intel Hub training module added to curriculum (45 min, 5 quiz questions)

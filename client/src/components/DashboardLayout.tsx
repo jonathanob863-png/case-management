@@ -134,6 +134,8 @@ const NAV_GROUPS = [
       { icon: Calendar,    label: "Schedule",             path: "/cms/schedule" },
       { icon: Clock,       label: "Hours Capacity",       path: "/hours-capacity" },
       { icon: TrendingUp,  label: "Report Builder",       path: "/automated-reports" },
+      { icon: Calendar,    label: "Weekly Report",         path: "/weekly-report" },
+      { icon: BarChart2,   label: "Monthly Report",        path: "/monthly-report" },
       { icon: BarChart2,   label: "Scorecard",            path: "/scorecard" },
       { icon: Bookmark,    label: "Saved Snapshots",      path: "/saved-snapshots" },
       { icon: CalendarClock, label: "Analyst Schedules",     path: "/analyst-schedules" },

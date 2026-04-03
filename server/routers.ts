@@ -23,6 +23,7 @@ import { intelReportGenRouter } from "./routers/intelReportGen";
 import { locationMonitorRouter } from "./routers/locationMonitor";
 import { hoursCapacityRouter } from "./routers/hoursCapacity";
 import { automatedReportsRouter } from "./routers/automatedReports";
+import { performanceReportsRouter } from "./routers/performanceReports";
 import { workspaceIntegrationsRouter } from "./routers/workspaceIntegrations";
 import { serviceRequestsRouter } from "./routers/serviceRequests";
 import { saasRouter } from "./routers/saas";
@@ -2504,6 +2505,7 @@ export const appRouter = router({
   locationMonitor: locationMonitorRouter,
   hoursCapacity: hoursCapacityRouter,
   automatedReports: automatedReportsRouter,
+  performanceReports: performanceReportsRouter,
   workspaceIntegrations: workspaceIntegrationsRouter,
   serviceRequests: serviceRequestsRouter,
   lms: lmsRouter,

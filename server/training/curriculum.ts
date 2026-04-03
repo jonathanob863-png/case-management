@@ -1442,6 +1442,184 @@ After applying controls, assess the **residual risk** — the risk that remains 
   },
 
   // ═══════════════════════════════════════════════════════════════════
+  // WEEK 3 MODULE 3 — INTEL HUB: UNIFIED INTELLIGENCE OPERATIONS
+  // ═══════════════════════════════════════════════════════════════════
+  {
+    id: "w3m3",
+    weekNumber: 3,
+    moduleNumber: 3,
+    title: "Intel Hub: Unified Intelligence Operations",
+    estimatedMinutes: 45,
+    content: `
+# Module 3.3 — Intel Hub: Unified Intelligence Operations
+
+## Learning Objectives
+By the end of this module you will be able to:
+- Navigate the Intel Hub full-screen map interface
+- Use all four data layers effectively
+- Conduct proximity alert monitoring for executive protection
+- Upload and manage bulk location sets
+- Interpret the country risk choropleth layer
+
+---
+
+## 1. What Is Intel Hub?
+Intel Hub is TriveraCore's unified intelligence operations centre. It consolidates four previously separate tools into a single full-screen Google Maps interface:
+
+| Replaced Tool | What It Did |
+|--------------|-------------|
+| Geo Intel Map | RAZOR pins on a basic map |
+| Location Monitor | Table of monitored locations, no map |
+| Intel Registers | Entity/country/subject tabs, no map |
+| MonitorCore | 3D globe with RAZOR and choropleth |
+
+**Why this matters:** Intelligence work requires spatial context. Seeing a RAZOR incident, a monitored location, and a high-risk country on the same map simultaneously enables faster, more accurate threat assessment.
+
+---
+
+## 2. The Four Data Layers
+
+Toggle each layer using the Layer Controls panel on the left:
+
+| Layer | Colour | Data Source |
+|-------|--------|-------------|
+| RAZOR Incidents | Red/Orange/Yellow/Green | RAZOR monitoring entries |
+| Monitored Locations | Blue | Location Monitor |
+| Uploaded Locations | Cyan | Bulk-uploaded CSV/Excel sets |
+| Country Risk Choropleth | Red→Green gradient | Country Risk Register |
+
+**Severity colours for RAZOR pins:**
+- Red = Critical
+- Orange = High
+- Yellow = Medium
+- Green = Low
+
+---
+
+## 3. Pin Clustering
+When zoomed out, nearby pins group into numbered clusters. The cluster colour reflects the highest severity within it. Click any cluster to zoom in and expand it into individual pins.
+
+---
+
+## 4. Drill-Down Panel
+Click any pin to open the Drill-Down Panel on the right, showing:
+- Full incident title and description
+- Severity, layer type, and region
+- Timestamp and source
+- Link to the full RAZOR entry
+
+**Deep-Link:** RAZOR escalation notifications include a direct link that opens Intel Hub with that incident pre-selected and the map centred on it.
+
+---
+
+## 5. Proximity Alerts and Radius Rings
+The Monitored Locations layer supports proximity monitoring:
+
+1. Click any blue location pin
+2. The Drill-Down Panel opens
+3. Use the **Radius slider** (1–100 km) to draw a ring
+4. RAZOR incidents inside the ring are highlighted
+
+**Standard thresholds:**
+- Executive Protection: 25 km
+- Site Security: 10 km
+- Regional Monitoring: 100 km
+
+---
+
+## 6. Bulk Location Upload
+Upload CSV or Excel files of locations to plot as a named set:
+
+**Required columns:** name, lat, lng
+**Optional columns:** type, country, riskLevel, notes
+
+**Steps:**
+1. Click Upload Locations in the left panel
+2. Drag and drop your file
+3. Review the parsed preview
+4. Enter a Set Name (e.g. "Client Sites — EMEA Q2 2026")
+5. Click Save to Database or Plot Only
+
+Saved sets persist between sessions and appear in the Saved Location Sets panel.
+
+---
+
+## 7. Country Risk Choropleth
+Countries are shaded by their risk score from the Country Risk Register:
+- Dark Red = Extreme risk (80–100)
+- Orange = High risk (60–79)
+- Yellow = Medium risk (40–59)
+- Green = Low risk (0–39)
+
+Hover for a tooltip. Click a country to open its full risk profile in the Drill-Down Panel.
+
+---
+
+## 8. Operational Use Cases
+
+**Executive Protection:**
+Upload executive residence and office locations. Set 25 km proximity rings. Any new RAZOR incident within range triggers an alert.
+
+**Client Site Assessment:**
+Upload client sites from CSV. Enable the choropleth. Identify sites in high/extreme risk countries. Cross-reference with active RAZOR incidents.
+
+**Regional Threat Briefing:**
+Filter the RAZOR feed to a specific region. Enable the choropleth for visual context. Export a PDF snapshot for client briefings.
+    `,
+    quiz: [
+      {
+        id: "w3m3q1",
+        question: "Intel Hub replaces which four separate tools?",
+        options: [
+          "RAZOR Bot, SOP Bot, Scorecard, and Reports Dashboard",
+          "Geo Intel Map, Location Monitor, Intel Registers, and MonitorCore",
+          "Case Management, Hours Capacity, Schedule, and Team Workload",
+          "Risk Assessment, Compliance Tracker, Entity Register, and Subject Monitoring"
+        ],
+        correctIndex: 1,
+        explanation: "Intel Hub consolidates Geo Intel Map, Location Monitor, Intel Registers, and MonitorCore into a single full-screen map interface."
+      },
+      {
+        id: "w3m3q2",
+        question: "A RAZOR incident pin is shown in orange. What severity does this indicate?",
+        options: ["Critical", "High", "Medium", "Low"],
+        correctIndex: 1,
+        explanation: "Orange pins indicate High severity. Red = Critical, Yellow = Medium, Green = Low."
+      },
+      {
+        id: "w3m3q3",
+        question: "When conducting executive protection monitoring, what is the recommended proximity ring radius?",
+        options: ["5 km", "10 km", "25 km", "100 km"],
+        correctIndex: 2,
+        explanation: "The standard threshold for Executive Protection is 25 km. Site Security uses 10 km and Regional Monitoring uses 100 km."
+      },
+      {
+        id: "w3m3q4",
+        question: "A client wants to upload 200 office locations to plot on the Intel Hub map. What is the correct approach?",
+        options: [
+          "Manually add each location one by one in the Location Monitor",
+          "Use the Bulk Location Upload feature with a CSV file containing name, lat, lng columns",
+          "Email the locations to the system administrator",
+          "Use the RAZOR Bot to import the locations"
+        ],
+        correctIndex: 1,
+        explanation: "Bulk Location Upload accepts CSV or Excel files. Required columns are name, lat, and lng. The set can be named and saved to the database for reuse."
+      },
+      {
+        id: "w3m3q5",
+        question: "What does a dark red country on the choropleth layer indicate?",
+        options: [
+          "The country has no data in the Country Risk Register",
+          "The country has a low risk score (0-39)",
+          "The country has an extreme risk score (80-100)",
+          "The country has active RAZOR incidents only"
+        ],
+        correctIndex: 2,
+        explanation: "Dark red indicates extreme risk (score 80-100) in the Country Risk Register choropleth. Green indicates low risk (0-39)."
+      }
+    ]
+  },
+    // ═══════════════════════════════════════════════════════════════════
   // WEEK 4 — MONITORING, OSINT, AND OPERATIONAL EXCELLENCE
   // ═══════════════════════════════════════════════════════════════════
 

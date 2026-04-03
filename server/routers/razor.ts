@@ -974,6 +974,74 @@ export const razorRouter = router({
       } finally { await conn.end(); }
     }),
 
+  // ── Uploaded Location Sets ───────────────────────────────────────────
+  bulkSaveLocationSet: protectedProcedure
+    .input(z.object({
+      name: z.string().min(1).max(256),
+      description: z.string().max(512).optional(),
+      locations: z.array(z.object({
+        id: z.string(),
+        name: z.string(),
+        lat: z.number(),
+        lng: z.number(),
+        type: z.string().optional(),
+        country: z.string().optional(),
+        notes: z.string().optional(),
+        riskLevel: z.string().optional(),
+      })),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const conn = await getRawConn();
+      try {
+        const now = Date.now();
+        await conn.execute(
+          `INSERT INTO uploaded_location_sets (userId, name, description, locations, locationCount, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [ctx.user.id, input.name, input.description ?? null, JSON.stringify(input.locations), input.locations.length, now, now]
+        );
+        return { success: true };
+      } finally { await conn.end(); }
+    }),
+
+  getLocationSets: protectedProcedure
+    .query(async ({ ctx }) => {
+      const conn = await getRawConn();
+      try {
+        const [rows] = await conn.execute(
+          `SELECT id, name, description, locationCount, createdAt, updatedAt FROM uploaded_location_sets WHERE userId = ? ORDER BY createdAt DESC LIMIT 50`,
+          [ctx.user.id]
+        ) as any[];
+        return rows as Array<{ id: number; name: string; description: string | null; locationCount: number; createdAt: number; updatedAt: number }>;
+      } finally { await conn.end(); }
+    }),
+
+  getLocationSet: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .query(async ({ input, ctx }) => {
+      const conn = await getRawConn();
+      try {
+        const [rows] = await conn.execute(
+          `SELECT * FROM uploaded_location_sets WHERE id = ? AND userId = ?`,
+          [input.id, ctx.user.id]
+        ) as any[];
+        const row = (rows as any[])[0];
+        if (!row) throw new TRPCError({ code: 'NOT_FOUND' });
+        return { ...row, locations: JSON.parse(row.locations) };
+      } finally { await conn.end(); }
+    }),
+
+  deleteLocationSet: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      const conn = await getRawConn();
+      try {
+        await conn.execute(
+          `DELETE FROM uploaded_location_sets WHERE id = ? AND userId = ?`,
+          [input.id, ctx.user.id]
+        );
+        return { success: true };
+      } finally { await conn.end(); }
+    }),
+
   getOrgPlatformConfig: protectedProcedure
     .query(async () => {
       const conn = await getRawConn();
