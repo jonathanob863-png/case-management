@@ -688,6 +688,187 @@ export const razorRouter = router({
         await conn.end();
       }
     }),
+
+  // ── Monitor Tile Management ────────────────────────────────────────────────
+  getMonitorTiles: protectedProcedure
+    .query(async () => {
+      const conn = await getRawConn();
+      try {
+        const [rows] = await conn.execute(
+          'SELECT * FROM razor_monitor_tiles ORDER BY sort_order ASC'
+        ) as any[];
+        return (rows as any[]).map((r: any) => ({
+          id: r.id, monitorId: r.monitor_id, label: r.label,
+          description: r.description, layer: r.layer, icon: r.icon,
+          region: r.region, active: !!r.active, sortOrder: r.sort_order,
+          createdAt: r.created_at, updatedAt: r.updated_at,
+        }));
+      } finally { await conn.end(); }
+    }),
+
+  createMonitorTile: protectedProcedure
+    .input(z.object({
+      monitorId: z.string().min(1).max(64),
+      label: z.string().min(1).max(128),
+      description: z.string().optional().default(''),
+      layer: z.enum(['conflicts','hotspots','cyber','sanctions','military','natural']).default('hotspots'),
+      icon: z.string().optional().default('radio'),
+      region: z.string().optional().default('GLOBAL'),
+    }))
+    .mutation(async ({ input }) => {
+      const conn = await getRawConn();
+      try {
+        const ts = Date.now();
+        const [maxRow] = await conn.execute('SELECT COALESCE(MAX(sort_order),0)+1 as next_order FROM razor_monitor_tiles') as any[];
+        const nextOrder = (maxRow as any[])[0]?.next_order ?? 1;
+        const [result] = await conn.execute(
+          'INSERT INTO razor_monitor_tiles (monitor_id,label,description,layer,icon,region,active,sort_order,created_at,updated_at) VALUES (?,?,?,?,?,?,1,?,?,?)',
+          [input.monitorId, input.label, input.description, input.layer, input.icon, input.region, nextOrder, ts, ts]
+        ) as any;
+        return { success: true, id: (result as any).insertId };
+      } finally { await conn.end(); }
+    }),
+
+  updateMonitorTile: protectedProcedure
+    .input(z.object({
+      id: z.number(),
+      label: z.string().min(1).max(128).optional(),
+      description: z.string().optional(),
+      layer: z.enum(['conflicts','hotspots','cyber','sanctions','military','natural']).optional(),
+      icon: z.string().optional(),
+      region: z.string().optional(),
+      active: z.boolean().optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const conn = await getRawConn();
+      try {
+        const ts = Date.now();
+        const sets: string[] = ['updated_at = ?'];
+        const vals: any[] = [ts];
+        if (input.label !== undefined) { sets.push('label = ?'); vals.push(input.label); }
+        if (input.description !== undefined) { sets.push('description = ?'); vals.push(input.description); }
+        if (input.layer !== undefined) { sets.push('layer = ?'); vals.push(input.layer); }
+        if (input.icon !== undefined) { sets.push('icon = ?'); vals.push(input.icon); }
+        if (input.region !== undefined) { sets.push('region = ?'); vals.push(input.region); }
+        if (input.active !== undefined) { sets.push('active = ?'); vals.push(input.active ? 1 : 0); }
+        vals.push(input.id);
+        await conn.execute(`UPDATE razor_monitor_tiles SET ${sets.join(', ')} WHERE id = ?`, vals);
+        return { success: true };
+      } finally { await conn.end(); }
+    }),
+
+  deleteMonitorTile: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      const conn = await getRawConn();
+      try {
+        await conn.execute('DELETE FROM razor_monitor_tiles WHERE id = ?', [input.id]);
+        return { success: true };
+      } finally { await conn.end(); }
+    }),
+
+  reorderMonitorTiles: protectedProcedure
+    .input(z.object({ orderedIds: z.array(z.number()) }))
+    .mutation(async ({ input }) => {
+      const conn = await getRawConn();
+      try {
+        const ts = Date.now();
+        for (let i = 0; i < input.orderedIds.length; i++) {
+          await conn.execute(
+            'UPDATE razor_monitor_tiles SET sort_order = ?, updated_at = ? WHERE id = ?',
+            [i + 1, ts, input.orderedIds[i]]
+          );
+        }
+        return { success: true };
+      } finally { await conn.end(); }
+    }),
+
+  // ── Globe Arc Data ─────────────────────────────────────────────────────────
+  getGlobeArcs: protectedProcedure
+    .input(z.object({
+      timeRange: z.enum(['24h','7d','30d','90d']).default('7d'),
+    }))
+    .query(async ({ input }) => {
+      const conn = await getRawConn();
+      try {
+        const hoursMap: Record<string,number> = { '24h': 24, '7d': 168, '30d': 720, '90d': 2160 };
+        const hours = hoursMap[input.timeRange] || 168;
+        const cutoff = Date.now() - hours * 3600 * 1000;
+        const [rows] = await conn.execute(
+          `SELECT id, title, severity, region, lat, lng, monitor_id
+           FROM razor_osint_entries
+           WHERE created_at >= ? AND lat IS NOT NULL AND lng IS NOT NULL
+             AND UPPER(severity) IN ('CRITICAL','HIGH','SEVERE')
+           ORDER BY created_at DESC LIMIT 200`,
+          [cutoff]
+        ) as any[];
+        const entries = (rows as any[]).map((r: any) => ({
+          id: r.id, title: r.title, severity: r.severity,
+          region: r.region, lat: parseFloat(r.lat), lng: parseFloat(r.lng),
+          monitorId: r.monitor_id,
+        }));
+        const arcs: any[] = [];
+        const used = new Set<number>();
+        for (let i = 0; i < entries.length && arcs.length < 40; i++) {
+          if (used.has(i)) continue;
+          for (let j = i + 1; j < entries.length && arcs.length < 40; j++) {
+            if (used.has(j)) continue;
+            const a = entries[i], b = entries[j];
+            const dlat = Math.abs(a.lat - b.lat);
+            const dlng = Math.abs(a.lng - b.lng);
+            if (dlat > 5 || dlng > 5) {
+              const isCritical = (a.severity || '').toLowerCase() === 'critical' || (b.severity || '').toLowerCase() === 'critical';
+              arcs.push({
+                startLat: a.lat, startLng: a.lng,
+                endLat: b.lat, endLng: b.lng,
+                color: isCritical ? '#ef4444' : '#f97316',
+                label: `${a.title} → ${b.title}`,
+              });
+              used.add(i); used.add(j);
+              break;
+            }
+          }
+        }
+        return { arcs };
+      } finally { await conn.end(); }
+    }),
+
+  // ── User Dashboard Layout ──────────────────────────────────────────────────
+  getDashboardLayout: protectedProcedure
+    .query(async ({ ctx }) => {
+      const conn = await getRawConn();
+      try {
+        const userId = String((ctx.user as any).openId ?? ctx.user.id);
+        const [rows] = await conn.execute(
+          'SELECT layout_json FROM user_dashboard_layouts WHERE user_id = ?',
+          [userId]
+        ) as any[];
+        if ((rows as any[]).length === 0) return { layout: null };
+        return { layout: JSON.parse((rows as any[])[0].layout_json) };
+      } finally { await conn.end(); }
+    }),
+
+  saveDashboardLayout: protectedProcedure
+    .input(z.object({ layout: z.array(z.object({
+      id: z.string(),
+      enabled: z.boolean(),
+      order: z.number(),
+      size: z.enum(['sm','md','lg']).optional().default('md'),
+    })) }))
+    .mutation(async ({ ctx, input }) => {
+      const conn = await getRawConn();
+      try {
+        const userId = String((ctx.user as any).openId ?? ctx.user.id);
+        const ts = Date.now();
+        await conn.execute(
+          `INSERT INTO user_dashboard_layouts (user_id, layout_json, updated_at)
+           VALUES (?, ?, ?)
+           ON DUPLICATE KEY UPDATE layout_json = VALUES(layout_json), updated_at = VALUES(updated_at)`,
+          [userId, JSON.stringify(input.layout), ts]
+        );
+        return { success: true };
+      } finally { await conn.end(); }
+    }),
 });
 
 // ─── RSS Feed Source Management (appended) ────────────────────────────────────

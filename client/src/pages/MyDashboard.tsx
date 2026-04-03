@@ -1,0 +1,392 @@
+/**
+ * My Dashboard — Build Your Own Dashboard
+ * Users drag-and-drop widgets to customise their personal portal view.
+ * Layout is persisted per-user via trpc.razor.saveDashboardLayout.
+ */
+import { useState, useEffect, useCallback } from "react";
+import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  rectSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import {
+  LayoutDashboard, GripVertical, Eye, EyeOff, Save, RotateCcw,
+  CheckSquare, Users, BarChart2, Calendar, Clock, FileText,
+  Shield, Zap, Star, Globe, AlertTriangle, Search, Radio,
+  BookOpen, Activity, Map, Database, Cpu, TrendingUp, RefreshCw,
+  Settings, Lock, Bell, Award, ChevronRight
+} from "lucide-react";
+import { Link } from "wouter";
+
+// ── Widget catalogue ───────────────────────────────────────────────────────────
+interface WidgetDef {
+  id: string;
+  title: string;
+  description: string;
+  icon: React.ReactNode;
+  path: string;
+  category: string;
+  color: string;
+}
+
+const ALL_WIDGETS: WidgetDef[] = [
+  // Intelligence
+  { id: "globe-intel",         title: "MonitorCore Globe",       description: "3D globe with live threat events, arcs, and country risk overlay",       icon: <Globe className="w-5 h-5" />,         path: "/globe-intel",           category: "Intelligence", color: "#06b6d4" },
+  { id: "razor",               title: "RAZOR Intelligence",      description: "Central command: OSINT feed, monitors, AI Sentinel, shift brief",         icon: <Radio className="w-5 h-5" />,         path: "/razor",                 category: "Intelligence", color: "#ef4444" },
+  { id: "geo-intel-map",       title: "Geo Intel Map",           description: "2D interactive map with RAZOR pins, cases, and country risk choropleth",   icon: <Map className="w-5 h-5" />,           path: "/geo-intel-map",         category: "Intelligence", color: "#3b82f6" },
+  { id: "monitoring-searches", title: "Monitoring Searches",     description: "Automated search builder across 20+ OSINT sources",                       icon: <Search className="w-5 h-5" />,        path: "/monitoring-searches",   category: "Intelligence", color: "#8b5cf6" },
+  { id: "country-risk",        title: "Country Risk Register",   description: "Risk ratings, trend indicators, and regional breakdown for 200+ countries", icon: <Shield className="w-5 h-5" />,       path: "/country-risk",          category: "Intelligence", color: "#f97316" },
+  { id: "watchlist",           title: "Watchlist",               description: "Persons, organisations, vessels, and keywords under active monitoring",     icon: <AlertTriangle className="w-5 h-5" />, path: "/razor",                 category: "Intelligence", color: "#eab308" },
+  // Case Management
+  { id: "cms",                 title: "Case Dashboard",          description: "Kanban board for all open cases with status, priority, and SLA tracking",   icon: <CheckSquare className="w-5 h-5" />,   path: "/cms",                   category: "Case Management", color: "#10b981" },
+  { id: "cms-analyst",         title: "Analyst Portal",          description: "Personal KPIs, upcoming tasks, and weekly performance view",                icon: <Users className="w-5 h-5" />,         path: "/cms/analyst",           category: "Case Management", color: "#06b6d4" },
+  { id: "cms-team",            title: "Team Overview",           description: "Workload distribution across all analysts by region and capacity",          icon: <BarChart2 className="w-5 h-5" />,     path: "/cms/team",              category: "Case Management", color: "#3b82f6" },
+  { id: "cms-pto",             title: "PTO Calendar",            description: "Team leave management with regional public holiday support",                 icon: <Calendar className="w-5 h-5" />,      path: "/cms/pto",               category: "Case Management", color: "#8b5cf6" },
+  { id: "cms-schedule",        title: "Schedule",                description: "Analyst shift schedule with month selector and region filter",               icon: <Clock className="w-5 h-5" />,         path: "/cms/schedule",          category: "Case Management", color: "#f97316" },
+  // Reports & Analysis
+  { id: "reports",             title: "Reports",                 description: "ORP, DDRS, IR, RA, Financial Crime, and Crypto report builder",             icon: <FileText className="w-5 h-5" />,      path: "/reports",               category: "Reports", color: "#10b981" },
+  { id: "scorecard",           title: "Scorecard",               description: "IIC KPI scorecard with region cards, trend charts, and target tracking",    icon: <Award className="w-5 h-5" />,         path: "/scorecard",             category: "Reports", color: "#eab308" },
+  { id: "exec-summary",        title: "Executive Summary",       description: "8-KPI command bar with charts and 60-second briefing table",                icon: <TrendingUp className="w-5 h-5" />,    path: "/exec-summary",          category: "Reports", color: "#ef4444" },
+  { id: "intel-report",        title: "Intel Report Generator",  description: "AI-powered intelligence report builder with structured output",             icon: <Zap className="w-5 h-5" />,           path: "/intel-report",          category: "Reports", color: "#06b6d4" },
+  // Tools
+  { id: "sop-bot",             title: "SOP Bot",                 description: "AI assistant trained on all team SOPs and working instructions",            icon: <BookOpen className="w-5 h-5" />,      path: "/sop-bot",               category: "Tools", color: "#3b82f6" },
+  { id: "td-dashboard",        title: "T&D Dashboard",           description: "Weekly recap generator, hours tracking, and QC status",                    icon: <Activity className="w-5 h-5" />,      path: "/td-dashboard",          category: "Tools", color: "#8b5cf6" },
+  { id: "subject-monitoring",  title: "Subject Monitoring",      description: "Active monitoring profiles with sentiment dashboard and report export",     icon: <Cpu className="w-5 h-5" />,           path: "/subject-monitoring",    category: "Tools", color: "#f97316" },
+  { id: "iso-audit",           title: "ISO Audit Tracker",       description: "Audit cycles, findings register, corrective actions, and evidence files",   icon: <Star className="w-5 h-5" />,          path: "/iso-audit",             category: "Tools", color: "#10b981" },
+  // Admin
+  { id: "manage-feeds",        title: "Manage Feeds",            description: "Create, rename, reorder, and toggle RAZOR intelligence monitor tiles",      icon: <Settings className="w-5 h-5" />,      path: "/manage-feeds",          category: "Admin", color: "#64748b" },
+  { id: "notification-rules",  title: "Notification Rules",      description: "Configure automated alert rules for cases, RAZOR, and scorecard events",   icon: <Bell className="w-5 h-5" />,          path: "/notification-rules",    category: "Admin", color: "#64748b" },
+  { id: "activity-log",        title: "Activity Log",            description: "Full audit trail of all user actions across every dashboard",               icon: <Lock className="w-5 h-5" />,          path: "/activity-log",          category: "Admin", color: "#64748b" },
+];
+
+const CATEGORIES = ["Intelligence", "Case Management", "Reports", "Tools", "Admin"];
+
+const DEFAULT_LAYOUT = ALL_WIDGETS.slice(0, 8).map((w, i) => ({
+  id: w.id, enabled: true, order: i, size: "md" as const,
+}));
+
+// ── Sortable widget card ───────────────────────────────────────────────────────
+interface SortableCardProps {
+  widget: WidgetDef;
+  enabled: boolean;
+  onToggle: () => void;
+}
+
+function SortableCard({ widget, enabled, onToggle }: SortableCardProps) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: widget.id });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`flex items-center gap-3 p-3 rounded-lg border transition-all ${
+        enabled
+          ? "bg-slate-900/70 border-slate-700 hover:border-slate-600"
+          : "bg-slate-950/40 border-slate-800/40 opacity-50"
+      } ${isDragging ? "shadow-2xl shadow-blue-900/30 z-50" : ""}`}
+    >
+      {/* Drag handle */}
+      <button
+        {...attributes}
+        {...listeners}
+        className="text-slate-600 hover:text-slate-400 cursor-grab active:cursor-grabbing shrink-0"
+      >
+        <GripVertical className="w-4 h-4" />
+      </button>
+
+      {/* Icon */}
+      <div className="shrink-0 w-8 h-8 rounded flex items-center justify-center" style={{ background: widget.color + "22", color: widget.color }}>
+        {widget.icon}
+      </div>
+
+      {/* Info */}
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-semibold text-slate-100 truncate">{widget.title}</span>
+          <Badge className="text-xs font-mono shrink-0" style={{ background: widget.color + "22", color: widget.color, border: "none" }}>
+            {widget.category}
+          </Badge>
+        </div>
+        <p className="text-xs text-slate-500 truncate mt-0.5">{widget.description}</p>
+      </div>
+
+      {/* Toggle */}
+      <button
+        onClick={onToggle}
+        className={`shrink-0 flex items-center gap-1 text-xs font-mono px-2 py-1 rounded transition-colors ${
+          enabled
+            ? "text-green-400 hover:text-green-300 bg-green-900/20"
+            : "text-slate-600 hover:text-slate-400 bg-slate-900"
+        }`}
+      >
+        {enabled ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+        {enabled ? "On" : "Off"}
+      </button>
+
+      {/* Navigate */}
+      {enabled && (
+        <Link href={widget.path}>
+          <button className="shrink-0 text-slate-600 hover:text-blue-400 transition-colors">
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </Link>
+      )}
+    </div>
+  );
+}
+
+// ── Live preview card ──────────────────────────────────────────────────────────
+function PreviewCard({ widget }: { widget: WidgetDef }) {
+  return (
+    <Link href={widget.path}>
+      <div className="flex flex-col gap-2 p-3 rounded-lg border border-slate-800 bg-slate-900/50 hover:border-slate-600 hover:bg-slate-900 transition-all cursor-pointer group">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded flex items-center justify-center shrink-0" style={{ background: widget.color + "22", color: widget.color }}>
+            {widget.icon}
+          </div>
+          <span className="text-sm font-semibold text-slate-200 group-hover:text-white truncate">{widget.title}</span>
+        </div>
+        <p className="text-xs text-slate-500 line-clamp-2">{widget.description}</p>
+      </div>
+    </Link>
+  );
+}
+
+// ── Main page ──────────────────────────────────────────────────────────────────
+export default function MyDashboard() {
+  const utils = trpc.useUtils();
+
+  const { data: savedLayout, isLoading } = trpc.razor.getDashboardLayout.useQuery();
+
+  const saveMut = trpc.razor.saveDashboardLayout.useMutation({
+    onSuccess: () => { toast.success("Dashboard saved"); utils.razor.getDashboardLayout.invalidate(); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  // Layout state: ordered list of { id, enabled, order, size }
+  const [layout, setLayout] = useState<Array<{ id: string; enabled: boolean; order: number; size: "sm" | "md" | "lg" }>>([]);
+  const [activeCategory, setActiveCategory] = useState<string>("All");
+  const [hasChanges, setHasChanges] = useState(false);
+  const [initialized, setInitialized] = useState(false);
+
+  // Initialise from saved layout or defaults
+  useEffect(() => {
+    if (initialized) return;
+    if (isLoading) return;
+    if (savedLayout?.layout) {
+      // Merge saved with catalogue (add any new widgets not in saved)
+      const savedIds = new Set(savedLayout.layout.map((l: any) => l.id));
+      const newWidgets = ALL_WIDGETS.filter(w => !savedIds.has(w.id)).map((w, i) => ({
+        id: w.id, enabled: false, order: savedLayout.layout.length + i, size: "md" as const,
+      }));
+      setLayout([...savedLayout.layout, ...newWidgets]);
+    } else {
+      setLayout(DEFAULT_LAYOUT.concat(
+        ALL_WIDGETS.slice(8).map((w, i) => ({ id: w.id, enabled: false, order: 8 + i, size: "md" as const }))
+      ));
+    }
+    setInitialized(true);
+  }, [savedLayout, isLoading, initialized]);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  const handleDragEnd = useCallback((event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    setLayout(prev => {
+      const oldIndex = prev.findIndex(l => l.id === active.id);
+      const newIndex = prev.findIndex(l => l.id === over.id);
+      const moved = arrayMove(prev, oldIndex, newIndex).map((l, i) => ({ ...l, order: i }));
+      return moved;
+    });
+    setHasChanges(true);
+  }, []);
+
+  const handleToggle = useCallback((id: string) => {
+    setLayout(prev => prev.map(l => l.id === id ? { ...l, enabled: !l.enabled } : l));
+    setHasChanges(true);
+  }, []);
+
+  const handleReset = () => {
+    setLayout(DEFAULT_LAYOUT.concat(
+      ALL_WIDGETS.slice(8).map((w, i) => ({ id: w.id, enabled: false, order: 8 + i, size: "md" as const }))
+    ));
+    setHasChanges(true);
+  };
+
+  const handleSave = () => {
+    saveMut.mutate({ layout });
+    setHasChanges(false);
+  };
+
+  // Sorted layout for rendering
+  const sortedLayout = [...layout].sort((a, b) => a.order - b.order);
+
+  // Filter by category
+  const filteredLayout = activeCategory === "All"
+    ? sortedLayout
+    : sortedLayout.filter(l => {
+        const w = ALL_WIDGETS.find(w => w.id === l.id);
+        return w?.category === activeCategory;
+      });
+
+  // Enabled widgets for live preview
+  const enabledWidgets = sortedLayout
+    .filter(l => l.enabled)
+    .map(l => ALL_WIDGETS.find(w => w.id === l.id))
+    .filter(Boolean) as WidgetDef[];
+
+  const enabledCount = sortedLayout.filter(l => l.enabled).length;
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-6" style={{ fontFamily: "'Space Grotesk', 'Inter', sans-serif" }}>
+      <div className="max-w-6xl mx-auto">
+        {/* Header */}
+        <div className="flex items-start justify-between mb-6 gap-4">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <LayoutDashboard className="w-5 h-5 text-blue-400" />
+              <h1 className="text-xl font-bold text-slate-100 tracking-tight">My Dashboard</h1>
+              <Badge className="bg-blue-900/40 text-blue-300 border-blue-800 text-xs font-mono ml-1">PERSONALISE</Badge>
+            </div>
+            <p className="text-slate-500 text-sm">
+              Drag to reorder · toggle to show/hide · save to persist your layout.
+              <span className="text-blue-400 ml-2 font-mono">{enabledCount} active</span>
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {hasChanges && (
+              <Badge className="bg-amber-900/40 text-amber-300 border-amber-800 text-xs font-mono animate-pulse">
+                Unsaved changes
+              </Badge>
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleReset}
+              className="text-slate-500 hover:text-slate-300 border border-slate-800 text-xs font-mono"
+            >
+              <RotateCcw className="w-3.5 h-3.5 mr-1" />
+              Reset
+            </Button>
+            <Button
+              onClick={handleSave}
+              disabled={saveMut.isPending || !hasChanges}
+              size="sm"
+              className="bg-blue-600 hover:bg-blue-500 text-white text-xs font-mono"
+            >
+              {saveMut.isPending ? <RefreshCw className="w-3.5 h-3.5 animate-spin mr-1" /> : <Save className="w-3.5 h-3.5 mr-1" />}
+              Save Layout
+            </Button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+          {/* ── Left: Widget configurator ── */}
+          <div className="xl:col-span-2">
+            {/* Category filter */}
+            <div className="flex flex-wrap gap-2 mb-4">
+              {["All", ...CATEGORIES].map(cat => (
+                <button
+                  key={cat}
+                  onClick={() => setActiveCategory(cat)}
+                  className={`text-xs font-mono px-3 py-1.5 rounded-full border transition-colors ${
+                    activeCategory === cat
+                      ? "bg-blue-600 border-blue-500 text-white"
+                      : "bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200 hover:border-slate-600"
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            {isLoading || !initialized ? (
+              <div className="text-center py-16 text-slate-500 text-sm font-mono">
+                <RefreshCw className="w-6 h-6 mx-auto mb-3 animate-spin opacity-40" />
+                Loading your layout...
+              </div>
+            ) : (
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+              >
+                <SortableContext
+                  items={filteredLayout.map(l => l.id)}
+                  strategy={rectSortingStrategy}
+                >
+                  <div className="space-y-2">
+                    {filteredLayout.map(item => {
+                      const widget = ALL_WIDGETS.find(w => w.id === item.id);
+                      if (!widget) return null;
+                      return (
+                        <SortableCard
+                          key={item.id}
+                          widget={widget}
+                          enabled={item.enabled}
+                          onToggle={() => handleToggle(item.id)}
+                        />
+                      );
+                    })}
+                  </div>
+                </SortableContext>
+              </DndContext>
+            )}
+          </div>
+
+          {/* ── Right: Live preview ── */}
+          <div className="xl:col-span-1">
+            <div className="sticky top-6">
+              <div className="flex items-center gap-2 mb-3">
+                <Eye className="w-4 h-4 text-slate-500" />
+                <h2 className="text-sm font-mono font-semibold text-slate-400 uppercase tracking-widest">Live Preview</h2>
+              </div>
+              <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-3">
+                {enabledWidgets.length === 0 ? (
+                  <div className="text-center py-10 text-slate-600 text-xs font-mono">
+                    <EyeOff className="w-6 h-6 mx-auto mb-2 opacity-40" />
+                    No widgets enabled yet.<br />Toggle widgets on the left.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-2">
+                    {enabledWidgets.map(w => (
+                      <PreviewCard key={w.id} widget={w} />
+                    ))}
+                  </div>
+                )}
+              </div>
+              <p className="text-xs text-slate-600 font-mono mt-2 text-center">
+                Click any card to navigate directly
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -13,11 +13,21 @@ import {
   ChevronRight, RefreshCw, Clock, MapPin, Eye, EyeOff,
   TrendingUp, Layers, Crosshair, Wifi, WifiOff, X,
   Flame, Swords, DollarSign, Cpu, CloudLightning, Anchor,
-  BarChart2, ExternalLink
+  BarChart2, ExternalLink, GitMerge, LocateFixed
 } from "lucide-react";
 import { Link } from "wouter";
+import { toast } from "sonner";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
+interface GlobeArc {
+  startLat: number;
+  startLng: number;
+  endLat: number;
+  endLng: number;
+  color: string;
+  label: string;
+}
+
 interface GlobeEvent {
   id: number;
   title: string;
@@ -101,10 +111,14 @@ function GlobeVisualization({
   events,
   activeLayers,
   onEventClick,
+  arcs,
+  showArcs,
 }: {
   events: GlobeEvent[];
   activeLayers: Set<string>;
   onEventClick: (e: GlobeEvent) => void;
+  arcs: GlobeArc[];
+  showArcs: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const globeRef = useRef<any>(null);
@@ -180,6 +194,27 @@ function GlobeVisualization({
     }
   }, [pointsData, ready]);
 
+  useEffect(() => {
+    if (globeRef.current && ready) {
+      if (showArcs && arcs.length > 0) {
+        globeRef.current
+          .arcsData(arcs)
+          .arcStartLat('startLat')
+          .arcStartLng('startLng')
+          .arcEndLat('endLat')
+          .arcEndLng('endLng')
+          .arcColor('color')
+          .arcDashLength(0.4)
+          .arcDashGap(0.2)
+          .arcDashAnimateTime(1800)
+          .arcStroke(0.5)
+          .arcLabel('label');
+      } else {
+        globeRef.current.arcsData([]);
+      }
+    }
+  }, [arcs, showArcs, ready]);
+
   return (
     <div ref={containerRef} className="w-full h-full relative" style={{ background: "#020617" }}>
       {!ready && (
@@ -203,11 +238,25 @@ export default function GlobeIntel() {
   const [selectedEvent, setSelectedEvent] = useState<GlobeEvent | null>(null);
   const [activeTab, setActiveTab] = useState<"feed" | "watchlist">("feed");
   const [lastRefresh, setLastRefresh] = useState(Date.now());
+  const [showArcs, setShowArcs] = useState(true);
 
   const { data, isLoading, refetch } = trpc.razor.getGlobeData.useQuery(
     { layers: Array.from(activeLayers), timeRange },
     { refetchInterval: 60_000, staleTime: 30_000 }
   );
+
+  const { data: arcData } = trpc.razor.getGlobeArcs.useQuery(
+    { timeRange },
+    { refetchInterval: 120_000, staleTime: 60_000 }
+  );
+
+  const geocodeMut = trpc.razor.backfillGeocode.useMutation({
+    onSuccess: (res) => {
+      toast.success(`Geocoded ${res.updated} entries · ${res.failed} failed · ${res.remaining} remaining`);
+      refetch();
+    },
+    onError: (e) => toast.error(e.message),
+  });
 
   const handleRefresh = useCallback(() => {
     refetch();
@@ -227,6 +276,7 @@ export default function GlobeIntel() {
   const watchlist: WatchlistEntry[] = data?.watchlist ?? [];
   const feed: FeedEntry[] = data?.recentFeed ?? [];
   const counts = data?.counts ?? { critical: 0, high: 0, severe: 0, medium: 0, low: 0, total: 0 };
+  const arcs: GlobeArc[] = arcData?.arcs ?? [];
 
   return (
     <div className="flex flex-col bg-slate-950 text-slate-100 overflow-hidden" style={{ height: "calc(100vh - 0px)", fontFamily: "'Space Grotesk', 'Inter', sans-serif" }}>
@@ -262,6 +312,33 @@ export default function GlobeIntel() {
               </button>
             ))}
           </div>
+
+          {/* Arc toggle */}
+          <button
+            onClick={() => setShowArcs(v => !v)}
+            title={showArcs ? "Hide threat arcs" : "Show threat arcs"}
+            className={`flex items-center gap-1 text-xs font-mono px-2 py-1 rounded border transition-colors ${
+              showArcs
+                ? "border-orange-700 text-orange-400 bg-orange-900/20"
+                : "border-slate-700 text-slate-600 hover:text-slate-400"
+            }`}
+          >
+            <GitMerge className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Arcs {showArcs ? "ON" : "OFF"}</span>
+          </button>
+
+          {/* Geocode trigger */}
+          <button
+            onClick={() => geocodeMut.mutate()}
+            disabled={geocodeMut.isPending}
+            title="Geocode unresolved RAZOR entries (50 at a time)"
+            className="flex items-center gap-1 text-xs font-mono px-2 py-1 rounded border border-slate-700 text-slate-500 hover:text-slate-300 hover:border-slate-500 transition-colors disabled:opacity-40"
+          >
+            {geocodeMut.isPending
+              ? <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              : <LocateFixed className="w-3.5 h-3.5" />}
+            <span className="hidden sm:inline">Geocode</span>
+          </button>
 
           <Button
             variant="ghost"
@@ -373,6 +450,8 @@ export default function GlobeIntel() {
             events={events}
             activeLayers={activeLayers}
             onEventClick={setSelectedEvent}
+            arcs={arcs}
+            showArcs={showArcs}
           />
 
           {/* Selected event detail overlay */}

@@ -84,6 +84,8 @@ const SavedSnapshots = lazy(() => import("./pages/SavedSnapshots"));
 const TeamWorkload = lazy(() => import("./pages/TeamWorkload"));
 const FinancialIntelligence = lazy(() => import("./pages/FinancialIntelligence"));
 const GlobeIntel = lazy(() => import("./pages/GlobeIntel"));
+const ManageFeeds = lazy(() => import("./pages/ManageFeeds"));
+const MyDashboard = lazy(() => import("./pages/MyDashboard"));
 const IntelCollectionPlan = lazy(() => import("./pages/IntelCollectionPlan"));
 const CountryRiskAssessment = lazy(() => import("./pages/CountryRiskAssessment"));
 const FinancialInvestigations = lazy(() => import("./pages/FinancialInvestigations"));
@@ -118,6 +120,8 @@ function AuthenticatedApp() {
           <Route path={"/team-workload"} component={TeamWorkload} />
           <Route path={"/financial-intelligence"} component={FinancialIntelligence} />
           <Route path={"/globe-intel"} component={GlobeIntel} />
+          <Route path={"/manage-feeds"} component={ManageFeeds} />
+          <Route path={"/my-dashboard"} component={MyDashboard} />
           <Route path={"/intel-collection-plan"} component={IntelCollectionPlan} />
           <Route path={"/country-risk-assessment"} component={CountryRiskAssessment} />
           <Route path={"/financial-investigations"} component={FinancialInvestigations} />

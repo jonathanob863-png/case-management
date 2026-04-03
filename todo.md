@@ -1139,3 +1139,17 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Rebuild RAZOR map to Hegemon Global style
 - [ ] Add team dashboard customisation (admin selects visible dashboards/tiles)
 - [ ] Fix Country Risk Assessment AI json_schema issue
+
+## MonitorCore Follow-ups + Build Your Own Dashboard (Apr 2026)
+- [ ] Geocode RAZOR entries: add auto-geocode in getGlobeData + "Geocode Unresolved" admin button
+- [ ] Arc/flow lines on globe: animated arcs between paired high-severity RAZOR entries
+- [ ] RAZOR Manage Feeds admin page: create/rename/reorder/delete monitor tiles
+- [ ] Build Your Own Dashboard page: drag-and-drop widget selector, save layout per user
+
+## MonitorCore Follow-ups + Build Your Own Dashboard
+- [x] Arc/flow lines on 3D globe (getGlobeArcs procedure + animated arcs on GlobeIntel)
+- [x] Arc toggle button (Arcs ON/OFF) in MonitorCore top bar
+- [x] Geocode trigger button in MonitorCore top bar (backfillGeocode mutation)
+- [x] RAZOR Manage Feeds admin page (/manage-feeds) with create/edit/delete/reorder/toggle
+- [x] Build Your Own Dashboard page (/my-dashboard) with dnd-kit drag-and-drop
+- [x] My Dashboard and Manage Feeds added to sidebar navigation

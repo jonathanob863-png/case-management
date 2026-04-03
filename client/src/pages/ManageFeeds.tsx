@@ -1,0 +1,475 @@
+/**
+ * RAZOR Manage Feeds — Admin interface for creating, editing, reordering,
+ * and toggling monitor intelligence tiles.
+ */
+import { useState, useCallback } from "react";
+import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { toast } from "sonner";
+import {
+  Radio, Plus, Pencil, Trash2, GripVertical, Eye, EyeOff,
+  ChevronUp, ChevronDown, RefreshCw, Shield, Cpu, Swords,
+  Flame, DollarSign, Anchor, CloudLightning, Globe, Check,
+  AlertTriangle, Settings, ToggleLeft, ToggleRight
+} from "lucide-react";
+
+// ── Types ──────────────────────────────────────────────────────────────────────
+interface MonitorTile {
+  id: number;
+  monitorId: string;
+  label: string;
+  description: string;
+  layer: string;
+  icon: string;
+  region: string;
+  active: boolean;
+  sortOrder: number;
+}
+
+const LAYER_OPTIONS = [
+  { value: "conflicts",  label: "Conflicts",      color: "#ef4444" },
+  { value: "hotspots",   label: "Hotspots",       color: "#f97316" },
+  { value: "cyber",      label: "Cyber",          color: "#06b6d4" },
+  { value: "sanctions",  label: "Sanctions",      color: "#a855f7" },
+  { value: "military",   label: "Military",       color: "#3b82f6" },
+  { value: "natural",    label: "Natural Events", color: "#eab308" },
+];
+
+const REGION_OPTIONS = ["GLOBAL","EMEA","APAC","AMER","LATAM","MPK","EU","NA"];
+
+const ICON_OPTIONS = [
+  "radio","cpu","shield","swords","flame","dollar-sign","anchor","cloud-lightning",
+  "globe","alert-triangle","eye","user-x","package","flag","server","check-square",
+  "trending-down","users","lock","zap",
+];
+
+function layerColor(layer: string) {
+  return LAYER_OPTIONS.find(l => l.value === layer)?.color ?? "#64748b";
+}
+
+function layerLabel(layer: string) {
+  return LAYER_OPTIONS.find(l => l.value === layer)?.label ?? layer;
+}
+
+const EMPTY_FORM = {
+  monitorId: "", label: "", description: "", layer: "hotspots" as const,
+  icon: "radio", region: "GLOBAL",
+};
+
+// ── Main page ──────────────────────────────────────────────────────────────────
+export default function ManageFeeds() {
+
+  const utils = trpc.useUtils();
+
+  const { data: tiles = [], isLoading, refetch } = trpc.razor.getMonitorTiles.useQuery();
+
+  const [showCreate, setShowCreate] = useState(false);
+  const [editTile, setEditTile] = useState<MonitorTile | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<MonitorTile | null>(null);
+  const [form, setForm] = useState({ ...EMPTY_FORM });
+  const [saving, setSaving] = useState(false);
+
+  const createMut = trpc.razor.createMonitorTile.useMutation({
+    onSuccess: () => { utils.razor.getMonitorTiles.invalidate(); toast.success("Feed created"); setShowCreate(false); setForm({ ...EMPTY_FORM }); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const updateMut = trpc.razor.updateMonitorTile.useMutation({
+    onSuccess: () => { utils.razor.getMonitorTiles.invalidate(); toast.success("Feed updated"); setEditTile(null); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const deleteMut = trpc.razor.deleteMonitorTile.useMutation({
+    onSuccess: () => { utils.razor.getMonitorTiles.invalidate(); toast.success("Feed deleted"); setDeleteConfirm(null); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const reorderMut = trpc.razor.reorderMonitorTiles.useMutation({
+    onSuccess: () => utils.razor.getMonitorTiles.invalidate(),
+  });
+
+  const toggleMut = trpc.razor.updateMonitorTile.useMutation({
+    onSuccess: () => utils.razor.getMonitorTiles.invalidate(),
+  });
+
+  const handleMove = useCallback((id: number, direction: "up" | "down") => {
+    const sorted = [...tiles].sort((a, b) => a.sortOrder - b.sortOrder);
+    const idx = sorted.findIndex(t => t.id === id);
+    if (direction === "up" && idx === 0) return;
+    if (direction === "down" && idx === sorted.length - 1) return;
+    const swapIdx = direction === "up" ? idx - 1 : idx + 1;
+    [sorted[idx], sorted[swapIdx]] = [sorted[swapIdx], sorted[idx]];
+    reorderMut.mutate({ orderedIds: sorted.map(t => t.id) });
+  }, [tiles, reorderMut]);
+
+  const handleToggle = (tile: MonitorTile) => {
+    toggleMut.mutate({ id: tile.id, active: !tile.active });
+  };
+
+  const handleSaveCreate = () => {
+    if (!form.monitorId.trim() || !form.label.trim()) {
+      toast.error("Monitor ID and label are required");
+      return;
+    }
+    createMut.mutate(form as any);
+  };
+
+  const handleSaveEdit = () => {
+    if (!editTile) return;
+    updateMut.mutate({
+      id: editTile.id,
+      label: editTile.label,
+      description: editTile.description,
+      layer: editTile.layer as any,
+      icon: editTile.icon,
+      region: editTile.region,
+    });
+  };
+
+  const sorted = [...tiles].sort((a, b) => a.sortOrder - b.sortOrder);
+  const activeCount = sorted.filter(t => t.active).length;
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 p-6" style={{ fontFamily: "'Space Grotesk', 'Inter', sans-serif" }}>
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <Settings className="w-5 h-5 text-blue-400" />
+            <h1 className="text-xl font-bold text-slate-100 tracking-tight">Manage Feeds</h1>
+            <Badge className="bg-blue-900/40 text-blue-300 border-blue-800 text-xs font-mono ml-1">ADMIN</Badge>
+          </div>
+          <p className="text-slate-500 text-sm">Configure RAZOR intelligence monitoring tiles — create, rename, reorder, and toggle feeds.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="text-xs font-mono text-slate-500 bg-slate-900 border border-slate-800 rounded px-3 py-1.5">
+            <span className="text-green-400 font-bold">{activeCount}</span> active / <span className="text-slate-400">{sorted.length}</span> total
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => refetch()}
+            className="text-slate-400 hover:text-slate-200 border border-slate-800"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
+          </Button>
+          <Button
+            onClick={() => { setForm({ ...EMPTY_FORM }); setShowCreate(true); }}
+            className="bg-blue-600 hover:bg-blue-500 text-white text-sm font-mono"
+            size="sm"
+          >
+            <Plus className="w-3.5 h-3.5 mr-1.5" />
+            New Feed
+          </Button>
+        </div>
+      </div>
+
+      {/* Layer legend */}
+      <div className="flex flex-wrap gap-2 mb-5">
+        {LAYER_OPTIONS.map(l => (
+          <div key={l.value} className="flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-full border" style={{ borderColor: l.color + "44", background: l.color + "11", color: l.color }}>
+            <span className="w-1.5 h-1.5 rounded-full" style={{ background: l.color }} />
+            {l.label}
+          </div>
+        ))}
+      </div>
+
+      {/* Feed list */}
+      {isLoading ? (
+        <div className="text-center py-16 text-slate-500 text-sm font-mono">
+          <RefreshCw className="w-6 h-6 mx-auto mb-3 animate-spin opacity-40" />
+          Loading feeds...
+        </div>
+      ) : sorted.length === 0 ? (
+        <div className="text-center py-16 text-slate-600 text-sm font-mono border border-dashed border-slate-800 rounded-lg">
+          <Radio className="w-8 h-8 mx-auto mb-3 opacity-30" />
+          No feeds configured yet. Click "New Feed" to add one.
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {sorted.map((tile, idx) => (
+            <div
+              key={tile.id}
+              className={`flex items-center gap-3 p-3 rounded-lg border transition-all ${
+                tile.active
+                  ? "bg-slate-900/60 border-slate-700 hover:border-slate-600"
+                  : "bg-slate-950/40 border-slate-800/50 opacity-60"
+              }`}
+            >
+              {/* Drag handle / order */}
+              <div className="flex flex-col items-center gap-0.5 shrink-0">
+                <button
+                  onClick={() => handleMove(tile.id, "up")}
+                  disabled={idx === 0}
+                  className="text-slate-600 hover:text-slate-400 disabled:opacity-20 disabled:cursor-not-allowed"
+                >
+                  <ChevronUp className="w-3.5 h-3.5" />
+                </button>
+                <span className="text-slate-700 text-xs font-mono w-5 text-center">{idx + 1}</span>
+                <button
+                  onClick={() => handleMove(tile.id, "down")}
+                  disabled={idx === sorted.length - 1}
+                  className="text-slate-600 hover:text-slate-400 disabled:opacity-20 disabled:cursor-not-allowed"
+                >
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* Layer colour bar */}
+              <div className="w-1 h-10 rounded-full shrink-0" style={{ background: layerColor(tile.layer) }} />
+
+              {/* Main info */}
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 mb-0.5">
+                  <span className="text-sm font-semibold text-slate-100 truncate">{tile.label}</span>
+                  <span className="text-xs font-mono text-slate-600 shrink-0">#{tile.monitorId}</span>
+                  <span
+                    className="text-xs font-mono px-1.5 py-0.5 rounded shrink-0"
+                    style={{ background: layerColor(tile.layer) + "22", color: layerColor(tile.layer) }}
+                  >
+                    {layerLabel(tile.layer)}
+                  </span>
+                  <span className="text-xs font-mono text-slate-600 shrink-0">{tile.region}</span>
+                </div>
+                {tile.description && (
+                  <p className="text-xs text-slate-500 truncate">{tile.description}</p>
+                )}
+              </div>
+
+              {/* Actions */}
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  onClick={() => handleToggle(tile)}
+                  className={`flex items-center gap-1 text-xs font-mono px-2 py-1 rounded transition-colors ${
+                    tile.active
+                      ? "text-green-400 hover:text-green-300 bg-green-900/20"
+                      : "text-slate-600 hover:text-slate-400 bg-slate-900"
+                  }`}
+                  title={tile.active ? "Disable feed" : "Enable feed"}
+                >
+                  {tile.active ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                  {tile.active ? "Active" : "Off"}
+                </button>
+
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setEditTile({ ...tile })}
+                  className="text-slate-500 hover:text-slate-200 h-7 w-7 p-0"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </Button>
+
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setDeleteConfirm(tile)}
+                  className="text-slate-600 hover:text-red-400 h-7 w-7 p-0"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* ── Create dialog ── */}
+      <Dialog open={showCreate} onOpenChange={setShowCreate}>
+        <DialogContent className="bg-slate-900 border-slate-700 text-slate-100 max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-slate-100 font-mono flex items-center gap-2">
+              <Plus className="w-4 h-4 text-blue-400" />
+              New Monitor Feed
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <div>
+              <label className="text-xs font-mono text-slate-400 mb-1 block">Monitor ID *</label>
+              <Input
+                value={form.monitorId}
+                onChange={e => setForm(f => ({ ...f, monitorId: e.target.value.toLowerCase().replace(/\s+/g, '_') }))}
+                placeholder="e.g. cyber_apac"
+                className="bg-slate-800 border-slate-700 text-slate-100 font-mono text-sm"
+              />
+              <p className="text-xs text-slate-600 mt-1">Lowercase, underscores only. Used to match RAZOR entries.</p>
+            </div>
+            <div>
+              <label className="text-xs font-mono text-slate-400 mb-1 block">Display Label *</label>
+              <Input
+                value={form.label}
+                onChange={e => setForm(f => ({ ...f, label: e.target.value }))}
+                placeholder="e.g. APAC Cyber Threats"
+                className="bg-slate-800 border-slate-700 text-slate-100 text-sm"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-mono text-slate-400 mb-1 block">Description</label>
+              <Textarea
+                value={form.description}
+                onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+                placeholder="Brief description of what this feed monitors..."
+                className="bg-slate-800 border-slate-700 text-slate-100 text-sm resize-none"
+                rows={2}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-mono text-slate-400 mb-1 block">Globe Layer</label>
+                <Select value={form.layer} onValueChange={v => setForm(f => ({ ...f, layer: v as any }))}>
+                  <SelectTrigger className="bg-slate-800 border-slate-700 text-slate-100 text-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-slate-800 border-slate-700">
+                    {LAYER_OPTIONS.map(l => (
+                      <SelectItem key={l.value} value={l.value} className="text-slate-100">
+                        <span className="flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full" style={{ background: l.color }} />
+                          {l.label}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-xs font-mono text-slate-400 mb-1 block">Region</label>
+                <Select value={form.region} onValueChange={v => setForm(f => ({ ...f, region: v }))}>
+                  <SelectTrigger className="bg-slate-800 border-slate-700 text-slate-100 text-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-slate-800 border-slate-700">
+                    {REGION_OPTIONS.map(r => (
+                      <SelectItem key={r} value={r} className="text-slate-100">{r}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setShowCreate(false)} className="text-slate-400">Cancel</Button>
+            <Button
+              onClick={handleSaveCreate}
+              disabled={createMut.isPending}
+              className="bg-blue-600 hover:bg-blue-500 text-white font-mono"
+            >
+              {createMut.isPending ? <RefreshCw className="w-3.5 h-3.5 animate-spin mr-1" /> : <Plus className="w-3.5 h-3.5 mr-1" />}
+              Create Feed
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Edit dialog ── */}
+      <Dialog open={!!editTile} onOpenChange={v => !v && setEditTile(null)}>
+        <DialogContent className="bg-slate-900 border-slate-700 text-slate-100 max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-slate-100 font-mono flex items-center gap-2">
+              <Pencil className="w-4 h-4 text-blue-400" />
+              Edit Feed — <span className="text-slate-400">#{editTile?.monitorId}</span>
+            </DialogTitle>
+          </DialogHeader>
+          {editTile && (
+            <div className="space-y-3 py-2">
+              <div>
+                <label className="text-xs font-mono text-slate-400 mb-1 block">Display Label</label>
+                <Input
+                  value={editTile.label}
+                  onChange={e => setEditTile(t => t ? { ...t, label: e.target.value } : t)}
+                  className="bg-slate-800 border-slate-700 text-slate-100 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-mono text-slate-400 mb-1 block">Description</label>
+                <Textarea
+                  value={editTile.description ?? ""}
+                  onChange={e => setEditTile(t => t ? { ...t, description: e.target.value } : t)}
+                  className="bg-slate-800 border-slate-700 text-slate-100 text-sm resize-none"
+                  rows={2}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-mono text-slate-400 mb-1 block">Globe Layer</label>
+                  <Select value={editTile.layer} onValueChange={v => setEditTile(t => t ? { ...t, layer: v } : t)}>
+                    <SelectTrigger className="bg-slate-800 border-slate-700 text-slate-100 text-sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-slate-800 border-slate-700">
+                      {LAYER_OPTIONS.map(l => (
+                        <SelectItem key={l.value} value={l.value} className="text-slate-100">
+                          <span className="flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full" style={{ background: l.color }} />
+                            {l.label}
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <label className="text-xs font-mono text-slate-400 mb-1 block">Region</label>
+                  <Select value={editTile.region} onValueChange={v => setEditTile(t => t ? { ...t, region: v } : t)}>
+                    <SelectTrigger className="bg-slate-800 border-slate-700 text-slate-100 text-sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-slate-800 border-slate-700">
+                      {REGION_OPTIONS.map(r => (
+                        <SelectItem key={r} value={r} className="text-slate-100">{r}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setEditTile(null)} className="text-slate-400">Cancel</Button>
+            <Button
+              onClick={handleSaveEdit}
+              disabled={updateMut.isPending}
+              className="bg-blue-600 hover:bg-blue-500 text-white font-mono"
+            >
+              {updateMut.isPending ? <RefreshCw className="w-3.5 h-3.5 animate-spin mr-1" /> : <Check className="w-3.5 h-3.5 mr-1" />}
+              Save Changes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Delete confirm dialog ── */}
+      <Dialog open={!!deleteConfirm} onOpenChange={v => !v && setDeleteConfirm(null)}>
+        <DialogContent className="bg-slate-900 border-slate-700 text-slate-100 max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-red-400 font-mono flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4" />
+              Delete Feed
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-slate-300 text-sm py-2">
+            Are you sure you want to delete <strong className="text-slate-100">"{deleteConfirm?.label}"</strong>?
+            This will remove the tile configuration but will not delete any RAZOR entries.
+          </p>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setDeleteConfirm(null)} className="text-slate-400">Cancel</Button>
+            <Button
+              onClick={() => deleteConfirm && deleteMut.mutate({ id: deleteConfirm.id })}
+              disabled={deleteMut.isPending}
+              className="bg-red-700 hover:bg-red-600 text-white font-mono"
+            >
+              {deleteMut.isPending ? <RefreshCw className="w-3.5 h-3.5 animate-spin mr-1" /> : <Trash2 className="w-3.5 h-3.5 mr-1" />}
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

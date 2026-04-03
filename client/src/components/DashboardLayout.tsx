@@ -83,6 +83,7 @@ import {
   KeyRound,
   CalendarClock,
   PieChart,
+  Sliders,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -115,6 +116,7 @@ const NAV_GROUPS = [
       { icon: MapPin,      label: "Location Monitor",     path: "/location-monitor" },
       { icon: Map,         label: "Geo Intel Map",        path: "/geo-intel-map" },
       { icon: Globe2,      label: "MonitorCore",           path: "/globe-intel" },
+      { icon: Sliders,      label: "Manage Feeds",          path: "/manage-feeds",    roles: ["admin"] },
       { icon: FileSearch,  label: "Intel Reports",        path: "/intel-report" },
       { icon: Target,      label: "Collection Planning",   path: "/intel-collection-plan" },
       { icon: ClipboardList, label: "Country Risk Assessment", path: "/country-risk-assessment" },
@@ -170,6 +172,7 @@ const NAV_GROUPS = [
     label: "Admin",
     roles: ["admin"],
     items: [
+      { icon: LayoutDashboard, label: "My Dashboard",       path: "/my-dashboard" },
       { icon: LayoutGrid,  label: "Admin Console",        path: "/admin" },
       { icon: HeartPulse, label: "System Health",         path: "/system-health" },
       { icon: ShieldAlert, label: "Security Log",          path: "/security-log" },
