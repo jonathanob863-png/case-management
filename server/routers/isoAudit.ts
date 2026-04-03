@@ -1,4 +1,5 @@
 import { router, protectedProcedure } from "../_core/trpc";
+import { storagePut } from "../storage";
 import { z } from "zod";
 import { getDb } from "../db";
 import {
@@ -146,6 +147,25 @@ export const isoAuditRouter = router({
     .mutation(async ({ input, ctx }) => {
       await (await getDb()).delete(isoFindings).where(and(eq(isoFindings.id, input.id), isNull(isoFindings.deletedAt)));
       return { ok: true };
+    }),
+
+  /** Upload a file as evidence for a finding and store the S3 URL on the finding row */
+  uploadFindingEvidence: protectedProcedure
+    .input(z.object({
+      findingId: z.number(),
+      fileName: z.string().max(255),
+      fileBase64: z.string(), // base64-encoded file content
+      mimeType: z.string().max(127).default("application/octet-stream"),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const suffix = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const fileKey = `iso-evidence/${ctx.user.id}/${suffix}-${input.fileName.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+      const buffer = Buffer.from(input.fileBase64, "base64");
+      const { url } = await storagePut(fileKey, buffer, input.mimeType);
+      await (await getDb()).update(isoFindings)
+        .set({ evidenceUrl: url, evidenceKey: fileKey, evidenceFileName: input.fileName })
+        .where(and(eq(isoFindings.id, input.findingId), isNull(isoFindings.deletedAt)));
+      return { ok: true, url, fileKey };
     }),
 
   // ─── CORRECTIVE ACTIONS ────────────────────────────────────────────────────

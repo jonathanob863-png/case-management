@@ -51,7 +51,7 @@ def create_ir_doc(data, output_path):
     doc.add_paragraph(data.get('summaryOfInvestigation', 'Not provided'))
     
     # Findings
-    doc.add_heading('IIC Findings', level=1)
+    doc.add_heading('Findings', level=1)
     doc.add_paragraph(data.get('findings', 'Not provided'))
     
     # Timeline

@@ -77,14 +77,14 @@
 - [ ] Wire /razor route in App.tsx
 
 ## Branding & RAZOR Follow-ups
-- [ ] Remove "IIC" from Hub landing page text
-- [ ] Remove "IIC" from Schedule page title/labels
+- [x] Remove "IIC" from Hub landing page text
+- [x] Remove "IIC" from Schedule page title/labels
 - [ ] Sync Schedule PTO/LOA entries to CMS PTO calendar with conflict detection
 - [ ] Add RAZOR Central Command auto-refresh polling (configurable interval)
 - [ ] Add "Escalate to RAZOR" button on CMS case cards
 
 ## 9-Feature Batch (Apr 2026)
-- [ ] Rename "IIC Schedule" sidebar label to "Schedule"
+- [x] Rename "IIC Schedule" sidebar label to "Schedule"
 - [ ] Add RAZOR escalation badge count on Hub RAZOR Intelligence card
 - [x] Add "View in RAZOR" link on escalated CMS case rows
 - [x] AI Smart Assign — auto-assign cases to best analyst by region/capacity/SME
@@ -1082,3 +1082,8 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add "Case" escalation button to Central Command live feed — dialog state lifted to Razor page, shared via onEscalateToCase prop, global dialog at page level
 - [x] Add RAZOR escalation badge to sidebar nav — red pill with activeEscalations count, auto-refreshes every 60s, capped at 99+, hidden when 0
 - [x] 0 TS errors · 95 tests pass
+
+## Follow-up Sprint (Apr 2026 — v6)
+- [ ] Extend pnpm seed:demo — populate High-Risk Countries, PEP Matches, Sanctions Hits, DD Reports, MLRO Pending so all Hub KPIs are non-zero
+- [ ] RAZOR Shift Brief → Google Slides export button (GWS integration, one-click formatted deck)
+- [ ] ISO Audit findings register — findings table, per-control findings UI, S3 evidence file upload

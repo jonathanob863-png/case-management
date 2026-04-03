@@ -96,6 +96,22 @@ function FindingsRegisterTab() {
   const createMut = trpc.isoAudit.createFinding.useMutation({ onSuccess: () => { toast.success("Finding added"); refetch(); setShowCreate(false); resetForm(); } });
   const updateMut = trpc.isoAudit.updateFinding.useMutation({ onSuccess: () => { toast.success("Finding updated"); refetch(); setEditId(null); } });
   const deleteMut = trpc.isoAudit.deleteFinding.useMutation({ onSuccess: () => { toast.success("Finding deleted"); refetch(); } });
+  const uploadEvidence = trpc.isoAudit.uploadFindingEvidence.useMutation({ onSuccess: () => { toast.success("Evidence file uploaded"); refetch(); } });
+  const [uploadingId, setUploadingId] = useState<number | null>(null);
+  const handleEvidenceUpload = async (findingId: number, file: File) => {
+    if (file.size > 16 * 1024 * 1024) { toast.error("File must be under 16 MB"); return; }
+    setUploadingId(findingId);
+    try {
+      const base64 = await new Promise<string>((res, rej) => {
+        const reader = new FileReader();
+        reader.onload = () => res((reader.result as string).split(",")[1] ?? "");
+        reader.onerror = rej;
+        reader.readAsDataURL(file);
+      });
+      await uploadEvidence.mutateAsync({ findingId, fileName: file.name, fileBase64: base64, mimeType: file.type || "application/octet-stream" });
+    } catch { toast.error("Upload failed"); }
+    finally { setUploadingId(null); }
+  };
   const [showCreate, setShowCreate] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
   const [editData, setEditData] = useState({ status: "Compliant", riskRating: "Medium", findingNotes: "", evidence: "" });
@@ -247,9 +263,22 @@ function FindingsRegisterTab() {
                     </div>
                     <div style={{ color: S.muted, fontSize: 12, marginBottom: 2 }}>{f.controlDomain}</div>
                     {f.findingNotes && <p style={{ color: S.text, fontSize: 12, margin: "4px 0 0", lineHeight: 1.5 }}>{f.findingNotes}</p>}
-                    {f.evidence && <p style={{ color: S.muted, fontSize: 11, margin: "4px 0 0" }}>Evidence: {f.evidence}</p>}
+                    {f.evidence && <p style={{ color: S.muted, fontSize: 11, margin: "4px 0 0" }}>Evidence ref: {f.evidence}</p>}
+                    {f.evidenceFileUrl && (
+                      <p style={{ margin: "4px 0 0" }}>
+                        <a href={f.evidenceFileUrl} target="_blank" rel="noopener noreferrer"
+                          style={{ color: S.accent, fontSize: 11, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                          <ExternalLink size={10} /> {f.evidenceFileName ?? "View uploaded evidence"}
+                        </a>
+                      </p>
+                    )}
                   </div>
-                  <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                  <div style={{ display: "flex", gap: 6, flexShrink: 0, alignItems: "flex-start" }}>
+                    <label title="Upload evidence file" style={{ background: `${S.success}15`, border: `1px solid ${S.success}30`, borderRadius: 6, padding: "4px 10px", color: S.success, fontSize: 11, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}>
+                      {uploadingId === f.id ? <Loader2 size={10} className="animate-spin" /> : <Download size={10} />}
+                      {uploadingId === f.id ? "Uploading…" : "Upload"}
+                      <input type="file" style={{ display: "none" }} accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.txt,.xlsx,.csv" onChange={e => { const file = e.target.files?.[0]; if (file) handleEvidenceUpload(f.id, file); e.target.value = ""; }} disabled={uploadingId !== null} />
+                    </label>
                     <button onClick={() => { setEditId(f.id); setEditData({ status: f.status, riskRating: f.riskRating ?? "Medium", findingNotes: f.findingNotes ?? "", evidence: f.evidence ?? "" }); }}
                       style={{ background: `${S.accent}15`, border: `1px solid ${S.accent}30`, borderRadius: 6, padding: "4px 10px", color: S.accent, fontSize: 11, cursor: "pointer" }}>Edit</button>
                     <button onClick={() => { if (confirm("Delete this finding?")) deleteMut.mutate({ id: f.id }); }}

@@ -16,7 +16,7 @@ def create_recap_doc(week_key, recap_text, output_path):
     doc = Document()
     
     # Title
-    title = doc.add_heading(f"IIC T&D Weekly Recap", level=0)
+    title = doc.add_heading(f"T&D Weekly Recap", level=0)
     title.alignment = WD_PARAGRAPH_ALIGNMENT.CENTER
     
     # Week info
@@ -88,7 +88,7 @@ def main():
     
     # Generate document
     create_recap_doc(week_key, recap_text, temp_docx)
-    title = f"IIC T&D Weekly Recap - {week_key}"
+    title = f"T&D Weekly Recap - {week_key}"
     
     # Upload to Google Docs
     gdocs_url = upload_to_gdocs(temp_docx, title)

@@ -252,6 +252,106 @@ for (const c of COUNTRIES) {
   });
 }
 
+// ─── 11. PEP Entities ────────────────────────────────────────────────────────
+console.log("\n🏛️ Seeding PEP Entities...");
+const PEP_ENTITIES = [
+  { name: "Aleksei Volkov", aliases: "A. Volkov, Alexei Volkov", nationality: "Russian", dob: "1968-03-14", position: "Former Deputy Minister of Finance, Russia", category: "government_official", country: "Russia", region: "EMEA", risk_level: "high", status: "active", source: "FATF / EU Sanctions List", notes: "Subject of EU asset freeze. Linked to state-owned enterprise procurement irregularities." },
+  { name: "Fatima Al-Rashid", aliases: "F. Al-Rashid", nationality: "Saudi Arabian", dob: "1975-07-22", position: "Board Member, Saudi National Investment Authority", category: "government_official", country: "Saudi Arabia", region: "EMEA", risk_level: "medium", status: "active", source: "World-Check", notes: "Senior government official. No adverse findings. Enhanced monitoring applied." },
+  { name: "Carlos Mendoza Rios", aliases: "C. Mendoza, Carlos Rios", nationality: "Colombian", dob: "1961-11-05", position: "Former Senator, Republic of Colombia", category: "government_official", country: "Colombia", region: "LATAM", risk_level: "high", status: "active", source: "OFAC SDN List", notes: "Under investigation for alleged links to narco-trafficking organisations. OFAC designation pending review." },
+  { name: "Wei Jianguo", aliases: "Jianguo Wei, W.J. Wei", nationality: "Chinese", dob: "1970-04-18", position: "Vice President, China Development Bank", category: "state_owned_enterprise", country: "China", region: "APAC", risk_level: "medium", status: "active", source: "Dow Jones Risk & Compliance", notes: "Senior financial official. Standard PEP monitoring. No adverse findings." },
+  { name: "Olena Kovalenko", aliases: "O. Kovalenko, Elena Kovalenko", nationality: "Ukrainian", dob: "1979-09-30", position: "CEO, Kovalenko Energy Holdings", category: "close_associate", country: "Ukraine", region: "EMEA", risk_level: "high", status: "active", source: "NABU Ukraine / Reuters", notes: "Subject of Ukrainian anti-corruption bureau investigation. Asset freeze applied in Ukraine." },
+];
+for (const p of PEP_ENTITIES) {
+  await run(`PEP: ${p.name}`, async () => {
+    await conn.execute(
+      `INSERT INTO pep_entities (full_name, aliases, nationality, dob, position, category, country, region, risk_level, status, source, notes, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+      [p.name, p.aliases, p.nationality, p.dob, p.position, p.category, p.country, p.region, p.risk_level, p.status, p.source, p.notes]
+    );
+  });
+}
+
+// ─── 12. Sanctions Entries ────────────────────────────────────────────────────
+console.log("\n🚫 Seeding Sanctions Entries...");
+const SANCTIONS = [
+  { list: "OFAC SDN", ref: "SDN-2024-1847", name: "Volkov Trading LLC", aliases: "VT LLC, Volkov Trade", type: "entity", nationality: "Russian", country: "Russia", sanction_type: "Asset Freeze", reason: "Sanctions evasion — facilitating transactions for designated Russian entities", listed: "2024-02-15", status: "active", source: "US Treasury OFAC" },
+  { list: "EU Consolidated", ref: "EU-2024-0392", name: "Aleksei Volkov", aliases: "A. Volkov", type: "individual", nationality: "Russian", country: "Russia", sanction_type: "Asset Freeze / Travel Ban", reason: "Undermining the territorial integrity of Ukraine", listed: "2024-03-01", status: "active", source: "EU Official Journal" },
+  { list: "UN Security Council", ref: "UN-1267-0891", name: "Al-Baraka Finance Network", aliases: "Baraka Finance, ABF", type: "entity", nationality: null, country: "Somalia", sanction_type: "Asset Freeze / Arms Embargo", reason: "Financing Al-Shabaab terrorist organisation", listed: "2023-11-20", status: "active", source: "UN 1267 Committee" },
+  { list: "OFAC SDN", ref: "SDN-2025-0234", name: "Chen Wei", aliases: "Wei Chen, C. Wei", type: "individual", nationality: "Chinese", country: "China", sanction_type: "Asset Freeze", reason: "Cryptocurrency-based sanctions evasion for DPRK-linked entities", listed: "2025-01-08", status: "active", source: "US Treasury OFAC" },
+  { list: "HM Treasury UK", ref: "OFSI-2024-0156", name: "Meridian Offshore Holdings", aliases: "MOH, Meridian Offshore", type: "entity", nationality: null, country: "Cayman Islands", sanction_type: "Asset Freeze", reason: "Facilitating financial flows for designated Russian oligarchs", listed: "2024-06-12", status: "active", source: "OFSI UK" },
+  { list: "OFAC SDN", ref: "SDN-2025-0891", name: "Carlos Mendoza Rios", aliases: "C. Mendoza", type: "individual", nationality: "Colombian", country: "Colombia", sanction_type: "Asset Freeze", reason: "Narcotics trafficking and money laundering", listed: "2025-03-22", status: "active", source: "US Treasury OFAC" },
+];
+for (const s of SANCTIONS) {
+  await run(`Sanctions: ${s.name}`, async () => {
+    await conn.execute(
+      `INSERT INTO sanctions_entries (list_name, entry_ref, full_name, aliases, entity_type, nationality, country, sanction_type, sanction_reason, listed_date, status, source, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+      [s.list, s.ref, s.name, s.aliases, s.type, s.nationality, s.country, s.sanction_type, s.reason, s.listed, s.status, s.source]
+    );
+  });
+}
+
+// ─── 13. Due Diligence Reports (for DD Reports KPI) ──────────────────────────
+console.log("\n📋 Seeding Due Diligence Reports...");
+const DD_REPORTS = [
+  { ref: "DDR-2026-001", subject: "Viktor Sokolov", type: "individual", nationality: "Russian", dob: "1972-05-18", report_type: "enhanced", status: "completed", risk: "high", risk_score: 82, pep_match: 1, sanctions_match: 0, adverse_media: 1, assigned: "James Okafor", mlro_status: "pending", summary: "High-risk individual. PEP match confirmed. Significant adverse media. Recommend declining business relationship." },
+  { ref: "DDR-2026-002", subject: "Meridian Capital Partners", type: "entity", nationality: null, dob: null, report_type: "enhanced", status: "in_progress", risk: "medium", risk_score: 55, pep_match: 0, sanctions_match: 0, adverse_media: 0, assigned: "Sarah Chen", mlro_status: "pending", summary: "Complex ownership structure. Beneficial owner identified. No adverse findings to date. Ongoing enhanced monitoring recommended." },
+  { ref: "DDR-2026-003", subject: "Chen Wei", type: "individual", nationality: "Chinese", dob: "1980-11-03", report_type: "enhanced", status: "flagged", risk: "critical", risk_score: 95, pep_match: 0, sanctions_match: 1, adverse_media: 1, assigned: "Priya Nair", mlro_status: "pending", summary: "OFAC SDN designation confirmed. Cryptocurrency wallet linked to sanctioned entity. Immediate escalation to MLRO required." },
+  { ref: "DDR-2026-004", subject: "Apex Logistics Group", type: "entity", nationality: null, dob: null, report_type: "standard", status: "completed", risk: "medium", risk_score: 48, pep_match: 0, sanctions_match: 0, adverse_media: 0, assigned: "Marcus Webb", mlro_status: null, summary: "Standard due diligence completed. Operations in grey-listed jurisdictions noted. Enhanced monitoring applied." },
+  { ref: "DDR-2026-005", subject: "Quantum Ventures Ltd", type: "entity", nationality: null, dob: null, report_type: "standard", status: "completed", risk: "low", risk_score: 22, pep_match: 0, sanctions_match: 0, adverse_media: 0, assigned: "Anna Kowalski", mlro_status: null, summary: "Low-risk entity. Clean corporate structure. No adverse findings. Standard monitoring sufficient." },
+];
+for (const d of DD_REPORTS) {
+  await run(`DD Report: ${d.ref}`, async () => {
+    await conn.execute(
+      `INSERT INTO due_diligence_reports (report_ref, subject_name, subject_type, subject_nationality, subject_dob, report_type, status, risk_rating, risk_score, pep_match, sanctions_match, adverse_media, assigned_to, mlro_status, summary, created_by, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'seed:demo', NOW(), NOW())
+       ON DUPLICATE KEY UPDATE status=VALUES(status)`,
+      [d.ref, d.subject, d.type, d.nationality, d.dob, d.report_type, d.status, d.risk, d.risk_score, d.pep_match, d.sanctions_match, d.adverse_media, d.assigned, d.mlro_status, d.summary]
+    );
+  });
+}
+
+// ─── 14. Screening Results ────────────────────────────────────────────────────
+console.log("\n🔬 Seeding Screening Results...");
+const SCREENING = [
+  { report_ref: "DDR-2026-001", screen_type: "pep", match_name: "Viktor Sokolov", match_score: 94, match_type: "exact", matched_list: "World-Check PEP Database", status: "confirmed_match" },
+  { report_ref: "DDR-2026-003", screen_type: "sanctions", match_name: "Chen Wei", match_score: 98, match_type: "exact", matched_list: "OFAC SDN List", status: "confirmed_match" },
+  { report_ref: "DDR-2026-003", screen_type: "adverse_media", match_name: "Chen Wei", match_score: 87, match_type: "fuzzy", matched_list: "Adverse Media Database", status: "confirmed_match" },
+  { report_ref: "DDR-2026-002", screen_type: "sanctions", match_name: "Meridian Capital Partners", match_score: 62, match_type: "fuzzy", matched_list: "HM Treasury OFSI", status: "pending" },
+];
+for (const s of SCREENING) {
+  // Get report_id from report_ref
+  const [[report]] = await conn.execute('SELECT id FROM due_diligence_reports WHERE report_ref = ? LIMIT 1', [s.report_ref]);
+  if (!report) continue;
+  await run(`Screening: ${s.report_ref} / ${s.screen_type}`, async () => {
+    await conn.execute(
+      `INSERT INTO screening_results (report_id, screen_type, match_name, match_score, match_type, matched_list, status, screened_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
+      [report.id, s.screen_type, s.match_name, s.match_score, s.match_type, s.matched_list, s.status]
+    );
+  });
+}
+
+// ─── 15. Fin Regulatory Frameworks ───────────────────────────────────────────
+console.log("\n📜 Seeding Regulatory Frameworks...");
+const REG_FRAMEWORKS = [
+  { name: "EU AMLD6", jurisdiction: "European Union", category: "aml", requirement: "Enhanced beneficial ownership transparency and criminal liability for legal entities", status: "implemented", priority: "high", deadline: "2025-12-31", owner: "Compliance Team" },
+  { name: "FATF Recommendation 16", jurisdiction: "Global", category: "aml", requirement: "Wire transfer information requirements — originator and beneficiary data", status: "implemented", priority: "high", deadline: "2025-06-30", owner: "Compliance Team" },
+  { name: "UK Economic Crime Act 2023", jurisdiction: "United Kingdom", category: "reporting", requirement: "Failure to prevent fraud offence — adequate procedures defence", status: "in_progress", priority: "high", deadline: "2026-09-01", owner: "Legal & Compliance" },
+  { name: "EU AI Act — High Risk", jurisdiction: "European Union", category: "data_protection", requirement: "Conformity assessment for high-risk AI systems used in compliance screening", status: "not_started", priority: "medium", deadline: "2027-08-02", owner: "Technology Team" },
+  { name: "DORA (Digital Operational Resilience)", jurisdiction: "European Union", category: "reporting", requirement: "ICT risk management framework and third-party risk management", status: "in_progress", priority: "high", deadline: "2025-01-17", owner: "IT Security" },
+];
+for (const f of REG_FRAMEWORKS) {
+  await run(`Reg Framework: ${f.name}`, async () => {
+    await conn.execute(
+      `INSERT INTO fin_regulatory_frameworks (framework_name, jurisdiction, category, requirement, implementation_status, priority, deadline, owner, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
+       ON DUPLICATE KEY UPDATE implementation_status=VALUES(implementation_status)`,
+      [f.name, f.jurisdiction, f.category, f.requirement, f.status, f.priority, f.deadline, f.owner]
+    );
+  });
+}
+
 // ─── Done ─────────────────────────────────────────────────────────────────────
 await conn.end();
 console.log("\n🎉 Demo data seeding complete!\n");
@@ -265,3 +365,8 @@ console.log(`  • ${WATCHLIST.length} watchlist entries`);
 console.log(`  • ${ORPS.length} ORP profiles`);
 console.log(`  • ${IR_REPORTS.length} incident reports`);
 console.log(`  • ${COUNTRIES.length} country risk entries`);
+console.log(`  • ${PEP_ENTITIES.length} PEP entities`);
+console.log(`  • ${SANCTIONS.length} sanctions entries`);
+console.log(`  • ${DD_REPORTS.length} due diligence reports`);
+console.log(`  • ${SCREENING.length} screening results`);
+console.log(`  • ${REG_FRAMEWORKS.length} regulatory frameworks`);

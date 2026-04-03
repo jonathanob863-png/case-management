@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Parse IIC Schedule Excel and output SQL INSERT statements for schedule_entries table."""
+"""Parse Schedule Excel and output SQL INSERT statements for schedule_entries table."""
 
 import openpyxl
 import json
 from datetime import date
 
-wb = openpyxl.load_workbook('/home/ubuntu/upload/IICSchedule2026(Clean).xlsx', data_only=True)
+wb = openpyxl.load_workbook('/home/ubuntu/upload/Schedule2026.xlsx', data_only=True)
 
 MONTH_MAP = {
     'Jan 2026': (2026, 1), 'Feb 2026': (2026, 2), 'Mar 2026': (2026, 3),
