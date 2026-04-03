@@ -16,6 +16,7 @@ import LocalLogin from "@/pages/LocalLogin";
 import ForgotPassword from "@/pages/ForgotPassword";
 import ResetPassword from "@/pages/ResetPassword";
 import NotFound from "@/pages/NotFound";
+import VerifyCertificate from "@/pages/VerifyCertificate";
 import Landing from "@/pages/Landing";
 
 // Lazy-loaded pages — everything else
@@ -236,6 +237,8 @@ function Router() {
       <Route path={"/stakeholder-view/:token"} component={StakeholderPortalView} />
       {/* Public request status page — no login required */}
       <Route path={"/request-status"} component={RequestStatus} />
+      {/* Public certificate verification — no login required */}
+      <Route path={"/verify-certificate/:certId"} component={VerifyCertificate} />
       {/* Public pricing page */}
       <Route path={"/pricing"} component={Pricing} />
       {/* Tenant onboarding wizard — public invite acceptance */}

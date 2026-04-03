@@ -1297,9 +1297,30 @@ export default function TrainingPortal() {
               You've completed the <span className="text-blue-400 font-semibold">{certModal.trackTitle}</span>.
               Your certificate has been issued and emailed to you.
             </p>
-            <div className="rounded-lg px-4 py-3 mb-6" style={{ background: 'rgba(30,144,255,0.1)', border: '1px solid rgba(30,144,255,0.2)' }}>
+            <div className="rounded-lg px-4 py-3 mb-4" style={{ background: 'rgba(30,144,255,0.1)', border: '1px solid rgba(30,144,255,0.2)' }}>
               <p className="text-xs text-slate-500 mb-1">Certificate ID</p>
               <p className="text-sm font-mono text-blue-400 font-bold">{certModal.certId}</p>
+            </div>
+            {/* Shareable verification link */}
+            <div className="rounded-lg px-4 py-3 mb-6" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+              <p className="text-xs text-slate-500 mb-2">Share verification link</p>
+              <div className="flex items-center gap-2">
+                <input
+                  readOnly
+                  value={`${window.location.origin}/verify-certificate/${certModal.certId}`}
+                  className="flex-1 text-xs font-mono bg-transparent text-slate-400 border-0 outline-none truncate"
+                />
+                <button
+                  onClick={() => {
+                    navigator.clipboard.writeText(`${window.location.origin}/verify-certificate/${certModal.certId}`);
+                    toast.success('Verification link copied!');
+                  }}
+                  className="shrink-0 text-xs px-2 py-1 rounded text-blue-400 hover:text-blue-300 transition-colors"
+                  style={{ background: 'rgba(30,144,255,0.15)', border: '1px solid rgba(30,144,255,0.3)' }}
+                >
+                  Copy
+                </button>
+              </div>
             </div>
             <div className="flex gap-3 justify-center">
               <Button

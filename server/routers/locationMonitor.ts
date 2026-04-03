@@ -378,7 +378,16 @@ export const locationMonitorRouter = router({
   /** List all saved location sets for the current user */
   getSavedLocationSets: protectedProcedure.query(async ({ ctx }) => {
     const rows = await rawQuery<any>(
-      "SELECT id, name, description, location_count, is_active, created_at, updated_at FROM saved_location_sets WHERE user_id = ? ORDER BY updated_at DESC",
+      "SELECT id, name, description, location_count, is_active, is_shared, shared_by_name, created_at, updated_at FROM saved_location_sets WHERE user_id = ? ORDER BY updated_at DESC",
+      [ctx.user.id]
+    );
+    return rows;
+  }),
+
+  /** List all team-shared location sets (from all users) */
+  getTeamLocationSets: protectedProcedure.query(async ({ ctx }) => {
+    const rows = await rawQuery<any>(
+      "SELECT id, user_id, name, description, location_count, is_active, shared_by_name, created_at, updated_at FROM saved_location_sets WHERE is_shared = 1 AND user_id != ? ORDER BY updated_at DESC",
       [ctx.user.id]
     );
     return rows;
@@ -389,6 +398,7 @@ export const locationMonitorRouter = router({
     .input(z.object({
       name: z.string().min(1).max(256),
       description: z.string().max(512).optional(),
+      isShared: z.boolean().optional(),
       locations: z.array(z.object({
         name: z.string(),
         lat: z.number(),
@@ -399,13 +409,46 @@ export const locationMonitorRouter = router({
       })).min(1).max(5000),
     }))
     .mutation(async ({ input, ctx }) => {
+      const sharedByName = input.isShared ? (ctx.user.name ?? ctx.user.email ?? 'Team Member') : null;
       await rawExecute(
-        `INSERT INTO saved_location_sets (user_id, name, description, locations, location_count)
-         VALUES (?, ?, ?, ?, ?)`,
-        [ctx.user.id, input.name, input.description ?? null, JSON.stringify(input.locations), input.locations.length]
+        `INSERT INTO saved_location_sets (user_id, name, description, locations, location_count, is_shared, shared_by_name)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [ctx.user.id, input.name, input.description ?? null, JSON.stringify(input.locations), input.locations.length, input.isShared ? 1 : 0, sharedByName]
       );
       const [row] = await rawQuery<any>("SELECT LAST_INSERT_ID() as id");
       return { success: true, id: row?.id };
+    }),
+
+  /** Toggle team sharing for a saved set */
+  shareLocationSet: protectedProcedure
+    .input(z.object({ id: z.number(), isShared: z.boolean() }))
+    .mutation(async ({ input, ctx }) => {
+      const sharedByName = input.isShared ? (ctx.user.name ?? ctx.user.email ?? 'Team Member') : null;
+      await rawExecute(
+        "UPDATE saved_location_sets SET is_shared = ?, shared_by_name = ? WHERE id = ? AND user_id = ?",
+        [input.isShared ? 1 : 0, sharedByName, input.id, ctx.user.id]
+      );
+      return { success: true };
+    }),
+
+  /** Load a team-shared location set (any user can load) */
+  loadTeamLocationSet: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .query(async ({ input }) => {
+      const rows = await rawQuery<any>(
+        "SELECT * FROM saved_location_sets WHERE id = ? AND is_shared = 1",
+        [input.id]
+      );
+      if (rows.length === 0) return null;
+      const row = rows[0];
+      return {
+        id: row.id,
+        name: row.name,
+        description: row.description,
+        locations: typeof row.locations === 'string' ? JSON.parse(row.locations) : row.locations,
+        location_count: row.location_count,
+        shared_by_name: row.shared_by_name,
+      };
     }),
 
   /** Load a saved location set (returns full location data) */

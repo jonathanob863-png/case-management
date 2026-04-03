@@ -145,8 +145,10 @@ export default function IntelHub() {
 
   // ── Saved Location Sets state ──────────────────────────────────────────────
   const [savedSetsOpen, setSavedSetsOpen] = useState(false);
+  const [teamSetsOpen, setTeamSetsOpen] = useState(false);
   const [saveSetName, setSaveSetName] = useState("");
   const [saveSetDesc, setSaveSetDesc] = useState("");
+  const [saveSetShared, setSaveSetShared] = useState(false);
   const [savingSet, setSavingSet] = useState(false);
   const [loadingSetId, setLoadingSetId] = useState<number | null>(null);
 
@@ -175,15 +177,24 @@ export default function IntelHub() {
   const { data: savedSets = [], refetch: refetchSavedSets } =
     trpc.locationMonitor.getSavedLocationSets.useQuery(undefined, { staleTime: 30_000 });
 
+  const { data: teamSets = [], refetch: refetchTeamSets } =
+    trpc.locationMonitor.getTeamLocationSets.useQuery(undefined, { staleTime: 60_000 });
+
   const saveLocationSetMutation = trpc.locationMonitor.saveLocationSet.useMutation({
     onSuccess: () => {
       toast.success('Location set saved successfully!');
       setSaveSetName('');
       setSaveSetDesc('');
+      setSaveSetShared(false);
       setSavingSet(false);
       refetchSavedSets();
+      refetchTeamSets();
     },
     onError: (e) => { toast.error(e.message); setSavingSet(false); },
+  });
+
+  const shareLocationSetMutation = trpc.locationMonitor.shareLocationSet.useMutation({
+    onSuccess: () => { refetchSavedSets(); refetchTeamSets(); },
   });
 
   const toggleLocationSetMutation = trpc.locationMonitor.toggleLocationSet.useMutation({
@@ -1065,6 +1076,16 @@ export default function IntelHub() {
                         onChange={e => setSaveSetDesc(e.target.value)}
                         className="w-full text-xs px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white placeholder-slate-600 focus:outline-none focus:border-blue-500/50"
                       />
+                      {/* Share with Team toggle */}
+                      <label className="flex items-center gap-2 cursor-pointer py-1">
+                        <input
+                          type="checkbox"
+                          checked={saveSetShared}
+                          onChange={e => setSaveSetShared(e.target.checked)}
+                          className="w-3.5 h-3.5 accent-blue-500"
+                        />
+                        <span className="text-xs text-slate-400">Share with team (visible to all users)</span>
+                      </label>
                       <div className="flex gap-2">
                         <button
                           onClick={() => {
@@ -1072,6 +1093,7 @@ export default function IntelHub() {
                             saveLocationSetMutation.mutate({
                               name: saveSetName.trim(),
                               description: saveSetDesc.trim() || undefined,
+                              isShared: saveSetShared,
                               locations: uploadedLocations.map(l => ({ name: l.name, lat: l.lat, lng: l.lng, type: l.type, country: l.country })),
                             });
                           }}
@@ -1082,7 +1104,7 @@ export default function IntelHub() {
                           {saveLocationSetMutation.isPending ? 'Saving...' : 'Save'}
                         </button>
                         <button
-                          onClick={() => { setSavingSet(false); setSaveSetName(''); setSaveSetDesc(''); }}
+                          onClick={() => { setSavingSet(false); setSaveSetName(''); setSaveSetDesc(''); setSaveSetShared(false); }}
                           className="flex-1 text-xs font-semibold py-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-400"
                         >
                           Cancel
@@ -1148,11 +1170,101 @@ export default function IntelHub() {
                       </button>
                     </div>
                   </div>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => handleLoadSet(set.id)}
+                      disabled={loadingSetId === set.id}
+                      className="flex-1 text-xs font-semibold py-1.5 rounded-lg flex items-center justify-center gap-1.5"
+                      style={{ background: 'rgba(30,144,255,0.12)', border: '1px solid rgba(30,144,255,0.25)', color: '#60a5fa' }}
+                    >
+                      {loadingSetId === set.id ? (
+                        <><Loader2 className="w-3 h-3 animate-spin" /> Loading...</>
+                      ) : (
+                        <><MapPin className="w-3 h-3" /> Load</>
+                      )}
+                    </button>
+                    <button
+                      onClick={() => shareLocationSetMutation.mutate({ id: set.id, isShared: !set.is_shared })}
+                      className={`text-xs px-2 py-1.5 rounded-lg font-semibold flex items-center gap-1 ${
+                        set.is_shared
+                          ? 'text-purple-400 bg-purple-400/10 border border-purple-400/20'
+                          : 'text-slate-500 bg-white/5 border border-white/10'
+                      }`}
+                      title={set.is_shared ? 'Unshare from team' : 'Share with team'}
+                    >
+                      <Users className="w-3 h-3" />
+                      {set.is_shared ? 'Shared' : 'Share'}
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* ── Team Sets Panel ─────────────────────────────────────────────── */}
+      <div className="border-b border-white/5">
+        <button
+          onClick={() => setTeamSetsOpen(v => !v)}
+          className="w-full flex items-center justify-between px-4 py-3 text-xs font-semibold text-slate-400 hover:text-white transition-colors"
+        >
+          <div className="flex items-center gap-2">
+            <Users className="w-3.5 h-3.5" />
+            Team Sets
+            {(teamSets as any[]).length > 0 && (
+              <span className="text-xs font-mono text-purple-400">({(teamSets as any[]).length})</span>
+            )}
+          </div>
+          <ChevronDown className={`w-3.5 h-3.5 transition-transform ${teamSetsOpen ? 'rotate-180' : ''}`} />
+        </button>
+        {teamSetsOpen && (
+          <div className="px-4 pb-4 space-y-2">
+            {(teamSets as any[]).length === 0 ? (
+              <p className="text-xs text-slate-600 italic">No team-shared sets yet. Save a set and tick "Share with team".</p>
+            ) : (
+              (teamSets as any[]).map((set: any) => (
+                <div
+                  key={set.id}
+                  className="rounded-lg p-3 space-y-2"
+                  style={{ background: 'rgba(168,85,247,0.05)', border: '1px solid rgba(168,85,247,0.15)' }}
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-white truncate">{set.name}</p>
+                    {set.description && <p className="text-xs text-slate-500 truncate">{set.description}</p>}
+                    <p className="text-xs text-slate-600 font-mono">
+                      {set.location_count} locations
+                      {set.shared_by_name && <span className="text-purple-500"> · by {set.shared_by_name}</span>}
+                    </p>
+                  </div>
                   <button
-                    onClick={() => handleLoadSet(set.id)}
+                    onClick={async () => {
+                      setLoadingSetId(set.id);
+                      try {
+                        const result = await utils.locationMonitor.loadTeamLocationSet.fetch({ id: set.id });
+                        if (result && result.locations) {
+                          const locs: UploadedLocation[] = (result.locations as any[]).map((l: any, i: number) => ({
+                            id: `team-${set.id}-${i}`,
+                            name: l.name ?? `Location ${i + 1}`,
+                            lat: Number(l.lat),
+                            lng: Number(l.lng),
+                            type: l.type ?? '',
+                            country: l.country ?? '',
+                            city: l.city ?? '',
+                          }));
+                          setUploadedLocations(locs);
+                          setLayers(prev => ({ ...prev, uploaded: true }));
+                          toast.success(`Loaded "${set.name}" — ${locs.length} locations`);
+                        }
+                      } catch (e: any) {
+                        toast.error('Failed to load team set');
+                      } finally {
+                        setLoadingSetId(null);
+                      }
+                    }}
                     disabled={loadingSetId === set.id}
                     className="w-full text-xs font-semibold py-1.5 rounded-lg flex items-center justify-center gap-1.5"
-                    style={{ background: 'rgba(30,144,255,0.12)', border: '1px solid rgba(30,144,255,0.25)', color: '#60a5fa' }}
+                    style={{ background: 'rgba(168,85,247,0.12)', border: '1px solid rgba(168,85,247,0.25)', color: '#c084fc' }}
                   >
                     {loadingSetId === set.id ? (
                       <><Loader2 className="w-3 h-3 animate-spin" /> Loading...</>
