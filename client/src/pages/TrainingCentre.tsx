@@ -174,29 +174,57 @@ function ModuleCard({ module, onClick }: { module: TrainingModule; onClick: () =
 
 type DocTab = "overview" | "walkthrough" | "sop" | "wi";
 
-function ModuleDetail({ module, onBack }: { module: TrainingModule; onBack: () => void }) {
+function ModuleDetail({ module, onBack, allProgress }: { module: TrainingModule; onBack: () => void; allProgress: any[] }) {
   const [tab, setTab] = useState<DocTab>("overview");
   const [step, setStep] = useState(0);
   const [downloading, setDownloading] = useState<"sop" | "wi" | null>(null);
   const Icon = ICON_MAP[module.icon] ?? FileText;
   const cat = CATEGORY_CONFIG[module.category];
   const lvl = LEVEL_CONFIG[module.level];
+  const utils = trpc.useUtils();
 
-  const exportGdocsMut = trpc.demo?.submitLead
-    ? null
-    : null; // placeholder — Google Docs export uses the backend
+  // Progress tracking
+  const myProgress = allProgress.find((p: any) => p.moduleId === module.id);
+  const completedSteps: number[] = myProgress?.completedSteps ?? [];
+  const pct = module.walkthrough.length > 0 ? Math.round((completedSteps.length / module.walkthrough.length) * 100) : 0;
+  const isComplete = !!myProgress?.completedAt;
+
+  const upsertProgress = trpc.trainingProgress.upsert.useMutation({
+    onSuccess: () => utils.trainingProgress.getAll.invalidate(),
+  });
+  const markComplete = trpc.trainingProgress.markComplete.useMutation({
+    onSuccess: () => { utils.trainingProgress.getAll.invalidate(); toast.success("Module marked as complete! 🎉"); },
+  });
+
+  const handleStepComplete = (stepIdx: number) => {
+    const updated = completedSteps.includes(stepIdx)
+      ? completedSteps.filter(s => s !== stepIdx)
+      : [...completedSteps, stepIdx];
+    upsertProgress.mutate({ moduleId: module.id, completedSteps: updated });
+    // Auto-mark complete when all steps done
+    if (updated.length === module.walkthrough.length && !isComplete) {
+      markComplete.mutate({ moduleId: module.id });
+    }
+  };
 
   const handleDownload = useCallback(async (docType: "sop" | "wi") => {
     setDownloading(docType);
     try {
       await generateDocx(module, docType);
       toast.success(`${docType.toUpperCase()} downloaded successfully`);
+      // Track download
+      upsertProgress.mutate({
+        moduleId: module.id,
+        completedSteps,
+        sopDownloaded: docType === "sop" ? true : (myProgress?.sopDownloaded ?? false),
+        wiDownloaded: docType === "wi" ? true : (myProgress?.wiDownloaded ?? false),
+      });
     } catch (err) {
       toast.error("Download failed — please try again");
     } finally {
       setDownloading(null);
     }
-  }, [module]);
+  }, [module, completedSteps, myProgress]);
 
   const TABS: { id: DocTab; label: string }[] = [
     { id: "overview", label: "Overview" },
@@ -325,10 +353,25 @@ function ModuleDetail({ module, onBack }: { module: TrainingModule; onBack: () =
       {/* ── Walkthrough Tab ── */}
       {tab === "walkthrough" && (
         <div>
-          {/* Progress bar */}
+          {/* Completion progress */}
+          <div style={{ background: s.card, border: `1px solid ${s.border}`, borderRadius: 10, padding: "12px 16px", marginBottom: 16, display: "flex", alignItems: "center", gap: 12 }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                <span style={{ fontSize: 12, color: s.muted }}>Your progress</span>
+                <span style={{ fontSize: 12, fontWeight: 700, color: isComplete ? "#4ade80" : cat.color }}>{isComplete ? "✓ Complete" : `${pct}%`}</span>
+              </div>
+              <div style={{ height: 6, borderRadius: 3, background: "oklch(1 0 0 / 8%)" }}>
+                <div style={{ height: "100%", borderRadius: 3, background: isComplete ? "#4ade80" : cat.color, width: `${pct}%`, transition: "width 0.3s" }} />
+              </div>
+            </div>
+            {!isComplete && completedSteps.length === module.walkthrough.length && (
+              <button onClick={() => markComplete.mutate({ moduleId: module.id })} style={{ background: "#4ade8020", border: "1px solid #4ade8040", borderRadius: 7, padding: "6px 14px", color: "#4ade80", fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>Mark Complete</button>
+            )}
+          </div>
+          {/* Step progress dots */}
           <div style={{ display: "flex", gap: 6, marginBottom: 24 }}>
             {module.walkthrough.map((_, i) => (
-              <div key={i} onClick={() => setStep(i)} style={{ flex: 1, height: 4, borderRadius: 2, background: i <= step ? cat.color : "oklch(1 0 0 / 10%)", cursor: "pointer", transition: "background 0.2s" }} />
+              <div key={i} onClick={() => setStep(i)} style={{ flex: 1, height: 4, borderRadius: 2, background: completedSteps.includes(i) ? "#4ade80" : i === step ? cat.color : "oklch(1 0 0 / 10%)", cursor: "pointer", transition: "background 0.2s" }} />
             ))}
           </div>
           {/* Step card */}
@@ -357,13 +400,22 @@ function ModuleDetail({ module, onBack }: { module: TrainingModule; onBack: () =
             <button onClick={() => setStep(s2 => Math.max(0, s2 - 1))} disabled={step === 0} style={{ display: "flex", alignItems: "center", gap: 6, background: s.card, border: `1px solid ${s.border}`, borderRadius: 8, padding: "9px 18px", color: step === 0 ? "oklch(0.360 0.012 250)" : s.muted, cursor: step === 0 ? "not-allowed" : "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit" }}>
               <ChevronLeft style={{ width: 14, height: 14 }} /> Previous
             </button>
-            <span style={{ fontSize: 13, color: s.muted }}>Step {step + 1} of {module.walkthrough.length}</span>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <span style={{ fontSize: 13, color: s.muted }}>Step {step + 1} of {module.walkthrough.length}</span>
+              <button
+                onClick={() => handleStepComplete(step)}
+                style={{ display: "flex", alignItems: "center", gap: 6, background: completedSteps.includes(step) ? "#4ade8020" : "oklch(1 0 0 / 5%)", border: `1px solid ${completedSteps.includes(step) ? "#4ade8040" : "oklch(1 0 0 / 12%)"}`, borderRadius: 7, padding: "6px 12px", color: completedSteps.includes(step) ? "#4ade80" : s.muted, cursor: "pointer", fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}
+              >
+                <CheckCircle2 style={{ width: 13, height: 13 }} />
+                {completedSteps.includes(step) ? "Done" : "Mark step done"}
+              </button>
+            </div>
             {step < module.walkthrough.length - 1 ? (
-              <button onClick={() => setStep(s2 => s2 + 1)} style={{ display: "flex", alignItems: "center", gap: 6, background: cat.color, border: "none", borderRadius: 8, padding: "9px 18px", color: "white", cursor: "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit" }}>
+              <button onClick={() => { handleStepComplete(step); setStep(s2 => s2 + 1); }} style={{ display: "flex", alignItems: "center", gap: 6, background: cat.color, border: "none", borderRadius: 8, padding: "9px 18px", color: "white", cursor: "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit" }}>
                 Next <ChevronRight style={{ width: 14, height: 14 }} />
               </button>
             ) : (
-              <button onClick={() => setTab("sop")} style={{ display: "flex", alignItems: "center", gap: 6, background: cat.color, border: "none", borderRadius: 8, padding: "9px 18px", color: "white", cursor: "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit" }}>
+              <button onClick={() => { handleStepComplete(step); setTab("sop"); }} style={{ display: "flex", alignItems: "center", gap: 6, background: cat.color, border: "none", borderRadius: 8, padding: "9px 18px", color: "white", cursor: "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit" }}>
                 View SOP <ChevronRight style={{ width: 14, height: 14 }} />
               </button>
             )}
@@ -467,6 +519,9 @@ export default function TrainingCentre() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
+  // Load all progress records for the current user
+  const { data: allProgress = [] } = trpc.trainingProgress.getAll.useQuery();
+
   const categories = ["all", ...Object.keys(CATEGORY_CONFIG)] as const;
 
   const filtered = TRAINING_MODULES.filter(m => {
@@ -543,7 +598,7 @@ export default function TrainingCentre() {
 
         {/* ── Module detail or list ── */}
         {selectedModule ? (
-          <ModuleDetail module={selectedModule} onBack={() => setSelectedModule(null)} />
+          <ModuleDetail module={selectedModule} onBack={() => setSelectedModule(null)} allProgress={allProgress} />
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: 14 }}>
             {filtered.map(m => (

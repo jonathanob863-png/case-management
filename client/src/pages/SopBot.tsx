@@ -10,8 +10,9 @@ import { toast } from "sonner";
 import {
   BookOpen, Search, Plus, ExternalLink, Trash2, Bot, Loader2,
   Pencil, Copy, Tag, Download, History, X, FileText, Clock, User,
-  Recycle, RotateCcw
+  Recycle, RotateCcw, CheckCircle2, SendHorizonal, ShieldCheck, AlertCircle
 } from "lucide-react";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { Streamdown } from "streamdown";
 
 const CATEGORIES = ["Monitoring","Investigation","Onboarding","Case Management","Reporting","Tools","Compliance","General"];
@@ -200,7 +201,23 @@ export default function SopBot() {
   const [gapLoading, setGapLoading] = useState(false);
   const [showAdvancedAI, setShowAdvancedAI] = useState(false);
   const [showRecycleBin, setShowRecycleBin] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<string>("all");
   const utils = trpc.useUtils();
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+
+  const submitForReviewMut = trpc.sop.submitForReview.useMutation({
+    onSuccess: () => { refetch(); toast.success("SOP submitted for review — reviewer will be notified"); },
+    onError: (e) => toast.error(e.message),
+  });
+  const approveSopMut = trpc.sop.approve.useMutation({
+    onSuccess: () => { refetch(); toast.success("SOP approved ✓"); },
+    onError: (e) => toast.error(e.message),
+  });
+  const rejectSopMut = trpc.sop.reject.useMutation({
+    onSuccess: () => { refetch(); toast.success("SOP sent back to draft"); },
+    onError: (e) => toast.error(e.message),
+  });
   const { data: deletedSops = [] } = trpc.sop.listDeleted.useQuery(undefined, { enabled: showRecycleBin });
   const restoreSopMut = trpc.sop.restore.useMutation({
     onSuccess: () => { toast.success('SOP restored'); utils.sop.listDeleted.invalidate(); refetch(); },
@@ -226,7 +243,8 @@ export default function SopBot() {
     finally { setGapLoading(false); }
   };
 
-  const filteredSops = tagFilter ? sops?.filter(s => s.tags?.split(",").map(t => t.trim()).includes(tagFilter)) : sops;
+  const filteredSops = (tagFilter ? sops?.filter(s => s.tags?.split(",").map(t => t.trim()).includes(tagFilter)) : sops)
+    ?.filter(s => statusFilter === "all" || (s as any).approvalStatus === statusFilter || (!((s as any).approvalStatus) && statusFilter === "draft"));
   const allTags: string[] = Array.from(new Set((sops ?? []).flatMap(s => s.tags ? s.tags.split(",").map(t => t.trim()).filter(Boolean) : [])));
 
   const handleAsk = () => {
@@ -388,6 +406,16 @@ export default function SopBot() {
         </div>
       )}
 
+      {/* Status filter bar */}
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="text-xs text-muted-foreground">Status:</span>
+        {["all","draft","in_review","approved"].map(s => (
+          <button key={s} onClick={() => setStatusFilter(s)} className="text-xs px-3 py-1 rounded-full transition-colors" style={{ background: statusFilter === s ? "rgba(30,144,255,0.25)" : "rgba(30,144,255,0.06)", color: statusFilter === s ? "#60a5fa" : "#64748b", border: `1px solid ${statusFilter === s ? "rgba(30,144,255,0.4)" : "transparent"}` }}>
+            {s === "all" ? "All" : s === "draft" ? "Draft" : s === "in_review" ? "In Review" : "Approved"}
+          </button>
+        ))}
+      </div>
+
       {/* SOP list */}
       {!sops ? (
         <div className="flex items-center justify-center h-32"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
@@ -415,6 +443,14 @@ export default function SopBot() {
                   {sop.version && <Badge variant="secondary" className="text-xs">{sop.version}</Badge>}
                   {sop.owner && <span className="text-xs text-muted-foreground">{sop.owner}</span>}
                   {sop.updatedAt && <span className="text-xs text-muted-foreground">Updated {new Date(sop.updatedAt).toLocaleDateString()}</span>}
+                  {/* Approval status badge */}
+                  {(sop as any).approvalStatus === "approved" ? (
+                    <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(74,222,128,0.12)", color: "#4ade80", border: "1px solid rgba(74,222,128,0.25)" }}><CheckCircle2 className="w-3 h-3" /> Approved</span>
+                  ) : (sop as any).approvalStatus === "in_review" ? (
+                    <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(251,191,36,0.12)", color: "#fbbf24", border: "1px solid rgba(251,191,36,0.25)" }}><Clock className="w-3 h-3" /> In Review</span>
+                  ) : (
+                    <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(148,163,184,0.1)", color: "#64748b", border: "1px solid rgba(148,163,184,0.15)" }}><AlertCircle className="w-3 h-3" /> Draft</span>
+                  )}
                 </div>
                 {sop.content && <p className="text-xs text-muted-foreground line-clamp-2 mb-2">{sop.content}</p>}
                 {sop.tags && (
@@ -451,6 +487,22 @@ export default function SopBot() {
                   <a href={sop.driveUrl} target="_blank" rel="noreferrer">
                     <Button size="icon" variant="ghost" className="h-8 w-8" title="Open in Google Drive"><FileText className="w-3.5 h-3.5" /></Button>
                   </a>
+                )}
+                {/* Approval workflow buttons */}
+                {(sop as any).approvalStatus !== "approved" && (sop as any).approvalStatus !== "in_review" && (
+                  <Button size="sm" variant="ghost" className="h-8 text-xs px-2" title="Submit for review" onClick={() => submitForReviewMut.mutate({ id: sop.id })} disabled={submitForReviewMut.isPending}>
+                    <SendHorizonal className="w-3.5 h-3.5 mr-1" /> Review
+                  </Button>
+                )}
+                {isAdmin && (sop as any).approvalStatus === "in_review" && (
+                  <>
+                    <Button size="sm" variant="ghost" className="h-8 text-xs px-2" title="Approve SOP" style={{ color: "#4ade80" }} onClick={() => approveSopMut.mutate({ id: sop.id })} disabled={approveSopMut.isPending}>
+                      <ShieldCheck className="w-3.5 h-3.5 mr-1" /> Approve
+                    </Button>
+                    <Button size="sm" variant="ghost" className="h-8 text-xs px-2" title="Send back to draft" style={{ color: "#f87171" }} onClick={() => rejectSopMut.mutate({ id: sop.id, notes: "Returned to draft for revision" })} disabled={rejectSopMut.isPending}>
+                      <AlertCircle className="w-3.5 h-3.5 mr-1" /> Reject
+                    </Button>
+                  </>
                 )}
                 {/* Delete */}
                 <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => deleteMut.mutate({ id: sop.id })}>

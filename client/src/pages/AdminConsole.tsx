@@ -7,13 +7,14 @@ import {
   CheckCircle, XCircle, RefreshCw, Settings, TrendingUp,
   Clock, Zap, Database, Eye, Lock, ChevronRight, BarChart2,
   UserCheck, Globe, FileText, ShieldAlert, LogIn, LogOut,
-  FileDown, Gavel, ChevronDown, ChevronUp, Loader2
+  FileDown, Gavel, ChevronDown, ChevronUp, Loader2, Mail,
+  Download, Filter, Star
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 
-type Tab = "overview" | "users" | "tenants" | "ai" | "health";
+type Tab = "overview" | "users" | "tenants" | "ai" | "health" | "leads";
 
 // ── Per-user Security History Panel ──────────────────────────────────────────
 function UserSecurityHistory({ openId, name }: { openId: string; name: string }) {
@@ -213,6 +214,16 @@ export default function AdminConsole() {
     { enabled: tab === "users" || tab === "overview" }
   );
 
+  const [leadStatusFilter, setLeadStatusFilter] = useState<string>("all");
+  const { data: leadsData, refetch: refetchLeads } = trpc.demo.listLeads.useQuery(
+    undefined,
+    { enabled: tab === "leads" }
+  );
+  const updateLeadStatus = trpc.demo.updateLeadStatus.useMutation({
+    onSuccess: () => { toast.success("Lead status updated"); refetchLeads(); },
+    onError: (e) => toast.error(e.message),
+  });
+
   const updateRole = trpc.admin.updateUserRole.useMutation({
     onSuccess: () => toast.success("Role updated"),
     onError: (e) => toast.error(e.message),
@@ -248,6 +259,7 @@ export default function AdminConsole() {
     { id: "users", label: "Users & Roles", icon: Users },
     { id: "tenants", label: "Tenants", icon: Building2 },
     { id: "ai", label: "AI Analysts", icon: Bot },
+    { id: "leads", label: "Demo Leads", icon: Mail },
     { id: "health", label: "System Health", icon: Activity },
   ];
 
@@ -700,6 +712,126 @@ export default function AdminConsole() {
             )}
           </div>
         )}
+
+        {/* ── DEMO LEADS TAB ─────────────────────────────────────────────── */}
+        {tab === "leads" && (() => {
+          const S = { bg: "#060a12", card: "#0d1424", border: "rgba(255,255,255,0.07)", text: "#e2e8f0", muted: "#64748b", accent: "#2563eb" };
+          const STATUS_COLORS: Record<string, string> = {
+            new: "#3b82f6", contacted: "#f59e0b", converted: "#10b981", closed: "#6b7280",
+          };
+          const leads = (leadsData as any[]) ?? [];
+          const filtered = leadStatusFilter === "all" ? leads : leads.filter((l: any) => l.status === leadStatusFilter);
+
+          const exportCSV = () => {
+            const header = "Name,Email,Organisation,Team Size,Message,Status,Submitted";
+            const rows = filtered.map((l: any) =>
+              `"${l.name}","${l.email}","${l.organisation ?? ""}","${l.teamSize ?? ""}","${(l.message ?? "").replace(/"/g, "'")}","${l.status}","${new Date(l.createdAt).toLocaleDateString()}"`
+            );
+            const blob = new Blob([[header, ...rows].join("\n")], { type: "text/csv" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a"); a.href = url; a.download = "demo_leads.csv"; a.click();
+            URL.revokeObjectURL(url);
+          };
+
+          return (
+            <div className="p-6 space-y-5">
+              {/* Header */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-semibold" style={{ color: S.text }}>Demo Access Leads</h2>
+                  <p className="text-xs mt-0.5" style={{ color: S.muted }}>{leads.length} total lead{leads.length !== 1 ? "s" : ""} captured</p>
+                </div>
+                <button onClick={exportCSV} className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium" style={{ background: "rgba(37,99,235,0.15)", color: "#60a5fa", border: "1px solid rgba(37,99,235,0.3)" }}>
+                  <Download size={12} /> Export CSV
+                </button>
+              </div>
+
+              {/* Status filter */}
+              <div className="flex gap-2 flex-wrap">
+                {["all", "new", "contacted", "converted", "closed"].map(s => (
+                  <button key={s} onClick={() => setLeadStatusFilter(s)}
+                    className="px-3 py-1 rounded-full text-xs font-medium capitalize"
+                    style={{
+                      background: leadStatusFilter === s ? "rgba(37,99,235,0.2)" : "rgba(255,255,255,0.04)",
+                      color: leadStatusFilter === s ? "#60a5fa" : S.muted,
+                      border: `1px solid ${leadStatusFilter === s ? "rgba(37,99,235,0.4)" : S.border}`,
+                    }}>
+                    {s === "all" ? `All (${leads.length})` : `${s.charAt(0).toUpperCase() + s.slice(1)} (${leads.filter((l: any) => l.status === s).length})`}
+                  </button>
+                ))}
+              </div>
+
+              {/* Leads table */}
+              {filtered.length === 0 ? (
+                <div className="text-center py-16 rounded-xl" style={{ background: S.card, border: `1px solid ${S.border}` }}>
+                  <Mail className="w-10 h-10 mx-auto mb-3" style={{ color: S.accent, opacity: 0.4 }} />
+                  <p className="text-sm" style={{ color: S.muted }}>No leads yet. Share the demo link to start capturing interest.</p>
+                </div>
+              ) : (
+                <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${S.border}` }}>
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr style={{ background: "rgba(255,255,255,0.03)", borderBottom: `1px solid ${S.border}` }}>
+                        {["Name", "Email", "Organisation", "Team Size", "Status", "Submitted", "Action"].map(h => (
+                          <th key={h} className="text-left px-4 py-2.5 font-semibold" style={{ color: S.muted }}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filtered.map((lead: any, i: number) => (
+                        <tr key={lead.id} style={{ borderBottom: i < filtered.length - 1 ? `1px solid ${S.border}` : "none", background: i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.01)" }}>
+                          <td className="px-4 py-3 font-medium" style={{ color: S.text }}>{lead.name}</td>
+                          <td className="px-4 py-3" style={{ color: "#60a5fa" }}>
+                            <a href={`mailto:${lead.email}`} className="hover:underline">{lead.email}</a>
+                          </td>
+                          <td className="px-4 py-3" style={{ color: S.muted }}>{lead.organisation ?? "—"}</td>
+                          <td className="px-4 py-3" style={{ color: S.muted }}>{lead.teamSize ?? "—"}</td>
+                          <td className="px-4 py-3">
+                            <span className="px-2 py-0.5 rounded-full text-xs font-medium capitalize" style={{ background: `${STATUS_COLORS[lead.status] ?? "#6b7280"}22`, color: STATUS_COLORS[lead.status] ?? "#6b7280", border: `1px solid ${STATUS_COLORS[lead.status] ?? "#6b7280"}44` }}>
+                              {lead.status}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3" style={{ color: S.muted }}>{new Date(lead.createdAt).toLocaleDateString()}</td>
+                          <td className="px-4 py-3">
+                            <select
+                              value={lead.status}
+                              onChange={e => updateLeadStatus.mutate({ id: lead.id, status: e.target.value as any })}
+                              className="text-xs rounded px-2 py-1"
+                              style={{ background: "rgba(255,255,255,0.06)", color: S.text, border: `1px solid ${S.border}` }}
+                            >
+                              <option value="new">New</option>
+                              <option value="contacted">Contacted</option>
+                              <option value="converted">Converted</option>
+                              <option value="closed">Closed</option>
+                            </select>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {/* Message preview for selected lead */}
+              {filtered.some((l: any) => l.message) && (
+                <div className="rounded-xl p-4 space-y-3" style={{ background: S.card, border: `1px solid ${S.border}` }}>
+                  <h3 className="text-xs font-semibold" style={{ color: S.muted }}>MESSAGES FROM LEADS</h3>
+                  {filtered.filter((l: any) => l.message).map((lead: any) => (
+                    <div key={lead.id} className="p-3 rounded-lg" style={{ background: "rgba(255,255,255,0.03)", border: `1px solid ${S.border}` }}>
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="font-medium text-xs" style={{ color: S.text }}>{lead.name}</span>
+                        <span className="text-xs" style={{ color: S.muted }}>·</span>
+                        <span className="text-xs" style={{ color: S.muted }}>{lead.email}</span>
+                      </div>
+                      <p className="text-xs" style={{ color: "#94a3b8" }}>{lead.message}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
       </div>
     </div>
   );

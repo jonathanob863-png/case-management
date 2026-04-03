@@ -999,3 +999,10 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Remove vite-plugin-manus-runtime from vite.config.ts and package.json
 - [ ] Update env.ts — rename forgeApiKey/forgeApiUrl to openaiApiKey/openaiApiUrl
 - [ ] Update DeploymentSettings.tsx to reflect new env var names
+
+## Training & SOP Enhancements — April 2026
+- [x] Demo leads admin tab in Admin Console (view, filter, export)
+- [x] Training progress tracking (DB table, procedures, UI completion % per module)
+- [x] SOP approval workflow in SOP Bot (draft → review → approved + email notifications)
+- [ ] Download buttons on all SOPs/WIs in Training Centre (Word + PDF)
+- [ ] Wire all SOPs/WIs into ISO 27001 audit document dropdowns as evidence documents

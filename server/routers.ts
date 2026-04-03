@@ -58,7 +58,7 @@ import {
   irReports, ddrsReports, raReports,
   poiProfiles, poiCitations, watchlist, monitoringAuditLog,
   monitoringCategories, monitoringAlerts,
-  reportExports, users, demoLeads
+  reportExports, users, demoLeads, trainingModuleProgress
 } from "../drizzle/schema";
 import { eq, like, or, desc, and, isNull, sql } from "drizzle-orm";
 import { softDelete as doSoftDelete, restoreDeleted as doRestoreDeleted } from "./softDelete";
@@ -351,7 +351,116 @@ export const appRouter = router({
             { role: "user", content: `Current SOP Library (${allSops.length} documents):\n${sopList || "No SOPs found."}` },
           ],
         });
-        return { analysis: String(resp.choices?.[0]?.message?.content ?? ""), sopCount: allSops.length };
+         return { analysis: String(resp.choices?.[0]?.message?.content ?? ""), sopCount: allSops.length };
+      }),
+
+    // ─── SOP APPROVAL WORKFLOW ───────────────────────────────────────────────
+    submitForReview: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'DB unavailable' });
+        await db.update(sops).set({
+          approvalStatus: 'in_review',
+          submittedForReviewAt: new Date(),
+        } as any).where(eq(sops.id, input.id));
+        // Notify admins/managers
+        await notifyOwner({
+          title: `📋 SOP Submitted for Review`,
+          content: `SOP ID ${input.id} has been submitted for review by ${ctx.user.name ?? ctx.user.id}.`,
+        });
+        return { success: true };
+      }),
+
+    approve: protectedProcedure
+      .input(z.object({ id: z.number(), notes: z.string().max(2000).optional() }))
+      .mutation(async ({ input, ctx }) => {
+        if (!['admin', 'manager'].includes(ctx.user.role ?? '')) throw new TRPCError({ code: 'FORBIDDEN', message: 'Managers and admins only' });
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'DB unavailable' });
+        await db.update(sops).set({
+          approvalStatus: 'approved',
+          approvedBy: ctx.user.name ?? String(ctx.user.id),
+          approvedAt: new Date(),
+          reviewNotes: input.notes ?? null,
+        } as any).where(eq(sops.id, input.id));
+        await notifyOwner({
+          title: `✅ SOP Approved`,
+          content: `SOP ID ${input.id} was approved by ${ctx.user.name ?? ctx.user.id}.${input.notes ? ` Notes: ${input.notes}` : ''}`,
+        });
+        return { success: true };
+      }),
+
+    reject: protectedProcedure
+      .input(z.object({ id: z.number(), notes: z.string().max(2000) }))
+      .mutation(async ({ input, ctx }) => {
+        if (!['admin', 'manager'].includes(ctx.user.role ?? '')) throw new TRPCError({ code: 'FORBIDDEN', message: 'Managers and admins only' });
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'DB unavailable' });
+        await db.update(sops).set({
+          approvalStatus: 'rejected',
+          reviewedBy: ctx.user.name ?? String(ctx.user.id),
+          reviewNotes: input.notes,
+        } as any).where(eq(sops.id, input.id));
+        await notifyOwner({
+          title: `❌ SOP Rejected`,
+          content: `SOP ID ${input.id} was rejected by ${ctx.user.name ?? ctx.user.id}. Reason: ${input.notes}`,
+        });
+        return { success: true };
+      }),
+  }),
+
+  // ─── TRAINING PROGRESS ───────────────────────────────────────────────────────
+  trainingProgress: router({
+    /** Get all module progress records for the current user */
+    getAll: protectedProcedure.query(async ({ ctx }) => {
+      const db = await getDb();
+      if (!db) return [];
+      return db.select().from(trainingModuleProgress).where(eq(trainingModuleProgress.userId, ctx.user.id));
+    }),
+
+    /** Upsert progress for a single module */
+    upsert: protectedProcedure
+      .input(z.object({
+        moduleId: z.string().max(128),
+        completedSteps: z.array(z.number()),
+        sopDownloaded: z.boolean().optional(),
+        wiDownloaded: z.boolean().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'DB unavailable' });
+        // Determine if all steps done (we'll set completedAt if steps >= module total — client passes this)
+        const existing = await db.select().from(trainingModuleProgress)
+          .where(and(eq(trainingModuleProgress.userId, ctx.user.id), eq(trainingModuleProgress.moduleId, input.moduleId)))
+          .limit(1);
+        if (existing.length === 0) {
+          await db.insert(trainingModuleProgress).values({
+            userId: ctx.user.id,
+            moduleId: input.moduleId,
+            completedSteps: input.completedSteps,
+            sopDownloaded: input.sopDownloaded ?? false,
+            wiDownloaded: input.wiDownloaded ?? false,
+          });
+        } else {
+          await db.update(trainingModuleProgress).set({
+            completedSteps: input.completedSteps,
+            sopDownloaded: input.sopDownloaded ?? existing[0].sopDownloaded ?? false,
+            wiDownloaded: input.wiDownloaded ?? existing[0].wiDownloaded ?? false,
+          }).where(and(eq(trainingModuleProgress.userId, ctx.user.id), eq(trainingModuleProgress.moduleId, input.moduleId)));
+        }
+        return { success: true };
+      }),
+
+    /** Mark a module as fully completed */
+    markComplete: protectedProcedure
+      .input(z.object({ moduleId: z.string().max(128) }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'DB unavailable' });
+        await db.update(trainingModuleProgress).set({ completedAt: new Date() })
+          .where(and(eq(trainingModuleProgress.userId, ctx.user.id), eq(trainingModuleProgress.moduleId, input.moduleId)));
+        return { success: true };
       }),
   }),
 

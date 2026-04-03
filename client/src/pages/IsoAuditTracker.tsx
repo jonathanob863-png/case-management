@@ -1,5 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import SopDownloadButton from "@/components/SopDownloadButton";
+import SopEvidenceSelector from "@/components/SopEvidenceSelector";
 import {
   AlertTriangle, CheckCircle, XCircle, Clock, Plus, RefreshCw,
   Shield, FileText, ChevronDown, ChevronRight, Loader2, Sparkles,
@@ -171,8 +172,7 @@ function FindingsRegisterTab() {
             </div>
             <div>
               <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Evidence Reference</label>
-              <input value={form.evidence} onChange={e => setForm(f => ({ ...f, evidence: e.target.value }))} placeholder="Document name, URL, or reference"
-                style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "8px 12px", color: S.text, fontSize: 13 }} />
+              <SopEvidenceSelector value={form.evidence} onChange={v => setForm(f => ({ ...f, evidence: v }))} placeholder="Select SOP or type a reference…" />
             </div>
             <div style={{ gridColumn: "1 / -1" }}>
               <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Finding Notes</label>
@@ -220,8 +220,7 @@ function FindingsRegisterTab() {
                     </div>
                     <div style={{ gridColumn: "1 / -1" }}>
                       <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 3 }}>Evidence Reference</label>
-                      <input value={editData.evidence} onChange={e => setEditData(d => ({ ...d, evidence: e.target.value }))} placeholder="Document, URL, or reference"
-                        style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 10px", color: S.text, fontSize: 12 }} />
+                      <SopEvidenceSelector value={editData.evidence} onChange={v => setEditData(d => ({ ...d, evidence: v }))} placeholder="Select SOP or type a reference…" />
                     </div>
                     <div style={{ gridColumn: "1 / -1" }}>
                       <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 3 }}>Finding Notes</label>
@@ -477,8 +476,7 @@ function DoraTab() {
                 </div>
                 <div>
                   <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Evidence Reference</label>
-                  <input value={editData.evidence} onChange={e => setEditData(d => ({ ...d, evidence: e.target.value }))} placeholder="Document name, URL, or reference"
-                    style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 10px", color: S.text, fontSize: 12 }} />
+                  <SopEvidenceSelector value={editData.evidence} onChange={v => setEditData(d => ({ ...d, evidence: v }))} placeholder="Select SOP or type a reference…" />
                 </div>
                 <div>
                   <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Notes</label>
@@ -664,8 +662,7 @@ function Iso27009Tab() {
                     </div>
                     <div>
                       <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Evidence Reference</label>
-                      <input value={editData.evidence} onChange={e => setEditData(d => ({ ...d, evidence: e.target.value }))} placeholder="Document name, URL, or reference"
-                        style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 10px", color: S.text, fontSize: 12 }} />
+                      <SopEvidenceSelector value={editData.evidence} onChange={v => setEditData(d => ({ ...d, evidence: v }))} placeholder="Select SOP or type a reference…" />
                     </div>
                     <div>
                       <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Notes</label>
@@ -788,8 +785,7 @@ function GdprTab() {
                 </div>
                 <div>
                   <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Evidence Reference</label>
-                  <input value={editData.evidence} onChange={e => setEditData(d => ({ ...d, evidence: e.target.value }))} placeholder="Document name, URL, or reference"
-                    style={{ width: "100%", background: "rgba(0,0,0,0.4)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "6px 10px", color: S.text, fontSize: 12 }} />
+                  <SopEvidenceSelector value={editData.evidence} onChange={v => setEditData(d => ({ ...d, evidence: v }))} placeholder="Select SOP or type a reference…" />
                 </div>
                 <div>
                   <label style={{ fontSize: 11, color: S.muted, display: "block", marginBottom: 4 }}>Notes</label>

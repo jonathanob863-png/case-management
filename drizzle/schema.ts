@@ -1390,3 +1390,18 @@ export const demoLeads = mysqlTable("demo_leads", {
 });
 export type DemoLead = typeof demoLeads.$inferSelect;
 export type InsertDemoLead = typeof demoLeads.$inferInsert;
+
+// ─── TRAINING MODULE PROGRESS ─────────────────────────────────────────────────
+export const trainingModuleProgress = mysqlTable("training_module_progress", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  moduleId: varchar("moduleId", { length: 128 }).notNull(),
+  completedSteps: json("completedSteps").$type<number[]>().default([]),
+  sopDownloaded: boolean("sopDownloaded").default(false),
+  wiDownloaded: boolean("wiDownloaded").default(false),
+  completedAt: timestamp("completedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type TrainingModuleProgress = typeof trainingModuleProgress.$inferSelect;
+export type InsertTrainingModuleProgress = typeof trainingModuleProgress.$inferInsert;
