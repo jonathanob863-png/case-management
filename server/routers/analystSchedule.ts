@@ -147,6 +147,132 @@ export const analystScheduleRouter = router({
       };
     }),
 
+  /**
+   * Check for PTO conflicts before assigning a new schedule.
+   * Returns a list of conflict descriptions (empty = no conflicts).
+   */
+  checkConflicts: protectedProcedure
+    .input(z.object({
+      userId: z.number().int().positive(),
+      workPattern: z.enum(WORK_PATTERNS),
+      effectiveFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    }))
+    .query(async ({ input }) => {
+      const [userRow] = await rawQuery<{ email: string | null; name: string | null }>(
+        `SELECT email, name FROM users WHERE id = ?`, [input.userId]
+      );
+      if (!userRow) return { conflicts: [] };
+
+      const effectiveMs = new Date(input.effectiveFrom).getTime();
+      const windowEnd = effectiveMs + 60 * 86400000;
+      const workDays = WORK_PATTERN_DAYS[input.workPattern];
+      const conflicts: string[] = [];
+
+      if (userRow.email) {
+        const ptoRows = await rawQuery<{ startDate: Date; endDate: Date; type: string; status: string }>(
+          `SELECT startDate, endDate, type, status FROM pto_requests
+           WHERE memberEmail = ? AND status IN ('approved','pending')
+           AND startDate < ? AND endDate > ?`,
+          [userRow.email, windowEnd, effectiveMs]
+        );
+        for (const pto of ptoRows) {
+          const start = new Date(pto.startDate);
+          const end = new Date(pto.endDate);
+          const cur = new Date(start);
+          while (cur <= end) {
+            const dow = cur.getDay();
+            if (workDays.includes(dow)) {
+              const dateStr = cur.toISOString().slice(0, 10);
+              conflicts.push(
+                `PTO conflict: ${pto.type} (${pto.status}) on ${dateStr} — this is a scheduled work day for the selected pattern`
+              );
+              break;
+            }
+            cur.setDate(cur.getDate() + 1);
+          }
+        }
+      }
+
+      return { conflicts };
+    }),
+
+  /** Get the current coverage threshold (minimum analysts per day). */
+  getCoverageThreshold: protectedProcedure.query(async () => {
+    try {
+      const [row] = await rawQuery<{ configValue: string }>(
+        `SELECT configValue FROM app_config WHERE configKey = 'coverage_threshold' LIMIT 1`
+      );
+      return { threshold: row ? parseInt(row.configValue, 10) : 2 };
+    } catch {
+      return { threshold: 2 };
+    }
+  }),
+
+  /** Set the coverage threshold (admin/manager only). */
+  setCoverageThreshold: protectedProcedure
+    .input(z.object({ threshold: z.number().int().min(1).max(20) }))
+    .mutation(async ({ input, ctx }) => {
+      const role = (ctx.user as any).role;
+      if (role !== 'admin' && role !== 'manager') {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Admins and managers only' });
+      }
+      await rawExecute(
+        `INSERT INTO app_config (configKey, configValue, updatedBy)
+         VALUES ('coverage_threshold', ?, ?)
+         ON DUPLICATE KEY UPDATE configValue = VALUES(configValue), updatedBy = VALUES(updatedBy)`,
+        [String(input.threshold), ctx.user.id]
+      );
+      return { success: true, threshold: input.threshold };
+    }),
+
+  /**
+   * Bulk import analyst schedules from a validated CSV payload.
+   * Each row: analystEmail, workPattern, shiftTime, effectiveFrom, notes?
+   */
+  bulkImport: protectedProcedure
+    .input(z.object({
+      rows: z.array(z.object({
+        analystEmail: z.string().email(),
+        workPattern: z.enum(WORK_PATTERNS),
+        shiftTime: z.enum(SHIFT_TIMES),
+        effectiveFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        notes: z.string().max(512).optional(),
+      })).min(1).max(200),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const role = (ctx.user as any).role;
+      if (role !== 'admin' && role !== 'manager') {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Admins and managers only' });
+      }
+      const results: { email: string; success: boolean; message: string }[] = [];
+      for (const row of input.rows) {
+        try {
+          const [user] = await rawQuery<{ id: number; role: string }>(
+            `SELECT id, role FROM users WHERE email = ? LIMIT 1`,
+            [row.analystEmail]
+          );
+          if (!user) {
+            results.push({ email: row.analystEmail, success: false, message: 'User not found' });
+            continue;
+          }
+          if (user.role !== 'analyst') {
+            results.push({ email: row.analystEmail, success: false, message: 'User is not an analyst' });
+            continue;
+          }
+          await rawExecute(
+            `INSERT INTO analyst_schedules (userId, workPattern, shiftTime, effectiveFrom, notes, createdBy)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            [user.id, row.workPattern, row.shiftTime, row.effectiveFrom, row.notes ?? null, ctx.user.id]
+          );
+          results.push({ email: row.analystEmail, success: true, message: `Assigned ${WORK_PATTERN_LABELS[row.workPattern]}` });
+        } catch (err: any) {
+          results.push({ email: row.analystEmail, success: false, message: err?.message ?? 'Unknown error' });
+        }
+      }
+      const successCount = results.filter(r => r.success).length;
+      return { successCount, failCount: results.length - successCount, results };
+    }),
+
   /** Delete a schedule entry (admin only) */
   deleteEntry: protectedProcedure
     .input(z.object({ id: z.number().int().positive() }))
