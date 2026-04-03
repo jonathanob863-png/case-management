@@ -53,10 +53,10 @@ All modules share a common authentication layer, notification system, activity a
 | **API layer** | tRPC 11 (end-to-end type safety, no REST boilerplate) |
 | **Backend** | Node.js, Express 4, TypeScript |
 | **Database** | MySQL / TiDB (Drizzle ORM for schema tables, raw mysql2 pool for legacy tables) |
-| **Auth** | Email + Password (self-hosted) or Manus OAuth 2.0 (JWT session cookies) |
-| **File storage** | AWS S3 (via `storagePut` / `storageGet` helpers) |
-| **AI/LLM** | OpenAI API (self-hosted) or Manus built-in LLM API (auto-detected) |
-| **Maps** | Google Maps JavaScript API (standard API key or Manus proxy) |
+| **Auth** | Email + Password (self-hosted) or OAuth 2.0 / SSO (JWT session cookies) |
+| **File storage** | AWS S3 (or any S3-compatible store — Cloudflare R2, MinIO) |
+| **AI/LLM** | OpenAI API or any OpenAI-compatible endpoint (Azure OpenAI, Ollama, LM Studio) |
+| **Maps** | Google Maps JavaScript API (standard API key) |
 | **Charts** | Chart.js, D3.js |
 | **Testing** | Vitest |
 | **Build** | Vite (frontend), esbuild (server bundle) |
@@ -171,8 +171,7 @@ client/                     ← React 19 SPA (Vite)
     pages/                  ← 76 page-level components
     components/             ← Shared UI (DashboardLayout, NotificationBell, Map, AIChatBox, etc.)
     contexts/               ← React contexts
-    hooks/                  ← Custom hooks (useAuth)
-    lib/trpc.ts             ← tRPC client binding
+    hooks/                  ← Custom hooks
 
 server/
   _core/                    ← Framework plumbing (OAuth, context, LLM, image gen, maps, notifications)
@@ -231,7 +230,7 @@ TriveraCore supports two authentication modes:
 
 ### Option A: Email + Password (self-hosted, recommended)
 
-Set `LOCAL_AUTH_ENABLED=true` in your environment. Users register at `/login` (the built-in login/register page). The **first user to register is automatically assigned the `admin` role** — all subsequent registrations default to `user`.
+Set `LOCAL_AUTH_ENABLED=true` in your environment. Users register at `/login`. The **first user to register is automatically assigned the `admin` role** — all subsequent registrations default to `user`.
 
 - `POST /api/auth/register` — create account (`name`, `email`, `password`)
 - `POST /api/auth/login` — sign in, sets JWT session cookie
@@ -241,13 +240,13 @@ Set `LOCAL_AUTH_ENABLED=true` in your environment. Users register at `/login` (t
 
 Passwords are hashed with **bcryptjs** (12 rounds). Sessions are signed **JWT cookies** using `JWT_SECRET`. Brute-force protection is enforced via the SIEM event log (auto-blocks IPs after 5 failed attempts in 15 minutes).
 
-### Option B: Manus OAuth 2.0 (Manus platform only)
+### Option B: OAuth 2.0 / SSO
 
 1. Frontend redirects to `getLoginUrl()` which encodes `window.location.origin` in the OAuth state parameter
 2. After login, `/api/oauth/callback` sets a signed JWT session cookie
 3. Every tRPC request rebuilds `ctx.user` from the cookie via `server/_core/context.ts`
 
-This mode activates automatically when `VITE_APP_ID` and `OAUTH_SERVER_URL` are set.
+This mode activates automatically when `VITE_APP_ID` and `OAUTH_SERVER_URL` are set. See `server/_core/oauth.ts` and `server/_core/sdk.ts` for the implementation.
 
 **Role-based access:**
 - `admin` — full access including Admin Console, user management, and system configuration
@@ -293,7 +292,7 @@ Rules are configured per-trigger in the Notification Rules page with conditions 
 
 ## File Storage
 
-All file uploads use AWS S3 via `server/storage.ts`:
+All file uploads use AWS S3 (or any S3-compatible store) via `server/storage.ts`:
 
 ```typescript
 import { storagePut } from "./server/storage";
@@ -305,13 +304,13 @@ const { url } = await storagePut(
 );
 ```
 
-Static assets (images, icons) used in the frontend are uploaded via `manus-upload-file --webdev` and referenced by CDN URL. **Do not store binary assets in `client/public/` or `client/src/assets/`** — this causes deployment timeouts.
+Configure storage with `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, and `S3_BUCKET_NAME`. For Cloudflare R2 or MinIO, also set `S3_ENDPOINT`.
 
 ---
 
 ## LLM Integration
 
-AI features use the built-in `invokeLLM` helper from `server/_core/llm.ts`:
+AI features use the `invokeLLM` helper from `server/_core/llm.ts`:
 
 ```typescript
 import { invokeLLM } from "./_core/llm";
@@ -326,16 +325,18 @@ const response = await invokeLLM({
 
 LLM is used in: Weekly Recap generation, SAR draft generation, SOP Bot RAG answers, AI-suggested search terms, PII exposure analysis, Intel Report generation, and AI Analyst personas.
 
-The helper **auto-detects the runtime environment**:
-- **Self-hosted**: set `OPENAI_API_KEY` → uses `api.openai.com` with `gpt-4o`
-- **Custom endpoint**: set `OPENAI_API_URL` to override (Azure OpenAI, Ollama, LM Studio, etc.)
-- **Manus platform**: `BUILT_IN_FORGE_API_KEY` / `BUILT_IN_FORGE_API_URL` are auto-injected → uses Gemini 2.5 Flash
+**Configuration:**
+- Set `OPENAI_API_KEY` to use the OpenAI API with `gpt-4o`
+- Set `OPENAI_API_URL` to override the base URL (Azure OpenAI, Ollama, LM Studio, or any OpenAI-compatible endpoint)
+- If neither is set, LLM features degrade gracefully with an error response
 
 Always call `invokeLLM` from server-side tRPC procedures — never from the frontend.
 
 ---
 
 ## Development Setup
+
+See [SETUP.md](./SETUP.md) for the full quickstart guide.
 
 ### Prerequisites
 
@@ -372,9 +373,9 @@ Outputs:
 
 ## Environment Variables
 
-For self-hosted deployments, create a `.env` file in the project root. On the Manus platform, all required variables are injected automatically.
+Create a `.env` file in the project root with the variables below. See `server/_core/env.ts` for the full validated schema.
 
-### Required (all deployments)
+### Required
 
 | Variable | Description |
 |---|---|
@@ -385,21 +386,19 @@ For self-hosted deployments, create a `.env` file in the project root. On the Ma
 
 | Variable | Description |
 |---|---|
-| `LOCAL_AUTH_ENABLED=true` | Enable email+password auth (self-hosted) |
-| `VITE_APP_ID` | Manus OAuth app ID (Manus platform only) |
-| `OAUTH_SERVER_URL` | Manus OAuth backend URL (Manus platform only) |
-| `VITE_OAUTH_PORTAL_URL` | Manus login portal URL (Manus platform only) |
+| `LOCAL_AUTH_ENABLED=true` | Enable email + password auth (self-hosted, recommended) |
+| `VITE_APP_ID` | OAuth app ID (for OAuth 2.0 / SSO mode) |
+| `OAUTH_SERVER_URL` | OAuth backend URL (for OAuth 2.0 / SSO mode) |
+| `VITE_OAUTH_PORTAL_URL` | OAuth login portal URL shown to the browser (for OAuth 2.0 / SSO mode) |
 
-### LLM / AI — choose one
+### LLM / AI (optional)
 
 | Variable | Description |
 |---|---|
-| `OPENAI_API_KEY` | OpenAI API key (self-hosted) |
-| `OPENAI_API_URL` | Override API base URL (Azure OpenAI, Ollama, etc.) — optional |
-| `BUILT_IN_FORGE_API_KEY` | Manus Forge API key (auto-injected on Manus platform) |
-| `BUILT_IN_FORGE_API_URL` | Manus Forge API URL (auto-injected on Manus platform) |
+| `OPENAI_API_KEY` | OpenAI API key |
+| `OPENAI_API_URL` | Override API base URL — Azure OpenAI, Ollama, LM Studio, etc. (optional) |
 
-### File Storage — choose one
+### File Storage (optional)
 
 | Variable | Description |
 |---|---|
@@ -409,7 +408,7 @@ For self-hosted deployments, create a `.env` file in the project root. On the Ma
 | `S3_BUCKET_NAME` | Target S3 bucket name |
 | `S3_ENDPOINT` | Custom endpoint URL for MinIO or Cloudflare R2 (optional) |
 
-### Notifications — choose one
+### Email Notifications (optional)
 
 | Variable | Description |
 |---|---|
@@ -418,24 +417,21 @@ For self-hosted deployments, create a `.env` file in the project root. On the Ma
 | `SMTP_USER` | SMTP username / sender address |
 | `SMTP_PASS` | SMTP password or app password |
 | `SMTP_FROM` | Sender display name and address (optional, defaults to `SMTP_USER`) |
-| `NOTIFY_EMAIL` | Recipient email for owner notifications |
+| `NOTIFY_EMAIL` | Recipient email for owner/admin notifications |
 
-### Maps
-
-| Variable | Description |
-|---|---|
-| `VITE_GOOGLE_MAPS_API_KEY` | Standard Google Maps API key (self-hosted) |
-| `VITE_FRONTEND_FORGE_API_KEY` | Manus Forge frontend key — provides Maps proxy (auto-injected on Manus) |
-| `VITE_FRONTEND_FORGE_API_URL` | Manus Forge frontend URL (auto-injected on Manus) |
-
-### Owner Info
+### Maps (optional)
 
 | Variable | Description |
 |---|---|
-| `OWNER_NAME` | Platform owner display name |
-| `OWNER_OPEN_ID` | Platform owner unique ID |
+| `VITE_GOOGLE_MAPS_API_KEY` | Google Maps JavaScript API key |
+| `GOOGLE_MAPS_API_KEY` | Google Maps server-side API key (for geocoding/directions in tRPC procedures) |
 
-See `server/_core/env.ts` for the full validated environment schema.
+### Owner Info (optional)
+
+| Variable | Description |
+|---|---|
+| `OWNER_NAME` | Platform owner display name (used in notification emails) |
+| `OWNER_OPEN_ID` | Platform owner user ID (used to target owner notifications) |
 
 ---
 
@@ -447,22 +443,15 @@ pnpm test
 
 Tests use **Vitest** and are located in `server/*.test.ts`. The test suite covers:
 
-- `server/auth.logout.test.ts` — OAuth logout flow
-- `server/notificationEvaluator.test.ts` — Notification rule evaluation logic (6 tests covering all trigger types, condition matching, and no-match cases)
+- `server/auth.logout.test.ts` — logout flow and session cookie clearing
+- `server/auth.localAuth.test.ts` — email+password register, login, and brute-force guard
+- `server/notificationEvaluator.test.ts` — notification rule evaluation logic (6 tests covering all trigger types, condition matching, and no-match cases)
 
 All tests mock the database layer and run without a live DB connection.
 
 ---
 
 ## Deployment
-
-### On the Manus Platform (recommended)
-
-1. Save a checkpoint (creates a git commit)
-2. Click **Publish** in the Management UI header
-3. The platform builds and deploys to `https://<project>.manus.space`
-
-Custom domains can be configured in **Settings → Domains** in the Management UI.
 
 ### Self-Hosted (Docker / VPS / Railway / Render)
 
@@ -475,10 +464,8 @@ cd triveracore
 pnpm install
 
 # 3. Configure environment
-# Create a .env file with the variables listed above
-# At minimum: DATABASE_URL, JWT_SECRET, LOCAL_AUTH_ENABLED=true
-# Add OPENAI_API_KEY for AI features
-# Add SMTP_* vars for email notifications
+cp .env.example .env
+# Edit .env — at minimum set: DATABASE_URL, JWT_SECRET, LOCAL_AUTH_ENABLED=true
 
 # 4. Push database schema
 pnpm db:push
