@@ -486,6 +486,17 @@ setInterval(async () => {
   }
 })();
 
+// Init Entity Graph tables on startup
+(async () => {
+  try {
+    const { ensureEntityGraphTables } = await import('../routers/entityGraph.js');
+    await ensureEntityGraphTables();
+    console.log('[EntityGraph] Tables initialised');
+  } catch (e: any) {
+    console.error('[EntityGraph] Table init error:', e?.message);
+  }
+})();
+
 // ─── Nightly Soft-Delete Purge (02:30 UTC) ────────────────────────────────────────────
 // Permanently hard-deletes records where deletedAt < NOW() - 90 days
 setInterval(async () => {

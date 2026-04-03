@@ -35,6 +35,7 @@ import { lmsRouter } from "./routers/lms";
 import { complianceRouter } from "./routers/compliance";
 import { complianceWorkspaceRouter } from "./routers/complianceWorkspace";
 import { customDashboardRouter } from "./routers/customDashboard";
+import { entityGraphRouter } from "./routers/entityGraph";
 import { auditFrameworksRouter } from "./routers/auditFrameworks";
 import { financialInvestigationsRouter } from "./routers/financialInvestigations";
 import { siemEventsRouter } from "./routers/siemEvents";
@@ -2549,6 +2550,7 @@ export const appRouter = router({
   lms: lmsRouter,
   complianceWorkspace: complianceWorkspaceRouter,
   customDashboard: customDashboardRouter,
+  entityGraph: entityGraphRouter,
   saas: saasRouter,
   aiAnalysts: aiAnalystsRouter,
   workspaceSharing: workspaceSharingRouter,

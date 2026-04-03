@@ -114,6 +114,7 @@ const NAV_GROUPS = [
     items: [
       { icon: Globe2,      label: "Intel Hub",             path: "/intel-hub" },
       { icon: LayoutGrid,  label: "Custom Dashboard",       path: "/custom-dashboard" },
+      { icon: Network,     label: "Entity Graph Analysis",  path: "/entity-graph" },
       { icon: Globe,       label: "MonitorCore (3D)",      path: "/globe-intel" },
       { icon: Sliders,      label: "Manage Feeds",          path: "/manage-feeds",    roles: ["admin"] },
       { icon: FileSearch,  label: "Intel Reports",        path: "/intel-report" },
