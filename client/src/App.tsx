@@ -86,6 +86,7 @@ const FinancialIntelligence = lazy(() => import("./pages/FinancialIntelligence")
 const GlobeIntel = lazy(() => import("./pages/GlobeIntel"));
 const ManageFeeds = lazy(() => import("./pages/ManageFeeds"));
 const MyDashboard = lazy(() => import("./pages/MyDashboard"));
+const BuildYourOwn = lazy(() => import("./pages/BuildYourOwn"));
 const IntelCollectionPlan = lazy(() => import("./pages/IntelCollectionPlan"));
 const CountryRiskAssessment = lazy(() => import("./pages/CountryRiskAssessment"));
 const FinancialInvestigations = lazy(() => import("./pages/FinancialInvestigations"));
@@ -125,8 +126,9 @@ function AuthenticatedApp() {
           <Route path={"/intel-collection-plan"} component={IntelCollectionPlan} />
           <Route path={"/country-risk-assessment"} component={CountryRiskAssessment} />
           <Route path={"/financial-investigations"} component={FinancialInvestigations} />
-          {/* Legacy / redirect — keep "/" pointing to hub when authenticated */}
-          <Route path={"/"} component={Hub} />
+          <Route path={"/build-your-own"} component={BuildYourOwn} />
+          {/* Default landing — My Dashboard for personalised entry */}
+          <Route path={"/"} component={MyDashboard} />
           <Route path={"/sop-bot"} component={SopBot} />
           <Route path={"/td-dashboard"} component={TdDashboard} />
           <Route path={"/reports"} component={Reports} />

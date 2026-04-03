@@ -165,7 +165,7 @@ const NAV_GROUPS = [
       { icon: ExternalLink, label: "Stakeholder Portals", path: "/stakeholder-portals" },
       { icon: Bell,         label: "Notification Rules",  path: "/notification-rules" },
       { icon: Zap,          label: "Integrations",        path: "/workspace-integrations" },
-
+      { icon: Building2,    label: "Build Your Platform",  path: "/build-your-own" },
     ],
   },
   {

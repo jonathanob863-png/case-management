@@ -113,12 +113,18 @@ function GlobeVisualization({
   onEventClick,
   arcs,
   showArcs,
+  choropleth,
+  showChoropleth,
+  onArcClick,
 }: {
   events: GlobeEvent[];
   activeLayers: Set<string>;
   onEventClick: (e: GlobeEvent) => void;
   arcs: GlobeArc[];
   showArcs: boolean;
+  choropleth: Record<string, number>;
+  showChoropleth: boolean;
+  onArcClick: (arc: GlobeArc) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const globeRef = useRef<any>(null);
@@ -171,7 +177,12 @@ function GlobeVisualization({
             <div style="margin-bottom:4px">${e.title}</div>
             <div style="color:#94a3b8;font-size:11px">${e.region ?? ""} · ${timeAgo(e.createdAt)}</div>
           </div>`;
-        });
+        })
+        // Polygon (choropleth) layer — initialise empty, updated via separate effect
+        .polygonsData([])
+        .polygonCapColor(() => 'rgba(0,0,0,0)')
+        .polygonSideColor(() => 'rgba(0,0,0,0)')
+        .polygonStrokeColor(() => 'rgba(0,0,0,0)');
 
       globe.controls().autoRotate = true;
       globe.controls().autoRotateSpeed = 0.3;
@@ -208,12 +219,55 @@ function GlobeVisualization({
           .arcDashGap(0.2)
           .arcDashAnimateTime(1800)
           .arcStroke(0.5)
-          .arcLabel('label');
+          .arcLabel('label')
+          .onArcClick((arc: any) => { if (arc) onArcClick(arc as GlobeArc); });
       } else {
         globeRef.current.arcsData([]);
       }
     }
-  }, [arcs, showArcs, ready]);
+  }, [arcs, showArcs, ready, onArcClick]);
+
+  // Choropleth polygon layer — loads world GeoJSON and colours by risk score
+  useEffect(() => {
+    if (!globeRef.current || !ready) return;
+    if (!showChoropleth || Object.keys(choropleth).length === 0) {
+      globeRef.current.polygonsData([]);
+      return;
+    }
+    // Fetch world GeoJSON (Natural Earth 110m)
+    fetch('https://raw.githubusercontent.com/holtzy/D3-graph-gallery/master/DATA/world.geojson')
+      .then(r => r.json())
+      .then((geojson: any) => {
+        if (!globeRef.current) return;
+        const features = geojson.features ?? [];
+        globeRef.current
+          .polygonsData(features)
+          .polygonAltitude(0.006)
+          .polygonCapColor((feat: any) => {
+            const iso = feat.id ?? feat.properties?.iso_a2 ?? '';
+            const score = choropleth[iso];
+            if (!score) return 'rgba(255,255,255,0.03)';
+            if (score >= 90) return 'rgba(239,68,68,0.30)';
+            if (score >= 70) return 'rgba(249,115,22,0.25)';
+            if (score >= 45) return 'rgba(234,179,8,0.20)';
+            return 'rgba(34,197,94,0.12)';
+          })
+          .polygonSideColor(() => 'rgba(0,0,0,0)')
+          .polygonStrokeColor(() => 'rgba(255,255,255,0.05)')
+          .polygonLabel((feat: any) => {
+            const iso = feat.id ?? feat.properties?.iso_a2 ?? '';
+            const score = choropleth[iso];
+            const name = feat.properties?.name ?? iso;
+            if (!score) return '';
+            const level = score >= 90 ? 'CRITICAL' : score >= 70 ? 'HIGH' : score >= 45 ? 'MEDIUM' : 'LOW';
+            const color = score >= 90 ? '#ef4444' : score >= 70 ? '#f97316' : score >= 45 ? '#eab308' : '#22c55e';
+            return `<div style="background:#0f172a;border:1px solid #334155;padding:6px 10px;border-radius:5px;font-family:monospace;font-size:12px;color:#e2e8f0">
+              <span style="color:${color};font-weight:bold">${level}</span> — ${name}
+            </div>`;
+          });
+      })
+      .catch(console.error);
+  }, [choropleth, showChoropleth, ready]);
 
   return (
     <div ref={containerRef} className="w-full h-full relative" style={{ background: "#020617" }}>
@@ -239,6 +293,8 @@ export default function GlobeIntel() {
   const [activeTab, setActiveTab] = useState<"feed" | "watchlist">("feed");
   const [lastRefresh, setLastRefresh] = useState(Date.now());
   const [showArcs, setShowArcs] = useState(true);
+  const [showChoropleth, setShowChoropleth] = useState(true);
+  const [selectedArc, setSelectedArc] = useState<{ arc: GlobeArc } | null>(null);
 
   const { data, isLoading, refetch } = trpc.razor.getGlobeData.useQuery(
     { layers: Array.from(activeLayers), timeRange },
@@ -277,6 +333,11 @@ export default function GlobeIntel() {
   const feed: FeedEntry[] = data?.recentFeed ?? [];
   const counts = data?.counts ?? { critical: 0, high: 0, severe: 0, medium: 0, low: 0, total: 0 };
   const arcs: GlobeArc[] = arcData?.arcs ?? [];
+  const choropleth: Record<string, number> = (data as any)?.choropleth ?? {};
+
+  const handleArcClick = useCallback((arc: GlobeArc) => {
+    setSelectedArc({ arc });
+  }, []);
 
   return (
     <div className="flex flex-col bg-slate-950 text-slate-100 overflow-hidden" style={{ height: "calc(100vh - 0px)", fontFamily: "'Space Grotesk', 'Inter', sans-serif" }}>
@@ -312,6 +373,20 @@ export default function GlobeIntel() {
               </button>
             ))}
           </div>
+
+          {/* Choropleth toggle */}
+          <button
+            onClick={() => setShowChoropleth(v => !v)}
+            title={showChoropleth ? "Hide risk choropleth" : "Show risk choropleth"}
+            className={`flex items-center gap-1 text-xs font-mono px-2 py-1 rounded border transition-colors ${
+              showChoropleth
+                ? "border-purple-700 text-purple-400 bg-purple-900/20"
+                : "border-slate-700 text-slate-600 hover:text-slate-400"
+            }`}
+          >
+            <MapPin className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Risk Map {showChoropleth ? "ON" : "OFF"}</span>
+          </button>
 
           {/* Arc toggle */}
           <button
@@ -452,7 +527,31 @@ export default function GlobeIntel() {
             onEventClick={setSelectedEvent}
             arcs={arcs}
             showArcs={showArcs}
+            choropleth={choropleth}
+            showChoropleth={showChoropleth}
+            onArcClick={handleArcClick}
           />
+
+          {/* Arc click-to-inspect overlay */}
+          {selectedArc && (
+            <div className="absolute top-4 left-1/2 -translate-x-1/2 w-96 bg-slate-900/95 border border-orange-800/60 rounded-lg p-4 shadow-2xl backdrop-blur-sm z-10">
+              <div className="flex items-start justify-between gap-2 mb-2">
+                <div className="flex items-center gap-2">
+                  <GitMerge className="w-4 h-4 text-orange-400" />
+                  <span className="text-xs font-mono font-bold text-orange-400 uppercase">Threat Vector Arc</span>
+                </div>
+                <button onClick={() => setSelectedArc(null)} className="text-slate-500 hover:text-slate-300">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <p className="text-xs text-slate-200 font-semibold leading-snug mb-2 line-clamp-3">{selectedArc.arc.label}</p>
+              <div className="flex items-center gap-3 text-xs text-slate-500 font-mono">
+                <span>Origin: {selectedArc.arc.startLat.toFixed(2)}°, {selectedArc.arc.startLng.toFixed(2)}°</span>
+                <span>→</span>
+                <span>Target: {selectedArc.arc.endLat.toFixed(2)}°, {selectedArc.arc.endLng.toFixed(2)}°</span>
+              </div>
+            </div>
+          )}
 
           {/* Selected event detail overlay */}
           {selectedEvent && (

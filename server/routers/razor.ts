@@ -656,7 +656,10 @@ export const razorRouter = router({
         }).filter((e: any) => input.layers.includes(e.layer));
 
         const [riskRows] = await conn.execute(
-          `SELECT country, risk_score, risk_level, region FROM country_risk_register ORDER BY risk_score DESC LIMIT 200`
+          `SELECT country_name AS country, iso_code,
+            CASE risk_rating WHEN 'CRITICAL' THEN 95 WHEN 'HIGH' THEN 75 WHEN 'MEDIUM' THEN 50 WHEN 'LOW' THEN 25 ELSE 10 END AS risk_score,
+            risk_rating AS risk_level
+           FROM country_risk_register ORDER BY risk_score DESC LIMIT 250`
         ) as any[];
 
         const counts = { critical: 0, high: 0, severe: 0, medium: 0, low: 0, total: 0 };
@@ -668,6 +671,12 @@ export const razorRouter = router({
           else if (s === "severe") counts.severe++;
           else if (s === "medium") counts.medium++;
           else counts.low++;
+        }
+
+        // Build choropleth map: iso_code → risk_score for the globe polygon layer
+        const choropleth: Record<string, number> = {};
+        for (const r of riskRows as any[]) {
+          if (r.iso_code) choropleth[r.iso_code] = r.risk_score;
         }
 
         const watchlist = (riskRows as any[])
@@ -683,7 +692,7 @@ export const razorRouter = router({
            LIMIT 20`
         ) as any[];
 
-        return { events, countryRisk: riskRows, counts, watchlist, recentFeed: feedRows };
+        return { events, countryRisk: riskRows, choropleth, counts, watchlist, recentFeed: feedRows };
       } finally {
         await conn.end();
       }
@@ -867,6 +876,64 @@ export const razorRouter = router({
           [userId, JSON.stringify(input.layout), ts]
         );
         return { success: true };
+      } finally { await conn.end(); }
+    }),
+
+  // ── Platform Configurator ─────────────────────────────────────────────────
+  savePlatformConfig: protectedProcedure
+    .input(z.object({
+      name: z.string().min(1).max(80),
+      tagline: z.string().max(120).default(''),
+      accentColor: z.string().max(20).default('blue'),
+      selectedModules: z.array(z.string()),
+      defaultLanding: z.string().max(100).default('my-dashboard'),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const conn = await getRawConn();
+      try {
+        const userId = String((ctx.user as any).openId ?? ctx.user.id);
+        await conn.execute(
+          `CREATE TABLE IF NOT EXISTS platform_configs (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id VARCHAR(255) NOT NULL,
+            config_name VARCHAR(80) NOT NULL,
+            config_json TEXT NOT NULL,
+            created_at BIGINT NOT NULL,
+            INDEX idx_user (user_id)
+          )` as any
+        );
+        await conn.execute(
+          `INSERT INTO platform_configs (user_id, config_name, config_json, created_at) VALUES (?, ?, ?, ?)`,
+          [userId, input.name, JSON.stringify(input), Date.now()]
+        );
+        return { success: true };
+      } finally { await conn.end(); }
+    }),
+
+  getPlatformConfigs: protectedProcedure
+    .query(async ({ ctx }) => {
+      const conn = await getRawConn();
+      try {
+        const userId = String((ctx.user as any).openId ?? ctx.user.id);
+        // Table may not exist yet — create it silently
+        await conn.execute(
+          `CREATE TABLE IF NOT EXISTS platform_configs (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id VARCHAR(255) NOT NULL,
+            config_name VARCHAR(80) NOT NULL,
+            config_json TEXT NOT NULL,
+            created_at BIGINT NOT NULL,
+            INDEX idx_user (user_id)
+          )` as any
+        );
+        const [rows] = await conn.execute(
+          `SELECT config_json, created_at FROM platform_configs WHERE user_id = ? ORDER BY created_at DESC LIMIT 5`,
+          [userId]
+        ) as any[];
+        return (rows as any[]).map((r: any) => {
+          try { return { ...JSON.parse(r.config_json), createdAt: r.created_at }; }
+          catch { return null; }
+        }).filter(Boolean);
       } finally { await conn.end(); }
     }),
 });

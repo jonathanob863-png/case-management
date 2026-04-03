@@ -1153,3 +1153,19 @@ Analysts and managers can register office locations and individual people (trave
 - [x] RAZOR Manage Feeds admin page (/manage-feeds) with create/edit/delete/reorder/toggle
 - [x] Build Your Own Dashboard page (/my-dashboard) with dnd-kit drag-and-drop
 - [x] My Dashboard and Manage Feeds added to sidebar navigation
+
+## MonitorCore Follow-ups Round 2 + Build Your Own Platform
+- [ ] Country risk choropleth polygon layer on MonitorCore globe
+- [ ] Arc click-to-inspect overlay (onArcClick shows event detail)
+- [ ] My Dashboard as default post-login landing page
+- [ ] Build Your Own Platform configurator (module selection, branding, preview, save)
+- [ ] Backend: platform_configs table + procedures for save/load/list configs
+
+## MonitorCore Follow-ups + Build Your Own (Round 2)
+- [x] Country risk choropleth polygon layer on MonitorCore globe
+- [x] Choropleth toggle button (Risk Map ON/OFF)
+- [x] Arc click-to-inspect overlay (click arc to see threat vector detail)
+- [x] My Dashboard as default post-login landing page
+- [x] Build Your Own Platform page (/build-your-own)
+- [x] savePlatformConfig and getPlatformConfigs backend procedures
+- [x] Build Your Platform nav item in Platform group
