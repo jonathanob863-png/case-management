@@ -10,6 +10,28 @@ import { apiKeyMiddleware, createApiV1Router } from "../routers/apiKeys";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
+import rateLimit from "express-rate-limit";
+
+// ─── Rate limiters ────────────────────────────────────────────────────────────
+/** General tRPC API limiter: 300 requests / 1 minute per IP */
+const trpcLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many requests, please slow down." },
+  skip: () => process.env.NODE_ENV === "test",
+});
+
+/** Strict limiter for auth endpoints: 20 requests / 15 minutes per IP */
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many authentication attempts, please try again later." },
+  skip: () => process.env.NODE_ENV === "test",
+});
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -38,6 +60,9 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   // OAuth callback under /api/oauth/callback
   registerOAuthRoutes(app);
+  // Apply strict rate limiting to all auth endpoints
+  app.use("/api/auth", authLimiter);
+  app.use("/api/oauth", authLimiter);
   // Email+password auth for self-hosted deployments (enabled via LOCAL_AUTH_ENABLED=true)
   registerLocalAuthRoutes(app);
   // Forgot-password / reset-password routes (self-hosted only)
@@ -100,6 +125,7 @@ async function startServer() {
   app.use('/api/dd-report', ddPdfRouter);
 
   // tRPC API
+  app.use("/api/trpc", trpcLimiter);
   app.use(
     "/api/trpc",
     createExpressMiddleware({

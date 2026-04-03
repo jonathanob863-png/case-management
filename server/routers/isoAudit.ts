@@ -5,7 +5,7 @@ import {
   isoAudits, isoFindings, isoCorrectiveActions, doraControls, gdprControls,
   type IsoAudit, type IsoFinding, type IsoCorrectiveAction, type DoraControl, type GdprControl,
 } from "../../drizzle/schema";
-import { eq, desc, and, lt, ne } from "drizzle-orm";
+import { eq, desc, and, lt, ne, inArray } from "drizzle-orm";
 import { invokeLLM } from "../_core/llm";
 import { evaluateNotificationRules } from "../notificationEvaluator";
 
@@ -23,16 +23,18 @@ export async function scanOverdueCorrectiveActions(): Promise<{ flagged: number 
         ne(isoCorrectiveActions.status, "Overdue")
       )
     );
-  let flagged = 0;
-  for (const row of overdueRows) {
+  const flagged = overdueRows.length;
+  if (flagged > 0) {
+    // Bulk UPDATE — single query instead of N individual updates
     await db.update(isoCorrectiveActions)
       .set({ status: "Overdue" })
-      .where(eq(isoCorrectiveActions.id, row.id));
-    evaluateNotificationRules("iso_action_overdue", {
-      id: row.id,
-      title: `ISO Corrective Action Overdue: ${row.description?.substring(0, 80) ?? 'Action #' + row.id}`,
-    }).catch(() => {});
-    flagged++;
+      .where(inArray(isoCorrectiveActions.id, overdueRows.map((r) => r.id)));
+    for (const row of overdueRows) {
+      evaluateNotificationRules("iso_action_overdue", {
+        id: row.id,
+        title: `ISO Corrective Action Overdue: ${row.description?.substring(0, 80) ?? 'Action #' + row.id}`,
+      }).catch(() => {});
+    }
   }
   return { flagged };
 }
@@ -221,16 +223,18 @@ export const isoAuditRouter = router({
           ne(isoCorrectiveActions.status, "Overdue")
         )
       );
-    let marked = 0;
-    for (const row of overdueRows) {
+    const marked = overdueRows.length;
+    if (marked > 0) {
+      // Bulk UPDATE — single query instead of N individual updates
       await db.update(isoCorrectiveActions)
         .set({ status: "Overdue" })
-        .where(eq(isoCorrectiveActions.id, row.id));
-      evaluateNotificationRules("iso_action_overdue", {
-        id: row.id,
-        title: `ISO Corrective Action Overdue: ${row.description?.substring(0, 80) ?? 'Action #' + row.id}`,
-      }).catch(() => {});
-      marked++;
+        .where(inArray(isoCorrectiveActions.id, overdueRows.map((r) => r.id)));
+      for (const row of overdueRows) {
+        evaluateNotificationRules("iso_action_overdue", {
+          id: row.id,
+          title: `ISO Corrective Action Overdue: ${row.description?.substring(0, 80) ?? 'Action #' + row.id}`,
+        }).catch(() => {});
+      }
     }
     return { marked };
   }),
