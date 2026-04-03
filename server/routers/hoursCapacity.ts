@@ -11,7 +11,7 @@ export const hoursCapacityRouter = router({
   // Get capacity for a specific week (all analysts)
   getWeeklyCapacity: protectedProcedure
     .input(z.object({ weekStart: z.string() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const rows = await rawQuery(
         `SELECT ac.*, 
           COALESCE(SUM(ctl.hoursLogged), 0) as actualLoggedHours,
@@ -102,7 +102,7 @@ export const hoursCapacityRouter = router({
   // Get time logs for a case
   getCaseTimeLogs: protectedProcedure
     .input(z.object({ caseId: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const rows = await rawQuery(
         `SELECT * FROM case_time_logs WHERE caseId = ? ORDER BY logDate DESC, createdAt DESC`,
         [input.caseId]
@@ -150,7 +150,7 @@ export const hoursCapacityRouter = router({
   // Delete a time log entry
   deleteTimeLog: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const logRows = await rawQuery(
         `SELECT * FROM case_time_logs WHERE id=?`, [input.id]
       );
@@ -170,7 +170,7 @@ export const hoursCapacityRouter = router({
   // Get capacity summary for a date range (for management overview)
   getCapacitySummary: protectedProcedure
     .input(z.object({ fromWeek: z.string().max(1024), toWeek: z.string() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const rows = await rawQuery(
         `SELECT 
           ac.weekStart,
@@ -193,7 +193,7 @@ export const hoursCapacityRouter = router({
   // Get scheduled hours from schedule_entries for a given week (links Hours Capacity to Schedule)
   getScheduledHours: protectedProcedure
     .input(z.object({ weekStart: z.string() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       // Get all schedule entries within the week window
       const rows = await rawQuery(
         `SELECT analyst_name, region, shift, entry_date

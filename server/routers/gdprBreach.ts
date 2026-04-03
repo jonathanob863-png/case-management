@@ -35,7 +35,7 @@ export const gdprBreachRouter = router({
   // ── List all breaches ─────────────────────────────────────────────────────
   list: protectedProcedure
     .input(z.object({ status: z.string().optional() }).optional())
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         let sql = "SELECT * FROM gdpr_breach_register";
@@ -58,7 +58,7 @@ export const gdprBreachRouter = router({
   // ── Get single breach ─────────────────────────────────────────────────────
   get: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         const [[row]] = await conn.execute("SELECT * FROM gdpr_breach_register WHERE id = ?", [input.id]) as [any[], any];
@@ -169,7 +169,7 @@ export const gdprBreachRouter = router({
   // ── Mark authority notified ───────────────────────────────────────────────
   markAuthorityNotified: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         await conn.execute(
@@ -183,7 +183,7 @@ export const gdprBreachRouter = router({
   // ── AI: Generate supervisory authority notification draft ─────────────────
   generateAuthorityDraft: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         const [[breach]] = await conn.execute("SELECT * FROM gdpr_breach_register WHERE id = ?", [input.id]) as [any[], any];

@@ -66,7 +66,7 @@ export const notificationRulesRouter = router({
 
   toggle: protectedProcedure
     .input(z.object({ id: z.number(), isActive: z.boolean() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         await conn.execute(
@@ -81,7 +81,7 @@ export const notificationRulesRouter = router({
 
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         await conn.execute("DELETE FROM notification_rules WHERE id = ?", [input.id]);
@@ -110,7 +110,7 @@ export const notificationRulesRouter = router({
         newRating: z.string().max(1024).optional(),
       }),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         const [rules] = await conn.execute(

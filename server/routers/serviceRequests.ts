@@ -56,7 +56,7 @@ export const serviceRequestsRouter = router({
       requestType: z.string().max(1024).optional(),
       limit: z.number().default(50),
     }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       let sql = `SELECT * FROM service_requests WHERE 1=1`;
       const params: any[] = [];
       if (input.status) { sql += ` AND status = ?`; params.push(input.status); }
@@ -74,7 +74,7 @@ export const serviceRequestsRouter = router({
   // ─── Get single with comments ──────────────────────────────────────────────
   get: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const rows = await rawQuery(`SELECT * FROM service_requests WHERE id = ?`, [input.id]);
       const row = rows[0];
       if (!row) return null;
@@ -107,7 +107,7 @@ export const serviceRequestsRouter = router({
       requestType: z.string().max(1024),
       subjectRegion: z.string().max(1024).optional(),
     }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
 
       const now = new Date();
       const day = now.getDay();
@@ -259,7 +259,7 @@ export const serviceRequestsRouter = router({
       id: z.number(),
       assignedAnalystName: z.string().max(1024),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       await rawExecute(
         `UPDATE service_requests SET assignedAnalystName=?, updatedAt=NOW() WHERE id=?`,
         [input.assignedAnalystName, input.id]
@@ -431,7 +431,7 @@ export const serviceRequestsRouter = router({
   // ─── Public status by token (no login required) ────────────────────────────
   getByToken: publicProcedure
     .input(z.object({ token: z.string().min(1) }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const tokenRows = await rawQuery(
         `SELECT id, requestRef, requestType, status, priority, region,
                 subjectName, requesterName, requesterDepartment,

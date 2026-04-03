@@ -182,7 +182,7 @@ export const siemEventsRouter = router({
       from_date: z.string().max(1024).optional(),
       to_date: z.string().max(1024).optional(),
     }).optional())
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getConn();
       const conditions: string[] = [];
       const params: (string | number)[] = [];
@@ -193,8 +193,8 @@ export const siemEventsRouter = router({
       if (input?.from_date) { conditions.push("occurred_at >= ?"); params.push(input.from_date); }
       if (input?.to_date) { conditions.push("occurred_at <= ?"); params.push(input.to_date); }
       const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
-      const limit = input?.limit ?? 100;
-      const offset = input?.offset ?? 0;
+      const limit = Math.min(Math.floor(Number(input?.limit ?? 100)), 5000);
+      const offset = Math.max(0, Math.floor(Number(input?.offset ?? 0)));
       const [rows] = await conn.execute(
         `SELECT id, event_type, severity, actor_id, actor_name, actor_role,
                 ip_address, resource, action, outcome, details,
@@ -231,7 +231,7 @@ export const siemEventsRouter = router({
 
   exportCsv: protectedProcedure
     .input(z.object({ limit: z.number().default(5000) }).optional())
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getConn();
       const [rows] = await conn.execute(
         `SELECT id, event_type, severity, actor_id, actor_name, actor_role,
@@ -256,7 +256,7 @@ export const siemEventsRouter = router({
   // ── Per-user security history ───────────────────────────────────────────────
   userHistory: protectedProcedure
     .input(z.object({ actor_id: z.string().max(1024), limit: z.number().default(50) }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getConn();
       const [rows] = await conn.execute(
         `SELECT id, event_type, severity, ip_address, resource, action, outcome, details, occurred_at
@@ -306,7 +306,7 @@ export const siemEventsRouter = router({
       min_severity: z.enum(["info", "low", "medium", "high", "critical"]).default("high"),
       event_types: z.array(z.string().max(512)).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getConn();
       const [result] = await conn.execute(
         `INSERT INTO siem_webhook_config (name, url, secret, enabled, min_severity, event_types)
@@ -331,7 +331,7 @@ export const siemEventsRouter = router({
       min_severity: z.enum(["info", "low", "medium", "high", "critical"]).optional(),
       event_types: z.array(z.string().max(512)).nullable().optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getConn();
       const sets: string[] = [];
       const params: any[] = [];
@@ -350,7 +350,7 @@ export const siemEventsRouter = router({
 
   deleteWebhook: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getConn();
       await conn.execute("DELETE FROM siem_webhook_config WHERE id = ?", [input.id]);
       await conn.end();
@@ -359,7 +359,7 @@ export const siemEventsRouter = router({
 
   testWebhook: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getConn();
       const [[wh]] = await conn.execute(
         "SELECT * FROM siem_webhook_config WHERE id = ?", [input.id]
@@ -397,7 +397,7 @@ export const siemEventsRouter = router({
 
   webhookDeliveries: protectedProcedure
     .input(z.object({ webhook_id: z.number(), limit: z.number().default(20) }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getConn();
       const [rows] = await conn.execute(
         `SELECT d.*, se.event_type, se.severity, se.occurred_at as event_occurred_at

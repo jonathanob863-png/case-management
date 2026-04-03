@@ -138,7 +138,7 @@ export const lmsRouter = router({
       trackId: z.enum(["4-week", "8-week", "12-week"]),
       moduleId: z.string().max(1024),
     }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const track = curriculum[input.trackId];
       for (const week of track.weeks) {
         const mod = week.modules.find(m => m.id === input.moduleId);

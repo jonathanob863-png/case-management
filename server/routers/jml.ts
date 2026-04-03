@@ -61,7 +61,7 @@ export const jmlRouter = router({
       status: z.string().max(1024).optional(),
       limit: z.number().optional(),
     }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return [];
       let sql = `SELECT j.*, u.name as creator_name
@@ -107,7 +107,7 @@ export const jmlRouter = router({
   // ── Get single event with checklist ───────────────────────────────────────
   getById: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return null;
       const [events] = await (db as any).execute(
@@ -182,7 +182,7 @@ export const jmlRouter = router({
       id: z.number(),
       status: z.enum(["pending", "in_progress", "completed", "cancelled"]),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       await (db as any).execute(
@@ -241,7 +241,7 @@ export const jmlRouter = router({
       assigned_to: z.string().max(1024).optional(),
       due_date: z.number().optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       await (db as any).execute(
@@ -255,7 +255,7 @@ export const jmlRouter = router({
   // ── Delete event ───────────────────────────────────────────────────────────
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       await (db as any).execute("DELETE FROM jml_checklist_items WHERE jml_event_id = ?", [input.id]);

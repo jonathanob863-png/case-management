@@ -112,7 +112,7 @@ export const ragRecommenderRouter = router({
         resolutionSummary: z.string().max(1024).optional(),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const embeddingText = buildEmbeddingText(input);
       const vector = await generateEmbedding(embeddingText);
       const now = Date.now();
@@ -167,7 +167,7 @@ export const ragRecommenderRouter = router({
         forceRefresh: z.boolean().default(false),
       })
     )
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       // Return cached if fresh (< 1 hour)
       if (!input.forceRefresh) {
         const cached = await rawQuery<RagRecommendationRow>(
@@ -314,7 +314,7 @@ export const ragRecommenderRouter = router({
         overrideReason: z.string().max(1024),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       await rawExecute(
         `UPDATE rag_recommendations SET analyst_override = 1, override_reason = ?
          WHERE target_case_id = ? AND target_type = ?

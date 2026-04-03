@@ -148,7 +148,7 @@ export const saasRouter = router({
   // ─── Get invite (public — no login required) ──────────────────────────────
   getInvite: publicProcedure
     .input(z.object({ token: z.string().min(1) }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const invites = await rawQuery(
         `SELECT ti.*, t.name as tenantName, t.slug as tenantSlug, t.logoUrl
          FROM tenant_invites ti

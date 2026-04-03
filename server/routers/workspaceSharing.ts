@@ -194,7 +194,7 @@ export const workspaceSharingRouter = router({
   // ── Get share link details (public) ──────────────────────────────────────
   getShareLink: protectedProcedure
     .input(z.object({ token: z.string() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const rows = await rawQuery<{ token: string; items: string; created_by: number; expires_at: string }>(
         "SELECT token, items, created_by, expires_at FROM workspace_share_links WHERE token = ? LIMIT 1",
         [input.token]

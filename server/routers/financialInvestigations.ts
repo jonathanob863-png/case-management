@@ -860,7 +860,7 @@ export const financialInvestigationsRouter = router({
 
   getRegAlerts: protectedProcedure
     .input(z.object({ limit: z.number().default(50) }).optional())
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const { getRecentAlerts } = await import('../regulatoryMonitor.js');
       return getRecentAlerts(input?.limit ?? 50);
     }),
@@ -908,7 +908,7 @@ export const financialInvestigationsRouter = router({
   // ─── Sanctions Refresh ───────────────────────────────────────────────────────
   getSanctionsRefreshLog: protectedProcedure
     .input(z.object({ limit: z.number().default(20) }).optional())
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         const [rows] = await conn.execute(
@@ -923,7 +923,7 @@ export const financialInvestigationsRouter = router({
 
   triggerSanctionsRefresh: protectedProcedure
     .input(z.object({ listName: z.string().optional() }).optional())
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const { refreshSanctionsList } = await import('../sanctionsRefresh.js');
       return refreshSanctionsList(input?.listName);
     }),
@@ -1039,7 +1039,7 @@ export const financialInvestigationsRouter = router({
       entityType: z.enum(['report', 'pep_entity', 'sanctions_entry', 'screening_result']).optional(),
       limit: z.number().default(1000),
     }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         const conditions: string[] = [];
@@ -1078,7 +1078,7 @@ export const financialInvestigationsRouter = router({
   // ─── Adverse Media Critical Alert ─────────────────────────────────────────
   getAdverseMediaAlerts: protectedProcedure
     .input(z.object({ limit: z.number().default(50) }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         const [rows] = await conn.execute(
@@ -1153,7 +1153,7 @@ export const financialInvestigationsRouter = router({
 
   getMlroQueue: protectedProcedure
     .input(z.object({ status: z.string().max(1024).optional(), limit: z.number().default(50) }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         const where = input.status ? `WHERE mlro_status = ?` : `WHERE mlro_status = 'pending' AND status = 'completed'`;
@@ -1176,7 +1176,7 @@ export const financialInvestigationsRouter = router({
   // ─── Sanctions Hit Drill-down ──────────────────────────────────────────────
   getSanctionsHitDetails: protectedProcedure
     .input(z.object({ reportId: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         // Get all sanctions screening results for this report
@@ -1214,7 +1214,7 @@ export const financialInvestigationsRouter = router({
   // ─── Quick Sanctions Search (for Financial Intelligence page) ─────────────────────────────────────────────
   quickSearchSanctions: protectedProcedure
     .input(z.object({ query: z.string().min(1) }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         const q = `%${input.query}%`;
@@ -1246,7 +1246,7 @@ export const financialInvestigationsRouter = router({
       transactionDetails: z.string().max(1024).optional(),
       redFlagIndicators: z.string().max(1024).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const prompt = `You are a Senior AML Compliance Officer. Generate a professional Suspicious Activity Report (SAR) narrative for the following subject and activity.
 
 Subject Name: ${input.subjectName}
@@ -1277,7 +1277,7 @@ Use formal AML compliance language. Be specific and factual. Include references 
   // ─── PEP Tier Upgrade Alerts ─────────────────────────────────────────────────────────────────────────────────
   getTierUpgradeAlerts: protectedProcedure
     .input(z.object({ limit: z.number().default(20) }).optional())
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         const [rows] = await conn.execute(

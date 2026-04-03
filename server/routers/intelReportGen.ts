@@ -198,7 +198,7 @@ Format professionally with clear section headers. Use intelligence writing conve
   // ── Get a saved report ────────────────────────────────────────────────────
   getReport: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         const [[row]] = await conn.execute("SELECT * FROM report_schedules WHERE id = ? AND report_type = 'ad_hoc'", [input.id]) as [any[], any];

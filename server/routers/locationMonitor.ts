@@ -173,7 +173,7 @@ export const locationMonitorRouter = router({
 
   updateLocation: protectedProcedure
     .input(LocationInput.extend({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       await rawExecute(
         `UPDATE monitored_locations SET
           name=?, type=?, lat=?, lng=?, address=?, city=?, country=?, region=?,
@@ -197,7 +197,7 @@ export const locationMonitorRouter = router({
 
   deleteLocation: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       await rawExecute("UPDATE monitored_locations SET is_active=0 WHERE id=?", [input.id]);
       return { success: true };
     }),
@@ -297,7 +297,7 @@ export const locationMonitorRouter = router({
 
   deletePersonnel: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       await rawExecute("UPDATE monitored_personnel SET is_active=0 WHERE id=?", [input.id]);
       return { success: true };
     }),
@@ -311,7 +311,7 @@ export const locationMonitorRouter = router({
       acknowledged: z.boolean().optional(),
       limit: z.number().default(50),
     }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       let where = "1=1";
       const params: any[] = [];
       if (input.locationId) { where += " AND a.location_id=?"; params.push(input.locationId); }
@@ -384,7 +384,7 @@ export async function runProximityAlertCheck(): Promise<{ checked: number; alert
        ORDER BY created_at DESC LIMIT 200`
     ) as any[];
 
-    if (!razorEntries || razorEntries.length === 0) { await conn.end(); return { checked: 0, alerts: 0 }; }
+    if (!razorEntries || razorEntries.length === 0) { return { checked: 0, alerts: 0 }; }
 
     let alertsCreated = 0;
     const checked = (locations?.length ?? 0) + (personnel?.length ?? 0);

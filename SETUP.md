@@ -27,10 +27,11 @@ pnpm install
 
 ## Step 2 — Configure environment
 
-Copy the example file and fill in the required values:
+Copy the variable template from `ENV_VARS.md` and fill in the required values:
 
 ```bash
-cp .env.example .env
+# Create your .env from the template in ENV_VARS.md
+cp ENV_VARS.md .env   # then edit .env — remove the markdown, keep only KEY=value lines
 ```
 
 **Minimum required variables** (the app will not start without these):
@@ -71,6 +72,10 @@ S3_BUCKET_NAME=triveracore-files
 
 # Maps (Geo Intel Map, Location Monitor)
 VITE_GOOGLE_MAPS_API_KEY=AIza...
+
+# Redis cache (optional — falls back to in-process LRU if not set)
+# Recommended for multi-instance / production deployments
+REDIS_URL=redis://localhost:6379
 ```
 
 > **Tip:** If you skip optional variables, the features that depend on them degrade gracefully — the app still starts and all other modules work normally.
@@ -172,4 +177,5 @@ See `server/_core/oauth.ts` and `server/_core/sdk.ts` for the full OAuth impleme
 
 ---
 
+For the full environment variable reference, see [ENV_VARS.md](./ENV_VARS.md).
 For the full module reference, architecture overview, and contributing guide, see [README.md](./README.md).

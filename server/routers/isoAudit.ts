@@ -77,7 +77,7 @@ export const isoAuditRouter = router({
       status: z.enum(["Planned", "In Progress", "Complete", "Cancelled"]),
       complianceScore: z.number().optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       await (await getDb()).update(isoAudits)
         .set({
           status: input.status,
@@ -90,7 +90,7 @@ export const isoAuditRouter = router({
 
   deleteAudit: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       await (await getDb()).delete(isoFindings).where(eq(isoFindings.auditId, input.id));
       await (await getDb()).delete(isoCorrectiveActions).where(eq(isoCorrectiveActions.auditId, input.id));
       await (await getDb()).delete(isoAudits).where(eq(isoAudits.id, input.id));
@@ -101,7 +101,7 @@ export const isoAuditRouter = router({
 
   listFindings: protectedProcedure
     .input(z.object({ auditId: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       return (await getDb()).select().from(isoFindings)
         .where(eq(isoFindings.auditId, input.auditId))
         .orderBy(isoFindings.controlRef);
@@ -119,7 +119,7 @@ export const isoAuditRouter = router({
       evidence: z.string().max(100000).optional(),
       standard: z.enum(["ISO 27001", "ISO 27009", "DORA", "GDPR"]),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const [result] = await (await getDb()).insert(isoFindings).values(input as any);
       return { id: (result as any).insertId };
     }),
@@ -132,7 +132,7 @@ export const isoAuditRouter = router({
       findingNotes: z.string().max(1024).optional(),
       evidence: z.string().max(100000).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const { id, ...rest } = input;
       await (await getDb()).update(isoFindings).set(rest).where(eq(isoFindings.id, id));
       return { ok: true };
@@ -140,7 +140,7 @@ export const isoAuditRouter = router({
 
   deleteFinding: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       await (await getDb()).delete(isoFindings).where(eq(isoFindings.id, input.id));
       return { ok: true };
     }),
@@ -149,7 +149,7 @@ export const isoAuditRouter = router({
 
   listCorrectiveActions: protectedProcedure
     .input(z.object({ auditId: z.number().optional() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       if (input.auditId) {
         return (await getDb()).select().from(isoCorrectiveActions)
           .where(eq(isoCorrectiveActions.auditId, input.auditId))
@@ -170,7 +170,7 @@ export const isoAuditRouter = router({
       priority: z.enum(["Low", "Medium", "High", "Critical"]).optional(),
       standard: z.enum(["ISO 27001", "ISO 27009", "DORA", "GDPR"]),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const { targetDate, ...rest } = input;
       const [result] = await (await getDb()).insert(isoCorrectiveActions).values({
         ...rest,
@@ -188,7 +188,7 @@ export const isoAuditRouter = router({
       actionOwner: z.string().max(1024).optional(),
       targetDate: z.string().max(1024).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const { id, targetDate, ...rest } = input;
       await (await getDb()).update(isoCorrectiveActions).set({
         ...rest,
@@ -257,7 +257,7 @@ export const isoAuditRouter = router({
       notes: z.string().max(100000).optional(),
       nextReview: z.string().max(1024).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const { id, nextReview, ...rest } = input;
       if (id) {
         await (await getDb()).update(doraControls).set({
@@ -294,7 +294,7 @@ export const isoAuditRouter = router({
       notes: z.string().max(100000).optional(),
       nextReview: z.string().max(1024).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const { id, nextReview, ...rest } = input;
       if (id) {
         await (await getDb()).update(gdprControls).set({
@@ -371,7 +371,7 @@ export const isoAuditRouter = router({
       auditId: z.number(),
       standard: z.enum(["ISO 27001", "ISO 27009", "DORA", "GDPR"]),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const findings = await (await getDb()).select().from(isoFindings)
         .where(and(eq(isoFindings.auditId, input.auditId), eq(isoFindings.standard, input.standard)));
 
@@ -452,7 +452,7 @@ export const isoAuditRouter = router({
       evidence: z.string().max(100000).optional(),
       notes: z.string().max(100000).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await (await import('mysql2/promise')).createConnection(process.env.DATABASE_URL!);
       try {
         if (input.id) {
@@ -473,7 +473,7 @@ export const isoAuditRouter = router({
 
   aiAssessIso27009: protectedProcedure
     .input(z.object({ sector: z.string() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await (await import('mysql2/promise')).createConnection(process.env.DATABASE_URL!);
       let controls: any[] = [];
       try {

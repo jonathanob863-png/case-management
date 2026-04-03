@@ -53,7 +53,7 @@ export const cmsRouter = router({
         template: z.string().max(1024).optional(),
         search: z.string().max(1024).optional(),
       }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return [];
         const conditions: any[] = [];
@@ -77,7 +77,7 @@ export const cmsRouter = router({
 
     get: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return null;
         const rows = await db.select().from(cases).where(eq(cases.id, input.id)).limit(1);
@@ -240,7 +240,7 @@ export const cmsRouter = router({
     // Dashboard summary stats
     stats: protectedProcedure
       .input(z.object({ region: z.enum(["EMEA", "APAC", "AMER"]).optional() }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return { new: 0, in_progress: 0, in_review: 0, on_hold: 0, completed: 0, total: 0, highPriority: 0 };
         const allCases = await db.select().from(cases).where(
@@ -315,7 +315,7 @@ export const cmsRouter = router({
   notes: router({
     list: protectedProcedure
       .input(z.object({ caseId: z.number() }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return [];
         return db.select().from(caseNotes).where(eq(caseNotes.caseId, input.caseId)).orderBy(desc(caseNotes.createdAt));
@@ -344,7 +344,7 @@ export const cmsRouter = router({
   team: router({
     list: protectedProcedure
       .input(z.object({ region: z.enum(["EMEA", "APAC", "AMER"]).optional(), role: z.string().optional() }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return [];
         const conditions: any[] = [eq(teamMembers.isActive, true)];
@@ -355,7 +355,7 @@ export const cmsRouter = router({
 
     get: protectedProcedure
       .input(z.object({ email: z.string() }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return null;
         const rows = await db.select().from(teamMembers).where(eq(teamMembers.email, input.email)).limit(1);
@@ -372,7 +372,7 @@ export const cmsRouter = router({
         ptoAllowance: z.number().optional(),
         weeklyCapacityHours: z.number().optional(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.insert(teamMembers).values(input);
@@ -391,7 +391,7 @@ export const cmsRouter = router({
         weeklyCapacityHours: z.number().optional(),
         isActive: z.boolean().optional(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const { id, ...rest } = input;
@@ -402,7 +402,7 @@ export const cmsRouter = router({
     // Workload view — cases per analyst
     workload: protectedProcedure
       .input(z.object({ region: z.enum(["EMEA", "APAC", "AMER"]).optional() }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return [];
         const conditions: any[] = [eq(teamMembers.isActive, true)];
@@ -499,7 +499,7 @@ export const cmsRouter = router({
         slaNormalPri: z.string().max(1024).optional(),
         slaHiPri: z.string().max(1024).optional(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.insert(caseTemplates).values(input);
@@ -518,7 +518,7 @@ export const cmsRouter = router({
         slaHiPri: z.string().max(1024).optional(),
         isActive: z.boolean().optional(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const { id, ...rest } = input;
@@ -541,7 +541,7 @@ export const cmsRouter = router({
         dateTo: z.date().optional(),
         priority: z.enum(["regular", "high"]).optional(),
       }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return [];
         const conditions: any[] = [];
@@ -565,7 +565,7 @@ export const cmsRouter = router({
         timeFilter: z.enum(["week", "month", "quarter", "year", "all"]).optional(),
         region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
       }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return null;
         const now = new Date();
@@ -576,6 +576,7 @@ export const cmsRouter = router({
         else if (input.timeFilter === "year") { since = new Date(now); since.setFullYear(now.getFullYear() - 1); }
 
         const conditions: any[] = [];
+        conditions.push(eq(caseArchive.tenantId, ctx.user.tenantId ?? 1));
         if (since) conditions.push(gte(caseArchive.archivedAt, since));
         if (input.region) conditions.push(eq(caseArchive.region, input.region));
 
@@ -648,10 +649,11 @@ export const cmsRouter = router({
         status: z.enum(["pending", "approved", "rejected"]).optional(),
         memberEmail: z.string().max(1024).optional(),
       }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return [];
         const conditions: any[] = [];
+        conditions.push(eq(ptoRequests.tenantId, ctx.user.tenantId ?? 1));
         if (input.region) conditions.push(eq(ptoRequests.region, input.region));
         if (input.status) conditions.push(eq(ptoRequests.status, input.status));
         if (input.memberEmail) conditions.push(eq(ptoRequests.memberEmail, input.memberEmail));
@@ -670,7 +672,7 @@ export const cmsRouter = router({
         type: z.enum(["annual", "sick", "public_holiday", "wfh", "other"]).optional(),
         notes: z.string().max(100000).optional(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.insert(ptoRequests).values(input);
@@ -712,7 +714,7 @@ export const cmsRouter = router({
         endDate: z.date(),
         region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
       }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return [];
         const conditions: any[] = [
@@ -733,10 +735,11 @@ export const cmsRouter = router({
           region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
           weekKey: z.string().max(1024).optional(),
         }))
-        .query(async ({ input }) => {
+        .query(async ({ input, ctx }) => {
           const db = await getDb();
           if (!db) return [];
           const conditions: any[] = [];
+        conditions.push(eq(somPassdowns.tenantId, ctx.user.tenantId ?? 1));
           if (input.region) conditions.push(eq(somPassdowns.region, input.region));
           if (input.weekKey) conditions.push(eq(somPassdowns.weekKey, input.weekKey));
           if (conditions.length > 0) return db.select().from(somPassdowns).where(and(...conditions)).orderBy(desc(somPassdowns.createdAt));
@@ -755,7 +758,7 @@ export const cmsRouter = router({
           escalations: z.string().max(1024).optional(),
           staffingNotes: z.string().max(1024).optional(),
         }))
-        .mutation(async ({ input }) => {
+        .mutation(async ({ input, ctx }) => {
           const db = await getDb();
           if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
           const weekKey = input.weekKey ?? getWeekKey();
@@ -772,7 +775,7 @@ export const cmsRouter = router({
     // SOM performance — cases handled per SOM
     performance: protectedProcedure
       .input(z.object({ weekKey: z.string().optional() }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return [];
         const soms = await db.select().from(teamMembers).where(eq(teamMembers.role, "som"));
@@ -806,10 +809,11 @@ export const cmsRouter = router({
         userEmail: z.string().max(320).optional(),
         limit: z.number().optional(),
       }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return [];
         const conditions: any[] = [];
+        conditions.push(eq(caseAuditLog.tenantId, ctx.user.tenantId ?? 1));
         if (input.caseRef) conditions.push(eq(caseAuditLog.caseRef, input.caseRef));
         if (input.userEmail) conditions.push(eq(caseAuditLog.userEmail, input.userEmail));
         if (conditions.length > 0) return db.select().from(caseAuditLog).where(and(...conditions)).orderBy(desc(caseAuditLog.createdAt)).limit(input.limit ?? 100);
@@ -880,7 +884,7 @@ export const cmsRouter = router({
         template: z.string().max(1024).optional(),
         region: z.enum(["EMEA", "APAC", "AMER"]),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
          const members = await db.select().from(teamMembers).where(and(eq(teamMembers.region, input.region), eq(teamMembers.isActive, true)));
@@ -906,7 +910,7 @@ export const cmsRouter = router({
   ai: router({
     summariseCase: protectedProcedure
     .input(z.object({ caseId: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const caseRows = await db.select().from(cases).where(eq(cases.id, input.caseId)).limit(1);
@@ -928,7 +932,7 @@ export const cmsRouter = router({
     // ─── AGENTIC AI: Next Action Recommender ─────────────────────────────────────
     recommendNextAction: protectedProcedure
     .input(z.object({ caseId: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const caseRows = await db.select().from(cases).where(eq(cases.id, input.caseId)).limit(1);
@@ -976,7 +980,7 @@ export const cmsRouter = router({
       commType: z.enum(["update", "closure", "escalation", "interview_request", "referral"]),
       additionalContext: z.string().max(1024).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const caseRows = await db.select().from(cases).where(eq(cases.id, input.caseId)).limit(1);

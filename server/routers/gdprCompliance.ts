@@ -34,7 +34,7 @@ export const gdprComplianceRouter = router({
       recordType: z.enum(["orp", "ddrs", "monitoring", "case", "entity", "investigation", "other"]),
       lawfulBasis: z.enum(["legitimate_interest", "legal_obligation", "vital_interests", "public_task", "consent", "contract"]),
     }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         // Try exact match first, then fall back to GLOBAL
@@ -145,7 +145,7 @@ export const gdprComplianceRouter = router({
       search: z.string().max(1024).optional(),
       limit: z.number().default(50),
     }).optional())
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         let sql = "SELECT * FROM gdpr_compliance_records";
@@ -310,7 +310,7 @@ export const gdprComplianceRouter = router({
   // ── DSAR: list requests ───────────────────────────────────────────────────
   listDsars: protectedProcedure
     .input(z.object({ status: z.string().optional() }).optional())
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         let sql = "SELECT * FROM gdpr_dsar_requests";
@@ -336,7 +336,7 @@ export const gdprComplianceRouter = router({
       responseSummary: z.string().max(1024).optional(),
       rejectionReason: z.string().max(1024).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         const updates: string[] = ["status = ?"];
@@ -355,7 +355,7 @@ export const gdprComplianceRouter = router({
   // ── Get access log for a record ───────────────────────────────────────────
   getAccessLog: protectedProcedure
     .input(z.object({ complianceRecordId: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         const [rows] = await conn.execute(

@@ -55,7 +55,7 @@ export const iamRouter = router({
       category: z.enum(["core", "intelligence", "compliance", "admin", "operations", "financial"]).optional(),
       permissions: z.array(z.string().max(512)).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const { id, ...rest } = input;
@@ -95,7 +95,7 @@ export const iamRouter = router({
   // ── User Role Assignments ──────────────────────────────────────────────────
   getUserRoles: protectedProcedure
     .input(z.object({ userId: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return [];
       const [rows] = await (db as any).execute(
@@ -222,7 +222,7 @@ export const iamRouter = router({
 
   startAccessReview: protectedProcedure
     .input(z.object({ reviewId: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       await (db as any).execute(
@@ -234,7 +234,7 @@ export const iamRouter = router({
 
   getReviewDecisions: protectedProcedure
     .input(z.object({ reviewId: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return [];
       const [rows] = await (db as any).execute(

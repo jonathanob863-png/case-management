@@ -82,7 +82,7 @@ export const stakeholderPortalRouter = router({
 
   revokePortal: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         await conn.execute("UPDATE stakeholder_portals SET is_active = 0, updated_at = NOW() WHERE id = ?", [input.id]);
@@ -96,7 +96,7 @@ export const stakeholderPortalRouter = router({
 
   getPortalByToken: publicProcedure
     .input(z.object({ token: z.string() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         const [rows] = await conn.execute(

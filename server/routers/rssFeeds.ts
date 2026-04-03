@@ -47,7 +47,7 @@ export const rssFeedsRouter = router({
   // Toggle active status
   toggle: protectedProcedure
     .input(z.object({ id: z.number(), isActive: z.boolean() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         await conn.execute(
@@ -63,7 +63,7 @@ export const rssFeedsRouter = router({
   // Delete a feed source
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         await conn.execute("DELETE FROM rss_feed_sources WHERE id = ?", [input.id]);

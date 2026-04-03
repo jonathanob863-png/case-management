@@ -54,7 +54,7 @@ export const razorRouter = router({
       severity: z.string().max(1024).optional(),
       limit: z.number().default(50),
     }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         let sql = `SELECT * FROM razor_osint_entries WHERE 1=1`;
@@ -133,7 +133,7 @@ export const razorRouter = router({
       dismissed: z.boolean().optional(),
       severity: z.enum(["low", "medium", "high", "critical"]).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         const { id, ...rest } = input;
@@ -154,7 +154,7 @@ export const razorRouter = router({
   // ── Watchlist ────────────────────────────────────────────────────────────
   getWatchlist: protectedProcedure
     .input(z.object({ category: z.string().max(1024).optional(), status: z.string().optional() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         let sql = `SELECT * FROM razor_watchlist WHERE 1=1`;
@@ -203,7 +203,7 @@ export const razorRouter = router({
       status: z.enum(["active", "inactive", "archived"]).optional(),
       priority: z.enum(["low", "medium", "high", "critical"]).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         const { id, ...rest } = input;
@@ -223,7 +223,7 @@ export const razorRouter = router({
   // ── Shift Brief ──────────────────────────────────────────────────────────
   getShiftBriefs: protectedProcedure
     .input(z.object({ limit: z.number().default(10) }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         const shiftLimit = Math.floor(Number(input.limit)) || 10;
@@ -307,7 +307,7 @@ export const razorRouter = router({
       region: z.string().max(1024).optional(),
       source: z.string().max(1024).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const resp = await invokeLLM({
         messages: [
           { role: "system", content: "You are an expert threat intelligence analyst. Classify the provided intelligence entry and return structured JSON analysis." },
@@ -361,7 +361,7 @@ export const razorRouter = router({
       region: z.string().max(1024).optional(),
       lookbackHours: z.number().default(72),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         const since = Date.now() - input.lookbackHours * 60 * 60 * 1000;
@@ -416,7 +416,7 @@ export const razorRouter = router({
       question: z.string().min(1),
       context: z.string().max(1024).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const response = await invokeLLM({
         messages: [
           { role: "system", content: "You are RAZOR Sentinel, an advanced AI intelligence analyst for a global security operations centre. You assist analysts with threat assessment, pattern recognition, OSINT analysis, and intelligence synthesis. Provide concise, actionable intelligence analysis. Always cite your reasoning. Flag when information is insufficient for a confident assessment." },
@@ -460,7 +460,7 @@ export const razorRouter = router({
   // ── Export Shift Brief to Google Slides ─────────────────────────────────────
   exportBriefToSlides: protectedProcedure
     .input(z.object({ briefId: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const { execSync } = await import("child_process");
       const conn = await getRawConn();
       try {

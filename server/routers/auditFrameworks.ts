@@ -144,7 +144,7 @@ export const auditFrameworksRouter = router({
       owner: z.string().max(1024).optional(),
       notes: z.string().max(100000).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const { id, ...data } = input;
       await (await getDb()).update(nistControls).set({ ...data, updatedAt: new Date() } as any).where(eq(nistControls.id, id));
       return { ok: true };
@@ -173,7 +173,7 @@ export const auditFrameworksRouter = router({
 
   nistAiGapAssessment: protectedProcedure
     .input(z.object({ functionArea: z.string().optional() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       const all = await db.select().from(nistControls);
       const filtered = input.functionArea ? all.filter(c => c.functionArea === input.functionArea) : all;
@@ -227,7 +227,7 @@ Provide:
       owner: z.string().max(1024).optional(),
       notes: z.string().max(100000).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const { id, lastTested, nextTest, ...rest } = input;
       await (await getDb()).update(soxControls).set({
         ...rest,
@@ -260,7 +260,7 @@ Provide:
 
   soxAiGapAssessment: protectedProcedure
     .input(z.object({ section: z.string().optional() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       const all = await db.select().from(soxControls);
       const filtered = input.section ? all.filter(c => c.section === input.section) : all;
@@ -311,7 +311,7 @@ Provide:
       owner: z.string().max(1024).optional(),
       notes: z.string().max(100000).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const { id, ...data } = input;
       await (await getDb()).update(itilControls).set({ ...data, updatedAt: new Date() } as any).where(eq(itilControls.id, id));
       return { ok: true };
@@ -340,7 +340,7 @@ Provide:
 
   itilAiGapAssessment: protectedProcedure
     .input(z.object({ practiceArea: z.string().optional() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       const all = await db.select().from(itilControls);
       const filtered = input.practiceArea ? all.filter(c => c.practiceArea === input.practiceArea) : all;

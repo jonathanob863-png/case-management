@@ -94,7 +94,7 @@ export const aiAnalystsRouter = router({
       tier: z.enum(["L1", "L2", "L3"]).optional(),
       limit: z.number().default(50),
     }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       try {
         const conditions: string[] = [];
         const vals: any[] = [];
@@ -149,7 +149,7 @@ export const aiAnalystsRouter = router({
       casePriority: z.string().max(1024),
       caseType: z.string().max(1024).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const prompt = `You are AI-L1, an autonomous L1 Triage Analyst in a Security Operations Centre.
 
 Analyse the following security case and provide a structured triage assessment:
@@ -248,7 +248,7 @@ Respond with a JSON object containing:
       l1Summary: z.string().max(100000).optional(),
       l1Confidence: z.number().optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const prompt = `You are AI-L2, a semi-autonomous L2 Investigation Analyst in a Security Operations Centre.
 
 Case Title: ${input.caseTitle}
@@ -332,7 +332,7 @@ Respond with JSON:
       l2Report: z.string().max(100000).optional(),
       mitreTechniques: z.array(z.string().max(512)).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const prompt = `You are AI-L3, an advisory-only L3 Threat Hunter. You NEVER take direct action.
 
 Case: ${input.caseTitle}

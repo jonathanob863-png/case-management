@@ -10,7 +10,7 @@ import { invokeLLM } from "../_core/llm";
 export const fincrimeRouter = router({
   list: protectedProcedure
     .input(z.object({ search: z.string().optional() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return [];
       if (input.search) {
@@ -27,7 +27,7 @@ export const fincrimeRouter = router({
 
   get: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return null;
       const rows = await db.select().from(fincrimeReports).where(eq(fincrimeReports.id, input.id)).limit(1);
@@ -90,7 +90,7 @@ export const fincrimeRouter = router({
 
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       await db.delete(fincrimeReports).where(eq(fincrimeReports.id, input.id));
@@ -106,7 +106,7 @@ export const fincrimeRouter = router({
       notes: z.string().max(100000).optional(),
       context: z.string().max(1024).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const sectionPrompts: Record<string, string> = {
         execSummary: `You are a senior financial crime investigator. Write a concise executive summary for a ${input.category} investigation into ${input.subjectName}. Include: subject overview, key findings, risk rating rationale, and recommended action. Use formal investigative language.`,
         subjectEntityOverview: `You are a financial crime analyst. Write a Subject & Entity Overview section for a ${input.category} investigation into ${input.subjectName}. Cover: personal/corporate details, known associates, corporate structure, registered addresses, and beneficial ownership indicators.`,
@@ -226,7 +226,7 @@ export const fincrimeRouter = router({
       category: z.string().max(1024),
       region: z.string().max(1024).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const resp = await invokeLLM({
         messages: [
           {

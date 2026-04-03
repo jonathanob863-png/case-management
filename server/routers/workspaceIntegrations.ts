@@ -37,7 +37,7 @@ export const workspaceIntegrationsRouter = router({
   // Get event log for an integration
   getEventLog: protectedProcedure
     .input(z.object({ integrationId: z.number(), limit: z.number().default(50) }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const rows = await rawQuery(
         `SELECT * FROM workspace_event_log WHERE integrationId = ? ORDER BY createdAt DESC LIMIT ?`,
         [input.integrationId, input.limit]
@@ -72,7 +72,7 @@ export const workspaceIntegrationsRouter = router({
       isActive: z.boolean().optional(),
       triggerEvents: z.array(z.string().max(512)).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const updates: string[] = [];
       const values: any[] = [];
 
@@ -95,7 +95,7 @@ export const workspaceIntegrationsRouter = router({
   // Delete an integration
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       await rawExecute(`DELETE FROM workspace_integrations WHERE id=?`, [input.id]);
       return { success: true };
     }),
@@ -103,7 +103,7 @@ export const workspaceIntegrationsRouter = router({
   // Test an integration by sending a test message
   test: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const integrations = await rawQuery(
         `SELECT * FROM workspace_integrations WHERE id=?`, [input.id]
       );
@@ -155,7 +155,7 @@ export const workspaceIntegrationsRouter = router({
       severity: z.enum(["info", "warning", "critical"]).default("info"),
       link: z.string().max(2048).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const integrations = await rawQuery(
         `SELECT * FROM workspace_integrations WHERE isActive=1`
       );

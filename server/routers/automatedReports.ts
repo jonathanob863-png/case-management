@@ -15,7 +15,7 @@ export const automatedReportsRouter = router({
       reportType: z.enum(["daily_brief", "weekly_ops", "monthly_summary", "qbr_pack", "all"]).default("all"),
       limit: z.number().default(20),
     }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const typeFilter = input.reportType !== "all" ? `WHERE reportType = '${input.reportType}'` : "";
       const rows = await rawQuery(
         `SELECT id, reportType, title, periodStart, periodEnd, status, generatedBy, sentAt, recipientEmails, createdAt 
@@ -28,7 +28,7 @@ export const automatedReportsRouter = router({
   // Get a specific report with full content
   getById: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const reportRows = await rawQuery(
         `SELECT * FROM automated_reports WHERE id = ?`, [input.id]
       );
@@ -314,7 +314,7 @@ Challenges & Mitigations, Q${input.quarter + 1} Roadmap & Priorities.`
   // Mark report as sent
   markSent: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       await rawExecute(
         `UPDATE automated_reports SET status='sent', sentAt=NOW() WHERE id=?`, [input.id]
       );
@@ -324,7 +324,7 @@ Challenges & Mitigations, Q${input.quarter + 1} Roadmap & Priorities.`
   // Archive a report
   archive: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       await rawExecute(
         `UPDATE automated_reports SET status='archived' WHERE id=?`, [input.id]
       );
@@ -334,7 +334,7 @@ Challenges & Mitigations, Q${input.quarter + 1} Roadmap & Priorities.`
   // Delete a report
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       await rawExecute(`DELETE FROM automated_reports WHERE id=?`, [input.id]);
       return { success: true };
     }),

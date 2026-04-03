@@ -26,7 +26,7 @@ const frameworkRouter = router({
 
   get: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return null;
       const [fw] = await db
@@ -51,7 +51,7 @@ const frameworkRouter = router({
         color: z.string().max(1024).optional(),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const { id, ...data } = input;
@@ -68,7 +68,7 @@ const frameworkRouter = router({
 
   delete: adminProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       await db
@@ -104,7 +104,7 @@ const controlRouter = router({
         owner: z.string().max(1024).optional(),
       }).optional()
     )
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return [];
       const all = await db.select().from(complianceControls).orderBy(asc(complianceControls.controlRef));
@@ -126,7 +126,7 @@ const controlRouter = router({
 
   get: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return null;
       const [ctrl] = await db
@@ -153,7 +153,7 @@ const controlRouter = router({
         lastTestedDate: z.date().optional(),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const { id, ...data } = input;
@@ -170,7 +170,7 @@ const controlRouter = router({
 
   updateLoD: adminProcedure
     .input(z.object({ id: z.number(), lineOfDefence: z.enum(["1", "2", "3"]) }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       await db
@@ -214,7 +214,7 @@ const auditRouter = router({
         status: z.enum(["scheduled", "in-progress", "completed", "cancelled"]).optional(),
       }).optional()
     )
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return [];
       const all = await db.select().from(complianceAudits).orderBy(asc(complianceAudits.scheduledDate));
@@ -260,7 +260,7 @@ const auditRouter = router({
         reportUrl: z.string().max(1024).optional(),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const { id, ...data } = input;
@@ -298,7 +298,7 @@ const fraudRouter = router({
         priority: z.enum(["critical", "high", "medium", "low"]).optional(),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const { id, ...data } = input;
@@ -331,7 +331,7 @@ const fraudRouter = router({
 const gdprCollabRouter = router({
   getStakeholders: protectedProcedure
     .input(z.object({ breachId: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return [];
       return db
@@ -351,7 +351,7 @@ const gdprCollabRouter = router({
         role: z.enum(["lead", "legal", "product", "tech", "risk", "compliance", "dpo", "observer"]),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const [result] = await db.insert(gdprBreachStakeholders).values(input as any);
@@ -360,7 +360,7 @@ const gdprCollabRouter = router({
 
   removeStakeholder: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       await db
@@ -371,7 +371,7 @@ const gdprCollabRouter = router({
 
   getActions: protectedProcedure
     .input(z.object({ breachId: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return [];
       return db
@@ -411,7 +411,7 @@ const gdprCollabRouter = router({
         completedAt: z.date().optional(),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const { id, ...data } = input;

@@ -44,7 +44,7 @@ export const icpRouter = router({
 
   getPlan: protectedProcedure
     .input(z.object({ planId: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const [plan] = await rawQuery(`SELECT * FROM icp_plans WHERE id = ?`, [input.planId]);
       if (!plan) throw new TRPCError({ code: "NOT_FOUND", message: "Plan not found" });
 
@@ -76,7 +76,7 @@ export const icpRouter = router({
         priority: z.number().default(1),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       await rawExecute(
         `INSERT INTO icp_ccirs (plan_id, ccir_ref, statement, priority) VALUES (?, ?, ?, ?)`,
         [input.plan_id, input.ccir_ref, input.statement, input.priority]
@@ -86,7 +86,7 @@ export const icpRouter = router({
 
   getCCIR: protectedProcedure
     .input(z.object({ ccirId: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const [ccir] = await rawQuery(`SELECT * FROM icp_ccirs WHERE id = ?`, [input.ccirId]);
       if (!ccir) throw new TRPCError({ code: "NOT_FOUND", message: "CCIR not found" });
 
@@ -115,7 +115,7 @@ export const icpRouter = router({
         context: z.string().max(1024),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const prompt = `You are an experienced military intelligence assistant. Generate 3-5 Priority Intelligence Requirements (PIRs) for the following Commander's Critical Information Requirement (CCIR):
 
 CCIR: ${input.ccir_statement}
@@ -188,7 +188,7 @@ Format your response as a JSON array of strings, e.g.:
         priority: z.number().default(1),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       await rawExecute(
         `INSERT INTO icp_pirs (ccir_id, pir_ref, question, priority) VALUES (?, ?, ?, ?)`,
         [input.ccir_id, input.pir_ref, input.question, input.priority]
@@ -198,7 +198,7 @@ Format your response as a JSON array of strings, e.g.:
 
   getPIR: protectedProcedure
     .input(z.object({ pirId: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const [pir] = await rawQuery(`SELECT * FROM icp_pirs WHERE id = ?`, [input.pirId]);
       if (!pir) throw new TRPCError({ code: "NOT_FOUND", message: "PIR not found" });
 
@@ -226,7 +226,7 @@ Format your response as a JSON array of strings, e.g.:
         context: z.string().max(1024),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       // Get all other PIRs for context
       const [pir] = await rawQuery(`SELECT ccir_id FROM icp_pirs WHERE id = ?`, [input.pir_id]);
       const otherPirs = await rawQuery(
@@ -316,7 +316,7 @@ Format your response as a JSON array of strings.`;
         collection_asset: z.string().max(1024).optional(),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       await rawExecute(
         `INSERT INTO icp_sirs (pir_id, sir_ref, question, collection_asset) VALUES (?, ?, ?, ?)`,
         [input.pir_id, input.sir_ref, input.question, input.collection_asset || null]
@@ -326,7 +326,7 @@ Format your response as a JSON array of strings.`;
 
   getSIR: protectedProcedure
     .input(z.object({ sirId: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const [sir] = await rawQuery(`SELECT * FROM icp_sirs WHERE id = ?`, [input.sirId]);
       if (!sir) throw new TRPCError({ code: "NOT_FOUND", message: "SIR not found" });
 
@@ -350,7 +350,7 @@ Format your response as a JSON array of strings.`;
         limit: z.number().optional(),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       // Get all other SIRs for context
       const [sir] = await rawQuery(`SELECT pir_id FROM icp_sirs WHERE id = ?`, [input.sir_id]);
       const otherSirs = await rawQuery(
@@ -448,7 +448,7 @@ Format your response as a JSON array of objects with fields: "data_point" (strin
         answer_type: z.enum(["person", "number", "category", "boolean", "text"]).default("text"),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       await rawExecute(
         `INSERT INTO icp_eeis (sir_id, eei_ref, data_point, answer_type) VALUES (?, ?, ?, ?)`,
         [input.sir_id, input.eei_ref, input.data_point, input.answer_type]

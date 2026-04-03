@@ -31,7 +31,7 @@ export const notificationsRouter = router({
   // Mark a single notification as read
   markRead: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { ok: false };
       await db
@@ -55,7 +55,7 @@ export const notificationsRouter = router({
   // Delete a notification
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { ok: false };
       await db

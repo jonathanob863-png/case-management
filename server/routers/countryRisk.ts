@@ -33,7 +33,7 @@ const SEED_COUNTRIES = [
 export const countryRiskRouter = router({
   list: protectedProcedure
     .input(z.object({ region: z.string().max(1024).optional(), riskRating: z.string().optional() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         let sql = "SELECT * FROM country_risk_register WHERE 1=1";
@@ -50,7 +50,7 @@ export const countryRiskRouter = router({
 
   get: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         const [rows] = await conn.execute("SELECT * FROM country_risk_register WHERE id = ? LIMIT 1", [input.id]) as [any[], any];
@@ -62,7 +62,7 @@ export const countryRiskRouter = router({
 
   getByCountry: protectedProcedure
     .input(z.object({ countryName: z.string() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         const [rows] = await conn.execute(
@@ -131,7 +131,7 @@ export const countryRiskRouter = router({
       keyThreats: z.string().max(1024).optional(),
       analyst: z.string().max(1024).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         const { id, ...fields } = input;
@@ -178,7 +178,7 @@ export const countryRiskRouter = router({
 
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         await conn.execute("DELETE FROM country_risk_register WHERE id = ?", [input.id]);
@@ -220,7 +220,7 @@ export const countryRiskRouter = router({
       eventDate: z.string().max(1024).optional(),
       reportType: z.enum(["ERA", "TRA"]),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         // Get country risk data
@@ -289,7 +289,7 @@ Key Threats: ${country.key_threats ?? "No specific threats recorded"}`
       country: z.string().min(1),
       context: z.string().max(1024).optional(), // optional extra context (event, date, etc.)
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const QUESTIONS = [
         { id: 'q1', category: 'Transport', label: 'Public Transportation Safety', question: 'Is public transportation (buses, subway systems, etc) considered safe?', options: ['Yes, public transit is considered safe and opportunistic crimes are rare.', 'Public transit is considered safe but opportunistic crimes occur occasionally.', 'Somewhat, public transit is acceptable but some forms are safer than others and opportunistic crimes are common.', 'No, public transit may be acceptable for locals, but foreigners are often targeted.', 'No, public transit is not safe and opportunistic crime and/or violence occurs frequently.', 'Not Applicable'] },
         { id: 'q2', category: 'Transport', label: 'Taxi Safety', question: 'Is taking a taxi considered safe?', options: ['Taxis are safe and readily available - hailing street taxis is considered safe.', 'Travelers should only use official taxis. Taxis will usually try to overcharge foreigners.', 'Taxis are suitable but travelers should not hail street taxis. Use official radio taxis or hotel-recommended taxis.', 'Taxi travel at night should be avoided and/or taxis should be avoided due to robbery/assault incidents.', 'Only travel in private transport with a trusted local contact; Taxis should be avoided.', 'Not Applicable'] },

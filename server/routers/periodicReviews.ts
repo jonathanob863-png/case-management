@@ -39,7 +39,7 @@ export const periodicReviewsRouter = router({
       reviewType: z.string().max(1024).optional(),
       status: z.string().max(1024).optional(),
     }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         let sql = "SELECT * FROM periodic_reviews WHERE 1=1";
@@ -61,7 +61,7 @@ export const periodicReviewsRouter = router({
 
   get: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         const [rows] = await conn.execute(
@@ -125,7 +125,7 @@ export const periodicReviewsRouter = router({
       reviewFrequency: z.string().max(1024).optional(),
       changeSummary: z.string().max(1024).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         const updates: string[] = [];
@@ -152,7 +152,7 @@ export const periodicReviewsRouter = router({
       changeSummary: z.string().max(1024).optional(),
       analyst: z.string().max(1024).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         const [rows] = await conn.execute(
@@ -178,7 +178,7 @@ export const periodicReviewsRouter = router({
   // Get a specific version
   getVersion: protectedProcedure
     .input(z.object({ reviewId: z.number(), versionNumber: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         const [rows] = await conn.execute(
@@ -194,7 +194,7 @@ export const periodicReviewsRouter = router({
   // AI: generate delta analysis between current and previous version
   aiDeltaAnalysis: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         const [rows] = await conn.execute("SELECT * FROM periodic_reviews WHERE id = ? LIMIT 1", [input.id]) as [any[], any];
@@ -245,7 +245,7 @@ Generate a structured delta analysis.`,
   // AI: draft all sections from subject/country data
   aiDraftSections: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         const [rows] = await conn.execute("SELECT * FROM periodic_reviews WHERE id = ? LIMIT 1", [input.id]) as [any[], any];
@@ -321,7 +321,7 @@ Draft all sections in order.`,
 
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         await conn.execute("DELETE FROM periodic_review_versions WHERE review_id = ?", [input.id]);

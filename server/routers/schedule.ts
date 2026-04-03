@@ -29,7 +29,7 @@ export const scheduleRouter = router({
       monthSheet: z.string().max(1024),
       region: z.string().max(1024).optional(),
     }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         let rows: any[];
@@ -120,7 +120,7 @@ export const scheduleRouter = router({
   // Sync PTO/LOA/Sick entries from schedule into pto_requests table
   syncPtoFromSchedule: protectedProcedure
     .input(z.object({ monthSheet: z.string().optional() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         const params: any[] = [];
@@ -174,7 +174,7 @@ export const scheduleRouter = router({
   // Get coverage stats for a month
   getCoverageStats: protectedProcedure
     .input(z.object({ monthSheet: z.string() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         const [rows] = await conn.execute(`

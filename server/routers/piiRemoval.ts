@@ -102,7 +102,7 @@ export const piiRemovalRouter = router({
   // ── Get single analysis with items ────────────────────────────────────────
   get: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         const [[analysis]] = await conn.execute("SELECT * FROM pii_removal_analysis WHERE id = ?", [input.id]) as [any[], any];
@@ -251,7 +251,7 @@ For each finding, provide the specific data likely present and removal instructi
       status: z.enum(["pending", "requested", "removed", "unremovable", "not_applicable"]),
       notes: z.string().max(100000).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         const updates: string[] = ["removal_status = ?"];

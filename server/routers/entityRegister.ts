@@ -19,7 +19,7 @@ export const entityRegisterRouter = router({
       entityType: z.string().max(1024).optional(),
       riskRating: z.string().max(1024).optional(),
     }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         let sql = "SELECT * FROM subject_entities WHERE 1=1";
@@ -41,7 +41,7 @@ export const entityRegisterRouter = router({
 
   get: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         const [rows] = await conn.execute(
@@ -150,7 +150,7 @@ export const entityRegisterRouter = router({
       linkedWatchlistIds: z.array(z.number()).optional(),
       linkedRazorEntryIds: z.array(z.number()).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         const updates: string[] = [];
@@ -177,7 +177,7 @@ export const entityRegisterRouter = router({
 
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         await conn.execute("DELETE FROM subject_entities WHERE id = ?", [input.id]);
@@ -190,7 +190,7 @@ export const entityRegisterRouter = router({
   // AI: build a comprehensive entity profile from all linked data
   aiProfileSynthesis: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
         const [rows] = await conn.execute("SELECT * FROM subject_entities WHERE id = ? LIMIT 1", [input.id]) as [any[], any];

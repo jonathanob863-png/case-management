@@ -121,7 +121,7 @@ export const apiKeysRouter = router({
   /** Admin: delete a key permanently */
   delete: adminProcedure
     .input(z.object({ id: z.number().int() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       await db.delete(apiKeys).where(eq(apiKeys.id, input.id));
       return { success: true };

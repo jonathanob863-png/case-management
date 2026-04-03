@@ -126,7 +126,7 @@ export const subjectMonitoringRouter = router({
       activeOnly: z.boolean().optional(),
       search: z.string().max(1024).optional(),
     }).optional())
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         let sql = "SELECT * FROM subject_monitoring_profiles";
@@ -147,7 +147,7 @@ export const subjectMonitoringRouter = router({
   // Get single profile with recent results
   get: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         const [[profile]] = await conn.execute(
@@ -217,7 +217,7 @@ export const subjectMonitoringRouter = router({
       isActive: z.boolean().optional(),
       notes: z.string().max(100000).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         const updates: string[] = [];
@@ -238,7 +238,7 @@ export const subjectMonitoringRouter = router({
   // Delete a profile and its results
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         await conn.execute("DELETE FROM subject_monitoring_results WHERE profile_id = ?", [input.id]);
@@ -250,7 +250,7 @@ export const subjectMonitoringRouter = router({
   // Run monitoring searches NOW for a profile
   runNow: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         const [[profile]] = await conn.execute(
@@ -317,7 +317,7 @@ export const subjectMonitoringRouter = router({
   // Get sentiment timeline for a profile (grouped by week)
   getSentimentTimeline: protectedProcedure
     .input(z.object({ id: z.number(), weeks: z.number().default(8) }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         const [rows] = await conn.execute(
@@ -343,7 +343,7 @@ export const subjectMonitoringRouter = router({
       fromDate: z.string().max(1024).optional(),
       toDate: z.string().max(1024).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
         const [[profile]] = await conn.execute(
