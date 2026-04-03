@@ -6,7 +6,6 @@ import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
 import { DemoGateProvider } from "./components/DemoGate";
-import { getLoginUrl } from "./const";
 import "./index.css";
 
 const queryClient = new QueryClient();
@@ -19,8 +18,7 @@ const redirectToLoginIfUnauthorized = (error: unknown) => {
 
   if (!isUnauthorized) return;
 
-  // getLoginUrl() returns null in self-hosted mode — fall back to /login
-  window.location.href = getLoginUrl() ?? "/login";
+  window.location.href = "/login";
 };
 
 queryClient.getQueryCache().subscribe(event => {

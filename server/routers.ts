@@ -33,6 +33,8 @@ import { workspaceSharingRouter } from "./routers/workspaceSharing";
 import { apiKeysRouter } from "./routers/apiKeys";
 import { lmsRouter } from "./routers/lms";
 import { complianceRouter } from "./routers/compliance";
+import { complianceWorkspaceRouter } from "./routers/complianceWorkspace";
+import { customDashboardRouter } from "./routers/customDashboard";
 import { auditFrameworksRouter } from "./routers/auditFrameworks";
 import { financialInvestigationsRouter } from "./routers/financialInvestigations";
 import { siemEventsRouter } from "./routers/siemEvents";
@@ -209,7 +211,7 @@ export const appRouter = router({
     /** Returns server-side auth configuration flags for the frontend. */
     config: publicProcedure.query(() => ({
       localAuthEnabled: ENV.localAuthEnabled,
-      oauthEnabled: !!(ENV.appId && ENV.oAuthServerUrl),
+      oauthEnabled: false, // SSO disabled — local auth only
       allowRegistration: ENV.allowRegistration,
       moduleStatus: getModuleStatus(),
       orgConfig: getCachedOrgConfig() as OrgPlatformConfig | null,
@@ -2545,6 +2547,8 @@ export const appRouter = router({
   workspaceIntegrations: workspaceIntegrationsRouter,
   serviceRequests: serviceRequestsRouter,
   lms: lmsRouter,
+  complianceWorkspace: complianceWorkspaceRouter,
+  customDashboard: customDashboardRouter,
   saas: saasRouter,
   aiAnalysts: aiAnalystsRouter,
   workspaceSharing: workspaceSharingRouter,
@@ -2796,7 +2800,7 @@ export const appRouter = router({
         const isoPercent: number | null = rawIsoScore !== null ? Math.round(rawIsoScore) : null;
         // Overdue ISO corrective actions
         const [_rows_overdueRow] = await conn.execute(
-          "SELECT COUNT(*) as cnt FROM iso_corrective_actions WHERE status = 'overdue' OR (status != 'completed' AND dueDate < CURDATE())"
+          "SELECT COUNT(*) as cnt FROM iso_corrective_actions WHERE status = 'Overdue' OR (status NOT IN ('Closed', 'Overdue') AND targetDate < CURDATE())"
         );
         const overdueRow = (_rows_overdueRow as any[])[0]
         // Active escalations — use the escalations table, status field

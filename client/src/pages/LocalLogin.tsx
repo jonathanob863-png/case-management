@@ -1,8 +1,6 @@
 /**
- * LocalLogin.tsx — Email + password login/register page for self-hosted deployments.
- *
- * Shown when LOCAL_AUTH_ENABLED=true on the server.
- * Falls back to OAuth redirect when only OAuth is configured.
+ * LocalLogin.tsx — Email + password login page for TriveraCore.
+ * Local authentication only — no SSO/OAuth.
  */
 import { useState } from "react";
 import { Shield, Eye, EyeOff, Loader2 } from "lucide-react";
@@ -10,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { trpc } from "@/lib/trpc";
-import { getLoginUrl } from "@/const";
 
 type Mode = "login" | "register";
 
@@ -39,7 +36,7 @@ export default function LocalLogin() {
   const [loading, setLoading] = useState(false);
 
   const authConfigQuery = trpc.auth.config.useQuery();
-  const { localAuthEnabled, oauthEnabled, allowRegistration } = authConfigQuery.data ?? {};
+  const { allowRegistration } = authConfigQuery.data ?? {};
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -59,7 +56,6 @@ export default function LocalLogin() {
 
       const data = await res.json();
       if (!res.ok) {
-        // Provide specific, actionable messages for known error codes
         if (res.status === 409 && mode === "register") {
           setError("An account with this email already exists. Try signing in instead.");
         } else if (res.status === 403 && mode === "register") {
@@ -71,7 +67,6 @@ export default function LocalLogin() {
         }
         return;
       }
-      // Reload to trigger auth state refresh
       window.location.href = "/";
     } catch (err) {
       setError("Network error — please try again");
@@ -80,19 +75,12 @@ export default function LocalLogin() {
     }
   }
 
-  // While loading auth config, show spinner
   if (authConfigQuery.isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       </div>
     );
-  }
-
-  // If local auth is disabled but OAuth is available, redirect to OAuth
-  if (!localAuthEnabled && oauthEnabled) {
-    window.location.href = getLoginUrl() ?? "/login";
-    return null;
   }
 
   return (
@@ -226,24 +214,6 @@ export default function LocalLogin() {
             </div>
           )}
         </form>
-
-        {/* OAuth fallback */}
-        {oauthEnabled && (
-          <div className="w-full flex flex-col items-center gap-3">
-            <div className="flex items-center gap-3 w-full">
-              <div className="flex-1 h-px bg-border" />
-              <span className="text-xs text-muted-foreground">or</span>
-              <div className="flex-1 h-px bg-border" />
-            </div>
-            <Button
-              variant="outline"
-              className="w-full"
-              onClick={() => { window.location.href = getLoginUrl() ?? "/login"; }}
-            >
-              Sign in with SSO
-            </Button>
-          </div>
-        )}
 
         <p className="text-xs text-muted-foreground text-center">
           This portal is restricted to authorised team members.

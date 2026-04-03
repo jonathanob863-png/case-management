@@ -21,7 +21,6 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { getLoginUrl } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { useIsMobile } from "@/hooks/useMobile";
 import {
@@ -84,6 +83,7 @@ import {
   CalendarClock,
   PieChart,
   Sliders,
+  ClipboardCheck,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -113,6 +113,7 @@ const NAV_GROUPS = [
     roles: ["analyst", "manager", "admin"],
     items: [
       { icon: Globe2,      label: "Intel Hub",             path: "/intel-hub" },
+      { icon: LayoutGrid,  label: "Custom Dashboard",       path: "/custom-dashboard" },
       { icon: Globe,       label: "MonitorCore (3D)",      path: "/globe-intel" },
       { icon: Sliders,      label: "Manage Feeds",          path: "/manage-feeds",    roles: ["admin"] },
       { icon: FileSearch,  label: "Intel Reports",        path: "/intel-report" },
@@ -147,6 +148,7 @@ const NAV_GROUPS = [
     roles: ["manager", "admin"],
     items: [
       { icon: ShieldCheck, label: "Compliance Hub",       path: "/compliance" },
+      { icon: ClipboardCheck, label: "Compliance Workspace", path: "/compliance-workspace" },
       { icon: RefreshCw,   label: "Periodic Reviews",     path: "/periodic-reviews" },
       { icon: Building2,   label: "Financial Investigations", path: "/financial-investigations" },
       { icon: AlertTriangle, label: "ISO Audit",           path: "/iso-audit" },
@@ -255,13 +257,7 @@ export default function DashboardLayout({
             </p>
           </div>
           <Button
-            onClick={() => {
-              if (localAuthEnabled) {
-                window.location.href = "/login";
-              } else {
-                window.location.href = getLoginUrl() ?? "/login";
-              }
-            }}
+            onClick={() => { window.location.href = "/login"; }}
             size="lg"
             className="w-full font-semibold"
           >

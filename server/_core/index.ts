@@ -464,6 +464,28 @@ setInterval(async () => {
   }
 })();
 
+// Init Custom Dashboard tables on startup
+(async () => {
+  try {
+    const { ensureCustomDashboardTables } = await import('../routers/customDashboard.js');
+    await ensureCustomDashboardTables();
+    console.log('[CustomDashboard] Tables initialised');
+  } catch (e: any) {
+    console.error('[CustomDashboard] Table init error:', e?.message);
+  }
+})();
+
+// Init Compliance Workspace tables on startup
+(async () => {
+  try {
+    const { ensureComplianceWorkspaceTables } = await import('../routers/complianceWorkspace.js');
+    await ensureComplianceWorkspaceTables();
+    console.log('[ComplianceWorkspace] Tables initialised');
+  } catch (e: any) {
+    console.error('[ComplianceWorkspace] Table init error:', e?.message);
+  }
+})();
+
 // ─── Nightly Soft-Delete Purge (02:30 UTC) ────────────────────────────────────────────
 // Permanently hard-deletes records where deletedAt < NOW() - 90 days
 setInterval(async () => {

@@ -82,6 +82,8 @@ const Pricing = lazy(() => import("./pages/Pricing"));
 const AiAnalysts = lazy(() => import("./pages/AiAnalysts"));
 const AdminConsole = lazy(() => import("./pages/AdminConsole"));
 const ComplianceHub = lazy(() => import("./pages/ComplianceHub"));
+const ComplianceWorkspace = lazy(() => import("./pages/ComplianceWorkspace"));
+const CustomDashboard = lazy(() => import("./pages/CustomDashboard"));
 const IntelRegisters = lazy(() => import("./pages/IntelRegisters"));
 const SavedSnapshots = lazy(() => import("./pages/SavedSnapshots"));
 const TeamWorkload = lazy(() => import("./pages/TeamWorkload"));
@@ -177,6 +179,8 @@ function AuthenticatedApp() {
           <Route path={"/videos"} component={Videos} />
           {/* Hub pages */}
           <Route path={"/compliance"} component={ComplianceHub} />
+          <Route path={"/compliance-workspace"} component={ComplianceWorkspace} />
+          <Route path={"/custom-dashboard"} component={CustomDashboard} />
           <Route path={"/intel-registers"} component={IntelRegisters} />
           {/* Legacy individual routes — kept for deep links */}
           <Route path={"/country-risk"} component={CountryRiskRegister} />

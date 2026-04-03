@@ -1,5 +1,4 @@
 import { useAuth } from "@/_core/hooks/useAuth";
-import { getLoginUrl } from "@/const";
 import { trpc } from "@/lib/trpc";
 import {
   ArrowRight, Shield, Search, BarChart2, FileText, Lock, Zap,
@@ -25,7 +24,7 @@ const STATS = [
   { value: "9+",   label: "Intelligence modules" },
   { value: "GDPR", label: "Compliance built-in" },
   { value: "AI",   label: "Threat classification" },
-  { value: "SSO",  label: "Secure access" },
+  { value: "2FA",  label: "Secure access" },
 ];
 
 const PORTAL_CARDS = [
@@ -83,11 +82,7 @@ export default function Landing() {
   }, [user, loading, setLocation]);
 
   const handleSignIn = () => {
-    if (localAuthEnabled) {
-      window.location.href = "/login";
-    } else {
-      window.location.href = getLoginUrl() ?? "/login";
-    }
+    window.location.href = "/login";
   };
 
   // While auth is loading OR user is authenticated (redirect pending), show skeleton
@@ -443,7 +438,7 @@ export default function Landing() {
             <button onClick={() => setLocation("/pricing")} className="text-xs" style={{ color: "#334155", background: "none", border: "none", cursor: "pointer" }}>Pricing</button>
             <div className="flex items-center gap-1.5 text-xs" style={{ color: "#1e293b" }}>
               <Lock className="w-3 h-3" />
-              Secured with SSO
+              Secured Access
             </div>
           </div>
           <div className="text-xs" style={{ color: "#1e293b" }}>

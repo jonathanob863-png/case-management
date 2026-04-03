@@ -6,7 +6,6 @@
 import { useState, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { getLoginUrl } from "@/const";
 import { toast } from "sonner";
 import { Building2, CheckCircle2, Shield, Users, Zap, ArrowRight, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -93,7 +92,7 @@ export default function TenantOnboard() {
           <div style={{ background: "oklch(0.095 0.010 250)", borderRadius: 8, padding: "12px 16px", marginBottom: 20, fontSize: 12, color: "oklch(0.580 0.012 250)" }}>
             Sign in to your TriveraCore account to accept this invitation and access your workspace.
           </div>
-          <a href={`${getLoginUrl()}&returnPath=${encodeURIComponent(`/onboard?token=${token}`)}`} style={{ display: "block", textDecoration: "none" }}>
+          <a href={`/login?returnPath=${encodeURIComponent(`/onboard?token=${token}`)}`} style={{ display: "block", textDecoration: "none" }}>
             <Button className="w-full gap-2">
               <LogIn size={14} /> Sign In to Accept Invite
             </Button>

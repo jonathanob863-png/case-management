@@ -1,5 +1,4 @@
 import { useAuth } from "@/_core/hooks/useAuth";
-import { getLoginUrl } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -104,7 +103,7 @@ export default function RequesterPortal() {
             Sign in to submit requests and access your completed reports.
           </p>
           <Button
-            onClick={() => (window.location.href = getLoginUrl() ?? "/login")}
+            onClick={() => (window.location.href = "/login")}
             className="w-full"
             style={{ background: "linear-gradient(135deg, #2563eb, #06b6d4)", border: "none" }}
           >

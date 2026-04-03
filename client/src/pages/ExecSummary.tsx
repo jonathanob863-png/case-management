@@ -1,6 +1,5 @@
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { getLoginUrl } from "@/const";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Loader2, AlertTriangle, TrendingUp, TrendingDown, Minus, RefreshCw, Shield, Zap, Users, Globe, Clock, CheckCircle, BarChart3, FileText, ExternalLink } from "lucide-react";
@@ -164,7 +163,7 @@ export default function ExecSummary() {
       <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center gap-4">
         <Shield className="w-12 h-12 text-slate-500" />
         <p className="text-slate-400">Authentication required to view the Executive Summary.</p>
-        <Button onClick={() => { const url = getLoginUrl(); if (url) window.location.href = url; }}>Sign In</Button>
+        <Button onClick={() => { window.location.href = "/login"; }}>Sign In</Button>
       </div>
     );
   }
