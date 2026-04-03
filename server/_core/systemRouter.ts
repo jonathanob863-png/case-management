@@ -4,6 +4,7 @@ import { adminProcedure, publicProcedure, router } from "./trpc";
 import { ENV } from "./env";
 import { getModuleStatus } from "../moduleGating";
 import { sendMonthlyComplianceReport } from "../complianceReport";
+import { rawQuery } from "../rawDb";
 
 export const systemRouter = router({
   /** Safe deployment configuration — no secrets, only booleans and non-sensitive values */
@@ -63,6 +64,24 @@ export const systemRouter = router({
   sendComplianceReport: adminProcedure
     .mutation(async ({ ctx }) => {
       const result = await sendMonthlyComplianceReport(ctx.user.name ?? ctx.user.email ?? "Admin");
+      // Log to compliance_reports table
+      try {
+        await rawQuery(
+          `INSERT INTO compliance_reports (report_month, triggered_by, sent_to, iso_rate, dora_rate, gdpr_rate, open_findings, overdue_cas, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            result.month,
+            `manual:${ctx.user.email ?? ctx.user.name ?? 'admin'}`,
+            result.sent,
+            result.stats.complianceRate ?? 0,
+            result.stats.doraRate ?? 0,
+            result.stats.gdprRate ?? 0,
+            result.stats.openCAs ?? 0,
+            result.stats.overdueCAs ?? 0,
+            Date.now(),
+          ]
+        );
+      } catch (_) { /* non-fatal */ }
       return {
         success: true,
         sent: result.sent,
@@ -71,5 +90,27 @@ export const systemRouter = router({
         doraRate: result.stats.doraRate,
         gdprRate: result.stats.gdprRate,
       };
+    }),
+
+  /** List past compliance reports (admin only) */
+  complianceReportHistory: adminProcedure
+    .input(z.object({ limit: z.number().min(1).max(100).optional() }))
+    .query(async ({ input }) => {
+      const limit = input.limit ?? 24;
+      return rawQuery(
+        `SELECT * FROM compliance_reports ORDER BY created_at DESC LIMIT ?`,
+        [limit]
+      ) as Promise<Array<{
+        id: number;
+        report_month: string;
+        triggered_by: string;
+        sent_to: number;
+        iso_rate: number;
+        dora_rate: number;
+        gdpr_rate: number;
+        open_findings: number;
+        overdue_cas: number;
+        created_at: number;
+      }>>;
     }),
 });

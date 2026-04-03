@@ -1014,3 +1014,8 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Automated monthly compliance PDF report emailed to all admins
 - [x] SOP version history — track every edit with author/timestamp
 - [x] Training completion certificates — downloadable PDF on module completion
+
+## Follow-up Round 5
+- [ ] Certificate registry — store issued certs in DB, admin verification, user cert history
+- [ ] Compliance report history — log each report, Report History tab in Admin Console
+- [ ] SOP expiry alerts — expiresAt field, weekly digest email for SOPs due for review

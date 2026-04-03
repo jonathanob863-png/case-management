@@ -10,7 +10,8 @@ import { toast } from "sonner";
 import {
   BookOpen, Search, Plus, ExternalLink, Trash2, Bot, Loader2,
   Pencil, Copy, Tag, Download, History, X, FileText, Clock, User,
-  Recycle, RotateCcw, CheckCircle2, SendHorizonal, ShieldCheck, AlertCircle
+  Recycle, RotateCcw, CheckCircle2, SendHorizonal, ShieldCheck, AlertCircle,
+  CalendarClock, TriangleAlert
 } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Streamdown } from "streamdown";
@@ -182,7 +183,7 @@ export default function SopBot() {
   const [aiAnswer, setAiAnswer] = useState("");
   const [addOpen, setAddOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const [editSop, setEditSop] = useState<{id:number;title:string;category:string;content:string;tags:string;driveUrl:string;version:string;owner:string;changeNote:string}|null>(null);
+  const [editSop, setEditSop] = useState<{id:number;title:string;category:string;content:string;tags:string;driveUrl:string;version:string;owner:string;changeNote:string;expiresAt:string}|null>(null);
   const [tagFilter, setTagFilter] = useState("");
   const [historyForSopId, setHistoryForSopId] = useState<number | null>(null);
   const [form, setForm] = useState({ title: "", category: "", content: "", tags: "", driveUrl: "", version: "", owner: "" });
@@ -222,6 +223,22 @@ export default function SopBot() {
   const restoreSopMut = trpc.sop.restore.useMutation({
     onSuccess: () => { toast.success('SOP restored'); utils.sop.listDeleted.invalidate(); refetch(); },
   });
+
+  // ── Expiry ───────────────────────────────────────────────────────────────────────
+  const [showExpiring, setShowExpiring] = useState(false);
+  const { data: expiringSops, refetch: refetchExpiring } = trpc.sop.getExpiring.useQuery(
+    { days: 30 },
+    { enabled: showExpiring }
+  );
+  const setExpiryMut = trpc.sop.setExpiry.useMutation({
+    onSuccess: () => { refetch(); refetchExpiring(); toast.success('Expiry date updated'); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  // Helper: days until expiry
+  const daysUntil = (ts: number) => Math.ceil((ts - Date.now()) / 86400000);
+  // Helper: is a SOP expiring within 30 days?
+  const isExpiringSoon = (sop: any) => sop.expiresAt && daysUntil(sop.expiresAt) <= 30 && daysUntil(sop.expiresAt) >= 0;
 
   const handleResolve = async () => {
     setResolveLoading(true);
@@ -267,6 +284,18 @@ export default function SopBot() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            className={`h-8 text-xs ${showExpiring ? 'border-amber-500 text-amber-400 bg-amber-500/10' : ''}`}
+            onClick={() => setShowExpiring(v => !v)}
+          >
+            <CalendarClock size={13} className="mr-1.5" />
+            Expiring Soon
+            {expiringSops && expiringSops.length > 0 && (
+              <span className="ml-1.5 text-xs font-bold px-1.5 py-0.5 rounded-full" style={{ background: "rgba(245,158,11,0.25)", color: "#f59e0b" }}>{expiringSops.length}</span>
+            )}
+          </Button>
           <Button
             size="sm"
             variant="outline"
@@ -443,6 +472,13 @@ export default function SopBot() {
                   {sop.version && <Badge variant="secondary" className="text-xs">{sop.version}</Badge>}
                   {sop.owner && <span className="text-xs text-muted-foreground">{sop.owner}</span>}
                   {sop.updatedAt && <span className="text-xs text-muted-foreground">Updated {new Date(sop.updatedAt).toLocaleDateString()}</span>}
+                  {/* Expiry warning badge */}
+                  {isExpiringSoon(sop) && (
+                    <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(245,158,11,0.12)", color: "#f59e0b", border: "1px solid rgba(245,158,11,0.3)" }}>
+                      <TriangleAlert className="w-3 h-3" />
+                      Expires in {daysUntil((sop as any).expiresAt)}d
+                    </span>
+                  )}
                   {/* Approval status badge */}
                   {(sop as any).approvalStatus === "approved" ? (
                     <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(74,222,128,0.12)", color: "#4ade80", border: "1px solid rgba(74,222,128,0.25)" }}><CheckCircle2 className="w-3 h-3" /> Approved</span>
@@ -479,7 +515,7 @@ export default function SopBot() {
                   <Copy className="w-3.5 h-3.5" />
                 </Button>
                 {/* Edit */}
-                <Button size="icon" variant="ghost" className="h-8 w-8" title="Edit SOP" onClick={() => { setEditSop({ id: sop.id, title: sop.title, category: sop.category ?? "", content: sop.content ?? "", tags: sop.tags ?? "", driveUrl: sop.driveUrl ?? "", version: sop.version ?? "", owner: sop.owner ?? "", changeNote: "" }); setEditOpen(true); }}>
+                <Button size="icon" variant="ghost" className="h-8 w-8" title="Edit SOP" onClick={() => { setEditSop({ id: sop.id, title: sop.title, category: sop.category ?? "", content: sop.content ?? "", tags: sop.tags ?? "", driveUrl: sop.driveUrl ?? "", version: sop.version ?? "", owner: sop.owner ?? "", changeNote: "", expiresAt: (sop as any).expiresAt ? new Date((sop as any).expiresAt).toISOString().slice(0,10) : "" }); setEditOpen(true); }}>
                   <Pencil className="w-3.5 h-3.5" />
                 </Button>
                 {/* External Drive link */}
@@ -538,17 +574,111 @@ export default function SopBot() {
                 onChange={e => setEditSop(s => s ? { ...s, changeNote: e.target.value } : s)}
                 style={{ borderColor: "rgba(30,144,255,0.3)" }}
               />
+              {/* Expiry date */}
+              <div className="space-y-1">
+                <label className="text-xs font-medium" style={{ color: "#94a3b8" }}>
+                  <CalendarClock className="w-3 h-3 inline mr-1" />
+                  Expiry Date (optional — for ISO 27001 document control)
+                </label>
+                <div className="flex gap-2 items-center">
+                  <input
+                    type="date"
+                    className="flex-1 px-3 py-2 rounded-lg text-sm"
+                    style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(245,158,11,0.3)", color: "#e2e8f0" }}
+                    value={editSop.expiresAt}
+                    onChange={e => setEditSop(s => s ? { ...s, expiresAt: e.target.value } : s)}
+                  />
+                  {editSop.expiresAt && (
+                    <button
+                      className="text-xs px-2 py-1 rounded"
+                      style={{ color: "#f87171", background: "rgba(248,113,113,0.1)" }}
+                      onClick={() => setEditSop(s => s ? { ...s, expiresAt: "" } : s)}
+                    >Clear</button>
+                  )}
+                </div>
+              </div>
               <div className="flex items-center gap-1.5 text-xs" style={{ color: "#475569" }}>
                 <History className="w-3 h-3" />
                 The previous version will be saved to audit history before saving.
               </div>
-              <Button className="w-full" disabled={!editSop.title || updateMut.isPending} onClick={() => updateMut.mutate({ id: editSop.id, title: editSop.title, category: editSop.category || undefined, content: editSop.content || undefined, tags: editSop.tags || undefined, driveUrl: editSop.driveUrl || undefined, version: editSop.version || undefined, owner: editSop.owner || undefined, changeNote: editSop.changeNote || undefined })}>
+              <Button className="w-full" disabled={!editSop.title || updateMut.isPending} onClick={() => {
+                // Save SOP content changes
+                updateMut.mutate({ id: editSop.id, title: editSop.title, category: editSop.category || undefined, content: editSop.content || undefined, tags: editSop.tags || undefined, driveUrl: editSop.driveUrl || undefined, version: editSop.version || undefined, owner: editSop.owner || undefined, changeNote: editSop.changeNote || undefined });
+                // Save expiry date separately
+                const expiresAtMs = editSop.expiresAt ? new Date(editSop.expiresAt).getTime() : null;
+                setExpiryMut.mutate({ id: editSop.id, expiresAt: expiresAtMs });
+              }}>
                 {updateMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Changes"}
               </Button>
             </div>
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Expiring Soon Panel */}
+      {showExpiring && (
+        <div className="mt-6 rounded-xl overflow-hidden" style={{ border: "1px solid rgba(245,158,11,0.3)", background: "rgba(245,158,11,0.04)" }}>
+          <div className="flex items-center justify-between px-5 py-3" style={{ borderBottom: "1px solid rgba(245,158,11,0.15)" }}>
+            <div className="flex items-center gap-2">
+              <CalendarClock size={16} style={{ color: "#f59e0b" }} />
+              <h2 className="text-sm font-semibold" style={{ color: "#fbbf24" }}>SOPs Expiring Within 30 Days</h2>
+              {expiringSops && (
+                <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(245,158,11,0.2)", color: "#f59e0b" }}>
+                  {expiringSops.length} SOP{expiringSops.length !== 1 ? 's' : ''}
+                </span>
+              )}
+            </div>
+            <p className="text-xs" style={{ color: "#78716c" }}>Review and update these SOPs before they expire</p>
+          </div>
+          {!expiringSops ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="w-5 h-5 animate-spin" style={{ color: "#f59e0b" }} />
+            </div>
+          ) : expiringSops.length === 0 ? (
+            <div className="text-center py-8" style={{ color: "#78716c" }}>
+              <CalendarClock size={32} className="mx-auto mb-2 opacity-20" />
+              <p className="text-sm">No SOPs expiring in the next 30 days.</p>
+            </div>
+          ) : (
+            <div className="divide-y" style={{ borderColor: "rgba(245,158,11,0.1)" }}>
+              {expiringSops.map((s: any) => (
+                <div key={s.id} className="flex items-center justify-between px-5 py-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <TriangleAlert size={14} style={{ color: daysUntil(s.expires_at) <= 7 ? "#ef4444" : "#f59e0b", flexShrink: 0 }} />
+                    <span className="text-sm font-medium truncate" style={{ color: "#e2e8f0" }}>{s.title}</span>
+                    <span className="text-xs shrink-0" style={{ color: "#64748b" }}>{s.owner}</span>
+                    <span className="text-xs px-2 py-0.5 rounded-full shrink-0" style={{
+                      background: daysUntil(s.expires_at) <= 7 ? "rgba(239,68,68,0.15)" : "rgba(245,158,11,0.15)",
+                      color: daysUntil(s.expires_at) <= 7 ? "#f87171" : "#f59e0b",
+                      border: `1px solid ${daysUntil(s.expires_at) <= 7 ? "rgba(239,68,68,0.3)" : "rgba(245,158,11,0.3)"}`
+                    }}>
+                      {daysUntil(s.expires_at) <= 0 ? 'Expired' : `${daysUntil(s.expires_at)}d left`}
+                    </span>
+                    <span className="text-xs shrink-0" style={{ color: "#64748b" }}>
+                      {new Date(s.expires_at).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs shrink-0"
+                    style={{ borderColor: "rgba(245,158,11,0.4)", color: "#f59e0b" }}
+                    onClick={() => {
+                      const sopFull = sops?.find((x: any) => x.id === s.id);
+                      if (sopFull) {
+                        setEditSop({ id: sopFull.id, title: sopFull.title, category: sopFull.category ?? "", content: sopFull.content ?? "", tags: sopFull.tags ?? "", driveUrl: sopFull.driveUrl ?? "", version: sopFull.version ?? "", owner: sopFull.owner ?? "", changeNote: "", expiresAt: new Date(s.expires_at).toISOString().slice(0,10) });
+                        setEditOpen(true);
+                      }
+                    }}
+                  >
+                    <Pencil size={11} className="mr-1" /> Update
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Version History Panel */}
       {historyForSopId !== null && (

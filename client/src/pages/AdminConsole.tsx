@@ -8,13 +8,13 @@ import {
   Clock, Zap, Database, Eye, Lock, ChevronRight, BarChart2,
   UserCheck, Globe, FileText, ShieldAlert, LogIn, LogOut,
   FileDown, Gavel, ChevronDown, ChevronUp, Loader2, Mail,
-  Download, Filter, Star
+  Download, Filter, Star, Award, History, Search, X, ShieldCheck, AlertCircle
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 
-type Tab = "overview" | "users" | "tenants" | "ai" | "health" | "leads";
+type Tab = "overview" | "users" | "tenants" | "ai" | "health" | "leads" | "certificates" | "reports";
 
 // ── Per-user Security History Panel ──────────────────────────────────────────
 function UserSecurityHistory({ openId, name }: { openId: string; name: string }) {
@@ -229,6 +229,30 @@ export default function AdminConsole() {
     onError: (e) => toast.error(e.message),
   });
 
+  // ── Certificate Registry ──────────────────────────────────────────────────
+  const [certSearch, setCertSearch] = useState("");
+  const [verifyId, setVerifyId] = useState("");
+  const [verifyResult, setVerifyResult] = useState<any>(null);
+  const [verifyLoading, setVerifyLoading] = useState(false);
+  const [expandedReport, setExpandedReport] = useState<number | null>(null);
+  const [revokeId, setRevokeId] = useState("");
+  const [revokeReason, setRevokeReason] = useState("");
+
+  const { data: certsData, refetch: refetchCerts } = trpc.certificates.adminList.useQuery(
+    { search: certSearch || undefined },
+    { enabled: tab === "certificates" }
+  );
+  const revokeCert = trpc.certificates.revoke.useMutation({
+    onSuccess: () => { toast.success("Certificate revoked"); refetchCerts(); setRevokeId(""); setRevokeReason(""); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  // ── Compliance Report History ─────────────────────────────────────────────
+  const { data: reportsData } = trpc.system.complianceReportHistory.useQuery(
+    { limit: 50 },
+    { enabled: tab === "reports" }
+  );
+
   const fetchHealth = async () => {
     setHealthLoading(true);
     try {
@@ -260,6 +284,8 @@ export default function AdminConsole() {
     { id: "tenants", label: "Tenants", icon: Building2 },
     { id: "ai", label: "AI Analysts", icon: Bot },
     { id: "leads", label: "Demo Leads", icon: Mail },
+    { id: "certificates", label: "Certificates", icon: Award },
+    { id: "reports", label: "Report History", icon: History },
     { id: "health", label: "System Health", icon: Activity },
   ];
 
@@ -858,6 +884,248 @@ export default function AdminConsole() {
             </div>
           );
         })()}
+
+        {/* ── Certificate Registry ── */}
+        {tab === "certificates" && (
+          <div className="space-y-6">
+            {/* Verify Certificate */}
+            <div className="rounded-xl p-5" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
+              <h2 className="text-base font-semibold mb-3 flex items-center gap-2" style={{ color: "#e2e8f0" }}>
+                <ShieldCheck className="w-4 h-4" style={{ color: "#34d399" }} />
+                Verify a Certificate
+              </h2>
+              <div className="flex gap-2">
+                <input
+                  className="flex-1 px-3 py-2 rounded-lg text-sm"
+                  style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "#e2e8f0" }}
+                  placeholder="Enter certificate ID (e.g. CERT-abc123)"
+                  value={verifyId}
+                  onChange={e => { setVerifyId(e.target.value); setVerifyResult(null); }}
+                />
+                <Button size="sm" disabled={verifyLoading || !verifyId.trim()} onClick={async () => {
+                  setVerifyLoading(true);
+                  try {
+                    const res = await fetch(`/api/trpc/certificates.verify?input=${encodeURIComponent(JSON.stringify({ json: { certId: verifyId.trim() } }))}`);
+                    const json = await res.json();
+                    setVerifyResult(json?.result?.data?.json ?? json?.result?.data ?? null);
+                  } catch { setVerifyResult({ valid: false }); }
+                  finally { setVerifyLoading(false); }
+                }} style={{ background: "#2563eb", color: "#fff" }}>
+                  {verifyLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
+                  Verify
+                </Button>
+              </div>
+              {verifyResult && (
+                <div className="mt-3 p-3 rounded-lg" style={{
+                  background: verifyResult.valid ? "rgba(52,211,153,0.08)" : "rgba(248,113,113,0.08)",
+                  border: `1px solid ${verifyResult.valid ? "rgba(52,211,153,0.3)" : "rgba(248,113,113,0.3)"}`
+                }}>
+                  {verifyResult.valid ? (
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <CheckCircle className="w-4 h-4" style={{ color: "#34d399" }} />
+                        <span className="text-sm font-semibold" style={{ color: "#34d399" }}>Valid Certificate</span>
+                      </div>
+                      <div className="text-xs space-y-0.5" style={{ color: "#94a3b8" }}>
+                        <div><span style={{ color: "#cbd5e1" }}>Holder:</span> {verifyResult.cert?.user_name ?? '—'}</div>
+                        <div><span style={{ color: "#cbd5e1" }}>Module:</span> {verifyResult.cert?.module_title ?? verifyResult.cert?.module_id ?? '—'}</div>
+                        <div><span style={{ color: "#cbd5e1" }}>Issued:</span> {verifyResult.cert?.issued_at ? new Date(verifyResult.cert.issued_at).toLocaleDateString() : '—'}</div>
+                        <div><span style={{ color: "#cbd5e1" }}>Certificate ID:</span> {verifyResult.cert?.cert_id ?? '—'}</div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <XCircle className="w-4 h-4" style={{ color: "#f87171" }} />
+                      <span className="text-sm" style={{ color: "#f87171" }}>Certificate not found or has been revoked.</span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* All Certificates */}
+            <div className="rounded-xl p-5" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-base font-semibold flex items-center gap-2" style={{ color: "#e2e8f0" }}>
+                  <Award className="w-4 h-4" style={{ color: "#f59e0b" }} />
+                  Certificate Registry
+                  {certsData && <Badge className="ml-1 text-xs" style={{ background: "rgba(245,158,11,0.15)", color: "#f59e0b", border: "1px solid rgba(245,158,11,0.3)" }}>{(certsData as any[]).length}</Badge>}
+                </h2>
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "#64748b" }} />
+                  <input
+                    className="pl-8 pr-3 py-1.5 rounded-lg text-xs"
+                    style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "#e2e8f0", width: 200 }}
+                    placeholder="Search name or cert ID"
+                    value={certSearch}
+                    onChange={e => setCertSearch(e.target.value)}
+                  />
+                </div>
+              </div>
+              {!certsData ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="w-5 h-5 animate-spin" style={{ color: "#2563eb" }} />
+                </div>
+              ) : (certsData as any[]).length === 0 ? (
+                <div className="text-center py-8" style={{ color: "#64748b" }}>
+                  <Award className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                  <p className="text-sm">No certificates issued yet.</p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.07)" }}>
+                        {["Certificate ID", "Holder", "Email", "Module", "Completed", "Issued", "Status", ""].map(h => (
+                          <th key={h} className="text-left py-2 px-3 font-medium" style={{ color: "#64748b" }}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(certsData as any[]).map((c: any) => (
+                        <tr key={c.id} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                          <td className="py-2 px-3 font-mono" style={{ color: "#93c5fd" }}>{c.cert_id}</td>
+                          <td className="py-2 px-3" style={{ color: "#e2e8f0" }}>{c.user_name ?? '—'}</td>
+                          <td className="py-2 px-3" style={{ color: "#94a3b8" }}>{c.email ?? '—'}</td>
+                          <td className="py-2 px-3" style={{ color: "#cbd5e1" }}>{c.module_title ?? c.module_id}</td>
+                          <td className="py-2 px-3" style={{ color: "#94a3b8" }}>{c.completed_at ? new Date(c.completed_at).toLocaleDateString() : '—'}</td>
+                          <td className="py-2 px-3" style={{ color: "#94a3b8" }}>{c.issued_at ? new Date(c.issued_at).toLocaleDateString() : '—'}</td>
+                          <td className="py-2 px-3">
+                            {c.revoked
+                              ? <Badge style={{ background: "rgba(248,113,113,0.15)", color: "#f87171", border: "1px solid rgba(248,113,113,0.3)" }}>Revoked</Badge>
+                              : <Badge style={{ background: "rgba(52,211,153,0.15)", color: "#34d399", border: "1px solid rgba(52,211,153,0.3)" }}>Valid</Badge>}
+                          </td>
+                          <td className="py-2 px-3">
+                            {!c.revoked && (
+                              revokeId === c.cert_id ? (
+                                <div className="flex items-center gap-1">
+                                  <input
+                                    className="px-2 py-1 rounded text-xs"
+                                    style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "#e2e8f0", width: 120 }}
+                                    placeholder="Reason"
+                                    value={revokeReason}
+                                    onChange={e => setRevokeReason(e.target.value)}
+                                  />
+                                  <Button size="sm" className="text-xs h-6 px-2" style={{ background: "#dc2626", color: "#fff" }}
+                                    disabled={revokeCert.isPending || !revokeReason.trim()}
+                                    onClick={() => revokeCert.mutate({ certId: c.cert_id, reason: revokeReason })}>
+                                    Confirm
+                                  </Button>
+                                  <Button size="sm" variant="ghost" className="text-xs h-6 px-2" onClick={() => setRevokeId("")}>
+                                    Cancel
+                                  </Button>
+                                </div>
+                              ) : (
+                                <Button size="sm" variant="ghost" className="text-xs h-6 px-2" style={{ color: "#f87171" }}
+                                  onClick={() => { setRevokeId(c.cert_id); setRevokeReason(""); }}>
+                                  Revoke
+                                </Button>
+                              )
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ── Compliance Report History ── */}
+        {tab === "reports" && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold flex items-center gap-2" style={{ color: "#e2e8f0" }}>
+                <History className="w-4 h-4" style={{ color: "#60a5fa" }} />
+                Compliance Report History
+              </h2>
+              <span className="text-xs" style={{ color: "#64748b" }}>Auto-generated on the 1st of each month · Manual triggers logged here too</span>
+            </div>
+            {!reportsData ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="w-5 h-5 animate-spin" style={{ color: "#2563eb" }} />
+              </div>
+            ) : (reportsData as any[]).length === 0 ? (
+              <div className="text-center py-12" style={{ color: "#64748b" }}>
+                <History className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                <p className="text-sm">No compliance reports generated yet.</p>
+                <p className="text-xs mt-1">Reports are auto-sent on the 1st of each month, or trigger one manually from the System Health tab.</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {(reportsData as any[]).map((r: any) => (
+                  <div key={r.id} className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(255,255,255,0.07)" }}>
+                    <button
+                      className="w-full flex items-center justify-between px-5 py-3 text-left"
+                      style={{ background: expandedReport === r.id ? "rgba(37,99,235,0.08)" : "rgba(255,255,255,0.02)" }}
+                      onClick={() => setExpandedReport(expandedReport === r.id ? null : r.id)}
+                    >
+                      <div className="flex items-center gap-6">
+                        <div>
+                          <div className="text-sm font-semibold" style={{ color: "#e2e8f0" }}>{r.report_month}</div>
+                          <div className="text-xs mt-0.5" style={{ color: "#64748b" }}>
+                            {r.triggered_by?.startsWith('manual:') ? `Manual — ${r.triggered_by.replace('manual:', '')}` : 'Scheduled'}
+                            {' · '}{new Date(r.created_at).toLocaleString()}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-4">
+                          {[
+                            { label: "ISO", val: r.iso_rate, good: 80 },
+                            { label: "DORA", val: r.dora_rate, good: 80 },
+                            { label: "GDPR", val: r.gdpr_rate, good: 80 },
+                          ].map(m => (
+                            <div key={m.label} className="text-center">
+                              <div className="text-xs font-bold" style={{ color: m.val >= m.good ? "#34d399" : m.val >= 60 ? "#f59e0b" : "#f87171" }}>{m.val ?? 0}%</div>
+                              <div className="text-xs" style={{ color: "#64748b" }}>{m.label}</div>
+                            </div>
+                          ))}
+                          <div className="text-center">
+                            <div className="text-xs font-bold" style={{ color: (r.open_findings ?? 0) > 0 ? "#f59e0b" : "#34d399" }}>{r.open_findings ?? 0}</div>
+                            <div className="text-xs" style={{ color: "#64748b" }}>Open</div>
+                          </div>
+                          <div className="text-center">
+                            <div className="text-xs font-bold" style={{ color: (r.overdue_cas ?? 0) > 0 ? "#f87171" : "#34d399" }}>{r.overdue_cas ?? 0}</div>
+                            <div className="text-xs" style={{ color: "#64748b" }}>Overdue</div>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge style={{ background: "rgba(37,99,235,0.15)", color: "#60a5fa", border: "1px solid rgba(37,99,235,0.3)", fontSize: 10 }}>
+                          Sent to {r.sent_to}
+                        </Badge>
+                        {expandedReport === r.id ? <ChevronUp className="w-4 h-4" style={{ color: "#64748b" }} /> : <ChevronDown className="w-4 h-4" style={{ color: "#64748b" }} />}
+                      </div>
+                    </button>
+                    {expandedReport === r.id && (
+                      <div className="px-5 py-4" style={{ background: "rgba(255,255,255,0.02)", borderTop: "1px solid rgba(255,255,255,0.06)" }}>
+                        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                          {[
+                            { label: "ISO 27001", value: `${r.iso_rate ?? 0}%`, color: r.iso_rate >= 80 ? "#34d399" : r.iso_rate >= 60 ? "#f59e0b" : "#f87171" },
+                            { label: "DORA", value: `${r.dora_rate ?? 0}%`, color: r.dora_rate >= 80 ? "#34d399" : r.dora_rate >= 60 ? "#f59e0b" : "#f87171" },
+                            { label: "GDPR", value: `${r.gdpr_rate ?? 0}%`, color: r.gdpr_rate >= 80 ? "#34d399" : r.gdpr_rate >= 60 ? "#f59e0b" : "#f87171" },
+                            { label: "Open Findings", value: r.open_findings ?? 0, color: (r.open_findings ?? 0) > 0 ? "#f59e0b" : "#34d399" },
+                            { label: "Overdue CAs", value: r.overdue_cas ?? 0, color: (r.overdue_cas ?? 0) > 0 ? "#f87171" : "#34d399" },
+                          ].map(m => (
+                            <div key={m.label} className="rounded-lg p-3" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
+                              <div className="text-lg font-bold" style={{ color: m.color }}>{m.value}</div>
+                              <div className="text-xs mt-0.5" style={{ color: "#64748b" }}>{m.label}</div>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="mt-3 text-xs" style={{ color: "#64748b" }}>
+                          Triggered by: <span style={{ color: "#94a3b8" }}>{r.triggered_by}</span>
+                          {' · '} Generated: <span style={{ color: "#94a3b8" }}>{new Date(r.created_at).toLocaleString()}</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
       </div>
     </div>

@@ -470,9 +470,35 @@ export const appRouter = router({
         } catch { /* non-blocking */ }
         return { success: true };
       }),
-  }),
 
-  // ─── TRAINING PROGRESS ───────────────────────────────────────────────────────
+    /** Set or clear the expiry date on a SOP */
+    setExpiry: protectedProcedure
+      .input(z.object({ id: z.number(), expiresAt: z.number().nullable() }))
+      .mutation(async ({ input, ctx }) => {
+        if (!['admin', 'manager'].includes(ctx.user.role ?? '')) throw new TRPCError({ code: 'FORBIDDEN' });
+        await rawQuery(
+          `UPDATE sops SET expires_at = ? WHERE id = ?`,
+          [input.expiresAt, input.id]
+        );
+        return { success: true };
+      }),
+
+    /** List SOPs expiring within the next N days */
+    getExpiring: protectedProcedure
+      .input(z.object({ days: z.number().min(1).max(365).optional() }))
+      .query(async ({ input, ctx }) => {
+        const days = input.days ?? 30;
+        const cutoff = Date.now() + days * 86400000;
+        return rawQuery(
+          `SELECT id, title, owner, approval_status, expires_at, tenant_id
+           FROM sops
+           WHERE expires_at IS NOT NULL AND expires_at <= ? AND expires_at >= ? AND deleted_at IS NULL
+           ORDER BY expires_at ASC`,
+          [cutoff, Date.now()]
+        ) as Promise<Array<{ id: number; title: string; owner: string; approval_status: string; expires_at: number; tenant_id: string }>>;
+      }),
+  }),
+  // ─── TRAINING PROGRESS ────────────────────────────────────────────────────────────────────────
   trainingProgress: router({
     /** Get all module progress records for the current user */
     getAll: protectedProcedure.query(async ({ ctx }) => {
@@ -553,6 +579,72 @@ export const appRouter = router({
       }>;
       return rows;
     }),
+  }),
+
+  // ─── CERTIFICATE REGISTRY ────────────────────────────────────────────────────
+  certificates: router({
+    /** Issue a certificate and store it in the registry */
+    issue: protectedProcedure
+      .input(z.object({
+        certId: z.string().max(64),
+        moduleId: z.string().max(100),
+        moduleTitle: z.string().max(255),
+        completedAt: z.number(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        await rawQuery(
+          `INSERT IGNORE INTO training_certificates (cert_id, user_id, user_name, module_id, module_title, completed_at, issued_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [input.certId, ctx.user.id, ctx.user.name ?? ctx.user.email, input.moduleId, input.moduleTitle, input.completedAt, Date.now()]
+        );
+        return { success: true };
+      }),
+
+    /** Get all certificates for the current user */
+    myList: protectedProcedure.query(async ({ ctx }) => {
+      return rawQuery(
+        `SELECT * FROM training_certificates WHERE user_id = ? AND revoked = 0 ORDER BY issued_at DESC`,
+        [ctx.user.id]
+      ) as Promise<Array<{ id: number; cert_id: string; module_id: string; module_title: string; completed_at: number; issued_at: number }>>;
+    }),
+
+    /** Admin: list all issued certificates */
+    adminList: protectedProcedure
+      .input(z.object({ search: z.string().optional(), moduleId: z.string().optional() }))
+      .query(async ({ input, ctx }) => {
+        if (!['admin', 'manager'].includes(ctx.user.role ?? '')) throw new TRPCError({ code: 'FORBIDDEN' });
+        let sql = `SELECT tc.*, u.email FROM training_certificates tc LEFT JOIN users u ON u.id = tc.user_id WHERE 1=1`;
+        const params: any[] = [];
+        if (input.search) { sql += ` AND (tc.user_name LIKE ? OR tc.cert_id LIKE ?)`; params.push(`%${input.search}%`, `%${input.search}%`); }
+        if (input.moduleId) { sql += ` AND tc.module_id = ?`; params.push(input.moduleId); }
+        sql += ` ORDER BY tc.issued_at DESC LIMIT 200`;
+        return rawQuery(sql, params) as Promise<Array<any>>;
+      }),
+
+    /** Verify a certificate by ID (public) */
+    verify: publicProcedure
+      .input(z.object({ certId: z.string().max(64) }))
+      .query(async ({ input }) => {
+        const rows = await rawQuery(
+          `SELECT tc.*, u.email FROM training_certificates tc LEFT JOIN users u ON u.id = tc.user_id WHERE tc.cert_id = ? LIMIT 1`,
+          [input.certId]
+        ) as Array<any>;
+        if (rows.length === 0) return { valid: false };
+        const cert = rows[0];
+        return { valid: !cert.revoked, cert: cert.revoked ? null : cert };
+      }),
+
+    /** Admin: revoke a certificate */
+    revoke: protectedProcedure
+      .input(z.object({ certId: z.string().max(64), reason: z.string().max(500) }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
+        await rawQuery(
+          `UPDATE training_certificates SET revoked = 1, revoked_reason = ? WHERE cert_id = ?`,
+          [input.reason, input.certId]
+        );
+        return { success: true };
+      }),
   }),
 
   // ─── TOOL 2: MONITORING SEARCHES ────────────────────────────────────────────
