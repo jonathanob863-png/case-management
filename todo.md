@@ -1190,3 +1190,21 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Tenant org-level platform config (saveOrgPlatformConfig + getOrgPlatformConfig)
 - [x] Sidebar module gating via orgConfig.activeModules
 - [x] Build Your Platform org-wide toggle for admins
+
+## Intel Hub Enhancements + Bulk Upload
+- [ ] MarkerClusterer clustering on Intel Hub map
+- [ ] Proximity radius rings when location selected
+- [ ] RAZOR escalation deep-link to Intel Hub
+- [ ] Bulk location upload (CSV/Excel) with map plotting
+- [ ] Template CSV download for bulk upload
+
+## Intel Hub v3 (2026-04-03)
+- [x] MarkerClusterer for RAZOR pins (numbered clusters, auto-expand on zoom)
+- [x] MarkerClusterer for monitored locations and uploaded locations
+- [x] Proximity radius ring when location/uploaded pin selected (slider 1-100km)
+- [x] RAZOR deep-link: ?incident=<id> pre-selects and flies to incident
+- [x] Bulk location upload (CSV + Excel) with drag-and-drop modal
+- [x] CSV template download
+- [x] Uploaded locations plotted as cyan layer with clustering
+- [x] Uploaded location detail panel with proximity ring + fly-to
+- [x] "Uploaded Locations" layer toggle in sidebar with count badge

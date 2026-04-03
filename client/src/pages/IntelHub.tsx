@@ -1,35 +1,32 @@
 /**
  * IntelHub — Unified Intelligence Operations Centre
  *
- * Map-first design: Google Maps is the primary canvas.
- * All four intelligence data layers are plotted directly onto the map:
- *   1. RAZOR incidents (coloured severity pins)
- *   2. Location Monitor (monitored locations + personnel + proximity alerts)
- *   3. Country Risk choropleth (circle overlays per country)
- *   4. Intel Register entities (company/subject pins)
- *
- * Side panels:
- *   - Left: Layer toggles + live RAZOR feed
- *   - Right (slide-in): Click-to-inspect drill-down for any pin
+ * Enhancements:
+ *   - MarkerClusterer for RAZOR + location pins
+ *   - Proximity radius rings when a location is selected
+ *   - RAZOR deep-link: ?incident=<id> pre-selects and flies to an incident
+ *   - Bulk location upload (CSV / Excel) with map plotting
  */
-import { useState, useCallback, useRef, useMemo } from "react";
+import { useState, useCallback, useRef, useMemo, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { MapView } from "@/components/Map";
+import { MarkerClusterer } from "@googlemaps/markerclusterer";
+import * as XLSX from "xlsx";
 import {
-  Zap, MapPin, Shield, Users, Building2, AlertTriangle,
+  Zap, MapPin, Shield, Users, Building2,
   Eye, EyeOff, RefreshCw, X, ChevronRight, Globe,
-  Activity, Clock, Filter, Layers, Bell, Search,
-  CheckCircle2, Circle, ExternalLink, Info
+  Filter, Layers, Bell, Search,
+  Info, Upload, Download, CheckCircle2, AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 
 // ── Severity config ──────────────────────────────────────────────────────────
-const SEV: Record<string, { color: string; bg: string; border: string; label: string }> = {
-  critical: { color: "#ef4444", bg: "rgba(239,68,68,0.18)", border: "rgba(239,68,68,0.5)", label: "CRITICAL" },
-  high:     { color: "#f97316", bg: "rgba(249,115,22,0.18)", border: "rgba(249,115,22,0.5)", label: "HIGH" },
-  medium:   { color: "#eab308", bg: "rgba(234,179,8,0.18)",  border: "rgba(234,179,8,0.5)",  label: "MEDIUM" },
-  low:      { color: "#22c55e", bg: "rgba(34,197,94,0.18)",  border: "rgba(34,197,94,0.5)",  label: "LOW" },
-  info:     { color: "#3b82f6", bg: "rgba(59,130,246,0.18)", border: "rgba(59,130,246,0.5)", label: "INFO" },
+const SEV: Record<string, { color: string; label: string }> = {
+  critical: { color: "#ef4444", label: "CRITICAL" },
+  high:     { color: "#f97316", label: "HIGH"     },
+  medium:   { color: "#eab308", label: "MEDIUM"   },
+  low:      { color: "#22c55e", label: "LOW"       },
+  info:     { color: "#3b82f6", label: "INFO"      },
 };
 
 const RISK_FILL: Record<string, string> = {
@@ -67,25 +64,29 @@ function timeAgo(ts: number | string | null | undefined): string {
   return `${Math.floor(hrs / 24)}d ago`;
 }
 
-// ── Layer toggle state ────────────────────────────────────────────────────────
-type LayerKey = "razor" | "locations" | "personnel" | "alerts" | "countryRisk" | "entities";
+// ── Layer config ──────────────────────────────────────────────────────────────
+type LayerKey = "razor" | "locations" | "personnel" | "alerts" | "countryRisk" | "uploaded";
 
-interface LayerConfig {
-  key: LayerKey;
-  label: string;
-  icon: React.ReactNode;
-  color: string;
-  defaultOn: boolean;
-}
-
-const LAYERS: LayerConfig[] = [
-  { key: "razor",      label: "RAZOR Incidents",   icon: <Zap className="w-3.5 h-3.5" />,        color: "#ef4444", defaultOn: true  },
-  { key: "locations",  label: "Monitored Locations",icon: <MapPin className="w-3.5 h-3.5" />,     color: "#3b82f6", defaultOn: true  },
-  { key: "personnel",  label: "Personnel",          icon: <Users className="w-3.5 h-3.5" />,      color: "#8b5cf6", defaultOn: true  },
-  { key: "alerts",     label: "Proximity Alerts",   icon: <Bell className="w-3.5 h-3.5" />,       color: "#f97316", defaultOn: true  },
-  { key: "countryRisk",label: "Country Risk",       icon: <Shield className="w-3.5 h-3.5" />,     color: "#22c55e", defaultOn: false },
-  { key: "entities",   label: "Intel Entities",     icon: <Building2 className="w-3.5 h-3.5" />,  color: "#06b6d4", defaultOn: false },
+const LAYERS = [
+  { key: "razor"      as LayerKey, label: "RAZOR Incidents",    icon: <Zap className="w-3.5 h-3.5" />,       color: "#ef4444", defaultOn: true  },
+  { key: "locations"  as LayerKey, label: "Monitored Locations", icon: <MapPin className="w-3.5 h-3.5" />,    color: "#3b82f6", defaultOn: true  },
+  { key: "personnel"  as LayerKey, label: "Personnel",           icon: <Users className="w-3.5 h-3.5" />,     color: "#8b5cf6", defaultOn: true  },
+  { key: "alerts"     as LayerKey, label: "Proximity Alerts",    icon: <Bell className="w-3.5 h-3.5" />,      color: "#f97316", defaultOn: true  },
+  { key: "countryRisk"as LayerKey, label: "Country Risk",        icon: <Shield className="w-3.5 h-3.5" />,    color: "#22c55e", defaultOn: false },
+  { key: "uploaded"   as LayerKey, label: "Uploaded Locations",  icon: <Upload className="w-3.5 h-3.5" />,    color: "#06b6d4", defaultOn: true  },
 ];
+
+// ── Bulk-upload location row ──────────────────────────────────────────────────
+interface UploadedLocation {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  type?: string;
+  country?: string;
+  notes?: string;
+  riskLevel?: string;
+}
 
 // ── Selected item type ────────────────────────────────────────────────────────
 type SelectedItem =
@@ -94,15 +95,36 @@ type SelectedItem =
   | { type: "personnel";data: any }
   | { type: "alert";    data: any }
   | { type: "country";  data: any }
-  | { type: "entity";   data: any }
+  | { type: "uploaded"; data: UploadedLocation }
   | null;
+
+// ── CSV template ──────────────────────────────────────────────────────────────
+const CSV_TEMPLATE = `name,lat,lng,type,country,notes,riskLevel
+Headquarters,51.5074,-0.1278,Office,United Kingdom,Main HQ,Low
+Dubai Office,25.2048,55.2708,Office,UAE,Regional hub,Medium
+Executive Residence,48.8566,2.3522,Residence,France,CEO Paris residence,High
+`;
+
+function downloadTemplate() {
+  const blob = new Blob([CSV_TEMPLATE], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "intel-hub-locations-template.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 // ── Main component ────────────────────────────────────────────────────────────
 export default function IntelHub() {
   const mapRef = useRef<google.maps.Map | null>(null);
-  const markersRef = useRef<google.maps.Marker[]>([]);
+  const clustererRef = useRef<MarkerClusterer | null>(null);
+  const locationClustererRef = useRef<MarkerClusterer | null>(null);
+  const uploadedClustererRef = useRef<MarkerClusterer | null>(null);
   const circlesRef = useRef<google.maps.Circle[]>([]);
+  const proximityRingRef = useRef<google.maps.Circle | null>(null);
   const infoWindowRef = useRef<google.maps.InfoWindow | null>(null);
+  const nonClusteredMarkersRef = useRef<google.maps.Marker[]>([]);
 
   const [layers, setLayers] = useState<Record<LayerKey, boolean>>(() =>
     Object.fromEntries(LAYERS.map(l => [l.key, l.defaultOn])) as Record<LayerKey, boolean>
@@ -112,17 +134,21 @@ export default function IntelHub() {
   const [searchQuery, setSearchQuery] = useState("");
   const [sevFilter, setSevFilter] = useState<string>("all");
   const [timeRange, setTimeRange] = useState<"24h" | "7d" | "30d">("7d");
+  const [uploadedLocations, setUploadedLocations] = useState<UploadedLocation[]>([]);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploadDragging, setUploadDragging] = useState(false);
+  const [proximityKm, setProximityKm] = useState(5);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // ── Deep-link: ?incident=<id> ─────────────────────────────────────────────
+  const deepLinkId = useMemo(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get("incident");
+  }, []);
 
   // ── Data queries ─────────────────────────────────────────────────────────
-  const timeMs = useMemo(() => {
-    const now = Date.now();
-    if (timeRange === "24h") return now - 86_400_000;
-    if (timeRange === "7d")  return now - 7 * 86_400_000;
-    return now - 30 * 86_400_000;
-  }, [timeRange]);
-
   const { data: razorEntries = [], isLoading: razorLoading, refetch: refetchRazor } =
-    trpc.razor.getOsintFeed.useQuery({ limit: 200 }, { staleTime: 60_000 });
+    trpc.razor.getOsintFeed.useQuery({ limit: 300 }, { staleTime: 60_000 });
 
   const { data: countryRisks = [] } =
     trpc.countryRisk.list.useQuery({}, { staleTime: 300_000 });
@@ -136,12 +162,23 @@ export default function IntelHub() {
   const { data: alerts = [] } =
     trpc.locationMonitor.getAlerts.useQuery({ limit: 50 }, { staleTime: 30_000 });
 
-  const { data: razorStats } =
-    trpc.razor.getDashboardStats.useQuery(undefined, { staleTime: 60_000 });
+  // ── Handle deep-link after data loads ────────────────────────────────────
+  useEffect(() => {
+    if (!deepLinkId || !razorEntries.length) return;
+    const entry = (razorEntries as any[]).find((e: any) => String(e.id) === deepLinkId);
+    if (!entry) return;
+    setSelected({ type: "razor", data: entry });
+    const lat = entry.lat ?? entry.latitude;
+    const lng = entry.lng ?? entry.longitude;
+    if (lat && lng && mapRef.current) {
+      mapRef.current.panTo({ lat: Number(lat), lng: Number(lng) });
+      mapRef.current.setZoom(8);
+    }
+  }, [deepLinkId, razorEntries]);
 
   // ── Filtered RAZOR entries ────────────────────────────────────────────────
   const filteredRazor = useMemo(() => {
-    return razorEntries.filter((e: any) => {
+    return (razorEntries as any[]).filter((e: any) => {
       if (sevFilter !== "all" && e.severity !== sevFilter) return false;
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
@@ -153,25 +190,47 @@ export default function IntelHub() {
     });
   }, [razorEntries, sevFilter, searchQuery]);
 
-  // ── Map initialisation ────────────────────────────────────────────────────
-  const handleMapReady = useCallback((map: google.maps.Map) => {
-    mapRef.current = map;
-    map.setCenter({ lat: 20, lng: 10 });
-    map.setZoom(2);
-    infoWindowRef.current = new google.maps.InfoWindow();
-    renderAllLayers(map);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // ── Proximity ring helpers ────────────────────────────────────────────────
+  const showProximityRing = useCallback((lat: number, lng: number, radiusKm: number) => {
+    if (!mapRef.current) return;
+    if (proximityRingRef.current) {
+      proximityRingRef.current.setMap(null);
+      proximityRingRef.current = null;
+    }
+    proximityRingRef.current = new google.maps.Circle({
+      map: mapRef.current,
+      center: { lat, lng },
+      radius: radiusKm * 1000,
+      fillColor: "#3b82f6",
+      fillOpacity: 0.08,
+      strokeColor: "#3b82f6",
+      strokeOpacity: 0.6,
+      strokeWeight: 2,
+      clickable: false,
+    });
   }, []);
 
-  const clearMarkers = () => {
-    markersRef.current.forEach(m => m.setMap(null));
-    markersRef.current = [];
+  const clearProximityRing = useCallback(() => {
+    if (proximityRingRef.current) {
+      proximityRingRef.current.setMap(null);
+      proximityRingRef.current = null;
+    }
+  }, []);
+
+  // ── Clear all map overlays ────────────────────────────────────────────────
+  const clearAllOverlays = useCallback(() => {
+    if (clustererRef.current) { clustererRef.current.clearMarkers(); }
+    if (locationClustererRef.current) { locationClustererRef.current.clearMarkers(); }
+    if (uploadedClustererRef.current) { uploadedClustererRef.current.clearMarkers(); }
+    nonClusteredMarkersRef.current.forEach(m => m.setMap(null));
+    nonClusteredMarkersRef.current = [];
     circlesRef.current.forEach(c => c.setMap(null));
     circlesRef.current = [];
-  };
+  }, []);
 
+  // ── Render all layers ─────────────────────────────────────────────────────
   const renderAllLayers = useCallback((map: google.maps.Map) => {
-    clearMarkers();
+    clearAllOverlays();
     const iw = infoWindowRef.current;
 
     // ── Layer 1: Country Risk choropleth circles ──────────────────────────
@@ -186,28 +245,26 @@ export default function IntelHub() {
           center: { lat: coords[0], lng: coords[1] },
           radius: 400_000,
           fillColor: fill,
-          fillOpacity: 0.35,
+          fillOpacity: 0.3,
           strokeColor: fill.slice(0, 7),
-          strokeOpacity: 0.6,
+          strokeOpacity: 0.5,
           strokeWeight: 1,
           clickable: true,
         });
-        circle.addListener("click", () => {
-          setSelected({ type: "country", data: cr });
-        });
+        circle.addListener("click", () => setSelected({ type: "country", data: cr }));
         circlesRef.current.push(circle);
       });
     }
 
-    // ── Layer 2: RAZOR incidents ──────────────────────────────────────────
+    // ── Layer 2: RAZOR incidents (clustered) ─────────────────────────────
     if (layers.razor) {
+      const razorMarkers: google.maps.Marker[] = [];
       (filteredRazor as any[]).forEach((e: any) => {
         const lat = e.lat ?? e.latitude;
         const lng = e.lng ?? e.longitude;
         if (!lat || !lng) return;
         const sev = SEV[e.severity ?? "info"] ?? SEV.info;
         const marker = new google.maps.Marker({
-          map,
           position: { lat: Number(lat), lng: Number(lng) },
           title: e.title,
           icon: {
@@ -233,18 +290,40 @@ export default function IntelHub() {
             iw.open(map, marker);
           }
         });
-        markersRef.current.push(marker);
+        razorMarkers.push(marker);
+      });
+      if (clustererRef.current) clustererRef.current.clearMarkers();
+      clustererRef.current = new MarkerClusterer({
+        map,
+        markers: razorMarkers,
+        renderer: {
+          render({ count, position }) {
+            return new google.maps.Marker({
+              position,
+              icon: {
+                path: google.maps.SymbolPath.CIRCLE,
+                scale: Math.min(22, 14 + Math.log2(count) * 2),
+                fillColor: "#ef4444",
+                fillOpacity: 0.85,
+                strokeColor: "#fff",
+                strokeWeight: 2,
+              },
+              label: { text: String(count), color: "#fff", fontSize: "11px", fontWeight: "bold" },
+              zIndex: 200,
+            });
+          },
+        },
       });
     }
 
-    // ── Layer 3: Monitored Locations ──────────────────────────────────────
+    // ── Layer 3: Monitored Locations (clustered) ──────────────────────────
     if (layers.locations) {
+      const locMarkers: google.maps.Marker[] = [];
       (locations as any[]).forEach((loc: any) => {
         const lat = Number(loc.lat ?? loc.latitude);
         const lng = Number(loc.lng ?? loc.longitude);
         if (!lat || !lng) return;
         const marker = new google.maps.Marker({
-          map,
           position: { lat, lng },
           title: loc.name,
           icon: {
@@ -269,7 +348,29 @@ export default function IntelHub() {
             iw.open(map, marker);
           }
         });
-        markersRef.current.push(marker);
+        locMarkers.push(marker);
+      });
+      if (locationClustererRef.current) locationClustererRef.current.clearMarkers();
+      locationClustererRef.current = new MarkerClusterer({
+        map,
+        markers: locMarkers,
+        renderer: {
+          render({ count, position }) {
+            return new google.maps.Marker({
+              position,
+              icon: {
+                path: google.maps.SymbolPath.CIRCLE,
+                scale: Math.min(20, 12 + Math.log2(count) * 2),
+                fillColor: "#3b82f6",
+                fillOpacity: 0.85,
+                strokeColor: "#fff",
+                strokeWeight: 2,
+              },
+              label: { text: String(count), color: "#fff", fontSize: "11px", fontWeight: "bold" },
+              zIndex: 150,
+            });
+          },
+        },
       });
     }
 
@@ -293,10 +394,8 @@ export default function IntelHub() {
           },
           zIndex: 70,
         });
-        marker.addListener("click", () => {
-          setSelected({ type: "personnel", data: p });
-        });
-        markersRef.current.push(marker);
+        marker.addListener("click", () => setSelected({ type: "personnel", data: p }));
+        nonClusteredMarkersRef.current.push(marker);
       });
     }
 
@@ -321,23 +420,98 @@ export default function IntelHub() {
           zIndex: 90,
           animation: google.maps.Animation.BOUNCE,
         });
-        marker.addListener("click", () => {
-          setSelected({ type: "alert", data: a });
-        });
-        markersRef.current.push(marker);
-        // Stop bounce after 2s
+        marker.addListener("click", () => setSelected({ type: "alert", data: a }));
+        nonClusteredMarkersRef.current.push(marker);
         setTimeout(() => marker.setAnimation(null), 2000);
       });
     }
+
+    // ── Layer 6: Uploaded Locations (clustered) ───────────────────────────
+    if (layers.uploaded && uploadedLocations.length > 0) {
+      const uploadMarkers: google.maps.Marker[] = [];
+      uploadedLocations.forEach(loc => {
+        const marker = new google.maps.Marker({
+          position: { lat: loc.lat, lng: loc.lng },
+          title: loc.name,
+          icon: {
+            path: google.maps.SymbolPath.CIRCLE,
+            scale: 7,
+            fillColor: "#06b6d4",
+            fillOpacity: 0.9,
+            strokeColor: "#fff",
+            strokeWeight: 2,
+          },
+          zIndex: 65,
+        });
+        marker.addListener("click", () => {
+          setSelected({ type: "uploaded", data: loc });
+          if (iw) {
+            iw.setContent(`
+              <div style="background:#0f172a;border:1px solid #0891b2;padding:10px 14px;border-radius:8px;font-family:monospace;font-size:12px;color:#e2e8f0;max-width:260px">
+                <div style="color:#06b6d4;font-weight:bold;margin-bottom:4px">📤 ${loc.name}</div>
+                <div style="color:#94a3b8;font-size:11px">${loc.type ?? "Uploaded"} · ${loc.country ?? ""}</div>
+                ${loc.riskLevel ? `<div style="color:#f59e0b;font-size:11px;margin-top:4px">Risk: ${loc.riskLevel}</div>` : ""}
+              </div>
+            `);
+            iw.open(map, marker);
+          }
+        });
+        uploadMarkers.push(marker);
+      });
+      if (uploadedClustererRef.current) uploadedClustererRef.current.clearMarkers();
+      uploadedClustererRef.current = new MarkerClusterer({
+        map,
+        markers: uploadMarkers,
+        renderer: {
+          render({ count, position }) {
+            return new google.maps.Marker({
+              position,
+              icon: {
+                path: google.maps.SymbolPath.CIRCLE,
+                scale: Math.min(20, 12 + Math.log2(count) * 2),
+                fillColor: "#06b6d4",
+                fillOpacity: 0.85,
+                strokeColor: "#fff",
+                strokeWeight: 2,
+              },
+              label: { text: String(count), color: "#fff", fontSize: "11px", fontWeight: "bold" },
+              zIndex: 140,
+            });
+          },
+        },
+      });
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layers, filteredRazor, countryRisks, locations, personnel, alerts]);
+  }, [layers, filteredRazor, countryRisks, locations, personnel, alerts, uploadedLocations]);
+
+  // ── Map init ──────────────────────────────────────────────────────────────
+  const handleMapReady = useCallback((map: google.maps.Map) => {
+    mapRef.current = map;
+    map.setCenter({ lat: 20, lng: 10 });
+    map.setZoom(2);
+    infoWindowRef.current = new google.maps.InfoWindow();
+    renderAllLayers(map);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Re-render when layers or data change
   const prevLayersRef = useRef(layers);
-  if (mapRef.current && (prevLayersRef.current !== layers)) {
+  if (mapRef.current && prevLayersRef.current !== layers) {
     prevLayersRef.current = layers;
     renderAllLayers(mapRef.current);
   }
+
+  // ── When selected location changes, show/hide proximity ring ─────────────
+  useEffect(() => {
+    if (selected?.type === "location" || selected?.type === "uploaded") {
+      const d = selected.data;
+      const lat = Number(d.lat ?? d.latitude);
+      const lng = Number(d.lng ?? d.longitude);
+      if (lat && lng) showProximityRing(lat, lng, proximityKm);
+    } else {
+      clearProximityRing();
+    }
+  }, [selected, proximityKm, showProximityRing, clearProximityRing]);
 
   const toggleLayer = (key: LayerKey) => {
     setLayers(prev => ({ ...prev, [key]: !prev[key] }));
@@ -353,7 +527,80 @@ export default function IntelHub() {
   const critCount = useMemo(() => filteredRazor.filter((e: any) => e.severity === "critical").length, [filteredRazor]);
   const highCount = useMemo(() => filteredRazor.filter((e: any) => e.severity === "high").length, [filteredRazor]);
   const alertCount = useMemo(() => (alerts as any[]).filter((a: any) => !a.acknowledged).length, [alerts]);
-  const locCount = (locations as any[]).length;
+  const locCount = (locations as any[]).length + uploadedLocations.length;
+
+  // ── Bulk upload parser ────────────────────────────────────────────────────
+  const parseFile = useCallback((file: File) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = e.target?.result;
+        let rows: any[] = [];
+
+        if (file.name.endsWith(".csv") || file.type === "text/csv") {
+          const text = typeof data === "string" ? data : new TextDecoder().decode(data as ArrayBuffer);
+          const lines = text.trim().split("\n");
+          const headers = lines[0].split(",").map(h => h.trim().replace(/"/g, "").toLowerCase());
+          rows = lines.slice(1).map(line => {
+            const vals = line.split(",").map(v => v.trim().replace(/"/g, ""));
+            return Object.fromEntries(headers.map((h, i) => [h, vals[i] ?? ""]));
+          });
+        } else {
+          const wb = XLSX.read(data, { type: "array" });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
+        }
+
+        const parsed: UploadedLocation[] = rows
+          .filter(r => r.lat && r.lng && !isNaN(Number(r.lat)) && !isNaN(Number(r.lng)))
+          .map((r, i) => ({
+            id: `upload-${Date.now()}-${i}`,
+            name: r.name ?? r.Name ?? `Location ${i + 1}`,
+            lat: Number(r.lat ?? r.Lat ?? r.latitude ?? r.Latitude),
+            lng: Number(r.lng ?? r.Lng ?? r.longitude ?? r.Longitude ?? r.lon ?? r.Long),
+            type: r.type ?? r.Type ?? "",
+            country: r.country ?? r.Country ?? "",
+            notes: r.notes ?? r.Notes ?? "",
+            riskLevel: r.risklevel ?? r.riskLevel ?? r.RiskLevel ?? r.risk_level ?? "",
+          }));
+
+        if (parsed.length === 0) {
+          toast.error("No valid locations found. Ensure lat/lng columns are present.");
+          return;
+        }
+
+        setUploadedLocations(prev => [...prev, ...parsed]);
+        setLayers(prev => ({ ...prev, uploaded: true }));
+        setUploadOpen(false);
+        toast.success(`${parsed.length} locations uploaded and plotted on map`);
+
+        // Fly to centroid
+        const avgLat = parsed.reduce((s, l) => s + l.lat, 0) / parsed.length;
+        const avgLng = parsed.reduce((s, l) => s + l.lng, 0) / parsed.length;
+        flyTo(avgLat, avgLng, parsed.length === 1 ? 12 : 4);
+      } catch (err) {
+        toast.error("Failed to parse file. Please use the CSV template.");
+      }
+    };
+    if (file.name.endsWith(".csv") || file.type === "text/csv") {
+      reader.readAsText(file);
+    } else {
+      reader.readAsArrayBuffer(file);
+    }
+  }, []);
+
+  const handleFileDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setUploadDragging(false);
+    const file = e.dataTransfer.files[0];
+    if (file) parseFile(file);
+  }, [parseFile]);
+
+  const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) parseFile(file);
+    e.target.value = "";
+  }, [parseFile]);
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
@@ -386,7 +633,7 @@ export default function IntelHub() {
           ))}
         </div>
 
-        {/* Time range + refresh */}
+        {/* Controls */}
         <div className="flex items-center gap-2">
           {(["24h", "7d", "30d"] as const).map(t => (
             <button
@@ -397,6 +644,12 @@ export default function IntelHub() {
               }`}
             >{t}</button>
           ))}
+          <button
+            onClick={() => setUploadOpen(true)}
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-mono bg-cyan-600/20 border border-cyan-500/30 text-cyan-400 hover:bg-cyan-600/30 transition-colors"
+          >
+            <Upload className="w-3 h-3" /> Upload Locations
+          </button>
           <button
             onClick={() => { refetchRazor(); toast.success("Feed refreshed"); }}
             className="p-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 transition-colors"
@@ -409,7 +662,7 @@ export default function IntelHub() {
       {/* ── Main layout ── */}
       <div className="flex flex-1 overflow-hidden">
 
-        {/* ── Left panel: Layers + RAZOR Feed ── */}
+        {/* ── Left panel ── */}
         <div className={`flex flex-col shrink-0 border-r border-slate-800 bg-slate-950/90 transition-all duration-200 ${feedOpen ? "w-72" : "w-10"}`}>
           {feedOpen ? (
             <>
@@ -432,14 +685,23 @@ export default function IntelHub() {
                     >
                       <span style={{ color: layers[l.key] ? l.color : "#475569" }}>{l.icon}</span>
                       <span className={layers[l.key] ? "text-slate-200" : "text-slate-600"}>{l.label}</span>
+                      {l.key === "uploaded" && uploadedLocations.length > 0 && (
+                        <span className="text-xs font-mono text-cyan-500">({uploadedLocations.length})</span>
+                      )}
                       <span className="ml-auto">
-                        {layers[l.key]
-                          ? <Eye className="w-3 h-3 text-slate-400" />
-                          : <EyeOff className="w-3 h-3 text-slate-700" />}
+                        {layers[l.key] ? <Eye className="w-3 h-3 text-slate-400" /> : <EyeOff className="w-3 h-3 text-slate-700" />}
                       </span>
                     </button>
                   ))}
                 </div>
+                {uploadedLocations.length > 0 && (
+                  <button
+                    onClick={() => setUploadedLocations([])}
+                    className="mt-2 w-full text-xs text-slate-600 hover:text-red-400 transition-colors text-left px-2"
+                  >
+                    × Clear uploaded locations
+                  </button>
+                )}
               </div>
 
               {/* RAZOR feed search + filter */}
@@ -485,7 +747,7 @@ export default function IntelHub() {
                   <div className="text-center py-8 text-slate-600 text-xs">No incidents match filters</div>
                 ) : (
                   <div className="divide-y divide-slate-800/60">
-                    {(filteredRazor as any[]).slice(0, 80).map((e: any) => {
+                    {filteredRazor.slice(0, 100).map((e: any) => {
                       const sev = SEV[e.severity ?? "info"] ?? SEV.info;
                       const hasCoords = !!(e.lat ?? e.latitude) && !!(e.lng ?? e.longitude);
                       return (
@@ -517,18 +779,12 @@ export default function IntelHub() {
               </div>
             </>
           ) : (
-            /* Collapsed sidebar */
             <div className="flex flex-col items-center py-3 gap-3">
               <button onClick={() => setFeedOpen(true)} className="text-slate-600 hover:text-slate-300">
                 <Layers className="w-4 h-4" />
               </button>
               {LAYERS.map(l => (
-                <button
-                  key={l.key}
-                  onClick={() => toggleLayer(l.key)}
-                  title={l.label}
-                  style={{ color: layers[l.key] ? l.color : "#475569" }}
-                >
+                <button key={l.key} onClick={() => toggleLayer(l.key)} title={l.label} style={{ color: layers[l.key] ? l.color : "#475569" }}>
                   {l.icon}
                 </button>
               ))}
@@ -538,12 +794,9 @@ export default function IntelHub() {
 
         {/* ── Map canvas ── */}
         <div className="flex-1 relative overflow-hidden">
-          <MapView
-            onMapReady={handleMapReady}
-            className="w-full h-full"
-          />
+          <MapView onMapReady={handleMapReady} className="w-full h-full" />
 
-          {/* Map overlay: legend */}
+          {/* Legend */}
           <div className="absolute bottom-4 left-4 bg-slate-950/90 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono space-y-1 backdrop-blur-sm">
             {LAYERS.filter(l => layers[l.key]).map(l => (
               <div key={l.key} className="flex items-center gap-2">
@@ -553,7 +806,7 @@ export default function IntelHub() {
             ))}
           </div>
 
-          {/* Map overlay: active filters badge */}
+          {/* Active filters badge */}
           {(sevFilter !== "all" || searchQuery) && (
             <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-blue-600/90 border border-blue-500 rounded-full px-3 py-1 text-xs font-mono text-white flex items-center gap-2 backdrop-blur-sm">
               <Filter className="w-3 h-3" />
@@ -564,30 +817,119 @@ export default function IntelHub() {
               </button>
             </div>
           )}
+
+          {/* Deep-link banner */}
+          {deepLinkId && (
+            <div className="absolute top-3 right-4 bg-amber-600/90 border border-amber-500 rounded-lg px-3 py-1.5 text-xs font-mono text-white flex items-center gap-2 backdrop-blur-sm">
+              <AlertTriangle className="w-3.5 h-3.5" />
+              Viewing incident #{deepLinkId}
+            </div>
+          )}
         </div>
 
-        {/* ── Right panel: Drill-down inspect ── */}
+        {/* ── Right panel: Drill-down ── */}
         {selected && (
           <div className="w-80 shrink-0 border-l border-slate-800 bg-slate-950/95 flex flex-col overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800">
               <span className="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                 <Info className="w-3.5 h-3.5" /> Detail
               </span>
-              <button onClick={() => setSelected(null)} className="text-slate-600 hover:text-slate-300">
+              <button onClick={() => { setSelected(null); clearProximityRing(); }} className="text-slate-600 hover:text-slate-300">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              {selected.type === "razor" && <RazorDetail item={selected.data} onFly={flyTo} />}
-              {selected.type === "location" && <LocationDetail item={selected.data} />}
-              {selected.type === "personnel" && <PersonnelDetail item={selected.data} />}
-              {selected.type === "alert" && <AlertDetail item={selected.data} />}
-              {selected.type === "country" && <CountryDetail item={selected.data} />}
-              {selected.type === "entity" && <EntityDetail item={selected.data} />}
+              {selected.type === "razor"    && <RazorDetail    item={selected.data} onFly={flyTo} />}
+              {selected.type === "location" && <LocationDetail item={selected.data} proximityKm={proximityKm} onProximityChange={setProximityKm} onFly={flyTo} />}
+              {selected.type === "personnel"&& <PersonnelDetail item={selected.data} />}
+              {selected.type === "alert"    && <AlertDetail    item={selected.data} />}
+              {selected.type === "country"  && <CountryDetail  item={selected.data} />}
+              {selected.type === "uploaded" && <UploadedDetail item={selected.data} proximityKm={proximityKm} onProximityChange={setProximityKm} onFly={flyTo} />}
             </div>
           </div>
         )}
       </div>
+
+      {/* ── Bulk Upload Modal ── */}
+      {uploadOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg mx-4 overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800">
+              <div className="flex items-center gap-2">
+                <Upload className="w-5 h-5 text-cyan-400" />
+                <span className="font-semibold text-slate-100">Upload Locations</span>
+              </div>
+              <button onClick={() => setUploadOpen(false)} className="text-slate-600 hover:text-slate-300">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              <p className="text-sm text-slate-400 leading-relaxed">
+                Upload a CSV or Excel file with your locations — offices, residences, executive sites, event venues. They'll be plotted instantly on the map.
+              </p>
+
+              {/* Drop zone */}
+              <div
+                onDragOver={e => { e.preventDefault(); setUploadDragging(true); }}
+                onDragLeave={() => setUploadDragging(false)}
+                onDrop={handleFileDrop}
+                onClick={() => fileInputRef.current?.click()}
+                className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors ${
+                  uploadDragging ? "border-cyan-400 bg-cyan-400/10" : "border-slate-700 hover:border-slate-500 hover:bg-slate-800/40"
+                }`}
+              >
+                <Upload className="w-8 h-8 text-slate-600 mx-auto mb-3" />
+                <p className="text-sm text-slate-400">Drop CSV or Excel file here</p>
+                <p className="text-xs text-slate-600 mt-1">or click to browse</p>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".csv,.xlsx,.xls"
+                  className="hidden"
+                  onChange={handleFileInput}
+                />
+              </div>
+
+              {/* Required columns */}
+              <div className="bg-slate-800/50 rounded-lg p-3 space-y-1">
+                <p className="text-xs font-mono text-slate-500 uppercase tracking-wider mb-2">Required columns</p>
+                <div className="grid grid-cols-2 gap-1 text-xs font-mono">
+                  {[
+                    ["name", "Location name"],
+                    ["lat", "Latitude (decimal)"],
+                    ["lng", "Longitude (decimal)"],
+                    ["type", "e.g. Office, Residence"],
+                    ["country", "Country name"],
+                    ["riskLevel", "Low / Medium / High"],
+                    ["notes", "Optional notes"],
+                  ].map(([col, desc]) => (
+                    <div key={col} className="flex items-center gap-1.5">
+                      <span className="text-cyan-400">{col}</span>
+                      <span className="text-slate-600">— {desc}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Template download */}
+              <button
+                onClick={downloadTemplate}
+                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-mono bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 transition-colors"
+              >
+                <Download className="w-4 h-4" /> Download CSV Template
+              </button>
+
+              {/* Existing uploaded count */}
+              {uploadedLocations.length > 0 && (
+                <div className="flex items-center gap-2 text-xs text-cyan-400 font-mono">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  {uploadedLocations.length} locations currently plotted
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -599,6 +941,25 @@ function DetailRow({ label, value, color }: { label: string; value: React.ReactN
     <div className="flex flex-col gap-0.5">
       <span className="text-xs text-slate-600 font-mono uppercase tracking-wider">{label}</span>
       <span className="text-sm text-slate-200" style={color ? { color } : {}}>{value ?? "—"}</span>
+    </div>
+  );
+}
+
+function ProximityControl({ km, onChange }: { km: number; onChange: (v: number) => void }) {
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between">
+        <span className="text-xs text-slate-600 font-mono uppercase tracking-wider">Proximity Ring</span>
+        <span className="text-xs font-mono text-blue-400">{km} km</span>
+      </div>
+      <input
+        type="range" min={1} max={100} step={1} value={km}
+        onChange={e => onChange(Number(e.target.value))}
+        className="w-full accent-blue-500"
+      />
+      <div className="flex justify-between text-xs text-slate-700 font-mono">
+        <span>1km</span><span>50km</span><span>100km</span>
+      </div>
     </div>
   );
 }
@@ -633,7 +994,12 @@ function RazorDetail({ item, onFly }: { item: any; onFly: (lat: number, lng: num
   );
 }
 
-function LocationDetail({ item }: { item: any }) {
+function LocationDetail({ item, proximityKm, onProximityChange, onFly }: {
+  item: any; proximityKm: number; onProximityChange: (v: number) => void;
+  onFly: (lat: number, lng: number, zoom?: number) => void;
+}) {
+  const lat = Number(item.lat ?? item.latitude);
+  const lng = Number(item.lng ?? item.longitude);
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
@@ -647,6 +1013,44 @@ function LocationDetail({ item }: { item: any }) {
         <DetailRow label="Status" value={item.status} />
       </div>
       {item.notes && <DetailRow label="Notes" value={item.notes} />}
+      <ProximityControl km={proximityKm} onChange={onProximityChange} />
+      {lat && lng && (
+        <button
+          onClick={() => onFly(lat, lng, 10)}
+          className="w-full flex items-center justify-center gap-2 py-2 rounded text-xs font-mono bg-blue-600/20 border border-blue-500/30 text-blue-400 hover:bg-blue-600/30 transition-colors"
+        >
+          <MapPin className="w-3.5 h-3.5" /> Fly to location
+        </button>
+      )}
+    </div>
+  );
+}
+
+function UploadedDetail({ item, proximityKm, onProximityChange, onFly }: {
+  item: any; proximityKm: number; onProximityChange: (v: number) => void;
+  onFly: (lat: number, lng: number, zoom?: number) => void;
+}) {
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <Upload className="w-4 h-4 text-cyan-400" />
+        <span className="text-sm font-semibold text-slate-200">{item.name}</span>
+        <span className="ml-auto text-xs font-mono text-cyan-500">UPLOADED</span>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <DetailRow label="Type" value={item.type} />
+        <DetailRow label="Country" value={item.country} />
+        <DetailRow label="Risk Level" value={item.riskLevel} color={item.riskLevel === "High" ? "#ef4444" : item.riskLevel === "Medium" ? "#f59e0b" : "#22c55e"} />
+        <DetailRow label="Coordinates" value={`${item.lat.toFixed(4)}, ${item.lng.toFixed(4)}`} />
+      </div>
+      {item.notes && <DetailRow label="Notes" value={item.notes} />}
+      <ProximityControl km={proximityKm} onChange={onProximityChange} />
+      <button
+        onClick={() => onFly(item.lat, item.lng, 12)}
+        className="w-full flex items-center justify-center gap-2 py-2 rounded text-xs font-mono bg-cyan-600/20 border border-cyan-500/30 text-cyan-400 hover:bg-cyan-600/30 transition-colors"
+      >
+        <MapPin className="w-3.5 h-3.5" /> Fly to location
+      </button>
     </div>
   );
 }
@@ -688,7 +1092,7 @@ function AlertDetail({ item }: { item: any }) {
 
 function CountryDetail({ item }: { item: any }) {
   const riskRating = item.risk_rating ?? item.riskRating ?? "";
-  const riskColor = Object.entries(RISK_FILL).find(([k]) => k === riskRating)?.[1]?.slice(0, 7) ?? "#64748b";
+  const riskColor = RISK_FILL[riskRating]?.slice(0, 7) ?? "#64748b";
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
@@ -705,23 +1109,6 @@ function CountryDetail({ item }: { item: any }) {
         <DetailRow label="Last Updated" value={timeAgo(item.updatedAt)} />
       </div>
       {item.summary && <DetailRow label="Summary" value={item.summary} />}
-    </div>
-  );
-}
-
-function EntityDetail({ item }: { item: any }) {
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2">
-        <Building2 className="w-4 h-4 text-cyan-400" />
-        <span className="text-sm font-semibold text-slate-200">{item.name}</span>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <DetailRow label="Type" value={item.type ?? item.entityType} />
-        <DetailRow label="Country" value={item.country} />
-        <DetailRow label="Risk Level" value={item.riskLevel ?? item.risk_level} />
-        <DetailRow label="Status" value={item.status} />
-      </div>
     </div>
   );
 }
