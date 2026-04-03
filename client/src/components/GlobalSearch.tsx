@@ -51,22 +51,23 @@ export function GlobalSearch() {
       <button
         onClick={() => setOpen(true)}
         className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-sm text-white/50 hover:bg-white/10 hover:text-white/80 transition-colors"
-        style={{ minWidth: 180 }}
+        style={{ minWidth: 160 }}
       >
         <Search size={14} />
-        <span>Search portal...</span>
-        <kbd className="ml-auto text-xs bg-white/10 px-1.5 py-0.5 rounded font-mono">⌘K</kbd>
+        <span className="hidden sm:inline">Search portal...</span>
+        <span className="sm:hidden">Search</span>
+        <kbd className="ml-auto text-xs bg-white/10 px-1.5 py-0.5 rounded font-mono hidden sm:inline">⌘K</kbd>
       </button>
 
       {/* Modal overlay */}
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center pt-20"
+          className="fixed inset-0 z-50 flex items-start justify-center pt-4 sm:pt-20 px-0 sm:px-4"
           style={{ background: "rgba(0,0,0,0.7)", backdropFilter: "blur(4px)" }}
           onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
         >
           <div
-            className="w-full max-w-2xl rounded-xl shadow-2xl overflow-hidden"
+            className="w-full max-w-2xl mx-3 sm:mx-0 rounded-xl shadow-2xl overflow-hidden"
             style={{ background: "#1a1d23", border: "1px solid rgba(255,255,255,0.1)" }}
           >
             {/* Search input */}

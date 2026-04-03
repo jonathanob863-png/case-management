@@ -29,7 +29,7 @@ export const DEFAULT_RSS_FEEDS: Array<{
   { monitorId: "protest", name: "DW News", feedUrl: "https://rss.dw.com/rdf/rss-en-world", region: "GLOBAL" },
   // Geopolitical
   { monitorId: "worldleaders", name: "Al Jazeera", feedUrl: "https://www.aljazeera.com/xml/rss/all.xml", region: "GLOBAL" },
-  { monitorId: "elections", name: "Politico EU", feedUrl: "https://www.politico.eu/feed/", region: "EMEA" },
+  { monitorId: "elections", name: "EUobserver", feedUrl: "https://euobserver.com/rss", region: "EMEA" },
   // Maritime / naval
   { monitorId: "naval", name: "Naval Today", feedUrl: "https://navaltoday.com/feed/", region: "APAC" },
   // Infrastructure / IDC
@@ -71,7 +71,13 @@ export async function pollRssFeeds(): Promise<{ processed: number; created: numb
 
     for (const feed of rows) {
       try {
-        const feedData = await parser.parseURL(feed.feed_url || feed.url);
+        const feedUrl = feed.feed_url || feed.url;
+        if (!feedUrl) {
+          // Skip feeds with no URL configured — non-fatal, just warn
+          console.warn(`[RSS] Skipping feed "${feed.name}" (id=${feed.id}) — no URL configured`);
+          continue;
+        }
+        const feedData = await parser.parseURL(feedUrl);
         const items = feedData.items?.slice(0, 10) ?? []; // max 10 per poll
         let newCount = 0;
 

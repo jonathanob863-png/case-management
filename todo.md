@@ -1042,3 +1042,10 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Add pnpm seed:demo script with realistic demo data
 - [ ] Build Executive Summary page (/exec-summary)
 - [ ] Mobile responsiveness audit and fixes on 5 key pages
+
+## Follow-up Features (Apr 2026 — v2)
+- [x] Hub KPI cards: added "View Full Executive Summary →" pill-button below KPI strip with 8 KPIs · 3 charts · auto-refreshes every 60s label
+- [x] GlobalSearch: full-width on mobile (mx-3 sm:mx-0, pt-4 sm:pt-20, trigger label collapses to "Search" on mobile)
+- [x] Debug: Country Risk Assessment — LLM model fixed (gpt-4o → gpt-4.1-mini), API URL fixed (OPENAI_BASE_URL priority)
+- [x] Debug: Report Generation — wrong table/column names fixed (osint_entries→razor_osint_entries, overall_risk_level→riskRating, entity_type→entityType)
+- [x] Debug: RSS feed errors — DW News null URL fixed, Politico EU (403) deactivated and replaced with EUobserver, null URL guard added to rssIngestion.ts

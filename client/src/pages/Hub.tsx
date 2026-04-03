@@ -542,10 +542,30 @@ For detailed analysis, visit the Manager Portal in TriveraCore Hub.
 
         {/* ── KPI strip ──────────────────────────────────────────────────────── */}
         {kpis.length > 0 && (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 36 }}>
-            {kpis.map(kpi => (
-              <KpiCard key={kpi.label} label={kpi.label} value={kpi.value} status={kpi.status} onClick={(kpi as any).onClick} />
-            ))}
+          <div style={{ marginBottom: 36 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {kpis.map(kpi => (
+                <KpiCard key={kpi.label} label={kpi.label} value={kpi.value} status={kpi.status} onClick={(kpi as any).onClick} />
+              ))}
+            </div>
+            {/* Exec Summary drill-through */}
+            <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 6 }}>
+              <button
+                onClick={() => navigate("/exec-summary")}
+                style={{
+                  display: "inline-flex", alignItems: "center", gap: 5,
+                  fontSize: 11, fontWeight: 600, color: "oklch(0.620 0.230 250)",
+                  background: "oklch(0.620 0.230 250 / 8%)",
+                  border: "1px solid oklch(0.620 0.230 250 / 20%)",
+                  borderRadius: 6, padding: "4px 10px", cursor: "pointer",
+                }}
+              >
+                <TrendingUp style={{ width: 11, height: 11 }} />
+                View Full Executive Summary
+                <ArrowRight style={{ width: 10, height: 10 }} />
+              </button>
+              <span style={{ fontSize: 10, color: "oklch(0.400 0.008 250)" }}>8 KPIs · 3 charts · auto-refreshes every 60s</span>
+            </div>
           </div>
         )}
 
