@@ -166,6 +166,11 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    // Raise the warning threshold — the large chunks (mermaid, cytoscape, wasm, syntax
+    // highlighters) are lazy-loaded by streamdown and do not block initial page load.
+    // The main app chunk (index.js) is ~1.2 MB gzipped which is acceptable for an
+    // internal tool; further splitting would require migrating to lazy routes.
+    chunkSizeWarningLimit: 1500,
   },
   server: {
     host: true,

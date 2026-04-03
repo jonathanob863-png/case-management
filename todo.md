@@ -1025,3 +1025,11 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Schedule export CSV — Export Schedule CSV button on Coverage Report page
 - [x] PTO-aware scheduling — auto-suggest nearest conflict-free effective date in assign form
 - [x] Tests for all three new sections
+
+## Follow-up Round 5 (Apr 2026)
+- [ ] GitHub Actions CI workflow (.github/workflows/ci.yml)
+- [ ] Renovate Bot config for auto-merge patch-level updates
+- [ ] Express 5 async error handler cleanup (remove redundant try/catch)
+- [ ] Fix url.parse deprecation warning -> WHATWG URL API
+- [ ] Fix pnpm approve-builds warning for @tailwindcss/oxide, core-js, esbuild
+- [ ] Fix 1.2 MB chunk size warning with code splitting

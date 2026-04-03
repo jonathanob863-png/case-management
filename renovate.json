@@ -1,0 +1,79 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "labels": ["dependencies"],
+  "prHourlyLimit": 4,
+  "prConcurrentLimit": 10,
+  "packageRules": [
+    {
+      "description": "Auto-merge patch-level production dependency updates that pass CI",
+      "matchDepTypes": ["dependencies"],
+      "matchUpdateTypes": ["patch"],
+      "automerge": true,
+      "automergeType": "pr",
+      "automergeStrategy": "squash",
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "description": "Auto-merge all dev dependency updates (patch + minor) that pass CI",
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["patch", "minor"],
+      "automerge": true,
+      "automergeType": "pr",
+      "automergeStrategy": "squash",
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "description": "Group all pnpm overrides together",
+      "matchPaths": ["package.json"],
+      "matchDepTypes": ["pnpm.overrides"],
+      "groupName": "pnpm security overrides",
+      "automerge": true,
+      "automergeType": "pr"
+    },
+    {
+      "description": "Security advisories — always create a PR immediately, no age gate",
+      "matchCategories": ["security"],
+      "minimumReleaseAge": "0 days",
+      "automerge": true,
+      "automergeType": "pr",
+      "labels": ["dependencies", "security"]
+    },
+    {
+      "description": "Major updates require manual review",
+      "matchUpdateTypes": ["major"],
+      "automerge": false,
+      "labels": ["dependencies", "major-update"]
+    },
+    {
+      "description": "Group all Radix UI updates",
+      "matchPackagePrefixes": ["@radix-ui/"],
+      "groupName": "Radix UI"
+    },
+    {
+      "description": "Group all AWS SDK updates",
+      "matchPackagePrefixes": ["@aws-sdk/"],
+      "groupName": "AWS SDK"
+    },
+    {
+      "description": "Group all tRPC updates",
+      "matchPackagePrefixes": ["@trpc/"],
+      "groupName": "tRPC"
+    },
+    {
+      "description": "Group all Drizzle ORM updates",
+      "matchPackagePrefixes": ["drizzle-"],
+      "groupName": "Drizzle ORM"
+    }
+  ],
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "labels": ["dependencies", "security"],
+    "automerge": true
+  },
+  "osvVulnerabilityAlerts": true,
+  "schedule": ["before 6am on Monday"],
+  "timezone": "UTC"
+}
