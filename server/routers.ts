@@ -60,7 +60,8 @@ import {
   monitoringCategories, monitoringAlerts,
   reportExports, users
 } from "../drizzle/schema";
-import { eq, like, or, desc, and } from "drizzle-orm";
+import { eq, like, or, desc, and, isNull } from "drizzle-orm";
+import { softDelete as doSoftDelete } from "./softDelete";
 import { z } from "zod";
 import { nanoid } from "nanoid";
 
@@ -143,20 +144,22 @@ export const appRouter = router({
       .query(async ({ input }) => {
         const db = await getDb();
         if (!db) return [];
-        let query = db.select().from(sops);
         if (input.search) {
           return db.select().from(sops).where(
-            or(
-              like(sops.title, `%${input.search}%`),
-              like(sops.content, `%${input.search}%`),
-              like(sops.tags, `%${input.search}%`)
+            and(
+              isNull(sops.deletedAt),
+              or(
+                like(sops.title, `%${input.search}%`),
+                like(sops.content, `%${input.search}%`),
+                like(sops.tags, `%${input.search}%`)
+              )
             )
           ).orderBy(desc(sops.updatedAt));
         }
         if (input.category) {
-          return db.select().from(sops).where(eq(sops.category, input.category)).orderBy(desc(sops.updatedAt));
+          return db.select().from(sops).where(and(isNull(sops.deletedAt), eq(sops.category, input.category))).orderBy(desc(sops.updatedAt));
         }
-        return db.select().from(sops).orderBy(desc(sops.updatedAt));
+        return db.select().from(sops).where(isNull(sops.deletedAt)).orderBy(desc(sops.updatedAt));
       }),
     create: protectedProcedure
       .input(z.object({
@@ -205,7 +208,7 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-        await db.delete(sops).where(eq(sops.id, input.id));
+        await doSoftDelete(db, sops, eq(sops.id, input.id));
         return { success: true };
       }),
     askAI: protectedProcedure
@@ -445,14 +448,11 @@ export const appRouter = router({
       .query(async ({ input }) => {
         const db = await getDb();
         if (!db) return [];
-        let conditions: any[] = [];
+        let conditions: any[] = [isNull(tdTasks.deletedAt)];
         if (input.weekKey) conditions.push(eq(tdTasks.weekKey, input.weekKey));
         if (input.assignee) conditions.push(eq(tdTasks.assignee, input.assignee));
         if (input.status) conditions.push(eq(tdTasks.status, input.status as any));
-        if (conditions.length > 0) {
-          return db.select().from(tdTasks).where(and(...conditions)).orderBy(desc(tdTasks.createdAt));
-        }
-        return db.select().from(tdTasks).orderBy(desc(tdTasks.createdAt));
+        return db.select().from(tdTasks).where(and(...conditions)).orderBy(desc(tdTasks.createdAt));
       }),
     create: protectedProcedure
       .input(z.object({ name: z.string().min(1), assignee: z.string().max(1024).optional(), priority: z.enum(["low", "medium", "high", "critical"]).optional(), areaOfFocus: z.string().max(1024).optional(), dueDate: z.date().optional(), estimatedHours: z.number().optional(), notes: z.string().max(100000).optional(), smsLink: z.string().max(2048).optional(), weekKey: z.string().optional() }))
@@ -478,7 +478,7 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-        await db.delete(tdTasks).where(eq(tdTasks.id, input.id));
+        await doSoftDelete(db, tdTasks, eq(tdTasks.id, input.id));
         return { success: true };
       }),
     generateRecap: protectedProcedure
@@ -1307,7 +1307,7 @@ export const appRouter = router({
   poi: router({
     list: protectedProcedure.query(async () => {
       const db = await getDb(); if (!db) return [];
-      return db.select().from(poiProfiles).orderBy(desc(poiProfiles.createdAt));
+      return db.select().from(poiProfiles).where(isNull(poiProfiles.deletedAt)).orderBy(desc(poiProfiles.createdAt));
     }),
     create: protectedProcedure
       .input(z.object({
@@ -1350,8 +1350,8 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
-        await db.delete(poiProfiles).where(eq(poiProfiles.id, input.id));
-        await db.insert(monitoringAuditLog).values({ userEmail: ctx.user?.email ?? '', userName: ctx.user?.name ?? '', action: 'DELETE_POI', detail: `Deleted POI profile ID ${input.id}` });
+        await doSoftDelete(db, poiProfiles, eq(poiProfiles.id, input.id));
+        await db.insert(monitoringAuditLog).values({ userEmail: ctx.user?.email ?? '', userName: ctx.user?.name ?? '', action: 'DELETE_POI', detail: `Soft-deleted POI profile ID ${input.id}` });
         return { success: true };
       }),
   }),
@@ -1387,7 +1387,7 @@ export const appRouter = router({
   watchlistRouter: router({
     list: protectedProcedure.query(async () => {
       const db = await getDb(); if (!db) return [];
-      return db.select().from(watchlist).orderBy(desc(watchlist.createdAt));
+      return db.select().from(watchlist).where(isNull(watchlist.deletedAt)).orderBy(desc(watchlist.createdAt));
     }),
     create: protectedProcedure
       .input(z.object({ name: z.string().min(1), company: z.string().max(1024).optional(), reason: z.string().optional() }))
@@ -1408,7 +1408,7 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
-        await db.delete(watchlist).where(eq(watchlist.id, input.id));
+        await doSoftDelete(db, watchlist, eq(watchlist.id, input.id));
         return { success: true };
       }),
   }),
@@ -1552,16 +1552,19 @@ export const appRouter = router({
         const db = await getDb(); if (!db) return [];
         if (input.search) {
           return db.select().from(irReports).where(
-            or(like(irReports.caseName, `%${input.search}%`), like(irReports.ccnGsoc, `%${input.search}%`), like(irReports.investigator, `%${input.search}%`))
+            and(
+              isNull(irReports.deletedAt),
+              or(like(irReports.caseName, `%${input.search}%`), like(irReports.ccnGsoc, `%${input.search}%`), like(irReports.investigator, `%${input.search}%`))
+            )
           ).orderBy(desc(irReports.updatedAt));
         }
-        return db.select().from(irReports).orderBy(desc(irReports.updatedAt));
+        return db.select().from(irReports).where(isNull(irReports.deletedAt)).orderBy(desc(irReports.updatedAt));
       }),
     get: protectedProcedure
       .input(z.object({ id: z.number() }))
       .query(async ({ input }) => {
         const db = await getDb(); if (!db) return null;
-        const rows = await db.select().from(irReports).where(eq(irReports.id, input.id)).limit(1);
+        const rows = await db.select().from(irReports).where(and(eq(irReports.id, input.id), isNull(irReports.deletedAt))).limit(1);
         return rows[0] ?? null;
       }),
     save: protectedProcedure
@@ -1626,7 +1629,7 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
-        await db.delete(irReports).where(eq(irReports.id, input.id));
+        await doSoftDelete(db, irReports, eq(irReports.id, input.id));
         return { success: true };
       }),    exportToGoogleDocs: protectedProcedure
       .input(z.object({ id: z.number() }))

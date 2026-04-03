@@ -364,3 +364,41 @@ setInterval(() => {
     sendWeeklyRecap();
   }
 }, 60 * 1000);
+
+// ─── Nightly Soft-Delete Purge (02:30 UTC) ────────────────────────────────────
+// Permanently hard-deletes records where deletedAt < NOW() - 90 days
+setInterval(async () => {
+  const now = new Date();
+  const isTarget = now.getUTCHours() === 2 && now.getUTCMinutes() === 30;
+  if (!isTarget) return;
+  console.log('[Purge] 02:30 UTC — running nightly soft-delete purge...');
+  try {
+    const { rawExecute } = await import('../rawDb.js');
+    const cutoffMs = Date.now() - 90 * 24 * 60 * 60 * 1000;
+    const cutoff = new Date(cutoffMs);
+    const tables = [
+      'sops', 'td_tasks', 'cases', 'case_notes', 'poi_profiles',
+      'watchlist', 'ir_reports', 'iso_audits', 'iso_findings',
+      'iso_corrective_actions', 'service_requests', 'api_keys',
+    ];
+    let totalPurged = 0;
+    for (const table of tables) {
+      try {
+        const result = await rawExecute(
+          `DELETE FROM \`${table}\` WHERE deletedAt IS NOT NULL AND deletedAt < ?`,
+          [cutoff]
+        );
+        totalPurged += (result as any).affectedRows ?? 0;
+      } catch (e: any) {
+        console.error(`[Purge] Error purging ${table}:`, e?.message);
+      }
+    }
+    if (totalPurged > 0) {
+      console.log(`[Purge] Complete — permanently deleted ${totalPurged} soft-deleted records older than 90 days`);
+    } else {
+      console.log('[Purge] Complete — no records to purge');
+    }
+  } catch (e: any) {
+    console.error('[Purge] Unhandled error:', e?.message);
+  }
+}, 60 * 1000);

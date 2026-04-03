@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Plus, Search, RefreshCw, Archive, Trash2, ChevronDown, ChevronUp, ExternalLink, Users, BarChart2, Calendar, FileText, Shield, Settings, Zap, Sparkles, Pencil, Bot, Copy, CheckCheck } from "lucide-react";
+import { Plus, Search, RefreshCw, Archive, Trash2, ChevronDown, ChevronUp, ExternalLink, Users, BarChart2, Calendar, FileText, Shield, Settings, Zap, Sparkles, Pencil, Bot, Copy, CheckCheck, Recycle, RotateCcw } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { WorkflowProgressBar } from "@/components/WorkflowProgressBar";
 import { RagRecommendationPanel } from "@/components/RagRecommendationPanel";
@@ -52,6 +52,7 @@ export default function CmsDashboard() {
 
   const [smartAssignOpen, setSmartAssignOpen] = useState(false);
   const [smartAssignResult, setSmartAssignResult] = useState<{ analyst: string; reason: string; workload?: { name: string; role: string; activeCases: number; sme: string }[] } | null>(null);
+  const [showRecycleBin, setShowRecycleBin] = useState(false);
 
   const [form, setForm] = useState({
     title: "",
@@ -181,9 +182,32 @@ export default function CmsDashboard() {
 
   const deleteMut = trpc.cms.cases.delete.useMutation({
     onSuccess: () => {
-      toast.success("Case deleted");
+      toast.success("Case moved to Recycle Bin");
       utils.cms.cases.list.invalidate();
       utils.cms.cases.stats.invalidate();
+      utils.cms.cases.listDeleted.invalidate();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const { data: deletedCases = [] } = trpc.cms.cases.listDeleted.useQuery(undefined, {
+    enabled: showRecycleBin,
+  });
+
+  const restoreMut = trpc.cms.cases.restore.useMutation({
+    onSuccess: () => {
+      toast.success("Case restored");
+      utils.cms.cases.listDeleted.invalidate();
+      utils.cms.cases.list.invalidate();
+      utils.cms.cases.stats.invalidate();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const hardDeleteMut = trpc.cms.cases.hardDelete.useMutation({
+    onSuccess: () => {
+      toast.success("Case permanently deleted");
+      utils.cms.cases.listDeleted.invalidate();
     },
     onError: (e) => toast.error(e.message),
   });
@@ -318,6 +342,14 @@ export default function CmsDashboard() {
               <Settings size={14} className="mr-1.5" /> Admin
             </Button>
           </Link>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowRecycleBin(v => !v)}
+            className={showRecycleBin ? "border-orange-500 text-orange-400 bg-orange-500/10" : ""}
+          >
+            <Recycle size={14} className="mr-1.5" /> Recycle Bin
+          </Button>
           <Button size="sm" onClick={() => setCreateOpen(true)}>
             <Plus size={14} className="mr-1.5" /> New Case
           </Button>
@@ -707,6 +739,68 @@ export default function CmsDashboard() {
           </div>
         ))}
       </div>
+
+      {/* Recycle Bin Panel */}
+      {showRecycleBin && (
+        <div className="mt-6 rounded-xl border border-orange-500/30 bg-orange-500/5 p-4">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <Recycle size={16} className="text-orange-400" />
+              <h2 className="text-sm font-semibold text-orange-300">Recycle Bin</h2>
+              <span className="text-xs text-orange-400/60 bg-orange-500/10 px-2 py-0.5 rounded-full">{deletedCases.length} item{deletedCases.length !== 1 ? 's' : ''}</span>
+            </div>
+            <p className="text-xs text-muted-foreground">Cases are permanently deleted after 90 days</p>
+          </div>
+          {deletedCases.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground text-sm">
+              <Recycle size={32} className="mx-auto mb-2 opacity-20" />
+              Recycle Bin is empty
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {deletedCases.map((c: any) => (
+                <div key={c.id} className="flex items-center justify-between rounded-lg px-3 py-2.5" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="text-xs font-mono text-muted-foreground shrink-0">{c.caseRef}</span>
+                    <span className="text-sm text-foreground truncate">{c.title}</span>
+                    {c.deletedAt && (
+                      <span className="text-xs text-orange-400/60 shrink-0">
+                        Deleted {new Date(c.deletedAt).toLocaleDateString()}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 text-xs border-green-600/50 text-green-400 hover:bg-green-900/20 bg-transparent"
+                      onClick={() => restoreMut.mutate({ id: c.id })}
+                      disabled={restoreMut.isPending}
+                    >
+                      <RotateCcw size={11} className="mr-1" /> Restore
+                    </Button>
+                    {user?.role === 'admin' && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-xs border-red-700/50 text-red-400 hover:bg-red-900/20 bg-transparent"
+                        onClick={() => {
+                          if (confirm(`Permanently delete "${c.title}"? This cannot be undone.`)) {
+                            hardDeleteMut.mutate({ id: c.id });
+                          }
+                        }}
+                        disabled={hardDeleteMut.isPending}
+                      >
+                        <Trash2 size={11} className="mr-1" /> Purge
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Create Case Dialog */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
