@@ -379,6 +379,23 @@ setInterval(() => {
   }
 }, 60 * 1000);
 
+// ─── Monthly Compliance Report (1st of month, 08:00 UTC) ────────────────────────
+// Sends a compliance summary email to all admin users on the 1st of each month
+setInterval(async () => {
+  const now = new Date();
+  const isFirstOfMonth = now.getUTCDate() === 1;
+  const isEightAM = now.getUTCHours() === 8 && now.getUTCMinutes() === 0;
+  if (!isFirstOfMonth || !isEightAM) return;
+  console.log('[ComplianceReport] 1st of month 08:00 UTC — sending monthly compliance report...');
+  try {
+    const { sendMonthlyComplianceReport } = await import('../complianceReport.js');
+    const result = await sendMonthlyComplianceReport('scheduled');
+    console.log(`[ComplianceReport] Sent to ${result.sent} admins for ${result.month}`);
+  } catch (e: any) {
+    console.error('[ComplianceReport] Scheduler error:', e?.message);
+  }
+}, 60 * 1000);
+
 // ─── Nightly Soft-Delete Purge (02:30 UTC) ────────────────────────────────────
 // Permanently hard-deletes records where deletedAt < NOW() - 90 days
 setInterval(async () => {

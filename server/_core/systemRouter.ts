@@ -3,6 +3,7 @@ import { notifyOwner } from "./notification";
 import { adminProcedure, publicProcedure, router } from "./trpc";
 import { ENV } from "./env";
 import { getModuleStatus } from "../moduleGating";
+import { sendMonthlyComplianceReport } from "../complianceReport";
 
 export const systemRouter = router({
   /** Safe deployment configuration — no secrets, only booleans and non-sensitive values */
@@ -57,5 +58,18 @@ export const systemRouter = router({
       return {
         success: delivered,
       } as const;
+    }),
+
+  sendComplianceReport: adminProcedure
+    .mutation(async ({ ctx }) => {
+      const result = await sendMonthlyComplianceReport(ctx.user.name ?? ctx.user.email ?? "Admin");
+      return {
+        success: true,
+        sent: result.sent,
+        month: result.month,
+        complianceRate: result.stats.complianceRate,
+        doraRate: result.stats.doraRate,
+        gdprRate: result.stats.gdprRate,
+      };
     }),
 });

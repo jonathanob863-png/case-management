@@ -644,6 +644,33 @@ export default function AdminConsole() {
         {/* ── System Health ── */}
         {tab === "health" && (
           <div>
+            {/* Compliance Report Trigger */}
+            {(() => {
+              const sendReportMut = trpc.system.sendComplianceReport.useMutation();
+              return (
+                <div className="rounded-xl p-4 mb-5 flex items-center justify-between"
+                  style={{ background: "rgba(37,99,235,0.07)", border: "1px solid rgba(37,99,235,0.2)" }}>
+                  <div>
+                    <div className="text-sm font-semibold" style={{ color: "#93c5fd" }}>Monthly Compliance Report</div>
+                    <div className="text-xs mt-0.5" style={{ color: "#64748b" }}>Auto-sends on the 1st of each month at 08:00 UTC. Click to send now.</div>
+                    {sendReportMut.data && (
+                      <div className="text-xs mt-1" style={{ color: "#34d399" }}>
+                        ✓ Sent to {sendReportMut.data.sent} admin{sendReportMut.data.sent !== 1 ? "s" : ""} · ISO {sendReportMut.data.complianceRate}% · DORA {sendReportMut.data.doraRate}% · GDPR {sendReportMut.data.gdprRate}%
+                      </div>
+                    )}
+                    {sendReportMut.error && (
+                      <div className="text-xs mt-1" style={{ color: "#f87171" }}>Failed: {sendReportMut.error.message}</div>
+                    )}
+                  </div>
+                  <Button size="sm" onClick={() => sendReportMut.mutate()} disabled={sendReportMut.isPending}
+                    className="gap-1.5 text-xs" style={{ background: "#2563eb", color: "#fff" }}>
+                    <RefreshCw className={`w-3.5 h-3.5 ${sendReportMut.isPending ? "animate-spin" : ""}`} />
+                    {sendReportMut.isPending ? "Sending..." : "Send Now"}
+                  </Button>
+                </div>
+              );
+            })()}
+
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base font-semibold" style={{ color: "#e2e8f0" }}>System Health</h2>
               <Button size="sm" variant="outline" onClick={fetchHealth} disabled={healthLoading} className="gap-1.5 text-xs">

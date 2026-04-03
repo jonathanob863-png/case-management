@@ -15,7 +15,7 @@ import {
   ExternalLink, CheckCircle2, Clock, BarChart2, FileText, Shield,
   Briefcase, Inbox, LayoutDashboard, Database, Network, ShieldCheck,
   AlertTriangle, Scale, LayoutGrid, TrendingUp, ArrowLeft, Play,
-  Search, X, FileDown, Loader2
+  Search, X, FileDown, Loader2, Award
 } from "lucide-react";
 import { TRAINING_MODULES, CATEGORY_CONFIG, LEVEL_CONFIG, type TrainingModule } from "@/data/trainingModules";
 import { trpc } from "@/lib/trpc";
@@ -179,6 +179,8 @@ function ModuleDetail({ module, onBack, allProgress }: { module: TrainingModule;
   const [tab, setTab] = useState<DocTab>("overview");
   const [step, setStep] = useState(0);
   const [downloading, setDownloading] = useState<"sop" | "wi" | null>(null);
+  const [generatingCert, setGeneratingCert] = useState(false);
+  const { user } = useAuth();
   const Icon = ICON_MAP[module.icon] ?? FileText;
   const cat = CATEGORY_CONFIG[module.category];
   const lvl = LEVEL_CONFIG[module.level];
@@ -226,6 +228,74 @@ function ModuleDetail({ module, onBack, allProgress }: { module: TrainingModule;
       setDownloading(null);
     }
   }, [module, completedSteps, myProgress]);
+
+  const handleDownloadCertificate = useCallback(async () => {
+    if (!isComplete) return;
+    setGeneratingCert(true);
+    try {
+      const certId = `CERT-${module.id.toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
+      const completedDate = myProgress?.completedAt
+        ? new Date(myProgress.completedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
+        : new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+      const recipientName = user?.name ?? "Team Member";
+
+      // Build certificate HTML
+      const certHtml = `
+        <div id="training-certificate" style="width:794px;height:562px;background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);border:3px solid ${cat.color};border-radius:16px;padding:48px;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif;position:relative;overflow:hidden;">
+          <div style="position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at 20% 50%,${cat.color}18 0%,transparent 60%);pointer-events:none;"></div>
+          <div style="display:flex;flex-direction:column;align-items:center;text-align:center;height:100%;justify-content:space-between;position:relative;z-index:1;">
+            <div>
+              <div style="font-size:11px;font-weight:700;letter-spacing:0.18em;color:${cat.color};text-transform:uppercase;margin-bottom:8px;">Certificate of Completion</div>
+              <div style="font-size:28px;font-weight:800;color:#f1f5f9;margin-bottom:4px;">Team Operations Portal</div>
+              <div style="font-size:13px;color:#64748b;">Training & Development Programme</div>
+            </div>
+            <div>
+              <div style="font-size:13px;color:#94a3b8;margin-bottom:8px;">This certifies that</div>
+              <div style="font-size:32px;font-weight:800;color:#f1f5f9;margin-bottom:8px;border-bottom:2px solid ${cat.color};padding-bottom:8px;min-width:320px;">${recipientName}</div>
+              <div style="font-size:13px;color:#94a3b8;margin-bottom:4px;">has successfully completed</div>
+              <div style="font-size:20px;font-weight:700;color:${cat.color};margin-bottom:4px;">${module.title}</div>
+              <div style="font-size:12px;color:#64748b;">${module.walkthrough.length} steps &nbsp;·&nbsp; ${module.duration} &nbsp;·&nbsp; ${lvl.label}</div>
+            </div>
+            <div style="display:flex;justify-content:space-between;width:100%;align-items:flex-end;">
+              <div style="text-align:left;">
+                <div style="font-size:11px;color:#475569;">Date of Completion</div>
+                <div style="font-size:13px;font-weight:600;color:#94a3b8;">${completedDate}</div>
+              </div>
+              <div style="text-align:center;">
+                <div style="width:56px;height:56px;border-radius:50%;background:${cat.color}20;border:2px solid ${cat.color};display:flex;align-items:center;justify-content:center;margin:0 auto 4px;">
+                  <span style="font-size:24px;">🎓</span>
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:11px;color:#475569;">Certificate ID</div>
+                <div style="font-size:11px;font-weight:600;color:#64748b;font-family:monospace;">${certId}</div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+
+      // Inject into DOM temporarily, export to PDF, then remove
+      const wrapper = document.createElement("div");
+      wrapper.style.cssText = "position:fixed;top:-9999px;left:-9999px;z-index:-1;";
+      wrapper.innerHTML = certHtml;
+      document.body.appendChild(wrapper);
+
+      const { default: jsPDF } = await import("jspdf");
+      const { default: html2canvas } = await import("html2canvas");
+      const el = wrapper.querySelector("#training-certificate") as HTMLElement;
+      const canvas = await html2canvas(el, { scale: 2, useCORS: true, backgroundColor: null });
+      const imgData = canvas.toDataURL("image/png");
+      const pdf = new jsPDF({ orientation: "landscape", unit: "px", format: [794, 562] });
+      pdf.addImage(imgData, "PNG", 0, 0, 794, 562);
+      pdf.save(`Certificate_${module.title.replace(/\s+/g, "_")}_${recipientName.replace(/\s+/g, "_")}.pdf`);
+      document.body.removeChild(wrapper);
+      toast.success("Certificate downloaded!");
+    } catch (err) {
+      toast.error("Certificate generation failed — please try again");
+    } finally {
+      setGeneratingCert(false);
+    }
+  }, [isComplete, module, myProgress, user, cat, lvl]);
 
   const TABS: { id: DocTab; label: string }[] = [
     { id: "overview", label: "Overview" },
@@ -337,9 +407,9 @@ function ModuleDetail({ module, onBack, allProgress }: { module: TrainingModule;
               </div>
             </div>
           </div>
-          <div style={{ display: "flex", gap: 10 }}>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <button onClick={() => setTab("walkthrough")} style={{ display: "flex", alignItems: "center", gap: 7, background: cat.color, border: "none", borderRadius: 8, padding: "10px 20px", color: "white", cursor: "pointer", fontSize: 14, fontWeight: 600, fontFamily: "inherit" }}>
-              <Play style={{ width: 14, height: 14 }} /> Start Walkthrough
+              <Play style={{ width: 14, height: 14 }} /> {isComplete ? "Review Walkthrough" : "Start Walkthrough"}
             </button>
             <button onClick={() => handleDownload("sop")} disabled={downloading === "sop"} style={{ display: "flex", alignItems: "center", gap: 7, background: s.card, border: `1px solid ${s.border}`, borderRadius: 8, padding: "10px 20px", color: s.muted, cursor: "pointer", fontSize: 14, fontWeight: 600, fontFamily: "inherit" }}>
               <FileDown style={{ width: 14, height: 14 }} /> Download SOP
@@ -347,6 +417,16 @@ function ModuleDetail({ module, onBack, allProgress }: { module: TrainingModule;
             <button onClick={() => handleDownload("wi")} disabled={downloading === "wi"} style={{ display: "flex", alignItems: "center", gap: 7, background: s.card, border: `1px solid ${s.border}`, borderRadius: 8, padding: "10px 20px", color: s.muted, cursor: "pointer", fontSize: 14, fontWeight: 600, fontFamily: "inherit" }}>
               <FileDown style={{ width: 14, height: 14 }} /> Download WI
             </button>
+            {isComplete && (
+              <button
+                onClick={handleDownloadCertificate}
+                disabled={generatingCert}
+                style={{ display: "flex", alignItems: "center", gap: 7, background: "#4ade8020", border: "1px solid #4ade8040", borderRadius: 8, padding: "10px 20px", color: "#4ade80", cursor: generatingCert ? "not-allowed" : "pointer", fontSize: 14, fontWeight: 600, fontFamily: "inherit", opacity: generatingCert ? 0.7 : 1 }}
+              >
+                {generatingCert ? <Loader2 style={{ width: 14, height: 14, animation: "spin 1s linear infinite" }} /> : <Award style={{ width: 14, height: 14 }} />}
+                {generatingCert ? "Generating..." : "Download Certificate"}
+              </button>
+            )}
           </div>
         </div>
       )}

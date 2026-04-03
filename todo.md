@@ -1006,3 +1006,11 @@ Analysts and managers can register office locations and individual people (trave
 - [x] SOP approval workflow in SOP Bot (draft → review → approved + email notifications)
 - [ ] Download buttons on all SOPs/WIs in Training Centre (Word + PDF)
 - [ ] Wire all SOPs/WIs into ISO 27001 audit document dropdowns as evidence documents
+- [x] Automated monthly compliance PDF report emailed to all admins
+- [x] SOP version history — track every edit with author/timestamp
+- [x] Training completion certificates — downloadable PDF on module completion
+
+## Compliance & Training Follow-ups (Apr 2026)
+- [x] Automated monthly compliance PDF report emailed to all admins
+- [x] SOP version history — track every edit with author/timestamp
+- [x] Training completion certificates — downloadable PDF on module completion
