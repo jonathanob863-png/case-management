@@ -44,7 +44,16 @@ export default function LocalLogin() {
 
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Authentication failed");
+        // Provide specific, actionable messages for known error codes
+        if (res.status === 409 && mode === "register") {
+          setError("An account with this email already exists. Try signing in instead.");
+        } else if (res.status === 403 && mode === "register") {
+          setError("Registration is currently closed. Contact your administrator.");
+        } else if (res.status === 401) {
+          setError("Incorrect email or password. Please try again.");
+        } else {
+          setError(data.error ?? "Authentication failed. Please try again.");
+        }
         return;
       }
       // Reload to trigger auth state refresh

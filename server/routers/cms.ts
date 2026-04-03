@@ -15,6 +15,7 @@ import {
 import { eq, desc, and, sql, like, or, gte, lte, count } from "drizzle-orm";
 import { z } from "zod";
 import { nanoid } from "nanoid";
+import { cacheDel } from "../cache";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -144,6 +145,7 @@ export const cmsRouter = router({
           }
         })();
         
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true, caseRef };
       }),
 
@@ -187,6 +189,7 @@ export const cmsRouter = router({
             }).catch(() => {});
           }
         }
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       }),
 
@@ -201,6 +204,7 @@ export const cmsRouter = router({
         }
         await db.delete(caseNotes).where(eq(caseNotes.caseId, input.id));
         await db.delete(cases).where(eq(cases.id, input.id));
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       }),
 
@@ -234,6 +238,7 @@ export const cmsRouter = router({
         await db.delete(caseNotes).where(eq(caseNotes.caseId, input.id));
         await db.delete(cases).where(eq(cases.id, input.id));
         await logAudit(db, "CASE_ARCHIVED", ctx.user.email ?? "", ctx.user.name ?? "", c.caseRef, `Archived: ${c.title}`);
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       }),
 
@@ -284,6 +289,7 @@ export const cmsRouter = router({
             );
           } catch { /* non-fatal */ }
         }
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       }),
 
@@ -336,6 +342,7 @@ export const cmsRouter = router({
           authorEmail: ctx.user.email ?? undefined,
           createdBy: ctx.user.id,
         });
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       }),
   }),
@@ -376,6 +383,7 @@ export const cmsRouter = router({
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.insert(teamMembers).values(input);
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       }),
 
@@ -396,6 +404,7 @@ export const cmsRouter = router({
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const { id, ...rest } = input;
         await db.update(teamMembers).set(rest).where(eq(teamMembers.id, id));
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       }),
 
@@ -503,6 +512,7 @@ export const cmsRouter = router({
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.insert(caseTemplates).values(input);
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       }),
 
@@ -523,6 +533,7 @@ export const cmsRouter = router({
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const { id, ...rest } = input;
         await db.update(caseTemplates).set(rest).where(eq(caseTemplates.id, id));
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       }),
   }),
@@ -676,6 +687,7 @@ export const cmsRouter = router({
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.insert(ptoRequests).values(input);
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       }),
 
@@ -695,6 +707,7 @@ export const cmsRouter = router({
             await db.update(teamMembers).set({ ptoUsed: (memberRows[0].ptoUsed ?? 0) + req.days }).where(eq(teamMembers.id, memberRows[0].id));
           }
         }
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       }),
 
@@ -704,6 +717,7 @@ export const cmsRouter = router({
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.update(ptoRequests).set({ status: "rejected", approvedBy: ctx.user.name ?? ctx.user.email ?? "Admin" }).where(eq(ptoRequests.id, input.id));
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       }),
 
@@ -768,6 +782,7 @@ export const cmsRouter = router({
           } else {
             await db.insert(somPassdowns).values({ ...input, weekKey });
           }
+          await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
           return { success: true };
         }),
     }),
@@ -1033,6 +1048,7 @@ export const cmsRouter = router({
           authorEmail: ctx.user.email ?? undefined,
           createdBy: ctx.user.id,
         });
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       }),
   }),

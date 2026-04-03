@@ -12,6 +12,7 @@ import {
   ChevronRight, AlertCircle, Download, FileDown
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
 
 // ── Tool registry ────────────────────────────────────────────────────────────
 const CORE_TOOLS = [
@@ -899,9 +900,9 @@ For detailed analysis, visit the Manager Portal in TriveraCore Hub.
                         message: `Approval Queue: ${managerMetrics.approvalQueueDepth} | SLA Breaches: ${managerMetrics.slaBreaches} | Active Cases: ${managerMetrics.openCases} | Completed This Week: ${managerMetrics.closedThisWeek}`,
                         severity: "info",
                       });
-                      alert("Metrics sent to Slack!");
+                      toast.success("Metrics sent to Slack!");
                     } catch (err: any) {
-                      alert(`Failed to send to Slack: ${err.message}`);
+                      toast.error(`Failed to send to Slack: ${err.message}`);
                     } finally {
                       setSendingToSlack(false);
                     }
@@ -928,9 +929,9 @@ For detailed analysis, visit the Manager Portal in TriveraCore Hub.
                         message: `Approval Queue: ${managerMetrics.approvalQueueDepth} | SLA Breaches: ${managerMetrics.slaBreaches} | Active Cases: ${managerMetrics.openCases} | Completed This Week: ${managerMetrics.closedThisWeek}`,
                         severity: "info",
                       });
-                      alert("Metrics sent to Teams!");
+                      toast.success("Metrics sent to Teams!");
                     } catch (err: any) {
-                      alert(`Failed to send to Teams: ${err.message}`);
+                       toast.error(`Failed to send to Teams: ${err.message}`);
                     } finally {
                       setSendingToTeams(false);
                     }

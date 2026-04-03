@@ -6,6 +6,7 @@ import { rawQuery, rawExecute } from "../rawDb";
 import { sendWorkspaceNotification } from "./workspaceIntegrations";
 import { sendEmailNotification, buildApprovalEmail, buildRejectionEmail } from "../emailNotifications";
 import { ENV } from "../_core/env";
+import { cacheDel } from "../cache";
 
 // ─── Service type catalogue ────────────────────────────────────────────────────
 export const SERVICE_TYPES = [
@@ -250,6 +251,7 @@ export const serviceRequestsRouter = router({
           input.id,
         ]
       );
+      await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
       return { success: true };
     }),
 
@@ -264,6 +266,7 @@ export const serviceRequestsRouter = router({
         `UPDATE service_requests SET assignedAnalystName=?, updatedAt=NOW() WHERE id=?`,
         [input.assignedAnalystName, input.id]
       );
+      await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
       return { success: true };
     }),
 
@@ -360,6 +363,7 @@ export const serviceRequestsRouter = router({
         } catch { /* non-blocking */ }
       }
 
+      await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
       return { success: true, caseId };
     }),
 
@@ -409,6 +413,7 @@ export const serviceRequestsRouter = router({
         }
       } catch { /* non-blocking */ }
 
+      await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
       return { success: true };
     }),
 
@@ -425,6 +430,7 @@ export const serviceRequestsRouter = router({
          VALUES (?,?,?,?,?)`,
         [input.requestId, ctx.user.id, ctx.user.name || ctx.user.email, input.content, input.isInternal ? 1 : 0]
       );
+      await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
       return { success: true };
     }),
 

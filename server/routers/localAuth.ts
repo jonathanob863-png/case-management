@@ -44,7 +44,7 @@ export function registerLocalAuthRoutes(app: Express) {
       return;
     }
     const { email, password, name } = req.body ?? {};
-    if (!email || typeof email !== "string") return json400(res, "email is required");
+    if (!email || typeof email !== "string" || email.length > 320) return json400(res, "email is required and must be under 320 characters");
     if (!password || typeof password !== "string" || password.length < 8)
       return json400(res, "password must be at least 8 characters");
 
@@ -105,7 +105,7 @@ export function registerLocalAuthRoutes(app: Express) {
       return;
     }
     const { email, password } = req.body ?? {};
-    if (!email || typeof email !== "string") return json400(res, "email is required");
+    if (!email || typeof email !== "string" || email.length > 320) return json400(res, "email is required and must be under 320 characters");
     if (!password || typeof password !== "string") return json400(res, "password is required");
 
     const normalizedEmail = email.toLowerCase().trim();

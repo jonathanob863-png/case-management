@@ -9,6 +9,7 @@ import { invokeLLM } from "../_core/llm";
 import { notifyOwner } from "../_core/notification";
 import { makeRequest, GeocodingResult } from "../_core/map";
 import mysql from "mysql2/promise";
+import { cacheDel } from "../cache";
 
 async function getRawConn() {
   return mysql.createConnection(process.env.DATABASE_URL!);
@@ -120,6 +121,7 @@ export const razorRouter = router({
             content: `Monitor: ${input.monitorId}\nSeverity: ${input.severity}\nRegion: ${input.region ?? "Unknown"}\nSummary: ${input.summary}`,
           });
         }
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true, id: newId };
       } finally {
         await conn.end();
@@ -145,6 +147,7 @@ export const razorRouter = router({
         if (sets.length === 0) return { success: true };
         params.push(id);
         await conn.execute(`UPDATE razor_osint_entries SET ${sets.join(", ")} WHERE id = ?`, params);
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       } finally {
         await conn.end();
@@ -191,6 +194,7 @@ export const razorRouter = router({
           input.aliases ?? null, input.region ?? null, input.priority,
           input.linkedMonitors ?? null, ctx.user.name ?? ctx.user.email ?? "Unknown", Date.now()
         ]);
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       } finally {
         await conn.end();
@@ -214,6 +218,7 @@ export const razorRouter = router({
         if (sets.length === 0) return { success: true };
         params.push(id);
         await conn.execute(`UPDATE razor_watchlist SET ${sets.join(", ")} WHERE id = ?`, params);
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       } finally {
         await conn.end();
@@ -584,6 +589,7 @@ export const razorRouter = router({
           // Small delay to avoid rate limiting
           await new Promise(r => setTimeout(r, 100));
         }
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true, updated, failed, remaining: (rows as any[]).length - updated - failed };
       } finally {
         await conn.end();

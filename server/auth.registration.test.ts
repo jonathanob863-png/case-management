@@ -115,6 +115,33 @@ describe("POST /api/auth/register — ALLOW_REGISTRATION guard", () => {
     expect(res.status).toBe(200);
     expect(res.body.ok).toBe(true);
   });
+
+  it("returns 409 CONFLICT when email is already registered", async () => {
+    delete process.env.ALLOW_REGISTRATION;
+    // Simulate existing user in DB
+    mockDbState.selectResult = [
+      { id: 1, openId: "local:taken@example.com", email: "taken@example.com", passwordHash: "hashed" },
+    ];
+
+    const res = await request(app)
+      .post("/api/auth/register")
+      .send({ email: "taken@example.com", password: "password123" });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatch(/already exists/i);
+  });
+
+  it("returns 400 when password is too short during registration", async () => {
+    delete process.env.ALLOW_REGISTRATION;
+    mockDbState.selectResult = [];
+
+    const res = await request(app)
+      .post("/api/auth/register")
+      .send({ email: "new@example.com", password: "short" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/at least 8 characters/i);
+  });
 });
 
 // ─── Forgot-password flow ─────────────────────────────────────────────────────
