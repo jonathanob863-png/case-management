@@ -9,6 +9,7 @@
  *  - Links to the 13-week curriculum and learning tracks
  */
 import { useState, useCallback } from "react";
+import { useAuth } from "@/_core/hooks/useAuth";
 import {
   GraduationCap, BookOpen, ChevronRight, ChevronLeft, Download,
   ExternalLink, CheckCircle2, Clock, BarChart2, FileText, Shield,
@@ -518,9 +519,18 @@ export default function TrainingCentre() {
   const [selectedModule, setSelectedModule] = useState<TrainingModule | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [showLeaderboard, setShowLeaderboard] = useState(false);
+
+  const { user } = useAuth();
+  const isAdminOrManager = user?.role === 'admin' || user?.role === 'manager';
 
   // Load all progress records for the current user
   const { data: allProgress = [] } = trpc.trainingProgress.getAll.useQuery();
+  // Leaderboard data (admin/manager only)
+  const { data: leaderboard = [] } = trpc.trainingProgress.leaderboard.useQuery(
+    undefined,
+    { enabled: isAdminOrManager }
+  );
 
   const categories = ["all", ...Object.keys(CATEGORY_CONFIG)] as const;
 
@@ -552,13 +562,18 @@ export default function TrainingCentre() {
             </div>
 
             {/* Quick links to curriculum */}
-            <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
+            <div style={{ display: "flex", gap: 10, marginTop: 20, flexWrap: "wrap" }}>
               <a href="/training/curriculum" style={{ display: "flex", alignItems: "center", gap: 7, background: s.card, border: `1px solid ${s.border}`, borderRadius: 8, padding: "8px 16px", color: s.muted, textDecoration: "none", fontSize: 13, fontWeight: 500 }}>
                 <BookOpen style={{ width: 14, height: 14 }} /> 13-Week Onboarding Curriculum
               </a>
               <a href="/training/tracks" style={{ display: "flex", alignItems: "center", gap: 7, background: s.card, border: `1px solid ${s.border}`, borderRadius: 8, padding: "8px 16px", color: s.muted, textDecoration: "none", fontSize: 13, fontWeight: 500 }}>
                 <BarChart2 style={{ width: 14, height: 14 }} /> Learning Tracks
               </a>
+              {isAdminOrManager && (
+                <button onClick={() => setShowLeaderboard(v => !v)} style={{ display: "flex", alignItems: "center", gap: 7, background: showLeaderboard ? "rgba(37,99,235,0.18)" : s.card, border: `1px solid ${showLeaderboard ? "#3b82f6" : s.border}`, borderRadius: 8, padding: "8px 16px", color: showLeaderboard ? "#60a5fa" : s.muted, cursor: "pointer", fontSize: 13, fontWeight: showLeaderboard ? 700 : 500, fontFamily: "inherit" }}>
+                  <TrendingUp style={{ width: 14, height: 14 }} /> Team Leaderboard
+                </button>
+              )}
             </div>
 
             {/* Search + category filter */}
@@ -592,6 +607,54 @@ export default function TrainingCentre() {
               <span style={{ fontSize: 12, color: s.muted }}>{filtered.length} module{filtered.length !== 1 ? "s" : ""}</span>
               <span style={{ fontSize: 12, color: s.muted }}>{TRAINING_MODULES.length * 2} documents (SOP + WI)</span>
               <span style={{ fontSize: 12, color: s.muted }}>All downloadable as Word</span>
+            </div>
+          </div>
+        )}
+
+        {/* ── Leaderboard panel ── */}
+        {showLeaderboard && !selectedModule && (
+          <div style={{ marginBottom: 32 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <TrendingUp style={{ width: 18, height: 18, color: "#60a5fa" }} />
+                <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: s.text }}>Team Training Leaderboard</h2>
+              </div>
+              <span style={{ fontSize: 12, color: s.muted }}>{TRAINING_MODULES.length} total modules</span>
+            </div>
+            <div style={{ background: s.card, border: `1px solid ${s.border}`, borderRadius: 12, overflow: "hidden" }}>
+              {/* Header row */}
+              <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr 1fr 1fr", padding: "10px 16px", borderBottom: `1px solid ${s.border}`, fontSize: 11, fontWeight: 700, color: s.muted, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                <span>Team Member</span>
+                <span style={{ textAlign: "center" }}>Role</span>
+                <span style={{ textAlign: "center" }}>Completed</span>
+                <span style={{ textAlign: "center" }}>Started</span>
+                <span style={{ textAlign: "right" }}>Last Active</span>
+              </div>
+              {leaderboard.length === 0 && (
+                <div style={{ padding: "32px 16px", textAlign: "center", color: s.muted, fontSize: 13 }}>No training data yet. Progress will appear here as team members complete modules.</div>
+              )}
+              {leaderboard.map((row, i) => {
+                const pct = TRAINING_MODULES.length > 0 ? Math.round((Number(row.modulesCompleted) / TRAINING_MODULES.length) * 100) : 0;
+                const barColor = pct >= 80 ? "#4ade80" : pct >= 40 ? "#60a5fa" : "#f59e0b";
+                return (
+                  <div key={row.userId} style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr 1fr 1fr", padding: "12px 16px", borderBottom: i < leaderboard.length - 1 ? `1px solid ${s.border}` : "none", alignItems: "center" }}>
+                    <div>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: s.text }}>{row.name || row.email || row.userId}</div>
+                      {row.email && row.name && <div style={{ fontSize: 11, color: s.muted }}>{row.email}</div>}
+                      {/* Progress bar */}
+                      <div style={{ marginTop: 4, height: 4, background: "rgba(255,255,255,0.06)", borderRadius: 99, overflow: "hidden", width: "80%" }}>
+                        <div style={{ height: "100%", width: `${pct}%`, background: barColor, borderRadius: 99, transition: "width 0.4s" }} />
+                      </div>
+                    </div>
+                    <div style={{ textAlign: "center" }}>
+                      <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 99, background: "rgba(255,255,255,0.06)", color: s.muted, textTransform: "capitalize" }}>{row.role}</span>
+                    </div>
+                    <div style={{ textAlign: "center", fontSize: 13, fontWeight: 700, color: barColor }}>{Number(row.modulesCompleted)}/{TRAINING_MODULES.length}</div>
+                    <div style={{ textAlign: "center", fontSize: 13, color: s.muted }}>{Number(row.modulesStarted)}</div>
+                    <div style={{ textAlign: "right", fontSize: 11, color: s.muted }}>{row.lastActivity ? new Date(row.lastActivity).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "—"}</div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}

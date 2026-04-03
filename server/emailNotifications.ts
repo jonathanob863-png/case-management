@@ -34,7 +34,7 @@ export interface EmailNotificationPayload {
   subject: string;
   bodyText: string;
   bodyHtml?: string;
-  eventType: "sr_approved" | "sr_rejected" | "sr_comment" | "sr_status_change";
+  eventType: "sr_approved" | "sr_rejected" | "sr_comment" | "sr_status_change" | "sop_submitted_for_review" | "sop_approved" | "sop_rejected";
   referenceId?: number;
   referenceRef?: string;
 }
@@ -192,6 +192,105 @@ export function buildApprovalEmail(params: {
     bodyText,
     eventType: "sr_approved",
     referenceRef: params.requestRef,
+  };
+}
+
+// ─── SOP workflow email templates ─────────────────────────────────────────────
+
+export function buildSopReviewEmail(params: {
+  sopTitle: string;
+  sopId: number;
+  submittedBy: string;
+  adminName: string;
+  adminEmail: string;
+  portalUrl: string;
+}): EmailNotificationPayload {
+  const subject = `[CLARIX] SOP Submitted for Review: ${params.sopTitle}`;
+  const bodyText = [
+    `Dear ${params.adminName},`,
+    ``,
+    `A Standard Operating Procedure has been submitted for your review.`,
+    ``,
+    `SOP Title: ${params.sopTitle}`,
+    `Submitted By: ${params.submittedBy}`,
+    ``,
+    `Please review and approve or reject this SOP in the CLARIX portal:`,
+    `${params.portalUrl}/sop-bot`,
+    ``,
+    `CLARIX — Intelligence Operations Platform`,
+  ].join("\n");
+  return {
+    to: params.adminEmail,
+    toName: params.adminName,
+    subject,
+    bodyText,
+    eventType: "sop_submitted_for_review",
+    referenceId: params.sopId,
+    referenceRef: `SOP-${params.sopId}`,
+  };
+}
+
+export function buildSopApprovedEmail(params: {
+  sopTitle: string;
+  sopId: number;
+  approvedBy: string;
+  authorEmail: string;
+  authorName: string;
+  notes?: string;
+  portalUrl: string;
+}): EmailNotificationPayload {
+  const subject = `[CLARIX] SOP Approved: ${params.sopTitle}`;
+  const bodyText = [
+    `Dear ${params.authorName},`,
+    ``,
+    `Your SOP "${params.sopTitle}" has been approved by ${params.approvedBy}.`,
+    ``,
+    params.notes ? `Reviewer notes: ${params.notes}` : null,
+    ``,
+    `You can view the approved SOP at: ${params.portalUrl}/sop-bot`,
+    ``,
+    `CLARIX — Intelligence Operations Platform`,
+  ].filter(l => l !== null).join("\n");
+  return {
+    to: params.authorEmail,
+    toName: params.authorName,
+    subject,
+    bodyText,
+    eventType: "sop_approved",
+    referenceId: params.sopId,
+    referenceRef: `SOP-${params.sopId}`,
+  };
+}
+
+export function buildSopRejectedEmail(params: {
+  sopTitle: string;
+  sopId: number;
+  rejectedBy: string;
+  authorEmail: string;
+  authorName: string;
+  notes: string;
+  portalUrl: string;
+}): EmailNotificationPayload {
+  const subject = `[CLARIX] SOP Requires Revision: ${params.sopTitle}`;
+  const bodyText = [
+    `Dear ${params.authorName},`,
+    ``,
+    `Your SOP "${params.sopTitle}" has been reviewed by ${params.rejectedBy} and requires revision.`,
+    ``,
+    `Reviewer feedback: ${params.notes}`,
+    ``,
+    `Please update the SOP and resubmit for review: ${params.portalUrl}/sop-bot`,
+    ``,
+    `CLARIX — Intelligence Operations Platform`,
+  ].join("\n");
+  return {
+    to: params.authorEmail,
+    toName: params.authorName,
+    subject,
+    bodyText,
+    eventType: "sop_rejected",
+    referenceId: params.sopId,
+    referenceRef: `SOP-${params.sopId}`,
   };
 }
 

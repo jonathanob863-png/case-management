@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getDb } from "../db";
 import {
   isoAudits, isoFindings, isoCorrectiveActions, doraControls, gdprControls,
+  nistControls, soxControls, itilControls, sops as sopsTable,
   type IsoAudit, type IsoFinding, type IsoCorrectiveAction, type DoraControl, type GdprControl,
 } from "../../drizzle/schema";
 import { eq, isNull, desc, and, lt, ne, inArray } from "drizzle-orm";
@@ -567,5 +568,50 @@ export const isoAuditRouter = router({
       await (await getDb()).insert(gdprControls).values({ ...article, status: "In Progress" });
     }
     return { seeded: true, count: gdprArticles.length };
+  }),
+
+  /**
+   * Collect all unique SOP titles referenced as evidence across all audit control tables,
+   * then fetch their full content from the sops table for ZIP export.
+   */
+  getEvidencePack: protectedProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return { sops: [], summary: [] };
+
+    // Pull evidence text from all 7 tables
+    const [findings, corrective, dora, gdpr, nist, sox, itil] = await Promise.all([
+      db.select({ evidence: isoFindings.evidence }).from(isoFindings),
+      db.select({ evidence: isoCorrectiveActions.evidence }).from(isoCorrectiveActions),
+      db.select({ evidence: doraControls.evidence }).from(doraControls),
+      db.select({ evidence: gdprControls.evidence }).from(gdprControls),
+      db.select({ evidence: nistControls.evidence }).from(nistControls),
+      db.select({ evidence: soxControls.evidence }).from(soxControls),
+      db.select({ evidence: itilControls.evidence }).from(itilControls),
+    ]);
+
+    // Collect all non-empty evidence strings
+    const allEvidence: string[] = [
+      ...findings, ...corrective, ...dora, ...gdpr, ...nist, ...sox, ...itil,
+    ]
+      .map((r: any) => r?.evidence)
+      .filter((e): e is string => typeof e === 'string' && e.trim().length > 0);
+
+    // Deduplicate
+    const uniqueEvidence = Array.from(new Set(allEvidence));
+
+    // Fetch matching SOPs by title (evidence field is set to SOP title via SopEvidenceSelector)
+    const allSops = await db.select().from(sopsTable).where(isNull(sopsTable.deletedAt));
+
+    // Match SOPs whose title appears in any evidence string
+    const matchedSops = allSops.filter(sop =>
+      uniqueEvidence.some(ev => ev.toLowerCase().includes(sop.title.toLowerCase()))
+    );
+
+    return {
+      sops: matchedSops,
+      summary: uniqueEvidence,
+      totalControls: allEvidence.length,
+      uniqueDocuments: matchedSops.length,
+    };
   }),
 });

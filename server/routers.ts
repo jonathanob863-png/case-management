@@ -46,6 +46,7 @@ import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { logLogout, logSoftDelete, logRestore } from "./siemLogger";
 import { invokeLLM } from "./_core/llm";
 import { notifyOwner } from "./_core/notification";
+import { sendEmailNotification, buildSopReviewEmail, buildSopApprovedEmail, buildSopRejectedEmail } from "./emailNotifications";
 import { rawQuery, rawExecute } from "./rawDb";
 import { getModuleStatus } from "./moduleGating";
 import { getDb } from "./db";
@@ -356,28 +357,48 @@ export const appRouter = router({
 
     // ─── SOP APPROVAL WORKFLOW ───────────────────────────────────────────────
     submitForReview: protectedProcedure
-      .input(z.object({ id: z.number() }))
+      .input(z.object({ id: z.number(), portalUrl: z.string().url().optional() }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'DB unavailable' });
+        // Fetch the SOP title
+        const [sop] = await db.select({ title: sops.title }).from(sops).where(eq(sops.id, input.id)).limit(1);
         await db.update(sops).set({
           approvalStatus: 'in_review',
           submittedForReviewAt: new Date(),
         } as any).where(eq(sops.id, input.id));
-        // Notify admins/managers
+        // Notify owner via in-app
         await notifyOwner({
           title: `📋 SOP Submitted for Review`,
-          content: `SOP ID ${input.id} has been submitted for review by ${ctx.user.name ?? ctx.user.id}.`,
+          content: `SOP "${sop?.title ?? `ID ${input.id}`}" has been submitted for review by ${ctx.user.name ?? ctx.user.id}.`,
         });
+        // Email all admin + manager users
+        try {
+          const admins = await rawQuery(
+            `SELECT name, email FROM users WHERE role IN ('admin','manager') AND email IS NOT NULL AND email != ''`
+          ) as Array<{ name: string; email: string }>;
+          const portalUrl = input.portalUrl ?? 'https://app.clarix.io';
+          await Promise.allSettled(admins.map(admin =>
+            sendEmailNotification(buildSopReviewEmail({
+              sopTitle: sop?.title ?? `SOP #${input.id}`,
+              sopId: input.id,
+              submittedBy: ctx.user.name ?? String(ctx.user.id),
+              adminName: admin.name,
+              adminEmail: admin.email,
+              portalUrl,
+            }))
+          ));
+        } catch { /* non-blocking */ }
         return { success: true };
       }),
 
     approve: protectedProcedure
-      .input(z.object({ id: z.number(), notes: z.string().max(2000).optional() }))
+      .input(z.object({ id: z.number(), notes: z.string().max(2000).optional(), portalUrl: z.string().url().optional() }))
       .mutation(async ({ input, ctx }) => {
         if (!['admin', 'manager'].includes(ctx.user.role ?? '')) throw new TRPCError({ code: 'FORBIDDEN', message: 'Managers and admins only' });
         const db = await getDb();
         if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'DB unavailable' });
+        const [sop] = await db.select({ title: sops.title, owner: sops.owner }).from(sops).where(eq(sops.id, input.id)).limit(1);
         await db.update(sops).set({
           approvalStatus: 'approved',
           approvedBy: ctx.user.name ?? String(ctx.user.id),
@@ -386,17 +407,38 @@ export const appRouter = router({
         } as any).where(eq(sops.id, input.id));
         await notifyOwner({
           title: `✅ SOP Approved`,
-          content: `SOP ID ${input.id} was approved by ${ctx.user.name ?? ctx.user.id}.${input.notes ? ` Notes: ${input.notes}` : ''}`,
+          content: `SOP "${sop?.title ?? `ID ${input.id}`}" was approved by ${ctx.user.name ?? ctx.user.id}.${input.notes ? ` Notes: ${input.notes}` : ''}`,
         });
+        // Email the SOP owner if they have an account
+        try {
+          if (sop?.owner) {
+            const [author] = await rawQuery(
+              `SELECT name, email FROM users WHERE (name=? OR email=?) AND email IS NOT NULL LIMIT 1`,
+              [sop.owner, sop.owner]
+            ) as Array<{ name: string; email: string }>;
+            if (author?.email) {
+              await sendEmailNotification(buildSopApprovedEmail({
+                sopTitle: sop.title ?? `SOP #${input.id}`,
+                sopId: input.id,
+                approvedBy: ctx.user.name ?? String(ctx.user.id),
+                authorEmail: author.email,
+                authorName: author.name,
+                notes: input.notes,
+                portalUrl: input.portalUrl ?? 'https://app.clarix.io',
+              }));
+            }
+          }
+        } catch { /* non-blocking */ }
         return { success: true };
       }),
 
     reject: protectedProcedure
-      .input(z.object({ id: z.number(), notes: z.string().max(2000) }))
+      .input(z.object({ id: z.number(), notes: z.string().max(2000), portalUrl: z.string().url().optional() }))
       .mutation(async ({ input, ctx }) => {
         if (!['admin', 'manager'].includes(ctx.user.role ?? '')) throw new TRPCError({ code: 'FORBIDDEN', message: 'Managers and admins only' });
         const db = await getDb();
         if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'DB unavailable' });
+        const [sop] = await db.select({ title: sops.title, owner: sops.owner }).from(sops).where(eq(sops.id, input.id)).limit(1);
         await db.update(sops).set({
           approvalStatus: 'rejected',
           reviewedBy: ctx.user.name ?? String(ctx.user.id),
@@ -404,8 +446,28 @@ export const appRouter = router({
         } as any).where(eq(sops.id, input.id));
         await notifyOwner({
           title: `❌ SOP Rejected`,
-          content: `SOP ID ${input.id} was rejected by ${ctx.user.name ?? ctx.user.id}. Reason: ${input.notes}`,
+          content: `SOP "${sop?.title ?? `ID ${input.id}`}" was rejected by ${ctx.user.name ?? ctx.user.id}. Reason: ${input.notes}`,
         });
+        // Email the SOP owner
+        try {
+          if (sop?.owner) {
+            const [author] = await rawQuery(
+              `SELECT name, email FROM users WHERE (name=? OR email=?) AND email IS NOT NULL LIMIT 1`,
+              [sop.owner, sop.owner]
+            ) as Array<{ name: string; email: string }>;
+            if (author?.email) {
+              await sendEmailNotification(buildSopRejectedEmail({
+                sopTitle: sop.title ?? `SOP #${input.id}`,
+                sopId: input.id,
+                rejectedBy: ctx.user.name ?? String(ctx.user.id),
+                authorEmail: author.email,
+                authorName: author.name,
+                notes: input.notes,
+                portalUrl: input.portalUrl ?? 'https://app.clarix.io',
+              }));
+            }
+          }
+        } catch { /* non-blocking */ }
         return { success: true };
       }),
   }),
@@ -462,6 +524,35 @@ export const appRouter = router({
           .where(and(eq(trainingModuleProgress.userId, ctx.user.id), eq(trainingModuleProgress.moduleId, input.moduleId)));
         return { success: true };
       }),
+
+    /** Leaderboard: aggregate per-user completion stats (admin/manager only) */
+    leaderboard: protectedProcedure.query(async ({ ctx }) => {
+      if (!['admin', 'manager'].includes(ctx.user.role ?? '')) throw new TRPCError({ code: 'FORBIDDEN', message: 'Managers and admins only' });
+      const rows = await rawQuery(
+        `SELECT
+           u.id AS userId,
+           u.name,
+           u.email,
+           u.role,
+           COUNT(tmp.id) AS modulesStarted,
+           SUM(CASE WHEN tmp.completedAt IS NOT NULL THEN 1 ELSE 0 END) AS modulesCompleted,
+           MAX(tmp.updatedAt) AS lastActivity
+         FROM users u
+         LEFT JOIN training_module_progress tmp ON tmp.userId = u.id
+         WHERE u.role NOT IN ('requester')
+         GROUP BY u.id, u.name, u.email, u.role
+         ORDER BY modulesCompleted DESC, lastActivity DESC`
+      ) as Array<{
+        userId: string;
+        name: string;
+        email: string;
+        role: string;
+        modulesStarted: number;
+        modulesCompleted: number;
+        lastActivity: Date | null;
+      }>;
+      return rows;
+    }),
   }),
 
   // ─── TOOL 2: MONITORING SEARCHES ────────────────────────────────────────────

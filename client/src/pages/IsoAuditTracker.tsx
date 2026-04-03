@@ -1198,6 +1198,64 @@ function SopsReferenceTab() {
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
 export default function IsoAuditTracker() {
   const [activeTab, setActiveTab] = useState<"overview" | "iso27009" | "dora" | "gdpr" | "audits" | "findings" | "calendar" | "cas" | "sops">("overview");
+  const [exportingPack, setExportingPack] = useState(false);
+  const utils = trpc.useUtils();
+
+  const handleExportEvidencePack = async () => {
+    setExportingPack(true);
+    try {
+      const data = await utils.isoAudit.getEvidencePack.fetch();
+      if (!data.sops || data.sops.length === 0) {
+        toast.info("No SOPs linked as evidence yet. Use the SOP Evidence Selector in each control to link documents.");
+        return;
+      }
+      // Dynamically import JSZip
+      const JSZip = (await import("jszip")).default;
+      const zip = new JSZip();
+      const folder = zip.folder("ISO_Evidence_Pack")!;
+
+      // Add a manifest
+      const manifest = [
+        "ISO 27001 Evidence Pack",
+        `Generated: ${new Date().toISOString()}`,
+        `Total controls with evidence: ${data.totalControls}`,
+        `Unique SOP documents: ${data.uniqueDocuments}`,
+        "",
+        "Documents included:",
+        ...(data.sops as any[]).map((s: any, i: number) => `${i + 1}. ${s.title} (v${s.version ?? '1.0'}) — ${s.category ?? 'General'}`),
+      ].join("\n");
+      folder.file("00_MANIFEST.txt", manifest);
+
+      // Add each SOP as an HTML document
+      for (const sop of data.sops as any[]) {
+        const safeTitle = (sop.title as string).replace(/[^a-z0-9]/gi, "_").substring(0, 60);
+        const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${sop.title}</title><style>body{font-family:Arial,sans-serif;max-width:800px;margin:40px auto;padding:0 20px;color:#1a1a1a}h1{color:#1e3a5f;border-bottom:2px solid #1e3a5f;padding-bottom:8px}h2{color:#2c5282;margin-top:24px}pre{white-space:pre-wrap;font-family:inherit;line-height:1.6}.meta{background:#f7f9fc;border:1px solid #e2e8f0;border-radius:6px;padding:12px;margin-bottom:20px;font-size:13px}</style></head><body><h1>${sop.title}</h1><div class="meta"><strong>Version:</strong> ${sop.version ?? '1.0'} &nbsp;|&nbsp; <strong>Category:</strong> ${sop.category ?? 'General'} &nbsp;|&nbsp; <strong>Owner:</strong> ${sop.owner ?? 'Compliance Team'} &nbsp;|&nbsp; <strong>Last Updated:</strong> ${new Date(sop.updatedAt).toLocaleDateString()}</div><pre>${(sop.content ?? '').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre></body></html>`;
+        folder.file(`${safeTitle}.html`, html);
+      }
+
+      // Add evidence reference list
+      const evidenceList = [
+        "Evidence References",
+        "====================",
+        "",
+        ...((data.summary as string[]).map((e, i) => `${i + 1}. ${e}`)),
+      ].join("\n");
+      folder.file("EVIDENCE_REFERENCES.txt", evidenceList);
+
+      const blob = await zip.generateAsync({ type: "blob" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ISO_Evidence_Pack_${new Date().toISOString().split("T")[0]}.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success(`Evidence pack exported: ${data.uniqueDocuments} SOP documents`);
+    } catch (e) {
+      toast.error("Failed to export evidence pack");
+    } finally {
+      setExportingPack(false);
+    }
+  };
   const { data: stats, refetch: refetchStats } = trpc.isoAudit.getDashboardStats.useQuery();
   const [aiAuditId, setAiAuditId] = useState("");
   const [aiStandard, setAiStandard] = useState<"ISO 27001" | "ISO 27009" | "DORA" | "GDPR">("ISO 27001");
@@ -1234,6 +1292,13 @@ export default function IsoAuditTracker() {
           </div>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <button
+            onClick={handleExportEvidencePack}
+            disabled={exportingPack}
+            style={{ background: `rgba(46,213,115,0.12)`, border: `1px solid rgba(46,213,115,0.3)`, borderRadius: 8, padding: "6px 14px", color: "#2ed573", fontSize: 12, fontWeight: 600, cursor: exportingPack ? "not-allowed" : "pointer", display: "flex", alignItems: "center", gap: 6, opacity: exportingPack ? 0.6 : 1 }}
+          >
+            {exportingPack ? <><Loader2 size={12} className="animate-spin" /> Exporting…</> : <><Download size={12} /> Export Evidence Pack</>}
+          </button>
           <SopDownloadButton sopKey="iso-audit-tracker" label="SOP & Working Instructions" variant="compact" />
           <button onClick={() => refetchStats()} style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${S.border}`, borderRadius: 8, padding: "6px 10px", color: S.muted, cursor: "pointer" }}>
             <RefreshCw size={14} />

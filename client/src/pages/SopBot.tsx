@@ -490,16 +490,16 @@ export default function SopBot() {
                 )}
                 {/* Approval workflow buttons */}
                 {(sop as any).approvalStatus !== "approved" && (sop as any).approvalStatus !== "in_review" && (
-                  <Button size="sm" variant="ghost" className="h-8 text-xs px-2" title="Submit for review" onClick={() => submitForReviewMut.mutate({ id: sop.id })} disabled={submitForReviewMut.isPending}>
+                  <Button size="sm" variant="ghost" className="h-8 text-xs px-2" title="Submit for review" onClick={() => submitForReviewMut.mutate({ id: sop.id, portalUrl: window.location.origin })} disabled={submitForReviewMut.isPending}>
                     <SendHorizonal className="w-3.5 h-3.5 mr-1" /> Review
                   </Button>
                 )}
                 {isAdmin && (sop as any).approvalStatus === "in_review" && (
                   <>
-                    <Button size="sm" variant="ghost" className="h-8 text-xs px-2" title="Approve SOP" style={{ color: "#4ade80" }} onClick={() => approveSopMut.mutate({ id: sop.id })} disabled={approveSopMut.isPending}>
+                    <Button size="sm" variant="ghost" className="h-8 text-xs px-2" title="Approve SOP" style={{ color: "#4ade80" }} onClick={() => approveSopMut.mutate({ id: sop.id, portalUrl: window.location.origin })} disabled={approveSopMut.isPending}>
                       <ShieldCheck className="w-3.5 h-3.5 mr-1" /> Approve
                     </Button>
-                    <Button size="sm" variant="ghost" className="h-8 text-xs px-2" title="Send back to draft" style={{ color: "#f87171" }} onClick={() => rejectSopMut.mutate({ id: sop.id, notes: "Returned to draft for revision" })} disabled={rejectSopMut.isPending}>
+                    <Button size="sm" variant="ghost" className="h-8 text-xs px-2" title="Send back to draft" style={{ color: "#f87171" }} onClick={() => rejectSopMut.mutate({ id: sop.id, notes: "Returned to draft for revision", portalUrl: window.location.origin })} disabled={rejectSopMut.isPending}>
                       <AlertCircle className="w-3.5 h-3.5 mr-1" /> Reject
                     </Button>
                   </>
