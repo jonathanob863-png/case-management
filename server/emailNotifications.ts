@@ -28,15 +28,22 @@ function getSmtpTransporter(): nodemailer.Transporter | null {
   });
 }
 
+export interface EmailAttachment {
+  filename: string;
+  content: Buffer | string;
+  contentType?: string;
+}
+
 export interface EmailNotificationPayload {
   to: string;
   toName?: string;
   subject: string;
   bodyText: string;
   bodyHtml?: string;
-  eventType: "sr_approved" | "sr_rejected" | "sr_comment" | "sr_status_change" | "sop_submitted_for_review" | "sop_approved" | "sop_rejected";
+  eventType?: "sr_approved" | "sr_rejected" | "sr_comment" | "sr_status_change" | "sop_submitted_for_review" | "sop_approved" | "sop_rejected";
   referenceId?: number;
   referenceRef?: string;
+  attachments?: EmailAttachment[];
 }
 
 /**
@@ -102,6 +109,11 @@ export async function sendEmailNotification(payload: EmailNotificationPayload): 
         subject: payload.subject,
         text: payload.bodyText,
         html: payload.bodyHtml ?? payload.bodyText.replace(/\n/g, "<br>"),
+        attachments: payload.attachments?.map(a => ({
+          filename: a.filename,
+          content: a.content,
+          contentType: a.contentType,
+        })),
       });
       delivered = true;
     } catch (err) {

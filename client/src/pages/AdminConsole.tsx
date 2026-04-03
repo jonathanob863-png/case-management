@@ -319,12 +319,25 @@ export default function AdminConsole() {
     onSuccess: () => { toast.success("Certificate revoked"); refetchCerts(); setRevokeId(""); setRevokeReason(""); },
     onError: (e) => toast.error(e.message),
   });
-
-  // ── Compliance Report History ─────────────────────────────────────────────
+  // ── Compliance Report History ─────────────────────────────────────────────────
   const { data: reportsData } = trpc.system.complianceReportHistory.useQuery(
     { limit: 50 },
     { enabled: tab === "reports" }
   );
+  // ── Report Schedule Config ────────────────────────────────────────────────
+  const { data: scheduleConfig, refetch: refetchSchedule } = trpc.admin.getReportScheduleConfig.useQuery(
+    undefined,
+    { enabled: tab === "reports" }
+  );
+  const updateScheduleMut = trpc.admin.updateReportScheduleConfig.useMutation({
+    onSuccess: () => { toast.success('Schedule updated'); refetchSchedule(); },
+    onError: (e) => toast.error(e.message),
+  });
+  const triggerReportMut = trpc.admin.triggerReportNow.useMutation({
+    onSuccess: (d) => toast.success(`Report sent to ${d.sent} recipient(s)`),
+    onError: (e) => toast.error(e.message),
+  });
+  const [scheduleEdits, setScheduleEdits] = useState<Record<string, { enabled: boolean; recipients: string }>>({});
 
   const fetchHealth = async () => {
     setHealthLoading(true);
@@ -1142,7 +1155,85 @@ export default function AdminConsole() {
 
         {/* ── Compliance Report History ── */}
         {tab === "reports" && (
-          <div className="space-y-4">
+          <div className="space-y-6">
+            {/* ── Report Scheduling Panel ──────────────────────────────────────────────────────────── */}
+            <div className="rounded-xl p-5" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
+              <div className="flex items-center gap-2 mb-4">
+                <Mail className="w-4 h-4" style={{ color: "#60a5fa" }} />
+                <h2 className="text-base font-semibold" style={{ color: "#e2e8f0" }}>Automated Report Scheduling</h2>
+                <span className="text-xs ml-2" style={{ color: "#64748b" }}>PDF reports emailed automatically on schedule</span>
+              </div>
+              {!scheduleConfig ? (
+                <div className="flex items-center gap-2 py-3"><Loader2 className="w-4 h-4 animate-spin" style={{ color: "#3b82f6" }} /><span className="text-xs" style={{ color: "#64748b" }}>Loading...</span></div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {(scheduleConfig as any[]).map((cfg: any) => {
+                    const key = cfg.reportType as string;
+                    const edit = scheduleEdits[key] ?? { enabled: cfg.enabled === 1, recipients: cfg.recipients ?? '' };
+                    const isDirty = edit.enabled !== (cfg.enabled === 1) || edit.recipients !== (cfg.recipients ?? '');
+                    return (
+                      <div key={key} className="rounded-lg p-4" style={{ background: "rgba(255,255,255,0.03)", border: `1px solid ${edit.enabled ? 'rgba(30,144,255,0.3)' : 'rgba(255,255,255,0.07)'}` }}>
+                        <div className="flex items-center justify-between mb-3">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-semibold capitalize" style={{ color: "#e2e8f0" }}>{key} Report</span>
+                            <span className="text-xs px-2 py-0.5 rounded" style={{ background: edit.enabled ? 'rgba(30,144,255,0.15)' : 'rgba(255,255,255,0.05)', color: edit.enabled ? '#60a5fa' : '#64748b' }}>
+                              {edit.enabled ? 'Enabled' : 'Disabled'}
+                            </span>
+                          </div>
+                          <button
+                            className="text-xs px-2 py-1 rounded transition-all"
+                            style={{ background: edit.enabled ? 'rgba(239,68,68,0.1)' : 'rgba(30,144,255,0.1)', color: edit.enabled ? '#f87171' : '#60a5fa', border: `1px solid ${edit.enabled ? 'rgba(239,68,68,0.3)' : 'rgba(30,144,255,0.3)'}` }}
+                            onClick={() => setScheduleEdits(prev => ({ ...prev, [key]: { ...edit, enabled: !edit.enabled } }))}
+                          >
+                            {edit.enabled ? 'Disable' : 'Enable'}
+                          </button>
+                        </div>
+                        <div className="text-xs mb-1" style={{ color: "#64748b" }}>
+                          {key === 'weekly' ? 'Sent every Monday at 08:00 UTC' : 'Sent on the 1st of each month at 08:00 UTC'}
+                        </div>
+                        <div className="mt-3">
+                          <label className="text-xs block mb-1" style={{ color: "#94a3b8" }}>Recipients (comma-separated emails)</label>
+                          <textarea
+                            className="w-full rounded px-2 py-1.5 text-xs resize-none"
+                            style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", color: "#e2e8f0", outline: 'none', minHeight: 48 }}
+                            placeholder="analyst@company.com, manager@company.com"
+                            value={edit.recipients}
+                            onChange={e => setScheduleEdits(prev => ({ ...prev, [key]: { ...edit, recipients: e.target.value } }))}
+                          />
+                          {!edit.recipients.trim() && (
+                            <p className="text-xs mt-1" style={{ color: "#f59e0b" }}>No recipients configured — report will be sent as a platform notification to the owner.</p>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 mt-3">
+                          <Button
+                            size="sm"
+                            className="h-7 text-xs"
+                            disabled={!isDirty || updateScheduleMut.isPending}
+                            style={{ background: isDirty ? 'rgba(30,144,255,0.2)' : 'rgba(255,255,255,0.05)', color: isDirty ? '#60a5fa' : '#475569', border: `1px solid ${isDirty ? 'rgba(30,144,255,0.4)' : 'rgba(255,255,255,0.1)'}` }}
+                            onClick={() => updateScheduleMut.mutate({ reportType: key as 'weekly' | 'monthly', enabled: edit.enabled, recipients: edit.recipients })}
+                          >
+                            {updateScheduleMut.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Save'}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 text-xs gap-1"
+                            disabled={triggerReportMut.isPending}
+                            style={{ borderColor: 'rgba(52,211,153,0.3)', color: '#34d399', background: 'rgba(52,211,153,0.08)' }}
+                            onClick={() => triggerReportMut.mutate({ reportType: key as 'weekly' | 'monthly' })}
+                          >
+                            {triggerReportMut.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <><Zap className="w-3 h-3" /> Send Now</>}
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* ── Compliance Report History ──────────────────────────────────────────────────────────── */}
+            <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold flex items-center gap-2" style={{ color: "#e2e8f0" }}>
                 <History className="w-4 h-4" style={{ color: "#60a5fa" }} />
@@ -1309,6 +1400,7 @@ export default function AdminConsole() {
                 ))}
               </div>
             )}
+            </div>
           </div>
         )}
 

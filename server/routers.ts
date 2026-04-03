@@ -132,6 +132,42 @@ export const appRouter = router({
   demo: demoRouter,
   // ── Admin: user management ─────────────────────────────────────────────────
   admin: router({
+    // ── Report Scheduling ─────────────────────────────────────────────────────
+    getReportScheduleConfig: protectedProcedure.query(async ({ ctx }) => {
+      if (!['admin', 'manager'].includes(ctx.user.role ?? '')) throw new TRPCError({ code: 'FORBIDDEN' });
+      const rows = await rawQuery<any>('SELECT * FROM report_schedule_config ORDER BY reportType');
+      return rows as Array<{ id: string; reportType: 'weekly' | 'monthly'; enabled: number; recipients: string; sendTime: string; createdAt: number; updatedAt: number }>;
+    }),
+    updateReportScheduleConfig: protectedProcedure
+      .input(z.object({
+        reportType: z.enum(['weekly', 'monthly']),
+        enabled: z.boolean(),
+        recipients: z.string().max(2000),
+        sendTime: z.string().max(10).optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        if (ctx.user.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
+        const now = Date.now();
+        await rawExecute(
+          'UPDATE report_schedule_config SET enabled = ?, recipients = ?, sendTime = ?, updatedAt = ? WHERE reportType = ?',
+          [input.enabled ? 1 : 0, input.recipients, input.sendTime ?? '08:00', now, input.reportType]
+        );
+        return { success: true };
+      }),
+    triggerReportNow: protectedProcedure
+      .input(z.object({ reportType: z.enum(['weekly', 'monthly']) }))
+      .mutation(async ({ ctx, input }) => {
+        if (!['admin', 'manager'].includes(ctx.user.role ?? '')) throw new TRPCError({ code: 'FORBIDDEN' });
+        if (input.reportType === 'weekly') {
+          const { sendScheduledWeeklyReport } = await import('./performanceReportScheduler.js');
+          const result = await sendScheduledWeeklyReport();
+          return { sent: result.sent };
+        } else {
+          const { sendScheduledMonthlyReport } = await import('./performanceReportScheduler.js');
+          const result = await sendScheduledMonthlyReport();
+          return { sent: result.sent, month: (result as any).month };
+        }
+      }),
     listUsers: protectedProcedure.query(async ({ ctx }) => {
       if (!['admin', 'manager'].includes(ctx.user.role ?? '')) {
         return [];

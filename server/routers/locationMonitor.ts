@@ -67,6 +67,18 @@ async function ensureLocationTables(): Promise<void> {
       date_from DATETIME, date_to DATETIME, notes TEXT,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )`);
+    await conn.execute(`CREATE TABLE IF NOT EXISTS saved_location_sets (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT NOT NULL,
+      name VARCHAR(256) NOT NULL,
+      description TEXT,
+      locations JSON NOT NULL,
+      location_count INT DEFAULT 0,
+      is_active TINYINT(1) DEFAULT 1,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_user_id (user_id)
+    )`);
   } finally {
     await conn.end();
   }
@@ -360,6 +372,96 @@ export const locationMonitorRouter = router({
       acknowledgedToday: ackRows[0]?.cnt ?? 0,
     };
   }),
+
+  // ─── SAVED LOCATION SETS ────────────────────────────────────────────────────────────────────────────────────
+
+  /** List all saved location sets for the current user */
+  getSavedLocationSets: protectedProcedure.query(async ({ ctx }) => {
+    const rows = await rawQuery<any>(
+      "SELECT id, name, description, location_count, is_active, created_at, updated_at FROM saved_location_sets WHERE user_id = ? ORDER BY updated_at DESC",
+      [ctx.user.id]
+    );
+    return rows;
+  }),
+
+  /** Save a new location set (from CSV upload) */
+  saveLocationSet: protectedProcedure
+    .input(z.object({
+      name: z.string().min(1).max(256),
+      description: z.string().max(512).optional(),
+      locations: z.array(z.object({
+        name: z.string(),
+        lat: z.number(),
+        lng: z.number(),
+        type: z.string().optional(),
+        country: z.string().optional(),
+        city: z.string().optional(),
+      })).min(1).max(5000),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      await rawExecute(
+        `INSERT INTO saved_location_sets (user_id, name, description, locations, location_count)
+         VALUES (?, ?, ?, ?, ?)`,
+        [ctx.user.id, input.name, input.description ?? null, JSON.stringify(input.locations), input.locations.length]
+      );
+      const [row] = await rawQuery<any>("SELECT LAST_INSERT_ID() as id");
+      return { success: true, id: row?.id };
+    }),
+
+  /** Load a saved location set (returns full location data) */
+  loadLocationSet: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .query(async ({ input, ctx }) => {
+      const rows = await rawQuery<any>(
+        "SELECT * FROM saved_location_sets WHERE id = ? AND user_id = ?",
+        [input.id, ctx.user.id]
+      );
+      if (rows.length === 0) return null;
+      const row = rows[0];
+      return {
+        id: row.id,
+        name: row.name,
+        description: row.description,
+        locations: typeof row.locations === 'string' ? JSON.parse(row.locations) : row.locations,
+        location_count: row.location_count,
+        is_active: row.is_active,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+      };
+    }),
+
+  /** Toggle active/inactive for a saved set */
+  toggleLocationSet: protectedProcedure
+    .input(z.object({ id: z.number(), isActive: z.boolean() }))
+    .mutation(async ({ input, ctx }) => {
+      await rawExecute(
+        "UPDATE saved_location_sets SET is_active = ? WHERE id = ? AND user_id = ?",
+        [input.isActive ? 1 : 0, input.id, ctx.user.id]
+      );
+      return { success: true };
+    }),
+
+  /** Delete a saved location set */
+  deleteLocationSet: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      await rawExecute(
+        "DELETE FROM saved_location_sets WHERE id = ? AND user_id = ?",
+        [input.id, ctx.user.id]
+      );
+      return { success: true };
+    }),
+
+  /** Rename a saved location set */
+  renameLocationSet: protectedProcedure
+    .input(z.object({ id: z.number(), name: z.string().min(1).max(256), description: z.string().max(512).optional() }))
+    .mutation(async ({ input, ctx }) => {
+      await rawExecute(
+        "UPDATE saved_location_sets SET name = ?, description = ? WHERE id = ? AND user_id = ?",
+        [input.name, input.description ?? null, input.id, ctx.user.id]
+      );
+      return { success: true };
+    }),
 });
 
 // ── Background Proximity Check ─────────────────────────────────────────────

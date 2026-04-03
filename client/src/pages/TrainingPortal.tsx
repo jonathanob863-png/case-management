@@ -137,9 +137,52 @@ export default function TrainingPortal() {
     onError: (e) => toast.error(e.message),
   });
 
+  // ─── Certificate state ─────────────────────────────────────────────────────
+  const [certModal, setCertModal] = useState<{ certId: string; trackTitle: string } | null>(null);
+  const [certDownloading, setCertDownloading] = useState(false);
+
+  const checkCompletionMutation = trpc.lms.checkTrackCompletion.useMutation({
+    onSuccess: (result) => {
+      if (result.completed && !result.alreadyIssued && result.certId) {
+        const trackTitle = selectedTrack ? TRACK_LABELS[selectedTrack] : 'Training Track';
+        setCertModal({ certId: result.certId, trackTitle });
+      }
+    },
+  });
+
+  const downloadCertQuery = trpc.lms.downloadCertificate.useQuery(
+    { certId: certModal?.certId ?? '' },
+    { enabled: false }
+  );
+
+  const handleDownloadCert = async () => {
+    if (!certModal?.certId) return;
+    setCertDownloading(true);
+    try {
+      const result = await downloadCertQuery.refetch();
+      if (result.data?.pdfBase64) {
+        const blob = new Blob([Uint8Array.from(atob(result.data.pdfBase64), c => c.charCodeAt(0))], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `TriveraCore-Certificate-${certModal.certId}.pdf`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    } catch (e) {
+      toast.error('Failed to download certificate');
+    } finally {
+      setCertDownloading(false);
+    }
+  };
+
   const updateProgressMutation = trpc.lms.updateProgress.useMutation({
     onSuccess: () => {
       toast.success("Module marked as complete!");
+      // Check if the whole track is now complete
+      if (selectedTrack) {
+        checkCompletionMutation.mutate({ trackId: selectedTrack });
+      }
     },
     onError: (e) => toast.error(e.message),
   });
@@ -1232,5 +1275,49 @@ export default function TrainingPortal() {
     );
   }
 
-  return null;
+  // ─── Certificate Completion Modal ────────────────────────────────────────────
+  return (
+    <>
+      {certModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(8px)' }}
+          onClick={() => setCertModal(null)}
+        >
+          <div
+            className="relative max-w-md w-full rounded-2xl p-8 text-center"
+            style={{ background: 'linear-gradient(160deg,#0d1929 0%,#060a12 100%)', border: '1px solid rgba(30,144,255,0.3)', boxShadow: '0 0 60px rgba(30,144,255,0.2)' }}
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Confetti-like top bar */}
+            <div className="absolute top-0 left-0 right-0 h-1 rounded-t-2xl" style={{ background: 'linear-gradient(90deg,#1e90ff,#60a5fa,#1e90ff)' }} />
+            <div className="text-5xl mb-4">🎓</div>
+            <h2 className="text-2xl font-bold text-white mb-2">Track Complete!</h2>
+            <p className="text-sm text-slate-400 mb-4">
+              You've completed the <span className="text-blue-400 font-semibold">{certModal.trackTitle}</span>.
+              Your certificate has been issued and emailed to you.
+            </p>
+            <div className="rounded-lg px-4 py-3 mb-6" style={{ background: 'rgba(30,144,255,0.1)', border: '1px solid rgba(30,144,255,0.2)' }}>
+              <p className="text-xs text-slate-500 mb-1">Certificate ID</p>
+              <p className="text-sm font-mono text-blue-400 font-bold">{certModal.certId}</p>
+            </div>
+            <div className="flex gap-3 justify-center">
+              <Button
+                onClick={handleDownloadCert}
+                disabled={certDownloading}
+                className="gap-2"
+                style={{ background: '#1e90ff', color: '#fff' }}
+              >
+                {certDownloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Award className="w-4 h-4" />}
+                Download Certificate
+              </Button>
+              <Button variant="outline" onClick={() => setCertModal(null)} className="border-white/20">
+                Close
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
 }

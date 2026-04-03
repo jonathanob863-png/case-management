@@ -1,4 +1,4 @@
-# CLARIX Manager Approval Process SOP
+# TriveraCore Manager Approval Process SOP
 
 **Version:** 1.0  
 **Owner:** Intelligence Operations  
@@ -9,13 +9,13 @@
 
 ## 1. Purpose
 
-This SOP defines the approval workflow for service requests submitted through the CLARIX Request portal. It covers GDPR compliance gating, analyst assignment, approval/rejection decisions, and oversight of active cases.
+This SOP defines the approval workflow for service requests submitted through the TriveraCore Request portal. It covers GDPR compliance gating, analyst assignment, approval/rejection decisions, and oversight of active cases.
 
 ---
 
 ## 2. Scope
 
-This SOP applies to all managers, SOMs, and admins with access to the CLARIX Command portal. Analysts follow the separate Analyst Workflow SOP for case execution.
+This SOP applies to all managers, SOMs, and admins with access to the TriveraCore Command portal. Analysts follow the separate Analyst Workflow SOP for case execution.
 
 ---
 
@@ -34,11 +34,11 @@ All pending requests appear in the **Service Requests** approval queue.
 ### Step 1 — Receive Notification
 
 When a new service request is submitted:
-- CLARIX sends a workspace notification (Slack/Teams/Google Chat) to the manager channel
+- TriveraCore sends a workspace notification (Slack/Teams/Google Chat) to the manager channel
 - The request appears in **Service Requests** → **Pending Approval** tab
 - If the request involves a named individual, the GDPR gate is automatically applied (requester must confirm lawful basis, purpose, retention period)
 
-**Manager action:** Log into CLARIX Command → navigate to **Service Requests** → review pending requests.
+**Manager action:** Log into TriveraCore Command → navigate to **Service Requests** → review pending requests.
 
 ---
 
@@ -65,7 +65,7 @@ For ORP, IR, DDRS, and Subject Monitoring requests involving named individuals:
 
 ### Step 4 — Analyst Assignment
 
-CLARIX provides an **auto-assign suggestion** based on:
+TriveraCore provides an **auto-assign suggestion** based on:
 - Current analyst capacity (weekly hours available vs. used)
 - Analyst schedule (on-shift vs. off-shift)
 - Regional alignment (EMEA, APAC, MPK)
@@ -84,7 +84,7 @@ CLARIX provides an **auto-assign suggestion** based on:
 #### To Approve:
 1. Click **Approve** on the request detail
 2. Add optional manager notes (e.g. "Urgent — prioritise over other cases")
-3. CLARIX will:
+3. TriveraCore will:
    - Create a case in **Case Management** linked to the service request
    - Assign the case to the selected analyst
    - Send a workspace notification to the analyst
@@ -94,7 +94,7 @@ CLARIX provides an **auto-assign suggestion** based on:
 #### To Reject:
 1. Click **Reject** on the request detail
 2. **Mandatory:** Add rejection notes explaining why (e.g. "Insufficient lawful basis for GDPR", "Out of scope for intelligence team", "Duplicate request")
-3. CLARIX will:
+3. TriveraCore will:
    - Mark the request as **Rejected**
    - Send a workspace notification to the requester
    - Log the rejection in the audit trail
@@ -123,7 +123,7 @@ If an analyst is overloaded or unavailable:
 1. Go to **Case Management** → open the case
 2. Click **Edit** → change the **Analyst** field
 3. Add a note explaining the reassignment
-4. CLARIX will notify the new analyst via workspace message
+4. TriveraCore will notify the new analyst via workspace message
 
 ---
 
@@ -199,4 +199,4 @@ Common rejection reasons:
 - Service Request Submission SOP (for requesters)
 - Hours Capacity SOP
 - Case Management SOP
-- CLARIX Platform User Guide
+- TriveraCore Platform User Guide

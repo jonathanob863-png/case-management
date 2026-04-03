@@ -423,8 +423,48 @@ setInterval(async () => {
     console.error('[SopExpiryDigest] Scheduler error:', e?.message);
   }
 }, 60 * 1000);
+// ─── Performance Report Scheduler (Weekly Mon 08:00 UTC, Monthly 1st 08:00 UTC) ──────
+// Sends Weekly PDF every Monday and Monthly PDF on the 1st of each month
+setInterval(async () => {
+  const now = new Date();
+  const isMonday = now.getUTCDay() === 1;
+  const isFirstOfMonth = now.getUTCDate() === 1;
+  const isEightAM = now.getUTCHours() === 8 && now.getUTCMinutes() === 0;
+  if (!isEightAM) return;
+  if (isMonday) {
+    console.log('[ReportScheduler] Monday 08:00 UTC — sending scheduled weekly performance report...');
+    try {
+      const { sendScheduledWeeklyReport } = await import('../performanceReportScheduler.js');
+      const result = await sendScheduledWeeklyReport();
+      console.log(`[ReportScheduler] Weekly report sent — recipients: ${result.sent}`);
+    } catch (e: any) {
+      console.error('[ReportScheduler] Weekly report error:', e?.message);
+    }
+  }
+  if (isFirstOfMonth) {
+    console.log('[ReportScheduler] 1st of month 08:00 UTC — sending scheduled monthly performance report...');
+    try {
+      const { sendScheduledMonthlyReport } = await import('../performanceReportScheduler.js');
+      const result = await sendScheduledMonthlyReport();
+      console.log(`[ReportScheduler] Monthly report sent — month: ${result.month}, recipients: ${result.sent}`);
+    } catch (e: any) {
+      console.error('[ReportScheduler] Monthly report error:', e?.message);
+    }
+  }
+}, 60 * 1000);
 
-// ─── Nightly Soft-Delete Purge (02:30 UTC) ────────────────────────────────────
+// Init report scheduler tables on startup
+(async () => {
+  try {
+    const { initReportSchedulerTables } = await import('../performanceReportScheduler.js');
+    await initReportSchedulerTables();
+    console.log('[ReportScheduler] Tables initialised');
+  } catch (e: any) {
+    console.error('[ReportScheduler] Table init error:', e?.message);
+  }
+})();
+
+// ─── Nightly Soft-Delete Purge (02:30 UTC) ────────────────────────────────────────────
 // Permanently hard-deletes records where deletedAt < NOW() - 90 days
 setInterval(async () => {
   const now = new Date();

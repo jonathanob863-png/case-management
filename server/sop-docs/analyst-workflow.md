@@ -1,21 +1,21 @@
-# CLARIX Analyst Workflow SOP
+# TriveraCore Analyst Workflow SOP
 
 **Version:** 1.0  
 **Owner:** Intelligence Operations  
-**Applies to:** All CLARIX Analysts  
+**Applies to:** All TriveraCore Analysts  
 **Last Updated:** April 2026
 
 ---
 
 ## 1. Purpose
 
-This SOP defines the end-to-end workflow for CLARIX analysts — from receiving a new service request through to delivering a completed output to the requester. It covers all service types: ORP, IR, DDRS, FinCrime, Crypto, Risk Assessment, Subject Monitoring, Location Monitor, GDPR DSAR, and Ad-Hoc.
+This SOP defines the end-to-end workflow for TriveraCore analysts — from receiving a new service request through to delivering a completed output to the requester. It covers all service types: ORP, IR, DDRS, FinCrime, Crypto, Risk Assessment, Subject Monitoring, Location Monitor, GDPR DSAR, and Ad-Hoc.
 
 ---
 
 ## 2. Scope
 
-This SOP applies to all analysts with access to the CLARIX Analyst portal. Managers and SOMs follow the separate Manager Approval Process SOP for approval and oversight actions.
+This SOP applies to all analysts with access to the TriveraCore Analyst portal. Managers and SOMs follow the separate Manager Approval Process SOP for approval and oversight actions.
 
 ---
 
@@ -33,12 +33,12 @@ Each step is tracked in the **Case Stream** (Kanban view) and the **Case Managem
 
 ### Step 1 — Receive Assignment Notification
 
-When a service request is approved by a manager, CLARIX automatically:
+When a service request is approved by a manager, TriveraCore automatically:
 - Creates a case in **Case Management** linked to the service request
 - Sends a workspace notification (Slack/Teams/Google Chat) to the assigned analyst
 - Sets the initial workflow stage based on service type (e.g. ORP → "Assigned")
 
-**Analyst action:** Log into CLARIX → navigate to **Case Management** → locate the new case (status: New, assigned to you).
+**Analyst action:** Log into TriveraCore → navigate to **Case Management** → locate the new case (status: New, assigned to you).
 
 ---
 
@@ -139,7 +139,7 @@ Before delivering:
 3. Advance the workflow stage to **"Delivered"**
 4. Update the case status to **"Completed"** in Case Management
 5. Log final AHC hours
-6. CLARIX will automatically notify the requester via workspace notification
+6. TriveraCore will automatically notify the requester via workspace notification
 
 ---
 
@@ -197,4 +197,4 @@ To escalate from Case Management: click **Escalate to RAZOR** on the case, or ad
 - RAZOR Intelligence SOP
 - Case Management SOP
 - Hours Capacity SOP
-- CLARIX Platform User Guide
+- TriveraCore Platform User Guide

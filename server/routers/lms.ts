@@ -2,8 +2,11 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { getDb } from "../db";
+import { rawQuery, rawExecute } from "../rawDb";
 import { invokeLLM } from "../_core/llm";
+import { sendEmailNotification } from "../emailNotifications";
 import { curriculum, practiceAssignments, type TrainingTrack } from "../training/curriculum";
+import { nanoid } from "nanoid";
 
 // Available tracks defined in curriculum.ts
 
@@ -372,6 +375,101 @@ export const lmsRouter = router({
       ) as any;
 
       return rows as any[];
+    }),
+
+  // Check if a track is fully complete and auto-issue certificate
+  checkTrackCompletion: protectedProcedure
+    .input(z.object({ trackId: z.enum(["4-week", "8-week", "12-week"]) }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      const userId = ctx.user.id;
+      const track = curriculum[input.trackId];
+
+      // Count total modules for this track (exclude empty weeks)
+      const totalModules = track.weeks.reduce((sum, w) => sum + w.modules.length, 0);
+      if (totalModules === 0) return { completed: false, certId: null };
+
+      // Count completed modules
+      const [rows] = await db.execute(
+        "SELECT COUNT(*) as completedCount FROM lms_progress WHERE userId = ? AND trackId = ? AND completed = 1",
+        [userId, input.trackId]
+      ) as any;
+      const completedCount = (rows as any[])[0]?.completedCount ?? 0;
+
+      if (completedCount < totalModules) return { completed: false, certId: null, completedCount, totalModules };
+
+      // All modules complete — check if cert already issued
+      const existing = await rawQuery<any>(
+        "SELECT cert_id FROM training_certificates WHERE user_id = ? AND track_id = ? AND revoked = 0 LIMIT 1",
+        [userId, input.trackId]
+      );
+      if (existing.length > 0) return { completed: true, certId: existing[0].cert_id, alreadyIssued: true };
+
+      // Issue new certificate
+      const certId = `TC-${input.trackId.toUpperCase()}-${nanoid(10).toUpperCase()}`;
+      const now = Date.now();
+      await rawExecute(
+        `INSERT INTO training_certificates (cert_id, user_id, user_name, module_id, track_id, module_title, completed_at, issued_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [certId, userId, ctx.user.name ?? ctx.user.email ?? 'Learner', `track:${input.trackId}`, input.trackId, track.title, now, now]
+      );
+
+      // Update enrollment status
+      await db.execute(
+        "UPDATE lms_enrollments SET status = 'completed' WHERE userId = ? AND trackId = ?",
+        [userId, input.trackId]
+      );
+
+      // Email the certificate if user has an email
+      const userEmail = ctx.user.email;
+      if (userEmail) {
+        const { generateCertificatePdf } = await import('../trainingCertificatePdf.js');
+        const pdfBuffer = await generateCertificatePdf({
+          certId, userName: ctx.user.name ?? userEmail,
+          trackTitle: track.title, trackId: input.trackId,
+          completedAt: now, issuedAt: now,
+        }).catch(() => null);
+        if (pdfBuffer) {
+          await sendEmailNotification({
+            to: userEmail,
+            subject: `🎓 Your TriveraCore Certificate — ${track.title}`,
+            bodyText: `Congratulations! You have successfully completed the ${track.title} on TriveraCore. Your certificate ID is: ${certId}`,
+            bodyHtml: `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;background:#060a12;color:#e2e8f0;padding:32px;border-radius:12px">
+              <h2 style="color:#60a5fa">Congratulations, ${ctx.user.name ?? 'Learner'}!</h2>
+              <p>You have successfully completed the <strong>${track.title}</strong> on TriveraCore.</p>
+              <p>Your certificate is attached to this email. Your certificate ID is: <code style="color:#60a5fa">${certId}</code></p>
+              <p style="color:#64748b;font-size:12px">This certificate can be verified at any time using your certificate ID.</p>
+            </div>`,
+            attachments: [{ filename: `TriveraCore-Certificate-${certId}.pdf`, content: pdfBuffer, contentType: 'application/pdf' }],
+          }).catch(() => {});
+        }
+      }
+
+      return { completed: true, certId, alreadyIssued: false };
+    }),
+
+  // Download a certificate PDF by certId
+  downloadCertificate: protectedProcedure
+    .input(z.object({ certId: z.string().max(64) }))
+    .query(async ({ input, ctx }) => {
+      const rows = await rawQuery<any>(
+        "SELECT * FROM training_certificates WHERE cert_id = ? AND user_id = ? AND revoked = 0 LIMIT 1",
+        [input.certId, ctx.user.id]
+      );
+      if (rows.length === 0) throw new TRPCError({ code: 'NOT_FOUND' });
+      const cert = rows[0];
+      const trackId = cert.track_id as '4-week' | '8-week' | '12-week';
+      const track = curriculum[trackId];
+      const { generateCertificatePdf } = await import('../trainingCertificatePdf.js');
+      const pdfBuffer = await generateCertificatePdf({
+        certId: cert.cert_id,
+        userName: cert.user_name,
+        trackTitle: track?.title ?? cert.module_title,
+        trackId,
+        completedAt: cert.completed_at,
+        issuedAt: cert.issued_at,
+      });
+      return { pdfBase64: pdfBuffer.toString('base64'), certId: cert.cert_id };
     }),
 
   // Get overall progress summary for the current user

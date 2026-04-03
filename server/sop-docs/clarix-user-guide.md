@@ -1,4 +1,4 @@
-# CLARIX — Intelligence Operations Platform
+# TriveraCore — Intelligence Operations Platform
 ## User Guide
 
 **Version:** 1.0  
@@ -10,20 +10,20 @@
 
 ## 1. Overview
 
-CLARIX is the intelligence operations platform for the Security Operations team. It provides three distinct portals tailored to each user group:
+TriveraCore is the intelligence operations platform for the Security Operations team. It provides three distinct portals tailored to each user group:
 
 | Portal | Who It's For | Access |
 |---|---|---|
-| **CLARIX Request** | External teams / supported business units | Public (no login required) |
-| **CLARIX Analyst** | Intelligence analysts | Login required — Analyst role |
-| **CLARIX Command** | Managers, SOMs, Team Leads | Login required — Manager / Admin role |
+| **TriveraCore Request** | External teams / supported business units | Public (no login required) |
+| **TriveraCore Analyst** | Intelligence analysts | Login required — Analyst role |
+| **TriveraCore Command** | Managers, SOMs, Team Leads | Login required — Manager / Admin role |
 
 ---
 
 ## 2. Getting Access
 
 ### Requesters (External Teams)
-No account required. Navigate directly to the CLARIX landing page and click **Submit a Request** under the CLARIX Request portal. You will be guided through the intake form.
+No account required. Navigate directly to the TriveraCore landing page and click **Submit a Request** under the TriveraCore Request portal. You will be guided through the intake form.
 
 ### Analysts
 Contact your manager or platform administrator to have your account created and assigned the **Analyst** role. You will receive a login link via email.
@@ -35,7 +35,7 @@ Contact the platform administrator to have your account assigned the **Manager**
 
 ## 3. Logging In
 
-1. Navigate to the CLARIX landing page
+1. Navigate to the TriveraCore landing page
 2. Click **Sign In** under your portal (Analyst or Command)
 3. Authenticate with your organisational account
 4. You will be redirected to the Hub dashboard
@@ -109,12 +109,12 @@ See: [Workspace Integrations SOP](./workspace-integrations.md)
 
 ## 7. Mobile Access
 
-CLARIX is fully mobile-responsive. All features are accessible on smartphones and tablets:
+TriveraCore is fully mobile-responsive. All features are accessible on smartphones and tablets:
 - The sidebar collapses to a hamburger menu on mobile
 - Forms and tables scroll horizontally where needed
 - The Service Request intake form is optimised for mobile submission
 
-For the best mobile experience, add CLARIX to your home screen (iOS: Share → Add to Home Screen; Android: Browser menu → Add to Home Screen).
+For the best mobile experience, add TriveraCore to your home screen (iOS: Share → Add to Home Screen; Android: Browser menu → Add to Home Screen).
 
 ---
 
@@ -128,7 +128,7 @@ For the best mobile experience, add CLARIX to your home screen (iOS: Share → A
 
 ## 9. Data Handling and Security
 
-- All data in CLARIX is classified as **Confidential — Internal**
+- All data in TriveraCore is classified as **Confidential — Internal**
 - Do not share screenshots, exports, or report content with unauthorised parties
 - GDPR-regulated data (personal information on subjects) must only be processed with a documented lawful basis
 - Session cookies expire after 24 hours of inactivity — always log out on shared devices
