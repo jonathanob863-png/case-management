@@ -61,6 +61,9 @@ async function startServer() {
   const app = express();
   const server = createServer(app);
 
+  // Trust the first proxy hop — required for express-rate-limit behind Manus/nginx reverse proxy
+  app.set("trust proxy", 1);
+
   // ─── Security headers (helmet) ────────────────────────────────────────────
   app.use(helmet({
     // Allow inline scripts/styles needed by Vite in development
