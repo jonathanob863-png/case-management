@@ -16,11 +16,9 @@ export const systemRouter = router({
       // App URL
       appBaseUrl: ENV.appBaseUrl || null,
       // LLM
-      llmConfigured: !!(ENV.forgeApiKey),
-      llmProvider: ENV.forgeApiKey
-        ? (process.env.OPENAI_API_KEY ? "openai" : "manus-forge")
-        : "none",
-      llmBaseUrl: ENV.forgeApiUrl || null,
+      llmConfigured: !!(ENV.openaiApiKey),
+      llmProvider: ENV.openaiApiKey ? "openai" : "none",
+      llmBaseUrl: ENV.openaiApiUrl || null,
       // SMTP
       smtpConfigured: !!(ENV.smtpHost && ENV.smtpUser),
       smtpHost: ENV.smtpHost || null,

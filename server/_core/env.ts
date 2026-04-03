@@ -6,14 +6,20 @@ export const ENV = {
   ownerOpenId: process.env.OWNER_OPEN_ID ?? "",
   isProduction: process.env.NODE_ENV === "production",
 
-  // ─── LLM ─────────────────────────────────────────────────────────────────
-  // Self-hosted: set OPENAI_API_KEY (and optionally OPENAI_API_URL for Azure/local models)
-  // On Manus: falls back to BUILT_IN_FORGE_API_KEY / BUILT_IN_FORGE_API_URL automatically
-  forgeApiUrl: process.env.OPENAI_API_URL ?? process.env.BUILT_IN_FORGE_API_URL ?? "",
-  forgeApiKey: process.env.OPENAI_API_KEY ?? process.env.BUILT_IN_FORGE_API_KEY ?? "",
+  // ─── LLM / OpenAI ────────────────────────────────────────────────────────
+  // Set OPENAI_API_KEY for LLM, image generation, and voice transcription.
+  // Set OPENAI_API_URL to override the base URL (Azure OpenAI, local Ollama, etc.)
+  // Legacy Manus Forge env vars are accepted as fallbacks for backwards compatibility.
+  openaiApiKey: process.env.OPENAI_API_KEY ?? process.env.BUILT_IN_FORGE_API_KEY ?? "",
+  openaiApiUrl: process.env.OPENAI_API_URL ?? process.env.BUILT_IN_FORGE_API_URL ?? "",
+
+  // ─── Google Maps ─────────────────────────────────────────────────────────
+  // Set GOOGLE_MAPS_API_KEY to enable server-side Maps API calls.
+  // Set VITE_GOOGLE_MAPS_API_KEY for client-side Maps JS SDK (must be prefixed VITE_).
+  googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY ?? "",
 
   // ─── Notifications ────────────────────────────────────────────────────────
-  // Self-hosted: configure SMTP to send email notifications instead of Manus notifyOwner
+  // Self-hosted: configure SMTP to send email notifications
   smtpHost: process.env.SMTP_HOST ?? "",
   smtpPort: parseInt(process.env.SMTP_PORT ?? "587"),
   smtpUser: process.env.SMTP_USER ?? "",

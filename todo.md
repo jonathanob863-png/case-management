@@ -989,3 +989,13 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Add SOC 2 readiness page (audit log export, access review, retention controls)
 - [ ] Add custom domain / APP_BASE_URL config page in admin settings
 - [ ] Propagate APP_BASE_URL to all email templates and reset links
+
+## Manus Forge Removal Pass
+- [ ] Replace Forge proxy in map.ts with direct Google Maps API
+- [ ] Replace Forge proxy in imageGeneration.ts with direct OpenAI Images API
+- [ ] Replace Forge proxy in dataApi.ts with open SerpAPI/Brave Search alternative
+- [ ] Replace Forge proxy in Map.tsx (frontend) with direct Google Maps JS SDK
+- [ ] Clean up notification.ts — remove Forge fallback, SMTP-only
+- [ ] Remove vite-plugin-manus-runtime from vite.config.ts and package.json
+- [ ] Update env.ts — rename forgeApiKey/forgeApiUrl to openaiApiKey/openaiApiUrl
+- [ ] Update DeploymentSettings.tsx to reflect new env var names

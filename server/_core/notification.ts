@@ -4,7 +4,8 @@
  * Self-hosted: set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, NOTIFY_EMAIL
  *   Optionally SMTP_FROM (defaults to SMTP_USER)
  *
- * On Manus: falls back to Manus Forge notification service automatically.
+ * If SMTP is not configured, notifications are logged to the console only.
+ * No Manus Forge dependency.
  */
 import { TRPCError } from "@trpc/server";
 import { ENV } from "./env";
@@ -24,7 +25,7 @@ function validatePayload(input: NotificationPayload): NotificationPayload {
   return { title, content };
 }
 
-function useSmtp(): boolean {
+function smtpConfigured(): boolean {
   return !!(ENV.smtpHost && ENV.smtpUser && ENV.smtpPass && ENV.notifyEmail);
 }
 
@@ -51,44 +52,27 @@ async function sendSmtpNotification(title: string, content: string): Promise<boo
   }
 }
 
-async function sendForgeNotification(title: string, content: string): Promise<boolean> {
-  if (!ENV.forgeApiUrl || !ENV.forgeApiKey) {
-    console.warn("[Notification] No notification service configured. Set SMTP_HOST/SMTP_USER/SMTP_PASS/NOTIFY_EMAIL or BUILT_IN_FORGE_API_URL/BUILT_IN_FORGE_API_KEY.");
-    return false;
-  }
-  const baseUrl = ENV.forgeApiUrl.endsWith("/") ? ENV.forgeApiUrl : `${ENV.forgeApiUrl}/`;
-  const endpoint = new URL("webdevtoken.v1.WebDevService/SendNotification", baseUrl).toString();
-  try {
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        accept: "application/json",
-        authorization: `Bearer ${ENV.forgeApiKey}`,
-        "content-type": "application/json",
-        "connect-protocol-version": "1",
-      },
-      body: JSON.stringify({ title, content }),
-    });
-    if (!response.ok) {
-      const detail = await response.text().catch(() => "");
-      console.warn(`[Notification] Forge notify failed (${response.status})${detail ? `: ${detail}` : ""}`);
-      return false;
-    }
-    return true;
-  } catch (error) {
-    console.warn("[Notification] Error calling Forge notification service:", error);
-    return false;
-  }
-}
-
 /**
  * Notify the platform owner.
- * Uses SMTP when SMTP_HOST + SMTP_USER + SMTP_PASS + NOTIFY_EMAIL are configured.
- * Falls back to Manus Forge notification service otherwise.
- * Returns true on success, false on delivery failure (validation errors throw TRPCError).
+ *
+ * Delivery: SMTP (nodemailer) when SMTP_HOST + SMTP_USER + SMTP_PASS + NOTIFY_EMAIL are set.
+ * Fallback: console warning only (no external service dependency).
+ *
+ * Returns true on successful delivery, false on failure.
+ * Throws TRPCError for invalid input.
  */
 export async function notifyOwner(payload: NotificationPayload): Promise<boolean> {
   const { title, content } = validatePayload(payload);
-  if (useSmtp()) return sendSmtpNotification(title, content);
-  return sendForgeNotification(title, content);
+
+  if (smtpConfigured()) {
+    return sendSmtpNotification(title, content);
+  }
+
+  // No delivery channel configured — log locally so nothing is silently lost.
+  console.warn(
+    "[Notification] No SMTP configured. Notification not delivered.\n" +
+    `  Title: ${title}\n` +
+    `  To configure SMTP: set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, NOTIFY_EMAIL`
+  );
+  return false;
 }

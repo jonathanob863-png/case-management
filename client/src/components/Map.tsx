@@ -1,86 +1,17 @@
 /**
- * GOOGLE MAPS FRONTEND INTEGRATION - ESSENTIAL GUIDE
+ * MapView — Google Maps component
  *
- * USAGE FROM PARENT COMPONENT:
- * ======
+ * Self-hosted: set VITE_GOOGLE_MAPS_API_KEY in your environment.
+ * Get a key at: https://console.cloud.google.com/google/maps-apis/credentials
  *
- * const mapRef = useRef<google.maps.Map | null>(null);
- *
- * <MapView
- *   initialCenter={{ lat: 40.7128, lng: -74.0060 }}
- *   initialZoom={15}
- *   onMapReady={(map) => {
- *     mapRef.current = map; // Store to control map from parent anytime, google map itself is in charge of the re-rendering, not react state.
- * </MapView>
- *
- * ======
- * Available Libraries and Core Features:
- * -------------------------------
- * 📍 MARKER (from `marker` library)
- * - Attaches to map using { map, position }
- * new google.maps.marker.AdvancedMarkerElement({
- *   map,
- *   position: { lat: 37.7749, lng: -122.4194 },
- *   title: "San Francisco",
- * });
- *
- * -------------------------------
- * 🏢 PLACES (from `places` library)
- * - Does not attach directly to map; use data with your map manually.
- * const place = new google.maps.places.Place({ id: PLACE_ID });
- * await place.fetchFields({ fields: ["displayName", "location"] });
- * map.setCenter(place.location);
- * new google.maps.marker.AdvancedMarkerElement({ map, position: place.location });
- *
- * -------------------------------
- * 🧭 GEOCODER (from `geocoding` library)
- * - Standalone service; manually apply results to map.
- * const geocoder = new google.maps.Geocoder();
- * geocoder.geocode({ address: "New York" }, (results, status) => {
- *   if (status === "OK" && results[0]) {
- *     map.setCenter(results[0].geometry.location);
- *     new google.maps.marker.AdvancedMarkerElement({
- *       map,
- *       position: results[0].geometry.location,
- *     });
- *   }
- * });
- *
- * -------------------------------
- * 📐 GEOMETRY (from `geometry` library)
- * - Pure utility functions; not attached to map.
- * const dist = google.maps.geometry.spherical.computeDistanceBetween(p1, p2);
- *
- * -------------------------------
- * 🛣️ ROUTES (from `routes` library)
- * - Combines DirectionsService (standalone) + DirectionsRenderer (map-attached)
- * const directionsService = new google.maps.DirectionsService();
- * const directionsRenderer = new google.maps.DirectionsRenderer({ map });
- * directionsService.route(
- *   { origin, destination, travelMode: "DRIVING" },
- *   (res, status) => status === "OK" && directionsRenderer.setDirections(res)
- * );
- *
- * -------------------------------
- * 🌦️ MAP LAYERS (attach directly to map)
- * - new google.maps.TrafficLayer().setMap(map);
- * - new google.maps.TransitLayer().setMap(map);
- * - new google.maps.BicyclingLayer().setMap(map);
- *
- * -------------------------------
- * ✅ SUMMARY
- * - "map-attached" → AdvancedMarkerElement, DirectionsRenderer, Layers.
- * - "standalone" → Geocoder, DirectionsService, DistanceMatrixService, ElevationService.
- * - "data-only" → Place, Geometry utilities.
- *
- * ======
- * SELF-HOSTING NOTE:
- * Set VITE_GOOGLE_MAPS_API_KEY in your .env to use Google Maps directly without the Manus proxy.
- * On Manus, VITE_FRONTEND_FORGE_API_KEY + VITE_FRONTEND_FORGE_API_URL are used automatically.
+ * Required APIs to enable in Google Cloud Console:
+ *   - Maps JavaScript API
+ *   - Places API (New)
+ *   - Geocoding API
+ *   - Directions API
+ *   - Distance Matrix API
  */
-
 /// <reference types="@types/google.maps" />
-
 import { useEffect, useRef } from "react";
 import { usePersistFn } from "@/hooks/usePersistFn";
 import { cn } from "@/lib/utils";
@@ -91,36 +22,28 @@ declare global {
   }
 }
 
-// Self-hosted: set VITE_GOOGLE_MAPS_API_KEY to use Google Maps directly.
-// On Manus: uses the built-in Forge proxy (VITE_FRONTEND_FORGE_API_KEY + VITE_FRONTEND_FORGE_API_URL).
-const GOOGLE_MAPS_DIRECT_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
-const FORGE_API_KEY = import.meta.env.VITE_FRONTEND_FORGE_API_KEY;
-const FORGE_BASE_URL =
-  import.meta.env.VITE_FRONTEND_FORGE_API_URL ||
-  "https://forge.butterfly-effect.dev";
-const MAPS_PROXY_URL = `${FORGE_BASE_URL}/v1/maps/proxy`;
+const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined;
 
-// Use direct Google Maps API when a direct key is provided; otherwise route through Manus proxy.
-const API_KEY = GOOGLE_MAPS_DIRECT_KEY || FORGE_API_KEY;
-const MAPS_BASE_URL = GOOGLE_MAPS_DIRECT_KEY
-  ? "https://maps.googleapis.com"
-  : MAPS_PROXY_URL;
+let scriptLoadPromise: Promise<void> | null = null;
 
-function loadMapScript() {
-  return new Promise(resolve => {
+function loadMapScript(): Promise<void> {
+  if (window.google?.maps) return Promise.resolve();
+  if (scriptLoadPromise) return scriptLoadPromise;
+
+  scriptLoadPromise = new Promise((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = `${MAPS_BASE_URL}/maps/api/js?key=${API_KEY}&v=weekly&libraries=marker,places,geocoding,geometry`;
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_API_KEY}&v=weekly&libraries=marker,places,geocoding,geometry`;
     script.async = true;
     script.crossOrigin = "anonymous";
-    script.onload = () => {
-      resolve(null);
-      script.remove(); // Clean up immediately
-    };
+    script.onload = () => resolve();
     script.onerror = () => {
-      console.error("Failed to load Google Maps script");
+      scriptLoadPromise = null;
+      reject(new Error("Failed to load Google Maps script. Check VITE_GOOGLE_MAPS_API_KEY."));
     };
     document.head.appendChild(script);
   });
+
+  return scriptLoadPromise;
 }
 
 interface MapViewProps {
@@ -140,12 +63,24 @@ export function MapView({
   const map = useRef<google.maps.Map | null>(null);
 
   const init = usePersistFn(async () => {
-    await loadMapScript();
-    if (!mapContainer.current) {
-      console.error("Map container not found");
+    if (!GOOGLE_MAPS_API_KEY) {
+      console.warn(
+        "[MapView] VITE_GOOGLE_MAPS_API_KEY is not set. " +
+        "Add it to your environment to enable Google Maps."
+      );
       return;
     }
-    map.current = new window.google.maps.Map(mapContainer.current, {
+
+    try {
+      await loadMapScript();
+    } catch (err) {
+      console.error("[MapView]", err);
+      return;
+    }
+
+    if (!mapContainer.current) return;
+
+    map.current = new window.google!.maps.Map(mapContainer.current, {
       zoom: initialZoom,
       center: initialCenter,
       mapTypeControl: true,
@@ -154,6 +89,7 @@ export function MapView({
       streetViewControl: true,
       mapId: "DEMO_MAP_ID",
     });
+
     if (onMapReady) {
       onMapReady(map.current);
     }
@@ -163,7 +99,21 @@ export function MapView({
     init();
   }, [init]);
 
-  return (
-    <div ref={mapContainer} className={cn("w-full h-[500px]", className)} />
-  );
+  if (!GOOGLE_MAPS_API_KEY) {
+    return (
+      <div
+        className={cn(
+          "w-full h-[500px] flex flex-col items-center justify-center bg-muted rounded-lg border border-dashed text-muted-foreground gap-2",
+          className
+        )}
+      >
+        <p className="text-sm font-medium">Google Maps not configured</p>
+        <p className="text-xs">
+          Set <code className="bg-muted-foreground/10 px-1 rounded">VITE_GOOGLE_MAPS_API_KEY</code> in your environment
+        </p>
+      </div>
+    );
+  }
+
+  return <div ref={mapContainer} className={cn("w-full h-[500px]", className)} />;
 }

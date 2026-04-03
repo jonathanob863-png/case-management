@@ -207,7 +207,7 @@ export default function DeploymentSettings() {
             <StatusBadge ok={d.llmConfigured} />
             {d.llmConfigured && (
               <Badge className="text-[10px] h-5 bg-purple-500/10 text-purple-400 border-purple-500/20">
-                {d.llmProvider === "openai" ? "OpenAI" : d.llmProvider === "manus-forge" ? "Manus Forge" : "Custom"}
+                {d.llmProvider === "openai" ? "OpenAI" : "Custom"}
               </Badge>
             )}
           </div>
@@ -223,7 +223,7 @@ export default function DeploymentSettings() {
         )}
         <EnvRow
           name="OPENAI_API_KEY"
-          description="OpenAI API key for GPT-4o. Get one at platform.openai.com. When set, the app uses OpenAI directly instead of Manus Forge."
+          description="OpenAI API key for GPT-4o. Get one at platform.openai.com. Required for AI features (weekly recap, SOP bot, threat intelligence, voice transcription)."
         />
         <EnvRow
           name="OPENAI_API_URL"

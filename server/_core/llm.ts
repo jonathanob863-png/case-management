@@ -209,20 +209,13 @@ const normalizeToolChoice = (
   return toolChoice;
 };
 
-// Detect self-hosted mode: OPENAI_API_KEY is set but no Manus Forge key
-const isOpenAiMode = () =>
-  !!(process.env.OPENAI_API_KEY && !process.env.BUILT_IN_FORGE_API_KEY);
-
 const resolveApiUrl = () => {
-  if (ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0) {
-    return `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/chat/completions`;
-  }
-  // Self-hosted fallback: standard OpenAI endpoint
-  return "https://api.openai.com/v1/chat/completions";
+  const base = ENV.openaiApiUrl || "https://api.openai.com/v1";
+  return `${base.replace(/\/$/, "")}/chat/completions`;
 };
 
 const assertApiKey = () => {
-  if (!ENV.forgeApiKey) {
+  if (!ENV.openaiApiKey) {
     throw new Error("OPENAI_API_KEY is not configured");
   }
 };
@@ -286,10 +279,8 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     response_format,
   } = params;
 
-  // Use gpt-4o when running against OpenAI directly; Gemini model for Manus Forge
-  const defaultModel = isOpenAiMode() ? "gpt-4o" : "gemini-2.5-flash";
   const payload: Record<string, unknown> = {
-    model: defaultModel,
+    model: "gpt-4o",
     messages: messages.map(normalizeMessage),
   };
 
@@ -303,12 +294,6 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   );
   if (normalizedToolChoice) {
     payload.tool_choice = normalizedToolChoice;
-  }
-
-  // Only send Gemini-specific thinking config when using Manus Forge
-  if (!isOpenAiMode()) {
-    payload.max_tokens = 32768;
-    payload.thinking = { budget_tokens: 128 };
   }
 
   const normalizedResponseFormat = normalizeResponseFormat({
@@ -326,7 +311,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      authorization: `Bearer ${ENV.forgeApiKey}`,
+      authorization: `Bearer ${ENV.openaiApiKey}`,
     },
     body: JSON.stringify(payload),
   });

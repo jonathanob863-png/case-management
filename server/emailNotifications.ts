@@ -4,7 +4,7 @@
  * Delivery priority:
  *   1. Direct SMTP via nodemailer (SMTP_HOST + SMTP_USER + SMTP_PASS)
  *   2. Webhook integrations (workspace_integrations where platform='email')
- *   3. Manus notifyOwner fallback (when running on Manus platform without SMTP)
+ *   3. Admin notification fallback via notifyOwner (SMTP to NOTIFY_EMAIL when no transporter)
  *
  * All attempts are logged to `email_notification_log` for audit trail.
  */
@@ -135,7 +135,7 @@ export async function sendEmailNotification(payload: EmailNotificationPayload): 
     }
   } catch { /* non-blocking */ }
 
-  // 4. Manus platform fallback (only when SMTP is not configured)
+  // 4. Admin notification fallback via notifyOwner (only when SMTP is not configured)
   if (!transporter) {
     try {
       await notifyOwner({
