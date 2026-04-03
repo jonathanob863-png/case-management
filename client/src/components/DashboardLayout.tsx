@@ -81,6 +81,8 @@ import {
   Trash2,
   ScanSearch,
   KeyRound,
+  CalendarClock,
+  PieChart,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -133,6 +135,8 @@ const NAV_GROUPS = [
       { icon: TrendingUp,  label: "Report Builder",       path: "/automated-reports" },
       { icon: BarChart2,   label: "Scorecard",            path: "/scorecard" },
       { icon: Bookmark,    label: "Saved Snapshots",      path: "/saved-snapshots" },
+      { icon: CalendarClock, label: "Analyst Schedules",     path: "/analyst-schedules" },
+      { icon: PieChart,     label: "Coverage Report",       path: "/analyst-coverage" },
     ],
   },
   {

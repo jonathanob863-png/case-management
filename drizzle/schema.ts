@@ -1405,3 +1405,29 @@ export const trainingModuleProgress = mysqlTable("training_module_progress", {
 });
 export type TrainingModuleProgress = typeof trainingModuleProgress.$inferSelect;
 export type InsertTrainingModuleProgress = typeof trainingModuleProgress.$inferInsert;
+
+// ─── ANALYST SCHEDULES ────────────────────────────────────────────────────────
+export const analystSchedules = mysqlTable("analyst_schedules", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  workPattern: mysqlEnum("workPattern", [
+    "mon_fri_5x8",
+    "wed_sat_4x10",
+    "sun_wed_4x10",
+    "split_a",
+    "split_b",
+  ]).notNull(),
+  shiftTime: mysqlEnum("shiftTime", [
+    "am_7_5",
+    "am_6_4",
+    "pm_12_10",
+    "pm_1_11",
+  ]).notNull(),
+  effectiveFrom: varchar("effectiveFrom", { length: 10 }).notNull(),
+  notes: varchar("notes", { length: 512 }),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type AnalystSchedule = typeof analystSchedules.$inferSelect;
+export type InsertAnalystSchedule = typeof analystSchedules.$inferInsert;

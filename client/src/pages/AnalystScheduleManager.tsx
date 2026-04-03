@@ -1,0 +1,447 @@
+import { useState, useMemo } from "react";
+import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
+import {
+  Users, CalendarDays, Clock, ChevronDown, ChevronUp,
+  CheckCircle, Search, Loader2, Calendar, History, Edit3,
+  Trash2, Plus, Info
+} from "lucide-react";
+
+// ── Day grid constants ────────────────────────────────────────────────────────
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAY_FULL  = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+
+const PATTERN_DAYS: Record<string, number[]> = {
+  mon_fri_5x8:  [1,2,3,4,5],
+  wed_sat_4x10: [3,4,5,6],
+  sun_wed_4x10: [0,1,2,3],
+  split_a:      [1,2,5,6,0],
+  split_b:      [3,4,5],
+};
+
+const SHIFT_COLORS: Record<string, { bg: string; text: string; border: string }> = {
+  am_7_5:   { bg: "rgba(96,165,250,0.15)",  text: "#60a5fa", border: "rgba(96,165,250,0.3)"  },
+  am_6_4:   { bg: "rgba(52,211,153,0.15)",  text: "#34d399", border: "rgba(52,211,153,0.3)"  },
+  pm_12_10: { bg: "rgba(251,146,60,0.15)",  text: "#fb923c", border: "rgba(251,146,60,0.3)"  },
+  pm_1_11:  { bg: "rgba(167,139,250,0.15)", text: "#a78bfa", border: "rgba(167,139,250,0.3)" },
+};
+
+// ── Week preview grid ─────────────────────────────────────────────────────────
+function WeekPreview({ pattern, shift }: { pattern: string; shift: string }) {
+  const workDays = PATTERN_DAYS[pattern] ?? [];
+  const colors = SHIFT_COLORS[shift] ?? SHIFT_COLORS["am_7_5"];
+  return (
+    <div className="flex gap-1 mt-2">
+      {DAY_NAMES.map((d, i) => {
+        const isWork = workDays.includes(i);
+        return (
+          <div key={d} className="flex flex-col items-center gap-0.5 flex-1">
+            <span className="text-[9px] font-medium" style={{ color: isWork ? colors.text : "#475569" }}>{d}</span>
+            <div
+              className="w-full rounded"
+              style={{
+                height: 22,
+                background: isWork ? colors.bg : "rgba(255,255,255,0.03)",
+                border: `1px solid ${isWork ? colors.border : "rgba(255,255,255,0.06)"}`,
+              }}
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ── Main component ────────────────────────────────────────────────────────────
+export default function AnalystScheduleManager() {
+  const { user } = useAuth();
+  const role = (user as any)?.role ?? "user";
+  const canEdit = role === "admin" || role === "manager";
+
+  const [search, setSearch] = useState("");
+  const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
+  const [showAssignForm, setShowAssignForm] = useState(false);
+
+  // Form state
+  const [formPattern, setFormPattern] = useState("mon_fri_5x8");
+  const [formShift, setFormShift] = useState("am_7_5");
+  const [formDate, setFormDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [formNotes, setFormNotes] = useState("");
+
+  const { data: options } = trpc.analystSchedule.getOptions.useQuery();
+  const { data: analysts, refetch } = trpc.analystSchedule.listAnalysts.useQuery();
+  const { data: history, refetch: refetchHistory } = trpc.analystSchedule.getHistory.useQuery(
+    { userId: selectedUserId! },
+    { enabled: selectedUserId !== null && showHistory }
+  );
+  const { data: coverage } = trpc.analystSchedule.getCoverageSummary.useQuery();
+
+  const setSchedule = trpc.analystSchedule.setSchedule.useMutation({
+    onSuccess: (data) => {
+      toast.success(`Schedule assigned to ${data.analystName} — ${data.workPattern}`);
+      refetch();
+      refetchHistory();
+      setShowAssignForm(false);
+      setFormNotes("");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const deleteEntry = trpc.analystSchedule.deleteEntry.useMutation({
+    onSuccess: () => { toast.success("Schedule entry removed"); refetch(); refetchHistory(); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const filtered = useMemo(() => {
+    if (!analysts) return [];
+    const q = search.toLowerCase();
+    return analysts.filter(a =>
+      (a.name ?? "").toLowerCase().includes(q) ||
+      (a.email ?? "").toLowerCase().includes(q)
+    );
+  }, [analysts, search]);
+
+  const selected = analysts?.find(a => a.id === selectedUserId) ?? null;
+
+  const patternLabel = (p: string) =>
+    options?.workPatterns.find(x => x.value === p)?.label ?? p;
+  const shiftLabel = (s: string) =>
+    options?.shiftTimes.find(x => x.value === s)?.label ?? s;
+
+  return (
+    <div className="min-h-screen p-6" style={{ background: "#0d1117", color: "#e2e8f0" }}>
+      {/* Header */}
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold flex items-center gap-2" style={{ color: "#e2e8f0" }}>
+          <CalendarDays className="w-6 h-6" style={{ color: "#60a5fa" }} />
+          Analyst Schedule Manager
+        </h1>
+        <p className="text-sm mt-1" style={{ color: "#64748b" }}>
+          Assign working-week patterns and shift times to each analyst.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {/* ── Left: Analyst List ── */}
+        <div className="lg:col-span-1 space-y-3">
+          <div className="rounded-xl p-4" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-sm font-semibold flex items-center gap-2" style={{ color: "#e2e8f0" }}>
+                <Users className="w-4 h-4" style={{ color: "#60a5fa" }} />
+                Analysts
+                {analysts && (
+                  <Badge className="ml-1 text-xs" style={{ background: "rgba(96,165,250,0.15)", color: "#60a5fa", border: "1px solid rgba(96,165,250,0.3)" }}>
+                    {analysts.length}
+                  </Badge>
+                )}
+              </h2>
+            </div>
+            {/* Search */}
+            <div className="relative mb-3">
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "#64748b" }} />
+              <input
+                className="w-full pl-8 pr-3 py-1.5 rounded-lg text-xs"
+                style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "#e2e8f0" }}
+                placeholder="Search analysts…"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+              />
+            </div>
+            {/* List */}
+            {!analysts ? (
+              <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin" style={{ color: "#60a5fa" }} /></div>
+            ) : filtered.length === 0 ? (
+              <div className="text-center py-6 text-xs" style={{ color: "#64748b" }}>No analysts found</div>
+            ) : (
+              <div className="space-y-1.5 max-h-[480px] overflow-y-auto pr-1">
+                {filtered.map(a => {
+                  const cs = a.currentSchedule;
+                  const isSelected = selectedUserId === a.id;
+                  const colors = cs ? (SHIFT_COLORS[cs.shiftTime] ?? SHIFT_COLORS["am_7_5"]) : null;
+                  return (
+                    <button
+                      key={a.id}
+                      className="w-full text-left rounded-lg px-3 py-2.5 transition-all"
+                      style={{
+                        background: isSelected ? "rgba(96,165,250,0.1)" : "rgba(255,255,255,0.02)",
+                        border: `1px solid ${isSelected ? "rgba(96,165,250,0.4)" : "rgba(255,255,255,0.06)"}`,
+                      }}
+                      onClick={() => {
+                        setSelectedUserId(a.id);
+                        setShowAssignForm(false);
+                        setShowHistory(false);
+                      }}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium" style={{ color: "#e2e8f0" }}>{a.name ?? a.email ?? `User ${a.id}`}</span>
+                        {cs ? (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: colors!.bg, color: colors!.text, border: `1px solid ${colors!.border}` }}>
+                            {shiftLabel(cs.shiftTime).split("—")[0].trim()}
+                          </span>
+                        ) : (
+                          <span className="text-[10px]" style={{ color: "#475569" }}>No schedule</span>
+                        )}
+                      </div>
+                      {cs && (
+                        <p className="text-[10px] mt-0.5" style={{ color: "#64748b" }}>{patternLabel(cs.workPattern)}</p>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Coverage Summary mini-card */}
+          {coverage && (
+            <div className="rounded-xl p-4" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
+              <h3 className="text-xs font-semibold mb-3 flex items-center gap-1.5" style={{ color: "#94a3b8" }}>
+                <Calendar className="w-3.5 h-3.5" /> Weekly Coverage
+              </h3>
+              <div className="flex gap-1">
+                {coverage.map(d => (
+                  <div key={d.day} className="flex-1 flex flex-col items-center gap-1">
+                    <span className="text-[9px]" style={{ color: "#64748b" }}>{d.day}</span>
+                    <div
+                      className="w-full rounded text-center text-[10px] font-bold py-1"
+                      style={{
+                        background: d.count > 0 ? "rgba(96,165,250,0.12)" : "rgba(255,255,255,0.02)",
+                        border: `1px solid ${d.count > 0 ? "rgba(96,165,250,0.25)" : "rgba(255,255,255,0.05)"}`,
+                        color: d.count > 0 ? "#60a5fa" : "#334155",
+                      }}
+                    >
+                      {d.count || "—"}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p className="text-[10px] mt-2" style={{ color: "#475569" }}>Analysts scheduled per day</p>
+            </div>
+          )}
+        </div>
+
+        {/* ── Right: Detail Panel ── */}
+        <div className="lg:col-span-2 space-y-4">
+          {!selected ? (
+            <div className="rounded-xl p-10 flex flex-col items-center justify-center" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}>
+              <CalendarDays className="w-10 h-10 mb-3 opacity-20" />
+              <p className="text-sm" style={{ color: "#64748b" }}>Select an analyst to view or assign their schedule</p>
+            </div>
+          ) : (
+            <>
+              {/* Analyst header */}
+              <div className="rounded-xl p-5" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h2 className="text-base font-semibold" style={{ color: "#e2e8f0" }}>
+                      {selected.name ?? selected.email ?? `User ${selected.id}`}
+                    </h2>
+                    {selected.email && <p className="text-xs mt-0.5" style={{ color: "#64748b" }}>{selected.email}</p>}
+                  </div>
+                  {canEdit && (
+                    <Button
+                      size="sm"
+                      className="text-xs h-8"
+                      style={{ background: "rgba(96,165,250,0.15)", color: "#60a5fa", border: "1px solid rgba(96,165,250,0.3)" }}
+                      onClick={() => { setShowAssignForm(v => !v); setShowHistory(false); }}
+                    >
+                      <Plus className="w-3.5 h-3.5 mr-1" />
+                      {showAssignForm ? "Cancel" : "Assign Schedule"}
+                    </Button>
+                  )}
+                </div>
+
+                {/* Current schedule card */}
+                {selected.currentSchedule ? (() => {
+                  const cs = selected.currentSchedule!;
+                  const colors = SHIFT_COLORS[cs.shiftTime] ?? SHIFT_COLORS["am_7_5"];
+                  return (
+                    <div className="mt-4 rounded-lg p-4" style={{ background: "rgba(255,255,255,0.03)", border: `1px solid ${colors.border}` }}>
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-xs font-semibold flex items-center gap-1.5" style={{ color: colors.text }}>
+                          <CheckCircle className="w-3.5 h-3.5" /> Current Schedule
+                        </span>
+                        <span className="text-[10px]" style={{ color: "#475569" }}>
+                          Effective {cs.effectiveFrom}
+                        </span>
+                      </div>
+                      <p className="text-sm font-medium mt-1" style={{ color: "#e2e8f0" }}>{patternLabel(cs.workPattern)}</p>
+                      <p className="text-xs mt-0.5" style={{ color: colors.text }}>{shiftLabel(cs.shiftTime)}</p>
+                      {cs.notes && <p className="text-xs mt-1.5 italic" style={{ color: "#64748b" }}>{cs.notes}</p>}
+                      <WeekPreview pattern={cs.workPattern} shift={cs.shiftTime} />
+                    </div>
+                  );
+                })() : (
+                  <div className="mt-4 rounded-lg p-4 flex items-center gap-2" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}>
+                    <Info className="w-4 h-4" style={{ color: "#475569" }} />
+                    <span className="text-xs" style={{ color: "#64748b" }}>No schedule assigned yet.</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Assign form */}
+              {showAssignForm && canEdit && (
+                <div className="rounded-xl p-5 space-y-4" style={{ background: "rgba(96,165,250,0.05)", border: "1px solid rgba(96,165,250,0.2)" }}>
+                  <h3 className="text-sm font-semibold flex items-center gap-2" style={{ color: "#60a5fa" }}>
+                    <Edit3 className="w-4 h-4" /> Assign New Schedule
+                  </h3>
+
+                  {/* Work Pattern */}
+                  <div>
+                    <label className="text-xs font-medium block mb-2" style={{ color: "#94a3b8" }}>Work Pattern</label>
+                    <div className="grid grid-cols-1 gap-2">
+                      {options?.workPatterns.map(p => (
+                        <button
+                          key={p.value}
+                          className="text-left rounded-lg px-3 py-2.5 transition-all"
+                          style={{
+                            background: formPattern === p.value ? "rgba(96,165,250,0.12)" : "rgba(255,255,255,0.02)",
+                            border: `1px solid ${formPattern === p.value ? "rgba(96,165,250,0.4)" : "rgba(255,255,255,0.07)"}`,
+                          }}
+                          onClick={() => setFormPattern(p.value)}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-medium" style={{ color: formPattern === p.value ? "#60a5fa" : "#e2e8f0" }}>{p.label}</span>
+                            <span className="text-[10px]" style={{ color: "#64748b" }}>
+                              {p.days.map(d => DAY_NAMES[d]).join(" · ")}
+                            </span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Shift Time */}
+                  <div>
+                    <label className="text-xs font-medium block mb-2" style={{ color: "#94a3b8" }}>Shift Time</label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {options?.shiftTimes.map(s => {
+                        const colors = SHIFT_COLORS[s.value];
+                        return (
+                          <button
+                            key={s.value}
+                            className="text-left rounded-lg px-3 py-2.5 transition-all"
+                            style={{
+                              background: formShift === s.value ? colors.bg : "rgba(255,255,255,0.02)",
+                              border: `1px solid ${formShift === s.value ? colors.border : "rgba(255,255,255,0.07)"}`,
+                            }}
+                            onClick={() => setFormShift(s.value)}
+                          >
+                            <span className="text-xs font-medium block" style={{ color: formShift === s.value ? colors.text : "#e2e8f0" }}>
+                              {s.label.split("—")[0].trim()}
+                            </span>
+                            <span className="text-[10px]" style={{ color: "#64748b" }}>
+                              {s.hours.start.toString().padStart(2,"0")}:00 – {s.hours.end.toString().padStart(2,"0")}:00
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Live preview */}
+                  <div>
+                    <label className="text-xs font-medium block mb-1" style={{ color: "#94a3b8" }}>Preview</label>
+                    <WeekPreview pattern={formPattern} shift={formShift} />
+                  </div>
+
+                  {/* Effective from */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-medium block mb-1" style={{ color: "#94a3b8" }}>Effective From</label>
+                      <input
+                        type="date"
+                        className="w-full px-3 py-1.5 rounded-lg text-xs"
+                        style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "#e2e8f0" }}
+                        value={formDate}
+                        onChange={e => setFormDate(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium block mb-1" style={{ color: "#94a3b8" }}>Notes (optional)</label>
+                      <input
+                        className="w-full px-3 py-1.5 rounded-lg text-xs"
+                        style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "#e2e8f0" }}
+                        placeholder="e.g. covering holiday period"
+                        value={formNotes}
+                        onChange={e => setFormNotes(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <Button
+                    className="w-full text-sm h-9"
+                    style={{ background: "#2563eb", color: "#fff" }}
+                    disabled={setSchedule.isPending}
+                    onClick={() => setSchedule.mutate({
+                      userId: selectedUserId!,
+                      workPattern: formPattern as any,
+                      shiftTime: formShift as any,
+                      effectiveFrom: formDate,
+                      notes: formNotes || undefined,
+                    })}
+                  >
+                    {setSchedule.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle className="w-4 h-4 mr-2" />}
+                    Save Schedule
+                  </Button>
+                </div>
+              )}
+
+              {/* History toggle */}
+              <div className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(255,255,255,0.07)" }}>
+                <button
+                  className="w-full flex items-center justify-between px-5 py-3"
+                  style={{ background: "rgba(255,255,255,0.02)" }}
+                  onClick={() => setShowHistory(v => !v)}
+                >
+                  <span className="text-xs font-semibold flex items-center gap-2" style={{ color: "#94a3b8" }}>
+                    <History className="w-3.5 h-3.5" /> Schedule History
+                  </span>
+                  {showHistory ? <ChevronUp className="w-4 h-4" style={{ color: "#475569" }} /> : <ChevronDown className="w-4 h-4" style={{ color: "#475569" }} />}
+                </button>
+                {showHistory && (
+                  <div className="px-5 pb-4 pt-2 space-y-2">
+                    {!history ? (
+                      <div className="flex justify-center py-4"><Loader2 className="w-4 h-4 animate-spin" style={{ color: "#60a5fa" }} /></div>
+                    ) : history.length === 0 ? (
+                      <p className="text-xs text-center py-4" style={{ color: "#475569" }}>No history yet.</p>
+                    ) : (
+                      history.map(h => {
+                        const colors = SHIFT_COLORS[h.shiftTime] ?? SHIFT_COLORS["am_7_5"];
+                        return (
+                          <div key={h.id} className="flex items-center justify-between rounded-lg px-3 py-2" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)" }}>
+                            <div>
+                              <p className="text-xs font-medium" style={{ color: "#e2e8f0" }}>{patternLabel(h.workPattern)}</p>
+                              <p className="text-[10px] mt-0.5" style={{ color: colors.text }}>{shiftLabel(h.shiftTime)}</p>
+                              <p className="text-[10px]" style={{ color: "#475569" }}>Effective {h.effectiveFrom}</p>
+                              {h.notes && <p className="text-[10px] italic" style={{ color: "#475569" }}>{h.notes}</p>}
+                            </div>
+                            {role === "admin" && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 w-7 p-0"
+                                style={{ color: "#f87171" }}
+                                onClick={() => deleteEntry.mutate({ id: h.id })}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </Button>
+                            )}
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

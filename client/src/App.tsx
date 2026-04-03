@@ -84,6 +84,8 @@ import Onboarding from "./pages/Onboarding";
 import IdentityGovernance from "./pages/IdentityGovernance";
 import PiiRemoval from "./pages/PiiRemoval";
 import PlatformDocs from "./pages/PlatformDocs";
+import AnalystScheduleManager from "./pages/AnalystScheduleManager";
+import AnalystCoverageReport from "./pages/AnalystCoverageReport";
 
 function AuthenticatedApp() {
   return (
@@ -174,6 +176,8 @@ function AuthenticatedApp() {
         <Route path={"/system-presentation"} component={SystemPresentation} />
         <Route path={"/workspace-sharing"} component={WorkspaceSharing} />
         <Route path={"/admin"} component={AdminConsole} />
+        <Route path={"/analyst-schedules"} component={AnalystScheduleManager} />
+        <Route path={"/analyst-coverage"} component={AnalystCoverageReport} />
         <Route path={"/404"} component={NotFound} />
         <Route component={NotFound} />
       </Switch>

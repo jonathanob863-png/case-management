@@ -39,6 +39,7 @@ import { iamRouter } from "./routers/iam";
 import { jmlRouter } from "./routers/jml";
 import { helpCentreRouter } from "./routers/helpCentre";
 import { icpRouter } from "./routers/icp";
+import { analystScheduleRouter } from "./routers/analystSchedule";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
@@ -2978,6 +2979,7 @@ export const appRouter = router({
       } finally { await conn.end(); }
     }),
   }),
+  analystSchedule: analystScheduleRouter,
 });
 export type AppRouter = typeof appRouter;
 

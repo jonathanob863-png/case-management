@@ -190,8 +190,8 @@ function SetupChecklist({ setLocation }: { setLocation: (path: string) => void }
 
 // ── Compliance Trend Chart (pure SVG, no external charting library) ─────────────────────
 function ComplianceTrendChart({
-  labels, isoRates, doraRates, gdprRates
-}: { labels: string[]; isoRates: number[]; doraRates: number[]; gdprRates: number[] }) {
+  labels, isoRates, doraRates, gdprRates, onDotClick
+}: { labels: string[]; isoRates: number[]; doraRates: number[]; gdprRates: number[]; onDotClick?: (i: number) => void }) {
   const W = 700, H = 160, PAD = { top: 10, right: 20, bottom: 30, left: 36 };
   const innerW = W - PAD.left - PAD.right;
   const innerH = H - PAD.top - PAD.bottom;
@@ -207,9 +207,19 @@ function ComplianceTrendChart({
     return <polyline key={color} points={pts} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />;
   };
 
-  const dots = (vals: number[], color: string) =>
+  const dots = (vals: number[], color: string, onDotClick?: (i: number) => void) =>
     vals.map((v, i) => (
-      <circle key={i} cx={xPos(i)} cy={yPos(v)} r={3} fill={color} stroke="#0d1117" strokeWidth={1.5}>
+      <circle
+        key={i}
+        cx={xPos(i)}
+        cy={yPos(v)}
+        r={4}
+        fill={color}
+        stroke="#0d1117"
+        strokeWidth={1.5}
+        style={{ cursor: onDotClick ? 'pointer' : 'default' }}
+        onClick={() => onDotClick?.(i)}
+      >
         <title>{`${labels[i]}: ${v}%`}</title>
       </circle>
     ));
@@ -230,12 +240,21 @@ function ComplianceTrendChart({
         {polyline(isoRates, '#60a5fa')}
         {polyline(doraRates, '#34d399')}
         {polyline(gdprRates, '#f59e0b')}
-        {dots(isoRates, '#60a5fa')}
-        {dots(doraRates, '#34d399')}
-        {dots(gdprRates, '#f59e0b')}
-        {/* X-axis labels */}
+        {dots(isoRates, '#60a5fa', onDotClick)}
+        {dots(doraRates, '#34d399', onDotClick)}
+        {dots(gdprRates, '#f59e0b', onDotClick)}
+        {/* X-axis labels — clickable */}
         {labels.map((l, i) => (
-          <text key={i} x={xPos(i)} y={H - 4} textAnchor="middle" fontSize={9} fill="#64748b">{l}</text>
+          <text
+            key={i}
+            x={xPos(i)}
+            y={H - 4}
+            textAnchor="middle"
+            fontSize={9}
+            fill="#64748b"
+            style={{ cursor: onDotClick ? 'pointer' : 'default' }}
+            onClick={() => onDotClick?.(i)}
+          >{l}</text>
         ))}
       </svg>
     </div>
@@ -1129,7 +1148,43 @@ export default function AdminConsole() {
                 <History className="w-4 h-4" style={{ color: "#60a5fa" }} />
                 Compliance Report History
               </h2>
-              <span className="text-xs" style={{ color: "#64748b" }}>Auto-generated on the 1st of each month · Manual triggers logged here too</span>
+              <div className="flex items-center gap-3">
+                <span className="text-xs" style={{ color: "#64748b" }}>Auto-generated on the 1st of each month · Manual triggers logged here too</span>
+                {reportsData && (reportsData as any[]).length > 0 && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs gap-1.5"
+                    style={{ borderColor: "rgba(96,165,250,0.3)", color: "#60a5fa", background: "rgba(96,165,250,0.08)" }}
+                    onClick={() => {
+                      const rows = reportsData as any[];
+                      const headers = ["Report Month","ISO Rate","DORA Rate","GDPR Rate","Open Findings","Overdue CAs","Triggered By","Generated At"];
+                      const csvRows = rows.map((r: any) => [
+                        r.report_month,
+                        r.iso_rate ?? 0,
+                        r.dora_rate ?? 0,
+                        r.gdpr_rate ?? 0,
+                        r.open_findings ?? 0,
+                        r.overdue_cas ?? 0,
+                        r.triggered_by?.startsWith('manual:') ? `Manual - ${r.triggered_by.replace('manual:','')}` : 'Scheduled',
+                        new Date(r.created_at).toLocaleString(),
+                      ]);
+                      const csv = [headers, ...csvRows].map(row =>
+                        row.map((v: any) => `"${String(v).replace(/"/g,'""')}"`).join(",")
+                      ).join("\n");
+                      const blob = new Blob([csv], { type: "text/csv" });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = `compliance-report-history-${new Date().toISOString().slice(0,10)}.csv`;
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    }}
+                  >
+                    <Download className="w-3 h-3" /> Export CSV
+                  </Button>
+                )}
+              </div>
             </div>
 
             {/* 6-Month Trend Chart */}
@@ -1153,8 +1208,22 @@ export default function AdminConsole() {
                       <span className="flex items-center gap-1"><span className="w-3 h-0.5 inline-block rounded" style={{ background: "#f59e0b" }}></span><span style={{ color: "#94a3b8" }}>GDPR</span></span>
                     </div>
                   </div>
-                  {/* SVG sparkline chart */}
-                  <ComplianceTrendChart labels={labels} isoRates={isoRates} doraRates={doraRates} gdprRates={gdprRates} />
+                  {/* SVG sparkline chart — dots are clickable to scroll to the report */}
+                  <p className="text-xs mb-2" style={{ color: "#475569" }}>Click any data point to jump to that report below.</p>
+                  <ComplianceTrendChart
+                    labels={labels}
+                    isoRates={isoRates}
+                    doraRates={doraRates}
+                    gdprRates={gdprRates}
+                    onDotClick={(i) => {
+                      const report = chartData[i];
+                      if (!report) return;
+                      setExpandedReport(report.id);
+                      setTimeout(() => {
+                        document.getElementById(`report-${report.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                      }, 50);
+                    }}
+                  />
                 </div>
               );
             })()}
@@ -1172,7 +1241,7 @@ export default function AdminConsole() {
             ) : (
               <div className="space-y-2">
                 {(reportsData as any[]).map((r: any) => (
-                  <div key={r.id} className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(255,255,255,0.07)" }}>
+                  <div key={r.id} id={`report-${r.id}`} className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(255,255,255,0.07)" }}>
                     <button
                       className="w-full flex items-center justify-between px-5 py-3 text-left"
                       style={{ background: expandedReport === r.id ? "rgba(37,99,235,0.08)" : "rgba(255,255,255,0.02)" }}
