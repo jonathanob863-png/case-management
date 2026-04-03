@@ -4,6 +4,7 @@
  * and AI-generated delta analysis ("what changed since last review")
  */
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import mysql from "mysql2/promise";
@@ -158,7 +159,7 @@ export const periodicReviewsRouter = router({
           "SELECT * FROM periodic_reviews WHERE id = ? LIMIT 1",
           [input.id]
         ) as [any[], any];
-        if (!rows[0]) throw new Error("Review not found");
+        if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Review not found" });
         const review = rows[0] as any;
         const newVersion = (review.version_number ?? 1) + 1;
 
@@ -197,7 +198,7 @@ export const periodicReviewsRouter = router({
       const conn = await getRawConn();
       try {
         const [rows] = await conn.execute("SELECT * FROM periodic_reviews WHERE id = ? LIMIT 1", [input.id]) as [any[], any];
-        if (!rows[0]) throw new Error("Review not found");
+        if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Review not found" });
         const current = rows[0] as any;
 
         const [prevRows] = await conn.execute(
@@ -248,7 +249,7 @@ Generate a structured delta analysis.`,
       const conn = await getRawConn();
       try {
         const [rows] = await conn.execute("SELECT * FROM periodic_reviews WHERE id = ? LIMIT 1", [input.id]) as [any[], any];
-        if (!rows[0]) throw new Error("Review not found");
+        if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Review not found" });
         const review = rows[0] as any;
         const template = REVIEW_TEMPLATES[review.review_type as keyof typeof REVIEW_TEMPLATES];
 

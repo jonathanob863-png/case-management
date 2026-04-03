@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { getDb } from "../db";
 import { logSecurityEvent } from "../siemLogger";
@@ -29,7 +30,7 @@ export const iamRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const now = Date.now();
       await (db as any).execute(
         "INSERT INTO iam_roles (name, description, category, permissions, is_system, created_at, updated_at) VALUES (?,?,?,?,0,?,?)",
@@ -56,7 +57,7 @@ export const iamRouter = router({
     }))
     .mutation(async ({ input }) => {
       const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const { id, ...rest } = input;
       const updates: string[] = [];
       const values: any[] = [];
@@ -75,10 +76,10 @@ export const iamRouter = router({
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       // Don't delete system roles
       const [rows] = await (db as any).execute("SELECT is_system FROM iam_roles WHERE id = ?", [input.id]) as any;
-      if ((rows as any[])[0]?.is_system) throw new Error("Cannot delete system roles");
+      if ((rows as any[])[0]?.is_system) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Cannot delete system roles" });
       await (db as any).execute("DELETE FROM iam_roles WHERE id = ?", [input.id]);
       await logSecurityEvent({
         event_type: "admin.role_deleted",
@@ -134,7 +135,7 @@ export const iamRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const now = Date.now();
       await (db as any).execute(
         `INSERT INTO iam_user_roles (user_id, role_id, assigned_by, assigned_at, expires_at, status, notes)
@@ -158,7 +159,7 @@ export const iamRouter = router({
     .input(z.object({ userId: z.number(), roleId: z.number() }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       await (db as any).execute(
         "UPDATE iam_user_roles SET status = 'revoked' WHERE user_id = ? AND role_id = ?",
         [input.userId, input.roleId]
@@ -198,7 +199,7 @@ export const iamRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const now = Date.now();
       const [result] = await (db as any).execute(
         "INSERT INTO iam_access_reviews (name, description, reviewer_id, status, due_date, created_at) VALUES (?,?,?,?,?,?)",
@@ -223,7 +224,7 @@ export const iamRouter = router({
     .input(z.object({ reviewId: z.number() }))
     .mutation(async ({ input }) => {
       const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       await (db as any).execute(
         "UPDATE iam_access_reviews SET status = 'active', started_at = ? WHERE id = ?",
         [Date.now(), input.reviewId]
@@ -258,7 +259,7 @@ export const iamRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const now = Date.now();
       await (db as any).execute(
         `UPDATE iam_review_decisions SET decision = ?, decided_by = ?, decided_at = ?, justification = ?
@@ -287,7 +288,7 @@ export const iamRouter = router({
     .input(z.object({ reviewId: z.number() }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       await (db as any).execute(
         "UPDATE iam_access_reviews SET status = 'completed', completed_at = ? WHERE id = ?",
         [Date.now(), input.reviewId]

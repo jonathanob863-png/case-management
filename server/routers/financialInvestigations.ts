@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import { logMlroDecision, logDataExport } from "../siemLogger";
@@ -191,7 +192,7 @@ export const financialInvestigationsRouter = router({
       const conn = await getConn();
       try {
         const [[report]] = await conn.execute("SELECT * FROM due_diligence_reports WHERE id = ?", [input.reportId]) as any;
-        if (!report) throw new Error("Report not found");
+        if (!report) throw new TRPCError({ code: "NOT_FOUND", message: "Report not found" });
         const [screenings] = await conn.execute("SELECT * FROM screening_results WHERE report_id = ? ORDER BY screened_at DESC", [input.reportId]) as any;
         return { report, screenings: screenings as any[] };
       } finally {
@@ -459,7 +460,7 @@ export const financialInvestigationsRouter = router({
       const conn = await getConn();
       try {
         const [[report]] = await conn.execute("SELECT * FROM due_diligence_reports WHERE id = ?", [input.reportId]) as any;
-        if (!report) throw new Error("Report not found");
+        if (!report) throw new TRPCError({ code: "NOT_FOUND", message: "Report not found" });
         const [screenings] = await conn.execute("SELECT * FROM screening_results WHERE report_id = ?", [input.reportId]) as any;
   
         const prompt = `You are a Senior Financial Crime Compliance Analyst. Generate a professional due diligence narrative report for the following subject.

@@ -1,4 +1,5 @@
 import { router, protectedProcedure, publicProcedure } from "../_core/trpc";
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { rawQuery, rawExecute } from "../rawDb";
 
@@ -92,7 +93,7 @@ export const helpCentreRouter = router({
       is_published: z.boolean().default(false),
     }))
     .mutation(async ({ input, ctx }) => {
-      if (ctx.user.role !== "admin") throw new Error("Admin only");
+      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
       const baseSlug = slugify(input.title);
       // Ensure unique slug
       const existing = await rawQuery(
@@ -131,7 +132,7 @@ export const helpCentreRouter = router({
       is_published: z.boolean().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      if (ctx.user.role !== "admin") throw new Error("Admin only");
+      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
       const sets: string[] = [];
       const params: any[] = [];
       if (input.title !== undefined) { sets.push("title = ?"); params.push(input.title); }
@@ -155,7 +156,7 @@ export const helpCentreRouter = router({
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      if (ctx.user.role !== "admin") throw new Error("Admin only");
+      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
       await rawExecute(`DELETE FROM help_articles WHERE id = ?`, [input.id]);
       await rawExecute(`DELETE FROM help_article_feedback WHERE article_id = ?`, [input.id]);
       return { ok: true };
@@ -187,7 +188,7 @@ export const helpCentreRouter = router({
 
   // ─── Seed default articles (admin only) ───────────────────────────────────
   seedDefaults: protectedProcedure.mutation(async ({ ctx }) => {
-    if (ctx.user.role !== "admin") throw new Error("Admin only");
+    if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
     const defaults = [
       {
         slug: "getting-started",

@@ -1,4 +1,5 @@
 import { router, protectedProcedure } from "../_core/trpc";
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import path from "path";
 import fs from "fs";
@@ -45,9 +46,9 @@ export const sopDownloadRouter = router({
     .input(z.object({ key: z.string() }))
     .query(({ input }) => {
       const doc = SOP_DOCS[input.key];
-      if (!doc) throw new Error("SOP document not found");
+      if (!doc) throw new TRPCError({ code: "NOT_FOUND", message: "SOP document not found" });
       const filePath = path.join(SOP_DOCS_DIR, doc.filename);
-      if (!fs.existsSync(filePath)) throw new Error("SOP file not found on server");
+      if (!fs.existsSync(filePath)) throw new TRPCError({ code: "NOT_FOUND", message: "SOP file not found on server" });
       const content = fs.readFileSync(filePath, "utf-8");
       return { key: input.key, title: doc.title, content, filename: doc.filename };
     }),

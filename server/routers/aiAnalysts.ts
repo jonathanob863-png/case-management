@@ -3,6 +3,7 @@
  * Powers the Virtual AI Analyst suite: AI-L1 (triage), AI-L2 (investigation), AI-L3 (advisory)
  */
 import { router, protectedProcedure } from "../_core/trpc";
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { rawQuery, rawExecute } from "../rawDb";
 import { invokeLLM } from "../_core/llm";
@@ -406,7 +407,7 @@ Respond with JSON:
     .mutation(async ({ ctx, input }) => {
       const rows = await rawQuery(`SELECT * FROM ai_decisions WHERE id = ?`, [input.decisionId]);
       const decision = rows[0];
-      if (!decision) throw new Error("Decision not found");
+      if (!decision) throw new TRPCError({ code: "NOT_FOUND", message: "Decision not found" });
 
       await rawExecute(
         `INSERT INTO ai_decision_overrides (decisionId, analystId, analystName, originalVerdict, correctedVerdict, reason)

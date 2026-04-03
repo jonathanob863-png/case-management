@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { protectedProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 
@@ -154,7 +155,7 @@ export const hoursCapacityRouter = router({
         `SELECT * FROM case_time_logs WHERE id=?`, [input.id]
       );
       const log = logRows[0];
-      if (!log) throw new Error("Time log not found");
+      if (!log) throw new TRPCError({ code: "NOT_FOUND", message: "Time log not found" });
 
       await rawExecute(`DELETE FROM case_time_logs WHERE id=?`, [input.id]);
 

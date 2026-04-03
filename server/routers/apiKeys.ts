@@ -10,6 +10,7 @@
  *   Authorization: Bearer clarix_<random>
  */
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import crypto from "crypto";
 import { Router } from "express";
 import { protectedProcedure, adminProcedure, router } from "../_core/trpc";
@@ -67,7 +68,7 @@ export const apiKeysRouter = router({
     .mutation(async ({ ctx, input }) => {
       // Only admins can create admin-scoped keys
       if (input.scopes.includes("admin") && ctx.user.role !== "admin") {
-        throw new Error("Only admins can create admin-scoped keys");
+        throw new TRPCError({ code: "FORBIDDEN", message: "Only admins can create admin-scoped keys" });
       }
 
       const db = await getDb();
@@ -103,11 +104,11 @@ export const apiKeysRouter = router({
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
       const [key] = await db.select().from(apiKeys).where(eq(apiKeys.id, input.id)).limit(1);
-      if (!key) throw new Error("Key not found");
+      if (!key) throw new TRPCError({ code: "NOT_FOUND", message: "Key not found" });
 
       // Only owner or admin can revoke
       if (key.createdBy !== ctx.user.openId && ctx.user.role !== "admin") {
-        throw new Error("Forbidden");
+        throw new TRPCError({ code: "FORBIDDEN", message: "Forbidden" });
       }
 
       await db.update(apiKeys)

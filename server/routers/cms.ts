@@ -3,6 +3,7 @@
  * Covers: cases, team, templates, archive, PTO, SOM passdowns, admin
  */
 import { protectedProcedure, router } from "../_core/trpc";
+import { TRPCError } from "@trpc/server";
 import { notifyOwner } from "../_core/notification";
 import { invokeLLM } from "../_core/llm";
 import { evaluateNotificationRules } from "../notificationEvaluator";
@@ -102,7 +103,7 @@ export const cmsRouter = router({
       }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const caseRef = generateCaseRef();
         await db.insert(cases).values({
           ...input,
@@ -168,7 +169,7 @@ export const cmsRouter = router({
       }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const { id, ...rest } = input;
         const updateData: any = { ...rest };
         if (rest.status === "completed") updateData.completedDate = new Date();
@@ -193,7 +194,7 @@ export const cmsRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const rows = await db.select().from(cases).where(eq(cases.id, input.id)).limit(1);
         if (rows[0]) {
           await logAudit(db, "CASE_DELETED", ctx.user.email ?? "", ctx.user.name ?? "", rows[0].caseRef, `Deleted: ${rows[0].title}`);
@@ -207,9 +208,9 @@ export const cmsRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const rows = await db.select().from(cases).where(eq(cases.id, input.id)).limit(1);
-        if (!rows[0]) throw new Error("Case not found");
+        if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Case not found" });
         const c = rows[0];
         await db.insert(caseArchive).values({
           caseRef: c.caseRef,
@@ -261,7 +262,7 @@ export const cmsRouter = router({
       }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.update(cases).set({
           serviceType: input.serviceType,
           workflowStage: input.workflowStage,
@@ -328,7 +329,7 @@ export const cmsRouter = router({
       }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.insert(caseNotes).values({
           ...input,
           authorName: ctx.user.name ?? undefined,
@@ -373,7 +374,7 @@ export const cmsRouter = router({
       }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.insert(teamMembers).values(input);
         return { success: true };
       }),
@@ -392,7 +393,7 @@ export const cmsRouter = router({
       }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const { id, ...rest } = input;
         await db.update(teamMembers).set(rest).where(eq(teamMembers.id, id));
         return { success: true };
@@ -500,7 +501,7 @@ export const cmsRouter = router({
       }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.insert(caseTemplates).values(input);
         return { success: true };
       }),
@@ -519,7 +520,7 @@ export const cmsRouter = router({
       }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const { id, ...rest } = input;
         await db.update(caseTemplates).set(rest).where(eq(caseTemplates.id, id));
         return { success: true };
@@ -671,7 +672,7 @@ export const cmsRouter = router({
       }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.insert(ptoRequests).values(input);
         return { success: true };
       }),
@@ -680,9 +681,9 @@ export const cmsRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const rows = await db.select().from(ptoRequests).where(eq(ptoRequests.id, input.id)).limit(1);
-        if (!rows[0]) throw new Error("PTO request not found");
+        if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "PTO request not found" });
         await db.update(ptoRequests).set({ status: "approved", approvedBy: ctx.user.name ?? ctx.user.email ?? "Admin" }).where(eq(ptoRequests.id, input.id));
         // Update team member PTO used
         const req = rows[0];
@@ -699,7 +700,7 @@ export const cmsRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.update(ptoRequests).set({ status: "rejected", approvedBy: ctx.user.name ?? ctx.user.email ?? "Admin" }).where(eq(ptoRequests.id, input.id));
         return { success: true };
       }),
@@ -756,7 +757,7 @@ export const cmsRouter = router({
         }))
         .mutation(async ({ input }) => {
           const db = await getDb();
-          if (!db) throw new Error("DB unavailable");
+          if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
           const weekKey = input.weekKey ?? getWeekKey();
           if (input.id) {
             const { id, ...rest } = input;
@@ -819,7 +820,7 @@ export const cmsRouter = router({
     checkSlaAlerts: protectedProcedure
       .mutation(async ({ ctx }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
 
         const now = new Date();
         const in24h = new Date(now.getTime() + 24 * 60 * 60 * 1000);
@@ -881,7 +882,7 @@ export const cmsRouter = router({
       }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
          const members = await db.select().from(teamMembers).where(and(eq(teamMembers.region, input.region), eq(teamMembers.isActive, true)));
         const activeCases = await db.select().from(cases).where(and(eq(cases.region, input.region)));
         const workloadData = members.map(m => {
@@ -907,9 +908,9 @@ export const cmsRouter = router({
     .input(z.object({ caseId: z.number() }))
     .mutation(async ({ input }) => {
       const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const caseRows = await db.select().from(cases).where(eq(cases.id, input.caseId)).limit(1);
-      if (!caseRows[0]) throw new Error("Case not found");
+      if (!caseRows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Case not found" });
       const c = caseRows[0];
       const notes = await db.select().from(caseNotes).where(eq(caseNotes.caseId, input.caseId)).orderBy(caseNotes.createdAt);
       const auditRows = await db.select().from(caseAuditLog).where(eq(caseAuditLog.caseRef, c.caseRef ?? "")).orderBy(caseAuditLog.createdAt).limit(30);
@@ -929,9 +930,9 @@ export const cmsRouter = router({
     .input(z.object({ caseId: z.number() }))
     .mutation(async ({ input }) => {
       const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const caseRows = await db.select().from(cases).where(eq(cases.id, input.caseId)).limit(1);
-      if (!caseRows[0]) throw new Error("Case not found");
+      if (!caseRows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Case not found" });
       const c = caseRows[0];
       const recentNotes = await db.select().from(caseNotes).where(eq(caseNotes.caseId, input.caseId)).orderBy(desc(caseNotes.createdAt)).limit(5);
       const notesText = recentNotes.map(n => `${n.authorName ?? "Unknown"}: ${n.content}`).join("\n");
@@ -977,9 +978,9 @@ export const cmsRouter = router({
     }))
     .mutation(async ({ input }) => {
       const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const caseRows = await db.select().from(cases).where(eq(cases.id, input.caseId)).limit(1);
-      if (!caseRows[0]) throw new Error("Case not found");
+      if (!caseRows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Case not found" });
       const c = caseRows[0];
       const recipientDescriptions: Record<string, string> = {
         subject: "the subject of the investigation (formal but not accusatory)",
@@ -1013,7 +1014,7 @@ export const cmsRouter = router({
       }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const prefix: Record<string, string> = {
           summariser: "AI Case Summary",
           next_action: "AI Next Action Recommendation",

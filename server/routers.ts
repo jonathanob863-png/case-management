@@ -1,4 +1,5 @@
 import mysql from "mysql2/promise";
+import { TRPCError } from "@trpc/server";
 import { COOKIE_NAME } from "@shared/const";
 import { cmsRouter } from "./routers/cms";
 import { fincrimeRouter } from "./routers/fincrime";
@@ -95,17 +96,17 @@ export const appRouter = router({
         // Only admins can change roles; managers can promote to analyst/manager but not admin
         const callerRole = ctx.user.role ?? 'user';
         if (callerRole !== 'admin' && callerRole !== 'manager') {
-          throw new Error('Insufficient permissions');
+          throw new TRPCError({ code: "FORBIDDEN", message: 'Insufficient permissions' });
         }
         if (callerRole === 'manager' && input.role === 'admin') {
-          throw new Error('Managers cannot grant admin role');
+          throw new TRPCError({ code: "FORBIDDEN", message: 'Managers cannot grant admin role' });
         }
         // Prevent self-demotion
         if (ctx.user.id === input.userId && input.role !== 'admin') {
-          throw new Error('Cannot change your own role');
+          throw new TRPCError({ code: "FORBIDDEN", message: 'Cannot change your own role' });
         }
         const db = await getDb();
-        if (!db) throw new Error('DB unavailable');
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         await db.update(users).set({ role: input.role }).where(eq(users.id, input.userId));
         return { success: true };
       }),
@@ -169,7 +170,7 @@ export const appRouter = router({
       }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.insert(sops).values(input);
         return { success: true };
       }),
@@ -177,7 +178,7 @@ export const appRouter = router({
       .input(z.object({ id: z.number(), title: z.string().optional(), category: z.string().optional(), content: z.string().optional(), tags: z.string().optional(), driveUrl: z.string().optional(), version: z.string().optional(), owner: z.string().optional(), changeNote: z.string().optional() }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const { id, changeNote, ...rest } = input;
         // Snapshot current version before overwriting
         const [current] = await db.select().from(sops).where(eq(sops.id, id));
@@ -203,7 +204,7 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.delete(sops).where(eq(sops.id, input.id));
         return { success: true };
       }),
@@ -227,7 +228,7 @@ export const appRouter = router({
       }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         // Step 1: Extract key terms from the question
         const keyTermsResp = await invokeLLM({
           messages: [
@@ -270,7 +271,7 @@ export const appRouter = router({
     aiAnalyseGaps: protectedProcedure
       .mutation(async () => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const allSops = await db.select().from(sops);
         const sopList = allSops.map(s => `- ${s.title} (${s.category ?? "Uncategorised"}) — Last updated: ${s.updatedAt ? new Date(s.updatedAt).toLocaleDateString() : "Unknown"}`).join("\n");
         const resp = await invokeLLM({
@@ -299,7 +300,7 @@ export const appRouter = router({
       .input(z.object({ name: z.string().min(1), query: z.string().min(1), platforms: z.array(z.string()).optional(), category: z.string().optional(), description: z.string().optional() }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.insert(monitoringSearches).values({ ...input, createdBy: ctx.user.id });
         return { success: true };
       }),
@@ -307,7 +308,7 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.update(monitoringSearches).set({ isActive: false }).where(eq(monitoringSearches.id, input.id));
         return { success: true };
       }),
@@ -422,7 +423,7 @@ export const appRouter = router({
       }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.insert(escalations).values({ ...input, createdBy: ctx.user.id });
         return { success: true };
       }),
@@ -430,7 +431,7 @@ export const appRouter = router({
       .input(z.object({ id: z.number(), status: z.enum(["open", "in_progress", "escalated", "closed"]).optional(), assignedTo: z.string().optional(), butterflyRef: z.string().optional(), notes: z.string().optional() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const { id, ...rest } = input;
         await db.update(escalations).set(rest).where(eq(escalations.id, id));
         return { success: true };
@@ -457,7 +458,7 @@ export const appRouter = router({
       .input(z.object({ name: z.string().min(1), assignee: z.string().optional(), priority: z.enum(["low", "medium", "high", "critical"]).optional(), areaOfFocus: z.string().optional(), dueDate: z.date().optional(), estimatedHours: z.number().optional(), notes: z.string().optional(), smsLink: z.string().optional(), weekKey: z.string().optional() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.insert(tdTasks).values(input);
         return { success: true };
       }),
@@ -465,7 +466,7 @@ export const appRouter = router({
       .input(z.object({ id: z.number(), status: z.enum(["not_started", "in_progress", "on_hold", "completed"]).optional(), hoursSpent: z.number().optional(), notes: z.string().optional(), assignee: z.string().optional(), priority: z.enum(["low", "medium", "high", "critical"]).optional() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const { id, ...rest } = input;
         const updateData: any = { ...rest };
         if (rest.status === "completed") updateData.completedDate = new Date();
@@ -476,7 +477,7 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.delete(tdTasks).where(eq(tdTasks.id, input.id));
         return { success: true };
       }),
@@ -529,7 +530,7 @@ export const appRouter = router({
       .input(z.object({ id: z.number().optional(), product: z.string(), status: z.enum(["pass", "fail", "pending", "na"]), notes: z.string().optional(), link: z.string().optional(), weekKey: z.string().optional() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         if (input.id) {
           const { id, ...rest } = input;
           await db.update(tdQcStatus).set(rest).where(eq(tdQcStatus.id, id));
@@ -547,7 +548,7 @@ export const appRouter = router({
       .input(z.object({ coordinator: z.string(), startDate: z.date(), endDate: z.date(), type: z.enum(["annual", "sick", "public_holiday", "other"]).optional(), notes: z.string().optional() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.insert(tdPto).values(input);
         return { success: true };
       }),
@@ -563,7 +564,7 @@ export const appRouter = router({
       .input(z.object({ coordinator: z.string(), weekKey: z.string(), hours: z.number(), notes: z.string().optional() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.insert(tdHours).values(input);
         return { success: true };
       }),
@@ -580,7 +581,7 @@ export const appRouter = router({
       .input(z.object({ name: z.string().min(1), email: z.string().optional(), region: z.string().optional(), coordinator: z.string().optional(), startDate: z.date().optional() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.insert(trainees).values(input);
         return { success: true };
       }),
@@ -588,7 +589,7 @@ export const appRouter = router({
       .input(z.object({ id: z.number(), currentWeek: z.number().optional(), status: z.enum(["active", "completed", "on_hold", "withdrawn"]).optional(), readinessScore: z.number().optional(), notes: z.string().optional() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const { id, ...rest } = input;
         await db.update(trainees).set(rest).where(eq(trainees.id, id));
         return { success: true };
@@ -604,7 +605,7 @@ export const appRouter = router({
       .input(z.object({ traineeId: z.number(), week: z.number(), day: z.number(), taskName: z.string(), taskType: z.enum(["quiz", "reflection", "meeting", "document"]).optional(), status: z.enum(["not_started", "in_progress", "completed", "skipped"]), score: z.number().optional(), notes: z.string().optional() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const existing = await db.select().from(traineeProgress).where(
           and(eq(traineeProgress.traineeId, input.traineeId), eq(traineeProgress.week, input.week), eq(traineeProgress.day, input.day))
         ).limit(1);
@@ -635,7 +636,7 @@ export const appRouter = router({
       .input(z.object({ title: z.string().min(1), type: z.enum(["orp", "ddrs", "era", "tra", "intel", "investigation", "other"]).optional(), subject: z.string().optional(), region: z.string().optional(), priority: z.enum(["low", "medium", "high", "critical"]).optional(), content: z.string().optional(), summary: z.string().optional(), assignedTo: z.string().optional(), docsUrl: z.string().optional() }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.insert(reports).values({ ...input, createdBy: ctx.user.id });
         return { success: true };
       }),
@@ -643,7 +644,7 @@ export const appRouter = router({
       .input(z.object({ id: z.number(), status: z.enum(["draft", "in_review", "approved", "published", "archived"]).optional(), reviewedBy: z.string().optional(), summary: z.string().optional(), content: z.string().optional() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const { id, ...rest } = input;
         await db.update(reports).set(rest).where(eq(reports.id, id));
         return { success: true };
@@ -709,7 +710,7 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const { eq: eqFn } = await import("drizzle-orm");
         await db.delete(reports).where(eqFn(reports.id, input.id));
         return { success: true };
@@ -737,7 +738,7 @@ export const appRouter = router({
       .input(z.object({ weekKey: z.string(), analyst: z.string().optional(), region: z.string().optional(), metricType: z.string(), value: z.number(), target: z.number().optional(), notes: z.string().optional() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.insert(scorecardMetrics).values(input);
         return { success: true };
       }),
@@ -754,7 +755,7 @@ export const appRouter = router({
       }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const VALID_REGIONS = ['Global', 'APAC', 'EMEA', 'AMER'];
         const VALID_METRICS = ['highPriorityCompleted', 'avgTimeHighPriority', 'avgTimeToComplete', 'avgTimeAllProducts', 'customerSatisfaction', 'threatsReviewed', 'threatsEscalated'];
         const valid = input.rows.filter(r => VALID_REGIONS.includes(r.region) && VALID_METRICS.includes(r.metricType) && r.weekKey.match(/^\d{4}-W\d{2}$/));
@@ -876,7 +877,7 @@ export const appRouter = router({
       .input(z.object({ targets: z.record(z.string(), z.number()) }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error('DB unavailable');
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         const now = Date.now();
         for (const [key, val] of Object.entries(input.targets)) {
           await db.insert(scorecardTargets)
@@ -889,7 +890,7 @@ export const appRouter = router({
       .input(z.object({ weekKey: z.string() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error('DB unavailable');
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         const REGIONS = ['Global', 'APAC', 'EMEA', 'AMER'];
         const REGION_ICONS: Record<string, string> = { Global: '🌐', APAC: '🌏', EMEA: '🌍', AMER: '🏢' };
         const REGION_COLORS: Record<string, string> = { Global: '#f85149', APAC: '#58a6ff', EMEA: '#f0883e', AMER: '#a371f7' };
@@ -966,7 +967,7 @@ export const appRouter = router({
       }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const metrics = await db.select().from(scorecardMetrics).where(
           and(eq(scorecardMetrics.weekKey, input.weekKey), eq(scorecardMetrics.region, input.region))
         );
@@ -992,7 +993,7 @@ export const appRouter = router({
       .input(z.object({ weekKey: z.string() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error("DB unavailable");
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         // Get last 4 weeks of data
         const allWeeks = await db.select({ weekKey: scorecardMetrics.weekKey }).from(scorecardMetrics).orderBy(desc(scorecardMetrics.weekKey));
         const uniqueWeeks = Array.from(new Set(allWeeks.map(r => r.weekKey).filter((w): w is string => w !== null))).slice(0, 8);
@@ -1155,7 +1156,7 @@ export const appRouter = router({
       }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
-        if (!db) throw new Error('DB unavailable');
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         const profileRef = 'ORP_' + nanoid(8).toUpperCase();
         await db.insert(orpProfiles).values({
           profileRef,
@@ -1204,7 +1205,7 @@ export const appRouter = router({
       }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error('DB unavailable');
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         const { id, ...updates } = input;
         await db.update(orpProfiles).set(updates).where(eq(orpProfiles.id, id));
         const rows = await db.select().from(orpProfiles).where(eq(orpProfiles.id, id)).limit(1);
@@ -1214,16 +1215,16 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
-        if (!db) throw new Error('DB unavailable');
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         await db.delete(orpProfiles).where(eq(orpProfiles.id, input.id));
         return { success: true };
       }),
     exportToGoogleDocs: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         const [report] = await db.select().from(orpProfiles).where(eq(orpProfiles.id, input.id)).limit(1);
-        if (!report) throw new Error('Report not found');
+        if (!report) throw new TRPCError({ code: "NOT_FOUND", message: 'Report not found' });
         
         const { execSync } = await import('child_process');
         const reportJson = JSON.stringify(report);
@@ -1331,7 +1332,7 @@ export const appRouter = router({
         notes: z.string().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         await db.insert(poiProfiles).values({ ...input, analystName: ctx.user?.name ?? '' });
         await db.insert(monitoringAuditLog).values({ userEmail: ctx.user?.email ?? '', userName: ctx.user?.name ?? '', action: 'CREATE_POI', detail: `Created POI profile for ${input.subjectName}` });
         return { success: true };
@@ -1339,7 +1340,7 @@ export const appRouter = router({
     update: protectedProcedure
       .input(z.object({ id: z.number(), notes: z.string().optional(), status: z.enum(['draft','active','closed']).optional() }))
       .mutation(async ({ input, ctx }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         const { id, ...rest } = input;
         await db.update(poiProfiles).set(rest).where(eq(poiProfiles.id, id));
         await db.insert(monitoringAuditLog).values({ userEmail: ctx.user?.email ?? '', userName: ctx.user?.name ?? '', action: 'UPDATE_POI', detail: `Updated POI profile ID ${id}` });
@@ -1348,7 +1349,7 @@ export const appRouter = router({
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         await db.delete(poiProfiles).where(eq(poiProfiles.id, input.id));
         await db.insert(monitoringAuditLog).values({ userEmail: ctx.user?.email ?? '', userName: ctx.user?.name ?? '', action: 'DELETE_POI', detail: `Deleted POI profile ID ${input.id}` });
         return { success: true };
@@ -1369,14 +1370,14 @@ export const appRouter = router({
     create: protectedProcedure
       .input(z.object({ poiProfileId: z.number().optional(), url: z.string().min(1), section: z.string().optional(), notes: z.string().optional() }))
       .mutation(async ({ input, ctx }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         await db.insert(poiCitations).values({ ...input, addedBy: ctx.user?.name ?? '' });
         return { success: true };
       }),
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         await db.delete(poiCitations).where(eq(poiCitations.id, input.id));
         return { success: true };
       }),
@@ -1391,7 +1392,7 @@ export const appRouter = router({
     create: protectedProcedure
       .input(z.object({ name: z.string().min(1), company: z.string().optional(), reason: z.string().optional() }))
       .mutation(async ({ input, ctx }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         await db.insert(watchlist).values({ ...input, addedBy: ctx.user?.name ?? '' });
         await db.insert(monitoringAuditLog).values({ userEmail: ctx.user?.email ?? '', userName: ctx.user?.name ?? '', action: 'ADD_WATCHLIST', detail: `Added ${input.name} to watchlist` });
         return { success: true };
@@ -1399,14 +1400,14 @@ export const appRouter = router({
     updateSentiment: protectedProcedure
       .input(z.object({ id: z.number(), sentiment: z.enum(['positive','negative','neutral']) }))
       .mutation(async ({ input }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         await db.update(watchlist).set({ sentiment: input.sentiment }).where(eq(watchlist.id, input.id));
         return { success: true };
       }),
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         await db.delete(watchlist).where(eq(watchlist.id, input.id));
         return { success: true };
       }),
@@ -1478,7 +1479,7 @@ export const appRouter = router({
         escalationRef: z.string().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         await db.insert(monitoringAlerts).values({
           ...input,
           createdBy: ctx.user?.id ?? null,
@@ -1507,7 +1508,7 @@ export const appRouter = router({
         escalationRef: z.string().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         // Get the alert details before updating for notification
         const [alert] = await db.select().from(monitoringAlerts).where(eq(monitoringAlerts.id, input.id)).limit(1);
         await db.update(monitoringAlerts)
@@ -1587,7 +1588,7 @@ export const appRouter = router({
         additionalEvidence: z.string().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         const { id, ...data } = input;
         const saveData: any = { ...data, analyst: ctx.user?.email ?? ctx.user?.name ?? 'unknown' };
         if (id) {
@@ -1624,15 +1625,15 @@ export const appRouter = router({
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         await db.delete(irReports).where(eq(irReports.id, input.id));
         return { success: true };
       }),    exportToGoogleDocs: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         const [report] = await db.select().from(irReports).where(eq(irReports.id, input.id)).limit(1);
-        if (!report) throw new Error('Report not found');
+        if (!report) throw new TRPCError({ code: "NOT_FOUND", message: 'Report not found' });
         
         const { execSync } = await import('child_process');
         const reportJson = JSON.stringify(report);
@@ -1677,7 +1678,7 @@ export const appRouter = router({
     create: protectedProcedure
       .input(z.object({ subjectName: z.string().min(1), company: z.string().optional(), region: z.string().optional(), reportType: z.enum(['Standard','Enhanced','Expedited','Continuous']).optional() }))
       .mutation(async ({ input, ctx }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         const reportRef = 'DDRS_' + nanoid(8).toUpperCase();
         await db.insert(ddrsReports).values({ reportRef, subjectName: input.subjectName, company: input.company ?? '', region: input.region ?? '', reportType: input.reportType ?? 'Standard', analyst: ctx.user?.email ?? ctx.user?.name ?? 'unknown', createdBy: ctx.user?.id });
         const rows = await db.select().from(ddrsReports).where(eq(ddrsReports.reportRef, reportRef)).limit(1);
@@ -1698,7 +1699,7 @@ export const appRouter = router({
         donePeps: z.boolean().optional(), doneCyber: z.boolean().optional(), timeSpentSeconds: z.number().optional(),
       }))
       .mutation(async ({ input }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         const { id, ...updates } = input;
         await db.update(ddrsReports).set(updates).where(eq(ddrsReports.id, id));
         const rows = await db.select().from(ddrsReports).where(eq(ddrsReports.id, id)).limit(1);
@@ -1707,16 +1708,16 @@ export const appRouter = router({
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         await db.delete(ddrsReports).where(eq(ddrsReports.id, input.id));
         return { success: true };
       }),
     exportToGoogleDocs: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         const [report] = await db.select().from(ddrsReports).where(eq(ddrsReports.id, input.id)).limit(1);
-        if (!report) throw new Error('Report not found');
+        if (!report) throw new TRPCError({ code: "NOT_FOUND", message: 'Report not found' });
         
         const { execSync } = await import('child_process');
         const reportJson = JSON.stringify(report);
@@ -1750,7 +1751,7 @@ export const appRouter = router({
         })
       }))
       .mutation(async ({ input, ctx }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         const { id, subjectName, subjectCountry, workflowStage, responses } = input.report;
         const extras = {
           company: subjectName ?? '',
@@ -1800,7 +1801,7 @@ export const appRouter = router({
     create: protectedProcedure
       .input(z.object({ reportType: z.enum(['TRA','ERA']).default('TRA'), location: z.string().optional(), country: z.string().optional(), eventName: z.string().optional(), venue: z.string().optional() }))
       .mutation(async ({ input, ctx }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         const reportRef = (input.reportType === 'ERA' ? 'ERA_' : 'TRA_') + nanoid(8).toUpperCase();
         await db.insert(raReports).values({ reportRef, reportType: input.reportType, location: input.location ?? '', country: input.country ?? '', eventName: input.eventName ?? '', venue: input.venue ?? '', analyst: ctx.user?.email ?? ctx.user?.name ?? 'unknown', createdBy: ctx.user?.id });
         const rows = await db.select().from(raReports).where(eq(raReports.reportRef, reportRef)).limit(1);
@@ -1824,7 +1825,7 @@ export const appRouter = router({
         doneRecommendations: z.boolean().optional(), timeSpentSeconds: z.number().optional(),
       }))
       .mutation(async ({ input }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         const { id, ...updates } = input;
         await db.update(raReports).set(updates).where(eq(raReports.id, id));
         const rows = await db.select().from(raReports).where(eq(raReports.id, id)).limit(1);
@@ -1833,16 +1834,16 @@ export const appRouter = router({
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         await db.delete(raReports).where(eq(raReports.id, input.id));
         return { success: true };
       }),
     exportToGoogleDocs: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         const [report] = await db.select().from(raReports).where(eq(raReports.id, input.id)).limit(1);
-        if (!report) throw new Error('Report not found');
+        if (!report) throw new TRPCError({ code: "NOT_FOUND", message: 'Report not found' });
         
         const { execSync } = await import('child_process');
         const reportJson = JSON.stringify(report);
@@ -1875,7 +1876,7 @@ export const appRouter = router({
         })
       }))
       .mutation(async ({ input, ctx }) => {
-        const db = await getDb(); if (!db) throw new Error('DB unavailable');
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         const { id, reportType, subjectName, subjectCountry, workflowStage, responses } = input.report;
         const extras = {
           location: subjectName ?? '',
@@ -1920,7 +1921,7 @@ export const appRouter = router({
       }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
-        if (!db) throw new Error('DB unavailable');
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         await db.insert(reportExports).values({
           reportType: input.reportType,
           title: input.title,

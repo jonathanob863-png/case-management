@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { protectedProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 
@@ -107,7 +108,7 @@ export const workspaceIntegrationsRouter = router({
         `SELECT * FROM workspace_integrations WHERE id=?`, [input.id]
       );
       const integration = integrations[0];
-      if (!integration) throw new Error("Integration not found");
+      if (!integration) throw new TRPCError({ code: "NOT_FOUND", message: "Integration not found" });
 
       const testPayload = buildTestPayload(integration.platform);
       let success = false;

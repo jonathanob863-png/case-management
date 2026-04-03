@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { getDb } from "../db";
 import { logSecurityEvent } from "../siemLogger";
@@ -137,7 +138,7 @@ export const jmlRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const now = Date.now();
       const [result] = await (db as any).execute(
         `INSERT INTO jml_events (event_type, user_name, user_email, department, job_title,
@@ -183,7 +184,7 @@ export const jmlRouter = router({
     }))
     .mutation(async ({ input }) => {
       const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       await (db as any).execute(
         "UPDATE jml_events SET status = ?, updated_at = ? WHERE id = ?",
         [input.status, Date.now(), input.id]
@@ -200,7 +201,7 @@ export const jmlRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const completedAt = input.status === "completed" ? Date.now() : null;
       await (db as any).execute(
         `UPDATE jml_checklist_items SET status = ?, notes = ?, completed_at = ?, completed_by = ? WHERE id = ?`,
@@ -242,7 +243,7 @@ export const jmlRouter = router({
     }))
     .mutation(async ({ input }) => {
       const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       await (db as any).execute(
         `INSERT INTO jml_checklist_items (jml_event_id, task_name, task_category, assigned_to, due_date, status, created_at)
          VALUES (?,?,?,?,?,?,?)`,
@@ -256,7 +257,7 @@ export const jmlRouter = router({
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input }) => {
       const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       await (db as any).execute("DELETE FROM jml_checklist_items WHERE jml_event_id = ?", [input.id]);
       await (db as any).execute("DELETE FROM jml_events WHERE id = ?", [input.id]);
       return { success: true };

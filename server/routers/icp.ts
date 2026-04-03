@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { protectedProcedure, publicProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { invokeLLM } from "../_core/llm";
@@ -45,7 +46,7 @@ export const icpRouter = router({
     .input(z.object({ planId: z.number() }))
     .query(async ({ input }) => {
       const [plan] = await rawQuery(`SELECT * FROM icp_plans WHERE id = ?`, [input.planId]);
-      if (!plan) throw new Error("Plan not found");
+      if (!plan) throw new TRPCError({ code: "NOT_FOUND", message: "Plan not found" });
 
       const ccirs = await rawQuery(
         `SELECT c.*, 
@@ -87,7 +88,7 @@ export const icpRouter = router({
     .input(z.object({ ccirId: z.number() }))
     .query(async ({ input }) => {
       const [ccir] = await rawQuery(`SELECT * FROM icp_ccirs WHERE id = ?`, [input.ccirId]);
-      if (!ccir) throw new Error("CCIR not found");
+      if (!ccir) throw new TRPCError({ code: "NOT_FOUND", message: "CCIR not found" });
 
       const pirs = await rawQuery(
         `SELECT pir.*,
@@ -199,7 +200,7 @@ Format your response as a JSON array of strings, e.g.:
     .input(z.object({ pirId: z.number() }))
     .query(async ({ input }) => {
       const [pir] = await rawQuery(`SELECT * FROM icp_pirs WHERE id = ?`, [input.pirId]);
-      if (!pir) throw new Error("PIR not found");
+      if (!pir) throw new TRPCError({ code: "NOT_FOUND", message: "PIR not found" });
 
       const sirs = await rawQuery(
         `SELECT s.*,
@@ -327,7 +328,7 @@ Format your response as a JSON array of strings.`;
     .input(z.object({ sirId: z.number() }))
     .query(async ({ input }) => {
       const [sir] = await rawQuery(`SELECT * FROM icp_sirs WHERE id = ?`, [input.sirId]);
-      if (!sir) throw new Error("SIR not found");
+      if (!sir) throw new TRPCError({ code: "NOT_FOUND", message: "SIR not found" });
 
       const eeis = await rawQuery(
         `SELECT * FROM icp_eeis WHERE sir_id = ? ORDER BY created_at`,
@@ -499,7 +500,7 @@ Format your response as a JSON array of objects with fields: "data_point" (strin
 
       // 2. Get plan context
       const [plan] = await rawQuery('SELECT * FROM icp_plans WHERE id = ?', [input.planId]);
-      if (!plan) throw new Error('Plan not found');
+      if (!plan) throw new TRPCError({ code: "NOT_FOUND", message: 'Plan not found' });
 
       // 3. Build intel summary for AI
       const intelSummary = entries.map((e: any, i: number) =>

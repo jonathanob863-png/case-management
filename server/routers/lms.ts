@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { getDb } from "../db";
 import { invokeLLM } from "../_core/llm";
@@ -184,7 +185,7 @@ export const lmsRouter = router({
         }
       }
 
-      if (!quizModule) throw new Error("Quiz not found");
+      if (!quizModule) throw new TRPCError({ code: "NOT_FOUND", message: "Quiz not found" });
 
       // Grade the quiz
       const questions = quizModule.quiz;
@@ -337,7 +338,7 @@ export const lmsRouter = router({
 
       // Only managers and admins can grade
       if (!["manager", "admin"].includes(ctx.user.role ?? "")) {
-        throw new Error("Only managers can grade assignments");
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Only managers can grade assignments" });
       }
 
       const grade = input.score >= 80 ? "Distinction" : input.score >= 65 ? "Merit" : input.score >= 50 ? "Pass" : "Needs Improvement";

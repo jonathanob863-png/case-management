@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { getDb } from "../db";
 import { fincrimeReports } from "../../drizzle/schema";
@@ -69,7 +70,7 @@ export const fincrimeRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const { id, ...data } = input;
       const saveData: any = { ...data, analyst: ctx.user?.name ?? ctx.user?.email ?? "unknown" };
       if (!saveData.reportRef) {
@@ -91,7 +92,7 @@ export const fincrimeRouter = router({
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input }) => {
       const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       await db.delete(fincrimeReports).where(eq(fincrimeReports.id, input.id));
       return { success: true };
     }),
@@ -140,7 +141,7 @@ export const fincrimeRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
 
       const sections = [
         "subjectEntityOverview",

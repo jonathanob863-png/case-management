@@ -9,6 +9,7 @@
  *   stripeCustomerId, stripeSubscriptionId, trialEndsAt, createdAt, updatedAt
  */
 import { router, protectedProcedure, publicProcedure } from "../_core/trpc";
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { rawQuery, rawExecute } from "../rawDb";
 import { randomBytes } from "crypto";
@@ -21,7 +22,7 @@ export const saasRouter = router({
 
   // ─── List all tenants (admin only) ────────────────────────────────────────
   listTenants: protectedProcedure.query(async ({ ctx }) => {
-    if (ctx.user.role !== "admin") throw new Error("Admin only");
+    if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
     const rows = await rawQuery(
       `SELECT t.*,
         (SELECT COUNT(*) FROM tenant_users tu WHERE tu.tenantId = t.id AND tu.status='active') as userCount,
@@ -35,7 +36,7 @@ export const saasRouter = router({
   getTenant: protectedProcedure
     .input(z.object({ id: z.number() }))
     .query(async ({ ctx, input }) => {
-      if (ctx.user.role !== "admin") throw new Error("Admin only");
+      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
       const tenants = await rawQuery(`SELECT * FROM tenants WHERE id = ?`, [input.id]);
       const tenant = tenants[0];
       if (!tenant) return null;
@@ -71,7 +72,7 @@ export const saasRouter = router({
       primaryColor: z.string().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
-      if (ctx.user.role !== "admin") throw new Error("Admin only");
+      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
       const slug = genSlug(input.name);
       const now = Date.now();
       const trialEndsAt = now + 30 * 24 * 60 * 60 * 1000; // 30-day trial
@@ -111,7 +112,7 @@ export const saasRouter = router({
       primaryColor: z.string().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
-      if (ctx.user.role !== "admin") throw new Error("Admin only");
+      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
       const { id, ...fields } = input;
       const defined = Object.entries(fields).filter(([, v]) => v !== undefined);
       if (!defined.length) return { success: true };
@@ -130,7 +131,7 @@ export const saasRouter = router({
       expiryDays: z.number().min(1).max(30).default(7),
     }))
     .mutation(async ({ ctx, input }) => {
-      if (ctx.user.role !== "admin") throw new Error("Admin only");
+      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
       const token = randomBytes(32).toString("hex");
       const expiresAt = Date.now() + input.expiryDays * 24 * 60 * 60 * 1000;
       const now = Date.now();
@@ -167,7 +168,7 @@ export const saasRouter = router({
         [input.token, Date.now()]
       );
       const invite = invites[0];
-      if (!invite) throw new Error("Invite not found or expired");
+      if (!invite) throw new TRPCError({ code: "NOT_FOUND", message: "Invite not found or expired" });
 
       // Add user to tenant
       await rawExecute(
@@ -197,7 +198,7 @@ export const saasRouter = router({
       notes: z.string().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
-      if (ctx.user.role !== "admin") throw new Error("Admin only");
+      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
       await rawExecute(
         `INSERT INTO tenant_billing (tenantId, reportType, reportRef, amount, currency, analystId, analystName, notes)
          VALUES (?,?,?,?,?,?,?,?)`,
@@ -215,7 +216,7 @@ export const saasRouter = router({
       status: z.enum(["pending", "invoiced", "paid", "waived"]),
     }))
     .mutation(async ({ ctx, input }) => {
-      if (ctx.user.role !== "admin") throw new Error("Admin only");
+      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
       await rawExecute(
         `UPDATE tenant_billing SET status=? WHERE id=?`,
         [input.status, input.id]
@@ -235,7 +236,7 @@ export const saasRouter = router({
       aiAnalystsEnabled: z.boolean().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
-      if (ctx.user.role !== "admin") throw new Error("Admin only");
+      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
       const { tenantId, ...fields } = input;
       const defined = Object.entries(fields).filter(([, v]) => v !== undefined);
       if (!defined.length) return { success: true };
@@ -253,7 +254,7 @@ export const saasRouter = router({
 
   // ─── Dashboard stats ──────────────────────────────────────────────────────
   getStats: protectedProcedure.query(async ({ ctx }) => {
-    if (ctx.user.role !== "admin") throw new Error("Admin only");
+    if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
     const statsRows = await rawQuery(
       `SELECT
         COUNT(*) as totalTenants,

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import { notifyOwner } from "../_core/notification";
@@ -61,7 +62,7 @@ export const gdprBreachRouter = router({
       const conn = await getConn();
       try {
         const [[row]] = await conn.execute("SELECT * FROM gdpr_breach_register WHERE id = ?", [input.id]) as [any[], any];
-        if (!row) throw new Error("Breach not found");
+        if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Breach not found" });
         return {
           ...row,
           hoursElapsed: Math.floor((Date.now() - new Date(row.discovered_at).getTime()) / 3600000),
@@ -186,7 +187,7 @@ export const gdprBreachRouter = router({
       const conn = await getConn();
       try {
         const [[breach]] = await conn.execute("SELECT * FROM gdpr_breach_register WHERE id = ?", [input.id]) as [any[], any];
-        if (!breach) throw new Error("Breach not found");
+        if (!breach) throw new TRPCError({ code: "NOT_FOUND", message: "Breach not found" });
 
         const hoursElapsed = Math.floor((Date.now() - new Date(breach.discovered_at).getTime()) / 3600000);
         const regions = JSON.parse(breach.affected_regions || "[]");

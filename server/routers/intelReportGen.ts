@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import mysql from "mysql2/promise";
@@ -201,7 +202,7 @@ Format professionally with clear section headers. Use intelligence writing conve
       const conn = await getConn();
       try {
         const [[row]] = await conn.execute("SELECT * FROM report_schedules WHERE id = ? AND report_type = 'ad_hoc'", [input.id]) as [any[], any];
-        if (!row) throw new Error("Report not found");
+        if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Report not found" });
         return row;
       } finally { await conn.end(); }
     }),

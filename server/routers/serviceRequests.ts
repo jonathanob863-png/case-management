@@ -1,4 +1,5 @@
 import { router, protectedProcedure, publicProcedure } from "../_core/trpc";
+import { TRPCError } from "@trpc/server";
 import { randomBytes } from "crypto";
 import { z } from "zod";
 import { rawQuery, rawExecute } from "../rawDb";
@@ -276,7 +277,7 @@ export const serviceRequestsRouter = router({
     .mutation(async ({ input, ctx }) => {
       const reqRows = await rawQuery(`SELECT * FROM service_requests WHERE id = ?`, [input.id]);
       const req = reqRows[0];
-      if (!req) throw new Error("Request not found");
+      if (!req) throw new TRPCError({ code: "NOT_FOUND", message: "Request not found" });
 
       const analystName = input.overrideAnalystName || req.assignedAnalystName;
       const serviceType = SERVICE_TYPES.find(s => s.value === req.requestType);

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import mysql from "mysql2/promise";
 
@@ -115,7 +116,7 @@ export const gdprComplianceRouter = router({
         const [[record]] = await conn.execute(
           "SELECT * FROM gdpr_compliance_records WHERE id = ?", [input.id]
         ) as [any[], any];
-        if (!record) throw new Error("Record not found");
+        if (!record) throw new TRPCError({ code: "NOT_FOUND", message: "Record not found" });
         // Log access
         await conn.execute(
           "INSERT INTO gdpr_access_log (compliance_record_id, accessed_by, access_type) VALUES (?, ?, 'view')",
@@ -187,7 +188,7 @@ export const gdprComplianceRouter = router({
         const [[record]] = await conn.execute(
           "SELECT * FROM gdpr_compliance_records WHERE id = ?", [input.id]
         ) as [any[], any];
-        if (!record) throw new Error("Record not found");
+        if (!record) throw new TRPCError({ code: "NOT_FOUND", message: "Record not found" });
         const updates: string[] = ["last_reviewed_by = ?", "last_reviewed_at = NOW()", "status = 'compliant'"];
         const params: any[] = [ctx.user.email];
         if (input.extendDays) {

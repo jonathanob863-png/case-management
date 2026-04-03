@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import mysql from "mysql2/promise";
@@ -105,7 +106,7 @@ export const piiRemovalRouter = router({
       const conn = await getConn();
       try {
         const [[analysis]] = await conn.execute("SELECT * FROM pii_removal_analysis WHERE id = ?", [input.id]) as [any[], any];
-        if (!analysis) throw new Error("Analysis not found");
+        if (!analysis) throw new TRPCError({ code: "NOT_FOUND", message: "Analysis not found" });
         const [items] = await conn.execute("SELECT * FROM pii_removal_items WHERE analysis_id = ? ORDER BY pii_type", [input.id]) as [any[], any];
         return { ...analysis, items };
       } finally { await conn.end(); }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { protectedProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { invokeLLM } from "../_core/llm";
@@ -32,7 +33,7 @@ export const automatedReportsRouter = router({
         `SELECT * FROM automated_reports WHERE id = ?`, [input.id]
       );
       const report = reportRows[0];
-      if (!report) throw new Error("Report not found");
+      if (!report) throw new TRPCError({ code: "NOT_FOUND", message: "Report not found" });
       return report;
     }),
 

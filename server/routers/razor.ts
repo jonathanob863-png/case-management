@@ -3,6 +3,7 @@
  * Covers: monitor configs, OSINT feed, escalations, watchlist, shift brief, AI Sentinel, AI Threat Classifier
  */
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import { notifyOwner } from "../_core/notification";
@@ -466,7 +467,7 @@ export const razorRouter = router({
         const [[brief]] = await conn.execute(
           `SELECT * FROM razor_shift_briefs WHERE id = ?`, [input.briefId]
         ) as any[];
-        if (!brief) throw new Error("Brief not found");
+        if (!brief) throw new TRPCError({ code: "NOT_FOUND", message: "Brief not found" });
 
         const briefContent = (brief as any).content as string;
         const shiftType = (brief as any).shift_type as string;

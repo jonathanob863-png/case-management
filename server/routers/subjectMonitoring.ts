@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import mysql from "mysql2/promise";
@@ -152,7 +153,7 @@ export const subjectMonitoringRouter = router({
         const [[profile]] = await conn.execute(
           "SELECT * FROM subject_monitoring_profiles WHERE id = ?", [input.id]
         ) as [any[], any];
-        if (!profile) throw new Error("Profile not found");
+        if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Profile not found" });
         const [results] = await conn.execute(
           "SELECT * FROM subject_monitoring_results WHERE profile_id = ? ORDER BY found_at DESC LIMIT 100",
           [input.id]
@@ -255,7 +256,7 @@ export const subjectMonitoringRouter = router({
         const [[profile]] = await conn.execute(
           "SELECT * FROM subject_monitoring_profiles WHERE id = ?", [input.id]
         ) as [any[], any];
-        if (!profile) throw new Error("Profile not found");
+        if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Profile not found" });
         const queries: Array<{ query: string; label: string; active: boolean }> =
           typeof profile.search_queries === "string"
             ? JSON.parse(profile.search_queries) : profile.search_queries;
@@ -348,7 +349,7 @@ export const subjectMonitoringRouter = router({
         const [[profile]] = await conn.execute(
           "SELECT * FROM subject_monitoring_profiles WHERE id = ?", [input.id]
         ) as [any[], any];
-        if (!profile) throw new Error("Profile not found");
+        if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Profile not found" });
         let sql = "SELECT * FROM subject_monitoring_results WHERE profile_id = ?";
         const params: any[] = [input.id];
         if (input.fromDate) { sql += " AND found_at >= ?"; params.push(input.fromDate); }

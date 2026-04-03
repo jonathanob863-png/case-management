@@ -7,6 +7,7 @@
  */
 
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import mysql from "mysql2/promise";
 import { ENV } from "../_core/env";
@@ -364,7 +365,7 @@ export const siemEventsRouter = router({
         "SELECT * FROM siem_webhook_config WHERE id = ?", [input.id]
       ) as any;
       await conn.end();
-      if (!wh) throw new Error("Webhook not found");
+      if (!wh) throw new TRPCError({ code: "NOT_FOUND", message: "Webhook not found" });
 
       const payload = JSON.stringify({
         id: 0,

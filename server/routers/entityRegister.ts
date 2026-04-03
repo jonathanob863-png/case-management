@@ -3,6 +3,7 @@
  * Central register linking subjects across ORP, Cases, DDRS, Watchlist, RAZOR
  */
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import mysql from "mysql2/promise";
@@ -193,7 +194,7 @@ export const entityRegisterRouter = router({
       const conn = await getRawConn();
       try {
         const [rows] = await conn.execute("SELECT * FROM subject_entities WHERE id = ? LIMIT 1", [input.id]) as [any[], any];
-        if (!rows[0]) throw new Error("Entity not found");
+        if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Entity not found" });
         const entity = rows[0] as any;
 
         // Fetch linked data
