@@ -2,6 +2,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import mysql from "mysql2/promise";
+import { cacheDel } from "../cache";
 
 async function getConn() {
   return mysql.createConnection(process.env.DATABASE_URL!);
@@ -204,6 +205,7 @@ export const gdprComplianceRouter = router({
           "INSERT INTO gdpr_access_log (compliance_record_id, accessed_by, access_type, notes) VALUES (?, ?, 'view', 'Marked as reviewed')",
           [input.id, ctx.user.email]
         );
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       } finally { await conn.end(); }
     }),
@@ -224,6 +226,7 @@ export const gdprComplianceRouter = router({
           "INSERT INTO gdpr_access_log (compliance_record_id, accessed_by, access_type, notes) VALUES (?, ?, 'purge_check', ?)",
           [input.id, ctx.user.email, input.reason ?? "Data purged"]
         );
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       } finally { await conn.end(); }
     }),
@@ -348,6 +351,7 @@ export const gdprComplianceRouter = router({
         if (input.rejectionReason) { updates.push("rejection_reason = ?"); params.push(input.rejectionReason); }
         params.push(input.id);
         await conn.execute(`UPDATE gdpr_dsar_requests SET ${updates.join(", ")} WHERE id = ?`, params);
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       } finally { await conn.end(); }
     }),

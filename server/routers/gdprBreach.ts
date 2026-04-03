@@ -4,6 +4,7 @@ import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import { notifyOwner } from "../_core/notification";
 import mysql from "mysql2/promise";
+import { cacheDel } from "../cache";
 
 async function getConn() {
   return mysql.createConnection(process.env.DATABASE_URL!);
@@ -162,6 +163,7 @@ export const gdprBreachRouter = router({
         if (updates.length === 0) return { success: true };
         params.push(input.id);
         await conn.execute(`UPDATE gdpr_breach_register SET ${updates.join(", ")} WHERE id = ?`, params);
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       } finally { await conn.end(); }
     }),
@@ -176,6 +178,7 @@ export const gdprBreachRouter = router({
           "UPDATE gdpr_breach_register SET authority_notified_at = NOW(), status = 'notifying' WHERE id = ?",
           [input.id]
         );
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       } finally { await conn.end(); }
     }),

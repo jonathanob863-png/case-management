@@ -14,6 +14,21 @@ import { getLoginUrl } from "@/const";
 
 type Mode = "login" | "register";
 
+function getPasswordStrength(pw: string): { score: number; label: string; color: string } {
+  if (!pw) return { score: 0, label: "", color: "" };
+  let score = 0;
+  if (pw.length >= 8) score++;
+  if (pw.length >= 12) score++;
+  if (/[A-Z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  if (score <= 1) return { score, label: "Weak", color: "bg-red-500" };
+  if (score <= 2) return { score, label: "Fair", color: "bg-orange-400" };
+  if (score <= 3) return { score, label: "Good", color: "bg-yellow-400" };
+  if (score <= 4) return { score, label: "Strong", color: "bg-green-400" };
+  return { score, label: "Very Strong", color: "bg-green-500" };
+}
+
 export default function LocalLogin() {
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
@@ -172,6 +187,27 @@ export default function LocalLogin() {
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
+            {mode === "register" && password.length > 0 && (() => {
+              const { score, label, color } = getPasswordStrength(password);
+              return (
+                <div className="flex flex-col gap-1 mt-1">
+                  <div className="flex gap-1">
+                    {[1, 2, 3, 4, 5].map(i => (
+                      <div
+                        key={i}
+                        className={`h-1 flex-1 rounded-full transition-colors duration-200 ${
+                          i <= score ? color : "bg-muted"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Password strength: <span className="font-medium text-foreground">{label}</span>
+                    {score < 3 && " — add uppercase, numbers, or symbols"}
+                  </p>
+                </div>
+              );
+            })()}
           </div>
 
           {error && (

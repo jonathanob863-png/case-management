@@ -7,6 +7,7 @@ import { sendWorkspaceNotification } from "./workspaceIntegrations";
 import { sendEmailNotification, buildApprovalEmail, buildRejectionEmail } from "../emailNotifications";
 import { ENV } from "../_core/env";
 import { cacheDel } from "../cache";
+import { softDelete as doSoftDelete, withoutDeleted, restoreDeleted as doRestoreDeleted } from "../softDelete";
 
 // ─── Service type catalogue ────────────────────────────────────────────────────
 export const SERVICE_TYPES = [

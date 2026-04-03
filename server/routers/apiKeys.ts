@@ -18,6 +18,7 @@ import { getDb } from "../db";
 import { apiKeys } from "../../drizzle/schema";
 import { eq, isNull, and, gt } from "drizzle-orm";
 import type { Request, Response, NextFunction } from "express";
+import { softDelete as doSoftDelete, withoutDeleted, restoreDeleted as doRestoreDeleted } from "../softDelete";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -103,7 +104,7 @@ export const apiKeysRouter = router({
     .input(z.object({ id: z.number().int() }))
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
-      const [key] = await db.select().from(apiKeys).where(eq(apiKeys.id, input.id)).limit(1);
+      const [key] = await db.select().from(apiKeys).where(and(eq(apiKeys.id, input.id), isNull(apiKeys.deletedAt))).limit(1);
       if (!key) throw new TRPCError({ code: "NOT_FOUND", message: "Key not found" });
 
       // Only owner or admin can revoke
@@ -113,7 +114,7 @@ export const apiKeysRouter = router({
 
       await db.update(apiKeys)
         .set({ revokedAt: new Date() })
-        .where(eq(apiKeys.id, input.id));
+        .where(and(eq(apiKeys.id, input.id), isNull(apiKeys.deletedAt)));
 
       return { success: true };
     }),
@@ -123,7 +124,7 @@ export const apiKeysRouter = router({
     .input(z.object({ id: z.number().int() }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
-      await db.delete(apiKeys).where(eq(apiKeys.id, input.id));
+      await doSoftDelete(db, apiKeys, eq(apiKeys.id, input.id));
       return { success: true };
     }),
 });
@@ -167,7 +168,7 @@ export async function apiKeyMiddleware(req: Request, _res: Response, next: NextF
     // Update lastUsedAt (fire-and-forget)
     db.update(apiKeys)
       .set({ lastUsedAt: now })
-      .where(eq(apiKeys.id, key.id))
+      .where(and(eq(apiKeys.id, key.id), isNull(apiKeys.deletedAt)))
       .catch(() => {});
 
     // Attach to request for downstream use

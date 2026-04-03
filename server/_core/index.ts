@@ -2,6 +2,7 @@ import "dotenv/config";
 import express from "express";
 import { createServer } from "http";
 import net from "net";
+import helmet from "helmet";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { registerLocalAuthRoutes } from "../routers/localAuth";
@@ -59,6 +60,26 @@ async function startServer() {
 
   const app = express();
   const server = createServer(app);
+
+  // ─── Security headers (helmet) ────────────────────────────────────────────
+  app.use(helmet({
+    // Allow inline scripts/styles needed by Vite in development
+    contentSecurityPolicy: process.env.NODE_ENV === 'production' ? {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+        fontSrc: ["'self'", "https://fonts.gstatic.com"],
+        imgSrc: ["'self'", "data:", "https:"],
+        connectSrc: ["'self'"],
+        frameSrc: ["'none'"],
+        objectSrc: ["'none'"],
+      },
+    } : false,
+    // Don't set COEP in dev — breaks Vite HMR
+    crossOriginEmbedderPolicy: process.env.NODE_ENV === 'production',
+  }));
+
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
@@ -103,6 +124,33 @@ async function startServer() {
       }
     });
   }
+
+  // Lightweight DB connectivity probe — used by load balancers and uptime monitors
+  app.get('/api/health/db', async (_req, res) => {
+    const start = Date.now();
+    try {
+      const mysql = await import('mysql2/promise');
+      const conn = await mysql.default.createConnection(process.env.DATABASE_URL!);
+      try {
+        await conn.execute('SELECT 1');
+        const latency_ms = Date.now() - start;
+        res.status(200).json({
+          status: 'ok',
+          latency_ms,
+          timestamp: new Date().toISOString(),
+        });
+      } finally {
+        await conn.end();
+      }
+    } catch (e: any) {
+      res.status(503).json({
+        status: 'error',
+        latency_ms: Date.now() - start,
+        message: e.message,
+        timestamp: new Date().toISOString(),
+      });
+    }
+  });
 
   // Health check endpoint — validates all critical DB queries
   app.get('/api/health', async (_req, res) => {

@@ -60,6 +60,7 @@ export const sops = mysqlTable("sops", {
   owner: varchar("owner", { length: 128 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  deletedAt: timestamp("deletedAt"),
 });
 
 // ─── TOOL 2: MONITORING SEARCHES ─────────────────────────────────────────────
@@ -113,6 +114,7 @@ export const tdTasks = mysqlTable("td_tasks", {
   weekKey: varchar("weekKey", { length: 16 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  deletedAt: timestamp("deletedAt"),
 });
 
 export const tdQcStatus = mysqlTable("td_qc_status", {
@@ -266,6 +268,7 @@ export const cases = mysqlTable("cases", {
   createdBy: int("createdBy"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  deletedAt: timestamp("deletedAt"),
 });
 export type Case = typeof cases.$inferSelect;
 export type InsertCase = typeof cases.$inferInsert;
@@ -281,6 +284,7 @@ export const caseNotes = mysqlTable("case_notes", {
   authorEmail: varchar("authorEmail", { length: 320 }),
   createdBy: int("createdBy"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
+  deletedAt: timestamp("deletedAt"),
 });
 export type CaseNote = typeof caseNotes.$inferSelect;
 
@@ -451,6 +455,7 @@ export const poiProfiles = mysqlTable("poi_profiles", {
   analystName: varchar("analystName", { length: 128 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  deletedAt: timestamp("deletedAt"),
 });
 
 // ─── MONITORING: CITATIONS ────────────────────────────────────────────────────
@@ -476,6 +481,7 @@ export const watchlist = mysqlTable("watchlist", {
   addedBy: varchar("addedBy", { length: 128 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  deletedAt: timestamp("deletedAt"),
 });
 
 // ─── MONITORING: AUDIT LOG ────────────────────────────────────────────────────
@@ -558,6 +564,7 @@ export const irReports = mysqlTable("ir_reports", {
   createdBy: int("createdBy"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  deletedAt: timestamp("deletedAt"),
 });
 export type IrReport = typeof irReports.$inferSelect;
 export type InsertIrReport = typeof irReports.$inferInsert;
@@ -797,6 +804,7 @@ export const isoAudits = mysqlTable("iso_audits", {
   createdBy: int("createdBy"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  deletedAt: timestamp("deletedAt"),
 });
 export type IsoAudit = typeof isoAudits.$inferSelect;
 export type InsertIsoAudit = typeof isoAudits.$inferInsert;
@@ -815,6 +823,7 @@ export const isoFindings = mysqlTable("iso_findings", {
   standard: mysqlEnum("standard", ["ISO 27001", "ISO 27009", "DORA", "GDPR"]).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  deletedAt: timestamp("deletedAt"),
 });
 export type IsoFinding = typeof isoFindings.$inferSelect;
 export type InsertIsoFinding = typeof isoFindings.$inferInsert;
@@ -835,6 +844,7 @@ export const isoCorrectiveActions = mysqlTable("iso_corrective_actions", {
   standard: mysqlEnum("standard", ["ISO 27001", "ISO 27009", "DORA", "GDPR"]).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  deletedAt: timestamp("deletedAt"),
 });
 export type IsoCorrectiveAction = typeof isoCorrectiveActions.$inferSelect;
 export type InsertIsoCorrectiveAction = typeof isoCorrectiveActions.$inferInsert;
@@ -1265,6 +1275,7 @@ export const serviceRequests = mysqlTable("service_requests", {
   completedAt: timestamp("completedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  deletedAt: timestamp("deletedAt"),
 });
 export type ServiceRequest = typeof serviceRequests.$inferSelect;
 export type InsertServiceRequest = typeof serviceRequests.$inferInsert;
@@ -1360,6 +1371,7 @@ export const apiKeys = mysqlTable("api_keys", {
   expiresAt: timestamp("expiresAt"),
   revokedAt: timestamp("revokedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
+  deletedAt: timestamp("deletedAt"),
 });
 export type ApiKey = typeof apiKeys.$inferSelect;
 export type InsertApiKey = typeof apiKeys.$inferInsert;

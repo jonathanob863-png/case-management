@@ -11,6 +11,7 @@ import {
   gdprBreachActions,
 } from "../../drizzle/schema";
 import { eq, desc, asc, and, like, or, sql } from "drizzle-orm";
+import { cacheDel } from "../cache";
 
 // ─── FRAMEWORK PROCEDURES ────────────────────────────────────────────────────
 
@@ -74,6 +75,7 @@ const frameworkRouter = router({
       await db
         .delete(complianceFrameworks)
         .where(eq(complianceFrameworks.id, input.id));
+      await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
       return { success: true };
     }),
 
@@ -177,6 +179,7 @@ const controlRouter = router({
         .update(complianceControls)
         .set({ lineOfDefence: input.lineOfDefence })
         .where(eq(complianceControls.id, input.id));
+      await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
       return { success: true };
     }),
 
@@ -268,6 +271,7 @@ const auditRouter = router({
         .update(complianceAudits)
         .set(data as any)
         .where(eq(complianceAudits.id, id));
+      await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
       return { success: true };
     }),
 });
@@ -366,6 +370,7 @@ const gdprCollabRouter = router({
       await db
         .delete(gdprBreachStakeholders)
         .where(eq(gdprBreachStakeholders.id, input.id));
+      await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
       return { success: true };
     }),
 
@@ -419,6 +424,7 @@ const gdprCollabRouter = router({
         .update(gdprBreachActions)
         .set(data as any)
         .where(eq(gdprBreachActions.id, id));
+      await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
       return { success: true };
     }),
 });
@@ -525,6 +531,7 @@ const seedRouter = router({
       }
     }
 
+    // No cache invalidation needed — seed is a one-time admin operation
     return { message: "Seeded successfully", count: frameworks.length };
   }),
 });

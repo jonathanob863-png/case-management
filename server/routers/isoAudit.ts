@@ -5,9 +5,11 @@ import {
   isoAudits, isoFindings, isoCorrectiveActions, doraControls, gdprControls,
   type IsoAudit, type IsoFinding, type IsoCorrectiveAction, type DoraControl, type GdprControl,
 } from "../../drizzle/schema";
-import { eq, desc, and, lt, ne, inArray } from "drizzle-orm";
+import { eq, isNull, desc, and, lt, ne, inArray } from "drizzle-orm";
 import { invokeLLM } from "../_core/llm";
 import { evaluateNotificationRules } from "../notificationEvaluator";
+import { cacheDel } from "../cache";
+import { softDelete as doSoftDelete, withoutDeleted, restoreDeleted as doRestoreDeleted } from "../softDelete";
 
 // ─── Standalone scheduler helper (no auth context) ──────────────────────────
 export async function scanOverdueCorrectiveActions(): Promise<{ flagged: number }> {
@@ -134,14 +136,14 @@ export const isoAuditRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const { id, ...rest } = input;
-      await (await getDb()).update(isoFindings).set(rest).where(eq(isoFindings.id, id));
+      await (await getDb()).update(isoFindings).set(rest).where(and(eq(isoFindings.id, id), isNull(isoFindings.deletedAt)));
       return { ok: true };
     }),
 
   deleteFinding: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      await (await getDb()).delete(isoFindings).where(eq(isoFindings.id, input.id));
+      await (await getDb()).delete(isoFindings).where(and(eq(isoFindings.id, input.id), isNull(isoFindings.deletedAt)));
       return { ok: true };
     }),
 
@@ -194,10 +196,10 @@ export const isoAuditRouter = router({
         ...rest,
         ...(targetDate ? { targetDate: new Date(targetDate) } : {}),
         ...(rest.status === "Closed" ? { closedDate: new Date() } : {}),
-      }).where(eq(isoCorrectiveActions.id, id));
+      }).where(and(eq(isoCorrectiveActions.id, id), isNull(isoCorrectiveActions.deletedAt)));
       // Fire notification if explicitly marked Overdue
       if (rest.status === "Overdue") {
-        const rows = await (await getDb()).select().from(isoCorrectiveActions).where(eq(isoCorrectiveActions.id, id)).limit(1);
+        const rows = await (await getDb()).select().from(isoCorrectiveActions).where(and(eq(isoCorrectiveActions.id, id), isNull(isoCorrectiveActions.deletedAt))).limit(1);
         if (rows[0]) {
           evaluateNotificationRules("iso_action_overdue", {
             id,

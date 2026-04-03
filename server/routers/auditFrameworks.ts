@@ -4,6 +4,7 @@ import { getDb } from "../db";
 import { nistControls, soxControls, itilControls } from "../../drizzle/schema";
 import { eq, asc } from "drizzle-orm";
 import { invokeLLM } from "../_core/llm";
+import { cacheDel } from "../cache";
 
 // ─── NIST CSF 2.0 SEED DATA ──────────────────────────────────────────────────
 const NIST_SEED = [

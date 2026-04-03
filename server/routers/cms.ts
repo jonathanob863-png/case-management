@@ -12,10 +12,11 @@ import {
   cases, caseNotes, caseArchive, caseTemplates,
   teamMembers, ptoRequests, somPassdowns, caseAuditLog,
 } from "../../drizzle/schema";
-import { eq, desc, and, sql, like, or, gte, lte, count } from "drizzle-orm";
+import { eq, isNull, desc, and, sql, like, or, gte, lte, count } from "drizzle-orm";
 import { z } from "zod";
 import { nanoid } from "nanoid";
 import { cacheDel } from "../cache";
+import { softDelete as doSoftDelete, withoutDeleted, restoreDeleted as doRestoreDeleted } from "../softDelete";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -81,7 +82,7 @@ export const cmsRouter = router({
       .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return null;
-        const rows = await db.select().from(cases).where(eq(cases.id, input.id)).limit(1);
+        const rows = await db.select().from(cases).where(and(eq(cases.id, input.id), isNull(cases.deletedAt))).limit(1);
         return rows[0] ?? null;
       }),
 
@@ -175,8 +176,8 @@ export const cmsRouter = router({
         const { id, ...rest } = input;
         const updateData: any = { ...rest };
         if (rest.status === "completed") updateData.completedDate = new Date();
-        await db.update(cases).set(updateData).where(eq(cases.id, id));
-        const rows = await db.select().from(cases).where(eq(cases.id, id)).limit(1);
+        await db.update(cases).set(updateData).where(and(eq(cases.id, id), isNull(cases.deletedAt)));
+        const rows = await db.select().from(cases).where(and(eq(cases.id, id), isNull(cases.deletedAt))).limit(1);
         if (rows[0]) {
           await logAudit(db, "CASE_UPDATED", ctx.user.email ?? "", ctx.user.name ?? "", rows[0].caseRef, `Updated fields: ${Object.keys(rest).join(", ")}`);
           // Fire notification rules for status changes
@@ -198,12 +199,12 @@ export const cmsRouter = router({
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-        const rows = await db.select().from(cases).where(eq(cases.id, input.id)).limit(1);
+        const rows = await db.select().from(cases).where(and(eq(cases.id, input.id), isNull(cases.deletedAt))).limit(1);
         if (rows[0]) {
           await logAudit(db, "CASE_DELETED", ctx.user.email ?? "", ctx.user.name ?? "", rows[0].caseRef, `Deleted: ${rows[0].title}`);
         }
         await db.delete(caseNotes).where(eq(caseNotes.caseId, input.id));
-        await db.delete(cases).where(eq(cases.id, input.id));
+        await doSoftDelete(db, cases, eq(cases.id, input.id));
         await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       }),
@@ -213,7 +214,7 @@ export const cmsRouter = router({
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-        const rows = await db.select().from(cases).where(eq(cases.id, input.id)).limit(1);
+        const rows = await db.select().from(cases).where(and(eq(cases.id, input.id), isNull(cases.deletedAt))).limit(1);
         if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Case not found" });
         const c = rows[0];
         await db.insert(caseArchive).values({
@@ -236,9 +237,47 @@ export const cmsRouter = router({
           createdAt: c.createdAt,
         });
         await db.delete(caseNotes).where(eq(caseNotes.caseId, input.id));
-        await db.delete(cases).where(eq(cases.id, input.id));
+        await doSoftDelete(db, cases, eq(cases.id, input.id));
         await logAudit(db, "CASE_ARCHIVED", ctx.user.email ?? "", ctx.user.name ?? "", c.caseRef, `Archived: ${c.title}`);
         await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
+        return { success: true };
+      }),
+
+    // ── Soft-delete management ─────────────────────────────────────────────────
+    listDeleted: protectedProcedure
+      .query(async ({ ctx }) => {
+        const db = await getDb();
+        if (!db) return [];
+        return db.select().from(cases)
+          .where(and(
+            eq(cases.tenantId, ctx.user.tenantId ?? 1),
+            sql`${cases.deletedAt} IS NOT NULL`
+          ))
+          .orderBy(desc(cases.deletedAt))
+          .limit(100);
+      }),
+
+    restore: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        await doRestoreDeleted(db, cases, and(eq(cases.id, input.id), eq(cases.tenantId, ctx.user.tenantId ?? 1)));
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
+        await logAudit(db, "CASE_RESTORED", ctx.user.email ?? "", ctx.user.name ?? "", undefined, `Restored case id=${input.id}`);
+        return { success: true };
+      }),
+
+    hardDelete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        await db.delete(caseNotes).where(eq(caseNotes.caseId, input.id));
+        await db.delete(cases).where(and(eq(cases.id, input.id), eq(cases.tenantId, ctx.user.tenantId ?? 1)));
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
+        await logAudit(db, "CASE_HARD_DELETED", ctx.user.email ?? "", ctx.user.name ?? "", undefined, `Permanently deleted case id=${input.id}`);
         return { success: true };
       }),
 
@@ -271,8 +310,8 @@ export const cmsRouter = router({
         await db.update(cases).set({
           serviceType: input.serviceType,
           workflowStage: input.workflowStage,
-        } as any).where(eq(cases.id, input.id));
-        const rows = await db.select().from(cases).where(eq(cases.id, input.id)).limit(1);
+        } as any).where(and(eq(cases.id, input.id), isNull(cases.deletedAt)));
+        const rows = await db.select().from(cases).where(and(eq(cases.id, input.id), isNull(cases.deletedAt))).limit(1);
         if (rows[0]) {
           await logAudit(db, "CASE_UPDATED", ctx.user.email ?? "", ctx.user.name ?? "", rows[0].caseRef,
             `Workflow stage: ${input.workflowStage} (${input.serviceType})`);
@@ -928,7 +967,7 @@ export const cmsRouter = router({
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-      const caseRows = await db.select().from(cases).where(eq(cases.id, input.caseId)).limit(1);
+      const caseRows = await db.select().from(cases).where(and(eq(cases.id, input.caseId), isNull(cases.deletedAt))).limit(1);
       if (!caseRows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Case not found" });
       const c = caseRows[0];
       const notes = await db.select().from(caseNotes).where(eq(caseNotes.caseId, input.caseId)).orderBy(caseNotes.createdAt);
@@ -950,7 +989,7 @@ export const cmsRouter = router({
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-      const caseRows = await db.select().from(cases).where(eq(cases.id, input.caseId)).limit(1);
+      const caseRows = await db.select().from(cases).where(and(eq(cases.id, input.caseId), isNull(cases.deletedAt))).limit(1);
       if (!caseRows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Case not found" });
       const c = caseRows[0];
       const recentNotes = await db.select().from(caseNotes).where(eq(caseNotes.caseId, input.caseId)).orderBy(desc(caseNotes.createdAt)).limit(5);
@@ -998,7 +1037,7 @@ export const cmsRouter = router({
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-      const caseRows = await db.select().from(cases).where(eq(cases.id, input.caseId)).limit(1);
+      const caseRows = await db.select().from(cases).where(and(eq(cases.id, input.caseId), isNull(cases.deletedAt))).limit(1);
       if (!caseRows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Case not found" });
       const c = caseRows[0];
       const recipientDescriptions: Record<string, string> = {
