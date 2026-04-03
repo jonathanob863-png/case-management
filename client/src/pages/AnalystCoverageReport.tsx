@@ -85,6 +85,35 @@ export default function AnalystCoverageReport() {
     URL.revokeObjectURL(url);
   };
 
+  // Export full analyst roster — compatible with the Bulk Import CSV format
+  const exportRosterCSV = () => {
+    if (!analysts) return;
+    const headers = ["analystEmail", "workPattern", "shiftTime", "effectiveFrom", "notes"];
+    const rows = analysts
+      .filter(a => a.currentSchedule && a.email)
+      .map(a => {
+        const cs = a.currentSchedule!;
+        return [
+          a.email ?? "",
+          cs.workPattern,
+          cs.shiftTime,
+          cs.effectiveFrom,
+          cs.notes ?? "",
+        ];
+      });
+    if (rows.length === 0) { return; }
+    const csv = [headers, ...rows].map(row =>
+      row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")
+    ).join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `analyst-roster-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="min-h-screen p-6" style={{ background: "#0d1117", color: "#e2e8f0" }}>
       {/* Header */}
@@ -111,7 +140,17 @@ export default function AnalystCoverageReport() {
             onClick={exportCSV}
             disabled={!coverage}
           >
-            <Download className="w-3.5 h-3.5" /> Export CSV
+            <Download className="w-3.5 h-3.5" /> Export Coverage CSV
+          </Button>
+          <Button
+            size="sm"
+            className="text-xs h-8 gap-1.5"
+            style={{ background: "rgba(52,211,153,0.12)", color: "#34d399", border: "1px solid rgba(52,211,153,0.3)" }}
+            onClick={exportRosterCSV}
+            disabled={!analysts}
+            title="Export full analyst roster as import-ready CSV"
+          >
+            <Download className="w-3.5 h-3.5" /> Export Roster CSV
           </Button>
         </div>
       </div>

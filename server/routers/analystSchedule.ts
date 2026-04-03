@@ -161,12 +161,14 @@ export const analystScheduleRouter = router({
       const [userRow] = await rawQuery<{ email: string | null; name: string | null }>(
         `SELECT email, name FROM users WHERE id = ?`, [input.userId]
       );
-      if (!userRow) return { conflicts: [] };
+      if (!userRow) return { conflicts: [], suggestedDate: null };
 
       const effectiveMs = new Date(input.effectiveFrom).getTime();
       const windowEnd = effectiveMs + 60 * 86400000;
       const workDays = WORK_PATTERN_DAYS[input.workPattern];
       const conflicts: string[] = [];
+      // Track the latest PTO end date that overlaps a work day — used to suggest next clear start
+      let latestPtoEnd: Date | null = null;
 
       if (userRow.email) {
         const ptoRows = await rawQuery<{ startDate: Date; endDate: Date; type: string; status: string }>(
@@ -179,21 +181,41 @@ export const analystScheduleRouter = router({
           const start = new Date(pto.startDate);
           const end = new Date(pto.endDate);
           const cur = new Date(start);
+          let hasWorkDayConflict = false;
           while (cur <= end) {
             const dow = cur.getDay();
             if (workDays.includes(dow)) {
-              const dateStr = cur.toISOString().slice(0, 10);
-              conflicts.push(
-                `PTO conflict: ${pto.type} (${pto.status}) on ${dateStr} — this is a scheduled work day for the selected pattern`
-              );
-              break;
+              if (!hasWorkDayConflict) {
+                const dateStr = cur.toISOString().slice(0, 10);
+                conflicts.push(
+                  `PTO conflict: ${pto.type} (${pto.status}) on ${dateStr} — this is a scheduled work day for the selected pattern`
+                );
+                hasWorkDayConflict = true;
+              }
+              // Track the latest PTO end across all conflicting blocks
+              if (!latestPtoEnd || end > latestPtoEnd) latestPtoEnd = end;
             }
             cur.setDate(cur.getDate() + 1);
           }
         }
       }
 
-      return { conflicts };
+      // Suggest the first work day after the last conflicting PTO block ends
+      let suggestedDate: string | null = null;
+      if (conflicts.length > 0 && latestPtoEnd) {
+        const candidate = new Date(latestPtoEnd);
+        candidate.setDate(candidate.getDate() + 1); // day after PTO ends
+        // Advance to the next scheduled work day for this pattern
+        for (let i = 0; i < 14; i++) {
+          if (workDays.includes(candidate.getDay())) {
+            suggestedDate = candidate.toISOString().slice(0, 10);
+            break;
+          }
+          candidate.setDate(candidate.getDate() + 1);
+        }
+      }
+
+      return { conflicts, suggestedDate };
     }),
 
   /** Get the current coverage threshold (minimum analysts per day). */

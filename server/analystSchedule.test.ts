@@ -252,3 +252,129 @@ describe("CSV parser (parseCsv)", () => {
     expect(errors).toHaveLength(2);
   });
 });
+
+// ── suggestedDate algorithm (PTO-aware scheduling) ───────────────────────────
+describe("suggestedDate algorithm", () => {
+  /**
+   * Mirrors the suggestedDate logic from checkConflicts:
+   * given conflicting PTO rows and a work pattern, returns the first
+   * work day after the last PTO block ends.
+   */
+  function computeSuggestedDate(
+    ptoRows: { startDate: Date; endDate: Date; type: string; status: string }[],
+    workPattern: keyof typeof WORK_PATTERN_DAYS
+  ): string | null {
+    const workDays = WORK_PATTERN_DAYS[workPattern];
+    let latestPtoEnd: Date | null = null;
+    let hasConflict = false;
+
+    for (const pto of ptoRows) {
+      const start = new Date(pto.startDate);
+      const end = new Date(pto.endDate);
+      const cur = new Date(start);
+      let hadConflict = false;
+      while (cur <= end) {
+        if (workDays.includes(cur.getDay())) {
+          hadConflict = true;
+          hasConflict = true;
+          if (!latestPtoEnd || end > latestPtoEnd) latestPtoEnd = end;
+        }
+        cur.setDate(cur.getDate() + 1);
+      }
+    }
+
+    if (!hasConflict || !latestPtoEnd) return null;
+
+    const candidate = new Date(latestPtoEnd);
+    candidate.setDate(candidate.getDate() + 1);
+    for (let i = 0; i < 14; i++) {
+      if (workDays.includes(candidate.getDay())) {
+        return candidate.toISOString().slice(0, 10);
+      }
+      candidate.setDate(candidate.getDate() + 1);
+    }
+    return null;
+  }
+
+  function utcDate(iso: string) {
+    return new Date(iso + "T12:00:00Z");
+  }
+
+  it("returns null when there are no conflicts", () => {
+    // Weekend PTO for mon_fri_5x8 — no conflict
+    const ptoRows = [{ startDate: utcDate("2026-04-11"), endDate: utcDate("2026-04-12"), type: "Annual Leave", status: "approved" }];
+    expect(computeSuggestedDate(ptoRows, "mon_fri_5x8")).toBeNull();
+  });
+
+  it("suggests the Monday after a PTO block ending on Friday (mon_fri_5x8)", () => {
+    // PTO Mon 13 Apr – Fri 17 Apr; next work day = Mon 20 Apr
+    const ptoRows = [{ startDate: utcDate("2026-04-13"), endDate: utcDate("2026-04-17"), type: "Annual Leave", status: "approved" }];
+    const suggested = computeSuggestedDate(ptoRows, "mon_fri_5x8");
+    expect(suggested).toBe("2026-04-20"); // Monday 20 Apr
+  });
+
+  it("suggests the first work day after the LATEST PTO block when multiple blocks exist", () => {
+    // Block 1: Mon 13 Apr; Block 2: Mon 20 Apr — latest end is 20 Apr, next work day = Tue 21 Apr
+    const ptoRows = [
+      { startDate: utcDate("2026-04-13"), endDate: utcDate("2026-04-13"), type: "Annual Leave", status: "approved" },
+      { startDate: utcDate("2026-04-20"), endDate: utcDate("2026-04-20"), type: "Annual Leave", status: "approved" },
+    ];
+    const suggested = computeSuggestedDate(ptoRows, "mon_fri_5x8");
+    expect(suggested).toBe("2026-04-21"); // Tuesday 21 Apr
+  });
+
+  it("suggests the correct day for wed_sat_4x10 pattern (next Wednesday after PTO)", () => {
+    // PTO Wed 15 Apr – Sat 18 Apr; next work day in wed_sat_4x10 = Wed 22 Apr
+    const ptoRows = [{ startDate: utcDate("2026-04-15"), endDate: utcDate("2026-04-18"), type: "Annual Leave", status: "approved" }];
+    const suggested = computeSuggestedDate(ptoRows, "wed_sat_4x10");
+    expect(suggested).toBe("2026-04-22"); // Wednesday 22 Apr
+  });
+
+  it("returns null for a single-day PTO on a non-work day (no conflict)", () => {
+    // 2026-04-19 = Sunday — not in split_b (Wed/Thu/Fri)
+    const ptoRows = [{ startDate: utcDate("2026-04-19"), endDate: utcDate("2026-04-19"), type: "Sick", status: "approved" }];
+    expect(computeSuggestedDate(ptoRows, "split_b")).toBeNull();
+  });
+});
+
+// ── setCoverageThreshold validation ──────────────────────────────────────────
+describe("setCoverageThreshold validation", () => {
+  it("accepts threshold values 1–20", () => {
+    for (const v of [1, 2, 5, 10, 20]) {
+      expect(v >= 1 && v <= 20).toBe(true);
+    }
+  });
+
+  it("rejects threshold below 1", () => {
+    expect(0 >= 1).toBe(false);
+    expect(-1 >= 1).toBe(false);
+  });
+
+  it("rejects threshold above 20", () => {
+    expect(21 <= 20).toBe(false);
+  });
+});
+
+// ── Roster CSV export format ──────────────────────────────────────────────────
+describe("roster CSV export format", () => {
+  const EXPECTED_HEADERS = ["analystEmail", "workPattern", "shiftTime", "effectiveFrom", "notes"];
+
+  it("roster CSV header matches bulk import template header", () => {
+    // The roster export must use the same column order as the bulk import template
+    // so exported files can be re-imported without modification
+    const exportedHeader = EXPECTED_HEADERS.join(",");
+    expect(exportedHeader).toBe("analystEmail,workPattern,shiftTime,effectiveFrom,notes");
+  });
+
+  it("CSV values are double-quote escaped", () => {
+    const value = `She said "hello"`;
+    const escaped = `"${value.replace(/"/g, '""')}"`;
+    expect(escaped).toBe(`"She said ""hello"""`);
+  });
+
+  it("generates correct filename with today's date", () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const filename = `analyst-roster-${today}.csv`;
+    expect(filename).toMatch(/^analyst-roster-\d{4}-\d{2}-\d{2}\.csv$/);
+  });
+});

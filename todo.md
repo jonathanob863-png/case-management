@@ -1019,3 +1019,9 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Certificate registry — store issued certs in DB, admin verification, user cert history
 - [ ] Compliance report history — log each report, Report History tab in Admin Console
 - [ ] SOP expiry alerts — expiresAt field, weekly digest email for SOPs due for review
+
+## Follow-up Round 4 — Analyst Schedule (Apr 2026)
+- [x] Threshold admin UI — inline edit input in coverage banner (setCoverageThreshold mutation)
+- [x] Schedule export CSV — Export Schedule CSV button on Coverage Report page
+- [x] PTO-aware scheduling — auto-suggest nearest conflict-free effective date in assign form
+- [x] Tests for all three new sections

@@ -119,8 +119,21 @@ export default function AnalystScheduleManager() {
     { enabled: selectedUserId !== null && showHistory }
   );
   const { data: coverage } = trpc.analystSchedule.getCoverageSummary.useQuery();
-  const { data: thresholdData } = trpc.analystSchedule.getCoverageThreshold.useQuery();
+  const { data: thresholdData, refetch: refetchThreshold } = trpc.analystSchedule.getCoverageThreshold.useQuery();
   const threshold = thresholdData?.threshold ?? 2;
+
+  // Threshold inline edit state
+  const [editingThreshold, setEditingThreshold] = useState(false);
+  const [thresholdInput, setThresholdInput] = useState("2");
+
+  const setThreshold = trpc.analystSchedule.setCoverageThreshold.useMutation({
+    onSuccess: (data) => {
+      toast.success(`Coverage threshold updated to ${data.threshold} analyst${data.threshold !== 1 ? "s" : ""}/day`);
+      refetchThreshold();
+      setEditingThreshold(false);
+    },
+    onError: (e) => toast.error(e.message),
+  });
 
   // Conflict check — re-runs when pattern/date changes in the assign form
   const { data: conflictData, isFetching: conflictChecking } = trpc.analystSchedule.checkConflicts.useQuery(
@@ -128,6 +141,7 @@ export default function AnalystScheduleManager() {
     { enabled: showAssignForm && selectedUserId !== null }
   );
   const conflicts = conflictData?.conflicts ?? [];
+  const suggestedDate = conflictData?.suggestedDate ?? null;
 
   const bulkImport = trpc.analystSchedule.bulkImport.useMutation({
     onSuccess: (data) => {
@@ -224,10 +238,56 @@ export default function AnalystScheduleManager() {
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-xs font-semibold flex items-center gap-2" style={{ color: "#94a3b8" }}>
               <Clock className="w-3.5 h-3.5" /> Weekly Coverage Overview
-              <span className="text-[10px] px-2 py-0.5 rounded" style={{ background: "rgba(96,165,250,0.1)", color: "#60a5fa" }}>
-                Min {threshold} analyst{threshold !== 1 ? "s" : ""}/day
-              </span>
             </h3>
+            <div className="flex items-center gap-2">
+              {editingThreshold && canEdit ? (
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px]" style={{ color: "#64748b" }}>Min analysts/day:</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={20}
+                    className="w-14 px-2 py-0.5 rounded text-xs text-center"
+                    style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(96,165,250,0.4)", color: "#e2e8f0" }}
+                    value={thresholdInput}
+                    onChange={e => setThresholdInput(e.target.value)}
+                    onKeyDown={e => {
+                      if (e.key === "Enter") setThreshold.mutate({ threshold: parseInt(thresholdInput, 10) });
+                      if (e.key === "Escape") setEditingThreshold(false);
+                    }}
+                    autoFocus
+                  />
+                  <Button
+                    size="sm"
+                    className="h-6 px-2 text-[10px]"
+                    style={{ background: "#2563eb", color: "#fff" }}
+                    disabled={setThreshold.isPending}
+                    onClick={() => setThreshold.mutate({ threshold: parseInt(thresholdInput, 10) })}
+                  >
+                    {setThreshold.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : "Save"}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-6 px-2 text-[10px]"
+                    style={{ color: "#64748b" }}
+                    onClick={() => setEditingThreshold(false)}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              ) : (
+                <button
+                  className="flex items-center gap-1.5 text-[10px] px-2 py-0.5 rounded transition-all"
+                  style={{ background: "rgba(96,165,250,0.1)", color: "#60a5fa", border: "1px solid rgba(96,165,250,0.2)" }}
+                  onClick={() => { if (canEdit) { setThresholdInput(String(threshold)); setEditingThreshold(true); } }}
+                  title={canEdit ? "Click to edit threshold" : undefined}
+                >
+                  <span>Min {threshold} analyst{threshold !== 1 ? "s" : ""}/day</span>
+                  {canEdit && <Edit3 className="w-2.5 h-2.5" />}
+                </button>
+              )}
+            </div>
           </div>
           <div className="grid grid-cols-7 gap-1.5">
             {coverage.map(day => {
@@ -518,7 +578,26 @@ export default function AnalystScheduleManager() {
                         <AlertTriangle className="w-3.5 h-3.5" /> {conflicts.length} PTO Conflict{conflicts.length !== 1 ? "s" : ""} Detected
                       </p>
                       {conflicts.map((c, i) => <p key={i} className="text-[10px] mt-0.5" style={{ color: "#fdba74" }}>{c}</p>)}
-                      <p className="text-[10px] mt-2" style={{ color: "#64748b" }}>You can still save — conflicts are advisory only.</p>
+                      {suggestedDate ? (
+                        <div className="mt-2.5 flex items-center gap-2 flex-wrap">
+                          <span className="text-[10px]" style={{ color: "#94a3b8" }}>
+                            Suggested conflict-free start:
+                          </span>
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded" style={{ background: "rgba(52,211,153,0.12)", color: "#34d399", border: "1px solid rgba(52,211,153,0.3)" }}>
+                            {suggestedDate}
+                          </span>
+                          <button
+                            type="button"
+                            className="text-[10px] px-2 py-0.5 rounded font-medium"
+                            style={{ background: "rgba(52,211,153,0.15)", color: "#34d399", border: "1px solid rgba(52,211,153,0.3)" }}
+                            onClick={() => setFormDate(suggestedDate!)}
+                          >
+                            Apply
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="text-[10px] mt-2" style={{ color: "#64748b" }}>You can still save — conflicts are advisory only.</p>
+                      )}
                     </div>
                   )}
                   {!conflictChecking && conflicts.length === 0 && showAssignForm && (
