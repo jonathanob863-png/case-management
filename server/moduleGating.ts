@@ -1,9 +1,13 @@
 /**
- * Module Gating — env-driven feature flags for self-hosted deployments.
+ * Module Gating — env-driven + DB-driven feature flags for self-hosted deployments.
  *
- * Set DISABLE_MODULES=<comma-separated module keys> in your .env to disable
+ * Env-level: Set DISABLE_MODULES=<comma-separated module keys> in your .env to disable
  * specific modules at runtime. Example:
  *   DISABLE_MODULES=financial_investigations,saas_admin,lms
+ *
+ * Org-level: Admins can save a platform config via the Build Your Platform page.
+ * The config is stored in `tenant_platform_configs` and returned via auth.config
+ * so the sidebar can gate navigation items for all users in the org.
  *
  * Available module keys (matches sidebar nav paths):
  *   core, intelligence, operations, compliance, platform, admin,
@@ -17,7 +21,8 @@
  *   report_builder, scorecard, saved_snapshots, compliance_hub,
  *   periodic_reviews, gdpr_breach, stakeholder_portals, notification_rules,
  *   integrations, admin_console, system_health, security_log,
- *   identity_governance, ai_analysts, workspace_sharing, api_keys
+ *   identity_governance, ai_analysts, workspace_sharing, api_keys,
+ *   my_dashboard, build_your_own
  */
 
 const DISABLED_MODULES: Set<string> = new Set(
@@ -58,6 +63,7 @@ export const ALL_MODULE_KEYS = [
   "periodic_reviews", "gdpr_breach", "stakeholder_portals", "notification_rules",
   "integrations", "admin_console", "system_health", "security_log",
   "identity_governance", "ai_analysts", "workspace_sharing", "api_keys",
+  "my_dashboard", "build_your_own",
 ] as const;
 
 export type ModuleKey = typeof ALL_MODULE_KEYS[number];
@@ -66,4 +72,30 @@ export function getModuleStatus(): Record<string, boolean> {
   return Object.fromEntries(
     ALL_MODULE_KEYS.map(key => [key, isModuleEnabled(key)])
   );
+}
+
+// ── Org-level platform config (DB-driven) ─────────────────────────────────────
+
+export interface OrgPlatformConfig {
+  platformName: string;
+  platformTagline: string;
+  accentColor: string;
+  activeModules: string[];   // module IDs from BuildYourOwn catalogue
+  defaultLanding: string;
+  updatedAt: number;
+  updatedBy: string;
+}
+
+/**
+ * In-memory cache of the active org config.
+ * Populated by loadOrgConfig() on server start and after saves.
+ */
+let _orgConfigCache: OrgPlatformConfig | null = null;
+
+export function getCachedOrgConfig(): OrgPlatformConfig | null {
+  return _orgConfigCache;
+}
+
+export function setCachedOrgConfig(cfg: OrgPlatformConfig | null): void {
+  _orgConfigCache = cfg;
 }

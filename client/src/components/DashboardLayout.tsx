@@ -112,10 +112,8 @@ const NAV_GROUPS = [
     label: "Intelligence",
     roles: ["analyst", "manager", "admin"],
     items: [
-      { icon: Database,    label: "Intel Registers",      path: "/intel-registers" },
-      { icon: MapPin,      label: "Location Monitor",     path: "/location-monitor" },
-      { icon: Map,         label: "Geo Intel Map",        path: "/geo-intel-map" },
-      { icon: Globe2,      label: "MonitorCore",           path: "/globe-intel" },
+      { icon: Globe2,      label: "Intel Hub",             path: "/intel-hub" },
+      { icon: Globe,       label: "MonitorCore (3D)",      path: "/globe-intel" },
       { icon: Sliders,      label: "Manage Feeds",          path: "/manage-feeds",    roles: ["admin"] },
       { icon: FileSearch,  label: "Intel Reports",        path: "/intel-report" },
       { icon: Target,      label: "Collection Planning",   path: "/intel-collection-plan" },
@@ -221,6 +219,7 @@ export default function DashboardLayout({
   const authConfigQuery = trpc.auth.config.useQuery(undefined, { staleTime: Infinity });
   const localAuthEnabled = authConfigQuery.data?.localAuthEnabled ?? false;
   const moduleStatus = authConfigQuery.data?.moduleStatus ?? {};
+  const orgConfig = authConfigQuery.data?.orgConfig ?? null;
 
   useEffect(() => {
     localStorage.setItem(SIDEBAR_WIDTH_KEY, sidebarWidth.toString());
@@ -275,20 +274,29 @@ export default function DashboardLayout({
     <SidebarProvider
       style={{ "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}
     >
-      <DashboardLayoutContent setSidebarWidth={setSidebarWidth} moduleStatus={moduleStatus}>
+      <DashboardLayoutContent setSidebarWidth={setSidebarWidth} moduleStatus={moduleStatus} orgConfig={orgConfig}>
         {children}
       </DashboardLayoutContent>
     </SidebarProvider>
   );
 }
 
+type OrgConfig = {
+  platformName?: string;
+  platformTagline?: string;
+  accentColor?: string;
+  activeModules?: string[];
+  defaultLanding?: string;
+} | null;
+
 type DashboardLayoutContentProps = {
   children: React.ReactNode;
   setSidebarWidth: (width: number) => void;
   moduleStatus: Record<string, boolean>;
+  orgConfig: OrgConfig;
 };
 
-function DashboardLayoutContent({ children, setSidebarWidth, moduleStatus }: DashboardLayoutContentProps) {
+function DashboardLayoutContent({ children, setSidebarWidth, moduleStatus, orgConfig }: DashboardLayoutContentProps) {
   const { user, logout } = useAuth();
   const [location, setLocation] = useLocation();
   const { state, toggleSidebar } = useSidebar();
@@ -319,6 +327,15 @@ function DashboardLayoutContent({ children, setSidebarWidth, moduleStatus }: Das
             const moduleKey = item.path.replace(/^\//, "").replace(/-/g, "_");
             // If moduleStatus has an explicit false for this key, hide it
             if (moduleKey in moduleStatus) return (moduleStatus as Record<string, boolean>)[moduleKey] !== false;
+            // Org-level module gating: if org config has activeModules, only show those
+            if (orgConfig?.activeModules && orgConfig.activeModules.length > 0) {
+              // Map path to module ID (strip leading slash, keep hyphens as-is for matching)
+              const pathId = item.path.replace(/^\//, "");
+              const isActive = orgConfig.activeModules.some(
+                m => m === pathId || m === moduleKey || pathId.startsWith(m)
+              );
+              if (!isActive) return false;
+            }
             return true;
           })
         : [],

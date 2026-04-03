@@ -936,6 +936,69 @@ export const razorRouter = router({
         }).filter(Boolean);
       } finally { await conn.end(); }
     }),
+
+  // ── Org-level Platform Config (tenant white-label) ───────────────────────────
+  saveOrgPlatformConfig: protectedProcedure
+    .input(z.object({
+      platformName: z.string().min(1).max(80),
+      platformTagline: z.string().max(120).default(''),
+      accentColor: z.string().max(20).default('blue'),
+      activeModules: z.array(z.string()),
+      defaultLanding: z.string().max(100).default('my-dashboard'),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      if (ctx.user.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin only' });
+      const conn = await getRawConn();
+      try {
+        await conn.execute(
+          `CREATE TABLE IF NOT EXISTS tenant_platform_configs (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            config_json TEXT NOT NULL,
+            updated_at BIGINT NOT NULL,
+            updated_by VARCHAR(255) NOT NULL
+          )` as any
+        );
+        const userId = String((ctx.user as any).openId ?? ctx.user.id);
+        const ts = Date.now();
+        const configJson = JSON.stringify({ ...input, updatedAt: ts, updatedBy: userId });
+        // Upsert: delete old row and insert new (single-row table)
+        await conn.execute(`DELETE FROM tenant_platform_configs` as any);
+        await conn.execute(
+          `INSERT INTO tenant_platform_configs (config_json, updated_at, updated_by) VALUES (?, ?, ?)`,
+          [configJson, ts, userId]
+        );
+        // Update in-memory cache immediately
+        const { setCachedOrgConfig } = await import('../moduleGating');
+        setCachedOrgConfig({ ...input, updatedAt: ts, updatedBy: userId });
+        return { success: true };
+      } finally { await conn.end(); }
+    }),
+
+  getOrgPlatformConfig: protectedProcedure
+    .query(async () => {
+      const conn = await getRawConn();
+      try {
+        await conn.execute(
+          `CREATE TABLE IF NOT EXISTS tenant_platform_configs (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            config_json TEXT NOT NULL,
+            updated_at BIGINT NOT NULL,
+            updated_by VARCHAR(255) NOT NULL
+          )` as any
+        );
+        const [rows] = await conn.execute(
+          `SELECT config_json FROM tenant_platform_configs ORDER BY updated_at DESC LIMIT 1`
+        ) as any[];
+        if (!(rows as any[]).length) return null;
+        try {
+          const cfg = JSON.parse((rows as any[])[0].config_json);
+          // Warm the in-memory cache
+          const { setCachedOrgConfig } = await import('../moduleGating');
+          setCachedOrgConfig(cfg);
+          return cfg;
+        } catch { return null; }
+      } finally { await conn.end(); }
+    }),
 });
 
 // ─── RSS Feed Source Management (appended) ────────────────────────────────────

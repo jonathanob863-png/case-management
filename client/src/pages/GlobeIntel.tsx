@@ -194,7 +194,19 @@ function GlobeVisualization({
     return () => {
       destroyed = true;
       if (globe) {
-        try { globe._destructor?.(); } catch {}
+        try {
+          globe.controls()?.dispose?.();
+          globe._destructor?.();
+        } catch {}
+        globeRef.current = null;
+      }
+      // Clear the container to prevent React removeChild errors on remount
+      if (containerRef.current) {
+        try {
+          while (containerRef.current.firstChild) {
+            containerRef.current.removeChild(containerRef.current.firstChild);
+          }
+        } catch {}
       }
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

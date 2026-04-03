@@ -49,7 +49,7 @@ import { invokeLLM } from "./_core/llm";
 import { notifyOwner } from "./_core/notification";
 import { sendEmailNotification, buildSopReviewEmail, buildSopApprovedEmail, buildSopRejectedEmail } from "./emailNotifications";
 import { rawQuery, rawExecute } from "./rawDb";
-import { getModuleStatus } from "./moduleGating";
+import { getModuleStatus, getCachedOrgConfig, setCachedOrgConfig, type OrgPlatformConfig } from "./moduleGating";
 import { getDb } from "./db";
 import {
   cases, sops, monitoringSearches, escalations,
@@ -175,6 +175,7 @@ export const appRouter = router({
       oauthEnabled: !!(ENV.appId && ENV.oAuthServerUrl),
       allowRegistration: ENV.allowRegistration,
       moduleStatus: getModuleStatus(),
+      orgConfig: getCachedOrgConfig() as OrgPlatformConfig | null,
     })),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);

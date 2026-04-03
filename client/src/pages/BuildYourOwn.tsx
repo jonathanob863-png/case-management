@@ -3,6 +3,7 @@
  * Lets businesses select modules, set branding, and generate a custom TriveraCore instance.
  */
 import { useState, useCallback, useEffect } from "react";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +15,7 @@ import {
   AlertTriangle, Search, BookOpen, Settings, Activity, Cpu,
   TrendingUp, Lock, Bell, Map, Database, Briefcase, Award,
   MessageSquare, Calendar, Clock, Download, Star, ArrowRight,
-  Building2, Sparkles, Check, Info
+  Building2, Sparkles, Check, Info, Users2
 } from "lucide-react";
 
 // ── Module catalogue ──────────────────────────────────────────────────────────
@@ -117,6 +118,9 @@ export default function BuildYourOwn() {
   const [defaultLanding, setDefaultLanding] = useState("my-dashboard");
   const [activeTab, setActiveTab] = useState<"modules" | "branding" | "preview">("modules");
   const [savedConfigs, setSavedConfigs] = useState<PlatformConfig[]>([]);
+  const [isOrgSave, setIsOrgSave] = useState(false);
+  const { user } = useAuth();
+  const isAdmin = (user as any)?.role === 'admin';
 
   const saveMut = trpc.razor.savePlatformConfig.useMutation({
     onSuccess: () => {
@@ -133,6 +137,14 @@ export default function BuildYourOwn() {
     onError: (e) => toast.error(e.message),
   });
 
+  const saveOrgMut = trpc.razor.saveOrgPlatformConfig.useMutation({
+    onSuccess: () => {
+      toast.success('Organisation platform config saved — all users will see this configuration');
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const { data: orgConfig } = trpc.razor.getOrgPlatformConfig.useQuery();
   const { data: remoteConfigs } = trpc.razor.getPlatformConfigs.useQuery();
 
   useEffect(() => {
@@ -140,6 +152,20 @@ export default function BuildYourOwn() {
       setSavedConfigs(remoteConfigs as PlatformConfig[]);
     }
   }, [remoteConfigs]);
+
+  useEffect(() => {
+    if (orgConfig) {
+      const cfg = orgConfig as any;
+      if (cfg.platformName) setPlatformName(cfg.platformName);
+      if (cfg.platformTagline) setPlatformTagline(cfg.platformTagline);
+      if (cfg.accentColor) setAccentColor(cfg.accentColor);
+      if (cfg.activeModules && Array.isArray(cfg.activeModules)) {
+        setSelectedModules(new Set(cfg.activeModules));
+      }
+      if (cfg.defaultLanding) setDefaultLanding(cfg.defaultLanding);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orgConfig]);
 
   const toggleModule = useCallback((id: string) => {
     setSelectedModules(prev => {
@@ -176,21 +202,11 @@ export default function BuildYourOwn() {
   };
 
   const handleSave = () => {
-    // Save as a JSON-encoded layout using the existing saveDashboardLayout procedure
-    const payload = JSON.stringify({
-      name: platformName,
-      tagline: platformTagline,
-      accentColor,
-      selectedModules: Array.from(selectedModules),
-      defaultLanding,
-    });
-    saveMut.mutate({
-      name: platformName,
-      tagline: platformTagline,
-      accentColor,
-      selectedModules: Array.from(selectedModules),
-      defaultLanding,
-    });
+    const modules = Array.from(selectedModules);
+    saveMut.mutate({ name: platformName, tagline: platformTagline, accentColor, selectedModules: modules, defaultLanding });
+    if (isOrgSave && isAdmin) {
+      saveOrgMut.mutate({ platformName, platformTagline, accentColor, activeModules: modules, defaultLanding });
+    }
   };
 
   const loadConfig = (cfg: PlatformConfig) => {
@@ -228,9 +244,23 @@ export default function BuildYourOwn() {
           <Button variant="ghost" size="sm" onClick={resetToDefaults} className="text-slate-400 hover:text-slate-200 text-xs gap-1.5">
             <RotateCcw className="w-3.5 h-3.5" /> Reset
           </Button>
-          <Button size="sm" onClick={handleSave} disabled={saveMut.isPending} className="text-xs gap-1.5" style={{ background: accent.hex, color: "#fff" }}>
+          {isAdmin && (
+            <button
+              onClick={() => setIsOrgSave(v => !v)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium border transition-colors ${
+                isOrgSave
+                  ? "bg-amber-500/20 border-amber-500/50 text-amber-300"
+                  : "bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200"
+              }`}
+              title="When enabled, saving will apply this config to all users in your organisation"
+            >
+              <Users2 className="w-3.5 h-3.5" />
+              {isOrgSave ? "Org-wide ON" : "Org-wide OFF"}
+            </button>
+          )}
+          <Button size="sm" onClick={handleSave} disabled={saveMut.isPending || saveOrgMut.isPending} className="text-xs gap-1.5" style={{ background: accent.hex, color: "#fff" }}>
             <Save className="w-3.5 h-3.5" />
-            {saveMut.isPending ? "Saving..." : "Save Configuration"}
+            {(saveMut.isPending || saveOrgMut.isPending) ? "Saving..." : isOrgSave && isAdmin ? "Save to Org" : "Save Configuration"}
           </Button>
         </div>
       </div>

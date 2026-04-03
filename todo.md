@@ -1169,3 +1169,24 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Build Your Own Platform page (/build-your-own)
 - [x] savePlatformConfig and getPlatformConfigs backend procedures
 - [x] Build Your Platform nav item in Platform group
+
+## Tenant Platform Config + Module Gating + Choropleth Drill-down
+- [ ] Backend: tenant_platform_configs table (org-level)
+- [ ] Backend: saveOrgPlatformConfig procedure (admin only)
+- [ ] Backend: getOrgPlatformConfig procedure (all users)
+- [ ] Backend: expose activeModules in auth.config response
+- [ ] Frontend: Build Your Platform org-level save toggle
+- [ ] Frontend: load org config into Build Your Platform
+- [ ] Sidebar: filter nav items by activeModules from org config
+- [ ] MonitorCore: country click opens risk profile side panel
+- [ ] MonitorCore: side panel shows country risk data from country_risk_assessment
+
+## Intelligence Hub Consolidation
+- [x] Fix globe.gl removeChild DOM crash on unmount
+- [x] Fix TypeScript sidebar gating errors (DashboardLayoutContentProps)
+- [x] Build IntelHub unified page (map-first, all 4 layers)
+- [x] Wire /intel-hub route in App.tsx
+- [x] Consolidate sidebar nav: Intel Hub replaces 4 separate entries
+- [x] Tenant org-level platform config (saveOrgPlatformConfig + getOrgPlatformConfig)
+- [x] Sidebar module gating via orgConfig.activeModules
+- [x] Build Your Platform org-wide toggle for admins

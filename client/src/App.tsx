@@ -84,6 +84,7 @@ const SavedSnapshots = lazy(() => import("./pages/SavedSnapshots"));
 const TeamWorkload = lazy(() => import("./pages/TeamWorkload"));
 const FinancialIntelligence = lazy(() => import("./pages/FinancialIntelligence"));
 const GlobeIntel = lazy(() => import("./pages/GlobeIntel"));
+const IntelHub = lazy(() => import("./pages/IntelHub"));
 const ManageFeeds = lazy(() => import("./pages/ManageFeeds"));
 const MyDashboard = lazy(() => import("./pages/MyDashboard"));
 const BuildYourOwn = lazy(() => import("./pages/BuildYourOwn"));
@@ -120,6 +121,7 @@ function AuthenticatedApp() {
           <Route path={"/saved-snapshots"} component={SavedSnapshots} />
           <Route path={"/team-workload"} component={TeamWorkload} />
           <Route path={"/financial-intelligence"} component={FinancialIntelligence} />
+          <Route path={"/intel-hub"} component={IntelHub} />
           <Route path={"/globe-intel"} component={GlobeIntel} />
           <Route path={"/manage-feeds"} component={ManageFeeds} />
           <Route path={"/my-dashboard"} component={MyDashboard} />
