@@ -1383,3 +1383,9 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Wire into sidebar under Investigations section and App.tsx routes
 - [x] Create SOP for supply chain investigations workflow
 - [x] Seed 6 realistic demo cases across AMER, LATAM, EMEA, APAC
+
+### Phase 9: Presentation Updates
+- [x] Update Dashboard Presentation — added Supply Chain slide, all gaps closed in competitive table
+- [x] Update Business Proposal — 13 modules (added Supply Chain Investigations)
+- [x] Update Gap Analysis — Link/Graph, AI Watchlists, OSINT Reverse Lookup, Supply Chain all marked as available; all previous gaps closed
+- [x] Update Dashboard Guide v2 — added Supply Chain & Cargo Theft slide with 5 W's framework
