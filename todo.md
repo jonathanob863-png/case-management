@@ -1566,3 +1566,29 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Database indexes on 8 large unindexed tables (177 total non-PK indexes)
 - [x] Pagination on cases.list endpoint (limit/offset with total count)
 - [x] Database indexes on frequently queried columns
+
+
+## Workspace Architecture Rebuild (Apr 2026)
+
+### Architecture
+- [x] Create WorkspaceLayout component (sub-navigation shell for each workspace)
+- [x] Create WorkspaceSelector component (top-level workspace picker)
+- [x] Make Case Management persistent (always accessible from any workspace)
+
+### Workspaces
+- [x] RAZOR Intelligence workspace (monitors, entries, escalations, watchlist, saved searches, search builder, feeds, intel collection plan)
+- [x] Executive Protection workspace (profiles, ORP, cadence, threat monitor, impersonation, dark web, reports, search)
+- [x] Financial Intelligence workspace (investigations, KYC/AML, crypto, sanctions, reports, search)
+- [x] Investigations workspace (HR, supply chain, case files, entity graph, subject monitoring, country risk, reports, search)
+- [x] Compliance & Governance workspace (ISO, GDPR x4, MCA/RCSA, AI governance, document vault, periodic reviews, PII removal)
+- [x] Operations & Team workspace (T&D, workload, hours, PTO, schedule, training, team updates, scorecard, weekly/monthly reports)
+- [x] Admin workspace (console, system health, security, identity, SaaS clients, AI analysts, integrations, platform config)
+
+### Routing & Integration
+- [x] Update App.tsx with workspace-based routing
+- [ ] Consolidate duplicate report pages into workspace-specific report tools
+- [ ] Contextualise Search Builder per workspace
+
+### Post-Rebuild Audit
+- [x] Full audit — 0 TS errors, 0 unrouted pages, GROUP BY fix on execIntel.getDashboard, review_queue seeded, ITIL/NIST/SOC2/SOX/TrainingPortal routes added
+- [x] Fix all issues found in audit

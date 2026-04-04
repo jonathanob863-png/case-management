@@ -64,7 +64,7 @@ async function runSavedSearches(): Promise<{
       // Execute the search: match query_text against existing RAZOR entries
       const queryLike = `%${search.query_text}%`;
       let sql =
-        "SELECT id, title, severity FROM razor_entries WHERE (title LIKE ? OR description LIKE ?)";
+        "SELECT id, title, severity FROM razor_osint_entries WHERE (title LIKE ? OR summary LIKE ?)";
       const params: any[] = [queryLike, queryLike];
 
       if (search.region && search.region !== "GLOBAL") {
@@ -210,8 +210,8 @@ async function runExecIntelCadence(): Promise<{
 
         for (const keyword of keywords.slice(0, 5)) {
           const [hits] = (await conn.execute(
-            `SELECT COUNT(*) as cnt FROM razor_entries 
-             WHERE (title LIKE ? OR description LIKE ?) 
+            `SELECT COUNT(*) as cnt FROM razor_osint_entries 
+             WHERE (title LIKE ? OR summary LIKE ?) 
              AND created_at > ?`,
             [
               `%${keyword}%`,

@@ -890,7 +890,7 @@ export const execIntelRouter = router({
         JOIN exec_profiles e ON m.execId = e.id
         JOIN exec_companies c ON m.companyId = c.id
         WHERE m.sentiment = 'negative' AND m.monitoringDate >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
-        GROUP BY m.execId ORDER BY negCount DESC LIMIT 5
+        GROUP BY m.execId, e.fullName, c.companyName ORDER BY negCount DESC LIMIT 5
       `) as [any[], any];
 
       return {

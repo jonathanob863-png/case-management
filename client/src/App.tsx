@@ -3,7 +3,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import RouteErrorBoundary from "./components/RouteErrorBoundary";
-import DashboardLayout from "./components/DashboardLayout";
+import WorkspaceLayout from "./components/WorkspaceLayout";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import SmartRoot from "./components/SmartRoot";
 import { lazy, Suspense } from "react";
@@ -126,6 +126,11 @@ const AttestationWorkflow = lazy(() => import("./pages/AttestationWorkflow"));
 const AiGovernanceDashboard = lazy(() => import("./pages/AiGovernanceDashboard"));
 const ExecIntelDashboard = lazy(() => import("./pages/ExecIntelDashboard"));
 const GdprCaseGating = lazy(() => import("./pages/GdprCaseGating"));
+const ItilAudit = lazy(() => import("./pages/ItilAudit"));
+const NistAudit = lazy(() => import("./pages/NistAudit"));
+const Soc2Audit = lazy(() => import("./pages/Soc2Audit"));
+const SoxAudit = lazy(() => import("./pages/SoxAudit"));
+const TrainingPortal = lazy(() => import("./pages/TrainingPortal"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -138,7 +143,7 @@ function PageLoader() {
 
 function AuthenticatedApp() {
   return (
-    <DashboardLayout>
+    <WorkspaceLayout>
       <RouteErrorBoundary>
         <Suspense fallback={<PageLoader />}>
           <Switch>
@@ -260,6 +265,11 @@ function AuthenticatedApp() {
           <Route path={"/analyst-coverage"} component={AnalystCoverageReport} />
           <Route path={"/attestation"} component={AttestationWorkflow} />
           <Route path={"/ai-governance"} component={AiGovernanceDashboard} />
+          <Route path={"/itil-audit"} component={ItilAudit} />
+          <Route path={"/nist-audit"} component={NistAudit} />
+          <Route path={"/soc2-audit"} component={Soc2Audit} />
+          <Route path={"/sox-audit"} component={SoxAudit} />
+          <Route path={"/training-portal"} component={TrainingPortal} />
           <Route path={"/exec-intel"} component={ExecIntelDashboard} />
           <Route path={"/gdpr-case-gating"} component={GdprCaseGating} />
           <Route path={"/404"} component={NotFound} />
@@ -267,7 +277,7 @@ function AuthenticatedApp() {
           </Switch>
         </Suspense>
       </RouteErrorBoundary>
-    </DashboardLayout>
+    </WorkspaceLayout>
   );
 }
 
