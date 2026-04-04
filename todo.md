@@ -1617,5 +1617,8 @@ Analysts and managers can register office locations and individual people (trave
 
 ## Landing Page & Presentations Update — April 2026
 - [x] Screenshot landing page (log out first to view it)
-- [ ] Save checkpoint with landing page complete
+- [x] Save checkpoint with landing page complete
 - [ ] Update presentations with landing page screenshots
+
+## Bug Fix — Landing Page Not Showing (Apr 2026)
+- [x] Fix: unauthenticated visitors go straight to dashboard instead of landing page — landing page now always shows at /, auth users see 'Go to Dashboard' button

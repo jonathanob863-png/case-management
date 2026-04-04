@@ -1,11 +1,10 @@
 import { useAuth } from "@/_core/hooks/useAuth";
-import { trpc } from "@/lib/trpc";
 import {
-  ArrowRight, Shield, Search, BarChart2, FileText, Lock, Zap,
-  Eye, Globe, CheckSquare, Activity, Users, AlertTriangle,
-  ChevronRight, Briefcase, DollarSign, Scale, BookOpen,
-  Radar, UserCheck, TrendingUp, Brain, FileSearch, Target,
-  Clock, Layers, Bell
+  ArrowRight, Shield, BarChart2, FileText, Lock, Zap,
+  Globe, Activity,
+  ChevronRight, DollarSign, Scale,
+  Radar, TrendingUp, Brain, FileSearch, Target,
+  Bell
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
@@ -91,19 +90,7 @@ const BUILT_FOR = [
 export default function Landing() {
   const [, setLocation] = useLocation();
   const { user, loading } = useAuth();
-  const authConfigQuery = trpc.auth.config.useQuery(undefined, { staleTime: Infinity });
   const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    if (!loading && user) {
-      const role = (user as any)?.role ?? "user";
-      if (role === "requester" || role === "user") {
-        setLocation("/request-portal");
-      } else {
-        setLocation("/hub");
-      }
-    }
-  }, [user, loading, setLocation]);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 40);
@@ -111,20 +98,20 @@ export default function Landing() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  const isAuthenticated = !loading && !!user;
+
   const handleSignIn = () => {
     window.location.href = "/login";
   };
 
-  if (loading || user) {
-    return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: "#0c1220" }}>
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-10 h-10 rounded-xl animate-pulse" style={{ background: "rgba(59,130,246,0.2)" }} />
-          <div className="w-32 h-2 rounded animate-pulse" style={{ background: "rgba(255,255,255,0.1)" }} />
-        </div>
-      </div>
-    );
-  }
+  const handleGoToDashboard = () => {
+    const role = (user as any)?.role ?? "user";
+    if (role === "requester" || role === "user") {
+      setLocation("/request-portal");
+    } else {
+      setLocation("/hub");
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col" style={{ fontFamily: "'Inter', sans-serif" }}>
@@ -160,17 +147,31 @@ export default function Landing() {
         </nav>
 
         <div className="flex items-center gap-3">
-          <button
-            onClick={handleSignIn}
-            className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold transition-all"
-            style={{
-              background: "linear-gradient(135deg, #1d4ed8, #0891b2)",
-              color: "#fff",
-              boxShadow: "0 0 20px rgba(37,99,235,0.25)",
-            }}
-          >
-            Access Platform <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+          {isAuthenticated ? (
+            <button
+              onClick={handleGoToDashboard}
+              className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold transition-all"
+              style={{
+                background: "linear-gradient(135deg, #1d4ed8, #0891b2)",
+                color: "#fff",
+                boxShadow: "0 0 20px rgba(37,99,235,0.25)",
+              }}
+            >
+              Go to Dashboard <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          ) : (
+            <button
+              onClick={handleSignIn}
+              className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold transition-all"
+              style={{
+                background: "linear-gradient(135deg, #1d4ed8, #0891b2)",
+                color: "#fff",
+                boxShadow: "0 0 20px rgba(37,99,235,0.25)",
+              }}
+            >
+              Access Platform <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </header>
 
@@ -227,7 +228,7 @@ export default function Landing() {
 
           <div className="flex flex-col sm:flex-row gap-4 items-center justify-center">
             <button
-              onClick={handleSignIn}
+              onClick={isAuthenticated ? handleGoToDashboard : handleSignIn}
               className="flex items-center gap-2 px-8 py-3.5 rounded-xl text-sm font-semibold transition-all"
               style={{
                 background: "linear-gradient(135deg, #1d4ed8, #0891b2)",
@@ -235,7 +236,7 @@ export default function Landing() {
                 boxShadow: "0 4px 30px rgba(37,99,235,0.3)",
               }}
             >
-              Access Platform <ArrowRight className="w-4 h-4" />
+              {isAuthenticated ? "Go to Dashboard" : "Access Platform"} <ArrowRight className="w-4 h-4" />
             </button>
             <button
               onClick={() => setLocation("/demo")}
@@ -397,7 +398,7 @@ export default function Landing() {
           </p>
           <div className="flex flex-col sm:flex-row gap-4 items-center justify-center">
             <button
-              onClick={handleSignIn}
+              onClick={isAuthenticated ? handleGoToDashboard : handleSignIn}
               className="flex items-center gap-2 px-8 py-3.5 rounded-xl text-sm font-semibold transition-all"
               style={{
                 background: "linear-gradient(135deg, #1d4ed8, #0891b2)",
@@ -405,7 +406,7 @@ export default function Landing() {
                 boxShadow: "0 4px 30px rgba(37,99,235,0.25)",
               }}
             >
-              Access Platform <ArrowRight className="w-4 h-4" />
+              {isAuthenticated ? "Go to Dashboard" : "Access Platform"} <ArrowRight className="w-4 h-4" />
             </button>
             <button
               onClick={() => setLocation("/demo")}
@@ -450,7 +451,7 @@ export default function Landing() {
               <div>
                 <p className="text-xs font-semibold tracking-wide mb-3" style={{ color: "#94a3b8" }}>Access</p>
                 <ul className="space-y-2">
-                  <li><button onClick={handleSignIn} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Sign In</button></li>
+                  <li><button onClick={isAuthenticated ? handleGoToDashboard : handleSignIn} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>{isAuthenticated ? "Dashboard" : "Sign In"}</button></li>
                   <li><button onClick={() => setLocation("/request-status")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Request Status</button></li>
                 </ul>
               </div>
