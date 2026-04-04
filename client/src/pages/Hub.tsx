@@ -8,7 +8,7 @@ import {
   Lock, ShieldAlert, ExternalLink, Bell,
   Building2, FileDown, Download, DollarSign,
   Search, Crosshair, Scale, Settings, GraduationCap,
-  ChevronRight, AlertCircle
+  ChevronRight, AlertCircle, Loader2
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -109,7 +109,7 @@ export default function Hub() {
   const isManager = user?.role === "admin" || (user as any)?.role === "manager";
 
   // Data queries
-  const { data: razorStats } = trpc.razor.getDashboardStats.useQuery(undefined, { refetchInterval: 60000 });
+  const { data: razorStats, isLoading: isLoadingStats } = trpc.razor.getDashboardStats.useQuery(undefined, { refetchInterval: 60000 });
   const { data: liveMetrics } = trpc.hub.getLiveMetrics.useQuery(undefined, { refetchInterval: 30000 });
   const { data: managerMetrics } = trpc.hub.getManagerMetrics.useQuery(undefined, { refetchInterval: 30000, enabled: isManager });
   const { data: srStats } = trpc.serviceRequests.getStats.useQuery(undefined, { refetchInterval: 60000 });

@@ -5,7 +5,7 @@ import {
   Shield, Users, UserPlus, UserMinus, UserCheck, RefreshCw,
   ChevronDown, ChevronRight, CheckCircle2, Clock, AlertTriangle,
   Plus, X, Eye, Lock, Unlock, ClipboardList, BarChart2,
-  ArrowRight, Settings, Trash2, Edit2
+  ArrowRight, Settings, Trash2, Edit2, Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -65,7 +65,7 @@ function StatCard({ icon, label, value, sub, color }: { icon: React.ReactNode; l
 // ─── IAM Roles Tab ───────────────────────────────────────────────────────────
 
 function RolesTab() {
-  const { data: roles = [], refetch } = trpc.iam.listRoles.useQuery();
+  const { data: roles = [], refetch, isLoading } = trpc.iam.listRoles.useQuery();
   const createRole = trpc.iam.createRole.useMutation({ onSuccess: () => { refetch(); toast.success("Role created"); setShowCreate(false); } });
   const deleteRole = trpc.iam.deleteRole.useMutation({ onSuccess: () => { refetch(); toast.success("Role deleted"); } });
 

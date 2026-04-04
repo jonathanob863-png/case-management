@@ -258,7 +258,7 @@ export const siemEventsRouter = router({
     .input(z.object({ actor_id: z.string().max(1024), limit: z.number().default(50) }))
     .query(async ({ input, ctx }) => {
       const conn = await getConn();
-      const [rows] = await conn.execute(
+      const [rows] = await conn.query(
         `SELECT id, event_type, severity, ip_address, resource, action, outcome, details, occurred_at
          FROM security_events
          WHERE actor_id = ?
@@ -266,7 +266,7 @@ export const siemEventsRouter = router({
         [input.actor_id, input.limit]
       ) as any;
       // Summary counts
-      const [[summary]] = await conn.execute(
+      const [[summary]] = await conn.query(
         `SELECT
            COUNT(*) as total,
            SUM(CASE WHEN event_type='auth.login' THEN 1 ELSE 0 END) as logins,
@@ -414,7 +414,7 @@ export const siemEventsRouter = router({
   // ── Blocked IPs management ──────────────────────────────────────────────────
   listBlockedIps: protectedProcedure.query(async () => {
     const conn = await getConn();
-    const [rows] = await conn.execute(
+    const [rows] = await conn.query(
       `SELECT * FROM siem_blocked_ips ORDER BY blocked_at DESC`
     ) as any;
     await conn.end();

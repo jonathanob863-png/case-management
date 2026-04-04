@@ -441,7 +441,7 @@ export const execIntelRouter = router({
         q += " ORDER BY m.monitoringDate DESC, m.createdAt DESC";
         if (input?.limit) { q += " LIMIT ?"; params.push(input.limit); }
         else { q += " LIMIT 200"; }
-        const [rows] = await conn.execute(q, params);
+        const [rows] = await conn.query(q, params);
         return rows as any[];
       } finally {
         await conn.end();

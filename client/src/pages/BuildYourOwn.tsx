@@ -15,7 +15,7 @@ import {
   AlertTriangle, Search, BookOpen, Settings, Activity, Cpu,
   TrendingUp, Lock, Bell, Map, Database, Briefcase, Award,
   MessageSquare, Calendar, Clock, Download, Star, ArrowRight,
-  Building2, Sparkles, Check, Info, Users2
+  Building2, Sparkles, Check, Info, Users2, Loader2
 } from "lucide-react";
 
 // ── Module catalogue ──────────────────────────────────────────────────────────
@@ -144,7 +144,7 @@ export default function BuildYourOwn() {
     onError: (e) => toast.error(e.message),
   });
 
-  const { data: orgConfig } = trpc.razor.getOrgPlatformConfig.useQuery();
+  const { data: orgConfig, isLoading } = trpc.razor.getOrgPlatformConfig.useQuery();
   const { data: remoteConfigs } = trpc.razor.getPlatformConfigs.useQuery();
 
   useEffect(() => {

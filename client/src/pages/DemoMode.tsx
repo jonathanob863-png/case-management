@@ -124,7 +124,7 @@ function CasesTab() {
             <div
               onClick={() => setSelected(selected === i ? null : i)}
               style={{
-                background: selected === i ? "oklch(0.145 0.014 250)" : "oklch(0.130 0.012 250)",
+                background: selected === i ? "var(--accent)" : "var(--card)",
                 border: `1px solid ${c.sla === "alert" ? "oklch(0.580 0.240 27 / 30%)" : c.sla === "warn" ? "oklch(0.720 0.190 65 / 30%)" : "oklch(1 0 0 / 7%)"}`,
                 borderLeft: `3px solid ${c.sla === "alert" ? "oklch(0.580 0.240 27)" : c.sla === "warn" ? "oklch(0.720 0.190 65)" : "oklch(0.620 0.230 250)"}`,
                 borderRadius: 8, padding: "12px 16px", cursor: "pointer",

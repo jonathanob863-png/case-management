@@ -1639,3 +1639,21 @@ Analysts and managers can register office locations and individual people (trave
 - [x] RAZOR dark workspace — path-based isDarkWorkspace logic (only RAZOR pages get dark theme)
 - [x] Sidebar workspace auto-detection — resets to home view when not in a workspace
 - [x] Landing page always visible — no more auto-redirect for authenticated users
+
+## Fix & Build Batch (Apr 2026)
+- [ ] Fix "Incorrect arguments to LIMIT" tRPC API error
+- [ ] Build Demo mode — read-only walkthrough at /demo with sample data
+- [ ] Record fresh dashboard videos with updated light theme
+- [ ] Fix all remaining identified issues across the platform
+
+## Audit Report Fixes (Apr 2026)
+### Priority 1 — Critical
+- [x] Fix LIMIT ? bug in conn.execute queries (gdprCompliance — changed to conn.query)
+- [x] Add React Error Boundary component wrapping all routes (already existed — ErrorBoundary + RouteErrorBoundary)
+- [x] Add loading states to pages missing them (EntityGraph, IdentityGovernance, Hub, BuildYourOwn — added isLoading + Loader2)
+- [x] Clean branding remnants — removed Meta→TriveraCore in InvestigationReport.tsx (CLARIX/IIC already cleaned)
+- [x] Seed critical empty tables — all populated (case_notes:134, audit_log:195, graphs:3, nodes:17, hours:80, pto:18, queue:5)
+- [x] Add health check endpoint /api/health (already existed with DB connectivity check)
+### Priority 2 — High
+- [x] Build Demo mode at /demo — already existed, fixed light theme colors, verified visually
+- [ ] Record fresh dashboard videos with light theme

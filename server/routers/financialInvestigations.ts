@@ -179,7 +179,7 @@ export const financialInvestigationsRouter = router({
         if (input.search) { sql += " AND (subject_name LIKE ? OR report_ref LIKE ?)"; params.push(`%${input.search}%`, `%${input.search}%`); }
         sql += " ORDER BY created_at DESC LIMIT ? OFFSET ?";
         params.push(input.limit, input.offset);
-        const [rows] = await conn.execute(sql, params) as any;
+        const [rows] = await conn.query(sql, params) as any;
         return rows as any[];
       } finally {
         await conn.end().catch(() => {});
@@ -529,7 +529,7 @@ export const financialInvestigationsRouter = router({
         if (input.riskLevel) { sql += " AND risk_level = ?"; params.push(input.riskLevel); }
         sql += " ORDER BY risk_level = 'critical' DESC, risk_level = 'high' DESC, created_at DESC LIMIT ? OFFSET ?";
         params.push(input.limit, input.offset);
-        const [rows] = await conn.execute(sql, params) as any;
+        const [rows] = await conn.query(sql, params) as any;
         return rows as any[];
       } finally {
         await conn.end().catch(() => {});
@@ -631,7 +631,7 @@ export const financialInvestigationsRouter = router({
         if (input.status) { sql += " AND status = ?"; params.push(input.status); }
         sql += " ORDER BY created_at DESC LIMIT ? OFFSET ?";
         params.push(input.limit, input.offset);
-        const [rows] = await conn.execute(sql, params) as any;
+        const [rows] = await conn.query(sql, params) as any;
         return rows as any[];
       } finally {
         await conn.end().catch(() => {});
@@ -721,7 +721,7 @@ export const financialInvestigationsRouter = router({
         if (input.jurisdiction) { sql += " AND jurisdiction LIKE ?"; params.push(`%${input.jurisdiction}%`); }
         if (input.status) { sql += " AND implementation_status = ?"; params.push(input.status); }
         sql += " ORDER BY priority = 'critical' DESC, priority = 'high' DESC, framework_name ASC";
-        const [rows] = await conn.execute(sql, params) as any;
+        const [rows] = await conn.query(sql, params) as any;
         return rows as any[];
       } finally {
         await conn.end().catch(() => {});
@@ -941,7 +941,7 @@ export const financialInvestigationsRouter = router({
   
         // If no specific IDs, find all reports with no screening results yet
         if (reportIds.length === 0) {
-          const [unscreened] = await conn.execute(
+          const [unscreened] = await conn.query(
             `SELECT id FROM due_diligence_reports
              WHERE id NOT IN (SELECT DISTINCT report_id FROM screening_results)
              LIMIT ?`,

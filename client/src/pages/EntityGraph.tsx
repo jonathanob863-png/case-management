@@ -28,7 +28,7 @@ import {
   Calendar, Globe, Monitor, HelpCircle, LayoutGrid, Eye,
   EyeOff, RefreshCw, Search, BarChart2, Clock, ChevronDown,
   ChevronRight, Layers, Network as NetworkIcon, GitBranch,
-  Circle, Filter, Info
+  Circle, Filter, Info, Loader2
 } from "lucide-react";
 
 // ─── Entity type definitions ──────────────────────────────────────────────────
@@ -461,7 +461,7 @@ export default function EntityGraphPage() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   // ─── tRPC queries ─────────────────────────────────────────────────────────
-  const { data: graphs, refetch: refetchGraphs } = trpc.entityGraph.listGraphs.useQuery();
+  const { data: graphs, refetch: refetchGraphs, isLoading: isLoadingGraphs } = trpc.entityGraph.listGraphs.useQuery();
   const { data: loadedGraph, refetch: refetchGraph } = trpc.entityGraph.getGraph.useQuery(
     { graphId: selectedGraphId! },
     { enabled: !!selectedGraphId }

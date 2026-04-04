@@ -157,9 +157,9 @@ export const gdprComplianceRouter = router({
         if (input?.status) { conditions.push("status = ?"); params.push(input.status); }
         if (input?.search) { conditions.push("subject_name LIKE ?"); params.push(`%${input.search}%`); }
         if (conditions.length) sql += " WHERE " + conditions.join(" AND ");
-        sql += " ORDER BY purge_due_at ASC LIMIT ?";
-        params.push(input?.limit ?? 50);
-        const [rows] = await conn.execute(sql, params) as [any[], any];
+        const safeLimit = Math.max(1, Math.min(Number(input?.limit ?? 50), 500));
+        sql += ` ORDER BY purge_due_at ASC LIMIT ${safeLimit}`;
+        const [rows] = await conn.query(sql, params) as [any[], any];
         return rows.map(r => {
           const daysRemaining = r.purge_due_at
             ? Math.ceil((new Date(r.purge_due_at).getTime() - Date.now()) / 86400000)
@@ -320,7 +320,7 @@ export const gdprComplianceRouter = router({
         const params: any[] = [];
         if (input?.status) { sql += " WHERE status = ?"; params.push(input.status); }
         sql += " ORDER BY received_at DESC";
-        const [rows] = await conn.execute(sql, params) as [any[], any];
+        const [rows] = await conn.query(sql, params) as [any[], any];
         return rows.map(r => ({
           ...r,
           daysToDeadline: r.deadline_at
