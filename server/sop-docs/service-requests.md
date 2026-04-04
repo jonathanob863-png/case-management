@@ -49,7 +49,7 @@ Requester submits → GDPR Gate (if subject involved) → Pending Approval → M
 
 ### 4.1 Submission (Requester)
 
-1. Navigate to **CLARIX Request** portal or click **New Request** from the Hub
+1. Navigate to **TriveraCore Request** portal or click **New Request** from the Hub
 2. **Step 1 — Service Type**: Select the appropriate service type from the catalogue
 3. **Step 2 — Subject Details**: Enter subject name, type, nationality, and region. If the service type involves a named individual, the GDPR gate activates automatically
 4. **Step 3 — GDPR Compliance Gate** (if applicable):

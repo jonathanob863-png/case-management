@@ -28,13 +28,13 @@ export const scorecardMetricsRouter = router({
       // Get all completed cases with hours and product info for this week
       const cases = await rawQuery(`
         SELECT c.*, ct.name as productName, ct.defaultPhc, ct.reviewPhc,
-               COALESCE(c.actualHours, 0) as ahc,
+               COALESCE(c.ahc, 0) as ahc,
                c.region, c.priority,
                YEARWEEK(c.completedDate, 1) as completedWeek,
                YEARWEEK(c.createdAt, 1) as createdWeek,
-               DATEDIFF(c.completedDate, c.assignedDate) as completionDays
+               DATEDIFF(c.completedDate, c.createdAt) as completionDays
         FROM cases c
-        LEFT JOIN case_templates ct ON ct.name = c.templateName
+        LEFT JOIN case_templates ct ON ct.name = c.template
         WHERE c.tenantId = 1
         ORDER BY c.createdAt DESC
       `) as any[];
@@ -112,18 +112,18 @@ export const scorecardMetricsRouter = router({
         // Cost per service calculations
         const costPerService: Record<string, { product: string; type: string; avgAhc: number; avgRate: number; cost: number }> = {};
         for (const c of completedThisWeek) {
-          const pName = c.productName || c.templateName || "Unknown";
+          const pName = c.productName || c.template || "Unknown";
           if (!costPerService[pName]) {
             costPerService[pName] = { product: pName, type: getServiceType(pName), avgAhc: 0, avgRate: 0, cost: 0 };
           }
-          const rate = analystRateMap[c.assignedTo] || analystRateMap[c.assignedToEmail] || 0;
-          const ahc = c.ahc || c.actualHours || 0;
+          const rate = analystRateMap[c.analyst] || analystRateMap[c.analystEmail] || 0;
+          const ahc = c.ahc || 0;
           costPerService[pName].avgAhc += ahc;
           costPerService[pName].avgRate = rate || costPerService[pName].avgRate;
         }
         // Average out
         for (const key of Object.keys(costPerService)) {
-          const count = completedThisWeek.filter(c => (c.productName || c.templateName) === key).length || 1;
+          const count = completedThisWeek.filter(c => (c.productName || c.template) === key).length || 1;
           costPerService[key].avgAhc = +(costPerService[key].avgAhc / count).toFixed(2);
           costPerService[key].cost = +(costPerService[key].avgAhc * costPerService[key].avgRate).toFixed(2);
         }
@@ -200,9 +200,9 @@ export const scorecardMetricsRouter = router({
 
       const cases = await rawQuery(`
         SELECT c.*, ct.name as productName, ct.defaultPhc, ct.reviewPhc,
-               COALESCE(c.actualHours, 0) as ahc, c.region
+               COALESCE(c.ahc, 0) as ahc, c.region
         FROM cases c
-        LEFT JOIN case_templates ct ON ct.name = c.templateName
+        LEFT JOIN case_templates ct ON ct.name = c.template
         WHERE c.tenantId = 1
           AND MONTH(c.completedDate) = ? AND YEAR(c.completedDate) = ?
           AND c.status = 'completed'
@@ -223,7 +223,7 @@ export const scorecardMetricsRouter = router({
       }> = {};
 
       for (const c of cases) {
-        const pName = c.productName || c.templateName || "Unknown";
+        const pName = c.productName || c.template || "Unknown";
         if (!productBreakdown[pName]) {
           productBreakdown[pName] = {
             product: pName, count: 0, totalAhc: 0, avgAhc: 0,
@@ -232,7 +232,7 @@ export const scorecardMetricsRouter = router({
           };
         }
         const pb = productBreakdown[pName];
-        const rate = analystRateMap[c.assignedTo] || 0;
+        const rate = analystRateMap[c.analyst] || 0;
         const ahc = c.ahc || 0;
         const cost = ahc * rate;
 
@@ -268,14 +268,14 @@ export const scorecardMetricsRouter = router({
         year,
         totalCasesCompleted: cases.length,
         totalHours: +cases.reduce((a: number, c: any) => a + (c.ahc || 0), 0).toFixed(2),
-        totalCost: +cases.reduce((a: number, c: any) => a + ((c.ahc || 0) * (analystRateMap[c.assignedTo] || 0)), 0).toFixed(2),
+        totalCost: +cases.reduce((a: number, c: any) => a + ((c.ahc || 0) * (analystRateMap[c.analyst] || 0)), 0).toFixed(2),
         productBreakdown: Object.values(productBreakdown).sort((a, b) => b.totalCost - a.totalCost),
         teamCosts: Object.values(teamCosts),
         regions: REGIONS.map(r => ({
           region: r,
           totalCases: cases.filter(c => (c.region || "").toUpperCase() === r).length,
           totalHours: +cases.filter(c => (c.region || "").toUpperCase() === r).reduce((a: number, c: any) => a + (c.ahc || 0), 0).toFixed(2),
-          totalCost: +cases.filter(c => (c.region || "").toUpperCase() === r).reduce((a: number, c: any) => a + ((c.ahc || 0) * (analystRateMap[c.assignedTo] || 0)), 0).toFixed(2),
+          totalCost: +cases.filter(c => (c.region || "").toUpperCase() === r).reduce((a: number, c: any) => a + ((c.ahc || 0) * (analystRateMap[c.analyst] || 0)), 0).toFixed(2),
         })),
       };
     }),
@@ -324,8 +324,8 @@ export const scorecardMetricsRouter = router({
       const rows = await rawQuery(`
         SELECT YEARWEEK(completedDate, 1) as weekKey,
                COUNT(*) as totalCompleted,
-               SUM(COALESCE(actualHours, 0)) as totalHours,
-               AVG(DATEDIFF(completedDate, assignedDate)) as avgDays,
+               SUM(COALESCE(ahc, 0)) as totalHours,
+               AVG(DATEDIFF(completedDate, createdAt)) as avgDays,
                region
         FROM cases
         WHERE tenantId = 1 AND status = 'completed'
@@ -341,7 +341,7 @@ export const scorecardMetricsRouter = router({
 // ─── Helper functions ────────────────────────────────────────────────────────
 
 function isPillar(c: any, pillar: string): boolean {
-  const name = (c.productName || c.templateName || "").toLowerCase();
+  const name = (c.productName || c.template || "").toLowerCase();
   if (pillar === "intel") {
     return name.includes("intel") && !name.includes("protective");
   }
@@ -355,7 +355,7 @@ function isPillar(c: any, pillar: string): boolean {
 }
 
 function isMonitoring(c: any): boolean {
-  const name = (c.productName || c.templateName || "").toLowerCase();
+  const name = (c.productName || c.template || "").toLowerCase();
   return name.includes("monitoring") || name.includes("360") || name.includes("ceo daily");
 }
 

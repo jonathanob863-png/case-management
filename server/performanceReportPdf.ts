@@ -24,7 +24,7 @@ function fmtDate(d: string | Date): string {
   return new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-const REGIONS = ["MPK", "EMEA", "APAC"] as const;
+const REGIONS = ["AMER", "LATAM", "EMEA", "APAC"] as const;
 
 // ─── colour palette ───────────────────────────────────────────────────────────
 const C = {
@@ -321,7 +321,7 @@ performanceReportPdfRouter.get("/monthly-pdf", async (req, res) => {
     // ── Regional Distribution ──────────────────────────────────────────────
     y = sectionHeader(doc, "🌍", "REGIONAL DISTRIBUTION", y);
     const rW = [100, 80, 80, 80, 80, 80];
-    y = tableRow(doc, ["Metric", "MPK (Americas)", "EMEA", "APAC", "Global", "Top Region"], rW, 40, y, true, C.accent);
+    y = tableRow(doc, ["Metric", "AMER", "LATAM", "EMEA", "APAC", "Global", "Top Region"], rW, 40, y, true, C.accent);
     const regionMap: Record<string, any> = {};
     regionRows.forEach((r: any) => { regionMap[r.region] = r; });
     const metrics = [

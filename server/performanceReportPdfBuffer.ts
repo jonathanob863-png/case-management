@@ -17,7 +17,7 @@ function addDays(dateStr: string, n: number): string {
 function fmtDate(d: string | Date): string {
   return new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
-const REGIONS = ["MPK", "EMEA", "APAC"] as const;
+const REGIONS = ["AMER", "LATAM", "EMEA", "APAC"] as const;
 const C = {
   bg:     [10, 12, 20]   as [number,number,number],
   panel:  [18, 22, 36]   as [number,number,number],
@@ -253,7 +253,7 @@ export async function generateMonthlyPdfBuffer(year: number, month: number): Pro
 
   y = sectionHeader(doc, "🌍", "REGIONAL DISTRIBUTION", y);
   const rW = [100, 80, 80, 80, 80, 80];
-  y = tableRow(doc, ["Metric", "MPK (Americas)", "EMEA", "APAC", "Global", "Top Region"], rW, 40, y, true, C.accent);
+  y = tableRow(doc, ["Metric", "AMER", "LATAM", "EMEA", "APAC", "Global", "Top Region"], rW, 40, y, true, C.accent);
   const regionMap: Record<string, any> = {};
   regionRows.forEach((r: any) => { regionMap[r.region] = r; });
   const totalCases = regionRows.reduce((s: number, r: any) => s + (parseInt(r.total) || 0), 0);

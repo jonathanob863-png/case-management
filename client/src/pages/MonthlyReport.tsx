@@ -3,7 +3,7 @@
  *
  * Structured Monthly Performance Report — matches the reference "PERFORMANCE REPORT — MONTHLY" format:
  *   - Key Highlights KPIs (Products, Hi-Pris, Monitorings, Total Hours) with MoM
- *   - Regional Distribution table (MPK/EMEA/APAC/Global) with Top Region
+ *   - Regional Distribution table (AMER/EMEA/APAC/Global) with Top Region
  *   - Time Allocation (Production/Review/Training/Non-Core) with % share and status
  *   - Quality Indicators (Products Reviewed, External Review Edits, TIS Discrepancies)
  *   - Cross-Regional Collaboration routes table
@@ -66,7 +66,7 @@ function Sparkline({ values }: { values: number[] }) {
   );
 }
 
-const REGIONS = ["MPK", "EMEA", "APAC"] as const;
+const REGIONS = ["AMER", "LATAM", "EMEA", "APAC"] as const;
 
 // ─── component ────────────────────────────────────────────────────────────────
 

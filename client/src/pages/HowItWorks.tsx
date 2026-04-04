@@ -16,7 +16,7 @@ import {
 
 // ── Node types for the mindmap ─────────────────────────────────────────────────
 type NodeId =
-  | "clarix"
+  | "triveracore"
   | "portals" | "requester" | "analyst" | "manager" | "admin"
   | "case_flow" | "intake" | "triage" | "investigate" | "report" | "close"
   | "ai_suite" | "ai_l1" | "ai_l2" | "ai_l3" | "rag"
@@ -36,45 +36,45 @@ interface NodeDef {
 
 const NODES: NodeDef[] = [
   // Root
-  { id: "clarix",      label: "TriveraCore Platform",       color: "oklch(0.720 0.180 250)", icon: Layers,        description: "Multi-tenant intelligence operations platform for corporate clients.", details: ["SaaS architecture", "Role-based access", "AI-augmented workflows", "Isolated workspaces"] },
+  { id: "triveracore",      label: "TriveraCore Platform",       color: "oklch(0.720 0.180 250)", icon: Layers,        description: "Multi-tenant intelligence operations platform for corporate clients.", details: ["SaaS architecture", "Role-based access", "AI-augmented workflows", "Isolated workspaces"] },
 
   // Portals
-  { id: "portals",     label: "4-Portal Architecture", parent: "clarix",  color: "oklch(0.720 0.180 250)", icon: Users,        description: "Four dedicated portals for every user type.", details: [] },
+  { id: "portals",     label: "4-Portal Architecture", parent: "triveracore",  color: "oklch(0.720 0.180 250)", icon: Users,        description: "Four dedicated portals for every user type.", details: [] },
   { id: "requester",   label: "Requester Portal",      parent: "portals", color: "oklch(0.760 0.150 145)", icon: FileText,     description: "Lightweight external-facing portal for submitting intelligence service requests.", details: ["No full account required", "GDPR consent gate", "Request status tracking", "Completed report delivery"] },
   { id: "analyst",     label: "Analyst Hub",           parent: "portals", color: "oklch(0.760 0.150 145)", icon: Briefcase,    description: "Primary workspace for intelligence analysts — cases, tools, and AI support.", details: ["Case management", "RAZOR intelligence", "Report generators", "SOP Bot", "Training portal"] },
   { id: "manager",     label: "Manager Portal",        parent: "portals", color: "oklch(0.760 0.150 145)", icon: BarChart2,    description: "Team oversight dashboard with capacity metrics and approval queue.", details: ["Team workload view", "Approval queue", "SLA monitoring", "Capacity planning"] },
   { id: "admin",       label: "Admin Console",         parent: "portals", color: "oklch(0.760 0.150 145)", icon: Building2,    description: "Platform owner console for tenant management, AI oversight, and system health.", details: ["Tenant management", "AI decision audit", "System health", "Workspace sharing"] },
 
   // Case flow
-  { id: "case_flow",   label: "Case Lifecycle",        parent: "clarix",  color: "oklch(0.800 0.160 65)",  icon: GitBranch,    description: "End-to-end case management from intake to closure.", details: [] },
+  { id: "case_flow",   label: "Case Lifecycle",        parent: "triveracore",  color: "oklch(0.800 0.160 65)",  icon: GitBranch,    description: "End-to-end case management from intake to closure.", details: [] },
   { id: "intake",      label: "Intake & Triage",       parent: "case_flow", color: "oklch(0.800 0.160 65)", icon: Zap,         description: "Every new case triggers AI-L1 auto-triage within seconds of creation.", details: ["Auto-classification", "Priority scoring", "FP probability", "Escalation decision"] },
   { id: "investigate", label: "Investigation",         parent: "case_flow", color: "oklch(0.800 0.160 65)", icon: Target,      description: "Structured investigation workflow with AI-L2 deep analysis support.", details: ["Entity resolution", "Network analysis", "Timeline builder", "Evidence log"] },
   { id: "report",      label: "Report Generation",     parent: "case_flow", color: "oklch(0.800 0.160 65)", icon: FileText,    description: "7 report types generated from case data with one-click export.", details: ["ORP / DDRS / ERA / TRA", "Intel Reports (IR)", "Fraud & Crypto Reports", "PDF + stakeholder link"] },
   { id: "close",       label: "Closure & Audit",       parent: "case_flow", color: "oklch(0.800 0.160 65)", icon: CheckCircle2, description: "Case closure with full audit trail and compliance record.", details: ["Outcome recording", "Audit trail", "Compliance tagging", "Archival"] },
 
   // AI Suite
-  { id: "ai_suite",    label: "Virtual AI Analysts",   parent: "clarix",  color: "oklch(0.700 0.200 27)",  icon: Bot,          description: "Three-tier AI analyst system operating autonomously on every case.", details: [] },
+  { id: "ai_suite",    label: "Virtual AI Analysts",   parent: "triveracore",  color: "oklch(0.700 0.200 27)",  icon: Bot,          description: "Three-tier AI analyst system operating autonomously on every case.", details: [] },
   { id: "ai_l1",       label: "AI-L1 Triage",          parent: "ai_suite", color: "oklch(0.680 0.180 145)", icon: Zap,         description: "Processes every new case within seconds — classifies, scores, and decides escalation.", details: ["Severity classification", "FP probability score", "Escalation decision", "~94% accuracy"] },
   { id: "ai_l2",       label: "AI-L2 Investigation",   parent: "ai_suite", color: "oklch(0.720 0.180 250)", icon: Cpu,         description: "Deep-dives escalated cases — entity resolution, network analysis, structured reports.", details: ["Entity resolution", "Network graph analysis", "Investigation report draft", "~91% accuracy"] },
   { id: "ai_l3",       label: "AI-L3 Advisory",        parent: "ai_suite", color: "oklch(0.700 0.200 27)",  icon: Star,        description: "Strategic advisory for critical cases — MITRE ATT&CK mapping and executive notes.", details: ["MITRE ATT&CK mapping", "Threat hunting hypotheses", "Executive advisory", "~89% accuracy"] },
   { id: "rag",         label: "RAG Escalation Engine",  parent: "ai_suite", color: "oklch(0.700 0.200 27)",  icon: Database,    description: "RAG-powered recommender using historical case embeddings and cosine similarity.", details: ["Historical case embeddings", "Cosine similarity search", "Escalation probability %", "Override tracking"] },
 
   // RAZOR
-  { id: "razor",       label: "RAZOR Intelligence",    parent: "clarix",  color: "oklch(0.700 0.200 27)",  icon: Shield,       description: "Unified intelligence monitoring hub with 9 live feeds and OSINT tooling.", details: [] },
+  { id: "razor",       label: "RAZOR Intelligence",    parent: "triveracore",  color: "oklch(0.700 0.200 27)",  icon: Shield,       description: "Unified intelligence monitoring hub with 9 live feeds and OSINT tooling.", details: [] },
   { id: "feeds",       label: "9 Monitor Feeds",       parent: "razor",   color: "oklch(0.700 0.200 27)",  icon: Activity,     description: "Continuous monitoring across sanctions, dark web, news, PEP, domain, and more.", details: ["OFAC / UN / EU Sanctions", "Dark web monitoring", "Adverse media", "PEP & SOE", "Domain monitoring"] },
   { id: "osint",       label: "OSINT Launcher",        parent: "razor",   color: "oklch(0.700 0.200 27)",  icon: Globe,        description: "Integrated OSINT tools for open-source intelligence gathering.", details: ["Shodan / Maltego / OSINT.sh", "Company House lookup", "Crypto tracing", "Social footprint"] },
   { id: "geo",         label: "Geo Intelligence Map",  parent: "razor",   color: "oklch(0.700 0.200 27)",  icon: Globe,        description: "Crisis24-style live intelligence map with event feed and severity filters.", details: ["S1–S5 severity filters", "Category filters", "RAZOR alert pins", "Event detail cards"] },
   { id: "escalation",  label: "Escalation Workflow",   parent: "razor",   color: "oklch(0.700 0.200 27)",  icon: AlertTriangle, description: "Structured escalation with AI recommendation, override tracking, and audit.", details: ["AI escalation recommendation", "Human override with reason", "Full audit trail", "SLA countdown"] },
 
   // Compliance
-  { id: "compliance",  label: "Compliance Hub",        parent: "clarix",  color: "oklch(0.760 0.150 145)", icon: CheckSquare,  description: "5 consolidated compliance tools covering major regulatory frameworks.", details: [] },
+  { id: "compliance",  label: "Compliance Hub",        parent: "triveracore",  color: "oklch(0.760 0.150 145)", icon: CheckSquare,  description: "5 consolidated compliance tools covering major regulatory frameworks.", details: [] },
   { id: "gdpr",        label: "GDPR Tools",            parent: "compliance", color: "oklch(0.760 0.150 145)", icon: Lock,       description: "GDPR breach register, ROPA, and data subject request management.", details: ["Breach register", "ROPA management", "DSR workflow", "72-hour notification"] },
   { id: "iso",         label: "ISO 27001",             parent: "compliance", color: "oklch(0.760 0.150 145)", icon: Award,      description: "ISO 27001 audit controls tracking with corrective action management.", details: ["Control tracking", "Corrective actions", "Audit evidence", "Compliance score"] },
   { id: "risk",        label: "Risk Assessment",       parent: "compliance", color: "oklch(0.760 0.150 145)", icon: AlertTriangle, description: "Structured risk assessment with likelihood/impact matrix and treatment plans.", details: ["Risk register", "L×I matrix", "Treatment plans", "Review scheduling"] },
   { id: "audit",       label: "Periodic Reviews",      parent: "compliance", color: "oklch(0.760 0.150 145)", icon: RefreshCw,  description: "Scheduled compliance reviews with automated reminders and sign-off workflow.", details: ["Review scheduling", "Automated reminders", "Sign-off workflow", "Audit log"] },
 
   // SaaS
-  { id: "saas",        label: "SaaS Architecture",     parent: "clarix",  color: "oklch(0.620 0.230 250)", icon: Building2,    description: "Multi-tenant SaaS platform with isolated workspaces for each client.", details: [] },
+  { id: "saas",        label: "SaaS Architecture",     parent: "triveracore",  color: "oklch(0.620 0.230 250)", icon: Building2,    description: "Multi-tenant SaaS platform with isolated workspaces for each client.", details: [] },
   { id: "tenants",     label: "Tenant Isolation",      parent: "saas",    color: "oklch(0.620 0.230 250)", icon: Lock,         description: "Full data isolation between tenants — each client operates in a private workspace.", details: ["Row-level isolation", "Separate AI config", "Custom SOPs", "Private intel registers"] },
   { id: "billing",     label: "Hybrid Billing",        parent: "saas",    color: "oklch(0.620 0.230 250)", icon: BarChart2,    description: "Flat monthly seat fee plus per-report charges for intelligence deliverables.", details: ["Starter £1,200/mo", "Professional £3,200/mo", "Enterprise custom", "Per-report billing"] },
   { id: "onboarding",  label: "Self-Serve Onboarding", parent: "saas",    color: "oklch(0.620 0.230 250)", icon: Users,        description: "Admin creates tenant, sends invite link — team operational in under 24 hours.", details: ["Setup wizard", "Invite links", "Role assignment", "SOP pre-loading"] },
@@ -84,7 +84,7 @@ const NODES: NodeDef[] = [
 const ROOT_CHILDREN: NodeId[] = ["portals", "case_flow", "ai_suite", "razor", "compliance", "saas"];
 
 const CHILD_MAP: Record<NodeId, NodeId[]> = {
-  clarix:      ROOT_CHILDREN,
+  triveracore:      ROOT_CHILDREN,
   portals:     ["requester", "analyst", "manager", "admin"],
   case_flow:   ["intake", "investigate", "report", "close"],
   ai_suite:    ["ai_l1", "ai_l2", "ai_l3", "rag"],
@@ -293,10 +293,10 @@ export default function HowItWorks() {
           <div>
             {/* Central node */}
             <div
-              onClick={() => setSelected("clarix")}
+              onClick={() => setSelected("triveracore")}
               style={{
-                background: selected === "clarix" ? "oklch(0.620 0.230 250 / 15%)" : "oklch(0.620 0.230 250 / 8%)",
-                border: `2px solid ${selected === "clarix" ? "oklch(0.720 0.180 250)" : "oklch(0.620 0.230 250 / 30%)"}`,
+                background: selected === "triveracore" ? "oklch(0.620 0.230 250 / 15%)" : "oklch(0.620 0.230 250 / 8%)",
+                border: `2px solid ${selected === "triveracore" ? "oklch(0.720 0.180 250)" : "oklch(0.620 0.230 250 / 30%)"}`,
                 borderRadius: 12, padding: "20px 24px", marginBottom: 20, cursor: "pointer",
                 display: "flex", alignItems: "center", gap: 16,
               }}

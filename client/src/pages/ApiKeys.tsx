@@ -102,7 +102,7 @@ export default function ApiKeys() {
             <p className="text-sm text-muted-foreground mt-1">
               Programmatic access via{" "}
               <code className="bg-muted px-1 rounded text-xs">
-                Authorization: Bearer clarix_...
+                Authorization: Bearer tc_...
               </code>
             </p>
           </div>
@@ -233,7 +233,7 @@ export default function ApiKeys() {
           </div>
           <p className="text-xs text-muted-foreground mt-3">
             All authenticated endpoints require:{" "}
-            <code className="bg-muted px-1 rounded">Authorization: Bearer clarix_&lt;key&gt;</code>
+            <code className="bg-muted px-1 rounded">Authorization: Bearer tc_&lt;key&gt;</code>
           </p>
         </div>
       </div>

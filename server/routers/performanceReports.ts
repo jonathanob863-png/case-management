@@ -45,7 +45,7 @@ function addDays(dateStr: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-const REGIONS = ["MPK", "EMEA", "APAC"] as const;
+const REGIONS = ["AMER", "LATAM", "EMEA", "APAC"] as const;
 
 // ─── router ───────────────────────────────────────────────────────────────────
 

@@ -41,7 +41,7 @@ const SECTIONS_CONFIG: Record<ReportType, Section[]> = {
 const OSINT_SOURCES: Record<string, OsintSource[]> = {
   executive: [
     { id: "google", icon: "🔍", label: "Google", url: "https://www.google.com/search?q={{QUERY}}" },
-    { id: "meta-search", icon: "🔵", label: "Meta Search", url: "https://www.internalfb.com/search?q={{QUERY}}" },
+    { id: "internal-search", icon: "🔵", label: "Internal Database", url: "" },
   ],
   profile: [
     { id: "google", icon: "🔍", label: "Google", url: "https://www.google.com/search?q={{QUERY}}" },
@@ -83,7 +83,7 @@ const PROMPTS: Record<string, Record<string, string[]>> = {
   entity: {
     executive: [
       "Provide an executive summary for {{COMPANY_NAME}} noting any derogatory findings.",
-      "Did internal Meta searches show a relationship with {{COMPANY_NAME}}?",
+      "Did internal database searches show a relationship with {{COMPANY_NAME}}?",
       "Identify any adverse media references for {{COMPANY_NAME}}.",
       "What global compliance findings exist about {{COMPANY_NAME}}?",
       "What global compliance findings about {{COMPANY_NAME}}'s key personnel?",
@@ -112,7 +112,7 @@ const PROMPTS: Record<string, Record<string, string[]>> = {
   individual: {
     executive: [
       "Provide an executive summary for {{PERSON_NAME}} noting any derogatory findings.",
-      "Did internal Meta searches show a relationship with {{PERSON_NAME}}?",
+      "Did internal database searches show a relationship with {{PERSON_NAME}}?",
       "Identify any adverse media references for {{PERSON_NAME}}.",
       "What global compliance findings exist about {{PERSON_NAME}}?",
       "What global compliance findings about {{PERSON_NAME}}'s affiliate companies?",
@@ -141,7 +141,7 @@ const PROMPTS: Record<string, Record<string, string[]>> = {
   hrsa: {
     executive: [
       "Provide an executive summary for {{COMPANY_NAME}} noting any derogatory findings.",
-      "Did internal Meta searches show a relationship?",
+      "Did internal database searches show a relationship?",
       "Identify any adverse media references.",
       "What global compliance findings exist?",
       "What findings about key personnel?",
@@ -461,7 +461,7 @@ function ResearchSection({
             <textarea
               value={response}
               onChange={e => onResponseChange(e.target.value)}
-              placeholder="Paste Metamate response or enter your research findings here..."
+              placeholder="Paste AI Assistant response or enter your research findings here..."
               style={{ width: "100%", minHeight: 140, padding: "10px 12px", border: "1px solid #e4e6eb", borderRadius: 8, fontSize: 14, resize: "vertical", fontFamily: "inherit", lineHeight: 1.5 }}
             />
             <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>

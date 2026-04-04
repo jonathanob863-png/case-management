@@ -11,7 +11,7 @@ const __dirname = path.dirname(__filename);
 // Map of dashboard keys to their SOP document filenames
 const SOP_DOCS: Record<string, { filename: string; title: string }> = {
   // Platform guides
-  "clarix-user-guide": { filename: "clarix-user-guide.md", title: "TriveraCore Platform User Guide" },
+  "triveracore-user-guide": { filename: "triveracore-user-guide.md", title: "TriveraCore Platform User Guide" },
   // Core tools
   "case-management": { filename: "case-management.md", title: "Case Management SOP" },
   "razor-intelligence": { filename: "razor-intelligence.md", title: "RAZOR Intelligence SOP" },
@@ -29,6 +29,25 @@ const SOP_DOCS: Record<string, { filename: string; title: string }> = {
   "analyst-workflow": { filename: "analyst-workflow.md", title: "Analyst Workflow SOP" },
   "manager-approval-process": { filename: "manager-approval-process.md", title: "Manager Approval Process SOP" },
   "workspace-integrations": { filename: "workspace-integrations.md", title: "Workspace Integrations SOP" },
+  // Case workflow SOPs
+  "analyst-queue": { filename: "analyst-queue.md", title: "Analyst Queue SOP" },
+  "search-builder": { filename: "search-builder.md", title: "Search Builder SOP" },
+  "report-templates": { filename: "report-templates.md", title: "Report Template Engine SOP" },
+  "review-workflow": { filename: "review-workflow.md", title: "Review Workflow SOP" },
+  "cost-scorecard": { filename: "cost-scorecard.md", title: "Cost ScoreCard Dashboard SOP" },
+  "bulk-team-upload": { filename: "bulk-team-upload.md", title: "Bulk Team Upload SOP" },
+  // Report type SOPs
+  "report-orp": { filename: "report-orp.md", title: "ORP Report SOP" },
+  "report-ddrs": { filename: "report-ddrs.md", title: "DDRS Report SOP" },
+  "report-ir": { filename: "report-ir.md", title: "Investigation Report SOP" },
+  "report-ra": { filename: "report-ra.md", title: "Risk Assessment Report SOP" },
+  "report-fcr": { filename: "report-fcr.md", title: "Financial Crime Report SOP" },
+  "report-cr": { filename: "report-cr.md", title: "Compliance Report SOP" },
+  // Other SOPs
+  "country-risk-register": { filename: "country-risk-register.md", title: "Country Risk Register SOP" },
+  "entity-register": { filename: "entity-register.md", title: "Entity Register SOP" },
+  "periodic-reviews": { filename: "periodic-reviews.md", title: "Periodic Reviews SOP" },
+  "stakeholder-portal": { filename: "stakeholder-portal.md", title: "Stakeholder Portal SOP" },
 };
 
 const SOP_DOCS_DIR = path.resolve(__dirname, "../sop-docs");

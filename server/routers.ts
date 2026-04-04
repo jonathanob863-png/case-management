@@ -429,7 +429,7 @@ export const appRouter = router({
           const admins = await rawQuery(
             `SELECT name, email FROM users WHERE role IN ('admin','manager') AND email IS NOT NULL AND email != ''`
           ) as Array<{ name: string; email: string }>;
-          const portalUrl = input.portalUrl ?? 'https://app.clarix.io';
+          const portalUrl = input.portalUrl ?? process.env.PORTAL_URL ?? '';
           await Promise.allSettled(admins.map(admin =>
             sendEmailNotification(buildSopReviewEmail({
               sopTitle: sop?.title ?? `SOP #${input.id}`,
@@ -476,7 +476,7 @@ export const appRouter = router({
                 authorEmail: author.email,
                 authorName: author.name,
                 notes: input.notes,
-                portalUrl: input.portalUrl ?? 'https://app.clarix.io',
+                portalUrl: input.portalUrl ?? process.env.PORTAL_URL ?? '',
               }));
             }
           }
@@ -515,7 +515,7 @@ export const appRouter = router({
                 authorEmail: author.email,
                 authorName: author.name,
                 notes: input.notes,
-                portalUrl: input.portalUrl ?? 'https://app.clarix.io',
+                portalUrl: input.portalUrl ?? process.env.PORTAL_URL ?? '',
               }));
             }
           }

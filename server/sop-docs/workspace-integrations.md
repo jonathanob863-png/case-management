@@ -9,7 +9,7 @@
 
 ## 1. Purpose
 
-Workspace Integrations connect CLARIX to your team's messaging platforms (Slack, Microsoft Teams, Google Chat) so that operational alerts, service request notifications, and RAZOR intelligence alerts are delivered directly to the relevant channels without requiring team members to monitor the portal continuously.
+Workspace Integrations connect TriveraCore to your team's messaging platforms (Slack, Microsoft Teams, Google Chat) so that operational alerts, service request notifications, and RAZOR intelligence alerts are delivered directly to the relevant channels without requiring team members to monitor the portal continuously.
 
 ---
 

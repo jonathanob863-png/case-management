@@ -131,7 +131,7 @@ const SLIDES = [
 // ─── Mindmap Data ────────────────────────────────────────────────────────────
 
 const MINDMAP_NODES = [
-  { id: "clarix", label: "TriveraCore", x: 50, y: 50, type: "root", color: "#6366f1" },
+  { id: "triveracore", label: "TriveraCore", x: 50, y: 50, type: "root", color: "#6366f1" },
   // Portals
   { id: "requester", label: "Requester Portal", x: 15, y: 15, type: "portal", color: "#3b82f6" },
   { id: "analyst", label: "Analyst Portal", x: 85, y: 15, type: "portal", color: "#8b5cf6" },
@@ -153,10 +153,10 @@ const MINDMAP_NODES = [
 ];
 
 const MINDMAP_EDGES = [
-  ["clarix", "requester"], ["clarix", "analyst"], ["clarix", "manager"], ["clarix", "admin"],
-  ["clarix", "cases"], ["clarix", "razor"], ["clarix", "reports"], ["clarix", "compliance"],
-  ["clarix", "ai_l1"], ["ai_l1", "ai_l2"], ["ai_l2", "ai_l3"],
-  ["clarix", "training"], ["clarix", "sop"], ["clarix", "rag"],
+  ["triveracore", "requester"], ["triveracore", "analyst"], ["triveracore", "manager"], ["triveracore", "admin"],
+  ["triveracore", "cases"], ["triveracore", "razor"], ["triveracore", "reports"], ["triveracore", "compliance"],
+  ["triveracore", "ai_l1"], ["ai_l1", "ai_l2"], ["ai_l2", "ai_l3"],
+  ["triveracore", "training"], ["triveracore", "sop"], ["triveracore", "rag"],
   ["cases", "rag"], ["razor", "cases"], ["cases", "reports"],
 ];
 

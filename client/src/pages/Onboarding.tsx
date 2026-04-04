@@ -25,7 +25,7 @@ const WEEKS: TrainingWeek[] = [
       { n: "Team Pillars Overview", m: 15, t: "Q", o: "Understand the team pillars and how they interconnect.", q: "https://forms.gle/k2pyur8xfguS7AAj6" },
       { n: "GSII Threat Mgmt & Product Security", m: 30, t: "Q", o: "Threat Management scope, investigation types, team intelligence products (PT/BOLO, OOI, VR/IR, ORP).", q: "https://forms.gle/ZUiTsqCy3rp9FPSG6" },
       { n: "GDPR Impact on Operations", m: 60, t: "Q", o: "GDPR scope, impacted team products, LOD role, legal approval, video retention requirements.", q: "https://forms.gle/rGEUgggsyLUfyPcr8" },
-      { n: "Pinkerton Mandatory Training", m: 210, t: "R", o: "Complete all Pinkerton/Meta mandatory training videos.", p: ["What training videos have been assigned?", "Current status?", "Any access issues?"] },
+      { n: "Organisation Mandatory Training", m: 210, t: "R", o: "Complete all organisation mandatory training videos.", p: ["What training videos have been assigned?", "Current status?", "Any access issues?"] },
     ],
     3: [
       { n: "GSII Protective Intelligence Products & Processes", m: 60, t: "Q", o: "Protective Intelligence products, ORP, PII Removal, Badge Requests, VR/IR processes.", q: "https://forms.gle/4sVx8w6D3aeWbQ5RA" },
@@ -1072,10 +1072,10 @@ export default function Onboarding() {
             </div>
           </div>
           <div style={s.section}>
-            <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 8 }}>MetaMate AI Assistant</h3>
+            <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 8 }}>AI Assistant AI Assistant</h3>
             <div style={{ padding: 20, textAlign: "center" }}>
-              <a href="https://www.internalfb.com/intern/metamate/" target="_blank" rel="noreferrer" style={{ ...s.btn(C.pur), textDecoration: "none", fontSize: 16, padding: "14px 32px" }}>Open MetaMate</a>
-              <p style={{ fontSize: 12, color: C.g600, marginTop: 8 }}>Use MetaMate for EOD reflections, research questions, and training support</p>
+              <a href="#" target="_blank" rel="noreferrer" style={{ ...s.btn(C.pur), textDecoration: "none", fontSize: 16, padding: "14px 32px" }}>Open AI Assistant</a>
+              <p style={{ fontSize: 12, color: C.g600, marginTop: 8 }}>Use AI Assistant for EOD reflections, research questions, and training support</p>
             </div>
           </div>
         </div>

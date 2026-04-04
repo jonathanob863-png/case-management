@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 
 const PROVIDERS = [
-  { id: "builtin", name: "Built-in (Manus)", desc: "Platform-provided LLM — no API key required", icon: Zap, color: "text-emerald-400" },
+  { id: "builtin", name: "Built-in (Platform)", desc: "Platform-provided LLM — no API key required", icon: Zap, color: "text-emerald-400" },
   { id: "openai", name: "OpenAI", desc: "GPT-4o, GPT-4, GPT-3.5 Turbo", icon: Brain, color: "text-green-400" },
   { id: "anthropic", name: "Anthropic", desc: "Claude 3.5 Sonnet, Claude 3 Opus, Claude 3 Haiku", icon: Shield, color: "text-orange-400" },
   { id: "azure", name: "Azure OpenAI", desc: "Microsoft Azure-hosted OpenAI models", icon: Globe, color: "text-blue-400" },

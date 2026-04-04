@@ -28,7 +28,7 @@ const CATEGORIES = [
 ];
 
 const OFFICES = [
-  {n:"Menlo Park",lat:37.4848,lng:-122.1484},{n:"New York",lat:40.7506,lng:-74.0027},
+  {n:"New York",lat:37.4848,lng:-122.1484},{n:"New York",lat:40.7506,lng:-74.0027},
   {n:"London",lat:51.5074,lng:-0.1278},{n:"Dublin",lat:53.3498,lng:-6.2603},
   {n:"Paris",lat:48.8566,lng:2.3522},{n:"Singapore",lat:1.3521,lng:103.8198},
   {n:"Tokyo",lat:35.6762,lng:139.6503},{n:"Sao Paulo",lat:-23.5505,lng:-46.6333},

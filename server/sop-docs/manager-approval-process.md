@@ -68,7 +68,7 @@ For ORP, IR, DDRS, and Subject Monitoring requests involving named individuals:
 TriveraCore provides an **auto-assign suggestion** based on:
 - Current analyst capacity (weekly hours available vs. used)
 - Analyst schedule (on-shift vs. off-shift)
-- Regional alignment (EMEA, APAC, MPK)
+- Regional alignment (EMEA, APAC, AMER)
 - Workload distribution (lowest utilisation % ranked first)
 
 **Manager action:**

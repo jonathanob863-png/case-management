@@ -62,7 +62,7 @@ function WowBadge({ current, prev }: { current: number; prev: number }) {
   );
 }
 
-const REGIONS = ["MPK", "EMEA", "APAC"] as const;
+const REGIONS = ["AMER", "LATAM", "EMEA", "APAC"] as const;
 
 // ─── component ────────────────────────────────────────────────────────────────
 

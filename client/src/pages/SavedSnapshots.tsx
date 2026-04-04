@@ -94,7 +94,7 @@ export default function SavedSnapshots() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `clarix-snapshot-${snap.id}.txt`;
+    a.download = `triveracore-snapshot-${snap.id}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -106,7 +106,7 @@ export default function SavedSnapshots() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `clarix-snapshots-archive-${new Date().toISOString().split("T")[0]}.json`;
+    a.download = `triveracore-snapshots-archive-${new Date().toISOString().split("T")[0]}.json`;
     a.click();
     URL.revokeObjectURL(url);
     const csvRows = [
@@ -123,7 +123,7 @@ export default function SavedSnapshots() {
     const csvUrl = URL.createObjectURL(csvBlob);
     const csvA = document.createElement("a");
     csvA.href = csvUrl;
-    csvA.download = `clarix-snapshots-archive-${new Date().toISOString().split("T")[0]}.csv`;
+    csvA.download = `triveracore-snapshots-archive-${new Date().toISOString().split("T")[0]}.csv`;
     csvA.click();
     URL.revokeObjectURL(csvUrl);
   };

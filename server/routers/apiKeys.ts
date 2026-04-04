@@ -7,7 +7,7 @@
  * Scopes: read | write | admin
  *
  * Usage:
- *   Authorization: Bearer clarix_<random>
+ *   Authorization: Bearer tc_<random>
  */
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
@@ -28,7 +28,7 @@ function hashKey(rawKey: string): string {
 
 function generateRawKey(): string {
   const random = crypto.randomBytes(32).toString("hex");
-  return `clarix_${random}`;
+  return `tc_${random}`;
 }
 
 // ─── tRPC Router ─────────────────────────────────────────────────────────────
@@ -75,7 +75,7 @@ export const apiKeysRouter = router({
       const db = await getDb();
       const rawKey = generateRawKey();
       const keyHash = hashKey(rawKey);
-      const keyPrefix = rawKey.slice(0, 14); // "clarix_" + 7 chars
+      const keyPrefix = rawKey.slice(0, 14); // "tc_" + 7 chars
 
       const expiresAt = input.expiresInDays
         ? new Date(Date.now() + input.expiresInDays * 86_400_000)
@@ -138,7 +138,7 @@ export const apiKeysRouter = router({
  */
 export async function apiKeyMiddleware(req: Request, _res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
-  if (!authHeader?.startsWith("Bearer clarix_")) {
+  if (!authHeader?.startsWith("Bearer tc_")) {
     return next();
   }
 
@@ -204,7 +204,7 @@ export function createApiV1Router(): Router {
   apiRouter.use((req: Request, res: Response, next: NextFunction) => {
     const key = (req as any).apiKey;
     if (!key) {
-      return res.status(401).json({ error: "Valid API key required. Use Authorization: Bearer clarix_<key>" });
+      return res.status(401).json({ error: "Valid API key required. Use Authorization: Bearer tc_<key>" });
     }
     return next();
   });

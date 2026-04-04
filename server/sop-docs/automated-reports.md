@@ -9,7 +9,7 @@
 
 ## 1. Purpose
 
-The Automated Report Builder generates structured operational reports from live CLARIX data — eliminating manual compilation and ensuring consistent, accurate outputs for internal and external distribution.
+The Automated Report Builder generates structured operational reports from live TriveraCore data — eliminating manual compilation and ensuring consistent, accurate outputs for internal and external distribution.
 
 ---
 
@@ -29,7 +29,7 @@ The Automated Report Builder generates structured operational reports from live 
 1. Navigate to **Report Builder** in the sidebar
 2. Select the **Report Type** from the dropdown
 3. Set the **Date Range** (or select a predefined period: This Week, Last Week, This Month, etc.)
-4. Select the **Region** (Global, APAC, EMEA, MPK, or All)
+4. Select the **Region** (Global, APAC, EMEA, AMER, or All)
 5. Click **Generate Report**
 6. The AI assembles the report from live data — this takes 10–30 seconds
 7. Review the generated report in the preview panel

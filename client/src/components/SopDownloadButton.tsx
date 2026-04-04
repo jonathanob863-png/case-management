@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 
 // Map sopKey → human-readable search term used in SOP Bot
 const SOP_KEY_TO_SEARCH: Record<string, string> = {
-  "clarix-user-guide": "TriveraCore Platform User Guide",
+  "triveracore-user-guide": "TriveraCore Platform User Guide",
   "case-management": "Case Management",
   "razor-intelligence": "RAZOR Intelligence",
   "monitoring-searches": "Monitoring Searches",

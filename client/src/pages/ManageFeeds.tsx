@@ -41,7 +41,7 @@ const LAYER_OPTIONS = [
   { value: "natural",    label: "Natural Events", color: "#eab308" },
 ];
 
-const REGION_OPTIONS = ["GLOBAL","EMEA","APAC","AMER","LATAM","MPK","EU","NA"];
+const REGION_OPTIONS = ["GLOBAL","EMEA","APAC","AMER","LATAM","AMER","EU","NA"];
 
 const ICON_OPTIONS = [
   "radio","cpu","shield","swords","flame","dollar-sign","anchor","cloud-lightning",

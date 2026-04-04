@@ -1320,3 +1320,15 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Build ScoreCard dashboard frontend with regional breakdown, targets, variance
 - [x] Integrate scorecard into weekly reports and QBR metrics
 - [x] Remove irrelevant metrics (e.g., "Threats Against Meta") — make configurable per team
+
+## Sprint v21 — Production Readiness & Presentations
+- [x] Audit and remove ALL remaining IIC/Manus/Meta references across entire codebase
+- [x] Case-to-report auto-linking — Launch Template auto-populates report with case data (already wired in caseWorkflow.reports.create)
+- [x] Monitoring-to-search automation — approved monitoring requests auto-create search workflows (already wired in caseWorkflow.reports.create)
+- [x] Auto-flowing data pipeline — ScoreCard auto-populates from completed cases without manual entry (fixed column mismatches)
+- [x] Debug and fix all modules — full TypeScript audit and test suite (0 TS errors, 95/95 tests pass)
+- [x] Build SOPs for: Analyst Queue, Search Builder, Report Templates, Review Workflow, Cost ScoreCard, Bulk Team Upload
+- [x] Production readiness audit — ensure system works independently from Manus (local auth, all routes verified, 0 TS errors, 95/95 tests)
+- [x] Review and update all presentations with current feature set (all 4 decks updated)
+- [x] Ensure all data flows are automatic (no manual entry required for metrics)
+- [x] Remove any hardcoded IIC-specific tracking items (Threats Against Meta, etc.)
