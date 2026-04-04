@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { router, protectedProcedure } from "../_core/trpc";
+import { TRPCError } from "@trpc/server";
 import { notifyOwner } from "../_core/notification";
 import mysql from "mysql2/promise";
 
@@ -242,7 +243,7 @@ export const gdprGatingRouter = router({
       const conn = await getConn();
       try {
         const [rows] = await conn.execute("SELECT caseId FROM gdpr_case_approvals WHERE id = ?", [input.approvalId]) as [any[], any];
-        if (!rows.length) throw new Error("Approval not found");
+        if (!rows.length) throw new TRPCError({ code: "NOT_FOUND", message: "Approval not found" });
         await conn.execute(
           "UPDATE gdpr_case_approvals SET status = 'approved', approvedBy = ?, approvedAt = NOW() WHERE id = ?",
           [ctx.user.name, input.approvalId]
@@ -263,7 +264,7 @@ export const gdprGatingRouter = router({
       const conn = await getConn();
       try {
         const [rows] = await conn.execute("SELECT caseId FROM gdpr_case_approvals WHERE id = ?", [input.approvalId]) as [any[], any];
-        if (!rows.length) throw new Error("Approval not found");
+        if (!rows.length) throw new TRPCError({ code: "NOT_FOUND", message: "Approval not found" });
         await conn.execute(
           "UPDATE gdpr_case_approvals SET status = 'rejected', approvedBy = ?, approvedAt = NOW(), rejectionReason = ? WHERE id = ?",
           [ctx.user.name, input.reason, input.approvalId]

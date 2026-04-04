@@ -11,7 +11,7 @@ import { useState, useCallback, useRef, useMemo, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { MapView } from "@/components/Map";
 import { MarkerClusterer } from "@googlemaps/markerclusterer";
-import * as XLSX from "xlsx";
+import ExcelJS from "exceljs";
 import {
   Zap, MapPin, Shield, Users, Building2,
   Eye, EyeOff, RefreshCw, X, ChevronRight, Globe,
@@ -644,7 +644,7 @@ export default function IntelHub() {
   // ── Bulk upload parser ────────────────────────────────────────────────────
   const parseFile = useCallback((file: File) => {
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
       try {
         const data = e.target?.result;
         let rows: any[] = [];
@@ -658,9 +658,23 @@ export default function IntelHub() {
             return Object.fromEntries(headers.map((h, i) => [h, vals[i] ?? ""]));
           });
         } else {
-          const wb = XLSX.read(data, { type: "array" });
-          const ws = wb.Sheets[wb.SheetNames[0]];
-          rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
+          const wb = new ExcelJS.Workbook();
+          await wb.xlsx.load(data as ArrayBuffer);
+          const ws = wb.worksheets[0];
+          if (ws && ws.rowCount > 0) {
+            const headers: string[] = [];
+            ws.getRow(1).eachCell((cell, colNum) => {
+              headers[colNum - 1] = String(cell.value ?? "").trim().toLowerCase();
+            });
+            ws.eachRow((row, rowNum) => {
+              if (rowNum === 1) return;
+              const obj: Record<string, string> = {};
+              row.eachCell((cell, colNum) => {
+                obj[headers[colNum - 1] ?? `col${colNum}`] = String(cell.value ?? "");
+              });
+              rows.push(obj);
+            });
+          }
         }
 
         const parsed: UploadedLocation[] = rows

@@ -13,7 +13,8 @@ import {
   Shield, AlertTriangle, Eye, Search, Bot, FileText, List,
   Plus, RefreshCw, ChevronRight, MapPin, Clock, Globe,
   TrendingUp, Zap, Target, Radio, X, ExternalLink, Send,
-  Sparkles, BrainCircuit, Copy, CheckCheck, Filter, Rss, ToggleLeft, ToggleRight, Trash2, FolderOpen
+  Sparkles, BrainCircuit, Copy, CheckCheck, Filter, Rss, ToggleLeft, ToggleRight, Trash2, FolderOpen,
+  Save, History, Play, Pause, Archive, Bookmark
 } from "lucide-react";
 import { MapView } from "@/components/Map";
 
@@ -462,74 +463,249 @@ function SearchBuilder() {
   const [query, setQuery] = useState("");
   const [region, setRegion] = useState("ALL");
   const [severity, setSeverity] = useState("ALL");
-  const { data: results = [], isLoading, refetch } = trpc.razor.getOsintFeed.useQuery(
-    {
-      region: region === "ALL" ? undefined : region,
-      severity: severity === "ALL" ? undefined : severity,
-      limit: 100,
-    },
-    { enabled: false }
-  );
+  const [searchTab, setSearchTab] = useState<"search" | "saved" | "history">("search");
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showSaveDialog, setShowSaveDialog] = useState(false);
+  const [saveName, setSaveName] = useState("");
+  const [saveDesc, setSaveDesc] = useState("");
+  const [saveCadence, setSaveCadence] = useState("manual");
 
-  const filtered = results.filter((e: any) =>
-    !query || e.title?.toLowerCase().includes(query.toLowerCase()) || e.summary?.toLowerCase().includes(query.toLowerCase())
-  );
+  const { data: savedSearches = [], refetch: refetchSaved } = trpc.razor.listSavedSearches.useQuery();
+  const { data: searchHistory = [], refetch: refetchHistory } = trpc.razor.listSearchResults.useQuery({ limit: 50 });
+  const executeSearch = trpc.razor.executeSearch.useMutation();
+  const createSaved = trpc.razor.createSavedSearch.useMutation();
+  const updateSaved = trpc.razor.updateSavedSearch.useMutation();
+  const deleteSaved = trpc.razor.deleteSavedSearch.useMutation();
+
+  const handleSearch = async (searchId?: number) => {
+    setIsSearching(true);
+    try {
+      const result = await executeSearch.mutateAsync({
+        searchId,
+        query,
+        region: region === "ALL" ? undefined : region,
+        severity: severity === "ALL" ? undefined : severity,
+      });
+      setSearchResults(result.results);
+      toast.success(`Found ${result.resultCount} results — stored in database`);
+      refetchHistory();
+      if (searchId) refetchSaved();
+    } catch {
+      toast.error("Search failed");
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!saveName.trim() || !query.trim()) return;
+    try {
+      await createSaved.mutateAsync({
+        name: saveName, description: saveDesc, query,
+        region: region === "ALL" ? undefined : region,
+        severity: severity === "ALL" ? undefined : severity,
+        cadence: saveCadence as any,
+      });
+      toast.success("Search saved");
+      setShowSaveDialog(false);
+      setSaveName(""); setSaveDesc("");
+      refetchSaved();
+    } catch { toast.error("Failed to save search"); }
+  };
+
+  const handleLoadSearch = (s: any) => {
+    setQuery(s.query || "");
+    setRegion(s.region || "ALL");
+    setSeverity(s.severity || "ALL");
+    setSearchTab("search");
+    toast.info(`Loaded: ${s.name}`);
+  };
+
+  const handleToggleCadence = async (id: number, currentCadence: string) => {
+    const next = currentCadence === "manual" ? "daily" : "manual";
+    await updateSaved.mutateAsync({ id, cadence: next as any });
+    refetchSaved();
+    toast.success(next === "manual" ? "Scheduling disabled" : "Scheduled daily");
+  };
+
+  const handleDeleteSearch = async (id: number) => {
+    await deleteSaved.mutateAsync({ id });
+    refetchSaved();
+    toast.success("Search deleted");
+  };
 
   return (
     <div className="space-y-4">
-      <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
-        <h2 className="text-sm font-semibold text-white mb-3 flex items-center gap-2"><Search size={14} className="text-blue-400" /> RAZOR Search Builder</h2>
-        <div className="flex gap-3 flex-wrap">
-          <Input
-            placeholder="Search keyword, title, or summary…"
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            className="flex-1 min-w-48 bg-gray-800 border-gray-700 text-white"
-          />
-          <Select value={region} onValueChange={setRegion}>
-            <SelectTrigger className="w-32 bg-gray-800 border-gray-700 text-white">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="bg-gray-800 border-gray-700">
-              {["ALL", "GLOBAL", "APAC", "EMEA", "AMER"].map(r => (
-                <SelectItem key={r} value={r} className="text-white">{r}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={severity} onValueChange={setSeverity}>
-            <SelectTrigger className="w-32 bg-gray-800 border-gray-700 text-white">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="bg-gray-800 border-gray-700">
-              {["ALL", "critical", "high", "medium", "low"].map(s => (
-                <SelectItem key={s} value={s} className="text-white capitalize">{s}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button onClick={() => refetch()} className="bg-blue-600 hover:bg-blue-700 text-white">
-            <Search size={14} className="mr-1" /> Search
-          </Button>
-        </div>
+      {/* Sub-tabs */}
+      <div className="flex gap-1 bg-gray-900 border border-gray-800 rounded-lg p-1">
+        {(["search", "saved", "history"] as const).map(t => (
+          <button key={t} onClick={() => setSearchTab(t)}
+            className={`flex-1 px-3 py-1.5 rounded text-xs font-medium flex items-center justify-center gap-1.5 ${searchTab === t ? "bg-blue-600 text-white" : "text-gray-400 hover:text-white"}`}>
+            {t === "search" && <><Search size={12} /> Search</>}
+            {t === "saved" && <><Bookmark size={12} /> Saved ({savedSearches.length})</>}
+            {t === "history" && <><History size={12} /> History ({searchHistory.length})</>}
+          </button>
+        ))}
       </div>
-      {isLoading ? (
-        <div className="text-center py-10 text-gray-400">Searching…</div>
-      ) : filtered.length > 0 ? (
-        <div className="space-y-2">
-          <p className="text-xs text-gray-400">{filtered.length} results</p>
-          {filtered.map((e: any) => (
-            <div key={e.id} className="bg-gray-900 border border-gray-800 rounded-lg p-3">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${SEVERITY_COLORS[e.severity] ?? ''}`}>{e.severity}</span>
-                <span className="text-sm font-medium text-white">{e.title}</span>
-                <span className="text-[10px] text-gray-500 bg-gray-800 px-1.5 py-0.5 rounded">{e.monitor_id}</span>
-                {e.region && <span className={`text-[10px] ${REGION_COLORS[e.region] ?? 'text-gray-400'}`}>{e.region}</span>}
+
+      {/* Search Tab */}
+      {searchTab === "search" && (
+        <>
+          <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+            <h2 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+              <Search size={14} className="text-blue-400" /> RAZOR Search Builder
+              <span className="text-[10px] text-green-400 ml-auto">Results stored in database</span>
+            </h2>
+            <div className="flex gap-3 flex-wrap">
+              <Input placeholder="Search keyword, title, or summary\u2026" value={query}
+                onChange={e => setQuery(e.target.value)}
+                className="flex-1 min-w-48 bg-gray-800 border-gray-700 text-white"
+                onKeyDown={e => e.key === "Enter" && handleSearch()} />
+              <Select value={region} onValueChange={setRegion}>
+                <SelectTrigger className="w-32 bg-gray-800 border-gray-700 text-white"><SelectValue /></SelectTrigger>
+                <SelectContent className="bg-gray-800 border-gray-700">
+                  {["ALL", "GLOBAL", "APAC", "EMEA", "AMER"].map(r => (
+                    <SelectItem key={r} value={r} className="text-white">{r}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={severity} onValueChange={setSeverity}>
+                <SelectTrigger className="w-32 bg-gray-800 border-gray-700 text-white"><SelectValue /></SelectTrigger>
+                <SelectContent className="bg-gray-800 border-gray-700">
+                  {["ALL", "critical", "high", "medium", "low"].map(s => (
+                    <SelectItem key={s} value={s} className="text-white capitalize">{s}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button onClick={() => handleSearch()} disabled={isSearching}
+                className="bg-blue-600 hover:bg-blue-700 text-white">
+                {isSearching ? <RefreshCw size={14} className="mr-1 animate-spin" /> : <Search size={14} className="mr-1" />}
+                {isSearching ? "Searching\u2026" : "Search"}
+              </Button>
+              {query && (
+                <Button variant="outline" onClick={() => setShowSaveDialog(true)}
+                  className="border-gray-700 text-gray-300 hover:text-white">
+                  <Save size={14} className="mr-1" /> Save
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {/* Save Dialog */}
+          <Dialog open={showSaveDialog} onOpenChange={setShowSaveDialog}>
+            <DialogContent className="bg-gray-900 border-gray-700 text-white">
+              <DialogHeader><DialogTitle>Save Search</DialogTitle></DialogHeader>
+              <div className="space-y-3">
+                <div><Label className="text-gray-300">Name</Label>
+                  <Input value={saveName} onChange={e => setSaveName(e.target.value)}
+                    placeholder="e.g. Critical EMEA Threats" className="bg-gray-800 border-gray-700 text-white" /></div>
+                <div><Label className="text-gray-300">Description</Label>
+                  <Input value={saveDesc} onChange={e => setSaveDesc(e.target.value)}
+                    placeholder="Optional description" className="bg-gray-800 border-gray-700 text-white" /></div>
+                <div><Label className="text-gray-300">Schedule</Label>
+                  <Select value={saveCadence} onValueChange={setSaveCadence}>
+                    <SelectTrigger className="bg-gray-800 border-gray-700 text-white"><SelectValue /></SelectTrigger>
+                    <SelectContent className="bg-gray-800 border-gray-700">
+                      <SelectItem value="manual" className="text-white">Manual only</SelectItem>
+                      <SelectItem value="hourly" className="text-white">Every hour</SelectItem>
+                      <SelectItem value="daily" className="text-white">Daily</SelectItem>
+                      <SelectItem value="weekly" className="text-white">Weekly</SelectItem>
+                    </SelectContent>
+                  </Select></div>
+                <div className="text-[10px] text-gray-500">Query: "{query}" | Region: {region} | Severity: {severity}</div>
+                <Button onClick={handleSave} disabled={!saveName.trim()} className="w-full bg-blue-600 hover:bg-blue-700">
+                  <Save size={14} className="mr-1" /> Save Search
+                </Button>
               </div>
-              <p className="text-xs text-gray-400 mt-1">{e.summary}</p>
-              <div className="text-[10px] text-gray-600 mt-1">{timeAgo(Number(e.created_at))}</div>
+            </DialogContent>
+          </Dialog>
+
+          {/* Results */}
+          {searchResults.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs text-gray-400">{searchResults.length} results (stored in database)</p>
+              {searchResults.map((e: any) => (
+                <div key={e.id} className="bg-gray-900 border border-gray-800 rounded-lg p-3">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${SEVERITY_COLORS[e.severity] ?? ''}`}>{e.severity}</span>
+                    <span className="text-sm font-medium text-white">{e.title}</span>
+                    <span className="text-[10px] text-gray-500 bg-gray-800 px-1.5 py-0.5 rounded">{e.monitor_id}</span>
+                    {e.region && <span className={`text-[10px] ${REGION_COLORS[e.region] ?? 'text-gray-400'}`}>{e.region}</span>}
+                  </div>
+                  <p className="text-xs text-gray-400 mt-1">{e.summary}</p>
+                  <div className="text-[10px] text-gray-600 mt-1">{timeAgo(Number(e.created_at))}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Saved Searches Tab */}
+      {searchTab === "saved" && (
+        <div className="space-y-2">
+          {savedSearches.length === 0 ? (
+            <div className="text-center py-10 text-gray-500">No saved searches yet. Run a search and click Save.</div>
+          ) : savedSearches.map((s: any) => (
+            <div key={s.id} className="bg-gray-900 border border-gray-800 rounded-lg p-3">
+              <div className="flex items-center gap-2">
+                <Bookmark size={14} className="text-blue-400" />
+                <span className="text-sm font-medium text-white flex-1">{s.name}</span>
+                <Badge className={`text-[10px] ${s.cadence === 'manual' ? 'bg-gray-700 text-gray-300' : 'bg-green-900 text-green-300'}`}>
+                  {s.cadence === 'manual' ? 'Manual' : s.cadence}
+                </Badge>
+                {s.isActive && <span className="w-2 h-2 rounded-full bg-green-500" />}
+              </div>
+              {s.description && <p className="text-xs text-gray-400 mt-1">{s.description}</p>}
+              <div className="text-[10px] text-gray-500 mt-1">
+                Query: "{s.query}" | Region: {s.region || 'ALL'} | Severity: {s.severity || 'ALL'}
+                {s.lastRunAt && <> | Last run: {timeAgo(Number(s.lastRunAt))}</>}
+              </div>
+              <div className="flex gap-2 mt-2">
+                <Button size="sm" variant="outline" onClick={() => handleLoadSearch(s)}
+                  className="text-xs border-gray-700 text-gray-300 hover:text-white h-7">
+                  <FolderOpen size={12} className="mr-1" /> Load
+                </Button>
+                <Button size="sm" onClick={() => { handleLoadSearch(s); setTimeout(() => handleSearch(s.id), 100); }}
+                  className="text-xs bg-blue-600 hover:bg-blue-700 h-7">
+                  <Play size={12} className="mr-1" /> Run Now
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => handleToggleCadence(s.id, s.cadence)}
+                  className="text-xs border-gray-700 text-gray-300 hover:text-white h-7">
+                  {s.cadence === 'manual' ? <><Clock size={12} className="mr-1" /> Schedule</> : <><Pause size={12} className="mr-1" /> Unschedule</>}
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => handleDeleteSearch(s.id)}
+                  className="text-xs border-red-800 text-red-400 hover:text-red-300 hover:bg-red-900/20 h-7 ml-auto">
+                  <Trash2 size={12} />
+                </Button>
+              </div>
             </div>
           ))}
         </div>
-      ) : null}
+      )}
+
+      {/* History Tab */}
+      {searchTab === "history" && (
+        <div className="space-y-2">
+          {searchHistory.length === 0 ? (
+            <div className="text-center py-10 text-gray-500">No search history yet. Execute a search to see results here.</div>
+          ) : searchHistory.map((h: any) => (
+            <div key={h.id} className="bg-gray-900 border border-gray-800 rounded-lg p-3">
+              <div className="flex items-center gap-2">
+                <History size={14} className="text-gray-400" />
+                <span className="text-sm text-white flex-1">"{h.query}"</span>
+                <Badge className="bg-blue-900 text-blue-300 text-[10px]">{h.resultCount} results</Badge>
+              </div>
+              <div className="text-[10px] text-gray-500 mt-1">
+                {h.region && <>Region: {h.region} | </>}
+                {h.severity && <>Severity: {h.severity} | </>}
+                By: {h.executedBy} | {timeAgo(Number(h.executedAt))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

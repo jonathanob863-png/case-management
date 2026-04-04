@@ -375,14 +375,45 @@ export const cmsRouter = router({
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+
+        // Parse @mentions from content
+        const mentionRegex = /@([\w.\-]+(?:\s[\w.\-]+)?)/g;
+        const mentions: string[] = [];
+        let match;
+        while ((match = mentionRegex.exec(input.content)) !== null) {
+          mentions.push(match[1].trim());
+        }
+
+        // Auto-set type to "mention" if @mentions found and no type specified
+        const noteType = mentions.length > 0 && !input.type ? "mention" : (input.type ?? "note");
+
         await db.insert(caseNotes).values({
           ...input,
+          type: noteType,
           authorName: ctx.user.name ?? undefined,
           authorEmail: ctx.user.email ?? undefined,
           createdBy: ctx.user.id,
         });
+
+        // Send notification for each @mentioned team member
+        if (mentions.length > 0) {
+          const caseRows = await db.select().from(cases).where(eq(cases.id, input.caseId)).limit(1);
+          const caseRef = caseRows[0]?.caseRef ?? `#${input.caseId}`;
+          const { notifyOwner } = await import("../_core/notification");
+          await notifyOwner({
+            title: `@Mention in Case ${caseRef}`,
+            content: [
+              `${ctx.user.name} mentioned ${mentions.join(", ")} in case ${caseRef}`,
+              ``,
+              `Comment: ${input.content.substring(0, 500)}`,
+              ``,
+              `Type: ${noteType}`,
+            ].join("\n"),
+          });
+        }
+
         await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
-        return { success: true };
+        return { success: true, mentionsFound: mentions };
       }),
   }),
 

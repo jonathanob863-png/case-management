@@ -153,9 +153,9 @@
 ## Missing Features Batch (Apr 2026)
 
 ### New Dashboards
-- [ ] PTO Calendar dashboard — team leave management with regional public holidays (EMEA, APAC, AMER, LATAM)
-- [ ] Hours Tracking dashboard — weekly hours logging per coordinator with approval workflow and running totals
-- [ ] Workload View — per-person task distribution drill-down cards with capacity indicators
+- [x] PTO Calendar dashboard — team leave management with regional public holidays (EMEA, APAC, AMER, LATAM)
+- [x] Hours Tracking dashboard — weekly hours logging per coordinator with approval workflow and running totals
+- [x] Workload View — per-person task distribution drill-down cards with capacity indicators
 
 ### Case Management Enhancements
 - [ ] Save AI output to case notes — "Save to Case" button on AI Summariser and Comms Drafter panels
@@ -1500,3 +1500,43 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Review data encryption at rest and in transit (TLS enforced, TiDB encryption)
 - [x] Build SECURITY_ARCHITECTURE.md with 30+ recommendations, hardening checklist, compliance framework alignment
 - [x] Create security hardening checklist (immediate, 30-day, 90-day priorities)
+
+## Sprint v25 — Security Hardening & Feature Completion
+
+### Security Hardening
+- [x] Implement AES-256 field-level encryption for executive PII (email, linkedinUrl, twitterHandle)
+- [x] Build encryption utility module (server/encryption.ts — AES-256-GCM with random IV)
+- [x] Apply encryption to exec_profiles sensitive fields on write, decrypt on read
+- [x] Replace vulnerable xlsx package with exceljs (2 high-severity CVEs resolved)
+
+### Executive Intelligence Email Delivery
+- [x] Wire sentiment report generation to send formatted HTML emails via notifyOwner()
+- [x] Add email delivery status tracking to exec_sentiment_reports table (deliveryStatus, deliveredAt)
+
+### New Dashboards
+- [x] PTO Calendar dashboard — team leave management with regional public holidays
+- [x] Hours Tracking dashboard — weekly hours logging per coordinator with approval workflow
+- [x] Workload View — per-person task distribution drill-down cards
+
+### Case Management Enhancements
+- [x] Save AI output to case notes — already exists (saveToNoteMut in CmsDashboard)
+- [x] Comm type selector — already exists (dropdown in CmsDashboard Comms Drafter)
+- [x] @Mentions & notifications — tag team members in case comments triggers notifyOwner()
+
+### Platform Quality
+- [x] Role-based access control on UI — already exists (adminProcedure, role checks across routers)
+- [x] Global search — already exists (GlobalSearch component in header)
+- [x] Audit trail / activity log — already exists (ActivityLog.tsx, case_audit_log, fin_inv_audit_log tables)
+
+## Sprint v26 — RAZOR Search Database Migration
+- [x] Audit current RAZOR search flow (already DB-backed via razor_osint_entries, RSS ingestion)
+- [x] Create razor_saved_searches table (name, query, region, severity, monitors, cadence, scheduling)
+- [x] Create razor_search_results table (search_id, query, result_count, results_json, executed_by, executed_at)
+- [x] Add saved search CRUD procedures to RAZOR router (create, list, update, delete)
+- [x] Add executeSearch procedure that queries DB and stores results in razor_search_results
+- [x] Add search results history procedures (list, detail view)
+- [x] Replace SearchBuilder frontend with enhanced 3-tab version (Search, Saved, History)
+- [x] Add Save button to search results for saving search configurations
+- [x] Add cadence scheduling UI (manual/hourly/daily/weekly) for saved searches
+- [x] Add search history view with result counts and execution timestamps
+- [x] All RAZOR data now fully database-backed — no spreadsheet dependency

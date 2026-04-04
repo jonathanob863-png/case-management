@@ -1067,6 +1067,215 @@ export const razorRouter = router({
         } catch { return null; }
       } finally { await conn.end(); }
     }),
+
+  // ── Saved Searches ──────────────────────────────────────────────────────────
+  listSavedSearches: protectedProcedure
+    .query(async ({ ctx }) => {
+      const conn = await getRawConn();
+      try {
+        const [rows] = await conn.execute(
+          `SELECT * FROM razor_saved_searches ORDER BY created_at DESC`
+        ) as any[];
+        return (rows as any[]).map((r: any) => ({
+          id: r.id, name: r.name, description: r.description,
+          query: r.query_text, region: r.region, severity: r.severity,
+          monitors: r.monitors, cadence: r.cadence, isActive: !!r.is_active,
+          lastRunAt: r.last_run_at, nextRunAt: r.next_run_at,
+          createdBy: r.created_by, createdAt: r.created_at,
+        }));
+      } finally { await conn.end(); }
+    }),
+
+  createSavedSearch: protectedProcedure
+    .input(z.object({
+      name: z.string().min(1).max(256),
+      description: z.string().max(1024).optional(),
+      query: z.string().max(2048),
+      region: z.string().max(64).optional(),
+      severity: z.string().max(64).optional(),
+      monitors: z.string().max(1024).optional(),
+      cadence: z.enum(["manual", "hourly", "daily", "weekly"]).default("manual"),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const conn = await getRawConn();
+      try {
+        const now = Date.now();
+        let nextRun: number | null = null;
+        if (input.cadence !== "manual") {
+          const intervals: Record<string, number> = { hourly: 3600000, daily: 86400000, weekly: 604800000 };
+          nextRun = now + (intervals[input.cadence] ?? 86400000);
+        }
+        const [result] = await conn.execute(
+          `INSERT INTO razor_saved_searches (name, description, query_text, region, severity, monitors, cadence, is_active, last_run_at, next_run_at, created_by, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 1, NULL, ?, ?, ?)`,
+          [input.name, input.description ?? null, input.query, input.region ?? null,
+           input.severity ?? null, input.monitors ?? null, input.cadence,
+           nextRun, ctx.user.name ?? ctx.user.email ?? "Unknown", now]
+        ) as any[];
+        return { success: true, id: (result as any).insertId };
+      } finally { await conn.end(); }
+    }),
+
+  updateSavedSearch: protectedProcedure
+    .input(z.object({
+      id: z.number(),
+      name: z.string().min(1).max(256).optional(),
+      cadence: z.enum(["manual", "hourly", "daily", "weekly"]).optional(),
+      isActive: z.boolean().optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const conn = await getRawConn();
+      try {
+        const sets: string[] = [];
+        const params: any[] = [];
+        if (input.name !== undefined) { sets.push("name = ?"); params.push(input.name); }
+        if (input.cadence !== undefined) {
+          sets.push("cadence = ?"); params.push(input.cadence);
+          if (input.cadence !== "manual") {
+            const intervals: Record<string, number> = { hourly: 3600000, daily: 86400000, weekly: 604800000 };
+            sets.push("next_run_at = ?"); params.push(Date.now() + (intervals[input.cadence] ?? 86400000));
+          } else {
+            sets.push("next_run_at = NULL");
+          }
+        }
+        if (input.isActive !== undefined) { sets.push("is_active = ?"); params.push(input.isActive ? 1 : 0); }
+        if (sets.length === 0) return { success: true };
+        params.push(input.id);
+        await conn.execute(`UPDATE razor_saved_searches SET ${sets.join(", ")} WHERE id = ?`, params);
+        return { success: true };
+      } finally { await conn.end(); }
+    }),
+
+  deleteSavedSearch: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      const conn = await getRawConn();
+      try {
+        await conn.execute(`DELETE FROM razor_search_results WHERE search_id = ?`, [input.id]);
+        await conn.execute(`DELETE FROM razor_saved_searches WHERE id = ?`, [input.id]);
+        return { success: true };
+      } finally { await conn.end(); }
+    }),
+
+  // ── Execute Search & Store Results ──────────────────────────────────────────
+  executeSearch: protectedProcedure
+    .input(z.object({
+      searchId: z.number().optional(),
+      query: z.string().max(2048),
+      region: z.string().max(64).optional(),
+      severity: z.string().max(64).optional(),
+      monitors: z.string().max(1024).optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const conn = await getRawConn();
+      try {
+        // Build the search query against razor_osint_entries
+        let sql = `SELECT id, monitor_id, title, summary, source, source_url, region, severity, category, location, lat, lng, escalated, dismissed, analyst, created_at
+                   FROM razor_osint_entries WHERE dismissed = 0`;
+        const params: any[] = [];
+
+        if (input.query) {
+          sql += ` AND (title LIKE ? OR summary LIKE ?)`;
+          const like = `%${input.query}%`;
+          params.push(like, like);
+        }
+        if (input.region && input.region !== "ALL") {
+          sql += ` AND region = ?`; params.push(input.region);
+        }
+        if (input.severity && input.severity !== "ALL") {
+          sql += ` AND severity = ?`; params.push(input.severity);
+        }
+        if (input.monitors) {
+          const monitorList = input.monitors.split(",").map(m => m.trim()).filter(Boolean);
+          if (monitorList.length > 0) {
+            sql += ` AND monitor_id IN (${monitorList.map(() => "?").join(",")})`;
+            params.push(...monitorList);
+          }
+        }
+        sql += ` ORDER BY created_at DESC LIMIT 200`;
+
+        const [rows] = await conn.execute(sql, params) as any[];
+        const results = rows as any[];
+        const now = Date.now();
+
+        // Store search results in the database
+        const resultSummary = results.map((r: any) => ({
+          id: r.id, title: r.title, severity: r.severity,
+          region: r.region, monitor_id: r.monitor_id,
+          source: r.source, created_at: r.created_at,
+        }));
+
+        await conn.execute(
+          `INSERT INTO razor_search_results (search_id, query_text, region, severity, monitors, result_count, results_json, executed_by, executed_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [input.searchId ?? null, input.query, input.region ?? null,
+           input.severity ?? null, input.monitors ?? null,
+           results.length, JSON.stringify(resultSummary),
+           ctx.user.name ?? ctx.user.email ?? "Unknown", now]
+        );
+
+        // Update last_run_at on the saved search if applicable
+        if (input.searchId) {
+          const [[search]] = await conn.execute(
+            `SELECT cadence FROM razor_saved_searches WHERE id = ?`, [input.searchId]
+          ) as any[];
+          const cadence = (search as any)?.cadence;
+          const intervals: Record<string, number> = { hourly: 3600000, daily: 86400000, weekly: 604800000 };
+          const nextRun = cadence && cadence !== "manual" ? now + (intervals[cadence] ?? 86400000) : null;
+          await conn.execute(
+            `UPDATE razor_saved_searches SET last_run_at = ?, next_run_at = ? WHERE id = ?`,
+            [now, nextRun, input.searchId]
+          );
+        }
+
+        return { resultCount: results.length, results, executedAt: now };
+      } finally { await conn.end(); }
+    }),
+
+  // ── Search Results History ──────────────────────────────────────────────────
+  listSearchResults: protectedProcedure
+    .input(z.object({
+      searchId: z.number().optional(),
+      limit: z.number().default(50),
+    }))
+    .query(async ({ input }) => {
+      const conn = await getRawConn();
+      try {
+        let sql = `SELECT id, search_id, query_text, region, severity, monitors, result_count, executed_by, executed_at FROM razor_search_results`;
+        const params: any[] = [];
+        if (input.searchId !== undefined) {
+          sql += ` WHERE search_id = ?`; params.push(input.searchId);
+        }
+        const resultLimit = Math.floor(Number(input.limit)) || 50;
+        sql += ` ORDER BY executed_at DESC LIMIT ${resultLimit}`;
+        const [rows] = await conn.execute(sql, params) as any[];
+        return (rows as any[]).map((r: any) => ({
+          id: r.id, searchId: r.search_id, query: r.query_text,
+          region: r.region, severity: r.severity, monitors: r.monitors,
+          resultCount: r.result_count, executedBy: r.executed_by, executedAt: r.executed_at,
+        }));
+      } finally { await conn.end(); }
+    }),
+
+  getSearchResultDetail: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .query(async ({ input }) => {
+      const conn = await getRawConn();
+      try {
+        const [[row]] = await conn.execute(
+          `SELECT * FROM razor_search_results WHERE id = ?`, [input.id]
+        ) as any[];
+        if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Search result not found" });
+        return {
+          id: (row as any).id, searchId: (row as any).search_id,
+          query: (row as any).query_text, region: (row as any).region,
+          severity: (row as any).severity, monitors: (row as any).monitors,
+          resultCount: (row as any).result_count,
+          results: JSON.parse((row as any).results_json || "[]"),
+          executedBy: (row as any).executed_by, executedAt: (row as any).executed_at,
+        };
+      } finally { await conn.end(); }
+    }),
 });
 
 // ─── RSS Feed Source Management (appended) ────────────────────────────────────
