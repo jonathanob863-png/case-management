@@ -7,6 +7,7 @@ import {
   BarChart2, Brain, Lock, Zap, FileText, Activity, Map, Search,
   AlertTriangle, Settings, HelpCircle, Package
 } from "lucide-react";
+import { PageLoadingState } from "@/components/PageLoadingState";
 import { toast } from "sonner";
 
 // ─── Types ───────────────────────────────────────────────────────────────────

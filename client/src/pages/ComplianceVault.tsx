@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
 } from "@/components/ui/dialog";
+import { PageLoadingState } from "@/components/PageLoadingState";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from "@/components/ui/select";
@@ -193,7 +194,14 @@ export default function ComplianceVault() {
     try { return JSON.parse(t); } catch { return []; }
   };
 
+  const _pageLoading = docsQuery.isLoading || statsQuery.isLoading;
+
+  const _pageError = docsQuery.error || statsQuery.error;
+
+
   return (
+
+    <PageLoadingState isLoading={_pageLoading} error={_pageError}>
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -588,5 +596,6 @@ export default function ComplianceVault() {
         </Dialog>
       )}
     </div>
+    </PageLoadingState>
   );
 }

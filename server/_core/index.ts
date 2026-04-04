@@ -301,6 +301,11 @@ import("../pepRescreenScheduler.js").then(({ startPepRescreenScheduler }) => {
   startPepRescreenScheduler();
 }).catch((e: any) => console.error('[PEP Rescreen] Import error:', e?.message));
 
+// ─── RAZOR Saved Search & Exec Intel Cadence Scheduler ─────────────────────
+import("../jobScheduler.js").then(({ startJobScheduler }) => {
+  startJobScheduler();
+}).catch((e: any) => console.error('[JobScheduler] Import error:', e?.message));
+
 // ─── Scheduled Jobs ──────────────────────────────────────────────────────────
 
 /**

@@ -19,6 +19,7 @@ import {
   ChevronRight, Brain, RefreshCw, Trash2,
   Lock, User, Info, Globe
 } from "lucide-react";
+import { PageLoadingState } from "@/components/PageLoadingState";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const COMPLAINT_TYPES = [
@@ -109,6 +110,7 @@ function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () =
     recordId: inv.id,
     sectionKey,
   });
+
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
@@ -407,7 +409,7 @@ export default function HrInvestigations() {
     incidentDescription: "", isConfidential: true,
   });
 
-  const { data: investigations = [], refetch } = trpc.hrInvestigations.list.useQuery({ search, status: statusFilter || undefined });
+  const { data: investigations = [], refetch , isLoading: _mainLoading, error: _mainError } = trpc.hrInvestigations.list.useQuery({ search, status: statusFilter || undefined });
   const { data: stats } = trpc.hrInvestigations.getStats.useQuery();
   const { data: invDetail, refetch: refetchDetail } = trpc.hrInvestigations.get.useQuery(
     { id: selectedInv?.id ?? 0 },
@@ -422,6 +424,14 @@ export default function HrInvestigations() {
   const deleteMutation = trpc.hrInvestigations.delete.useMutation({
     onSuccess: () => { toast.success("Investigation deleted"); refetch(); setSelectedInv(null); },
   });
+
+  if (_mainLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#0a0f1e] text-white p-6">

@@ -15,6 +15,7 @@ import {
   Eye, Plus, Search, TrendingUp, TrendingDown, Minus,
   FileText, Clock, AlertTriangle, Shield, RefreshCw, Trash2
 } from "lucide-react";
+import { PageLoadingState } from "@/components/PageLoadingState";
 
 const SENTIMENT_COLORS: Record<string, string> = {
   positive: "bg-green-500/20 text-green-400 border-green-500/30",

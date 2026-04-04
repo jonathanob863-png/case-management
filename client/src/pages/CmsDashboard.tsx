@@ -130,12 +130,15 @@ export default function CmsDashboard() {
     setEditOpen(false);
   }
 
-  const { data: cases = [], isLoading, refetch } = trpc.cms.cases.list.useQuery({
+  const casesQuery = trpc.cms.cases.list.useQuery({
     status: statusFilter !== "all" ? statusFilter as any : undefined,
     region: regionFilter !== "all" ? regionFilter as any : undefined,
     priority: priorityFilter !== "all" ? priorityFilter as any : undefined,
     search: search || undefined,
   });
+  const cases = casesQuery.data?.items ?? [];
+  const isLoading = casesQuery.isLoading;
+  const refetch = casesQuery.refetch;
 
   const { data: stats } = trpc.cms.cases.stats.useQuery({
     region: regionFilter !== "all" ? regionFilter as any : undefined,

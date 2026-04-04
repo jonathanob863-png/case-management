@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { Network, BookOpen, FileText, Shield, Users, DollarSign, AlertTriangle, CheckCircle2, Search, Download, Plus, ExternalLink } from "lucide-react";
+import { PageLoadingState } from "@/components/PageLoadingState";
 
 export default function FinancialIntelligence() {
   const [activeTab, setActiveTab] = useState<"network" | "typology" | "sar" | "sanctions" | "ubo" | "sow">("network");

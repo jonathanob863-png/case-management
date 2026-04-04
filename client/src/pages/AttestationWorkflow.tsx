@@ -13,6 +13,7 @@ import {
   Shield, Plus, CheckCircle, AlertTriangle, Clock, FileText,
   ChevronRight, BarChart2, ListChecks, Eye
 } from "lucide-react";
+import { PageLoadingState } from "@/components/PageLoadingState";
 
 // Pre-built control templates for MCA/RCSA
 const CONTROL_TEMPLATES: Record<string, Array<{ controlId: string; controlName: string; category: string; riskLevel: string }>> = {
@@ -107,7 +108,13 @@ export default function AttestationWorkflow() {
     ? Math.round(((summary.reviewedControls + summary.submittedControls) / summary.totalControls) * 100)
     : 0;
 
+  const _pageLoading = summaryQuery.isLoading;
+  const _pageError = summaryQuery.error;
+
+
   return (
+
+    <PageLoadingState isLoading={_pageLoading} error={_pageError}>
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
@@ -411,5 +418,6 @@ export default function AttestationWorkflow() {
         </DialogContent>
       </Dialog>
     </div>
+    </PageLoadingState>
   );
 }

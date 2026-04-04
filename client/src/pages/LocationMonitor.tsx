@@ -16,6 +16,7 @@ import {
   CheckCircle, Clock, Building2, Plane, Hotel, Server, Navigation,
   RefreshCw, Eye, Trash2, Shield
 } from "lucide-react";
+import { PageLoadingState } from "@/components/PageLoadingState";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -93,6 +94,7 @@ function AddLocationDialog({ onSuccess }: { onSuccess: () => void }) {
       notes: form.notes || undefined,
     });
   };
+
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -446,7 +448,7 @@ function BulkUploadDialog({ onSuccess }: { onSuccess: () => void }) {
 export default function LocationMonitor() {
   const utils = trpc.useUtils();
 
-  const { data: stats } = trpc.locationMonitor.getStats.useQuery();
+  const { data: stats , isLoading: _mainLoading, error: _mainError } = trpc.locationMonitor.getStats.useQuery();
   const { data: locations, refetch: refetchLocations } = trpc.locationMonitor.getLocations.useQuery();
   const { data: personnel, refetch: refetchPersonnel } = trpc.locationMonitor.getPersonnel.useQuery();
   const { data: alerts, refetch: refetchAlerts } = trpc.locationMonitor.getAlerts.useQuery({ limit: 100 });
@@ -473,6 +475,14 @@ export default function LocationMonitor() {
   const refetchAll = () => { refetchLocations(); refetchPersonnel(); refetchAlerts(); };
 
   const unacknowledgedAlerts = alerts?.filter(a => !a.is_acknowledged) ?? [];
+
+  if (_mainLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 space-y-6">

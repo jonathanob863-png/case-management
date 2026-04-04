@@ -2,6 +2,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
+import RouteErrorBoundary from "./components/RouteErrorBoundary";
 import DashboardLayout from "./components/DashboardLayout";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import SmartRoot from "./components/SmartRoot";
@@ -138,8 +139,9 @@ function PageLoader() {
 function AuthenticatedApp() {
   return (
     <DashboardLayout>
-      <Suspense fallback={<PageLoader />}>
-        <Switch>
+      <RouteErrorBoundary>
+        <Suspense fallback={<PageLoader />}>
+          <Switch>
           {/* Hub — main analyst/manager dashboard */}
           <Route path={"/hub"} component={Hub} />
           <Route path={"/exec-summary"} component={ExecSummary} />
@@ -262,8 +264,9 @@ function AuthenticatedApp() {
           <Route path={"/gdpr-case-gating"} component={GdprCaseGating} />
           <Route path={"/404"} component={NotFound} />
           <Route component={NotFound} />
-        </Switch>
-      </Suspense>
+          </Switch>
+        </Suspense>
+      </RouteErrorBoundary>
     </DashboardLayout>
   );
 }

@@ -54,11 +54,15 @@ export const cmsRouter = router({
         priority: z.enum(["regular", "high"]).optional(),
         template: z.string().max(1024).optional(),
         search: z.string().max(1024).optional(),
+        limit: z.number().min(1).max(500).optional(),
+        offset: z.number().min(0).optional(),
       }))
       .query(async ({ input, ctx }) => {
         const db = await getDb();
-        if (!db) return [];
-        const conditions: any[] = [];
+        if (!db) return { items: [], total: 0 };
+        const pageLimit = input.limit ?? 100;
+        const pageOffset = input.offset ?? 0;
+        const conditions: any[] = [isNull(cases.deletedAt)];
         if (input.status) conditions.push(eq(cases.status, input.status));
         if (input.region) conditions.push(eq(cases.region, input.region));
         if (input.analyst) conditions.push(eq(cases.analyst, input.analyst));
@@ -71,10 +75,12 @@ export const cmsRouter = router({
             like(cases.analyst, `%${input.search}%`)
           )
         );
-        if (conditions.length > 0) {
-          return db.select().from(cases).where(and(...conditions)).orderBy(desc(cases.updatedAt));
-        }
-        return db.select().from(cases).orderBy(desc(cases.updatedAt));
+        const whereClause = and(...conditions);
+        const [items, countResult] = await Promise.all([
+          db.select().from(cases).where(whereClause).orderBy(desc(cases.updatedAt)).limit(pageLimit).offset(pageOffset),
+          db.select({ count: sql<number>`count(*)` }).from(cases).where(whereClause),
+        ]);
+        return { items, total: Number(countResult[0]?.count ?? 0) };
       }),
 
     get: protectedProcedure

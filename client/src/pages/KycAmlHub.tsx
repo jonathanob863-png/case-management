@@ -22,6 +22,7 @@ import {
   FileText, TrendingUp, Eye, ChevronRight, RefreshCw, Trash2,
   AlertOctagon, Info, Lock, Unlock
 } from "lucide-react";
+import { PageLoadingState } from "@/components/PageLoadingState";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const RISK_COLORS: Record<string, string> = {
@@ -130,6 +131,7 @@ function ProfileDetail({ profile, onClose, onSave, onDelete, onGenerateSar }: {
     recordId: profile.id,
     sectionKey,
   });
+
 
   return (
     <div className="mt-4 bg-white/5 border border-white/10 rounded-xl p-5">
@@ -399,7 +401,7 @@ export default function KycAmlHub() {
     overallRisk: "Low", notes: "",
   });
 
-  const { data: profiles = [], refetch } = trpc.kycAml.listProfiles.useQuery({ search, status: statusFilter || undefined });
+  const { data: profiles = [], refetch , isLoading: _mainLoading, error: _mainError } = trpc.kycAml.listProfiles.useQuery({ search, status: statusFilter || undefined });
   const { data: stats } = trpc.kycAml.getStats.useQuery();
   const { data: profileDetail, refetch: refetchDetail } = trpc.kycAml.getProfile.useQuery(
     { id: selectedProfile?.id ?? 0 },
@@ -462,6 +464,14 @@ export default function KycAmlHub() {
     });
     window.open(platform.searchUrl(amlSearch), "_blank", "noopener,noreferrer");
   };
+
+  if (_mainLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#0a0f1e] text-white p-6">

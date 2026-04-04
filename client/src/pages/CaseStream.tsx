@@ -37,9 +37,12 @@ export default function CaseStream() {
   const [selectedServiceType, setSelectedServiceType] = useState<string>("ORP");
   const [selectedRegion, setSelectedRegion] = useState<string>("all");
 
-  const { data: allCases = [], isLoading, refetch } = trpc.cms.cases.list.useQuery({
+  const casesQuery = trpc.cms.cases.list.useQuery({
     region: selectedRegion !== "all" ? selectedRegion as any : undefined,
   });
+  const allCases = casesQuery.data?.items ?? [];
+  const isLoading = casesQuery.isLoading;
+  const refetch = casesQuery.refetch;
 
   const updateWorkflow = trpc.cms.cases.updateWorkflowStage.useMutation({
     onSuccess: () => {

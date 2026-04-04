@@ -13,6 +13,7 @@ import {
   Brain, Plus, BarChart2, Shield, AlertTriangle, Eye,
   CheckCircle, Clock, Activity, FileText, Zap, ListChecks
 } from "lucide-react";
+import { PageLoadingState } from "@/components/PageLoadingState";
 
 const RISK_COLORS: Record<string, string> = {
   Critical: "bg-red-600/20 text-red-300",
@@ -96,7 +97,14 @@ export default function AiGovernanceDashboard() {
   const summary = summaryQuery.data;
   const usage = usageQuery.data;
 
+  const _pageLoading = summaryQuery.isLoading || usageQuery.isLoading || auditsQuery.isLoading || incidentsQuery.isLoading;
+
+  const _pageError = summaryQuery.error || usageQuery.error || auditsQuery.error || incidentsQuery.error;
+
+
   return (
+
+    <PageLoadingState isLoading={_pageLoading} error={_pageError}>
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
@@ -611,5 +619,6 @@ export default function AiGovernanceDashboard() {
         </DialogContent>
       </Dialog>
     </div>
+    </PageLoadingState>
   );
 }

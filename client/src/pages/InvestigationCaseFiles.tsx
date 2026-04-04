@@ -18,6 +18,7 @@ import {
   CheckCircle, ChevronDown, ChevronUp, Star, Info,
   AlertTriangle, Target, Lightbulb, BookOpen, Globe, Trash2
 } from "lucide-react";
+import { PageLoadingState } from "@/components/PageLoadingState";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const CASE_TYPES = [
@@ -136,6 +137,7 @@ function ChecklistPanel({ caseId, checklist, onItemToggle }: {
 
   const completedCount = checklist.filter(c => c.completed).length;
   const progress = checklist.length > 0 ? Math.round((completedCount / checklist.length) * 100) : 0;
+
 
   return (
     <div>
@@ -549,7 +551,7 @@ export default function InvestigationCaseFiles() {
     targetCompletionDate: "",
   });
 
-  const { data: cases = [], refetch } = trpc.investigationCaseFiles.list.useQuery({
+  const { data: cases = [], refetch , isLoading: _mainLoading, error: _mainError } = trpc.investigationCaseFiles.list.useQuery({
     search, status: statusFilter || undefined, caseType: caseTypeFilter || undefined
   });
   const { data: stats } = trpc.investigationCaseFiles.getStats.useQuery();
@@ -566,6 +568,14 @@ export default function InvestigationCaseFiles() {
   const deleteMutation = trpc.investigationCaseFiles.delete.useMutation({
     onSuccess: () => { toast.success("Case file deleted"); refetch(); setSelectedCase(null); },
   });
+
+  if (_mainLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#0a0f1e] text-white p-6">

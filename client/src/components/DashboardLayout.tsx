@@ -12,6 +12,9 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
@@ -98,6 +101,7 @@ import {
   Brain,
   Crosshair,
 } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from "./DashboardLayoutSkeleton";
@@ -441,59 +445,82 @@ function DashboardLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
 
           {/* ── Sidebar nav ────────────────────────────────────────────── */}
           <SidebarContent className="gap-0 py-2">
-            {visibleGroups.map((group, gi) => (
-              <div key={group.label} className={gi > 0 ? "mt-1" : ""}>
-                {/* Section label — hidden when collapsed */}
-                {!isCollapsed && (
-                  <div className="nav-section-label px-3 mb-1">{group.label}</div>
-                )}
-                <SidebarMenu className="px-1.5 gap-0.5">
-                  {group.items.map(item => {
-                    const isActive = item.path === "/cms"
-                      ? location === "/cms" || location.startsWith("/cms/")
-                      : location === item.path;
-                    const isExternal = (item as any).external === true;
-                    return (
-                      <SidebarMenuItem key={item.path}>
-                        <SidebarMenuButton
-                          isActive={isActive}
-                          onClick={() => {
-                            if (isExternal) {
-                              window.open(item.path, "_blank", "noopener,noreferrer");
-                            } else {
-                              setLocation(item.path);
-                            }
-                          }}
-                          tooltip={item.label}
-                          className="h-8 gap-2.5 rounded-md transition-all font-normal text-sm"
-                          style={isActive ? {
-                            background: "oklch(0.620 0.230 250 / 12%)",
-                            color: "oklch(0.780 0.160 250)",
-                          } : {}}
+            {visibleGroups.map((group) => {
+              // Check if any item in this group is active
+              const hasActiveItem = group.items.some(item =>
+                item.path === "/cms"
+                  ? location === "/cms" || location.startsWith("/cms/")
+                  : location === item.path
+              );
+              // "Core" section always open by default
+              const defaultOpen = group.label === "Core" || hasActiveItem;
+
+              return (
+                <Collapsible key={group.label} defaultOpen={defaultOpen} className="group/collapsible">
+                  <SidebarGroup className="p-0 px-1.5 py-0.5">
+                    {!isCollapsed && (
+                      <CollapsibleTrigger asChild>
+                        <SidebarGroupLabel
+                          className="nav-section-label px-1.5 cursor-pointer select-none hover:text-foreground transition-colors"
                         >
-                          <item.icon
-                            className="h-3.5 w-3.5 shrink-0"
-                            style={isActive ? { color: "oklch(0.780 0.160 250)" } : { color: "var(--muted-foreground)" }}
-                          />
-                          <span className="truncate flex-1">{item.label}</span>
-                          {isExternal && !isCollapsed && (
-                            <ExternalLink className="h-3 w-3 shrink-0 opacity-40" />
-                          )}
-                          {item.path === "/razor" && razorEscalationCount > 0 && (
-                            <span
-                              className="shrink-0 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold flex items-center justify-center"
-                              style={{ background: "oklch(0.600 0.230 25 / 90%)", color: "#fff" }}
-                            >
-                              {razorEscalationCount > 99 ? "99+" : razorEscalationCount}
-                            </span>
-                          )}
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    );
-                  })}
-                </SidebarMenu>
-              </div>
-            ))}
+                          <span className="flex-1">{group.label}</span>
+                          <ChevronRight className="h-3 w-3 shrink-0 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+                        </SidebarGroupLabel>
+                      </CollapsibleTrigger>
+                    )}
+                    <CollapsibleContent>
+                      <SidebarGroupContent>
+                        <SidebarMenu className="gap-0.5">
+                          {group.items.map(item => {
+                            const isActive = item.path === "/cms"
+                              ? location === "/cms" || location.startsWith("/cms/")
+                              : location === item.path;
+                            const isExternal = (item as any).external === true;
+                            return (
+                              <SidebarMenuItem key={item.path}>
+                                <SidebarMenuButton
+                                  isActive={isActive}
+                                  onClick={() => {
+                                    if (isExternal) {
+                                      window.open(item.path, "_blank", "noopener,noreferrer");
+                                    } else {
+                                      setLocation(item.path);
+                                    }
+                                  }}
+                                  tooltip={item.label}
+                                  className="h-8 gap-2.5 rounded-md transition-all font-normal text-sm"
+                                  style={isActive ? {
+                                    background: "oklch(0.620 0.230 250 / 12%)",
+                                    color: "oklch(0.780 0.160 250)",
+                                  } : {}}
+                                >
+                                  <item.icon
+                                    className="h-3.5 w-3.5 shrink-0"
+                                    style={isActive ? { color: "oklch(0.780 0.160 250)" } : { color: "var(--muted-foreground)" }}
+                                  />
+                                  <span className="truncate flex-1">{item.label}</span>
+                                  {isExternal && !isCollapsed && (
+                                    <ExternalLink className="h-3 w-3 shrink-0 opacity-40" />
+                                  )}
+                                  {item.path === "/razor" && razorEscalationCount > 0 && (
+                                    <span
+                                      className="shrink-0 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold flex items-center justify-center"
+                                      style={{ background: "oklch(0.600 0.230 25 / 90%)", color: "#fff" }}
+                                    >
+                                      {razorEscalationCount > 99 ? "99+" : razorEscalationCount}
+                                    </span>
+                                  )}
+                                </SidebarMenuButton>
+                              </SidebarMenuItem>
+                            );
+                          })}
+                        </SidebarMenu>
+                      </SidebarGroupContent>
+                    </CollapsibleContent>
+                  </SidebarGroup>
+                </Collapsible>
+              );
+            })}
           </SidebarContent>
 
           {/* ── Sidebar footer — user profile ──────────────────────────── */}

@@ -9,6 +9,7 @@ import {
   Brain, Save, TestTube, Eye, EyeOff, CheckCircle2, XCircle,
   Zap, Shield, Globe, Server, Key, Settings2
 } from "lucide-react";
+import { PageLoadingState } from "@/components/PageLoadingState";
 
 const PROVIDERS = [
   { id: "builtin", name: "Built-in (Platform)", desc: "Platform-provided LLM — no API key required", icon: Zap, color: "text-emerald-400" },
@@ -55,7 +56,7 @@ export default function AiProviderSettings() {
   const [testing, setTesting] = useState(false);
 
   // Load existing config
-  const { data: savedConfig } = trpc.aiWriting.getConfig.useQuery();
+  const { data: savedConfig, isLoading: configLoading, error: configError } = trpc.aiWriting.getConfig.useQuery();
   const saveMut = trpc.aiWriting.saveConfig.useMutation({
     onSuccess: () => toast.success("AI provider configuration saved"),
     onError: (e) => toast.error(e.message),
@@ -105,7 +106,13 @@ export default function AiProviderSettings() {
   const selectedProvider = PROVIDERS.find(p => p.id === config.provider) || PROVIDERS[0];
   const ProviderIcon = selectedProvider.icon;
 
+  const _pageLoading = configLoading;
+  const _pageError = configError;
+
+
   return (
+
+    <PageLoadingState isLoading={_pageLoading} error={_pageError}>
     <div className="min-h-screen bg-[#0a0f1a] text-white">
       <div className="bg-slate-900/80 border-b border-slate-700/50 px-6 py-4">
         <h1 className="text-2xl font-bold flex items-center gap-2">
@@ -251,5 +258,6 @@ export default function AiProviderSettings() {
         </div>
       </div>
     </div>
+    </PageLoadingState>
   );
 }

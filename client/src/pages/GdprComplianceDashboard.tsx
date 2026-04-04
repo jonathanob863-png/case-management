@@ -14,6 +14,7 @@ import {
   Shield, AlertTriangle, Clock, CheckCircle, FileText,
   Plus, Trash2, Eye, RefreshCw, Lock, Globe, Users
 } from "lucide-react";
+import { PageLoadingState } from "@/components/PageLoadingState";
 
 const REGION_LABELS: Record<string, string> = {
   EU_EEA: "EU/EEA (GDPR)", UK: "UK (UK GDPR)", US: "United States",
@@ -215,8 +216,8 @@ function CreateDsarDialog({ onSuccess }: { onSuccess: () => void }) {
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function GdprComplianceDashboard() {
-  const { data: dashboard } = trpc.gdpr.getDashboard.useQuery();
-  const { data: records, refetch: refetchRecords } = trpc.gdpr.listRecords.useQuery({});
+  const { data: dashboard, isLoading: dashboardLoading, error: dashboardError } = trpc.gdpr.getDashboard.useQuery();
+  const { data: records, isLoading: recordsLoading, error: recordsError, refetch: refetchRecords } = trpc.gdpr.listRecords.useQuery({});
   const { data: dsars, refetch: refetchDsars } = trpc.gdpr.listDsars.useQuery({});
   // Access log requires a specific record ID — show general records instead
   const accessLog: any[] = [];
@@ -244,6 +245,14 @@ export default function GdprComplianceDashboard() {
   const overdue = dashboard?.upcoming?.filter((r: any) => r.daysRemaining !== null && r.daysRemaining < 0) ?? [];
   const warning = dashboard?.upcoming?.filter((r: any) => r.daysRemaining !== null && r.daysRemaining >= 0) ?? [];
   const dsarOverdue = dsars?.filter((d: any) => d.isOverdue) ?? [];
+
+  if (dashboardLoading || recordsLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 space-y-6">

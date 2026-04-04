@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Users, Clock, TrendingUp, Plus, RefreshCw, Download, ChevronLeft, ChevronRight } from "lucide-react";
+import { PageLoadingState } from "@/components/PageLoadingState";
 
 function getWeekStart(date: Date): string {
   const d = new Date(date);
@@ -34,6 +35,8 @@ function getUtilColor(pct: number): string {
 
 function UtilBar({ pct }: { pct: number }) {
   const color = pct >= 90 ? "bg-red-500" : pct >= 75 ? "bg-yellow-500" : pct >= 50 ? "bg-green-500" : "bg-slate-500";
+
+
   return (
     <div className="w-full bg-slate-700 rounded-full h-2">
       <div className={`${color} h-2 rounded-full transition-all`} style={{ width: `${Math.min(pct, 100)}%` }} />
@@ -58,7 +61,7 @@ export default function HoursCapacity() {
     logDate: new Date().toISOString().slice(0, 10), description: "",
   });
 
-  const { data: capacity = [], refetch } = trpc.hoursCapacity.getWeeklyCapacity.useQuery({ weekStart: currentWeek });
+  const { data: capacity = [], refetch , isLoading: _mainLoading, error: _mainError } = trpc.hoursCapacity.getWeeklyCapacity.useQuery({ weekStart: currentWeek });
   const { data: utilization } = trpc.hoursCapacity.getCurrentWeekUtilization.useQuery();
   const { data: scheduledHours = [] } = trpc.hoursCapacity.getScheduledHours.useQuery({ weekStart: currentWeek });
 
@@ -102,6 +105,14 @@ export default function HoursCapacity() {
   }, [scheduledHours]);
 
   const totalScheduled = (scheduledHours as any[]).reduce((s, r) => s + (r.scheduledHours || 0), 0);
+
+  if (_mainLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
+      </div>
+    );
+  }
 
   return (
 

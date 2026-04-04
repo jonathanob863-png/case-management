@@ -1548,3 +1548,21 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Seed RAZOR saved searches demo data (6 saved searches, 6 search result sets)
 - [x] Extend encryption to notes field in exec_profiles (now 4 encrypted fields)
 - [x] Fix TRPCError usage in gdprGating.ts (replaced raw Error throws)
+
+
+## Audit Sprint — Production Readiness (Apr 2026)
+
+### Tier 1 — Blocks Daily Work
+- [x] Background job scheduler (RAZOR saved searches, exec intel cadence, GDPR retention)
+- [x] Seed empty core tables (case_notes, case_audit_log, review_queue, td_hours, td_pto, td_qc_status, entity_graphs, graph_nodes, graph_edges)
+- [x] Final branding cleanup (Meta in InvestigationReport, CLARIX in SAAS_GROUNDWORK, IIC in todo/changelog)
+
+### Tier 2 — Usability at Scale
+- [x] React Error Boundaries across all routes
+- [x] Loading states for 18 pages missing them
+- [x] Navigation — collapsible sidebar sections with module gating
+
+### Tier 3 — Production Hardening
+- [x] Database indexes on 8 large unindexed tables (177 total non-PK indexes)
+- [x] Pagination on cases.list endpoint (limit/offset with total count)
+- [x] Database indexes on frequently queried columns

@@ -1,4 +1,4 @@
-# CLARIX SaaS Groundwork
+# TriveraCore SaaS Groundwork
 
 **Status:** Foundation laid — multi-tenancy schema created, ready for productisation  
 **Last Updated:** April 2026
@@ -7,7 +7,7 @@
 
 ## 1. What Has Been Built
 
-The SaaS groundwork establishes the foundational architecture required to transform CLARIX from a single-organisation internal tool into a multi-tenant SaaS platform. The following components are now in place:
+The SaaS groundwork establishes the foundational architecture required to transform TriveraCore from a single-organisation internal tool into a multi-tenant SaaS platform. The following components are now in place:
 
 ### 1.1 Multi-Tenancy Schema
 
@@ -47,13 +47,13 @@ The existing `users` table now includes:
 - `tenantId` — foreign key linking each user to their tenant
 
 **Default Tenant Created:**  
-A "CLARIX Default" tenant (slug: `default`) has been created with `enterprise` plan and unlimited quotas. All existing users have been assigned to this tenant, preserving the current single-organisation deployment.
+A "TriveraCore Default" tenant (slug: `default`) has been created with `enterprise` plan and unlimited quotas. All existing users have been assigned to this tenant, preserving the current single-organisation deployment.
 
 ---
 
 ## 2. What This Enables
 
-With the multi-tenancy schema in place, CLARIX can now support:
+With the multi-tenancy schema in place, TriveraCore can now support:
 
 ### 2.1 Tenant Isolation
 - Every database query can be scoped by `tenantId` to ensure clients never see each other's data
@@ -62,7 +62,7 @@ With the multi-tenancy schema in place, CLARIX can now support:
 
 ### 2.2 Per-Tenant Branding
 - Each client can have their own logo, primary colour, and custom domain
-- The CLARIX landing page and Requester Portal can be white-labelled per tenant
+- The TriveraCore landing page and Requester Portal can be white-labelled per tenant
 
 ### 2.3 Subscription Plans & Billing
 - Stripe integration hooks (`stripeCustomerId`, `stripeSubscriptionId`) are ready to connect
@@ -78,7 +78,7 @@ With the multi-tenancy schema in place, CLARIX can now support:
 
 ## 3. What Still Needs to Be Built
 
-To fully productise CLARIX as a SaaS platform, the following work remains:
+To fully productise TriveraCore as a SaaS platform, the following work remains:
 
 ### 3.1 Tenant-Scoped Data Access
 **Effort:** High  
@@ -113,7 +113,7 @@ Build a public sign-up flow:
 2. Create a new tenant record with `plan: "trial"`, `status: "active"`, `trialEndsAt: Date.now() + 14 days`
 3. Create the first user account with `role: "admin"`, `tenantId: newTenant.id`
 4. Send a welcome email with onboarding steps
-5. Redirect to the CLARIX Analyst portal
+5. Redirect to the TriveraCore Analyst portal
 
 **Optional:** Add email verification before activating the tenant.
 
@@ -177,7 +177,7 @@ Enforce subscription plan limits:
 
 Allow Enterprise clients to use their own domain (e.g. `intel.acme.com`):
 1. Tenant admin enters custom domain in Tenant Admin Console
-2. System generates DNS instructions (CNAME record pointing to CLARIX)
+2. System generates DNS instructions (CNAME record pointing to TriveraCore)
 3. Verify DNS propagation
 4. Issue SSL certificate (Let's Encrypt or Cloudflare)
 5. Route requests from custom domain to the correct tenant based on `tenants.customDomain`
@@ -203,7 +203,7 @@ Pursue security certifications:
 
 Build self-service onboarding:
 - **Onboarding wizard** — step-by-step setup after sign-up (invite team, configure branding, submit first request)
-- **Help centre** — public documentation site (how to use CLARIX, FAQs, API docs)
+- **Help centre** — public documentation site (how to use TriveraCore, FAQs, API docs)
 - **In-app tooltips** — contextual help for first-time users
 - **Sample data** — pre-populate trial accounts with example cases, reports, and monitoring searches
 
@@ -217,7 +217,7 @@ Expose a REST or GraphQL API for clients to:
 - Submit service requests programmatically
 - Query case status and retrieve completed reports
 - Configure monitoring searches and retrieve alerts
-- Integrate CLARIX into their own internal tools
+- Integrate TriveraCore into their own internal tools
 
 ---
 

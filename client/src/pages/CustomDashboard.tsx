@@ -123,14 +123,14 @@ function WidgetContent({ type, config }: { type: string; config?: string }) {
       if (taskQuery.isLoading) return <LoadingTile />;
       return (
         <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-          {(taskQuery.data ?? []).slice(0, 6).map((t: any) => (
+          {(taskQuery.data?.items ?? []).slice(0, 6).map((t: any) => (
             <div key={t.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 0", borderBottom: `1px solid ${S.border}` }}>
               <span style={{ width: 6, height: 6, borderRadius: "50%", background: t.priority === "high" ? S.danger : t.priority === "medium" ? S.warning : S.muted, flexShrink: 0 }} />
               <span style={{ fontSize: 12, color: S.text, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.title}</span>
               <span style={{ fontSize: 10, color: S.muted, flexShrink: 0 }}>{t.status}</span>
             </div>
           ))}
-          {!(taskQuery.data?.length) && <EmptyTile msg="No open tasks" />}
+          {!(taskQuery.data?.items?.length) && <EmptyTile msg="No open tasks" />}
         </div>
       );
 
@@ -232,10 +232,10 @@ function CaseCounterWidget() {
   const doneQ = trpc.cms.cases.list.useQuery({ status: "completed" }, { staleTime: 60000 });
   const highQ = trpc.cms.cases.list.useQuery({ priority: "high" }, { staleTime: 60000 });
   const stats = [
-    { label: "New", color: S.warning, count: (openQ.data as any)?.length ?? 0, loading: openQ.isLoading },
-    { label: "In Progress", color: S.accent, count: (inProgQ.data as any)?.length ?? 0, loading: inProgQ.isLoading },
-    { label: "Completed", color: S.success, count: (doneQ.data as any)?.length ?? 0, loading: doneQ.isLoading },
-    { label: "High Priority", color: S.danger, count: (highQ.data as any)?.length ?? 0, loading: highQ.isLoading },
+    { label: "New", color: S.warning, count: (openQ.data as any)?.total ?? 0, loading: openQ.isLoading },
+    { label: "In Progress", color: S.accent, count: (inProgQ.data as any)?.total ?? 0, loading: inProgQ.isLoading },
+    { label: "Completed", color: S.success, count: (doneQ.data as any)?.total ?? 0, loading: doneQ.isLoading },
+    { label: "High Priority", color: S.danger, count: (highQ.data as any)?.total ?? 0, loading: highQ.isLoading },
   ];
   return (
     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>

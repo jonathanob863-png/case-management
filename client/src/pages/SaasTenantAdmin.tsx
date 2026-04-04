@@ -10,6 +10,7 @@ import {
   Copy, CheckCircle2, Clock, XCircle, AlertTriangle, Settings,
   Send, RefreshCw, BarChart2, Zap, Globe, Mail
 } from "lucide-react";
+import { PageLoadingState } from "@/components/PageLoadingState";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
@@ -45,7 +46,7 @@ export default function SaasTenantAdmin() {
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
 
   const { data: stats } = trpc.saas.getStats.useQuery();
-  const { data: tenants, refetch: refetchList } = trpc.saas.listTenants.useQuery();
+  const { data: tenants, refetch: refetchList, isLoading: tenantsLoading, error: tenantsError } = trpc.saas.listTenants.useQuery();
   const { data: tenant, refetch: refetchDetail } = trpc.saas.getTenant.useQuery(
     { id: selectedId! },
     { enabled: !!selectedId }
@@ -96,7 +97,13 @@ export default function SaasTenantAdmin() {
     toast.success("Link copied");
   }
 
+  const _pageLoading = tenantsLoading;
+  const _pageError = tenantsError;;
+
+
   return (
+
+    <PageLoadingState isLoading={_pageLoading} error={_pageError}>
     <div style={{ minHeight: "100vh", background: "oklch(0.095 0.010 250)", color: "oklch(0.920 0.004 250)", fontFamily: "'Inter', sans-serif" }}>
       <div style={{ maxWidth: 1280, margin: "0 auto", padding: "36px 32px 64px" }}>
 
@@ -472,5 +479,6 @@ export default function SaasTenantAdmin() {
         )}
       </div>
     </div>
+    </PageLoadingState>
   );
 }
