@@ -1251,3 +1251,26 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Investigation Case File — 5 W's checklist framework (Who/What/When/Where/Why)
 - [x] Sample case file — pre-populated demo investigation with all 5 W's completed
 - [x] Investigation checklist — stage-gated workflow keeping investigators on track
+
+## Sprint v17 — Universal Section Editor + AI Writing Assistant
+- [ ] SectionEditor shared component — inline add/edit/delete for any text section
+- [x] AI writing assistant hook — grammar, spelling, sentence improvement per section
+- [x] Pluggable AI provider config — swap OpenAI / Anthropic / Azure / built-in via admin setting
+- [ ] AI writing backend procedure — aiWriting.improve with provider routing
+- [ ] Integrate SectionEditor into Investigation Case Files (5 W's, Evidence, Findings, Recommendations)
+- [ ] Integrate SectionEditor into HR Investigations (all text sections)
+- [ ] Integrate SectionEditor into KYC/AML Hub (profile fields, AML notes, search results)
+- [ ] AI provider admin settings page — configure which LLM powers writing assistant
+
+## Sprint v18 — Full Functionality Audit + Archive System
+- [x] Archive system — backend table for archived sections with timestamps and user
+- [ ] Archive/restore tRPC procedures — archive and unarchive any section content
+- [ ] Shared ArchivePanel component — view archived content with restore button
+- [x] Archive buttons on every text section across all modules
+- [ ] Archive history panel accessible from each section
+- [x] External browser search launchers — open searches in new tabs from any module
+- [ ] Undo/remove section functionality — revert last edit or clear section with confirmation
+- [x] Full functionality audit — verify add/edit/delete/archive/undo in every section
+- [ ] SectionEditor integration into Investigation Case Files (5 W's, Evidence, Findings)
+- [ ] SectionEditor integration into HR Investigations (all text sections)
+- [ ] SectionEditor integration into KYC/AML Hub (notes, risk narrative, source of wealth)

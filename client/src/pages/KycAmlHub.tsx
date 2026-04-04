@@ -1,6 +1,7 @@
 /**
  * KYC / AML Intelligence Hub
  * Subject profiling, AML red flags, social media search, crypto wallet lookup
+ * All text sections use SectionEditor with add/edit/delete, AI writing, archive, undo, and search launchers
  */
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
@@ -13,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
+import { SectionEditor } from "@/components/SectionEditor";
 import {
   Shield, Search, Plus, AlertTriangle, CheckCircle, XCircle,
   User, Building2, Globe, Smartphone, Mail, Bitcoin, Twitter,
@@ -46,7 +48,7 @@ const AML_PLATFORMS = [
   { id: "youtube", label: "YouTube", icon: <Youtube size={14} />, color: "#FF0000", searchUrl: (q: string) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}` },
   { id: "companies_house", label: "Companies House", icon: <Building2 size={14} />, color: "#00703C", searchUrl: (q: string) => `https://find-and-update.company-information.service.gov.uk/search?q=${encodeURIComponent(q)}` },
   { id: "opencorporates", label: "OpenCorporates", icon: <Building2 size={14} />, color: "#FF6B35", searchUrl: (q: string) => `https://opencorporates.com/companies?q=${encodeURIComponent(q)}` },
-  { id: "ofac", label: "OFAC SDN List", icon: <AlertOctagon size={14} />, color: "#DC2626", searchUrl: (q: string) => `https://sanctionssearch.ofac.treas.gov/` },
+  { id: "ofac", label: "OFAC SDN List", icon: <AlertOctagon size={14} />, color: "#DC2626", searchUrl: (_q: string) => `https://sanctionssearch.ofac.treas.gov/` },
   { id: "un_sanctions", label: "UN Sanctions", icon: <Globe size={14} />, color: "#009EDB", searchUrl: (_q: string) => `https://main.un.org/securitycouncil/en/content/un-sc-consolidated-list` },
   { id: "eu_sanctions", label: "EU Sanctions", icon: <Globe size={14} />, color: "#003399", searchUrl: (_q: string) => `https://www.sanctionsmap.eu/` },
   { id: "worldcheck", label: "World-Check (Refinitiv)", icon: <Shield size={14} />, color: "#FF6600", searchUrl: (_q: string) => `https://www.refinitiv.com/en/financial-crime-and-risk-management/know-your-customer/world-check-one` },
@@ -56,7 +58,7 @@ const AML_PLATFORMS = [
   { id: "etherscan", label: "Etherscan", icon: <Bitcoin size={14} />, color: "#627EEA", searchUrl: (q: string) => `https://etherscan.io/search?q=${encodeURIComponent(q)}` },
   { id: "chainalysis", label: "Chainalysis Reactor", icon: <Bitcoin size={14} />, color: "#00B4D8", searchUrl: (_q: string) => `https://www.chainalysis.com/chainalysis-reactor/` },
   { id: "elliptic", label: "Elliptic", icon: <Bitcoin size={14} />, color: "#7C3AED", searchUrl: (_q: string) => `https://www.elliptic.co/` },
-  { id: "court_records", label: "UK Court Records", icon: <FileText size={14} />, color: "#6B7280", searchUrl: (q: string) => `https://www.find-court-tribunal.service.gov.uk/` },
+  { id: "court_records", label: "UK Court Records", icon: <FileText size={14} />, color: "#6B7280", searchUrl: (_q: string) => `https://www.find-court-tribunal.service.gov.uk/` },
   { id: "land_registry", label: "Land Registry", icon: <Building2 size={14} />, color: "#1D4ED8", searchUrl: (q: string) => `https://search-property-information.service.gov.uk/search/search-by-owner-name?ownerName=${encodeURIComponent(q)}` },
 ];
 
@@ -81,6 +83,19 @@ const AML_RED_FLAGS = [
   { flag: "Unusual interest in transaction reporting thresholds", category: "Behaviour", severity: "High" },
 ];
 
+// Search launchers for SectionEditor
+const PERSON_SEARCH = [
+  { label: "Google", buildUrl: (t: string) => `https://www.google.com/search?q=${encodeURIComponent(t)}`, icon: <Globe size={10} /> },
+  { label: "LinkedIn", buildUrl: (t: string) => `https://www.linkedin.com/search/results/all/?keywords=${encodeURIComponent(t)}` },
+  { label: "Companies House", buildUrl: (t: string) => `https://find-and-update.company-information.service.gov.uk/search?q=${encodeURIComponent(t)}` },
+];
+
+const WEALTH_SEARCH = [
+  { label: "Google", buildUrl: (t: string) => `https://www.google.com/search?q=${encodeURIComponent(t + " source of wealth")}`, icon: <Globe size={10} /> },
+  { label: "Land Registry", buildUrl: (t: string) => `https://search-property-information.service.gov.uk/search/search-by-owner-name?ownerName=${encodeURIComponent(t)}` },
+  { label: "OpenCorporates", buildUrl: (t: string) => `https://opencorporates.com/companies?q=${encodeURIComponent(t)}` },
+];
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface Profile {
   id: number;
@@ -97,6 +112,269 @@ interface Profile {
   createdAt: string;
 }
 
+// ─── Profile Detail Component ────────────────────────────────────────────────
+function ProfileDetail({ profile, onClose, onSave, onDelete }: {
+  profile: any; onClose: () => void; onSave: (data: any) => void; onDelete: () => void;
+}) {
+  const [form, setForm] = useState({ ...profile });
+  const [hasChanges, setHasChanges] = useState(false);
+  const [detailTab, setDetailTab] = useState("info");
+
+  const updateField = (key: string, value: string | boolean) => {
+    setForm((f: any) => ({ ...f, [key]: value }));
+    setHasChanges(true);
+  };
+
+  const archiveFor = (sectionKey: string) => ({
+    module: "kyc_profiles",
+    recordId: profile.id,
+    sectionKey,
+  });
+
+  return (
+    <div className="mt-4 bg-white/5 border border-white/10 rounded-xl p-5">
+      <div className="flex items-start justify-between mb-4">
+        <div>
+          <h3 className="text-lg font-bold text-white">{form.subjectName}</h3>
+          <p className="text-white/40 text-sm">{form.profileRef} · {form.subjectType}</p>
+        </div>
+        <div className="flex gap-2">
+          {hasChanges && (
+            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => { onSave(form); setHasChanges(false); }}>
+              Save Changes
+            </Button>
+          )}
+          <Button size="sm" variant="outline" className="border-white/10 text-white/60 hover:text-white" onClick={onDelete}>
+            <Trash2 size={14} />
+          </Button>
+          <Button size="sm" variant="outline" className="border-white/10 text-white/60 hover:text-white" onClick={onClose}>
+            ✕
+          </Button>
+        </div>
+      </div>
+
+      {/* Quick stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+        {[
+          { label: "Risk Rating", value: form.overallRisk, badge: true },
+          { label: "PEP Status", value: form.pepStatus || "None" },
+          { label: "Sanctions Hit", value: form.sanctionsHit ? "YES" : "No" },
+          { label: "Adverse Media", value: form.adverseMediaHit ? "YES" : "No" },
+        ].map(f => (
+          <div key={f.label} className="bg-white/5 rounded-lg p-3">
+            <div className="text-white/40 text-xs mb-1">{f.label}</div>
+            {f.badge ? (
+              <Badge className={`${RISK_COLORS[form.overallRisk] || ""} border text-sm`}>{f.value}</Badge>
+            ) : (
+              <div className={`text-sm font-medium ${f.value === "YES" ? "text-red-400" : "text-white/80"}`}>{f.value}</div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Detail Tabs */}
+      <Tabs value={detailTab} onValueChange={setDetailTab}>
+        <TabsList className="bg-transparent border-b border-white/10 rounded-none mb-4 gap-1">
+          {[
+            { value: "info", label: "Subject Info" },
+            { value: "wealth", label: "Source of Wealth / Funds" },
+            { value: "risk", label: "Risk Narrative" },
+            { value: "notes", label: "Notes & Analysis" },
+          ].map(t => (
+            <TabsTrigger key={t.value} value={t.value}
+              className="data-[state=active]:border-b-2 data-[state=active]:border-emerald-500 data-[state=active]:text-emerald-400 rounded-none text-white/50 text-xs px-3">
+              {t.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+
+        {/* Subject Info */}
+        <TabsContent value="info" className="mt-0 space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-white/50 text-xs mb-1 block">Subject Name</label>
+              <Input value={form.subjectName} onChange={e => updateField("subjectName", e.target.value)} className="bg-white/5 border-white/10 text-white text-sm" />
+            </div>
+            <div>
+              <label className="text-white/50 text-xs mb-1 block">Subject Type</label>
+              <Select value={form.subjectType} onValueChange={v => updateField("subjectType", v)}>
+                <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
+                <SelectContent className="bg-[#1a2035] border-white/10">
+                  {["Individual", "Entity", "Trust", "Fund", "PEP", "Unknown"].map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="text-white/50 text-xs mb-1 block">Date of Birth</label>
+              <Input type="date" value={form.dateOfBirth || ""} onChange={e => updateField("dateOfBirth", e.target.value)} className="bg-white/5 border-white/10 text-white text-sm" />
+            </div>
+            <div>
+              <label className="text-white/50 text-xs mb-1 block">Nationality</label>
+              <Input value={form.nationality || ""} onChange={e => updateField("nationality", e.target.value)} className="bg-white/5 border-white/10 text-white text-sm" />
+            </div>
+            <div>
+              <label className="text-white/50 text-xs mb-1 block">Residence Country</label>
+              <Input value={form.residenceCountry || ""} onChange={e => updateField("residenceCountry", e.target.value)} className="bg-white/5 border-white/10 text-white text-sm" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-white/50 text-xs mb-1 block">Occupation</label>
+              <Input value={form.occupation || ""} onChange={e => updateField("occupation", e.target.value)} className="bg-white/5 border-white/10 text-white text-sm" />
+            </div>
+            <div>
+              <label className="text-white/50 text-xs mb-1 block">Employer</label>
+              <Input value={form.employer || ""} onChange={e => updateField("employer", e.target.value)} className="bg-white/5 border-white/10 text-white text-sm" />
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="text-white/50 text-xs mb-1 block">PEP Status</label>
+              <Select value={form.pepStatus || "None"} onValueChange={v => updateField("pepStatus", v)}>
+                <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
+                <SelectContent className="bg-[#1a2035] border-white/10">
+                  {["None", "Domestic PEP", "Foreign PEP", "International Organisation", "PEP Associate", "PEP Family Member"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-white/50 text-xs">Sanctions Hit</label>
+              <button onClick={() => updateField("sanctionsHit", !form.sanctionsHit)}
+                className={`flex items-center gap-2 p-2 rounded-lg border text-sm transition-all ${form.sanctionsHit ? "bg-red-500/20 border-red-500/30 text-red-400" : "bg-white/5 border-white/10 text-white/50"}`}>
+                {form.sanctionsHit ? <AlertOctagon size={14} /> : <CheckCircle size={14} />}
+                {form.sanctionsHit ? "YES" : "No"}
+              </button>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-white/50 text-xs">Adverse Media</label>
+              <button onClick={() => updateField("adverseMediaHit", !form.adverseMediaHit)}
+                className={`flex items-center gap-2 p-2 rounded-lg border text-sm transition-all ${form.adverseMediaHit ? "bg-orange-500/20 border-orange-500/30 text-orange-400" : "bg-white/5 border-white/10 text-white/50"}`}>
+                {form.adverseMediaHit ? <AlertTriangle size={14} /> : <CheckCircle size={14} />}
+                {form.adverseMediaHit ? "YES" : "No"}
+              </button>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-white/50 text-xs mb-1 block">Workflow Status</label>
+              <Select value={form.workflowStatus || "draft"} onValueChange={v => updateField("workflowStatus", v)}>
+                <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
+                <SelectContent className="bg-[#1a2035] border-white/10">
+                  {["draft", "in_review", "approved", "escalated", "closed"].map(s => <SelectItem key={s} value={s}>{s.replace("_", " ")}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="text-white/50 text-xs mb-1 block">Overall Risk</label>
+              <Select value={form.overallRisk || "Low"} onValueChange={v => updateField("overallRisk", v)}>
+                <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
+                <SelectContent className="bg-[#1a2035] border-white/10">
+                  {["Low", "Medium", "High", "Critical"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* Source of Wealth / Funds */}
+        <TabsContent value="wealth" className="mt-0 space-y-4">
+          <SectionEditor
+            label="Source of Wealth"
+            value={form.sourceOfWealth || ""}
+            onChange={(v) => updateField("sourceOfWealth", v)}
+            context="KYC profile — source of wealth documentation"
+            guidance="How did the subject accumulate their wealth? Include employment history, business interests, inheritance, investments."
+            rows={4}
+            archiveConfig={archiveFor("sourceOfWealth")}
+            searchLaunchers={WEALTH_SEARCH}
+          />
+          <SectionEditor
+            label="Source of Funds"
+            value={form.sourceOfFunds || ""}
+            onChange={(v) => updateField("sourceOfFunds", v)}
+            context="KYC profile — source of funds for specific transactions"
+            guidance="Where do the funds for the specific transaction or relationship come from? Include account details, transfer origins, supporting documentation."
+            rows={4}
+            archiveConfig={archiveFor("sourceOfFunds")}
+            searchLaunchers={WEALTH_SEARCH}
+          />
+        </TabsContent>
+
+        {/* Risk Narrative */}
+        <TabsContent value="risk" className="mt-0 space-y-4">
+          <SectionEditor
+            label="Risk Narrative"
+            value={form.riskNarrative || ""}
+            onChange={(v) => updateField("riskNarrative", v)}
+            context="KYC profile — risk narrative explaining the overall risk assessment"
+            guidance="Explain the rationale for the risk rating. Reference specific red flags, PEP status, sanctions results, and adverse media findings."
+            rows={5}
+            accentClass="text-amber-400"
+            archiveConfig={archiveFor("riskNarrative")}
+          />
+
+          {/* AML Red Flags display */}
+          {form.amlRedFlags && (() => {
+            try {
+              const flags = JSON.parse(form.amlRedFlags);
+              return flags.length > 0 ? (
+                <div className="bg-white/5 border border-white/10 rounded-xl p-4">
+                  <div className="text-white/50 text-xs font-medium uppercase mb-2">AML Red Flags ({flags.length})</div>
+                  <div className="space-y-1">
+                    {flags.map((f: any, i: number) => (
+                      <div key={i} className="flex items-center gap-2 text-sm">
+                        <AlertTriangle size={12} className={f.severity === "High" || f.severity === "Critical" ? "text-red-400" : "text-amber-400"} />
+                        <span className="text-white/70 flex-1">{f.flag}</span>
+                        <Badge className={`text-xs ${f.severity === "Critical" ? "bg-red-500/20 text-red-400" : f.severity === "High" ? "bg-orange-500/20 text-orange-400" : "bg-amber-500/20 text-amber-400"}`}>{f.severity}</Badge>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null;
+            } catch { return null; }
+          })()}
+
+          <SectionEditor
+            label="Enhanced Due Diligence (EDD) Notes"
+            value={form.eddNotes || ""}
+            onChange={(v) => updateField("eddNotes", v)}
+            context="KYC profile — enhanced due diligence notes and additional checks"
+            guidance="Document any enhanced due diligence steps taken: additional identity verification, source of wealth verification, site visits, third-party reports."
+            rows={4}
+            archiveConfig={archiveFor("eddNotes")}
+            listMode
+          />
+        </TabsContent>
+
+        {/* Notes & Analysis */}
+        <TabsContent value="notes" className="mt-0 space-y-4">
+          <SectionEditor
+            label="Investigator Notes"
+            value={form.notes || ""}
+            onChange={(v) => updateField("notes", v)}
+            context="KYC profile — investigator notes and observations"
+            guidance="General notes, observations, and analysis. Include dates and initials for each entry."
+            rows={5}
+            archiveConfig={archiveFor("notes")}
+            searchLaunchers={PERSON_SEARCH}
+          />
+          <SectionEditor
+            label="Compliance Officer Review"
+            value={form.complianceReview || ""}
+            onChange={(v) => updateField("complianceReview", v)}
+            context="KYC profile — compliance officer review and sign-off"
+            guidance="Compliance officer review, comments, and sign-off. Include reviewer name, date, and decision."
+            rows={3}
+            archiveConfig={archiveFor("complianceReview")}
+          />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function KycAmlHub() {
   const { user } = useAuth();
@@ -106,12 +384,11 @@ export default function KycAmlHub() {
   const [showNewProfile, setShowNewProfile] = useState(false);
   const [activeTab, setActiveTab] = useState("profiles");
   const [amlSearch, setAmlSearch] = useState("");
-  const [amlSearchType, setAmlSearchType] = useState("social_media");
   const [aiAnalysing, setAiAnalysing] = useState(false);
   const [aiResult, setAiResult] = useState<any>(null);
   const [selectedFlags, setSelectedFlags] = useState<string[]>([]);
 
-  // Form state
+  // Form state for new profile / AI analysis
   const [form, setForm] = useState({
     subjectName: "", subjectType: "Individual", dateOfBirth: "", nationality: "",
     residenceCountry: "", occupation: "", employer: "", sourceOfWealth: "",
@@ -127,7 +404,7 @@ export default function KycAmlHub() {
   );
 
   const saveMutation = trpc.kycAml.saveProfile.useMutation({
-    onSuccess: () => { toast.success("Profile saved"); refetch(); setShowNewProfile(false); },
+    onSuccess: () => { toast.success("Profile saved"); refetch(); setShowNewProfile(false); if (selectedProfile) refetchDetail(); },
     onError: (e) => toast.error(e.message),
   });
 
@@ -182,7 +459,7 @@ export default function KycAmlHub() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-white">KYC / AML Intelligence Hub</h1>
-            <p className="text-white/40 text-sm">Subject profiling, risk scoring, AML red flags & social media search</p>
+            <p className="text-white/40 text-sm">Subject profiling · AI risk scoring · AML search · Archive & audit trail</p>
           </div>
         </div>
         <Button onClick={() => setShowNewProfile(true)} className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
@@ -269,64 +546,12 @@ export default function KycAmlHub() {
 
           {/* Profile Detail Panel */}
           {selectedProfile && profileDetail && (
-            <div className="mt-4 bg-white/5 border border-white/10 rounded-xl p-5">
-              <div className="flex items-start justify-between mb-4">
-                <div>
-                  <h3 className="text-lg font-bold text-white">{(profileDetail as any).subjectName}</h3>
-                  <p className="text-white/40 text-sm">{(profileDetail as any).profileRef} · {(profileDetail as any).subjectType}</p>
-                </div>
-                <div className="flex gap-2">
-                  <Button size="sm" variant="outline" className="border-white/10 text-white/60 hover:text-white" onClick={() => deleteMutation.mutate({ id: selectedProfile.id })}>
-                    <Trash2 size={14} />
-                  </Button>
-                  <Button size="sm" variant="outline" className="border-white/10 text-white/60 hover:text-white" onClick={() => setSelectedProfile(null)}>
-                    ✕
-                  </Button>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-                {[
-                  { label: "Risk Rating", value: (profileDetail as any).overallRisk, badge: true },
-                  { label: "PEP Status", value: (profileDetail as any).pepStatus || "None" },
-                  { label: "Sanctions Hit", value: (profileDetail as any).sanctionsHit ? "YES" : "No" },
-                  { label: "Adverse Media", value: (profileDetail as any).adverseMediaHit ? "YES" : "No" },
-                ].map(f => (
-                  <div key={f.label} className="bg-white/5 rounded-lg p-3">
-                    <div className="text-white/40 text-xs mb-1">{f.label}</div>
-                    {f.badge ? (
-                      <Badge className={`${RISK_COLORS[(profileDetail as any).overallRisk] || ""} border text-sm`}>{f.value}</Badge>
-                    ) : (
-                      <div className={`text-sm font-medium ${f.value === "YES" ? "text-red-400" : "text-white/80"}`}>{f.value}</div>
-                    )}
-                  </div>
-                ))}
-              </div>
-              {(profileDetail as any).riskNarrative && (
-                <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-3 mb-3">
-                  <div className="text-amber-400 text-xs font-medium mb-1 flex items-center gap-1"><Info size={12} /> Risk Narrative</div>
-                  <p className="text-white/70 text-sm">{(profileDetail as any).riskNarrative}</p>
-                </div>
-              )}
-              {(profileDetail as any).amlRedFlags && (() => {
-                try {
-                  const flags = JSON.parse((profileDetail as any).amlRedFlags);
-                  return flags.length > 0 ? (
-                    <div className="mb-3">
-                      <div className="text-white/50 text-xs mb-2">AML Red Flags ({flags.length})</div>
-                      <div className="space-y-1">
-                        {flags.map((f: any, i: number) => (
-                          <div key={i} className="flex items-center gap-2 text-sm">
-                            <AlertTriangle size={12} className={f.severity === "High" ? "text-red-400" : f.severity === "Medium" ? "text-amber-400" : "text-yellow-400"} />
-                            <span className="text-white/70">{f.flag}</span>
-                            <Badge className={`ml-auto text-xs ${f.severity === "High" ? "bg-red-500/15 text-red-400" : "bg-amber-500/15 text-amber-400"}`}>{f.severity}</Badge>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ) : null;
-                } catch { return null; }
-              })()}
-            </div>
+            <ProfileDetail
+              profile={profileDetail}
+              onClose={() => setSelectedProfile(null)}
+              onSave={(data) => saveMutation.mutate({ id: selectedProfile.id, ...data })}
+              onDelete={() => deleteMutation.mutate({ id: selectedProfile.id })}
+            />
           )}
         </TabsContent>
 
@@ -349,6 +574,17 @@ export default function KycAmlHub() {
                 placeholder="Enter name, company, wallet address, email, phone, domain..."
                 className="pl-9 bg-white/5 border-white/10 text-white placeholder:text-white/30 text-sm" />
             </div>
+            {amlSearch.trim() && (
+              <Button size="sm" variant="outline" className="border-white/10 text-white/60 gap-1 text-xs"
+                onClick={() => {
+                  // Launch all social media platforms at once
+                  const socials = AML_PLATFORMS.filter(p => ["twitter", "linkedin", "facebook", "instagram", "youtube"].includes(p.id));
+                  socials.forEach((p, i) => setTimeout(() => handlePlatformSearch(p), i * 300));
+                  toast.success(`Launching ${socials.length} social media searches...`);
+                }}>
+                <Globe size={12} /> Launch All Social
+              </Button>
+            )}
           </div>
 
           {/* Platform Grid */}
@@ -360,7 +596,18 @@ export default function KycAmlHub() {
               { section: "Crypto / Blockchain Intelligence", platforms: AML_PLATFORMS.filter(p => ["btc_explorer", "etherscan", "chainalysis", "elliptic"].includes(p.id)) },
             ].map(group => (
               <div key={group.section}>
-                <div className="text-white/50 text-xs font-medium uppercase tracking-wider mb-2">{group.section}</div>
+                <div className="flex items-center justify-between mb-2">
+                  <div className="text-white/50 text-xs font-medium uppercase tracking-wider">{group.section}</div>
+                  {amlSearch.trim() && (
+                    <button onClick={() => {
+                      group.platforms.forEach((p, i) => setTimeout(() => handlePlatformSearch(p), i * 300));
+                      toast.success(`Launching ${group.platforms.length} ${group.section} searches...`);
+                    }}
+                      className="text-emerald-400/60 hover:text-emerald-400 text-xs flex items-center gap-1 transition-colors">
+                      <ExternalLink size={10} /> Launch All
+                    </button>
+                  )}
+                </div>
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
                   {group.platforms.map(platform => (
                     <button key={platform.id} onClick={() => handlePlatformSearch(platform)}
@@ -400,7 +647,7 @@ export default function KycAmlHub() {
         {/* ─── AML Red Flags Reference Tab ──────────────────────────────────── */}
         <TabsContent value="red-flags">
           <div className="mb-4 text-white/50 text-sm">
-            Reference checklist of AML red flags based on FATF guidance, JMLSG, and FinCEN advisories. Use this to identify and document red flags in KYC profiles.
+            Reference checklist of AML red flags based on FATF guidance, JMLSG, and FinCEN advisories. Select flags to include in AI risk analysis.
           </div>
           {["Transaction", "Corporate", "Geographic", "Subject", "Crypto", "Behaviour"].map(category => {
             const flags = AML_RED_FLAGS.filter(f => f.category === category);
@@ -467,10 +714,14 @@ export default function KycAmlHub() {
                       <Input value={form.occupation} onChange={e => setForm(f => ({ ...f, occupation: e.target.value }))} className="bg-white/5 border-white/10 text-white text-sm" placeholder="e.g. Director" />
                     </div>
                   </div>
-                  <div>
-                    <label className="text-white/50 text-xs mb-1 block">Source of Wealth</label>
-                    <Textarea value={form.sourceOfWealth} onChange={e => setForm(f => ({ ...f, sourceOfWealth: e.target.value }))} className="bg-white/5 border-white/10 text-white text-sm resize-none" rows={2} placeholder="How did the subject accumulate their wealth?" />
-                  </div>
+                  <SectionEditor
+                    label="Source of Wealth"
+                    value={form.sourceOfWealth}
+                    onChange={(v) => setForm(f => ({ ...f, sourceOfWealth: v }))}
+                    context="KYC AI analysis — source of wealth input"
+                    guidance="How did the subject accumulate their wealth?"
+                    rows={2}
+                  />
                   <div className="grid grid-cols-3 gap-3">
                     <div>
                       <label className="text-white/50 text-xs mb-1 block">PEP Status</label>
@@ -504,10 +755,14 @@ export default function KycAmlHub() {
                       <div className="text-white/60 text-xs">{selectedFlags.slice(0, 3).join("; ")}{selectedFlags.length > 3 ? ` +${selectedFlags.length - 3} more` : ""}</div>
                     </div>
                   )}
-                  <div>
-                    <label className="text-white/50 text-xs mb-1 block">Additional Notes</label>
-                    <Textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} className="bg-white/5 border-white/10 text-white text-sm resize-none" rows={2} placeholder="Any additional context for the AI analysis..." />
-                  </div>
+                  <SectionEditor
+                    label="Additional Notes"
+                    value={form.notes}
+                    onChange={(v) => setForm(f => ({ ...f, notes: v }))}
+                    context="KYC AI analysis — additional context notes"
+                    rows={2}
+                    placeholder="Any additional context for the AI analysis..."
+                  />
                   <Button onClick={handleAiAnalyse} disabled={aiAnalysing || !form.subjectName}
                     className="w-full bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
                     {aiAnalysing ? <><RefreshCw size={14} className="animate-spin" /> Analysing...</> : <><Brain size={14} /> Run AI Risk Analysis</>}
@@ -548,12 +803,12 @@ export default function KycAmlHub() {
                       <div className="space-y-2">
                         {aiResult.redFlags.map((f: any, i: number) => (
                           <div key={i} className="flex items-start gap-2 text-sm">
-                            <AlertTriangle size={12} className={`flex-shrink-0 mt-0.5 ${f.severity === "High" ? "text-red-400" : "text-amber-400"}`} />
-                            <div>
+                            <AlertTriangle size={12} className={`flex-shrink-0 mt-0.5 ${f.severity === "High" || f.severity === "Critical" ? "text-red-400" : "text-amber-400"}`} />
+                            <div className="flex-1">
                               <div className="text-white/80">{f.flag}</div>
                               {f.notes && <div className="text-white/40 text-xs">{f.notes}</div>}
                             </div>
-                            <Badge className={`ml-auto flex-shrink-0 text-xs ${f.severity === "High" ? "bg-red-500/15 text-red-400" : "bg-amber-500/15 text-amber-400"}`}>{f.severity}</Badge>
+                            <Badge className={`ml-auto flex-shrink-0 text-xs ${f.severity === "Critical" ? "bg-red-500/20 text-red-400" : f.severity === "High" ? "bg-orange-500/15 text-orange-400" : "bg-amber-500/15 text-amber-400"}`}>{f.severity}</Badge>
                           </div>
                         ))}
                       </div>

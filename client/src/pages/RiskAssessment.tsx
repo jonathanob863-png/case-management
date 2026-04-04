@@ -9,6 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { SectionEditor } from "@/components/SectionEditor";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -466,8 +467,7 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
           )}
           {/* Executive Summary */}
           <Section id="exec" icon={<FileText size={16} />} title="Executive Summary" done={!!local.doneExec}>
-            <Textarea value={local.execSummary ?? ""} onChange={e => set("execSummary", e.target.value)} placeholder="Overall risk rating justification and key findings..." className="min-h-[140px] mb-3" />
-            <WordCount text={local.execSummary ?? ""} onCopy={()=>navigator.clipboard.writeText(local.execSummary ?? "")} />
+            <SectionEditor label="" value={local.execSummary ?? ""} onChange={(v) => set("execSummary", v)} placeholder="Overall risk rating justification and key findings..." rows={5} context="risk assessment executive summary" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "execSummary" } : undefined} />
             <div className="flex items-center gap-2"><input type="checkbox" id="doneExec" checked={!!local.doneExec} onChange={e => set("doneExec", e.target.checked)} /><label htmlFor="doneExec" className="text-sm text-gray-600">Mark as complete</label></div>
           </Section>
 
@@ -478,15 +478,13 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
                 <button key={l} onClick={() => openUrl(u)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-full bg-white hover:bg-orange-50 hover:border-orange-400 hover:text-orange-700 transition-colors"><ExternalLink size={11} /> {l}</button>
               ))}
             </div>
-            <Textarea value={local.countryOverview ?? ""} onChange={e => set("countryOverview", e.target.value)} placeholder="Political stability, government type, economic situation, cultural context..." className="min-h-[120px] mb-3" />
-            <WordCount text={local.countryOverview ?? ""} onCopy={()=>navigator.clipboard.writeText(local.countryOverview ?? "")} />
+            <SectionEditor label="" value={local.countryOverview ?? ""} onChange={(v) => set("countryOverview", v)} placeholder="Political stability, government type, economic situation, cultural context..." rows={4} context="country overview for risk assessment" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "countryOverview" } : undefined} />
             <div className="flex items-center gap-2"><input type="checkbox" id="doneCountry" checked={!!local.doneCountry} onChange={e => set("doneCountry", e.target.checked)} /><label htmlFor="doneCountry" className="text-sm text-gray-600">Mark as complete</label></div>
           </Section>
 
           {/* Security Environment */}
           <Section id="security" icon={<Shield size={16} />} title="Security Environment" done={!!local.doneSecurity}>
-            <Textarea value={local.securityEnvironment ?? ""} onChange={e => set("securityEnvironment", e.target.value)} placeholder="Armed forces capability, police effectiveness, private security, conflict zones..." className="min-h-[120px] mb-3" />
-            <WordCount text={local.securityEnvironment ?? ""} onCopy={()=>navigator.clipboard.writeText(local.securityEnvironment ?? "")} />
+            <SectionEditor label="" value={local.securityEnvironment ?? ""} onChange={(v) => set("securityEnvironment", v)} placeholder="Armed forces capability, police effectiveness, private security, conflict zones..." rows={4} context="security environment assessment" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "securityEnvironment" } : undefined} />
             <div className="flex items-center gap-2"><input type="checkbox" id="doneSecurity" checked={!!local.doneSecurity} onChange={e => set("doneSecurity", e.target.checked)} /><label htmlFor="doneSecurity" className="text-sm text-gray-600">Mark as complete</label></div>
           </Section>
 
@@ -497,8 +495,7 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
                 <button key={l} onClick={() => openUrl(u)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-full bg-white hover:bg-orange-50 hover:border-orange-400 hover:text-orange-700 transition-colors"><ExternalLink size={11} /> {l}</button>
               ))}
             </div>
-            <Textarea value={local.terrorismNotes ?? ""} onChange={e => set("terrorismNotes", e.target.value)} placeholder="Active groups, recent incidents, threat level, target types..." className="min-h-[120px] mb-3" />
-            <WordCount text={local.terrorismNotes ?? ""} onCopy={()=>navigator.clipboard.writeText(local.terrorismNotes ?? "")} />
+            <SectionEditor label="" value={local.terrorismNotes ?? ""} onChange={(v) => set("terrorismNotes", v)} placeholder="Active groups, recent incidents, threat level, target types..." rows={4} context="terrorism threat assessment" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "terrorismNotes" } : undefined} />
             <div className="flex items-center gap-2"><input type="checkbox" id="doneTerrorism" checked={!!local.doneTerrorism} onChange={e => set("doneTerrorism", e.target.checked)} /><label htmlFor="doneTerrorism" className="text-sm text-gray-600">Mark as complete</label></div>
           </Section>
 
@@ -509,15 +506,13 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
                 <button key={l} onClick={() => openUrl(u)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-full bg-white hover:bg-orange-50 hover:border-orange-400 hover:text-orange-700 transition-colors"><ExternalLink size={11} /> {l}</button>
               ))}
             </div>
-            <Textarea value={local.crimeNotes ?? ""} onChange={e => set("crimeNotes", e.target.value)} placeholder="Violent crime rates, petty crime, kidnapping, cybercrime, organised crime..." className="min-h-[120px] mb-3" />
-            <WordCount text={local.crimeNotes ?? ""} onCopy={()=>navigator.clipboard.writeText(local.crimeNotes ?? "")} />
+            <SectionEditor label="" value={local.crimeNotes ?? ""} onChange={(v) => set("crimeNotes", v)} placeholder="Violent crime rates, petty crime, kidnapping, cybercrime, organised crime..." rows={4} context="crime assessment" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "crimeNotes" } : undefined} />
             <div className="flex items-center gap-2"><input type="checkbox" id="doneCrime" checked={!!local.doneCrime} onChange={e => set("doneCrime", e.target.checked)} /><label htmlFor="doneCrime" className="text-sm text-gray-600">Mark as complete</label></div>
           </Section>
 
           {/* Civil Unrest */}
           <Section id="civilUnrest" icon={<Activity size={16} />} title="Civil Unrest" done={!!local.doneCivilUnrest}>
-            <Textarea value={local.civilUnrestNotes ?? ""} onChange={e => set("civilUnrestNotes", e.target.value)} placeholder="Protest activity, political demonstrations, labour strikes, riot history..." className="min-h-[120px] mb-3" />
-            <WordCount text={local.civilUnrestNotes ?? ""} onCopy={()=>navigator.clipboard.writeText(local.civilUnrestNotes ?? "")} />
+            <SectionEditor label="" value={local.civilUnrestNotes ?? ""} onChange={(v) => set("civilUnrestNotes", v)} placeholder="Protest activity, political demonstrations, labour strikes, riot history..." rows={4} context="civil unrest assessment" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "civilUnrestNotes" } : undefined} />
             <div className="flex items-center gap-2"><input type="checkbox" id="doneCivilUnrest" checked={!!local.doneCivilUnrest} onChange={e => set("doneCivilUnrest", e.target.checked)} /><label htmlFor="doneCivilUnrest" className="text-sm text-gray-600">Mark as complete</label></div>
           </Section>
 
@@ -528,8 +523,7 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
                 <button key={l} onClick={() => openUrl(u)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-full bg-white hover:bg-orange-50 hover:border-orange-400 hover:text-orange-700 transition-colors"><ExternalLink size={11} /> {l}</button>
               ))}
             </div>
-            <Textarea value={local.healthNotes ?? ""} onChange={e => set("healthNotes", e.target.value)} placeholder="Disease outbreaks, vaccination requirements, medical facility quality, air quality..." className="min-h-[120px] mb-3" />
-            <WordCount text={local.healthNotes ?? ""} onCopy={()=>navigator.clipboard.writeText(local.healthNotes ?? "")} />
+            <SectionEditor label="" value={local.healthNotes ?? ""} onChange={(v) => set("healthNotes", v)} placeholder="Disease outbreaks, vaccination requirements, medical facility quality, air quality..." rows={4} context="health risk assessment" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "healthNotes" } : undefined} />
             <div className="flex items-center gap-2"><input type="checkbox" id="doneHealth" checked={!!local.doneHealth} onChange={e => set("doneHealth", e.target.checked)} /><label htmlFor="doneHealth" className="text-sm text-gray-600">Mark as complete</label></div>
           </Section>
 
@@ -540,22 +534,19 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
                 <button key={l} onClick={() => openUrl(u)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-full bg-white hover:bg-orange-50 hover:border-orange-400 hover:text-orange-700 transition-colors"><ExternalLink size={11} /> {l}</button>
               ))}
             </div>
-            <Textarea value={local.naturalDisasterNotes ?? ""} onChange={e => set("naturalDisasterNotes", e.target.value)} placeholder="Earthquake zones, flood risk, hurricane season, wildfire risk, tsunami risk..." className="min-h-[120px] mb-3" />
-            <WordCount text={local.naturalDisasterNotes ?? ""} onCopy={()=>navigator.clipboard.writeText(local.naturalDisasterNotes ?? "")} />
+            <SectionEditor label="" value={local.naturalDisasterNotes ?? ""} onChange={(v) => set("naturalDisasterNotes", v)} placeholder="Earthquake zones, flood risk, hurricane season, wildfire risk, tsunami risk..." rows={4} context="natural disaster risk assessment" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "naturalDisasterNotes" } : undefined} />
             <div className="flex items-center gap-2"><input type="checkbox" id="doneNaturalDisaster" checked={!!local.doneNaturalDisaster} onChange={e => set("doneNaturalDisaster", e.target.checked)} /><label htmlFor="doneNaturalDisaster" className="text-sm text-gray-600">Mark as complete</label></div>
           </Section>
 
           {/* Transport */}
           <Section id="transport" icon={<Truck size={16} />} title="Transport" done={!!local.doneTransport}>
-            <Textarea value={local.transportNotes ?? ""} onChange={e => set("transportNotes", e.target.value)} placeholder="Road safety, public transport reliability, airport security, border crossing procedures..." className="min-h-[120px] mb-3" />
-            <WordCount text={local.transportNotes ?? ""} onCopy={()=>navigator.clipboard.writeText(local.transportNotes ?? "")} />
+            <SectionEditor label="" value={local.transportNotes ?? ""} onChange={(v) => set("transportNotes", v)} placeholder="Road safety, public transport reliability, airport security, border crossing procedures..." rows={4} context="transport risk assessment" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "transportNotes" } : undefined} />
             <div className="flex items-center gap-2"><input type="checkbox" id="doneTransport" checked={!!local.doneTransport} onChange={e => set("doneTransport", e.target.checked)} /><label htmlFor="doneTransport" className="text-sm text-gray-600">Mark as complete</label></div>
           </Section>
 
           {/* Recommendations */}
           <Section id="recommendations" icon={<MapPin size={16} />} title="Recommendations" done={!!local.doneRecommendations}>
-            <Textarea value={local.recommendations ?? ""} onChange={e => set("recommendations", e.target.value)} placeholder="Mitigation measures, pre-travel briefing requirements, emergency contacts, evacuation routes..." className="min-h-[160px] mb-3" />
-            <WordCount text={local.recommendations ?? ""} onCopy={()=>navigator.clipboard.writeText(local.recommendations ?? "")} />
+            <SectionEditor label="" value={local.recommendations ?? ""} onChange={(v) => set("recommendations", v)} placeholder="Mitigation measures, pre-travel briefing requirements, emergency contacts, evacuation routes..." rows={6} context="risk assessment recommendations" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "recommendations" } : undefined} />
             <div className="flex items-center gap-2"><input type="checkbox" id="doneRecommendations" checked={!!local.doneRecommendations} onChange={e => set("doneRecommendations", e.target.checked)} /><label htmlFor="doneRecommendations" className="text-sm text-gray-600">Mark as complete</label></div>
           </Section>
         </main>

@@ -1,23 +1,22 @@
 /**
  * Investigation Case Files — 5 W's Framework
  * Stage-gated checklist, AI analysis, sample case, and full investigation lifecycle
+ * Every section uses SectionEditor with add/edit/delete, AI writing, archive, undo, and search launchers
  */
 import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
+import { SectionEditor, EvidenceRegisterEditor } from "@/components/SectionEditor";
 import {
   FileText, Plus, Search, ChevronRight, Brain, RefreshCw,
-  CheckCircle, Circle, AlertTriangle, Info, Lock, Shield,
-  User, Globe, Calendar, Clipboard, BookOpen, Star,
-  ChevronDown, ChevronUp, ExternalLink, Trash2, Eye,
-  BarChart2, Target, Lightbulb, AlertOctagon
+  CheckCircle, ChevronDown, ChevronUp, Star, Info,
+  AlertTriangle, Target, Lightbulb, BookOpen, Globe, Trash2
 } from "lucide-react";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -55,7 +54,70 @@ const CLASS_COLORS: Record<string, string> = {
 
 const STAGE_ORDER = ["Intake", "Scoping", "Active Investigation", "Analysis", "Report Drafting", "Review", "Closure"];
 
-// ─── Checklist Component ──────────────────────────────────────────────────────
+// ─── Search launcher configs for 5 W's ──────────────────────────────────────
+const PERSON_SEARCH_LAUNCHERS = [
+  { label: "Google", buildUrl: (t: string) => `https://www.google.com/search?q=${encodeURIComponent(t)}`, icon: <Globe size={10} /> },
+  { label: "LinkedIn", buildUrl: (t: string) => `https://www.linkedin.com/search/results/all/?keywords=${encodeURIComponent(t)}` },
+  { label: "Companies House", buildUrl: (t: string) => `https://find-and-update.company-information.service.gov.uk/search?q=${encodeURIComponent(t)}` },
+  { label: "OpenCorporates", buildUrl: (t: string) => `https://opencorporates.com/companies?q=${encodeURIComponent(t)}` },
+];
+
+const LOCATION_SEARCH_LAUNCHERS = [
+  { label: "Google Maps", buildUrl: (t: string) => `https://www.google.com/maps/search/${encodeURIComponent(t)}` },
+  { label: "Google", buildUrl: (t: string) => `https://www.google.com/search?q=${encodeURIComponent(t)}`, icon: <Globe size={10} /> },
+];
+
+const GENERAL_SEARCH_LAUNCHERS = [
+  { label: "Google", buildUrl: (t: string) => `https://www.google.com/search?q=${encodeURIComponent(t)}`, icon: <Globe size={10} /> },
+];
+
+// ─── 5 W's Configuration ────────────────────────────────────────────────────
+const FIVE_WS_CONFIG = [
+  {
+    key: "who_involved", label: "WHO — Persons of Interest", emoji: "👤",
+    accentClass: "text-blue-400",
+    guidance: "Who are the subjects, victims, witnesses, and persons of interest? Include full names, roles, relationships, and any known associates.",
+    context: "Investigation 5 W's — WHO section: persons of interest, subjects, witnesses, associates",
+    searchLaunchers: PERSON_SEARCH_LAUNCHERS,
+  },
+  {
+    key: "what_happened", label: "WHAT — Incident Description", emoji: "📋",
+    accentClass: "text-purple-400",
+    guidance: "What is the nature of the alleged incident? Describe in factual, objective terms. What evidence exists? What offences or policy violations?",
+    context: "Investigation 5 W's — WHAT section: incident description, alleged offences, evidence summary",
+    searchLaunchers: GENERAL_SEARCH_LAUNCHERS,
+  },
+  {
+    key: "when_occurred", label: "WHEN — Timeline", emoji: "🕐",
+    accentClass: "text-amber-400",
+    guidance: "When did the incident(s) occur? Include specific dates, times, duration, frequency. When was it first reported? Relevant limitation periods?",
+    context: "Investigation 5 W's — WHEN section: dates, timeline, duration, reporting dates",
+    searchLaunchers: [],
+  },
+  {
+    key: "where_occurred", label: "WHERE — Location & Jurisdiction", emoji: "📍",
+    accentClass: "text-emerald-400",
+    guidance: "Where did the incident occur? Physical locations, digital environments, jurisdictions, cross-border elements. Where is evidence held?",
+    context: "Investigation 5 W's — WHERE section: locations, jurisdictions, digital environments",
+    searchLaunchers: LOCATION_SEARCH_LAUNCHERS,
+  },
+  {
+    key: "why_context", label: "WHY — Motive & Context", emoji: "🔍",
+    accentClass: "text-red-400",
+    guidance: "What is the suspected motivation? Financial gain, personal grievance, ideology? Risk factors and vulnerabilities exploited? Understanding the 'why' assesses intent.",
+    context: "Investigation 5 W's — WHY section: motive, risk factors, context, intent assessment",
+    searchLaunchers: GENERAL_SEARCH_LAUNCHERS,
+  },
+  {
+    key: "how_method", label: "HOW — Method & Modus Operandi", emoji: "⚙️",
+    accentClass: "text-cyan-400",
+    guidance: "How was the incident carried out? Methods, tools, techniques. How did the subject gain access or opportunity? How was the activity concealed?",
+    context: "Investigation 5 W's — HOW section: modus operandi, tools, techniques, concealment methods",
+    searchLaunchers: GENERAL_SEARCH_LAUNCHERS,
+  },
+];
+
+// ─── Checklist Component ────────────────────────────────────────────────────
 function ChecklistPanel({ caseId, checklist, onItemToggle }: {
   caseId: number;
   checklist: any[];
@@ -77,7 +139,6 @@ function ChecklistPanel({ caseId, checklist, onItemToggle }: {
 
   return (
     <div>
-      {/* Progress Header */}
       <div className="flex items-center gap-3 mb-4 p-3 bg-white/5 border border-white/10 rounded-xl">
         <div className="flex-1">
           <div className="flex items-center justify-between mb-1">
@@ -91,7 +152,6 @@ function ChecklistPanel({ caseId, checklist, onItemToggle }: {
         <div className="text-2xl font-bold text-white">{progress}%</div>
       </div>
 
-      {/* Stage Sections */}
       {STAGE_ORDER.map(stage => {
         const items = byStage[stage] || [];
         if (items.length === 0) return null;
@@ -145,10 +205,10 @@ function ChecklistPanel({ caseId, checklist, onItemToggle }: {
 // ─── Case Detail Component ────────────────────────────────────────────────────
 function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () => void; onSave: (data: any) => void }) {
   const [activeTab, setActiveTab] = useState("5ws");
-  const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ ...caseFile });
   const [aiAnalysing, setAiAnalysing] = useState(false);
   const [aiResult, setAiResult] = useState<any>(null);
+  const [hasChanges, setHasChanges] = useState(false);
 
   // Parse checklist
   let checklist: any[] = [];
@@ -159,12 +219,9 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
     { enabled: checklist.length === 0 }
   );
 
-  // If no checklist yet, use default
   const activeChecklist = checklist.length > 0 ? checklist : (defaultChecklist || []);
 
-  const updateChecklistMutation = trpc.investigationCaseFiles.updateChecklistItem.useMutation({
-    onSuccess: () => {},
-  });
+  const updateChecklistMutation = trpc.investigationCaseFiles.updateChecklistItem.useMutation();
 
   const analyse5WsMutation = trpc.investigationCaseFiles.analyse5Ws.useMutation({
     onSuccess: (data) => { setAiResult(data); setAiAnalysing(false); },
@@ -172,7 +229,6 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
   });
 
   const handleChecklistToggle = (itemId: string, completed: boolean) => {
-    // Optimistic update
     const updated = activeChecklist.map((item: any) =>
       item.id === itemId ? { ...item, completed, completedBy: completed ? "You" : null, completedAt: completed ? new Date().toISOString().split("T")[0] : null } : item
     );
@@ -180,8 +236,29 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
     updateChecklistMutation.mutate({ caseId: caseFile.id, itemId, completed });
   };
 
+  // Helper to update form field and mark changes
+  const updateField = (key: string, value: string) => {
+    setForm((f: any) => ({ ...f, [key]: value }));
+    setHasChanges(true);
+  };
+
+  // Auto-save on close if changes exist
+  const handleClose = () => {
+    if (hasChanges) {
+      onSave({ ...form, checklist: JSON.stringify(activeChecklist) });
+    }
+    onClose();
+  };
+
   const completedCount = activeChecklist.filter((c: any) => c.completed).length;
   const progress = activeChecklist.length > 0 ? Math.round((completedCount / activeChecklist.length) * 100) : 0;
+
+  // Archive config factory
+  const archiveFor = (sectionKey: string) => ({
+    module: "investigation_case_files",
+    recordId: caseFile.id,
+    sectionKey,
+  });
 
   return (
     <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
@@ -202,15 +279,12 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
             <p className="text-white/40 text-sm">{form.caseType} · Lead: {form.leadInvestigator || "Unassigned"} · {form.region || ""}</p>
           </div>
           <div className="flex gap-2 ml-3 flex-shrink-0">
-            <Button size="sm" variant="outline" className="border-white/10 text-white/60 hover:text-white text-xs" onClick={() => setEditing(!editing)}>
-              {editing ? "Cancel" : "Edit"}
-            </Button>
-            {editing && (
-              <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white text-xs" onClick={() => { onSave({ ...form, checklist: JSON.stringify(activeChecklist) }); setEditing(false); }}>
-                Save
+            {hasChanges && (
+              <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white text-xs" onClick={() => { onSave({ ...form, checklist: JSON.stringify(activeChecklist) }); setHasChanges(false); }}>
+                Save Changes
               </Button>
             )}
-            <Button size="sm" variant="outline" className="border-white/10 text-white/60 text-xs" onClick={onClose}>✕</Button>
+            <Button size="sm" variant="outline" className="border-white/10 text-white/60 text-xs" onClick={handleClose}>Close</Button>
           </div>
         </div>
 
@@ -228,7 +302,7 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
           <TabsList className="bg-transparent border-b border-white/10 rounded-none px-5 flex-shrink-0 gap-1">
             {[
-              { value: "5ws", label: "5 W's" },
+              { value: "5ws", label: "5 W's + How" },
               { value: "checklist", label: `Checklist (${completedCount}/${activeChecklist.length})` },
               { value: "evidence", label: "Evidence" },
               { value: "findings", label: "Findings" },
@@ -249,73 +323,26 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
                   <BookOpen size={18} className="text-blue-400 flex-shrink-0 mt-0.5" />
                   <div>
                     <div className="text-blue-300 font-medium text-sm mb-1">The 5 W's of Investigation</div>
-                    <p className="text-white/50 text-xs">Every professional investigation must answer the 5 W's. These form the foundation of your investigation and guide all subsequent actions. Complete all sections before moving to formal investigation stage.</p>
+                    <p className="text-white/50 text-xs">Every section has inline editing, AI writing assistance, archive, and undo. Click Edit to modify, use the AI button for grammar/spelling, and Archive to snapshot before major changes. Search launchers open external databases in new browser tabs.</p>
                   </div>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-4">
-                {[
-                  {
-                    key: "who_involved", label: "WHO", emoji: "👤", color: "from-blue-500/20 to-blue-600/10 border-blue-500/30",
-                    titleColor: "text-blue-400",
-                    guidance: "Who are the subjects, victims, witnesses, and persons of interest? Include full names, roles, relationships, and any known associates. Consider both direct and indirect parties.",
-                    prompts: ["Primary subject(s) of investigation", "Victims or complainants", "Witnesses and third parties", "Known associates or co-conspirators", "Organisations involved"],
-                  },
-                  {
-                    key: "what_happened", label: "WHAT", emoji: "📋", color: "from-purple-500/20 to-purple-600/10 border-purple-500/30",
-                    titleColor: "text-purple-400",
-                    guidance: "What is the nature of the alleged incident or behaviour? Describe in factual, objective terms. What evidence exists? What are the alleged offences or policy violations?",
-                    prompts: ["Nature of the alleged incident", "Specific acts or behaviours", "Applicable laws or policies breached", "Estimated financial impact (if any)", "Evidence available"],
-                  },
-                  {
-                    key: "when_occurred", label: "WHEN", emoji: "🕐", color: "from-amber-500/20 to-amber-600/10 border-amber-500/30",
-                    titleColor: "text-amber-400",
-                    guidance: "When did the incident(s) occur? Include specific dates, times, duration, and frequency. When was it first reported? Are there relevant limitation periods?",
-                    prompts: ["Date(s) and time(s) of incident", "Duration or period of activity", "Date first reported or discovered", "Relevant limitation periods", "Timeline of key events"],
-                  },
-                  {
-                    key: "where_occurred", label: "WHERE", emoji: "📍", color: "from-emerald-500/20 to-emerald-600/10 border-emerald-500/30",
-                    titleColor: "text-emerald-400",
-                    guidance: "Where did the incident occur? Include physical locations, digital environments, jurisdictions, and any cross-border elements. Where is evidence held?",
-                    prompts: ["Physical location(s)", "Digital platforms or systems", "Jurisdiction(s) involved", "Where evidence is held", "Cross-border elements"],
-                  },
-                  {
-                    key: "why_context", label: "WHY", emoji: "🔍", color: "from-red-500/20 to-red-600/10 border-red-500/30",
-                    titleColor: "text-red-400",
-                    guidance: "What is the suspected motivation, motive, or context? Why did this happen? What are the risk factors? Understanding the 'why' helps assess intent and guides the investigation direction.",
-                    prompts: ["Suspected motivation or motive", "Financial gain, personal grievance, ideology?", "Risk factors and vulnerabilities exploited", "Context and background", "Opportunity and means"],
-                  },
-                  {
-                    key: "how_method", label: "HOW", emoji: "⚙️", color: "from-cyan-500/20 to-cyan-600/10 border-cyan-500/30",
-                    titleColor: "text-cyan-400",
-                    guidance: "How was the incident carried out? What methods, tools, or techniques were used? How did the subject gain access or opportunity? Understanding the 'how' reveals the modus operandi.",
-                    prompts: ["Method or modus operandi", "Tools, systems, or techniques used", "How access or opportunity was obtained", "How funds were moved (if financial)", "How the activity was concealed"],
-                  },
-                ].map(w => (
-                  <div key={w.key} className={`bg-gradient-to-r ${w.color} border rounded-xl p-4`}>
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className="text-2xl">{w.emoji}</span>
-                      <span className={`font-bold text-lg ${w.titleColor}`}>{w.label}</span>
-                    </div>
-                    <p className="text-white/50 text-xs mb-3">{w.guidance}</p>
-                    <div className="grid grid-cols-2 gap-1 mb-3">
-                      {w.prompts.map((p, i) => (
-                        <div key={i} className="flex items-center gap-1 text-xs text-white/40">
-                          <ChevronRight size={10} className={w.titleColor} />{p}
-                        </div>
-                      ))}
-                    </div>
-                    {editing ? (
-                      <Textarea value={(form as any)[w.key] || ""} onChange={e => setForm((f: any) => ({ ...f, [w.key]: e.target.value }))}
-                        className="bg-black/30 border-white/10 text-white text-sm resize-none" rows={4}
-                        placeholder={`Document the ${w.label} of this investigation...`} />
-                    ) : (
-                      <div className="bg-black/20 border border-white/10 rounded-lg p-3 text-white/70 text-sm whitespace-pre-wrap min-h-[80px]">
-                        {(form as any)[w.key] || <span className="text-white/20 italic">Not yet documented — click Edit to add</span>}
-                      </div>
-                    )}
-                  </div>
+                {FIVE_WS_CONFIG.map(w => (
+                  <SectionEditor
+                    key={w.key}
+                    label={`${w.emoji} ${w.label}`}
+                    value={(form as any)[w.key] || ""}
+                    onChange={(v) => updateField(w.key, v)}
+                    guidance={w.guidance}
+                    context={w.context}
+                    accentClass={w.accentClass}
+                    rows={5}
+                    placeholder={`Document the ${w.label.split(" — ")[0]} of this investigation...`}
+                    archiveConfig={archiveFor(w.key)}
+                    searchLaunchers={w.searchLaunchers}
+                  />
                 ))}
               </div>
             </TabsContent>
@@ -334,63 +361,72 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
 
             {/* ── Evidence Tab ──────────────────────────────────────────────── */}
             <TabsContent value="evidence" className="mt-0">
-              <div className="mb-3 bg-white/5 border border-white/10 rounded-xl p-4">
-                <div className="text-white/50 text-xs font-medium uppercase mb-2">Evidence Register</div>
-                <p className="text-white/40 text-xs mb-3">Document all evidence collected. Use the format: [Ref] | [Type] | [Description] | [Source] | [Date Obtained]</p>
-                {editing ? (
-                  <Textarea value={form.evidenceRegister || ""} onChange={e => setForm((f: any) => ({ ...f, evidenceRegister: e.target.value }))}
-                    className="bg-black/30 border-white/10 text-white text-sm resize-none font-mono" rows={10}
-                    placeholder={`E001 | Document | Board resolution dated 01/01/2025 | Company Secretary | 15/01/2025\nE002 | Financial Record | Bank statement Jan-Mar 2025 | Subject | 20/01/2025\nE003 | Digital | Email thread re: payments | IT Department | 22/01/2025\nE004 | Witness Statement | Statement from J. Smith | Interview | 25/01/2025`} />
-                ) : (
-                  <div className="bg-black/20 border border-white/10 rounded-lg p-4 text-white/70 text-sm whitespace-pre-wrap font-mono min-h-[200px]">
-                    {form.evidenceRegister || <span className="text-white/20 italic font-sans">No evidence documented yet</span>}
-                  </div>
-                )}
+              <div className="mb-4 bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-500/20 rounded-xl p-4">
+                <p className="text-white/50 text-xs">Document all evidence collected. Each item has add/edit/delete controls, AI writing for descriptions, and archive functionality. Use the format: Reference, Type, Description, Source, Date Obtained.</p>
               </div>
+              <EvidenceRegisterEditor
+                value={form.evidenceRegister || ""}
+                onChange={(v) => updateField("evidenceRegister", v)}
+                archiveConfig={archiveFor("evidenceRegister")}
+              />
             </TabsContent>
 
             {/* ── Findings Tab ──────────────────────────────────────────────── */}
             <TabsContent value="findings" className="mt-0">
               <div className="space-y-4">
-                {[
-                  { key: "keyFindings", label: "Key Findings", placeholder: "Document the key findings of the investigation..." },
-                  { key: "executiveSummary", label: "Executive Summary", placeholder: "Write a concise executive summary suitable for senior stakeholders..." },
-                  { key: "recommendations", label: "Recommendations", placeholder: "List recommended actions, referrals, or remediation steps..." },
-                ].map(f => (
-                  <div key={f.key} className="bg-white/5 border border-white/10 rounded-xl p-4">
-                    <div className="text-white/50 text-xs font-medium uppercase mb-2">{f.label}</div>
-                    {editing ? (
-                      <Textarea value={(form as any)[f.key] || ""} onChange={e => setForm((ff: any) => ({ ...ff, [f.key]: e.target.value }))}
-                        className="bg-black/30 border-white/10 text-white text-sm resize-none" rows={5} placeholder={f.placeholder} />
-                    ) : (
-                      <div className="text-white/70 text-sm whitespace-pre-wrap min-h-[60px]">
-                        {(form as any)[f.key] || <span className="text-white/20 italic">Not yet documented</span>}
-                      </div>
-                    )}
+                <SectionEditor
+                  label="Key Findings"
+                  value={form.keyFindings || ""}
+                  onChange={(v) => updateField("keyFindings", v)}
+                  context="Investigation key findings — factual, evidence-based conclusions"
+                  guidance="Document the key findings of the investigation. Be factual and evidence-based. Reference specific evidence items where possible."
+                  rows={6}
+                  archiveConfig={archiveFor("keyFindings")}
+                  listMode
+                />
+
+                <SectionEditor
+                  label="Executive Summary"
+                  value={form.executiveSummary || ""}
+                  onChange={(v) => updateField("executiveSummary", v)}
+                  context="Investigation executive summary for senior stakeholders"
+                  guidance="Write a concise executive summary suitable for senior stakeholders. Include scope, key findings, risk assessment, and recommended actions."
+                  rows={6}
+                  archiveConfig={archiveFor("executiveSummary")}
+                />
+
+                <SectionEditor
+                  label="Recommendations"
+                  value={form.recommendations || ""}
+                  onChange={(v) => updateField("recommendations", v)}
+                  context="Investigation recommendations — actions, referrals, remediation"
+                  guidance="List recommended actions, referrals to law enforcement, disciplinary actions, or remediation steps."
+                  rows={5}
+                  archiveConfig={archiveFor("recommendations")}
+                  listMode
+                />
+
+                {/* Status & Priority selectors */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-white/50 text-xs mb-1 block">Status</label>
+                    <Select value={form.status} onValueChange={v => updateField("status", v)}>
+                      <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
+                      <SelectContent className="bg-[#1a2035] border-white/10">
+                        {STATUSES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
                   </div>
-                ))}
-                {editing && (
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-white/50 text-xs mb-1 block">Status</label>
-                      <Select value={form.status} onValueChange={v => setForm((f: any) => ({ ...f, status: v }))}>
-                        <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
-                        <SelectContent className="bg-[#1a2035] border-white/10">
-                          {STATUSES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div>
-                      <label className="text-white/50 text-xs mb-1 block">Priority</label>
-                      <Select value={form.priority} onValueChange={v => setForm((f: any) => ({ ...f, priority: v }))}>
-                        <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
-                        <SelectContent className="bg-[#1a2035] border-white/10">
-                          {["Low", "Medium", "High", "Critical"].map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
+                  <div>
+                    <label className="text-white/50 text-xs mb-1 block">Priority</label>
+                    <Select value={form.priority} onValueChange={v => updateField("priority", v)}>
+                      <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
+                      <SelectContent className="bg-[#1a2035] border-white/10">
+                        {["Low", "Medium", "High", "Critical"].map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
                   </div>
-                )}
+                </div>
               </div>
             </TabsContent>
 
@@ -434,14 +470,12 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
 
               {aiResult && (
                 <div className="space-y-4">
-                  {/* Risk Level */}
                   <div className={`p-4 rounded-xl border ${PRIORITY_COLORS[aiResult.riskLevel] || "bg-white/5 border-white/10"}`}>
                     <div className="text-xs font-medium opacity-70 mb-1">AI Risk Assessment</div>
                     <div className="text-xl font-bold mb-1">{aiResult.riskLevel} Risk</div>
                     <p className="text-sm opacity-80">{aiResult.riskRationale}</p>
                   </div>
 
-                  {/* Gaps */}
                   {aiResult.gaps?.length > 0 && (
                     <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4">
                       <div className="text-amber-400 text-xs font-medium uppercase mb-2 flex items-center gap-1"><AlertTriangle size={12} /> Gaps in the 5 W's ({aiResult.gaps.length})</div>
@@ -455,7 +489,6 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
                     </div>
                   )}
 
-                  {/* Leads */}
                   {aiResult.leads?.length > 0 && (
                     <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4">
                       <div className="text-blue-400 text-xs font-medium uppercase mb-2 flex items-center gap-1"><Target size={12} /> Key Investigative Leads ({aiResult.leads.length})</div>
@@ -469,7 +502,6 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
                     </div>
                   )}
 
-                  {/* Next Steps */}
                   {aiResult.nextSteps?.length > 0 && (
                     <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-4">
                       <div className="text-emerald-400 text-xs font-medium uppercase mb-2 flex items-center gap-1"><Lightbulb size={12} /> Recommended Next Steps</div>
@@ -483,13 +515,12 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
                     </div>
                   )}
 
-                  {/* Executive Summary */}
                   {aiResult.executiveSummary && (
                     <div className="bg-white/5 border border-white/10 rounded-xl p-4">
                       <div className="text-white/50 text-xs font-medium uppercase mb-2">Draft Executive Summary</div>
                       <p className="text-white/70 text-sm">{aiResult.executiveSummary}</p>
                       <Button size="sm" variant="outline" className="border-white/10 text-white/60 mt-3 text-xs"
-                        onClick={() => { setForm((f: any) => ({ ...f, executiveSummary: aiResult.executiveSummary })); setEditing(true); toast.success("Summary added to Findings tab"); }}>
+                        onClick={() => { updateField("executiveSummary", aiResult.executiveSummary); toast.success("Summary added to Findings tab"); }}>
                         Use as Executive Summary
                       </Button>
                     </div>
@@ -546,7 +577,7 @@ export default function InvestigationCaseFiles() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-white">Investigation Case Files</h1>
-            <p className="text-white/40 text-sm">5 W's framework · Stage-gated checklist · AI analysis · Evidence register</p>
+            <p className="text-white/40 text-sm">5 W's framework · AI writing · Archive · Evidence register · Search launchers</p>
           </div>
         </div>
         <Button onClick={() => setShowNew(true)} className="bg-blue-600 hover:bg-blue-700 text-white gap-2">
@@ -624,6 +655,10 @@ export default function InvestigationCaseFiles() {
                   {STATUSES.find(s => s.value === c.status)?.label || c.status}
                 </Badge>
                 <Badge className={`${CLASS_COLORS[c.classification] || ""} text-xs`}>{c.classification}</Badge>
+                <button onClick={(e) => { e.stopPropagation(); if (confirm("Delete this case file?")) deleteMutation.mutate({ id: c.id }); }}
+                  className="w-7 h-7 rounded-lg flex items-center justify-center text-red-400/40 hover:bg-red-500/15 hover:text-red-400 transition-all">
+                  <Trash2 size={13} />
+                </button>
                 <ChevronRight size={14} className="text-white/30" />
               </div>
             </div>

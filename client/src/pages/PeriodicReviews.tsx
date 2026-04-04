@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { SectionEditor } from "@/components/SectionEditor";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Loader2, BookOpen, Plus, Search, Sparkles, GitBranch, Clock, ChevronRight, ArrowLeft, Save, History } from "lucide-react";
@@ -194,15 +195,15 @@ export default function PeriodicReviews() {
                 <span className="font-semibold text-white text-sm">{sectionName}</span>
               </div>
               <div className="p-4">
-                <Textarea
+                <SectionEditor
+                  label=""
                   value={localSections[sectionName] ?? ""}
-                  onChange={e => setLocalSections(prev => ({ ...prev, [sectionName]: e.target.value }))}
+                  onChange={(v) => setLocalSections(prev => ({ ...prev, [sectionName]: v }))}
                   placeholder={`Draft ${sectionName.toLowerCase()}...`}
-                  className="bg-slate-900/50 border-slate-600 text-slate-200 placeholder:text-slate-600 min-h-[120px] resize-none"
+                  rows={4}
+                  context={`periodic review ${sectionName.toLowerCase()} section`}
+                  archiveConfig={selectedId ? { module: "periodic_review", recordId: selectedId, sectionKey: sectionName } : undefined}
                 />
-                <div className="text-xs text-slate-600 mt-1 text-right">
-                  {(localSections[sectionName] ?? "").split(/\s+/).filter(Boolean).length} words
-                </div>
               </div>
             </div>
           ))}

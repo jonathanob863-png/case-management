@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { SectionEditor } from "@/components/SectionEditor";
 import { Badge } from "@/components/ui/badge";
 import {
   Search, Plus, Trash2, Save, ChevronLeft,
@@ -452,10 +453,20 @@ export default function CryptoReport() {
               </div>
             </div>
 
-            <Textarea value={sectionValue}
-              onChange={e => setReport(r => ({ ...r, [currentSection.id]: e.target.value }))}
+            <SectionEditor
+              label=""
+              value={sectionValue}
+              onChange={(v) => setReport(r => ({ ...r, [currentSection.id]: v }))}
               placeholder={`Write the ${currentSection.label} section here, or use AI Write to generate it automatically...`}
-              className="min-h-[400px] bg-slate-800/40 border-slate-700 text-white placeholder:text-slate-600 text-sm leading-relaxed resize-none" />
+              rows={14}
+              context={`crypto investigation report ${currentSection.label} section`}
+              archiveConfig={(report as any).id ? { module: "crypto_report", recordId: (report as any).id, sectionKey: currentSection.id } : undefined}
+              searchLaunchers={[
+                { label: "Blockchain Explorer", buildUrl: (t) => `https://www.blockchain.com/explorer/search?search=${encodeURIComponent(t)}` },
+                { label: "Etherscan", buildUrl: (t) => `https://etherscan.io/search?f=0&q=${encodeURIComponent(t)}` },
+                { label: "Chainalysis", buildUrl: () => `https://www.chainalysis.com` },
+              ]}
+            />
 
             <div className="flex justify-between mt-4">
               <Button variant="ghost" size="sm" disabled={activeSection === 0} onClick={() => setActiveSection(i => i - 1)} className="text-slate-400 gap-1 text-xs">

@@ -1,22 +1,23 @@
 /**
  * HR Investigations Module
  * Complaint intake, investigation workflow, 5 W's, evidence log, outcome tracking
+ * Every text section uses SectionEditor with add/edit/delete, AI writing, archive, undo, and search launchers
  */
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import { SectionEditor, EvidenceRegisterEditor } from "@/components/SectionEditor";
 import {
-  Users, Plus, Search, AlertTriangle, CheckCircle, FileText,
-  ChevronRight, Brain, RefreshCw, Trash2, Eye, Calendar,
-  Shield, Lock, User, Building2, MessageSquare, ClipboardList,
-  ChevronDown, ChevronUp, Info
+  Users, Plus, Search, CheckCircle, FileText,
+  ChevronRight, Brain, RefreshCw, Trash2,
+  Lock, User, Info, Globe
 } from "lucide-react";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -43,46 +44,79 @@ const SEVERITY_COLORS: Record<string, string> = {
   Critical: "bg-red-500/15 text-red-400",
 };
 
-const STAGE_ORDER = ["Intake", "Scoping", "Active Investigation", "Analysis", "Report Drafting", "Review", "Closure"];
+// ─── Search launcher configs ─────────────────────────────────────────────────
+const PERSON_LAUNCHERS = [
+  { label: "Google", buildUrl: (t: string) => `https://www.google.com/search?q=${encodeURIComponent(t)}`, icon: <Globe size={10} /> },
+  { label: "LinkedIn", buildUrl: (t: string) => `https://www.linkedin.com/search/results/all/?keywords=${encodeURIComponent(t)}` },
+];
+
+const GENERAL_LAUNCHERS = [
+  { label: "Google", buildUrl: (t: string) => `https://www.google.com/search?q=${encodeURIComponent(t)}`, icon: <Globe size={10} /> },
+];
+
+// ─── 5 W's config ────────────────────────────────────────────────────────────
+const FIVE_WS = [
+  { key: "whoInvolved", label: "👤 WHO — Persons Involved", guidance: "Who is involved? Subjects, witnesses, victims, bystanders. Full names, roles, relationships.", context: "HR investigation — WHO section", accent: "text-blue-400", launchers: PERSON_LAUNCHERS },
+  { key: "whatHappened", label: "📋 WHAT — Incident Description", guidance: "What happened? Describe the incident or behaviour in factual, objective terms.", context: "HR investigation — WHAT section", accent: "text-purple-400", launchers: GENERAL_LAUNCHERS },
+  { key: "whenOccurred", label: "🕐 WHEN — Timeline", guidance: "When did it occur? Dates, times, frequency, duration. When was it first reported?", context: "HR investigation — WHEN section", accent: "text-amber-400", launchers: [] },
+  { key: "whereOccurred", label: "📍 WHERE — Location", guidance: "Where did it occur? Physical locations, online platforms, remote/on-site.", context: "HR investigation — WHERE section", accent: "text-emerald-400", launchers: GENERAL_LAUNCHERS },
+  { key: "whyMotivation", label: "🔍 WHY — Motive & Context", guidance: "Why did it happen? Suspected motivation, grievance, pattern of behaviour, context.", context: "HR investigation — WHY section", accent: "text-red-400", launchers: [] },
+];
 
 // ─── HR Investigation Detail Component ───────────────────────────────────────
 function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () => void; onSave: (data: any) => void }) {
   const [activeTab, setActiveTab] = useState("overview");
-  const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ ...inv });
+  const [hasChanges, setHasChanges] = useState(false);
   const [aiGenerating, setAiGenerating] = useState(false);
-  const [expandedStage, setExpandedStage] = useState<string | null>("Intake");
 
   const generatePlanMutation = trpc.hrInvestigations.generatePlan.useMutation({
     onSuccess: (data) => {
-      setForm((f: any) => ({ ...f, investigationPlan: data.investigationPlan }));
+      updateField("investigationPlan", data.investigationPlan);
       setAiGenerating(false);
+      toast.success("Investigation plan generated");
     },
-    onError: () => setAiGenerating(false),
+    onError: () => { setAiGenerating(false); toast.error("Failed to generate plan"); },
   });
 
   const generateFindingsMutation = trpc.hrInvestigations.generateFindings.useMutation({
     onSuccess: (data) => {
-      setForm((f: any) => ({ ...f, findings: data.findings, conclusion: data.conclusion, recommendations: JSON.stringify(data.recommendations) }));
+      setForm((f: any) => ({
+        ...f,
+        findings: data.findings,
+        conclusion: data.conclusion,
+        recommendations: JSON.stringify(data.recommendations),
+      }));
+      setHasChanges(true);
       setAiGenerating(false);
+      toast.success("Findings drafted by AI");
     },
-    onError: () => setAiGenerating(false),
+    onError: () => { setAiGenerating(false); toast.error("Failed to generate findings"); },
   });
 
-  // Parse checklist
-  let checklist: any[] = [];
-  try { checklist = JSON.parse(form.checklistProgress || "[]"); } catch { checklist = []; }
+  const updateField = (key: string, value: string) => {
+    setForm((f: any) => ({ ...f, [key]: value }));
+    setHasChanges(true);
+  };
 
-  const completedCount = checklist.filter((c: any) => c.completed).length;
-  const progress = checklist.length > 0 ? Math.round((completedCount / checklist.length) * 100) : 0;
+  const handleClose = () => {
+    if (hasChanges) onSave(form);
+    onClose();
+  };
+
+  const archiveFor = (sectionKey: string) => ({
+    module: "hr_investigations",
+    recordId: inv.id,
+    sectionKey,
+  });
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
       <div className="bg-[#0f1629] border border-white/10 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
         {/* Header */}
-        <div className="flex items-start justify-between p-5 border-b border-white/10">
+        <div className="flex items-start justify-between p-5 border-b border-white/10 flex-shrink-0">
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-1">
+            <div className="flex items-center gap-2 mb-1 flex-wrap">
               <Badge className={SEVERITY_COLORS[form.severity] || ""}>{form.severity}</Badge>
               <Badge className={(STATUSES.find(s => s.value === form.status)?.color) || "bg-slate-500/15 text-slate-400"}>
                 {STATUSES.find(s => s.value === form.status)?.label || form.status}
@@ -93,277 +127,255 @@ function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () =
             <h2 className="text-lg font-bold text-white truncate">{form.title}</h2>
             <p className="text-white/40 text-sm">{form.complaintType} · Respondent: {form.respondentName || "Unknown"}</p>
           </div>
-          <div className="flex gap-2 ml-3">
-            <Button size="sm" variant="outline" className="border-white/10 text-white/60 hover:text-white" onClick={() => setEditing(!editing)}>
-              {editing ? "Cancel Edit" : "Edit"}
-            </Button>
-            {editing && (
-              <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white" onClick={() => { onSave(form); setEditing(false); }}>
-                Save
+          <div className="flex gap-2 ml-3 flex-shrink-0">
+            {hasChanges && (
+              <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white text-xs" onClick={() => { onSave(form); setHasChanges(false); }}>
+                Save Changes
               </Button>
             )}
-            <Button size="sm" variant="outline" className="border-white/10 text-white/60" onClick={onClose}>✕</Button>
+            <Button size="sm" variant="outline" className="border-white/10 text-white/60 text-xs" onClick={handleClose}>Close</Button>
           </div>
         </div>
 
-        {/* Progress Bar */}
-        {checklist.length > 0 && (
-          <div className="px-5 py-2 border-b border-white/5">
-            <div className="flex items-center gap-3">
-              <div className="flex-1 bg-white/10 rounded-full h-1.5">
-                <div className="bg-blue-500 h-1.5 rounded-full transition-all" style={{ width: `${progress}%` }} />
-              </div>
-              <span className="text-white/40 text-xs">{completedCount}/{checklist.length} checklist items</span>
-            </div>
-          </div>
-        )}
-
         {/* Tabs */}
-        <div className="flex-1 overflow-hidden flex flex-col">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
-            <TabsList className="bg-transparent border-b border-white/10 rounded-none px-5 flex-shrink-0">
-              {[
-                { value: "overview", label: "Overview" },
-                { value: "5ws", label: "5 W's" },
-                { value: "plan", label: "Investigation Plan" },
-                { value: "evidence", label: "Evidence Log" },
-                { value: "findings", label: "Findings & Outcome" },
-              ].map(t => (
-                <TabsTrigger key={t.value} value={t.value} className="data-[state=active]:border-b-2 data-[state=active]:border-blue-500 data-[state=active]:text-blue-400 rounded-none text-white/50 text-sm">
-                  {t.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
+          <TabsList className="bg-transparent border-b border-white/10 rounded-none px-5 flex-shrink-0 gap-1">
+            {[
+              { value: "overview", label: "Overview" },
+              { value: "5ws", label: "5 W's" },
+              { value: "plan", label: "Investigation Plan" },
+              { value: "evidence", label: "Evidence Log" },
+              { value: "findings", label: "Findings & Outcome" },
+            ].map(t => (
+              <TabsTrigger key={t.value} value={t.value}
+                className="data-[state=active]:border-b-2 data-[state=active]:border-blue-500 data-[state=active]:text-blue-400 rounded-none text-white/50 text-xs px-3">
+                {t.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
 
-            <div className="flex-1 overflow-y-auto p-5">
-              {/* Overview */}
-              <TabsContent value="overview" className="mt-0">
-                <div className="grid grid-cols-2 gap-4 mb-4">
-                  {[
-                    { label: "Complaint Type", value: form.complaintType },
-                    { label: "Investigator", value: form.investigatorName || "Unassigned" },
-                    { label: "Incident Date", value: form.incidentDate || "Unknown" },
-                    { label: "Reported Date", value: form.reportedDate || "Unknown" },
-                    { label: "Target Completion", value: form.targetCompletionDate || "Not set" },
-                    { label: "GDPR Basis", value: form.gdprLawfulBasis || "Legal Obligation" },
-                  ].map(f => (
-                    <div key={f.label} className="bg-white/5 rounded-lg p-3">
-                      <div className="text-white/40 text-xs mb-1">{f.label}</div>
-                      <div className="text-white/80 text-sm">{f.value}</div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mb-4">
-                  <div className="text-white/50 text-xs font-medium uppercase mb-2">Parties Involved</div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="bg-white/5 border border-white/10 rounded-lg p-3">
-                      <div className="text-white/40 text-xs mb-1 flex items-center gap-1"><User size={10} /> Complainant</div>
-                      <div className="text-white/80 text-sm">{form.complainantAnonymous ? "Anonymous" : (form.complainantName || "Not specified")}</div>
-                    </div>
-                    <div className="bg-white/5 border border-white/10 rounded-lg p-3">
-                      <div className="text-white/40 text-xs mb-1 flex items-center gap-1"><User size={10} /> Respondent</div>
-                      <div className="text-white/80 text-sm">{form.respondentName || "Not specified"}</div>
-                      {form.respondentDepartment && <div className="text-white/40 text-xs">{form.respondentDepartment} · {form.respondentJobTitle}</div>}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mb-4">
-                  <div className="text-white/50 text-xs font-medium uppercase mb-2">Incident Description</div>
-                  {editing ? (
-                    <Textarea value={form.incidentDescription || ""} onChange={e => setForm((f: any) => ({ ...f, incidentDescription: e.target.value }))}
-                      className="bg-white/5 border-white/10 text-white text-sm resize-none" rows={4} />
-                  ) : (
-                    <div className="bg-white/5 border border-white/10 rounded-lg p-3 text-white/70 text-sm whitespace-pre-wrap">
-                      {form.incidentDescription || "Not yet documented"}
-                    </div>
-                  )}
-                </div>
-
-                {editing && (
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-white/50 text-xs mb-1 block">Status</label>
-                      <Select value={form.status} onValueChange={v => setForm((f: any) => ({ ...f, status: v }))}>
-                        <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
-                        <SelectContent className="bg-[#1a2035] border-white/10">
-                          {STATUSES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div>
-                      <label className="text-white/50 text-xs mb-1 block">Severity</label>
-                      <Select value={form.severity} onValueChange={v => setForm((f: any) => ({ ...f, severity: v }))}>
-                        <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
-                        <SelectContent className="bg-[#1a2035] border-white/10">
-                          {["Low", "Medium", "High", "Critical"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                )}
-              </TabsContent>
-
-              {/* 5 W's */}
-              <TabsContent value="5ws" className="mt-0">
-                <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4 mb-4">
-                  <div className="text-blue-400 text-sm font-medium mb-1 flex items-center gap-2"><Info size={14} /> The 5 W's Framework</div>
-                  <p className="text-white/50 text-xs">Documenting the 5 W's (Who, What, When, Where, Why) provides the investigative foundation. Complete all sections before proceeding to formal investigation.</p>
-                </div>
+          <div className="flex-1 overflow-y-auto p-5">
+            {/* ── Overview Tab ──────────────────────────────────────────────── */}
+            <TabsContent value="overview" className="mt-0">
+              <div className="grid grid-cols-2 gap-4 mb-4">
                 {[
-                  { key: "whoInvolved", label: "WHO", question: "Who is involved? (subjects, witnesses, victims, bystanders)", icon: "👤", color: "text-blue-400" },
-                  { key: "whatHappened", label: "WHAT", question: "What happened? Describe the incident or behaviour in detail.", icon: "📋", color: "text-purple-400" },
-                  { key: "whenOccurred", label: "WHEN", question: "When did it occur? Include dates, times, frequency, and duration.", icon: "🕐", color: "text-amber-400" },
-                  { key: "whereOccurred", label: "WHERE", question: "Where did it occur? Include physical locations, online platforms, etc.", icon: "📍", color: "text-emerald-400" },
-                  { key: "whyMotivation", label: "WHY", question: "Why did it happen? What is the suspected motivation or context?", icon: "🔍", color: "text-red-400" },
-                ].map(w => (
-                  <div key={w.key} className="mb-4">
-                    <div className={`flex items-center gap-2 mb-2 ${w.color}`}>
-                      <span className="text-lg">{w.icon}</span>
-                      <span className="font-bold text-base">{w.label}</span>
-                      <span className="text-white/40 text-xs font-normal">— {w.question}</span>
-                    </div>
-                    {editing ? (
-                      <Textarea value={(form as any)[w.key] || ""} onChange={e => setForm((f: any) => ({ ...f, [w.key]: e.target.value }))}
-                        className="bg-white/5 border-white/10 text-white text-sm resize-none" rows={3} placeholder={`Document the ${w.label} of this investigation...`} />
-                    ) : (
-                      <div className="bg-white/5 border border-white/10 rounded-lg p-3 text-white/70 text-sm whitespace-pre-wrap min-h-[60px]">
-                        {(form as any)[w.key] || <span className="text-white/20 italic">Not yet documented</span>}
-                      </div>
-                    )}
+                  { label: "Complaint Type", value: form.complaintType },
+                  { label: "Investigator", value: form.investigatorName || "Unassigned" },
+                  { label: "Incident Date", value: form.incidentDate || "Unknown" },
+                  { label: "Reported Date", value: form.reportedDate || "Unknown" },
+                  { label: "Target Completion", value: form.targetCompletionDate || "Not set" },
+                  { label: "GDPR Basis", value: form.gdprLawfulBasis || "Legal Obligation" },
+                ].map(f => (
+                  <div key={f.label} className="bg-white/5 rounded-lg p-3">
+                    <div className="text-white/40 text-xs mb-1">{f.label}</div>
+                    <div className="text-white/80 text-sm">{f.value}</div>
                   </div>
                 ))}
-              </TabsContent>
+              </div>
 
-              {/* Investigation Plan */}
-              <TabsContent value="plan" className="mt-0">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="text-white/50 text-xs font-medium uppercase">Investigation Plan</div>
-                  <Button size="sm" variant="outline" className="border-white/10 text-white/60 gap-1 text-xs"
-                    disabled={aiGenerating}
-                    onClick={() => {
-                      setAiGenerating(true);
-                      generatePlanMutation.mutate({
-                        complaintType: form.complaintType,
-                        severity: form.severity,
-                        incidentDescription: form.incidentDescription || "",
-                        respondentRole: form.respondentJobTitle,
-                      });
-                    }}>
-                    {aiGenerating ? <RefreshCw size={12} className="animate-spin" /> : <Brain size={12} />}
-                    AI Generate Plan
-                  </Button>
-                </div>
-                {editing ? (
-                  <Textarea value={form.investigationPlan || ""} onChange={e => setForm((f: any) => ({ ...f, investigationPlan: e.target.value }))}
-                    className="bg-white/5 border-white/10 text-white text-sm resize-none" rows={8} placeholder="Document the investigation plan, methodology, and approach..." />
-                ) : (
-                  <div className="bg-white/5 border border-white/10 rounded-lg p-4 text-white/70 text-sm whitespace-pre-wrap min-h-[120px]">
-                    {form.investigationPlan || <span className="text-white/20 italic">No investigation plan documented yet</span>}
+              <div className="mb-4">
+                <div className="text-white/50 text-xs font-medium uppercase mb-2">Parties Involved</div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="bg-white/5 border border-white/10 rounded-lg p-3">
+                    <div className="text-white/40 text-xs mb-1 flex items-center gap-1"><User size={10} /> Complainant</div>
+                    <div className="text-white/80 text-sm">{form.complainantAnonymous ? "Anonymous" : (form.complainantName || "Not specified")}</div>
                   </div>
-                )}
-
-                <div className="mt-4">
-                  <div className="text-white/50 text-xs font-medium uppercase mb-2">Interview Notes</div>
-                  {editing ? (
-                    <Textarea value={form.interviewNotes || ""} onChange={e => setForm((f: any) => ({ ...f, interviewNotes: e.target.value }))}
-                      className="bg-white/5 border-white/10 text-white text-sm resize-none" rows={5} placeholder="Document interview notes, key statements, and observations..." />
-                  ) : (
-                    <div className="bg-white/5 border border-white/10 rounded-lg p-4 text-white/70 text-sm whitespace-pre-wrap min-h-[80px]">
-                      {form.interviewNotes || <span className="text-white/20 italic">No interview notes yet</span>}
-                    </div>
-                  )}
-                </div>
-              </TabsContent>
-
-              {/* Evidence Log */}
-              <TabsContent value="evidence" className="mt-0">
-                <div className="text-white/50 text-xs mb-3">Document all evidence collected during the investigation. Each item should include type, description, date obtained, and source.</div>
-                {editing ? (
-                  <Textarea value={form.evidenceLog || ""} onChange={e => setForm((f: any) => ({ ...f, evidenceLog: e.target.value }))}
-                    className="bg-white/5 border-white/10 text-white text-sm resize-none font-mono" rows={10}
-                    placeholder={`Evidence Log — document each item:\n\nE001 | Email | Subject email thread (01/01/2025) | Source: IT Department\nE002 | CCTV | Footage from Building A, 14:00-15:00 | Source: Security\nE003 | Witness Statement | Statement from J. Smith | Source: Interview`} />
-                ) : (
-                  <div className="bg-white/5 border border-white/10 rounded-lg p-4 text-white/70 text-sm whitespace-pre-wrap font-mono min-h-[200px]">
-                    {form.evidenceLog || <span className="text-white/20 italic font-sans">No evidence logged yet</span>}
+                  <div className="bg-white/5 border border-white/10 rounded-lg p-3">
+                    <div className="text-white/40 text-xs mb-1 flex items-center gap-1"><User size={10} /> Respondent</div>
+                    <div className="text-white/80 text-sm">{form.respondentName || "Not specified"}</div>
+                    {form.respondentDepartment && <div className="text-white/40 text-xs">{form.respondentDepartment} · {form.respondentJobTitle}</div>}
                   </div>
-                )}
-              </TabsContent>
-
-              {/* Findings & Outcome */}
-              <TabsContent value="findings" className="mt-0">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="text-white/50 text-xs font-medium uppercase">Findings</div>
-                  <Button size="sm" variant="outline" className="border-white/10 text-white/60 gap-1 text-xs"
-                    disabled={aiGenerating}
-                    onClick={() => {
-                      setAiGenerating(true);
-                      generateFindingsMutation.mutate({
-                        complaintType: form.complaintType,
-                        incidentDescription: form.incidentDescription || "",
-                        evidenceLog: form.evidenceLog,
-                        interviewNotes: form.interviewNotes,
-                        whoInvolved: form.whoInvolved,
-                        whatHappened: form.whatHappened,
-                      });
-                    }}>
-                    {aiGenerating ? <RefreshCw size={12} className="animate-spin" /> : <Brain size={12} />}
-                    AI Draft Findings
-                  </Button>
                 </div>
-                {editing ? (
-                  <Textarea value={form.findings || ""} onChange={e => setForm((f: any) => ({ ...f, findings: e.target.value }))}
-                    className="bg-white/5 border-white/10 text-white text-sm resize-none" rows={5} placeholder="Document investigation findings..." />
-                ) : (
-                  <div className="bg-white/5 border border-white/10 rounded-lg p-4 text-white/70 text-sm whitespace-pre-wrap min-h-[80px] mb-3">
-                    {form.findings || <span className="text-white/20 italic">No findings documented yet</span>}
+              </div>
+
+              <SectionEditor
+                label="Incident Description"
+                value={form.incidentDescription || ""}
+                onChange={(v) => updateField("incidentDescription", v)}
+                context="HR investigation — initial incident description"
+                guidance="Describe the incident as reported. Include factual details, dates, and any initial evidence."
+                rows={4}
+                archiveConfig={archiveFor("incidentDescription")}
+                searchLaunchers={GENERAL_LAUNCHERS}
+              />
+
+              <div className="grid grid-cols-2 gap-3 mt-4">
+                <div>
+                  <label className="text-white/50 text-xs mb-1 block">Status</label>
+                  <Select value={form.status} onValueChange={v => updateField("status", v)}>
+                    <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
+                    <SelectContent className="bg-[#1a2035] border-white/10">
+                      {STATUSES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <label className="text-white/50 text-xs mb-1 block">Severity</label>
+                  <Select value={form.severity} onValueChange={v => updateField("severity", v)}>
+                    <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
+                    <SelectContent className="bg-[#1a2035] border-white/10">
+                      {["Low", "Medium", "High", "Critical"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </TabsContent>
+
+            {/* ── 5 W's Tab ─────────────────────────────────────────────────── */}
+            <TabsContent value="5ws" className="mt-0">
+              <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4 mb-4">
+                <div className="text-blue-400 text-sm font-medium mb-1 flex items-center gap-2"><Info size={14} /> The 5 W's Framework</div>
+                <p className="text-white/50 text-xs">Every section has inline editing, AI writing assistance, archive, and undo. Click Edit to modify, use the AI button for grammar/spelling, and Archive to snapshot before major changes.</p>
+              </div>
+
+              <div className="space-y-4">
+                {FIVE_WS.map(w => (
+                  <SectionEditor
+                    key={w.key}
+                    label={w.label}
+                    value={(form as any)[w.key] || ""}
+                    onChange={(v) => updateField(w.key, v)}
+                    guidance={w.guidance}
+                    context={w.context}
+                    accentClass={w.accent}
+                    rows={4}
+                    placeholder={`Document the ${w.label.split(" — ")[0]} of this investigation...`}
+                    archiveConfig={archiveFor(w.key)}
+                    searchLaunchers={w.launchers}
+                  />
+                ))}
+              </div>
+            </TabsContent>
+
+            {/* ── Investigation Plan Tab ─────────────────────────────────────── */}
+            <TabsContent value="plan" className="mt-0">
+              <div className="flex items-center justify-between mb-3">
+                <div className="text-white/50 text-xs">Investigation plan and interview notes. Use AI to auto-generate a plan based on the complaint details.</div>
+                <Button size="sm" variant="outline" className="border-white/10 text-white/60 gap-1 text-xs"
+                  disabled={aiGenerating}
+                  onClick={() => {
+                    setAiGenerating(true);
+                    generatePlanMutation.mutate({
+                      complaintType: form.complaintType,
+                      severity: form.severity,
+                      incidentDescription: form.incidentDescription || "",
+                      respondentRole: form.respondentJobTitle,
+                    });
+                  }}>
+                  {aiGenerating ? <RefreshCw size={12} className="animate-spin" /> : <Brain size={12} />}
+                  AI Generate Plan
+                </Button>
+              </div>
+
+              <div className="space-y-4">
+                <SectionEditor
+                  label="Investigation Plan"
+                  value={form.investigationPlan || ""}
+                  onChange={(v) => updateField("investigationPlan", v)}
+                  context="HR investigation plan — methodology, approach, timeline"
+                  guidance="Document the investigation plan, methodology, and approach. Include timeline, interview schedule, and evidence collection strategy."
+                  rows={8}
+                  archiveConfig={archiveFor("investigationPlan")}
+                />
+
+                <SectionEditor
+                  label="Interview Notes"
+                  value={form.interviewNotes || ""}
+                  onChange={(v) => updateField("interviewNotes", v)}
+                  context="HR investigation interview notes — key statements, observations"
+                  guidance="Document interview notes, key statements, and observations. Include date, interviewee, and summary of key points."
+                  rows={6}
+                  archiveConfig={archiveFor("interviewNotes")}
+                  listMode
+                />
+              </div>
+            </TabsContent>
+
+            {/* ── Evidence Log Tab ───────────────────────────────────────────── */}
+            <TabsContent value="evidence" className="mt-0">
+              <div className="mb-4 bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-500/20 rounded-xl p-4">
+                <p className="text-white/50 text-xs">Document all evidence collected. Each item has add/edit/delete controls, AI writing for descriptions, and archive functionality.</p>
+              </div>
+              <EvidenceRegisterEditor
+                value={form.evidenceLog || ""}
+                onChange={(v) => updateField("evidenceLog", v)}
+                archiveConfig={archiveFor("evidenceLog")}
+              />
+            </TabsContent>
+
+            {/* ── Findings & Outcome Tab ─────────────────────────────────────── */}
+            <TabsContent value="findings" className="mt-0">
+              <div className="flex items-center justify-between mb-3">
+                <div className="text-white/50 text-xs">Investigation findings, conclusion, and recommendations.</div>
+                <Button size="sm" variant="outline" className="border-white/10 text-white/60 gap-1 text-xs"
+                  disabled={aiGenerating}
+                  onClick={() => {
+                    setAiGenerating(true);
+                    generateFindingsMutation.mutate({
+                      complaintType: form.complaintType,
+                      incidentDescription: form.incidentDescription || "",
+                      evidenceLog: form.evidenceLog,
+                      interviewNotes: form.interviewNotes,
+                      whoInvolved: form.whoInvolved,
+                      whatHappened: form.whatHappened,
+                    });
+                  }}>
+                  {aiGenerating ? <RefreshCw size={12} className="animate-spin" /> : <Brain size={12} />}
+                  AI Draft Findings
+                </Button>
+              </div>
+
+              <div className="space-y-4">
+                <SectionEditor
+                  label="Findings"
+                  value={form.findings || ""}
+                  onChange={(v) => updateField("findings", v)}
+                  context="HR investigation findings — evidence-based conclusions"
+                  guidance="Document investigation findings. Be factual and evidence-based. Reference specific evidence items."
+                  rows={5}
+                  archiveConfig={archiveFor("findings")}
+                />
+
+                <SectionEditor
+                  label="Conclusion"
+                  value={form.conclusion || ""}
+                  onChange={(v) => updateField("conclusion", v)}
+                  context="HR investigation conclusion — overall determination"
+                  guidance="State the overall conclusion. Was the complaint substantiated? What is the determination?"
+                  rows={3}
+                  archiveConfig={archiveFor("conclusion")}
+                />
+
+                <SectionEditor
+                  label="Recommendations"
+                  value={form.recommendations || ""}
+                  onChange={(v) => updateField("recommendations", v)}
+                  context="HR investigation recommendations — actions, remediation"
+                  guidance="List recommended actions: disciplinary measures, training, policy changes, referrals."
+                  rows={4}
+                  archiveConfig={archiveFor("recommendations")}
+                  listMode
+                />
+
+                {/* Outcome & Disciplinary */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-white/50 text-xs mb-1 block">Outcome</label>
+                    <Select value={form.outcome || ""} onValueChange={v => updateField("outcome", v)}>
+                      <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue placeholder="Select outcome" /></SelectTrigger>
+                      <SelectContent className="bg-[#1a2035] border-white/10">
+                        {["Substantiated", "Partially Substantiated", "Unsubstantiated", "Inconclusive", "Withdrawn", "Referred to Police"].map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
                   </div>
-                )}
-
-                <div className="mb-3">
-                  <div className="text-white/50 text-xs font-medium uppercase mb-2">Conclusion</div>
-                  {editing ? (
-                    <Textarea value={form.conclusion || ""} onChange={e => setForm((f: any) => ({ ...f, conclusion: e.target.value }))}
-                      className="bg-white/5 border-white/10 text-white text-sm resize-none" rows={3} />
-                  ) : (
-                    <div className="bg-white/5 border border-white/10 rounded-lg p-4 text-white/70 text-sm whitespace-pre-wrap min-h-[60px]">
-                      {form.conclusion || <span className="text-white/20 italic">No conclusion documented yet</span>}
-                    </div>
-                  )}
-                </div>
-
-                <div className="mb-3">
-                  <div className="text-white/50 text-xs font-medium uppercase mb-2">Recommendations</div>
-                  {editing ? (
-                    <Textarea value={form.recommendations || ""} onChange={e => setForm((f: any) => ({ ...f, recommendations: e.target.value }))}
-                      className="bg-white/5 border-white/10 text-white text-sm resize-none" rows={3} />
-                  ) : (
-                    <div className="bg-white/5 border border-white/10 rounded-lg p-4 text-white/70 text-sm whitespace-pre-wrap min-h-[60px]">
-                      {form.recommendations || <span className="text-white/20 italic">No recommendations yet</span>}
-                    </div>
-                  )}
-                </div>
-
-                {editing && (
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-white/50 text-xs mb-1 block">Outcome</label>
-                      <Select value={form.outcome || ""} onValueChange={v => setForm((f: any) => ({ ...f, outcome: v }))}>
-                        <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue placeholder="Select outcome" /></SelectTrigger>
-                        <SelectContent className="bg-[#1a2035] border-white/10">
-                          {["Substantiated", "Partially Substantiated", "Unsubstantiated", "Inconclusive", "Withdrawn", "Referred to Police"].map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div>
-                      <label className="text-white/50 text-xs mb-1 block">Disciplinary Action</label>
-                      <Input value={form.disciplinaryAction || ""} onChange={e => setForm((f: any) => ({ ...f, disciplinaryAction: e.target.value }))}
-                        className="bg-white/5 border-white/10 text-white text-sm" placeholder="e.g. Written warning" />
-                    </div>
+                  <div>
+                    <label className="text-white/50 text-xs mb-1 block">Disciplinary Action</label>
+                    <Input value={form.disciplinaryAction || ""} onChange={e => updateField("disciplinaryAction", e.target.value)}
+                      className="bg-white/5 border-white/10 text-white text-sm" placeholder="e.g. Written warning" />
                   </div>
-                )}
-                {!editing && form.outcome && (
+                </div>
+
+                {form.outcome && (
                   <div className="bg-white/5 border border-white/10 rounded-lg p-3 flex items-center gap-3">
                     <CheckCircle size={16} className="text-emerald-400" />
                     <div>
@@ -372,10 +384,10 @@ function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () =
                     </div>
                   </div>
                 )}
-              </TabsContent>
-            </div>
-          </Tabs>
-        </div>
+              </div>
+            </TabsContent>
+          </div>
+        </Tabs>
       </div>
     </div>
   );
@@ -421,7 +433,7 @@ export default function HrInvestigations() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-white">HR Investigations</h1>
-            <p className="text-white/40 text-sm">Complaint intake, investigation workflow, and outcome tracking</p>
+            <p className="text-white/40 text-sm">Complaint intake · 5 W's · AI writing · Archive · Evidence log · Outcome tracking</p>
           </div>
         </div>
         <Button onClick={() => setShowNew(true)} className="bg-blue-600 hover:bg-blue-700 text-white gap-2">
@@ -490,6 +502,10 @@ export default function HrInvestigations() {
                 <Badge className={`${(STATUSES.find(s => s.value === inv.status)?.color) || "bg-slate-500/15 text-slate-400"} text-xs`}>
                   {STATUSES.find(s => s.value === inv.status)?.label || inv.status}
                 </Badge>
+                <button onClick={(e) => { e.stopPropagation(); if (confirm("Delete this investigation?")) deleteMutation.mutate({ id: inv.id }); }}
+                  className="w-7 h-7 rounded-lg flex items-center justify-center text-red-400/40 hover:bg-red-500/15 hover:text-red-400 transition-all">
+                  <Trash2 size={13} />
+                </button>
                 <ChevronRight size={14} className="text-white/30" />
               </div>
             </div>
@@ -515,7 +531,7 @@ export default function HrInvestigations() {
           <div className="space-y-3 max-h-[70vh] overflow-y-auto pr-1">
             <div>
               <label className="text-white/50 text-xs mb-1 block">Investigation Title *</label>
-              <Input value={newForm.title} onChange={e => setNewForm(f => ({ ...f, title: e.target.value }))} className="bg-white/5 border-white/10 text-white" placeholder="Brief description of the complaint" />
+              <Input value={newForm.title} onChange={e => setNewForm(f => ({ ...f, title: e.target.value }))} className="bg-white/5 border-white/10 text-white" placeholder="Brief title for this investigation" />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>

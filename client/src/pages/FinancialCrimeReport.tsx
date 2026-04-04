@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { SectionEditor } from "@/components/SectionEditor";
 import { Badge } from "@/components/ui/badge";
 import {
   Search, Plus, Trash2, Save, ChevronLeft,
@@ -485,11 +486,19 @@ export default function FinancialCrimeReport() {
               </div>
             </div>
 
-            <Textarea
+            <SectionEditor
+              label=""
               value={sectionValue}
-              onChange={e => setReport(r => ({ ...r, [currentSection.id]: e.target.value }))}
+              onChange={(v) => setReport(r => ({ ...r, [currentSection.id]: v }))}
               placeholder={`Write the ${currentSection.label} section here, or use AI Write to generate it automatically...`}
-              className="min-h-[400px] bg-slate-800/40 border-slate-700 text-white placeholder:text-slate-600 text-sm leading-relaxed resize-none"
+              rows={14}
+              context={`financial crime report ${currentSection.label} section`}
+              archiveConfig={report.id ? { module: "fincrime_report", recordId: report.id, sectionKey: currentSection.id } : undefined}
+              searchLaunchers={[
+                { label: "Companies House", buildUrl: (t) => `https://find-and-update.company-information.service.gov.uk/search?q=${encodeURIComponent(t)}` },
+                { label: "OpenCorporates", buildUrl: (t) => `https://opencorporates.com/companies?q=${encodeURIComponent(t)}` },
+                { label: "OFSI Sanctions", buildUrl: (t) => `https://sanctionssearchapp.ofsi.hmtreasury.gov.uk/search?q=${encodeURIComponent(t)}` },
+              ]}
             />
 
             {/* Navigation */}

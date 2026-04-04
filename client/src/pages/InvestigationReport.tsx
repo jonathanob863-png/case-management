@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { SectionEditor } from "@/components/SectionEditor";
 import {
   Search, Plus, Trash2, Edit2, Save, ChevronRight, ChevronLeft,
   AlertTriangle, Clock, FileText, User, Brain, Wand2, Copy,
@@ -648,119 +649,36 @@ export default function InvestigationReport() {
         </div>
 
         {/* Basis of Investigation */}
-        <div className="bg-card border border-border rounded-xl p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
-              <Search className="w-4 h-4 text-blue-400" /> Basis of Investigation
-            </h2>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => { setAiField("basisOfInvestigation"); setAiNotes(""); }}
-              className="text-blue-400 border-blue-500/30"
-            >
-              <Brain className="w-3 h-3 mr-1" /> AI Assist
-            </Button>
-          </div>
-          {aiField === "basisOfInvestigation" && (
-            <div className="mb-4 p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg">
-              <label className="text-xs text-muted-foreground mb-2 block">
-                ✨ Enter quick notes and AI will write formal prose:
-              </label>
-              <Textarea
-                rows={2}
-                placeholder="e.g., received complaint from HR about employee misconduct on 15 March..."
-                value={aiNotes}
-                onChange={e => setAiNotes(e.target.value)}
-                className="mb-2"
-              />
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  onClick={() => aiAssistMut.mutate({ fieldId: "basisOfInvestigation", notes: aiNotes })}
-                  disabled={aiAssistMut.isPending || !aiNotes.trim()}
-                  className="bg-blue-600 hover:bg-blue-700 text-white"
-                >
-                  {aiAssistMut.isPending ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <Wand2 className="w-3 h-3 mr-1" />}
-                  Generate
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => setAiField(null)}>
-                  <X className="w-3 h-3 mr-1" /> Cancel
-                </Button>
-              </div>
-            </div>
-          )}
-          <Textarea
-            rows={5}
-            placeholder="Describe the basis/reason this investigation was opened. Include the source of the complaint or referral, the nature of the alleged incident, and any initial information received..."
-            value={report.basisOfInvestigation || ""}
-            onChange={e => handleFieldChange("basisOfInvestigation", e.target.value)}
-          />
-          <div className="text-right text-xs text-muted-foreground mt-1">
-            <button onClick={()=>{navigator.clipboard.writeText(report.basisOfInvestigation||"");}} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"><Copy className="w-3 h-3"/>Copy</button>
-        <button
-          onClick={() => exportToPdf("investigation-report-content", `Investigation-Report-${new Date().toISOString().slice(0,10)}`)}
-          disabled={exporting}
-          style={{ padding: "8px 14px", border: "1px solid #9c5fff", borderRadius: 8, background: "transparent", color: "#9c5fff", cursor: "pointer", fontSize: 13, fontWeight: 600 }}
-        >
-          {exporting ? "⏳ Generating PDF..." : "📥 Export as PDF"}
-        </button><span className="text-xs text-muted-foreground">{(report.basisOfInvestigation||"").trim().split(/\s+/).filter(Boolean).length} words</span>
-          </div>
-        </div>
+        <SectionEditor
+          label="Basis of Investigation"
+          value={report.basisOfInvestigation || ""}
+          onChange={(v) => handleFieldChange("basisOfInvestigation", v)}
+          placeholder="Describe the basis/reason this investigation was opened. Include the source of the complaint or referral, the nature of the alleged incident, and any initial information received..."
+          context="investigation report basis of investigation section"
+          rows={5}
+          guidance="Include: source of complaint/referral, nature of alleged incident, initial information received, relevant dates and parties involved."
+          archiveConfig={report.id ? { module: "investigation_report", recordId: report.id, sectionKey: "basisOfInvestigation" } : undefined}
+          searchLaunchers={[
+            { label: "Google", buildUrl: (t) => `https://www.google.com/search?q=${encodeURIComponent(t)}` },
+            { label: "Companies House", buildUrl: (t) => `https://find-and-update.company-information.service.gov.uk/search?q=${encodeURIComponent(t)}` },
+          ]}
+        />
 
         {/* Summary of Investigation */}
-        <div className="bg-card border border-border rounded-xl p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
-              <ClipboardList className="w-4 h-4 text-blue-400" /> Summary of Investigation
-            </h2>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => { setAiField("summaryOfInvestigation"); setAiNotes(""); }}
-              className="text-blue-400 border-blue-500/30"
-            >
-              <Brain className="w-3 h-3 mr-1" /> AI Assist
-            </Button>
-          </div>
-          {aiField === "summaryOfInvestigation" && (
-            <div className="mb-4 p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg">
-              <label className="text-xs text-muted-foreground mb-2 block">
-                ✨ Enter quick notes and AI will write formal prose:
-              </label>
-              <Textarea
-                rows={2}
-                placeholder="e.g., interviewed 3 witnesses, reviewed CCTV footage, found evidence of..."
-                value={aiNotes}
-                onChange={e => setAiNotes(e.target.value)}
-                className="mb-2"
-              />
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  onClick={() => aiAssistMut.mutate({ fieldId: "summaryOfInvestigation", notes: aiNotes })}
-                  disabled={aiAssistMut.isPending || !aiNotes.trim()}
-                  className="bg-blue-600 hover:bg-blue-700 text-white"
-                >
-                  {aiAssistMut.isPending ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <Wand2 className="w-3 h-3 mr-1" />}
-                  Generate
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => setAiField(null)}>
-                  <X className="w-3 h-3 mr-1" /> Cancel
-                </Button>
-              </div>
-            </div>
-          )}
-          <Textarea
-            rows={6}
-            placeholder="Provide a comprehensive summary of the investigation including all steps taken, interviews conducted, evidence reviewed, and key findings..."
-            value={report.summaryOfInvestigation || ""}
-            onChange={e => handleFieldChange("summaryOfInvestigation", e.target.value)}
-          />
-          <div className="text-right text-xs text-muted-foreground mt-1">
-            <button onClick={()=>{navigator.clipboard.writeText(report.summaryOfInvestigation||"");}} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"><Copy className="w-3 h-3"/>Copy</button><span className="text-xs text-muted-foreground">{(report.summaryOfInvestigation||"").trim().split(/\s+/).filter(Boolean).length} words</span>
-          </div>
-        </div>
+        <SectionEditor
+          label="Summary of Investigation"
+          value={report.summaryOfInvestigation || ""}
+          onChange={(v) => handleFieldChange("summaryOfInvestigation", v)}
+          placeholder="Provide a comprehensive summary of the investigation including all steps taken, interviews conducted, evidence reviewed, and key findings..."
+          context="investigation report summary of investigation section"
+          rows={6}
+          guidance="Include: all investigative steps taken, interviews conducted, evidence reviewed, key findings, and any patterns identified."
+          archiveConfig={report.id ? { module: "investigation_report", recordId: report.id, sectionKey: "summaryOfInvestigation" } : undefined}
+          searchLaunchers={[
+            { label: "Google", buildUrl: (t) => `https://www.google.com/search?q=${encodeURIComponent(t)}` },
+            { label: "Court Records", buildUrl: (t) => `https://www.gov.uk/search/all?keywords=${encodeURIComponent(t)}` },
+          ]}
+        />
 
         {/* Timeline of Events */}
         <div className="bg-card border border-border rounded-xl p-5">
@@ -833,58 +751,20 @@ export default function InvestigationReport() {
         </div>
 
         {/* Findings */}
-        <div className="bg-card border border-border rounded-xl p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
-              <ListChecks className="w-4 h-4 text-blue-400" /> Findings <span className="text-xs text-muted-foreground font-normal">(Restricted)</span>
-            </h2>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => { setAiField("findings"); setAiNotes(""); }}
-              className="text-blue-400 border-blue-500/30"
-            >
-              <Brain className="w-3 h-3 mr-1" /> AI Assist
-            </Button>
-          </div>
-          {aiField === "findings" && (
-            <div className="mb-4 p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg">
-              <label className="text-xs text-muted-foreground mb-2 block">
-                ✨ Enter quick notes and AI will write formal prose:
-              </label>
-              <Textarea
-                rows={2}
-                placeholder="e.g., confirmed theft, john took laptop, cctv footage shows him leaving at 3pm..."
-                value={aiNotes}
-                onChange={e => setAiNotes(e.target.value)}
-                className="mb-2"
-              />
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  onClick={() => aiAssistMut.mutate({ fieldId: "findings", notes: aiNotes })}
-                  disabled={aiAssistMut.isPending || !aiNotes.trim()}
-                  className="bg-blue-600 hover:bg-blue-700 text-white"
-                >
-                  {aiAssistMut.isPending ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <Wand2 className="w-3 h-3 mr-1" />}
-                  Generate
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => setAiField(null)}>
-                  <X className="w-3 h-3 mr-1" /> Cancel
-                </Button>
-              </div>
-            </div>
-          )}
-          <Textarea
-            rows={5}
-            placeholder="Based on the review of available evidence, the investigation determined that..."
-            value={report.findings || ""}
-            onChange={e => handleFieldChange("findings", e.target.value)}
-          />
-          <div className="text-right text-xs text-muted-foreground mt-1">
-            <button onClick={()=>{navigator.clipboard.writeText(report.findings||"");}} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"><Copy className="w-3 h-3"/>Copy</button><span className="text-xs text-muted-foreground">{(report.findings||"").trim().split(/\s+/).filter(Boolean).length} words</span>
-          </div>
-        </div>
+        <SectionEditor
+          label="Findings (Restricted)"
+          value={report.findings || ""}
+          onChange={(v) => handleFieldChange("findings", v)}
+          placeholder="Based on the review of available evidence, the investigation determined that..."
+          context="investigation report findings section — formal, evidence-based conclusions"
+          rows={5}
+          guidance="Include: evidence-based conclusions, corroborated facts, identified patterns, and any mitigating or aggravating factors."
+          archiveConfig={report.id ? { module: "investigation_report", recordId: report.id, sectionKey: "findings" } : undefined}
+          searchLaunchers={[
+            { label: "Google", buildUrl: (t) => `https://www.google.com/search?q=${encodeURIComponent(t)}` },
+            { label: "Case Law", buildUrl: (t) => `https://www.bailii.org/cgi-bin/find.cgi?query=${encodeURIComponent(t)}` },
+          ]}
+        />
 
         {/* Investigation Plan Builder (AI-Powered 5 W's) */}
         <div className="bg-card border-2 border-blue-500/40 rounded-xl p-5" style={{ background: "rgba(59,130,246,0.03)" }}>

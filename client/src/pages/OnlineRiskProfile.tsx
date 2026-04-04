@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { SectionEditor } from "@/components/SectionEditor";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -624,8 +625,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
                 ))}
               </div>
               <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Additional Notes</label>
-              <Textarea className="text-sm min-h-[80px] resize-y" placeholder="Additional profile notes..." value={profile.subjectNotes ?? ""} onChange={e => update("subjectNotes", e.target.value)} />
-              <WordCount text={profile.subjectNotes ?? ""} onCopy={()=>navigator.clipboard.writeText(profile.subjectNotes ?? "")} />
+              <SectionEditor label="" value={profile.subjectNotes ?? ""} onChange={(v) => update("subjectNotes", v)} placeholder="Additional profile notes..." rows={3} context="online risk profile subject notes" archiveConfig={profile.id ? { module: "online_risk_profile", recordId: profile.id, sectionKey: "subjectNotes" } : undefined} />
             </Section>
 
             {/* ASSOCIATED ADDRESS */}
@@ -637,8 +637,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
                 <SearchButton label="Trulia" url="https://www.trulia.com" />
               </div>
               <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Address Details & Property Research</label>
-              <Textarea className="text-sm min-h-[120px] resize-y" placeholder="Property details, lot size, bed/bath, taxes, crime data..." value={profile.addressNotes ?? ""} onChange={e => update("addressNotes", e.target.value)} />
-              <WordCount text={profile.addressNotes ?? ""} onCopy={()=>navigator.clipboard.writeText(profile.addressNotes ?? "")} />
+              <SectionEditor label="" value={profile.addressNotes ?? ""} onChange={(v) => update("addressNotes", v)} placeholder="Property details, lot size, bed/bath, taxes, crime data..." rows={4} context="address and property research notes" archiveConfig={profile.id ? { module: "online_risk_profile", recordId: profile.id, sectionKey: "addressNotes" } : undefined} />
             </Section>
 
             {/* SOCIAL MEDIA */}
@@ -650,8 +649,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
                 <SearchButton label="Twitter/X" url={buildSearchUrl("twitter")} />
               </div>
               <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Social Media Findings (Platform / Presence / Sentiment / Privacy)</label>
-              <Textarea className="text-sm min-h-[160px] resize-y" placeholder="Document each platform: handle, followers, sentiment, privacy settings..." value={profile.socialMediaNotes ?? ""} onChange={e => { update("socialMediaNotes", e.target.value); }} />
-              <WordCount text={profile.socialMediaNotes ?? ""} onCopy={()=>navigator.clipboard.writeText(profile.socialMediaNotes ?? "")} />
+              <SectionEditor label="" value={profile.socialMediaNotes ?? ""} onChange={(v) => update("socialMediaNotes", v)} placeholder="Document each platform: handle, followers, sentiment, privacy settings..." rows={6} context="social media presence findings" archiveConfig={profile.id ? { module: "online_risk_profile", recordId: profile.id, sectionKey: "socialMediaNotes" } : undefined} />
             </Section>
 
             {/* MEDIA & AFFILIATIONS */}
@@ -663,11 +661,9 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
                 <SearchButton label="LexisNexis" url="https://www.lexisnexis.com" />
               </div>
               <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Negative Media Mentions</label>
-              <Textarea className="text-sm min-h-[100px] resize-y mb-3" placeholder="Document negative media mentions..." value={profile.mediaNegative ?? ""} onChange={e => { update("mediaNegative", e.target.value); }} />
-              <WordCount text={profile.mediaNegative ?? ""} onCopy={()=>navigator.clipboard.writeText(profile.mediaNegative ?? "")} />
+              <SectionEditor label="" value={profile.mediaNegative ?? ""} onChange={(v) => update("mediaNegative", v)} placeholder="Document negative media mentions..." rows={4} context="negative media mentions" archiveConfig={profile.id ? { module: "online_risk_profile", recordId: profile.id, sectionKey: "mediaNegative" } : undefined} />
               <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Affiliations (Business, Political, Licenses, Publications, Patents)</label>
-              <Textarea className="text-sm min-h-[100px] resize-y" placeholder="Document affiliations..." value={profile.mediaAffiliations ?? ""} onChange={e => update("mediaAffiliations", e.target.value)} />
-              <WordCount text={profile.mediaAffiliations ?? ""} onCopy={()=>navigator.clipboard.writeText(profile.mediaAffiliations ?? "")} />
+              <SectionEditor label="" value={profile.mediaAffiliations ?? ""} onChange={(v) => update("mediaAffiliations", v)} placeholder="Document affiliations..." rows={4} context="affiliations and associations" archiveConfig={profile.id ? { module: "online_risk_profile", recordId: profile.id, sectionKey: "mediaAffiliations" } : undefined} />
             </Section>
 
             {/* FAMILY CONNECTIONS */}
@@ -677,8 +673,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
                 <SearchButton label="People Search" url={buildSearchUrl("people")} />
               </div>
               <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Family Members (Name / Relationship / DOB / Address / Social Media)</label>
-              <Textarea className="text-sm min-h-[160px] resize-y" placeholder="Document family connections..." value={profile.familyNotes ?? ""} onChange={e => update("familyNotes", e.target.value)} />
-              <WordCount text={profile.familyNotes ?? ""} onCopy={()=>navigator.clipboard.writeText(profile.familyNotes ?? "")} />
+              <SectionEditor label="" value={profile.familyNotes ?? ""} onChange={(v) => update("familyNotes", v)} placeholder="Document family connections..." rows={6} context="family connections and relationships" archiveConfig={profile.id ? { module: "online_risk_profile", recordId: profile.id, sectionKey: "familyNotes" } : undefined} />
             </Section>
 
             {/* CYBER RISK */}
@@ -690,8 +685,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
                 <SearchButton label="WHOIS" url="https://who.is" />
               </div>
               <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Cyber Risk Findings (Router info, breaches, network analysis)</label>
-              <Textarea className="text-sm min-h-[140px] resize-y" placeholder="Document router information (WiGLE), data breaches, exposed credentials..." value={profile.cyberNotes ?? ""} onChange={e => { update("cyberNotes", e.target.value); }} />
-              <WordCount text={profile.cyberNotes ?? ""} onCopy={()=>navigator.clipboard.writeText(profile.cyberNotes ?? "")} />
+              <SectionEditor label="" value={profile.cyberNotes ?? ""} onChange={(v) => update("cyberNotes", v)} placeholder="Document router information (WiGLE), data breaches, exposed credentials..." rows={5} context="cyber risk findings" archiveConfig={profile.id ? { module: "online_risk_profile", recordId: profile.id, sectionKey: "cyberNotes" } : undefined} />
             </Section>
 
           </div>

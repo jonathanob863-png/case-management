@@ -39,6 +39,8 @@ import { entityGraphRouter } from "./routers/entityGraph";
 import { kycAmlRouter } from "./routers/kycAml";
 import { hrInvestigationsRouter } from "./routers/hrInvestigations";
 import { investigationCaseFilesRouter } from "./routers/investigationCaseFiles";
+import { aiWritingRouter } from "./routers/aiWriting";
+import { sectionArchiveRouter } from "./routers/sectionArchive";
 import { auditFrameworksRouter } from "./routers/auditFrameworks";
 import { financialInvestigationsRouter } from "./routers/financialInvestigations";
 import { siemEventsRouter } from "./routers/siemEvents";
@@ -2557,6 +2559,8 @@ export const appRouter = router({
   kycAml: kycAmlRouter,
   hrInvestigations: hrInvestigationsRouter,
   investigationCaseFiles: investigationCaseFilesRouter,
+  aiWriting: aiWritingRouter,
+  sectionArchive: sectionArchiveRouter,
   saas: saasRouter,
   aiAnalysts: aiAnalystsRouter,
   workspaceSharing: workspaceSharingRouter,

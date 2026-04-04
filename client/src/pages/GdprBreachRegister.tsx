@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { SectionEditor } from "@/components/SectionEditor";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertTriangle, Clock, Shield, Plus, FileText, CheckCircle, Bell, Loader2, ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
@@ -110,7 +111,7 @@ function ReportBreachDialog({ onSuccess }: { onSuccess: () => void }) {
           </div>
           <div>
             <Label>Description *</Label>
-            <Textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} rows={3} placeholder="Describe what happened, how it was discovered, and what data was affected..." />
+            <SectionEditor label="" value={form.description} onChange={(v) => setForm(f => ({ ...f, description: v }))} placeholder="Describe what happened, how it was discovered, and what data was affected..." rows={3} context="GDPR data breach description" />
           </div>
           <div>
             <Label>Categories of Personal Data Affected</Label>
@@ -146,7 +147,7 @@ function ReportBreachDialog({ onSuccess }: { onSuccess: () => void }) {
           </div>
           <div>
             <Label>Immediate Actions Taken</Label>
-            <Textarea value={form.immediateActions} onChange={e => setForm(f => ({ ...f, immediateActions: e.target.value }))} rows={2} placeholder="e.g. Access revoked, affected systems isolated, IT security notified..." />
+            <SectionEditor label="" value={form.immediateActions} onChange={(v) => setForm(f => ({ ...f, immediateActions: v }))} placeholder="e.g. Access revoked, affected systems isolated, IT security notified..." rows={2} context="GDPR breach immediate actions taken" />
           </div>
           <div className="flex items-center gap-3 p-3 rounded-lg border border-amber-500/30 bg-amber-500/5">
             <input type="checkbox" id="authority" checked={form.supervisoryAuthorityRequired}
