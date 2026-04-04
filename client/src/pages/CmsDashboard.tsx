@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Plus, Search, RefreshCw, Archive, Trash2, ChevronDown, ChevronUp, ExternalLink, Users, BarChart2, Calendar, FileText, Shield, Settings, Zap, Sparkles, Pencil, Bot, Copy, CheckCheck, Recycle, RotateCcw } from "lucide-react";
+import { Plus, Search, RefreshCw, Archive, Trash2, ChevronDown, ChevronUp, ExternalLink, Users, BarChart2, Calendar, FileText, Shield, Settings, Zap, Sparkles, Pencil, Bot, Copy, CheckCheck, Recycle, RotateCcw, Globe, AlertTriangle, Link2 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { WorkflowProgressBar } from "@/components/WorkflowProgressBar";
 import { RagRecommendationPanel } from "@/components/RagRecommendationPanel";
@@ -741,6 +741,30 @@ export default function CmsDashboard() {
                   }}>
                     <Trash2 size={12} className="mr-1" /> Delete
                   </Button>
+                </div>
+                {/* Cross-Module Quick Links */}
+                <div className="mt-3 pt-3 border-t border-[#30363d]">
+                  <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 flex items-center gap-1.5"><Link2 size={11} /> Quick Links</span>
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    <Button size="sm" variant="outline" className="h-7 text-xs border-cyan-700/40 text-cyan-400 hover:bg-cyan-900/20 bg-transparent" onClick={() => navigate(`/entity-graph?caseRef=${encodeURIComponent(c.caseRef)}`)}>
+                      <Globe size={12} className="mr-1" /> Entity Graph
+                    </Button>
+                    <Button size="sm" variant="outline" className="h-7 text-xs border-emerald-700/40 text-emerald-400 hover:bg-emerald-900/20 bg-transparent" onClick={() => navigate(`/kyc-aml?subject=${encodeURIComponent(c.title)}`)}>
+                      <Shield size={12} className="mr-1" /> KYC / AML
+                    </Button>
+                    <Button size="sm" variant="outline" className="h-7 text-xs border-amber-700/40 text-amber-400 hover:bg-amber-900/20 bg-transparent" onClick={() => navigate(`/investigation-case-files?caseRef=${encodeURIComponent(c.caseRef)}&title=${encodeURIComponent(c.title)}`)}>
+                      <FileText size={12} className="mr-1" /> Case File (5 W's)
+                    </Button>
+                    <Button size="sm" variant="outline" className="h-7 text-xs border-purple-700/40 text-purple-400 hover:bg-purple-900/20 bg-transparent" onClick={() => navigate(`/investigation-report?caseRef=${encodeURIComponent(c.caseRef)}&title=${encodeURIComponent(c.title)}`)}>
+                      <FileText size={12} className="mr-1" /> Investigation Report
+                    </Button>
+                    <Button size="sm" variant="outline" className="h-7 text-xs border-rose-700/40 text-rose-400 hover:bg-rose-900/20 bg-transparent" onClick={() => navigate(`/risk-assessment?caseRef=${encodeURIComponent(c.caseRef)}&title=${encodeURIComponent(c.title)}`)}>
+                      <AlertTriangle size={12} className="mr-1" /> Risk Assessment
+                    </Button>
+                    <Button size="sm" variant="outline" className="h-7 text-xs border-pink-700/40 text-pink-400 hover:bg-pink-900/20 bg-transparent" onClick={() => navigate(`/hr-investigations?caseRef=${encodeURIComponent(c.caseRef)}`)}>
+                      <Users size={12} className="mr-1" /> HR Investigation
+                    </Button>
+                  </div>
                 </div>
               </div>
             )}

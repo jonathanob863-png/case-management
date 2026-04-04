@@ -113,8 +113,8 @@ interface Profile {
 }
 
 // ─── Profile Detail Component ────────────────────────────────────────────────
-function ProfileDetail({ profile, onClose, onSave, onDelete }: {
-  profile: any; onClose: () => void; onSave: (data: any) => void; onDelete: () => void;
+function ProfileDetail({ profile, onClose, onSave, onDelete, onGenerateSar }: {
+  profile: any; onClose: () => void; onSave: (data: any) => void; onDelete: () => void; onGenerateSar: () => void;
 }) {
   const [form, setForm] = useState({ ...profile });
   const [hasChanges, setHasChanges] = useState(false);
@@ -144,6 +144,9 @@ function ProfileDetail({ profile, onClose, onSave, onDelete }: {
               Save Changes
             </Button>
           )}
+          <Button size="sm" variant="outline" className="border-amber-500/30 text-amber-300 hover:text-amber-200 gap-1" onClick={onGenerateSar}>
+            <AlertTriangle size={14} /> Generate SAR
+          </Button>
           <Button size="sm" variant="outline" className="border-white/10 text-white/60 hover:text-white" onClick={onDelete}>
             <Trash2 size={14} />
           </Button>
@@ -419,6 +422,17 @@ export default function KycAmlHub() {
 
   const logSearchMutation = trpc.kycAml.logSearch.useMutation();
 
+  const [sarReport, setSarReport] = useState<any>(null);
+  const [showSarDialog, setShowSarDialog] = useState(false);
+  const sarMutation = trpc.sarGenerator.generateFromProfile.useMutation({
+    onSuccess: (data) => {
+      setSarReport(data);
+      setShowSarDialog(true);
+      toast.success("SAR report generated");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
   const handleAiAnalyse = () => {
     setAiAnalysing(true);
     setAiResult(null);
@@ -551,6 +565,9 @@ export default function KycAmlHub() {
               onClose={() => setSelectedProfile(null)}
               onSave={(data) => saveMutation.mutate({ id: selectedProfile.id, ...data })}
               onDelete={() => deleteMutation.mutate({ id: selectedProfile.id })}
+              onGenerateSar={() => {
+                sarMutation.mutate({ profileId: selectedProfile.id });
+              }}
             />
           )}
         </TabsContent>
@@ -917,6 +934,72 @@ export default function KycAmlHub() {
               <Button variant="outline" onClick={() => setShowNewProfile(false)} className="border-white/10 text-white/60">Cancel</Button>
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* SAR Report Dialog */}
+      <Dialog open={showSarDialog} onOpenChange={setShowSarDialog}>
+        <DialogContent className="bg-[#0f1629] border-white/10 text-white max-w-3xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-amber-400">
+              <AlertTriangle size={20} /> Suspicious Activity Report (SAR)
+            </DialogTitle>
+          </DialogHeader>
+          {sarReport && (
+            <div className="space-y-4 mt-2">
+              <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-3 text-xs text-red-300">
+                <strong>RESTRICTED</strong> — This document contains sensitive financial intelligence. Handle in accordance with your organisation's SAR handling procedures. Do not disclose the existence of this SAR to the subject (tipping off is a criminal offence under POCA 2002 / Terrorism Act 2000).
+              </div>
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="bg-white/5 rounded-lg p-3">
+                  <div className="text-white/40 text-xs mb-1">SAR Reference</div>
+                  <div className="font-mono text-white">{sarReport.sarReference}</div>
+                </div>
+                <div className="bg-white/5 rounded-lg p-3">
+                  <div className="text-white/40 text-xs mb-1">Generated</div>
+                  <div className="text-white">{new Date(sarReport.generatedAt).toLocaleString()}</div>
+                </div>
+                <div className="bg-white/5 rounded-lg p-3">
+                  <div className="text-white/40 text-xs mb-1">Subject</div>
+                  <div className="text-white">{sarReport.subjectName}</div>
+                </div>
+                <div className="bg-white/5 rounded-lg p-3">
+                  <div className="text-white/40 text-xs mb-1">Risk Level</div>
+                  <Badge className={`${RISK_COLORS[sarReport.riskLevel] || ''} border text-xs`}>{sarReport.riskLevel}</Badge>
+                </div>
+              </div>
+              {/* SAR Sections */}
+              {["suspicionNarrative", "subjectDetails", "transactionDetails", "supportingEvidence", "actionTaken"].map(key => {
+                const titles: Record<string, string> = {
+                  suspicionNarrative: "Reason for Suspicion",
+                  subjectDetails: "Subject Details",
+                  transactionDetails: "Transaction Details",
+                  supportingEvidence: "Supporting Evidence",
+                  actionTaken: "Action Taken / Recommended",
+                };
+                return sarReport[key] ? (
+                  <div key={key} className="bg-white/5 rounded-lg p-4">
+                    <h4 className="text-sm font-semibold text-white mb-2">{titles[key]}</h4>
+                    <p className="text-white/70 text-sm whitespace-pre-wrap">{sarReport[key]}</p>
+                  </div>
+                ) : null;
+              })}
+              <div className="flex gap-2 justify-end">
+                <Button variant="outline" className="border-white/10 text-white/60" onClick={() => {
+                  const text = `SAR REFERENCE: ${sarReport.sarReference}\n\nSUBJECT: ${sarReport.subjectName}\nRISK: ${sarReport.riskLevel}\n\nREASON FOR SUSPICION:\n${sarReport.suspicionNarrative || ''}\n\nSUBJECT DETAILS:\n${sarReport.subjectDetails || ''}\n\nTRANSACTION DETAILS:\n${sarReport.transactionDetails || ''}\n\nSUPPORTING EVIDENCE:\n${sarReport.supportingEvidence || ''}\n\nACTION TAKEN:\n${sarReport.actionTaken || ''}`;
+                  navigator.clipboard.writeText(text);
+                  toast.success("SAR copied to clipboard");
+                }}>Copy to Clipboard</Button>
+                <Button className="bg-amber-600 hover:bg-amber-700" onClick={() => setShowSarDialog(false)}>Close</Button>
+              </div>
+            </div>
+          )}
+          {sarMutation.isPending && (
+            <div className="text-center py-10">
+              <RefreshCw size={24} className="animate-spin mx-auto text-amber-400 mb-3" />
+              <p className="text-white/60">Generating SAR from KYC profile data...</p>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

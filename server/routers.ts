@@ -41,6 +41,8 @@ import { hrInvestigationsRouter } from "./routers/hrInvestigations";
 import { investigationCaseFilesRouter } from "./routers/investigationCaseFiles";
 import { aiWritingRouter } from "./routers/aiWriting";
 import { sectionArchiveRouter } from "./routers/sectionArchive";
+import { teamUpdatesRouter } from "./routers/teamUpdates";
+import { sarGeneratorRouter } from "./routers/sarGenerator";
 import { auditFrameworksRouter } from "./routers/auditFrameworks";
 import { financialInvestigationsRouter } from "./routers/financialInvestigations";
 import { siemEventsRouter } from "./routers/siemEvents";
@@ -2561,6 +2563,8 @@ export const appRouter = router({
   investigationCaseFiles: investigationCaseFilesRouter,
   aiWriting: aiWritingRouter,
   sectionArchive: sectionArchiveRouter,
+  teamUpdates: teamUpdatesRouter,
+  sarGenerator: sarGeneratorRouter,
   saas: saasRouter,
   aiAnalysts: aiAnalystsRouter,
   workspaceSharing: workspaceSharingRouter,

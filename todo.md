@@ -1274,3 +1274,20 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] SectionEditor integration into Investigation Case Files (5 W's, Evidence, Findings)
 - [ ] SectionEditor integration into HR Investigations (all text sections)
 - [ ] SectionEditor integration into KYC/AML Hub (notes, risk narrative, source of wealth)
+
+## Sprint v18 — Team Updates Hub, Product Catalogue, Case Management Enhancement
+
+- [x] Team Updates Hub — shift manager announcements/updates page
+- [ ] Team Updates — post/edit/delete/pin/archive functionality
+- [ ] Team Updates — replicable per team (team-scoped)
+- [x] Product Catalogue — default product list with hours (seed data)
+- [x] Product Catalogue — add/edit/delete products and custom headings
+- [x] Product Catalogue — team-selectable product lists
+- [ ] Case Management — product picker from catalogue in case creation
+- [ ] Case Management — full functionality audit (add/edit/delete/assign/status)
+- [x] AI Provider Settings page — UI for configuring LLM provider (OpenAI/Anthropic/Azure/custom)
+- [x] SAR/STR Report Generator — pre-populate from KYC/AML subject profile
+- [x] Cross-module case linking — Case Files ↔ Entity Graph ↔ KYC profiles
+- [x] AI Provider Settings page — UI for configuring LLM provider (OpenAI/Anthropic/Azure/custom)
+- [x] SAR/STR Report Generator — pre-populate from KYC/AML subject profile
+- [x] Cross-module case linking — Case Files to Entity Graph to KYC profiles

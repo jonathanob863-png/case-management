@@ -109,6 +109,9 @@ const PiiRemoval = lazy(() => import("./pages/PiiRemoval"));
 const PlatformDocs = lazy(() => import("./pages/PlatformDocs"));
 const AnalystScheduleManager = lazy(() => import("./pages/AnalystScheduleManager"));
 const AnalystCoverageReport = lazy(() => import("./pages/AnalystCoverageReport"));
+const TeamUpdatesHub = lazy(() => import("./pages/TeamUpdatesHub"));
+const ProductCatalogue = lazy(() => import("./pages/ProductCatalogue"));
+const AiProviderSettings = lazy(() => import("./pages/AiProviderSettings"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -189,6 +192,9 @@ function AuthenticatedApp() {
           <Route path={"/kyc-aml"} component={KycAmlHub} />
           <Route path={"/hr-investigations"} component={HrInvestigations} />
           <Route path={"/investigation-case-files"} component={InvestigationCaseFiles} />
+          <Route path={"/team-updates"} component={TeamUpdatesHub} />
+          <Route path={"/product-catalogue"} component={ProductCatalogue} />
+          <Route path={"/ai-provider-settings"} component={AiProviderSettings} />
           <Route path={"/intel-registers"} component={IntelRegisters} />
           {/* Legacy individual routes — kept for deep links */}
           <Route path={"/country-risk"} component={CountryRiskRegister} />

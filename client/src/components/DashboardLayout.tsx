@@ -84,6 +84,9 @@ import {
   PieChart,
   Sliders,
   ClipboardCheck,
+  Megaphone,
+  Package,
+  Cpu,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -106,6 +109,8 @@ const NAV_GROUPS = [
       { icon: GraduationCap,   label: "Training",         path: "/training" },
       { icon: Activity,        label: "Activity Log",     path: "/activity-log" },
       { icon: Layers,          label: "Case Stream",      path: "/case-stream" },
+      { icon: Megaphone,       label: "Team Updates Hub",  path: "/team-updates" },
+      { icon: Package,         label: "Product Catalogue", path: "/product-catalogue" },
     ],
   },
   {
@@ -188,6 +193,7 @@ const NAV_GROUPS = [
       { icon: Share2,     label: "Workspace Sharing",     path: "/workspace-sharing" },
       { icon: KeyRound,   label: "API Keys",               path: "/api-keys" },
       { icon: Settings,   label: "Deployment Settings",    path: "/deployment-settings" },
+      { icon: Cpu,        label: "AI Provider Settings",   path: "/ai-provider-settings" },
     ],
   },
   {
