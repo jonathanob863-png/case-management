@@ -12,7 +12,7 @@
  */
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { router, protectedProcedure } from "../_core/trpc";
+import { router, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import { rawQuery, rawExecute } from "../rawDb";
 
@@ -359,9 +359,9 @@ export const detectionEngineRouter = router({
   // ─── Detection Rules CRUD ──────────────────────────────────────────────────
   listRules: protectedProcedure
     .input(z.object({
-      category: z.string().optional(),
-      severity: z.string().optional(),
-      search: z.string().optional(),
+      category: z.string().max(64).optional(),
+      severity: z.string().max(64).optional(),
+      search: z.string().max(500).optional(),
       enabled: z.boolean().optional(),
     }))
     .query(async ({ input }) => {
@@ -382,14 +382,14 @@ export const detectionEngineRouter = router({
       return (rows as any[])[0] ?? null;
     }),
 
-  toggleRule: protectedProcedure
+  toggleRule: adminProcedure
     .input(z.object({ id: z.number(), enabled: z.boolean() }))
     .mutation(async ({ input }) => {
       await rawExecute("UPDATE detection_rules SET enabled = ?, updatedAt = ? WHERE id = ?", [input.enabled ? 1 : 0, Date.now(), input.id]);
       return { success: true };
     }),
 
-  createRule: protectedProcedure
+  createRule: adminProcedure
     .input(z.object({
       title: z.string().min(1).max(512),
       category: z.enum(["aml", "fraud", "cyber", "sanctions", "insider", "compliance"]),
@@ -406,9 +406,7 @@ export const detectionEngineRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const now = Date.now();
-      const count = await rawQuery("SELECT COUNT(*) as cnt FROM detection_rules") as any[];
-      const nextNum = (count[0]?.cnt || 0) + 1;
-      const ruleId = `DL-${String(nextNum).padStart(4, "0")}`;
+      const ruleId = `DL-${now.toString(36).toUpperCase().slice(-6)}`;
       await rawExecute(
         `INSERT INTO detection_rules (ruleId, title, category, severity, description, detectionLogic, dataSource, framework, frameworkRef, mitreTactic, mitreId, falsePositiveGuidance, responsePlaybook, enabled, createdBy, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
         [ruleId, input.title, input.category, input.severity, input.description || "", input.detectionLogic || "", input.dataSource || "", input.framework || "", input.frameworkRef || "", input.mitreTactic || "", input.mitreId || "", input.falsePositiveGuidance || "", input.responsePlaybook || "", ctx.user?.name ?? "system", now, now]
@@ -443,9 +441,9 @@ export const detectionEngineRouter = router({
   // ─── Detection Alerts ──────────────────────────────────────────────────────
   listAlerts: protectedProcedure
     .input(z.object({
-      status: z.string().optional(),
-      severity: z.string().optional(),
-      search: z.string().optional(),
+      status: z.string().max(64).optional(),
+      severity: z.string().max(64).optional(),
+      search: z.string().max(500).optional(),
       limit: z.number().default(50),
     }))
     .query(async ({ input }) => {
@@ -458,7 +456,7 @@ export const detectionEngineRouter = router({
       return rawQuery(sql, params);
     }),
 
-  createAlert: protectedProcedure
+  createAlert: adminProcedure
     .input(z.object({
       ruleId: z.string().optional(),
       threatPathId: z.string().optional(),
@@ -466,7 +464,7 @@ export const detectionEngineRouter = router({
       subjectName: z.string().min(1).max(512),
       subjectType: z.enum(["individual", "entity", "account", "transaction"]).optional(),
       summary: z.string().min(1),
-      evidence: z.any().optional(),
+      evidence: z.record(z.string(), z.unknown()).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const now = Date.now();
@@ -478,7 +476,7 @@ export const detectionEngineRouter = router({
       return { alertRef: ref };
     }),
 
-  updateAlertStatus: protectedProcedure
+  updateAlertStatus: adminProcedure
     .input(z.object({
       id: z.number(),
       status: z.enum(["new", "investigating", "escalated", "false_positive", "resolved"]),
@@ -502,7 +500,7 @@ export const detectionEngineRouter = router({
     }),
 
   // ─── AI-Powered Rule Generation ────────────────────────────────────────────
-  generateRule: protectedProcedure
+  generateRule: adminProcedure
     .input(z.object({
       scenario: z.string().min(10).max(5000),
       category: z.enum(["aml", "fraud", "cyber", "sanctions", "insider", "compliance"]),
@@ -551,11 +549,15 @@ export const detectionEngineRouter = router({
       });
       const content = response.choices?.[0]?.message?.content;
       if (!content) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "AI generation failed" });
-      return JSON.parse(content as string);
+      try {
+        return JSON.parse(content as string);
+      } catch {
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "AI returned invalid JSON. Please try again." });
+      }
     }),
 
   // ─── AI-Powered Threat Analysis ────────────────────────────────────────────
-  analyzeThreat: protectedProcedure
+  analyzeThreat: adminProcedure
     .input(z.object({
       description: z.string().min(10).max(10000),
       context: z.string().optional(),
@@ -611,7 +613,11 @@ export const detectionEngineRouter = router({
       });
       const content = response.choices?.[0]?.message?.content;
       if (!content) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "AI analysis failed" });
-      return JSON.parse(content as string);
+      try {
+        return JSON.parse(content as string);
+      } catch {
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "AI returned invalid JSON. Please try again." });
+      }
     }),
 
   // ─── Dashboard Stats ───────────────────────────────────────────────────────

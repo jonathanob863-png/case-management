@@ -70,16 +70,16 @@ export default function DetectionEngine() {
 
   const stats = trpc.detectionEngine.getStats.useQuery();
   const rules = trpc.detectionEngine.listRules.useQuery({
-    category: ruleCategory || undefined,
-    severity: ruleSeverity || undefined,
+    category: ruleCategory && ruleCategory !== "all" ? ruleCategory : undefined,
+    severity: ruleSeverity && ruleSeverity !== "all" ? ruleSeverity : undefined,
     search: ruleSearch || undefined,
   });
   const paths = trpc.detectionEngine.listPaths.useQuery({
-    category: pathCategory || undefined,
+    category: pathCategory && pathCategory !== "all" ? pathCategory : undefined,
     search: pathSearch || undefined,
   });
   const alerts = trpc.detectionEngine.listAlerts.useQuery({
-    status: alertStatus || undefined,
+    status: alertStatus && alertStatus !== "all" ? alertStatus : undefined,
     search: alertSearch || undefined,
   });
   const utils = trpc.useUtils();

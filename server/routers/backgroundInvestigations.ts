@@ -4,7 +4,7 @@
  * Full CRUD + AI investigation plan + search templates + stats + billing
  */
 import { z } from "zod";
-import { router, protectedProcedure } from "../_core/trpc";
+import { router, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { invokeLLM } from "../_core/llm";
 
@@ -30,11 +30,11 @@ const BILLING_STATUSES = ["unbilled", "invoiced", "paid"] as const;
 export const backgroundInvestigationsRouter = router({
   list: protectedProcedure
     .input(z.object({
-      search: z.string().optional(),
-      status: z.string().optional(),
-      caseType: z.string().optional(),
-      clientType: z.string().optional(),
-      priority: z.string().optional(),
+      search: z.string().max(500).optional(),
+      status: z.string().max(64).optional(),
+      caseType: z.string().max(128).optional(),
+      clientType: z.string().max(128).optional(),
+      priority: z.string().max(64).optional(),
     }).optional())
     .query(async ({ input }) => {
       let sql = "SELECT * FROM background_investigations WHERE deletedAt IS NULL";
@@ -58,7 +58,7 @@ export const backgroundInvestigationsRouter = router({
       return rows[0] ?? null;
     }),
 
-  save: protectedProcedure
+  save: adminProcedure
     .input(z.object({
       id: z.number().optional(),
       title: z.string().min(1).max(512),
@@ -113,13 +113,24 @@ export const backgroundInvestigationsRouter = router({
       if (id) {
         const setClauses: string[] = [];
         const params: any[] = [];
+        // Whitelist of allowed column names for defense-in-depth
+        const ALLOWED_COLUMNS = new Set([
+          "title","caseType","severity","status","priority","clientName","clientType","clientRef","clientContact","clientEmail",
+          "subjectName","subjectDob","subjectAddress","subjectPhone","subjectEmployer","subjectNotes",
+          "caseDescription","courtName","courtCaseNumber","insurancePolicyNumber","claimAmount","jurisdiction",
+          "whoInvolved","whatHappened","whenOccurred","whereOccurred","whyMotivation",
+          "searchesCompleted","evidenceLog","interviewNotes","surveillanceLog","findings","conclusion","recommendations",
+          "assignedInvestigator","assignedDate","dueDate","deliveredDate","closedDate",
+          "hoursWorked","hourlyRate","expenses","totalBilled","billingStatus","gdprApplicable","retentionDate",
+        ]);
         for (const [key, value] of Object.entries(data)) {
-          if (value !== undefined) {
+          if (value !== undefined && ALLOWED_COLUMNS.has(key)) {
             setClauses.push(`${key} = ?`);
             params.push(value);
           }
         }
         if (setClauses.length > 0) {
+          setClauses.push("updatedAt = NOW()");
           params.push(id);
           await rawExecute(`UPDATE background_investigations SET ${setClauses.join(", ")} WHERE id = ?`, params);
         }
@@ -155,14 +166,14 @@ export const backgroundInvestigationsRouter = router({
       return { id: result.insertId, caseRef };
     }),
 
-  delete: protectedProcedure
+  delete: adminProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input }) => {
       await rawExecute("UPDATE background_investigations SET deletedAt = NOW() WHERE id = ?", [input.id]);
       return { success: true };
     }),
 
-  generatePlan: protectedProcedure
+  generatePlan: adminProcedure
     .input(z.object({
       title: z.string(),
       caseType: z.string(),
@@ -203,7 +214,7 @@ Description: ${input.caseDescription || "Not yet documented"}`
       };
     }),
 
-  generateFindings: protectedProcedure
+  generateFindings: adminProcedure
     .input(z.object({
       title: z.string(),
       caseType: z.string(),

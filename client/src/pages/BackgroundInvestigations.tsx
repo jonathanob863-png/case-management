@@ -76,9 +76,9 @@ export default function BackgroundInvestigations() {
 
   // ── Queries ──
   const listQuery = trpc.backgroundInvestigations.list.useQuery({
-    status: filterStatus || undefined,
-    caseType: filterType || undefined,
-    priority: filterPriority || undefined,
+    status: filterStatus && filterStatus !== "all" ? filterStatus : undefined,
+    caseType: filterType && filterType !== "all" ? filterType : undefined,
+    priority: filterPriority && filterPriority !== "all" ? filterPriority : undefined,
     search: searchQuery || undefined,
   });
   const statsQuery = trpc.backgroundInvestigations.getStats.useQuery();

@@ -50,8 +50,8 @@ export default function ThreatIntelFeed() {
   const stats = trpc.threatIntel.getStats.useQuery();
   const feeds = trpc.threatIntel.listFeeds.useQuery({});
   const alerts = trpc.threatIntel.listAlerts.useQuery({
-    severity: alertSeverity || undefined,
-    status: alertStatus || undefined,
+    severity: alertSeverity && alertSeverity !== "all" ? alertSeverity : undefined,
+    status: alertStatus && alertStatus !== "all" ? alertStatus : undefined,
   });
   const frameworks = trpc.threatIntel.listFrameworks.useQuery({});
   const utils = trpc.useUtils();
@@ -284,7 +284,7 @@ export default function ThreatIntelFeed() {
                     </div>
                     <div className="flex items-center gap-2">
                       {f.sourceUrl && (
-                        <Button size="sm" variant="ghost" onClick={() => window.open(f.sourceUrl, "_blank")}>
+                        <Button size="sm" variant="ghost" onClick={() => window.open(f.sourceUrl, "_blank", "noopener,noreferrer")}>
                           <ExternalLink size={14} />
                         </Button>
                       )}

@@ -8,7 +8,7 @@
  */
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { router, protectedProcedure } from "../_core/trpc";
+import { router, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import { rawQuery, rawExecute } from "../rawDb";
 
@@ -331,9 +331,9 @@ export const osintSearchRouter = router({
   // ─── Search Profiles ───────────────────────────────────────────────────────
   listProfiles: protectedProcedure
     .input(z.object({
-      search: z.string().optional(),
-      status: z.string().optional(),
-      subjectType: z.string().optional(),
+      search: z.string().max(500).optional(),
+      status: z.string().max(64).optional(),
+      subjectType: z.string().max(64).optional(),
       limit: z.number().default(50),
     }))
     .query(async ({ input }) => {
@@ -353,11 +353,11 @@ export const osintSearchRouter = router({
       return (rows as any[])[0] ?? null;
     }),
 
-  createProfile: protectedProcedure
+  createProfile: adminProcedure
     .input(z.object({
       subjectName: z.string().min(1).max(512),
       subjectType: z.enum(["individual", "entity", "domain", "crypto_wallet", "phone", "email", "username", "vehicle", "address"]),
-      knownIdentifiers: z.any().optional(),
+      knownIdentifiers: z.record(z.string(), z.unknown()).optional(),
       linkedCaseId: z.string().optional(),
       notes: z.string().optional(),
     }))
@@ -371,7 +371,7 @@ export const osintSearchRouter = router({
       return { profileRef: ref };
     }),
 
-  updateProfileStatus: protectedProcedure
+  updateProfileStatus: adminProcedure
     .input(z.object({
       id: z.number(),
       status: z.enum(["pending", "in_progress", "completed", "monitoring"]),
@@ -389,7 +389,7 @@ export const osintSearchRouter = router({
       return rawQuery("SELECT * FROM osint_search_results WHERE profileId = ? ORDER BY relevanceScore DESC", [input.profileId]);
     }),
 
-  addResult: protectedProcedure
+  addResult: adminProcedure
     .input(z.object({
       profileId: z.number(),
       source: z.string(),
@@ -399,7 +399,7 @@ export const osintSearchRouter = router({
       snippet: z.string().optional(),
       relevanceScore: z.number().optional(),
       riskLevel: z.enum(["none", "low", "medium", "high", "critical"]).optional(),
-      metadata: z.any().optional(),
+      metadata: z.record(z.string(), z.unknown()).optional(),
     }))
     .mutation(async ({ input }) => {
       const now = Date.now();
@@ -410,7 +410,7 @@ export const osintSearchRouter = router({
       return { success: true };
     }),
 
-  toggleResultFlag: protectedProcedure
+  toggleResultFlag: adminProcedure
     .input(z.object({ id: z.number(), flagged: z.boolean() }))
     .mutation(async ({ input }) => {
       await rawExecute("UPDATE osint_search_results SET flagged = ? WHERE id = ?", [input.flagged ? 1 : 0, input.id]);
@@ -440,7 +440,7 @@ export const osintSearchRouter = router({
     return rawQuery("SELECT * FROM osint_watchlists ORDER BY updatedAt DESC");
   }),
 
-  createWatchlist: protectedProcedure
+  createWatchlist: adminProcedure
     .input(z.object({
       name: z.string().min(1).max(256),
       description: z.string().optional(),
@@ -459,9 +459,9 @@ export const osintSearchRouter = router({
     }),
 
   // ─── AI-Powered OSINT Research ─────────────────────────────────────────────
-  runAiSearch: protectedProcedure
+  runAiSearch: adminProcedure
     .input(z.object({
-      subjectName: z.string().min(1),
+      subjectName: z.string().min(1).max(512),
       subjectType: z.enum(["individual", "entity", "domain", "crypto_wallet", "phone", "email", "username"]),
       knownInfo: z.string().optional(),
       searchDepth: z.enum(["quick", "standard", "deep"]).default("standard"),
@@ -540,7 +540,11 @@ export const osintSearchRouter = router({
       });
       const content = response.choices?.[0]?.message?.content;
       if (!content) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "AI search failed" });
-      return JSON.parse(content as string);
+      try {
+        return JSON.parse(content as string);
+      } catch {
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "AI returned invalid JSON. Please try again." });
+      }
     }),
 
   // ─── Dashboard Stats ───────────────────────────────────────────────────────

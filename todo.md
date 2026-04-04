@@ -1721,3 +1721,12 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Evaluate and repurpose padkinssmith/aml-alert-engine — AML alerts → 7 AML detection rules integrated into Detection Engine
 - [x] Evaluate and repurpose elchacal801/flame-fraud — fraud detection → 211 rules/81 threat paths integrated into Detection Engine + Threat Intel Feed
 - [x] Evaluate and repurpose mvanhorn/last30days-skill — recent activity → multi-source search + quality scoring integrated into OSINT Search
+
+## Code Audit & SOPs (Apr 2026)
+- [x] Audit all 4 new module backends for security issues (SQL injection, auth, rate limiting)
+- [x] Audit all 4 new module frontends for bugs and UX issues
+- [x] Fix all issues found during audit (updatedAt, JSON.parse try/catch, column whitelist, ruleId race condition, noopener)
+- [x] Add SOP for Background Investigations module
+- [x] Add SOP for Detection Engine module
+- [x] Add SOP for OSINT Search Automation module
+- [x] Add SOP for Threat Intelligence Feed module

@@ -65,7 +65,7 @@ export default function OsintSearch() {
   const stats = trpc.osintSearch.getStats.useQuery();
   const profiles = trpc.osintSearch.listProfiles.useQuery({
     search: profileSearch || undefined,
-    status: profileStatus || undefined,
+    status: profileStatus && profileStatus !== "all" ? profileStatus : undefined,
   });
   const templates = trpc.osintSearch.listTemplates.useQuery({});
   const watchlists = trpc.osintSearch.listWatchlists.useQuery();

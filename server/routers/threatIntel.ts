@@ -8,7 +8,7 @@
  */
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { router, protectedProcedure } from "../_core/trpc";
+import { router, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import { rawQuery, rawExecute } from "../rawDb";
 
@@ -224,7 +224,7 @@ async function seedAlerts() {
 export const threatIntelRouter = router({
   // ─── Feeds ─────────────────────────────────────────────────────────────────
   listFeeds: protectedProcedure
-    .input(z.object({ feedType: z.string().optional(), region: z.string().optional() }))
+    .input(z.object({ feedType: z.string().max(64).optional(), region: z.string().max(128).optional() }))
     .query(async ({ input }) => {
       let sql = "SELECT * FROM threat_intel_feeds WHERE 1=1";
       const params: any[] = [];
@@ -234,7 +234,7 @@ export const threatIntelRouter = router({
       return rawQuery(sql, params);
     }),
 
-  toggleFeed: protectedProcedure
+  toggleFeed: adminProcedure
     .input(z.object({ id: z.number(), enabled: z.boolean() }))
     .mutation(async ({ input }) => {
       await rawExecute("UPDATE threat_intel_feeds SET enabled = ?, updatedAt = ? WHERE id = ?", [input.enabled ? 1 : 0, Date.now(), input.id]);
@@ -244,8 +244,8 @@ export const threatIntelRouter = router({
   // ─── Alerts ────────────────────────────────────────────────────────────────
   listAlerts: protectedProcedure
     .input(z.object({
-      severity: z.string().optional(),
-      status: z.string().optional(),
+      severity: z.string().max(64).optional(),
+      status: z.string().max(64).optional(),
       feedId: z.number().optional(),
       limit: z.number().default(50),
     }))
@@ -262,7 +262,7 @@ export const threatIntelRouter = router({
       return rawQuery(sql, params);
     }),
 
-  updateAlertStatus: protectedProcedure
+  updateAlertStatus: adminProcedure
     .input(z.object({
       id: z.number(),
       status: z.enum(["new", "reviewing", "actioned", "dismissed"]),
@@ -288,10 +288,10 @@ export const threatIntelRouter = router({
     }),
 
   // ─── AI Threat Analysis ────────────────────────────────────────────────────
-  analyzeAlert: protectedProcedure
+  analyzeAlert: adminProcedure
     .input(z.object({
-      alertTitle: z.string(),
-      alertSummary: z.string(),
+      alertTitle: z.string().max(1024),
+      alertSummary: z.string().max(5000),
       frameworks: z.array(z.string()).optional(),
     }))
     .mutation(async ({ input }) => {
@@ -367,7 +367,11 @@ Return JSON with: { "impactAssessment": "string", "affectedFrameworks": [{"name"
       });
       const content = response.choices?.[0]?.message?.content;
       if (!content) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "AI analysis failed" });
-      return JSON.parse(content as string);
+      try {
+        return JSON.parse(content as string);
+      } catch {
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "AI returned invalid JSON. Please try again." });
+      }
     }),
 
   // ─── Dashboard Stats ───────────────────────────────────────────────────────

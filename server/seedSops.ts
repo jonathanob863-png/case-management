@@ -46,6 +46,10 @@ function extractMeta(content: string, filename: string): SopMeta {
   else if (filename.includes("sop-bot")) category = "SOP Bot";
   else if (filename.includes("scorecard")) category = "Scorecard";
   else if (filename.includes("iso")) category = "ISO Compliance";
+  else if (filename.includes("background-investigation")) category = "Investigations";
+  else if (filename.includes("detection-engine")) category = "Detection & Monitoring";
+  else if (filename.includes("osint")) category = "Investigations";
+  else if (filename.includes("threat-intel")) category = "Detection & Monitoring";
 
   // Build tags from content headings
   const headings: string[] = [];
