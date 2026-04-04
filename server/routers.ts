@@ -60,6 +60,8 @@ import { supplyChainRouter } from "./routers/supplyChain";
 import { teamAnalyticsRouter } from "./routers/teamAnalytics";
 import { attestationRouter } from "./routers/attestation";
 import { aiGovernanceRouter } from "./routers/aiGovernance";
+import { gdprGatingRouter } from "./routers/gdprGating";
+import { execIntelRouter } from "./routers/execIntel";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -3189,6 +3191,8 @@ export const appRouter = router({
   teamAnalytics: teamAnalyticsRouter,
   attestation: attestationRouter,
   aiGovernance: aiGovernanceRouter,
+  gdprGating: gdprGatingRouter,
+  execIntel: execIntelRouter,
 });
 export type AppRouter = typeof appRouter;
 

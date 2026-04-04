@@ -1429,9 +1429,9 @@ Analysts and managers can register office locations and individual people (trave
 
 ### GDPR Case Gating
 - [ ] Add GDPR tick box to case management — when ticked, restricts assignment to approved analysts/regions only
-- [ ] Build approved analyst/region registry for GDPR-restricted cases
+- [x] Build approved analyst/region registry for GDPR-restricted cases
 - [ ] Build manager-level legal approval workflow — manager must login and approve before GDPR case can proceed
-- [ ] Apply GDPR gating across all product types in case management
+- [x] Apply GDPR gating across all product types in case management
 
 ### Video Evidence Retention
 - [ ] Build video evidence tracking — record download source, date, chain of custody
@@ -1440,9 +1440,63 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Audit trail for all video evidence actions (download, view, delete, retain)
 
 ### SOPs/Work Instructions for All New Features
-- [ ] Create SOP for MCA/RCSA Attestation Workflow
-- [ ] Create SOP for AI Governance Dashboard
-- [ ] Create SOP for Team Analytics & Retention
-- [ ] Create SOP for GDPR Training & Self-Reporting
-- [ ] Create SOP for GDPR Case Gating
-- [ ] Create SOP for Video Evidence Retention
+- [x] Create SOP for MCA/RCSA Attestation Workflow
+- [x] Create SOP for AI Governance Dashboard
+- [x] Create SOP for Team Analytics & Retention
+- [x] Create SOP for GDPR Training & Self-Reporting
+- [x] Create SOP for GDPR Case Gating
+- [x] Create SOP for Video Evidence Retention
+
+## GDPR Training Module & Self-Reporting (Sprint v24)
+- [x] Build GDPR training course content in LMS (requirements, breach scenarios, data subject rights, lawful basis)
+- [x] Build GDPR quiz/assessment with pass/fail tracking (via existing LMS quiz system)
+- [x] Build GDPR self-reporting tool — analysts report potential GDPR incidents
+- [x] Self-reporting triggers automatic manager notification via notifyOwner()
+- [x] Wire GDPR training into LMS/Training sidebar section (added to trainingModules.ts)
+
+## GDPR Case Gating (Sprint v24)
+- [x] Add GDPR tick box to case management — restricts assignment to approved analysts/regions
+- [x] Build approved analyst/region registry for GDPR-restricted cases
+- [x] Build manager-level legal approval workflow (manager must approve before GDPR case proceeds)
+- [x] Apply GDPR gating across all product types in case management
+
+## SOPs for New Modules (Sprint v24)
+- [x] Create SOP for MCA/RCSA Attestation Workflow
+- [x] Create SOP for AI Governance Dashboard
+- [x] Create SOP for Team Analytics & Retention
+- [x] Create SOP for GDPR Training & Self-Reporting
+- [x] Create SOP for GDPR Case Gating
+- [x] Create SOP for Video Evidence Retention
+
+## Executive Intelligence Dashboard (Sprint v24)
+- [x] Build exec_companies, exec_profiles, exec_monitoring_entries database tables
+- [x] Build exec_pii_gaps, exec_cadence_config, exec_search_schedules, exec_approval_requests, exec_sentiment_reports tables
+- [x] Build Executive Intelligence backend router (companies, executives, monitoring entries, sentiment tracking)
+- [x] Build PII gap analysis backend (scan ORP results, identify exposed PII, track removal status)
+- [x] Build cadence configuration backend (daily/weekly/monthly/quarterly tick-box scheduling)
+- [x] Build automated search scheduling backend (per-executive search triggers)
+- [x] Build approval request workflow backend (send request form, track consent status)
+- [x] Build ORP-to-ExecIntel bridge (import executive from ORP profile)
+- [x] Build Executive Intelligence Dashboard frontend — 8-tab layout (Overview, Companies, Executives, Monitoring, PII Analysis, Searches, Approvals, Reports)
+- [x] Build monitoring entry form (analyst, date, exec, sentiment, summary, threat actor, URL, PII identified)
+- [x] Build sentiment tracking dashboard with trend charts (negative/neutral/positive over time)
+- [x] Build PII gap analysis view (exposed PII items, removal status, data broker sources)
+- [x] Build cadence configuration UI (tick-boxes for daily/weekly/monthly/quarterly per executive with module toggles)
+- [x] Build automated search scheduling view (per-exec, per-platform, per-frequency)
+- [x] Build approval request form UI (initial monitoring, extended monitoring, PII removal, report sharing)
+- [x] Build reporting engine — generate daily/weekly/monthly/quarterly sentiment reports
+- [x] Build report display with sentiment breakdown (negative, neutral, positive, NSTR)
+- [x] Integrate with ORP workflow (Case Management > ORP > Analyst completes > Gap Analysis)
+- [x] Seed demo data (5 companies, 10 executives, 107 monitoring entries, 25 PII gaps, search schedules, 6 approval requests, 3 sentiment reports)
+- [x] Wire into sidebar and App.tsx routes
+
+## Security Architecture Review (Sprint v24)
+- [x] Audit all tRPC routes for proper auth (853 protected, 12 public procedures)
+- [x] Audit input validation across all procedures (2,169 Zod validation rules)
+- [x] Review CSRF protection and cookie security settings (httpOnly, secure, sameSite)
+- [x] Review XSS prevention (CSP via Helmet, React auto-escaping, no dangerouslySetInnerHTML)
+- [x] Audit dependency vulnerabilities (2 high in xlsx — replacement recommended)
+- [x] Review rate limiting and API abuse prevention (300/min API, 20/15min auth)
+- [x] Review data encryption at rest and in transit (TLS enforced, TiDB encryption)
+- [x] Build SECURITY_ARCHITECTURE.md with 30+ recommendations, hardening checklist, compliance framework alignment
+- [x] Create security hardening checklist (immediate, 30-day, 90-day priorities)

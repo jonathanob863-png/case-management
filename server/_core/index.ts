@@ -530,6 +530,26 @@ setInterval(async () => {
   }
 })();
 
+(async () => {
+  try {
+    const { ensureGdprGatingTables } = await import('../routers/gdprGating.js');
+    await ensureGdprGatingTables();
+    console.log('[GDPR Gating] Tables initialised');
+  } catch (e: any) {
+    console.error('[GDPR Gating] Table init error:', e?.message);
+  }
+})();
+
+(async () => {
+  try {
+    const { ensureExecIntelTables } = await import('../routers/execIntel.js');
+    await ensureExecIntelTables();
+    console.log('[ExecIntel] Tables initialised');
+  } catch (e: any) {
+    console.error('[ExecIntel] Table init error:', e?.message);
+  }
+})();
+
 // ─── Nightly Soft-Delete Purge (02:30 UTC) ────────────────────────────────────────────
 // Permanently hard-deletes records where deletedAt < NOW() - 90 days
 setInterval(async () => {

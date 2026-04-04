@@ -96,6 +96,7 @@ import {
   Upload,
   DollarSign,
   Brain,
+  Crosshair,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -175,6 +176,7 @@ const NAV_GROUPS = [
       { icon: Building2,   label: "Financial Investigations", path: "/financial-investigations" },
       { icon: Shield,       label: "MCA/RCSA Attestation",    path: "/attestation" },
       { icon: Brain,        label: "AI Governance",             path: "/ai-governance" },
+      { icon: Crosshair,    label: "Executive Intelligence",    path: "/exec-intel" },
       { icon: ShieldCheck,  label: "KYC / AML Intelligence",   path: "/kyc-aml" },
       { icon: Users,        label: "HR Investigations",         path: "/hr-investigations" },
       { icon: FileText,     label: "Investigation Case Files",  path: "/investigation-case-files" },

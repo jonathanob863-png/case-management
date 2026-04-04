@@ -1,0 +1,293 @@
+﻿360 Global Executive (Daily/Weekly) Monitoring Guide 2025
+This process is owned by the Intelligence and Investigations Center (IIC)
+Moving to a Dashboard
+As of Apr 2025, the 360 Daily Monitoring (Global and DoB) will be completed in a spreadsheet, rather than the previously used Word Doc. The spreadsheet will then fill the 360 Monitoring Report Dashboard.
+By pivoting to a dashboard rather than a document format, we offer a more comprehensive and intuitive way to analyze trends and patterns. This allows both IIC and PS analysts and leadership to delve deeper into the findings, filtering through the data with ease to uncover valuable insights.
+
+The cadence of this monitoring will also change.
+From now on, the Daily check will only document Negative Sentiment for executives. The time frame of this check will be the previous 24 hours. Additionally, a separate Weekly check will be conducted, which will document Positive and Neutral Sentiment only. The time frame for this check will be the previous week (Sunday to Saturday).
+
+
+Benefits of this approach:
+
+
+* Improved Data Visualization: The new dashboard boasts an enhanced visual representation of data, making it easier to identify trends, patterns, and correlations.
+* Advanced Filtering Capabilities: With the ability to filter through findings quickly and efficiently, the PS team can focus on specific areas of interest, streamlining their analysis process.
+* Real-time Data Updates: The dashboard provides real-time updates, ensuring that the PS team has access to the most current information, enabling them to make informed decisions promptly.
+* Customizable Dashboards: Users can tailor the dashboard to suit their specific needs, selecting the metrics and visualizations that matter most to their work.
+* Increased Efficiency: The advanced filtering capabilities and customizable dashboards enable the PS team to work more efficiently, reducing the time spent on data analysis and increasing productivity
+* Improved Collaboration: The 360 monitoring dashboard facilitates collaboration among team members, allowing them to share insights and work together more effectively.
+Overall, the new 360 monitoring dashboard enhances the user experience by providing a more intuitive, efficient, and informative platform for monitoring and analyzing data.
+Scope of Data Collection
+Note: This has been adjusted as of Mar 2025 to maximise relevancy and significance of data collection for the PS team.
+
+
+What is Negative Sentiment?
+ 
+* Any threat to harm or approach the subject (ping PS chat as well as include on report)
+* NEW stories/articles that mention an executive and are critical of Meta/subject (do not include old news)
+* Any PII or contact info being shared/threatened to be shared
+* Any insider information/leak that mentions an executive
+* Tagging executive with a negative tone (Ex: "@mosseri fix my account you scumbag")
+* Significant negative sentiment on social media (ex: a profile a large following, or a post with many comments/interactions)
+* Reaction to a recent development (ie an executive makes a comment that results in negative reaction on social media)
+* Conspiracy Theories regarding executives (ie allegations of censorship due to bias)
+* Obsessive/frequent posting about executives by users
+* New imposter accounts/accounts impersonating executives
+
+
+What is Neutral Sentiment?
+
+
+* New stories/articles that mention an executive (neutral of Meta/subject)
+* Any mention of exec travel or future appearances
+* Spike in response to recent development (ie an executive has an interview appearance that results in increased mentions on Social Media)
+* Any mention of executive from high-profile figures (ie government officials)
+
+
+What is Positive Sentiment?
+
+
+* New stories/articles that mention an executive (positive of Meta/subject)
+* Significant positive sentiment on social media (ex: a profile a large following, or a post with many comments/interactions)
+
+
+Not required:
+
+
+* Minor negative sentiment from small accounts/ posts with no comments/interactions
+* Tagging/attempting to contact the subject with a neutral tone (Ex: "@mosseri please fix my account")
+* An executive uploading a post/photo from their own accounts (not including content in comments)
+* Positive/neutral comments/replies on an executive's post (Ex: "beautiful photo, Thanks for sharing", etc.)
+
+
+Use your best judgement of what is relevant and reach out to LOD/PS if you have any uncertainty.
+Daily 360 Executive Monitoring Instructions (Negative Sentiment only)
+
+
+When you are assigned the Daily 360 Executive Monitoring, your task is to populate the Global Executive Monitoring Report 2026spreadsheet with all Global Executives and take note of Negative Sentiment toward them in the previous 24 hours.
+
+
+There is no longer the requirement to complete a Word Doc, nor to send an email to PS on completion of the task.
+
+
+1. Open the Global Executive Monitoring Report 2026.
+2. Navigate to the Daily 360 Template (Negative/NSTR ONLY) Tab
+  
+
+
+
+3. Highlight and copy the full contents from this page. This will be a list of all executives and 10 columns.
+  
+
+
+
+4. Switch to the Global 360 (Negative/NSTR ONLY) tab
+  
+
+
+
+5. Scroll to the bottom of the most recently completed day. Select the top left empty cell under the previous days findings. This should be separated by a thick black line. 
+  
+
+
+
+6. PASTE in the contents from the Global 360 Template sheet.
+  
+
+7. Now that the template for the day has been added, complete the 9 columns for all of the executives in the list. Use Aegis to assist with your research.
+  
+
+* Actioning Analyst - your name (add from Dropdown Menu)
+* Date - today’s date 
+* Executive Name (no change required)
+* Executive Title (no change required)
+* Region - Executive’s region (no change required)
+* Sentiment (Negative/NSTR)
+   * This should be completed automatically by the formula in place. If for any reason the formula fails to correctly populate the cell, alert T&D and then complete it manually:
+      * NEGATIVE if Negative Sentiment is Identified. 
+      * NSTR if NO Negative Sentiment is identified\ for the subject in the past 24 hours.
+* Summary - a short summary of your finding. 
+* Potential Threat Actor:
+   * If a potential Threat Actor is identified, select Yes. Be sure to detail this in the Summary Column.
+* URL - past the full URL of the source of Negative Sentiment
+* URL Description - select the type of URL from the Dropdown Menu (leave as NSTR if nothing identified)
+* PII Identified? - A dropdown to highlight if a post contains PII or contact information for the executive.
+
+
+Example of NSTR:
+  
+
+
+
+Example of Negative Sentiment Identified: 
+  
+
+
+
+If multiple cases of Negative Sentiment are identified, a new row must be created to document it. 
+
+
+1. Highlight the row you wish to duplicate
+  
+
+
+
+2. Right Click - insert 1 row Below
+  
+
+
+
+3. A new empty row is created. 
+  
+
+
+
+4. Complete the row. There should be one row for each piece of negative sentiment identified per executive.
+  
+
+5. Ensure either NSTR or Negative is inputted for all new rows.
+
+
+
+
+NOTE:
+* Multiple negative sentiment should stem from different stories/narratives. If Adam Mosseri is being criticised by multiple outlets due to a policy change, for example, only one article/row needs to be added. It is not required to separately link a BBC article and an FT article if they are both making the same point.The fact it is being reported on multiple outlets can be mentioned in the summary, but only one link needs to be added.
+* If, however, a user has posted a threat on Instagram, and a different user has posted a threat on Facebook, these should be logged separately. Furthermore, two stories/articles covering different topics can be logged as separate entries.
+
+
+8. Once this has been completed for all executives in the list, confirm the following:
+   1. Date, analyst name, executive name/title/region are added in all rows
+   2. Sentiment column is either Negative or NSTR for all rows (should not be left empty)
+   3. Threat Actor is either Yes or No for all rows (should not be left empty)
+   4. URL description is filled out OR NSTR for all rows (should not be left empty)
+   5. Any Negative sentiment finding MUST have a URL and Summary included.
+9. Once this check is complete, the task is done. There is no requirement to inform PS (this will be done via an automated email). 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Weekly 360 Executive Monitoring Instructions (Positive and Neutral Sentiment only)
+
+
+When you are assigned the Weekly 360 Executive Monitoring, your task is to populate the Global Executive Monitoring Report 2026spreadsheet with all Global Executives and take note of significant Neutral or Positive sentiment toward them in the previous week. This task is done weekly, unlike the collection of Negative Sentiment, which is done daily. The focus should be on news articles or statements from high-profile individuals. 
+
+
+Use Aegis to complete your research. 
+
+
+There is no longer the requirement to complete a Word Doc, nor to send an email to PS on completion of the task.
+
+
+1. Open the Global Executive Monitoring Report 2026.
+2. Navigate to the Weekly 360 TEMPLATE (Positive/Neutral ONLY)
+  
+
+3. Highlight and copy the full contents from this page. This will be a list of all executives and 10 columns.
+  
+
+4. Switch to the Global 360 (Positive/Neutral ONLY) tab
+  
+
+
+
+5. Scroll to the bottom of the most recently completed day. Select the top left empty cell under the previous days findings. This should be separated by a thick black line. 
+  
+
+
+
+6. PASTE in the contents from the Global 360 Template sheet.
+  
+
+10. Now that the template for the day has been added, complete the 9 columns for all of the executives in the list. Use Aegis to assist with your research.
+  
+
+Actioning Analyst - your name (add from Dropdown Menu)
+Date - today’s date 
+Executive Name (no change required)
+Executive Title (no change required)
+Region - Executive’s region (no change required)
+Sentiment: Neutral/Positive
+Summary - a short summary of your finding. 
+Potential Threat Actor:
+      * If a potential Threat Actor is identified, select Yes. Be sure to detail this in the Summary Column.
+      * If no potential threat actors are identified, select No.
+URL - past the full URL of the source of positive/neutral Sentiment
+URL Description - select the type of URL from the Dropdown Menu
+
+
+NOTE: There is NO NSTR option in the Weekly 360 Monitoring, as there is on the Daily one. This is to prevent duplication of data in the dashboard. If there is NSTR to report on an executive for the week, they can be removed from the document for that day. Once you are satisfied there is nothing to report for that subject, right click on the row number, and press delete Row.
+  
+
+
+
+
+
+Example of Positive Sentiment Identified: 
+  
+
+
+
+If multiple cases of Neutral/Positive Sentiment are identified, a new row must be created to document it.
+
+
+11. Highlight the row you wish to duplicate
+  
+
+
+
+12. Right Click - insert 1 row Below
+  
+
+
+
+13. A new empty row is created. 
+  
+
+
+
+14. Complete the row. There should be one row for each piece of neutral/positive sentiment identified per executive.
+  
+
+
+
+NOTE:Multiple neutral/positive sentiment entries should stem from different stories/narratives. If Adam Mosseri is being mentioned by multiple outlets due to a policy change, for example, only one article/row needs to be added. It is not required to separately link a BBC article and an FT article if they are both making the same point.The fact it is being reported on multiple outlets can be mentioned in the summary, but only one link needs to be added.
+
+
+Once this has been completed for all executives in the list, confirm the following:
+* Date, analyst name, executive name/title/region are added in all rows
+* Sentiment column is either Positive or Neutral for all rows (should not be left empty)
+* Any executive that has NSTR has been deleted from the document for that day.
+* Threat Actor is either Yes or No for all rows (should not be left empty)
+* URL description is filled out for all rows (should not be left empty)
+* Any finding MUST have a URL and Summary included.
+
+
+Once this check is complete, the task is done. There is no requirement to inform PS (this will be done via an automated email). 
+
+
+Example of Completed data entry for the week:
