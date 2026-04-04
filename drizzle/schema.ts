@@ -1602,3 +1602,58 @@ export const amlSearchLog = mysqlTable("aml_search_log", {
 });
 export type AmlSearchLog = typeof amlSearchLog.$inferSelect;
 export type InsertAmlSearchLog = typeof amlSearchLog.$inferInsert;
+
+// ─── Supply Chain / Cargo Theft Investigations ──────────────────────────────
+export const supplyChainInvestigations = mysqlTable("supply_chain_investigations", {
+  id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
+  caseRef: varchar("caseRef", { length: 64 }).notNull(),
+  title: varchar("title", { length: 512 }).notNull(),
+  incidentType: mysqlEnum("incidentType", [
+    "Cargo Theft", "Warehouse Theft", "Freight Fraud",
+    "Supply Chain Disruption", "Counterfeit Goods",
+    "Diversion / Misrouting", "Internal Theft",
+    "Organised Crime", "Hijacking", "Pilferage", "Other"
+  ]).notNull(),
+  severity: mysqlEnum("severity", ["Low", "Medium", "High", "Critical"]).default("Medium"),
+  status: mysqlEnum("status", [
+    "reported", "initial_assessment", "active_investigation",
+    "recovery_in_progress", "evidence_review", "closed", "referred_to_law_enforcement"
+  ]).default("reported"),
+  region: mysqlEnum("region", ["AMER", "LATAM", "EMEA", "APAC"]).default("AMER"),
+  incidentDate: varchar("incidentDate", { length: 32 }),
+  reportedDate: varchar("reportedDate", { length: 32 }),
+  incidentLocation: varchar("incidentLocation", { length: 512 }),
+  routeOrigin: varchar("routeOrigin", { length: 256 }),
+  routeDestination: varchar("routeDestination", { length: 256 }),
+  carrierName: varchar("carrierName", { length: 256 }),
+  trackingNumbers: text("trackingNumbers"),
+  goodsDescription: text("goodsDescription"),
+  estimatedValue: varchar("estimatedValue", { length: 64 }),
+  actualLoss: varchar("actualLoss", { length: 64 }),
+  recoveredValue: varchar("recoveredValue", { length: 64 }),
+  insuranceClaim: varchar("insuranceClaim", { length: 64 }),
+  currency: varchar("currency", { length: 8 }).default("USD"),
+  assignedAnalyst: varchar("assignedAnalyst", { length: 256 }),
+  assignedDate: varchar("assignedDate", { length: 32 }),
+  targetCompletionDate: varchar("targetCompletionDate", { length: 32 }),
+  closedDate: varchar("closedDate", { length: 32 }),
+  whoInvolved: text("whoInvolved"),
+  whatHappened: text("whatHappened"),
+  whenOccurred: text("whenOccurred"),
+  whereOccurred: text("whereOccurred"),
+  whyMotivation: text("whyMotivation"),
+  evidenceLog: text("evidenceLog"),
+  chainOfCustody: text("chainOfCustody"),
+  interviewNotes: text("interviewNotes"),
+  findings: text("findings"),
+  conclusion: text("conclusion"),
+  recommendations: text("recommendations"),
+  lawEnforcementRef: varchar("lawEnforcementRef", { length: 128 }),
+  policeReportNumber: varchar("policeReportNumber", { length: 128 }),
+  createdBy: varchar("createdBy", { length: 256 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type SupplyChainInvestigation = typeof supplyChainInvestigations.$inferSelect;
+export type InsertSupplyChainInvestigation = typeof supplyChainInvestigations.$inferInsert;

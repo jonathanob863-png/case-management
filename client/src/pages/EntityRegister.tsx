@@ -86,7 +86,7 @@ export default function EntityRegister() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-5 gap-3 mb-6">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 mb-6">
         {(["CRITICAL", "HIGH", "MEDIUM", "LOW", "UNASSESSED"] as const).map(r => (
           <div key={r} className={`rounded-lg border p-3 cursor-pointer ${filterRisk === r ? "ring-1 ring-white/30" : ""}`}
             style={{ background: "rgba(255,255,255,0.03)", borderColor: "rgba(255,255,255,0.08)" }}
@@ -206,7 +206,7 @@ export default function EntityRegister() {
               </DialogHeader>
               <div className="space-y-4 mt-2">
                 {/* Basic info */}
-                <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                   {(selectedEntity as any).nationality && <div><span className="text-slate-400">Nationality: </span><span>{(selectedEntity as any).nationality}</span></div>}
                   {(selectedEntity as any).date_of_birth && <div><span className="text-slate-400">DOB: </span><span>{(selectedEntity as any).date_of_birth}</span></div>}
                   {(selectedEntity as any).employer && <div><span className="text-slate-400">Employer: </span><span>{(selectedEntity as any).employer}</span></div>}
@@ -225,7 +225,7 @@ export default function EntityRegister() {
                 {/* Linked records */}
                 <div>
                   <div className="text-xs text-slate-400 uppercase tracking-wider mb-2">Linked Records</div>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div className="bg-slate-800/50 rounded p-2 text-center">
                       <div className="text-lg font-bold text-blue-400">{(selectedEntity as any).cases?.length ?? 0}</div>
                       <div className="text-xs text-slate-400">Cases</div>

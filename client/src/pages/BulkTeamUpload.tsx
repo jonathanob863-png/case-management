@@ -301,7 +301,7 @@ export default function BulkTeamUpload() {
             <DialogTitle>{editMember ? "Edit Team Member" : "Add Team Member"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs text-muted-foreground">Name *</label>
                 <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Full name" />
@@ -311,7 +311,7 @@ export default function BulkTeamUpload() {
                 <Input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="email@company.com" />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs text-muted-foreground">Role</label>
                 <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v })}>
@@ -331,7 +331,7 @@ export default function BulkTeamUpload() {
                 </Select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs text-muted-foreground">Team</label>
                 <Input value={form.team} onChange={(e) => setForm({ ...form, team: e.target.value })} placeholder="Alpha, Bravo, etc." />

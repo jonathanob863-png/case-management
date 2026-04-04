@@ -570,7 +570,7 @@ export default function SopBot() {
               </Select>
               <Textarea placeholder="Content" rows={6} value={editSop.content} onChange={e => setEditSop(s => s ? { ...s, content: e.target.value } : s)} />
               <Input placeholder="Tags (comma separated)" value={editSop.tags} onChange={e => setEditSop(s => s ? { ...s, tags: e.target.value } : s)} />
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <Input placeholder="Version (e.g. v1.2)" value={editSop.version} onChange={e => setEditSop(s => s ? { ...s, version: e.target.value } : s)} />
                 <Input placeholder="Owner" value={editSop.owner} onChange={e => setEditSop(s => s ? { ...s, owner: e.target.value } : s)} />
               </div>

@@ -119,6 +119,7 @@ const BulkTeamUpload = lazy(() => import("./pages/BulkTeamUpload"));
 const ReportTemplateManager = lazy(() => import("./pages/ReportTemplateManager"));
 const ReviewWorkflow = lazy(() => import("./pages/ReviewWorkflow"));
 const ScoreCardDashboard = lazy(() => import("./pages/ScoreCardDashboard"));
+const SupplyChainInvestigations = lazy(() => import("./pages/SupplyChainInvestigations"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -209,6 +210,7 @@ function AuthenticatedApp() {
           <Route path={"/report-templates"} component={ReportTemplateManager} />
           <Route path={"/review-workflow"} component={ReviewWorkflow} />
           <Route path={"/cost-scorecard"} component={ScoreCardDashboard} />
+          <Route path={"/supply-chain"} component={SupplyChainInvestigations} />
           <Route path={"/intel-registers"} component={IntelRegisters} />
           {/* Legacy individual routes — kept for deep links */}
           <Route path={"/country-risk"} component={CountryRiskRegister} />

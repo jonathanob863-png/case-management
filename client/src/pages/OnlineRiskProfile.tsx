@@ -235,7 +235,7 @@ function ProfileDashboard({ onOpen }: { onOpen: (p: Profile) => void }) {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-4 gap-3 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         {[
           { label: "Total Profiles", value: profiles.length, color: "text-blue-600" },
           { label: "Draft", value: profiles.filter(p => p.workflowStatus === "analyst_draft").length, color: "text-amber-600" },
@@ -505,7 +505,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
 
       {/* Subject bar */}
       <div className="bg-white border-b border-slate-200 px-4 py-3 flex-shrink-0">
-        <div className="grid grid-cols-4 gap-3 max-w-5xl">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-5xl">
           <div>
             <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Subject Name</label>
             <Input className="mt-0.5 h-8 text-sm" value={profile.subjectName} onChange={e => update("subjectName", e.target.value)} />
@@ -607,7 +607,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
                 <SearchButton label="LinkedIn" url={buildSearchUrl("linkedin")} />
                 <SearchButton label="Twitter/X" url={buildSearchUrl("twitter")} />
               </div>
-              <div className="grid grid-cols-2 gap-2.5 mb-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
                 {[
                   { label: "AKA / Aliases", field: "piiAka" as keyof Profile, placeholder: "Known aliases..." },
                   { label: "DOB (Age)", field: "piiDob" as keyof Profile, placeholder: "15 Mar 1980 (46)" },

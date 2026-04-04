@@ -47,6 +47,14 @@ export default function TdDashboard() {
     onError: (err) => toast.error("Export failed: " + err.message),
   });
 
+  const exportSlidesMut = trpc.tdTask.exportRecapToGoogleSlides.useMutation({
+    onSuccess: (data) => {
+      toast.success("Exported to Google Slides — opening now");
+      window.open(data.url, "_blank");
+    },
+    onError: (err) => toast.error("Slides export failed: " + err.message),
+  });
+
   const stats = {
     total: tasks?.length ?? 0,
     completed: tasks?.filter(t => t.status === "completed").length ?? 0,
@@ -81,7 +89,7 @@ export default function TdDashboard() {
               <DialogHeader><DialogTitle>Add Task</DialogTitle></DialogHeader>
               <div className="space-y-3">
                 <Input placeholder="Task name *" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <Select value={form.assignee} onValueChange={v => setForm(f => ({ ...f, assignee: v }))}>
                     <SelectTrigger><SelectValue placeholder="Assignee" /></SelectTrigger>
                     <SelectContent>{TEAM.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
@@ -145,6 +153,18 @@ export default function TdDashboard() {
               disabled={exportRecapMut.isPending}
             >
               📄 Export to Google Docs
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-blue-500/50 text-blue-700 hover:bg-blue-50 text-xs gap-1.5"
+              onClick={() => {
+                toast.loading("Exporting to Google Slides...");
+                exportSlidesMut.mutate({ weekKey: new Date().toISOString().slice(0,10), recapText });
+              }}
+              disabled={exportSlidesMut.isPending}
+            >
+              📊 Export to Google Slides
             </Button>
           </div>
           <div className="text-sm">

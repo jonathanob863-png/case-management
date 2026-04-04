@@ -116,7 +116,7 @@ export default function IntelReportGenerator() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
         {/* Left: Query builder */}
         <div className="col-span-2 space-y-5">
           <Card>
@@ -143,7 +143,7 @@ export default function IntelReportGenerator() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <Label>Report Type</Label>
                   <Select value={reportType} onValueChange={setReportType}>

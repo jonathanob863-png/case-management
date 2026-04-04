@@ -203,7 +203,7 @@ export default function TeamUpdatesHub() {
               <Input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
                 placeholder="Update title..." className="bg-slate-800 border-slate-700 text-white" />
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="text-xs text-slate-400 mb-1 block">Category</label>
                 <Select value={form.category} onValueChange={v => setForm(f => ({ ...f, category: v as any }))}>

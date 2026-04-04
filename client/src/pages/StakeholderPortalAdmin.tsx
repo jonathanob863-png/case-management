@@ -124,7 +124,7 @@ export default function StakeholderPortalAdmin() {
             <Input placeholder="Portal Name *" value={form.name}
               onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
               className="bg-slate-800 border-slate-600 text-white" />
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <Input placeholder="Recipient Name" value={form.recipientName}
                 onChange={e => setForm(p => ({ ...p, recipientName: e.target.value }))}
                 className="bg-slate-800 border-slate-600 text-white" />

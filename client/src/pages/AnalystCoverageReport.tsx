@@ -199,7 +199,7 @@ export default function AnalystCoverageReport() {
               <CalendarDays className="w-4 h-4" style={{ color: "#60a5fa" }} />
               7-Day Coverage Grid
             </h2>
-            <div className="grid grid-cols-7 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2">
               {coverage?.map(d => {
                 const isEmpty = d.count === 0;
                 const intensity = d.count / maxCount;

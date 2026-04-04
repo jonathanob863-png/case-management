@@ -36,6 +36,7 @@ const SOP_DOCS: Record<string, { filename: string; title: string }> = {
   "review-workflow": { filename: "review-workflow.md", title: "Review Workflow SOP" },
   "cost-scorecard": { filename: "cost-scorecard.md", title: "Cost ScoreCard Dashboard SOP" },
   "bulk-team-upload": { filename: "bulk-team-upload.md", title: "Bulk Team Upload SOP" },
+  "supply-chain-investigations": { filename: "supply-chain-investigations.md", title: "Supply Chain & Cargo Theft Investigations SOP" },
   // Report type SOPs
   "report-orp": { filename: "report-orp.md", title: "ORP Report SOP" },
   "report-ddrs": { filename: "report-ddrs.md", title: "DDRS Report SOP" },

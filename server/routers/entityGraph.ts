@@ -331,6 +331,170 @@ export const entityGraphRouter = router({
   getEntityTypes: protectedProcedure.query(() => ENTITY_TYPES),
   getRelationshipTypes: protectedProcedure.query(() => RELATIONSHIP_TYPES),
 
+  // ─── Auto-detect relationships from case/entity data ─────────────────────
+  suggestRelationships: protectedProcedure
+    .input(z.object({ graphId: z.string() }))
+    .query(async ({ input }) => {
+      // Get all nodes in this graph
+      const nodes = await rawQuery(
+        `SELECT id, label, entity_type, properties FROM graph_nodes WHERE graph_id = ?`,
+        [input.graphId]
+      ) as any[];
+      // Get existing edges to avoid duplicates
+      const edges = await rawQuery(
+        `SELECT from_node_id, to_node_id FROM graph_edges WHERE graph_id = ?`,
+        [input.graphId]
+      ) as any[];
+      const existingPairs = new Set(edges.map((e: any) => `${e.from_node_id}:${e.to_node_id}`));
+
+      const suggestions: Array<{ fromId: string; toId: string; fromLabel: string; toLabel: string; relType: string; confidence: number; reason: string }> = [];
+
+      // Cross-reference nodes with subject_entities table
+      const personNodes = nodes.filter((n: any) => n.entity_type === 'person');
+      const orgNodes = nodes.filter((n: any) => n.entity_type === 'organisation');
+
+      for (const pNode of personNodes) {
+        // Check if this person appears in subject_entities with linked cases
+        const entities = await rawQuery(
+          `SELECT * FROM subject_entities WHERE LOWER(name) LIKE LOWER(?) AND tenantId = 1 LIMIT 5`,
+          [`%${pNode.label}%`]
+        ) as any[];
+        for (const entity of entities) {
+          // If entity has linked case refs, suggest links to other nodes from same cases
+          if (entity.linkedCaseRefs) {
+            const caseRefs = entity.linkedCaseRefs.split(',').map((r: string) => r.trim());
+            for (const otherNode of nodes) {
+              if (otherNode.id === pNode.id) continue;
+              if (existingPairs.has(`${pNode.id}:${otherNode.id}`)) continue;
+              // Check if other node's label appears in same cases
+              const caseMatches = await rawQuery(
+                `SELECT COUNT(*) as cnt FROM cases WHERE caseRef IN (${caseRefs.map(() => '?').join(',')}) AND (title LIKE ? OR notes LIKE ?)`,
+                [...caseRefs, `%${otherNode.label}%`, `%${otherNode.label}%`]
+              ) as any[];
+              if (caseMatches[0]?.cnt > 0) {
+                suggestions.push({
+                  fromId: pNode.id, toId: otherNode.id,
+                  fromLabel: pNode.label, toLabel: otherNode.label,
+                  relType: 'ASSOCIATED_WITH', confidence: 0.7,
+                  reason: `Both appear in ${caseMatches[0].cnt} shared case(s)`
+                });
+              }
+            }
+          }
+          // If entity has employer info, suggest EMPLOYED_BY
+          if (entity.employer) {
+            for (const oNode of orgNodes) {
+              if (existingPairs.has(`${pNode.id}:${oNode.id}`)) continue;
+              if (oNode.label.toLowerCase().includes(entity.employer.toLowerCase()) ||
+                  entity.employer.toLowerCase().includes(oNode.label.toLowerCase())) {
+                suggestions.push({
+                  fromId: pNode.id, toId: oNode.id,
+                  fromLabel: pNode.label, toLabel: oNode.label,
+                  relType: 'EMPLOYED_BY', confidence: 0.85,
+                  reason: `Entity register shows ${pNode.label} employed by ${entity.employer}`
+                });
+              }
+            }
+          }
+        }
+      }
+
+      // Same-label matching across different entity types
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const a = nodes[i] as any;
+          const b = nodes[j] as any;
+          if (existingPairs.has(`${a.id}:${b.id}`) || existingPairs.has(`${b.id}:${a.id}`)) continue;
+          // Location matching
+          if (a.entity_type === 'person' && b.entity_type === 'location') {
+            const locEntities = await rawQuery(
+              `SELECT COUNT(*) as cnt FROM subject_entities WHERE LOWER(name) LIKE LOWER(?) AND LOWER(nationality) LIKE LOWER(?)`,
+              [`%${a.label}%`, `%${b.label}%`]
+            ) as any[];
+            if (locEntities[0]?.cnt > 0) {
+              suggestions.push({
+                fromId: a.id, toId: b.id,
+                fromLabel: a.label, toLabel: b.label,
+                relType: 'LOCATED_AT', confidence: 0.6,
+                reason: `Entity register links ${a.label} to ${b.label}`
+              });
+            }
+          }
+        }
+      }
+
+      return suggestions.sort((a, b) => b.confidence - a.confidence).slice(0, 20);
+    }),
+
+  // ─── Import entities from case/entity register ─────────────────────────────
+  importFromCase: protectedProcedure
+    .input(z.object({ graphId: z.string(), caseRef: z.string() }))
+    .mutation(async ({ input }) => {
+      const caseRows = await rawQuery(
+        `SELECT * FROM cases WHERE caseRef = ? AND tenantId = 1 LIMIT 1`,
+        [input.caseRef]
+      ) as any[];
+      if (!caseRows.length) throw new TRPCError({ code: 'NOT_FOUND', message: 'Case not found' });
+      const c = caseRows[0];
+      const now = Date.now();
+      const nodesAdded: string[] = [];
+
+      // Add case subject as a node
+      const subjectId = crypto.randomUUID();
+      await rawExecute(
+        `INSERT INTO graph_nodes (id, graph_id, label, entity_type, properties, x, y, notes, created_at)
+         VALUES (?, ?, ?, 'person', ?, ?, ?, ?, ?)`,
+        [subjectId, input.graphId, c.title?.split(' \u2014 ')[1] || c.title, JSON.stringify({ caseRef: c.caseRef, region: c.region }), 0, 0, `Imported from case ${c.caseRef}`, now]
+      );
+      nodesAdded.push(subjectId);
+
+      // Add analyst as a node
+      if (c.analyst) {
+        const analystId = crypto.randomUUID();
+        await rawExecute(
+          `INSERT INTO graph_nodes (id, graph_id, label, entity_type, properties, x, y, notes, created_at)
+           VALUES (?, ?, ?, 'person', ?, ?, ?, ?, ?)`,
+          [analystId, input.graphId, c.analyst, JSON.stringify({ role: 'analyst', region: c.region }), 200, 0, 'Case analyst', now]
+        );
+        nodesAdded.push(analystId);
+        // Add edge
+        await rawExecute(
+          `INSERT INTO graph_edges (id, graph_id, from_node_id, to_node_id, label, relationship_type, strength, is_directed, created_at)
+           VALUES (?, ?, ?, ?, 'Investigated by', 'REPORTED_BY', 'strong', 1, ?)`,
+          [crypto.randomUUID(), input.graphId, subjectId, analystId, now]
+        );
+      }
+
+      // Check for linked entities in subject_entities
+      const linked = await rawQuery(
+        `SELECT * FROM subject_entities WHERE linkedCaseRefs LIKE ? AND tenantId = 1`,
+        [`%${c.caseRef}%`]
+      ) as any[];
+      for (const ent of linked) {
+        const entNodeId = crypto.randomUUID();
+        const entType = ent.entityType?.toLowerCase() === 'organisation' ? 'organisation' : 'person';
+        await rawExecute(
+          `INSERT INTO graph_nodes (id, graph_id, label, entity_type, properties, x, y, notes, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [entNodeId, input.graphId, ent.name, entType, JSON.stringify({ entityRef: ent.entityRef, riskRating: ent.riskRating }), Math.random() * 400 - 200, Math.random() * 400 - 200, ent.summary || '', now]
+        );
+        nodesAdded.push(entNodeId);
+        await rawExecute(
+          `INSERT INTO graph_edges (id, graph_id, from_node_id, to_node_id, label, relationship_type, strength, is_directed, created_at)
+           VALUES (?, ?, ?, ?, 'Linked entity', 'ASSOCIATED_WITH', 'medium', 0, ?)`,
+          [crypto.randomUUID(), input.graphId, subjectId, entNodeId, now]
+        );
+      }
+
+      // Update graph counts
+      await rawExecute(
+        `UPDATE entity_graphs SET node_count = node_count + ?, edge_count = edge_count + ?, updated_at = ? WHERE id = ?`,
+        [nodesAdded.length, Math.max(0, nodesAdded.length - 1), now, input.graphId]
+      );
+
+      return { nodesAdded: nodesAdded.length, edgesAdded: Math.max(0, nodesAdded.length - 1) };
+    }),
+
   // Save full graph layout (bulk node position update)
   saveLayout: protectedProcedure
     .input(z.object({

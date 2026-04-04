@@ -1015,7 +1015,7 @@ export default function IntelHub() {
               {/* Required columns */}
               <div className="bg-slate-800/50 rounded-lg p-3 space-y-1">
                 <p className="text-xs font-mono text-slate-500 uppercase tracking-wider mb-2">Required columns</p>
-                <div className="grid grid-cols-2 gap-1 text-xs font-mono">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs font-mono">
                   {[
                     ["name", "Location name"],
                     ["lat", "Latitude (decimal)"],
@@ -1324,7 +1324,7 @@ function RazorDetail({ item, onFly }: { item: any; onFly: (lat: number, lng: num
       </div>
       <p className="text-sm text-slate-200 leading-relaxed">{item.title}</p>
       {item.summary && <p className="text-xs text-slate-400 leading-relaxed">{item.summary}</p>}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <DetailRow label="Region" value={item.region} />
         <DetailRow label="Source" value={item.source} />
         <DetailRow label="Status" value={item.status} />
@@ -1354,7 +1354,7 @@ function LocationDetail({ item, proximityKm, onProximityChange, onFly }: {
         <MapPin className="w-4 h-4 text-blue-400" />
         <span className="text-sm font-semibold text-slate-200">{item.name}</span>
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <DetailRow label="Type" value={item.type} />
         <DetailRow label="Country" value={item.country} />
         <DetailRow label="Risk Level" value={item.riskLevel ?? item.risk_level} />
@@ -1385,7 +1385,7 @@ function UploadedDetail({ item, proximityKm, onProximityChange, onFly }: {
         <span className="text-sm font-semibold text-slate-200">{item.name}</span>
         <span className="ml-auto text-xs font-mono text-cyan-500">UPLOADED</span>
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <DetailRow label="Type" value={item.type} />
         <DetailRow label="Country" value={item.country} />
         <DetailRow label="Risk Level" value={item.riskLevel} color={item.riskLevel === "High" ? "#ef4444" : item.riskLevel === "Medium" ? "#f59e0b" : "#22c55e"} />
@@ -1410,7 +1410,7 @@ function PersonnelDetail({ item }: { item: any }) {
         <Users className="w-4 h-4 text-purple-400" />
         <span className="text-sm font-semibold text-slate-200">{item.name}</span>
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <DetailRow label="Role" value={item.role} />
         <DetailRow label="Location" value={item.currentLocation ?? item.location} />
         <DetailRow label="Status" value={item.status} />
@@ -1428,7 +1428,7 @@ function AlertDetail({ item }: { item: any }) {
         <span className="text-xs font-mono font-bold text-orange-400">PROXIMITY ALERT</span>
       </div>
       <p className="text-sm text-slate-200">{item.message ?? item.title}</p>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <DetailRow label="Type" value={item.alertType ?? item.type} />
         <DetailRow label="Severity" value={item.severity} color={SEV[item.severity ?? ""]?.color} />
         <DetailRow label="Acknowledged" value={item.acknowledged ? "Yes" : "No"} color={item.acknowledged ? "#22c55e" : "#ef4444"} />
@@ -1448,7 +1448,7 @@ function CountryDetail({ item }: { item: any }) {
         <span className="text-sm font-semibold text-slate-200">{item.country_name ?? item.countryName ?? item.name}</span>
         <span className="ml-auto text-xs font-mono font-bold" style={{ color: riskColor }}>{riskRating}</span>
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <DetailRow label="ISO Code" value={item.iso_code ?? item.isoCode} />
         <DetailRow label="Region" value={item.region} />
         <DetailRow label="Political Risk" value={item.political_risk ?? item.politicalRisk} />

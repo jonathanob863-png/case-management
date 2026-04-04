@@ -229,7 +229,7 @@ export default function CryptoReport() {
               className="pl-10 bg-slate-800/50 border-slate-700 text-white placeholder:text-slate-500" />
           </div>
 
-          <div className="grid grid-cols-4 gap-4 mb-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
             {[
               { label: "Total Cases", value: list.length, color: "text-white" },
               { label: "High / Critical", value: list.filter((r: any) => r.riskRating === "High" || r.riskRating === "Critical").length, color: "text-red-400" },
@@ -506,7 +506,7 @@ export default function CryptoReport() {
                 {chainResults.walletStats && (
                   <div>
                     <h4 className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">Wallet Statistics</h4>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {Object.entries(chainResults.walletStats).map(([k, v]) => (
                         <div key={k} className="bg-slate-800/60 rounded-lg p-2">
                           <p className="text-slate-500 text-xs capitalize">{k.replace(/([A-Z])/g, ' $1')}</p>

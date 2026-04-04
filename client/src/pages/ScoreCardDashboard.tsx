@@ -78,7 +78,7 @@ export default function ScoreCardDashboard() {
           <BarChart3 className="w-7 h-7 text-blue-400" />
           <h1 className="text-2xl font-bold text-white">ScoreCard Dashboard</h1>
         </div>
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[1,2,3,4].map(i => (
             <div key={i} className="h-32 bg-[#1e293b] rounded-lg animate-pulse" />
           ))}
@@ -210,7 +210,7 @@ export default function ScoreCardDashboard() {
                   <CardContent className="space-y-3">
                     <div className="text-3xl font-bold text-white">{rd.totalProducts}</div>
                     <div className="text-xs text-slate-500">products completed</div>
-                    <div className="grid grid-cols-3 gap-2 text-xs">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                       <div className="text-center p-1.5 rounded bg-indigo-500/10">
                         <div className="text-indigo-400 font-semibold">{rd.byIntel}</div>
                         <div className="text-slate-500">Intel</div>
@@ -446,7 +446,7 @@ export default function ScoreCardDashboard() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {REGIONS.map(region => {
                   const rd = regions[region] as any;
                   return (
@@ -581,7 +581,7 @@ export default function ScoreCardDashboard() {
           </div>
 
           {/* QBR summary */}
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Card className="bg-[#1e293b] border-slate-700">
               <CardContent className="pt-4 text-center">
                 <div className="text-3xl font-bold text-white">{qbrData?.totalCasesCompleted || 0}</div>
@@ -653,7 +653,7 @@ export default function ScoreCardDashboard() {
               <CardTitle className="text-white text-base">Regional Summary</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {(qbrData?.regions || []).map((r: any) => (
                   <div key={r.region} className="p-4 rounded-lg bg-slate-800 text-center">
                     <div className="flex items-center justify-center gap-2 mb-2">

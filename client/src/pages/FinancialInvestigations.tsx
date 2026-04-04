@@ -123,7 +123,7 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
       <div className="w-80 flex-shrink-0 border-r border-white/10 flex flex-col bg-[#0d1321]">
         {/* Stats bar */}
         {stats && (
-          <div className="grid grid-cols-2 gap-2 p-3 border-b border-white/10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-3 border-b border-white/10">
             <div className="bg-white/5 rounded p-2 text-center">
               <div className="text-white text-lg font-bold">{stats.total_reports ?? 0}</div>
               <div className="text-gray-500 text-xs">Total Reports</div>
@@ -186,7 +186,7 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
             <p className="text-blue-300 text-xs font-semibold">New Due Diligence Report</p>
             <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs placeholder-gray-500" placeholder="Report Ref (e.g. DDR-2026-001)" value={form.report_ref} onChange={e => setForm(f => ({ ...f, report_ref: e.target.value }))} />
             <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs placeholder-gray-500" placeholder="Subject Full Name" value={form.subject_name} onChange={e => setForm(f => ({ ...f, subject_name: e.target.value }))} />
-            <div className="grid grid-cols-2 gap-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
               <select className="bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs" value={form.subject_type} onChange={e => setForm(f => ({ ...f, subject_type: e.target.value }))}>
                 <option value="individual">Individual</option>
                 <option value="entity">Entity</option>
@@ -383,7 +383,7 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
                     </span>
                   )}
                 </div>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {(['approved', 'escalated', 'rejected'] as const).map(d => (
                     <button key={d} onClick={() => setMlroDecision(d)}
                       className={`py-2 rounded text-xs font-semibold border transition-colors ${

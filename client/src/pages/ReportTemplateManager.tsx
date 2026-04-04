@@ -272,7 +272,7 @@ export default function ReportTemplateManager() {
           </DialogHeader>
           <div className="space-y-4">
             {/* Basic Info */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs text-muted-foreground">Template Name *</label>
                 <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g., Standard ORP Template" />

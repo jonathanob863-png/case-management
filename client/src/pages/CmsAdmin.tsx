@@ -124,7 +124,7 @@ export default function CmsAdmin() {
                 <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
                   {cat || "Uncategorized"}
                 </h3>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {group.map(t => (
                     <div key={t.id} className="bg-[#161b22] border border-[#30363d] rounded-lg p-4 flex items-start justify-between">
                       <div className="flex-1 min-w-0">
@@ -189,7 +189,7 @@ export default function CmsAdmin() {
             <DialogTitle>New Case Template</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 mt-2">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-gray-400">Template Name *</Label>
                 <Input value={tplForm.name} onChange={e => setTplForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. Due Diligence" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
@@ -199,7 +199,7 @@ export default function CmsAdmin() {
                 <Input value={tplForm.category} onChange={e => setTplForm(f => ({ ...f, category: e.target.value }))} placeholder="e.g. Investigations" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <Label className="text-xs text-gray-400">Default PHC (hrs)</Label>
                 <Input type="number" value={tplForm.defaultPhc} onChange={e => setTplForm(f => ({ ...f, defaultPhc: e.target.value }))} placeholder="0" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />

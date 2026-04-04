@@ -136,7 +136,7 @@ export default function CmsSom() {
       </div>
 
       {/* SOM Performance Cards */}
-      <div className="grid grid-cols-3 gap-4 mb-5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
         {performance.map(som => (
           <div key={som.id} className="bg-[#161b22] border border-[#30363d] rounded-lg p-4">
             <div className="flex items-center gap-2 mb-3">
@@ -148,7 +148,7 @@ export default function CmsSom() {
                 <Badge className="text-xs h-4 px-1.5" style={{ background: `${REGION_COLORS[som.region]}22`, color: REGION_COLORS[som.region], borderColor: `${REGION_COLORS[som.region]}44` }}>{som.region}</Badge>
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center">
               <div>
                 <div className="text-lg font-bold text-[#1e90ff]">{som.activeCases}</div>
                 <div className="text-xs text-gray-500">Active</div>
@@ -172,7 +172,7 @@ export default function CmsSom() {
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         {/* Passdown Editor */}
         <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-5">
           <div className="flex items-center justify-between mb-4">

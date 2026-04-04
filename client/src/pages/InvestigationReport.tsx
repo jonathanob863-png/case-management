@@ -551,7 +551,7 @@ export default function InvestigationReport() {
           <h2 className="text-base font-semibold text-foreground flex items-center gap-2 mb-4">
             <Info className="w-4 h-4 text-blue-400" /> Case Information
           </h2>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="text-xs font-medium text-muted-foreground mb-1 block">
                 Case Name <span className="text-red-400">*</span>

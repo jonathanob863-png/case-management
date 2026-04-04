@@ -102,7 +102,7 @@ export default function CountryRiskRegister() {
       </div>
 
       {/* Summary tiles */}
-      <div className="grid grid-cols-4 gap-3 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         {(["Low", "Medium", "High", "Critical"] as const).map(r => (
           <div key={r} className={`rounded-lg border p-3 cursor-pointer ${filterRisk === r ? "ring-1 ring-white/30" : ""} ${RISK_COLORS[r].replace("text-", "border-").replace("/20", "/20").replace("/30", "/30")}`}
             style={{ background: "rgba(255,255,255,0.03)" }}

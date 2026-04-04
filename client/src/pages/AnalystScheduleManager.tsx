@@ -289,7 +289,7 @@ export default function AnalystScheduleManager() {
               )}
             </div>
           </div>
-          <div className="grid grid-cols-7 gap-1.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-1.5">
             {coverage.map(day => {
               const below = day.count < threshold;
               return (
@@ -634,7 +634,7 @@ export default function AnalystScheduleManager() {
                   {/* Shift Time */}
                   <div>
                     <label className="text-xs font-medium block mb-2" style={{ color: "#94a3b8" }}>Shift Time</label>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {options?.shiftTimes.map(s => {
                         const colors = SHIFT_COLORS[s.value];
                         return (
@@ -666,7 +666,7 @@ export default function AnalystScheduleManager() {
                   </div>
 
                   {/* Effective from */}
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-xs font-medium block mb-1" style={{ color: "#94a3b8" }}>Effective From</label>
                       <input

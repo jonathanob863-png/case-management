@@ -339,7 +339,7 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
               <Label className="text-xs text-gray-400 mb-1 block">Case Title</Label>
               <Input value={caseForm.title} onChange={e => setCaseForm(f => ({ ...f, title: e.target.value }))} className="bg-gray-800 border-gray-700 text-white text-xs h-8" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-gray-400 mb-1 block">Region</Label>
                 <Select value={caseForm.region} onValueChange={v => setCaseForm(f => ({ ...f, region: v as any }))}>
@@ -380,7 +380,7 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
         <DialogContent className="bg-gray-900 border-gray-700 text-white max-w-sm">
           <DialogHeader><DialogTitle className="text-white text-sm">Dismiss Entry — Select Reason</DialogTitle></DialogHeader>
           <p className="text-xs text-gray-400 mb-3">This reason is recorded for audit purposes.</p>
-          <div className="grid grid-cols-2 gap-2 mb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
             {DISMISS_REASONS.map(r => (
               <button key={r} onClick={() => setDismissReason(r)}
                 className={`text-xs px-2 py-1.5 rounded border text-left transition-colors ${
@@ -1114,7 +1114,7 @@ function AddEntryDialog({ monitorId, configs, onSuccess }: { monitorId?: string;
           </Select>
           <Input placeholder="Title *" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} className="bg-gray-800 border-gray-700 text-white" />
           <Textarea placeholder="Summary" value={form.summary} onChange={e => setForm(f => ({ ...f, summary: e.target.value }))} className="bg-gray-800 border-gray-700 text-white text-sm" rows={3} />
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <Input placeholder="Source" value={form.source} onChange={e => setForm(f => ({ ...f, source: e.target.value }))} className="bg-gray-800 border-gray-700 text-white text-sm" />
             <Select value={form.region} onValueChange={v => setForm(f => ({ ...f, region: v }))}>
               <SelectTrigger className="bg-gray-800 border-gray-700 text-white text-sm"><SelectValue /></SelectTrigger>
@@ -1190,7 +1190,7 @@ function FeedSourcesView() {
       {showAdd && (
         <div className="bg-gray-900 border border-gray-700 rounded-lg p-4 space-y-3">
           <h3 className="text-sm font-semibold text-white">New Feed Source</h3>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-xs text-gray-400 mb-1 block">Feed Name</label>
               <Input value={newFeed.name} onChange={e => setNewFeed(p => ({ ...p, name: e.target.value }))} placeholder="e.g. Krebs on Security" className="h-8 text-xs bg-gray-800 border-gray-700" />
@@ -1458,7 +1458,7 @@ export default function Razor() {
                 placeholder="Case title..."
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-gray-400 mb-1 block">Region</Label>
                 <Select value={globalCaseForm.region} onValueChange={(v: 'EMEA' | 'APAC' | 'AMER') => setGlobalCaseForm(f => ({ ...f, region: v }))}>

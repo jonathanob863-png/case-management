@@ -468,7 +468,7 @@ function ReportViewer({ reportId, onClose }: { reportId: number | null; onClose:
                     ))}
                   </div>
                 ) : s.type === "form" && s.fields ? (
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {(s.fields as string[]).map((field: string) => {
                       let parsed: any = {};
                       try { parsed = JSON.parse(s.value || "{}"); } catch {}

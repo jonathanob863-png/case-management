@@ -354,7 +354,7 @@ export default function Reports() {
                 <p className="text-sm text-muted-foreground leading-relaxed mb-6">{card.description}</p>
 
                 {/* feature grid */}
-                <div className="grid grid-cols-2 gap-2 mb-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-6">
                   {card.features.map(f => (
                     <div key={f} className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/50 rounded-lg px-3 py-2">
                       <CheckCircle2 className="w-3 h-3 text-green-500 flex-shrink-0" />
@@ -434,7 +434,7 @@ export default function Reports() {
                     <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">Title *</label>
                     <Input placeholder="Report title" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">Type</label>
                       <Select value={form.type} onValueChange={v => setForm(f => ({ ...f, type: v as any }))}>
@@ -454,7 +454,7 @@ export default function Reports() {
                       </Select>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">Subject</label>
                       <Input placeholder="Subject name" value={form.subject} onChange={e => setForm(f => ({ ...f, subject: e.target.value }))} />

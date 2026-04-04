@@ -535,7 +535,7 @@ function JmlTab() {
               className="bg-slate-800 border-slate-600 text-white" />
             <Input placeholder="Email address" value={form.user_email} onChange={e => setForm(f => ({ ...f, user_email: e.target.value }))}
               className="bg-slate-800 border-slate-600 text-white" />
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Input placeholder="Department" value={form.department} onChange={e => setForm(f => ({ ...f, department: e.target.value }))}
                 className="bg-slate-800 border-slate-600 text-white" />
               <Input placeholder="Job title" value={form.job_title} onChange={e => setForm(f => ({ ...f, job_title: e.target.value }))}

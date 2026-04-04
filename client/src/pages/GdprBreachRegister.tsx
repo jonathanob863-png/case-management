@@ -89,7 +89,7 @@ function ReportBreachDialog({ onSuccess }: { onSuccess: () => void }) {
             <Label>Breach Title *</Label>
             <Input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="e.g. Unauthorised access to customer database" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <Label>Severity *</Label>
               <Select value={form.severity} onValueChange={v => setForm(f => ({ ...f, severity: v as any }))}>
@@ -124,7 +124,7 @@ function ReportBreachDialog({ onSuccess }: { onSuccess: () => void }) {
               ))}
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <Label>Estimated Records Affected</Label>
               <Input type="number" value={form.estimatedRecords} onChange={e => setForm(f => ({ ...f, estimatedRecords: e.target.value }))} placeholder="e.g. 1500" />
@@ -243,7 +243,7 @@ function BreachCard({ breach, onUpdate }: { breach: any; onUpdate: () => void })
 
       {expanded && (
         <div className="mt-4 space-y-4 border-t border-border pt-4">
-          <div className="grid grid-cols-2 gap-4 text-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             <div>
               <p className="text-xs text-muted-foreground mb-1">Description</p>
               <p>{breach.description}</p>
@@ -362,7 +362,7 @@ export default function GdprBreachRegister() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
         {[
           { label: "Active Breaches", value: dashboard?.stats?.active ?? 0, color: "text-red-400" },
           { label: "High/Critical", value: dashboard?.stats?.high_severity ?? 0, color: "text-orange-400" },

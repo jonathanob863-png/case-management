@@ -92,7 +92,7 @@ function CreateProfileDialog({ onSuccess }: { onSuccess: () => void }) {
                 <p className="text-xs text-muted-foreground mb-3">
                   Monitoring an individual constitutes ongoing processing of personal data. A documented lawful basis is required.
                 </p>
-                <div className="grid grid-cols-2 gap-2 mb-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
                   <div>
                     <Label className="text-xs">Regional Framework</Label>
                     <Select value={gdprRegion} onValueChange={setGdprRegion}>
@@ -124,7 +124,7 @@ function CreateProfileDialog({ onSuccess }: { onSuccess: () => void }) {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="col-span-2">
               <Label>Subject Name *</Label>
               <Input placeholder="Full name or entity name" value={subjectName} onChange={e => setSubjectName(e.target.value)} />
@@ -394,7 +394,7 @@ export default function SubjectMonitoring() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
           { label: "Active Profiles", value: active.length, icon: Eye, color: "text-blue-400" },
           { label: "Total Results", value: totalResults, icon: Search, color: "text-purple-400" },

@@ -5,7 +5,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { Search, Plus, Trash2, ExternalLink, Eye, Shield, User, BookOpen, Activity, ChevronDown, ChevronUp, Wrench, Briefcase, Lock, Users, BarChart2, Copy, RefreshCw, Sparkles } from "lucide-react";
+import { Search, Plus, Trash2, ExternalLink, Eye, Shield, User, BookOpen, Activity, ChevronDown, ChevronUp, Wrench, Briefcase, Lock, Users, BarChart2, Copy, RefreshCw, Sparkles, Radar, AlertTriangle } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const BUILTIN_CATEGORIES = [
@@ -122,6 +122,45 @@ const ADVANCED_TOOLS = [
   { label: "Yandex Images", icon: "🔎", url: "https://yandex.com/images/", category: "Image Search" },
 ];
 
+const REVERSE_LOOKUP_SOURCES: Record<string, Array<{ name: string; icon: string; desc: string; url: (q: string) => string }>> = {
+  email: [
+    { name: "Have I Been Pwned", icon: "🔓", desc: "Check if email appears in data breaches", url: (q) => `https://haveibeenpwned.com/unifiedsearch/${encodeURIComponent(q)}` },
+    { name: "Hunter.io", icon: "📧", desc: "Email verification & company lookup", url: (q) => `https://hunter.io/email-verifier/${encodeURIComponent(q)}` },
+    { name: "EmailRep", icon: "📊", desc: "Email reputation scoring", url: (q) => `https://emailrep.io/${encodeURIComponent(q)}` },
+    { name: "Google", icon: "🔍", desc: "Search for email across the web", url: (q) => `https://www.google.com/search?q="${encodeURIComponent(q)}"` },
+    { name: "IntelligenceX", icon: "🕵️", desc: "Deep web & dark web email search", url: (q) => `https://intelx.io/?s=${encodeURIComponent(q)}` },
+    { name: "Epieos", icon: "🧑", desc: "Find accounts linked to email", url: (q) => `https://epieos.com/?q=${encodeURIComponent(q)}&t=email` },
+  ],
+  phone: [
+    { name: "NumLookup", icon: "📞", desc: "Reverse phone number lookup", url: (q) => `https://www.numlookup.com/phone-number-lookup/${encodeURIComponent(q)}` },
+    { name: "TrueCaller", icon: "📱", desc: "Caller ID & spam detection", url: (q) => `https://www.truecaller.com/search/${encodeURIComponent(q)}` },
+    { name: "Google", icon: "🔍", desc: "Search for phone number", url: (q) => `https://www.google.com/search?q="${encodeURIComponent(q)}"` },
+    { name: "Sync.me", icon: "📲", desc: "Phone number identity lookup", url: (q) => `https://sync.me/search/?number=${encodeURIComponent(q)}` },
+  ],
+  username: [
+    { name: "Namechk", icon: "🌐", desc: "Check username across 100+ sites", url: (q) => `https://namechk.com/` },
+    { name: "WhatsMyName", icon: "🔍", desc: "Username enumeration tool", url: (q) => `https://whatsmyname.app/?q=${encodeURIComponent(q)}` },
+    { name: "Google", icon: "🔍", desc: "Search for username", url: (q) => `https://www.google.com/search?q="${encodeURIComponent(q)}"` },
+    { name: "Twitter", icon: "🐦", desc: "Check Twitter/X profile", url: (q) => `https://twitter.com/${encodeURIComponent(q)}` },
+    { name: "GitHub", icon: "🐱", desc: "Check GitHub profile", url: (q) => `https://github.com/${encodeURIComponent(q)}` },
+    { name: "Reddit", icon: "🤖", desc: "Check Reddit profile", url: (q) => `https://www.reddit.com/user/${encodeURIComponent(q)}` },
+  ],
+  ip: [
+    { name: "Shodan", icon: "🖥️", desc: "IP & device intelligence", url: (q) => `https://www.shodan.io/host/${encodeURIComponent(q)}` },
+    { name: "AbuseIPDB", icon: "⚠️", desc: "IP abuse & threat reports", url: (q) => `https://www.abuseipdb.com/check/${encodeURIComponent(q)}` },
+    { name: "VirusTotal", icon: "🔒", desc: "IP reputation & malware check", url: (q) => `https://www.virustotal.com/gui/ip-address/${encodeURIComponent(q)}` },
+    { name: "IPinfo", icon: "📍", desc: "IP geolocation & ASN info", url: (q) => `https://ipinfo.io/${encodeURIComponent(q)}` },
+    { name: "Censys", icon: "🔍", desc: "Internet-wide scanning data", url: (q) => `https://search.censys.io/hosts/${encodeURIComponent(q)}` },
+  ],
+  domain: [
+    { name: "WHOIS", icon: "🌐", desc: "Domain registration lookup", url: (q) => `https://who.is/whois/${encodeURIComponent(q)}` },
+    { name: "SecurityTrails", icon: "🔒", desc: "DNS & domain intelligence", url: (q) => `https://securitytrails.com/domain/${encodeURIComponent(q)}` },
+    { name: "VirusTotal", icon: "🔒", desc: "Domain reputation check", url: (q) => `https://www.virustotal.com/gui/domain/${encodeURIComponent(q)}` },
+    { name: "URLScan", icon: "🔗", desc: "Website scanning & analysis", url: (q) => `https://urlscan.io/search/#${encodeURIComponent(q)}` },
+    { name: "crt.sh", icon: "📜", desc: "Certificate transparency logs", url: (q) => `https://crt.sh/?q=${encodeURIComponent(q)}` },
+  ],
+};
+
 const TABS = [
   { id: "builder", label: "🔧 Search Builder", icon: Search },
   { id: "launcher", label: "Search Launcher", icon: Search },
@@ -136,6 +175,8 @@ const TABS = [
   { id: "collab", label: "🤝 Collaboration", icon: Users },
   { id: "analytics", label: "📊 Analytics", icon: BarChart2 },
   { id: "ai_suggest", label: "✨ AI Suggest", icon: Sparkles },
+  { id: "reverse_lookup", label: "🔍 Reverse Lookup", icon: Radar },
+  { id: "watchlist_scanner", label: "⚠️ Watchlist Scanner", icon: AlertTriangle },
 ];
 
 const PLATFORMS = [
@@ -317,6 +358,17 @@ export default function MonitoringSearches() {
   const [aiThreatType, setAiThreatType] = useState("");
   const [aiSuggestions, setAiSuggestions] = useState<any>(null);
   const [aiSuggestLoading, setAiSuggestLoading] = useState(false);
+
+  // Reverse Lookup state
+  const [reverseLookupQuery, setReverseLookupQuery] = useState("");
+  const [reverseLookupType, setReverseLookupType] = useState("email");
+  const [reverseLookupResults, setReverseLookupResults] = useState<any[]>([]);
+
+  // Watchlist Scanner state
+  const scanOsint = trpc.watchlistScanner.scanOsintEntries.useMutation({ onSuccess: (d) => { scanResults.refetch(); toast.success(`Scanned ${d.scanned} entries, found ${d.matches} matches`); } });
+  const scanCases = trpc.watchlistScanner.scanCaseNotes.useMutation({ onSuccess: (d) => { scanResults.refetch(); toast.success(`Scanned ${d.scanned} notes, found ${d.matches} matches`); } });
+  const scanResults = trpc.watchlistScanner.listResults.useQuery();
+  const updateScanStatus = trpc.watchlistScanner.updateResultStatus.useMutation({ onSuccess: () => scanResults.refetch() });
   const handleAiSuggest = async () => {
     if (!aiTopic) { toast.error("Enter a topic first"); return; }
     setAiSuggestLoading(true);
@@ -1296,6 +1348,109 @@ export default function MonitoringSearches() {
             </div>
           </div>
         )}
+        {activeTab === "reverse_lookup" && (
+          <div style={{ padding: "20px 0" }}>
+            <div style={{ background: "rgba(6,182,212,0.1)", border: "1px solid rgba(6,182,212,0.3)", borderRadius: 12, padding: 20, marginBottom: 20 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
+                <span style={{ fontSize: 18 }}>🔍</span>
+                <span style={{ fontWeight: 700, fontSize: 15 }}>OSINT Reverse Lookup</span>
+              </div>
+              <p style={{ fontSize: 13, color: "#8b949e", marginBottom: 16 }}>
+                Search across multiple OSINT databases simultaneously. Enter an email, phone number, username, or IP address to find associated records.
+              </p>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 200px 120px", gap: 12, marginBottom: 16 }}>
+                <div>
+                  <label style={{ fontSize: 11, color: "#8b949e", display: "block", marginBottom: 4 }}>Search Value *</label>
+                  <input value={reverseLookupQuery} onChange={e => setReverseLookupQuery(e.target.value)} placeholder="e.g. john@example.com, +44 7700 900000, @username" style={{ width: "100%", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "8px 12px", color: "#e6edf3", fontSize: 13 }} />
+                </div>
+                <div>
+                  <label style={{ fontSize: 11, color: "#8b949e", display: "block", marginBottom: 4 }}>Type</label>
+                  <select value={reverseLookupType} onChange={e => setReverseLookupType(e.target.value)} style={{ width: "100%", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "8px 12px", color: "#e6edf3", fontSize: 13 }}>
+                    <option value="email">Email</option>
+                    <option value="phone">Phone</option>
+                    <option value="username">Username</option>
+                    <option value="ip">IP Address</option>
+                    <option value="domain">Domain</option>
+                  </select>
+                </div>
+                <div style={{ display: "flex", alignItems: "flex-end" }}>
+                  <button onClick={() => { if (!reverseLookupQuery) return; setReverseLookupResults(REVERSE_LOOKUP_SOURCES[reverseLookupType]?.map((s: any) => ({ ...s, url: s.url(reverseLookupQuery) })) || []); toast.success(`Opening ${reverseLookupType} lookup sources`); }} style={{ background: "rgba(6,182,212,0.3)", border: "1px solid rgba(6,182,212,0.5)", borderRadius: 8, padding: "8px 16px", color: "#22d3ee", fontWeight: 600, fontSize: 13, cursor: "pointer", width: "100%" }}>
+                    Search
+                  </button>
+                </div>
+              </div>
+            </div>
+            {reverseLookupResults.length > 0 && (
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
+                {reverseLookupResults.map((r: any, i: number) => (
+                  <a key={i} href={r.url} target="_blank" rel="noopener noreferrer" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, padding: 16, textDecoration: "none", color: "inherit", display: "block" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                      <span style={{ fontSize: 20 }}>{r.icon}</span>
+                      <span style={{ fontWeight: 600, fontSize: 14, color: "#e6edf3" }}>{r.name}</span>
+                    </div>
+                    <div style={{ fontSize: 12, color: "#8b949e" }}>{r.desc}</div>
+                    <div style={{ marginTop: 8, fontSize: 11, color: "#22d3ee" }}>Open →</div>
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === "watchlist_scanner" && (
+          <div style={{ padding: "20px 0" }}>
+            <div style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: 12, padding: 20, marginBottom: 20 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
+                <span style={{ fontSize: 18 }}>⚠️</span>
+                <span style={{ fontWeight: 700, fontSize: 15 }}>Watchlist Scanner</span>
+              </div>
+              <p style={{ fontSize: 13, color: "#8b949e", marginBottom: 16 }}>
+                Automatically scan OSINT feed entries and case notes against your watchlist. Matches are flagged as alerts for review.
+              </p>
+              <div style={{ display: "flex", gap: 12, marginBottom: 20 }}>
+                <button onClick={() => { scanOsint.mutate({}); }} disabled={scanOsint.isPending} style={{ background: "rgba(239,68,68,0.3)", border: "1px solid rgba(239,68,68,0.5)", borderRadius: 8, padding: "8px 20px", color: "#f87171", fontWeight: 600, fontSize: 13, cursor: "pointer" }}>
+                  {scanOsint.isPending ? "Scanning OSINT..." : "📡 Scan OSINT Feeds"}
+                </button>
+                <button onClick={() => { scanCases.mutate({}); }} disabled={scanCases.isPending} style={{ background: "rgba(245,158,11,0.3)", border: "1px solid rgba(245,158,11,0.5)", borderRadius: 8, padding: "8px 20px", color: "#fbbf24", fontWeight: 600, fontSize: 13, cursor: "pointer" }}>
+                  {scanCases.isPending ? "Scanning Cases..." : "📝 Scan Case Notes"}
+                </button>
+              </div>
+              {(scanOsint.data || scanCases.data) && (
+                <div style={{ background: "rgba(0,0,0,0.2)", borderRadius: 8, padding: 12, marginBottom: 16 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Last Scan Results</div>
+                  {scanOsint.data && <div style={{ fontSize: 12, color: "#8b949e" }}>📡 OSINT: Scanned {scanOsint.data.scanned} entries, found {scanOsint.data.matches} matches</div>}
+                  {scanCases.data && <div style={{ fontSize: 12, color: "#8b949e" }}>📝 Cases: Scanned {scanCases.data.scanned} notes, found {scanCases.data.matches} matches</div>}
+                </div>
+              )}
+            </div>
+            <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12 }}>Scan Results ({scanResults.data ? (scanResults.data as any[]).length : 0})</div>
+            {scanResults.isLoading && <div style={{ color: "#8b949e", fontSize: 13 }}>Loading scan results...</div>}
+            {scanResults.data && (scanResults.data as any[]).length === 0 && <div style={{ color: "#8b949e", fontSize: 13, textAlign: "center", padding: 40 }}>No scan results yet. Run a scan above.</div>}
+            {scanResults.data && (scanResults.data as any[]).length > 0 && (
+              <div style={{ display: "grid", gap: 10 }}>
+                {(scanResults.data as any[]).map((r: any) => (
+                  <div key={r.id} style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                        <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 4, background: r.status === 'new' ? 'rgba(239,68,68,0.2)' : r.status === 'escalated' ? 'rgba(245,158,11,0.2)' : 'rgba(34,197,94,0.2)', color: r.status === 'new' ? '#f87171' : r.status === 'escalated' ? '#fbbf24' : '#22c55e', fontWeight: 600 }}>{r.status.toUpperCase()}</span>
+                        <span style={{ fontSize: 13, fontWeight: 600, color: "#e6edf3" }}>Matched: {r.matched_name}</span>
+                        <span style={{ fontSize: 11, color: "#8b949e" }}>({r.scan_type === 'osint_scan' ? '📡 OSINT' : '📝 Case Note'})</span>
+                      </div>
+                      <div style={{ fontSize: 12, color: "#8b949e" }}>{r.source_title}</div>
+                      <div style={{ fontSize: 11, color: "#6b7280", marginTop: 4 }}>{r.match_context}</div>
+                    </div>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <button onClick={() => { updateScanStatus.mutate({ id: r.id, status: 'reviewed' }); }} style={{ background: "rgba(34,197,94,0.2)", border: "none", borderRadius: 6, padding: "4px 10px", color: "#22c55e", fontSize: 11, cursor: "pointer" }}>✓ Review</button>
+                      <button onClick={() => { updateScanStatus.mutate({ id: r.id, status: 'escalated' }); }} style={{ background: "rgba(245,158,11,0.2)", border: "none", borderRadius: 6, padding: "4px 10px", color: "#fbbf24", fontSize: 11, cursor: "pointer" }}>⚠ Escalate</button>
+                      <button onClick={() => { updateScanStatus.mutate({ id: r.id, status: 'dismissed' }); }} style={{ background: "rgba(107,114,128,0.2)", border: "none", borderRadius: 6, padding: "4px 10px", color: "#9ca3af", fontSize: 11, cursor: "pointer" }}>× Dismiss</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         {activeTab === "ai_suggest" && (
           <div style={{ padding: "20px 0" }}>
             <div style={{ background: "rgba(88,28,135,0.1)", border: "1px solid rgba(88,28,135,0.3)", borderRadius: 12, padding: 20, marginBottom: 20 }}>

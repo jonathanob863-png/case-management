@@ -212,7 +212,7 @@ export default function ComplianceVault() {
       </div>
 
       {/* Stats Row */}
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-4">
           <div className="text-zinc-400 text-xs uppercase tracking-wider">Total Documents</div>
           <div className="text-2xl font-bold text-white mt-1">{stats?.total || 0}</div>
@@ -392,7 +392,7 @@ export default function ComplianceVault() {
               <label className="text-xs text-zinc-400 mb-1 block">Title</label>
               <Input value={uploadForm.title} onChange={(e) => setUploadForm(f => ({ ...f, title: e.target.value }))} className="bg-zinc-800 border-zinc-700" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs text-zinc-400 mb-1 block">Category</label>
                 <Select value={uploadForm.category} onValueChange={(v) => setUploadForm(f => ({ ...f, category: v }))}>
@@ -411,7 +411,7 @@ export default function ComplianceVault() {
               <label className="text-xs text-zinc-400 mb-1 block">Description</label>
               <Textarea value={uploadForm.description} onChange={(e) => setUploadForm(f => ({ ...f, description: e.target.value }))} className="bg-zinc-800 border-zinc-700" rows={2} />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs text-zinc-400 mb-1 block">Expiry Date</label>
                 <Input type="date" value={uploadForm.expiryDate} onChange={(e) => setUploadForm(f => ({ ...f, expiryDate: e.target.value }))} className="bg-zinc-800 border-zinc-700" />
@@ -451,7 +451,7 @@ export default function ComplianceVault() {
                 <label className="text-xs text-zinc-400 mb-1 block">Title</label>
                 <Input value={editForm.title} onChange={(e) => setEditForm(f => ({ ...f, title: e.target.value }))} className="bg-zinc-800 border-zinc-700" />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs text-zinc-400 mb-1 block">Category</label>
                   <Select value={editForm.category} onValueChange={(v) => setEditForm(f => ({ ...f, category: v }))}>
@@ -470,7 +470,7 @@ export default function ComplianceVault() {
                 <label className="text-xs text-zinc-400 mb-1 block">Description</label>
                 <Textarea value={editForm.description} onChange={(e) => setEditForm(f => ({ ...f, description: e.target.value }))} className="bg-zinc-800 border-zinc-700" rows={2} />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs text-zinc-400 mb-1 block">Expiry Date</label>
                   <Input type="date" value={editForm.expiryDate} onChange={(e) => setEditForm(f => ({ ...f, expiryDate: e.target.value }))} className="bg-zinc-800 border-zinc-700" />
@@ -520,7 +520,7 @@ export default function ComplianceVault() {
               </DialogTitle>
             </DialogHeader>
             <div className="space-y-3 text-sm">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div><span className="text-zinc-500">Category:</span> <span className="text-zinc-300">{showDetail.category}</span></div>
                 <div><span className="text-zinc-500">Status:</span> <Badge variant="outline" className={STATUS_COLORS[showDetail.status]}>{showDetail.status}</Badge></div>
                 <div><span className="text-zinc-500">Version:</span> <span className="text-zinc-300">v{showDetail.version}</span></div>

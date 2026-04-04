@@ -177,7 +177,7 @@ export default function PiiRemoval() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
           { label: "Total Analyses", value: stats.total, color: "text-gray-300" },
           { label: "With Pending Items", value: stats.pending, color: "text-yellow-400" },
@@ -199,7 +199,7 @@ export default function PiiRemoval() {
             New PII Exposure Analysis
           </h3>
           <p className="text-xs text-gray-500">The AI will scan for likely data exposure across known data brokers and platforms based on the information provided.</p>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="text-xs text-gray-400 mb-1 block">Subject Name *</label>
               <Input value={form.subjectName} onChange={e => setForm(f => ({ ...f, subjectName: e.target.value }))}

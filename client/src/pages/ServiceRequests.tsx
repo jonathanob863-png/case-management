@@ -375,7 +375,7 @@ function RequestDetailPanel({ request, onApprove, onReject, newComment, setNewCo
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Requester */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <p className="text-slate-500 text-xs mb-1">Requester</p>
             <p className="text-white text-sm">{request.requesterName}</p>
@@ -610,7 +610,7 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
               {requiresSubject && (
                 <div className="space-y-3">
                   <p className="text-slate-300 text-sm font-medium">Subject Information</p>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <Label className="text-slate-400 text-xs">Subject Name *</Label>
                       <Input value={form.subjectName} onChange={e => setForm(f => ({ ...f, subjectName: e.target.value }))} placeholder="Full name or organisation" className="bg-slate-700 border-slate-600 text-white" />
@@ -643,7 +643,7 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
 
               <div className="space-y-3">
                 <p className="text-slate-300 text-sm font-medium">Requester Information</p>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label className="text-slate-400 text-xs">Your Name *</Label>
                     <Input value={form.requesterName} onChange={e => setForm(f => ({ ...f, requesterName: e.target.value }))} placeholder="Full name" className="bg-slate-700 border-slate-600 text-white" />
@@ -670,7 +670,7 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
                   <Label className="text-slate-400 text-xs">Request Description / Context</Label>
                   <Textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Provide context, background, and what you need from this request..." className="bg-slate-700 border-slate-600 text-white" rows={3} />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label className="text-slate-400 text-xs">Deadline (if applicable)</Label>
                     <Input type="date" value={form.deadline} onChange={e => setForm(f => ({ ...f, deadline: e.target.value }))} className="bg-slate-700 border-slate-600 text-white" />

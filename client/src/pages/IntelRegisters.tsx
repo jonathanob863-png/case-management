@@ -73,7 +73,7 @@ export default function IntelRegisters() {
       </div>
 
       {/* Summary stat bar */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {NAV_ITEMS.map(item => (
           <button
             key={item.id}

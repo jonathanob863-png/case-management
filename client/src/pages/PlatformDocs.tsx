@@ -32,6 +32,8 @@ const SECTIONS: Section[] = [
   { id: "schedulers",     label: "Scheduled Jobs",       icon: <Clock size={14} /> },
   { id: "notifications",  label: "Notification Rules",   icon: <Bell size={14} /> },
   { id: "llm",            label: "LLM Integration",      icon: <Brain size={14} /> },
+  { id: "api-reference",  label: "API Reference",        icon: <Code2 size={14} /> },
+  { id: "webhooks",       label: "Webhooks",             icon: <Zap size={14} /> },
   { id: "dev-setup",      label: "Dev Setup",            icon: <Code2 size={14} /> },
   { id: "testing",        label: "Testing",              icon: <Check size={14} /> },
 ];
@@ -350,6 +352,95 @@ const response = await invokeLLM({
   ],
 });`} />
         <P>Used in: Weekly Recap generation, SAR draft generation, SOP Bot RAG answers, AI-suggested search terms, PII exposure analysis, Intel Report generation, and AI Analyst personas.</P>
+
+        {/* API Reference */}
+        <SectionHeading id="api-reference"><Code2 size={18} style={{ color: "oklch(0.62 0.18 260)" }} /> API Reference</SectionHeading>
+        <P>All API endpoints are served under <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>/api/trpc</code> using tRPC 11 with SuperJSON serialisation. Authentication is via session cookie (set during OAuth login).</P>
+        <SubHeading>Core Routers</SubHeading>
+        <ModuleTable rows={[
+          { name: "auth", path: "/api/trpc/auth.*", desc: "me (query), logout (mutation) — session management" },
+          { name: "cases", path: "/api/trpc/cases.*", desc: "list, get, create, update, delete, updateStatus, archive — full case lifecycle" },
+          { name: "team", path: "/api/trpc/team.*", desc: "list, get, workload, capacity, bulkUpload — team member management" },
+          { name: "scorecard", path: "/api/trpc/scorecard.*", desc: "getDashboard, logMetric, bulkImport, getTargets, saveTargets, getAnalystBreakdown" },
+          { name: "scorecardMetrics", path: "/api/trpc/scorecardMetrics.*", desc: "getCostAnalysis, getOverview, getPillarBreakdown, getTrends, getQbrSummary" },
+          { name: "tdTask", path: "/api/trpc/tdTask.*", desc: "list, create, update, delete, generateRecap, exportRecapToGoogleDocs/Slides" },
+          { name: "razor", path: "/api/trpc/razor.*", desc: "entries, monitors, escalations, watchlist, shiftBrief, exportBriefToSlides" },
+          { name: "entityGraph", path: "/api/trpc/entityGraph.*", desc: "sessions, entities, relationships, suggestRelationships, importFromCase, export" },
+          { name: "caseWorkflow", path: "/api/trpc/caseWorkflow.*", desc: "templates, queue, searchConfigs, reports, reviews — end-to-end case pipeline" },
+          { name: "watchlistScanner", path: "/api/trpc/watchlistScanner.*", desc: "scanCases, scanOsintEntries — NLP entity matching against watchlists" },
+        ]} />
+        <SubHeading>Example: Fetch Cases</SubHeading>
+        <CodeBlock lang="typescript" code={`// Client-side (React)
+const { data: cases } = trpc.cases.list.useQuery({
+  status: "open",
+  region: "EMEA",
+});
+
+// Server-side (Node.js)
+const response = await fetch("/api/trpc/cases.list?input=" + 
+  encodeURIComponent(JSON.stringify({ json: { status: "open" } })), {
+  headers: { Cookie: sessionCookie },
+});`} />
+        <SubHeading>Example: Create Case</SubHeading>
+        <CodeBlock lang="typescript" code={`const createCase = trpc.cases.create.useMutation({
+  onSuccess: () => {
+    toast.success("Case created");
+    utils.cases.list.invalidate();
+  },
+});
+
+await createCase.mutateAsync({
+  title: "Investigation - Subject Alpha",
+  template: "due-diligence",
+  region: "AMER",
+  priority: "high",
+  analyst: "analyst@example.com",
+});`} />
+        <SubHeading>Authentication</SubHeading>
+        <P>All <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>protectedProcedure</code> endpoints require a valid session cookie. The session is established via OAuth login at <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>/api/oauth/callback</code> or local auth at <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>/api/auth/local/login</code>. The session cookie is HttpOnly and SameSite=Lax.</P>
+        <SubHeading>Rate Limiting</SubHeading>
+        <P>API keys can be generated from the Admin Console under API Keys. Each key has configurable scopes (read, write, admin) and rate limits (default: 100 requests/minute). Keys are prefixed with <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>tc_</code> for easy identification.</P>
+
+        {/* Webhooks */}
+        <SectionHeading id="webhooks"><Zap size={18} style={{ color: "oklch(0.62 0.18 260)" }} /> Webhooks</SectionHeading>
+        <P>TriveraCore supports outbound webhooks for integrating with external systems (SIEM, ticketing, HR). Webhook endpoints are configured in the Security Log module and support HMAC-SHA256 signature verification.</P>
+        <SubHeading>Supported Events</SubHeading>
+        <ModuleTable rows={[
+          { name: "case.created", path: "POST", desc: "Fired when a new case is created in Case Management" },
+          { name: "case.statusChanged", path: "POST", desc: "Fired when a case status changes (open → in_progress → completed)" },
+          { name: "case.slaBreached", path: "POST", desc: "Fired when a case exceeds its SLA deadline" },
+          { name: "report.completed", path: "POST", desc: "Fired when a report passes review and is marked complete" },
+          { name: "razor.escalation", path: "POST", desc: "Fired when a RAZOR entry is escalated" },
+          { name: "watchlist.match", path: "POST", desc: "Fired when the NLP scanner finds a watchlist entity match" },
+          { name: "compliance.finding", path: "POST", desc: "Fired when a new audit finding is logged" },
+        ]} />
+        <SubHeading>Webhook Payload</SubHeading>
+        <CodeBlock lang="json" code={`{
+  "event": "case.statusChanged",
+  "timestamp": 1712345678000,
+  "data": {
+    "caseId": 42,
+    "title": "Investigation - Subject Alpha",
+    "oldStatus": "open",
+    "newStatus": "in_progress",
+    "region": "EMEA",
+    "analyst": "analyst@example.com"
+  },
+  "signature": "sha256=abc123..."
+}`} />
+        <SubHeading>Verifying Signatures</SubHeading>
+        <CodeBlock lang="typescript" code={`import crypto from "crypto";
+
+function verifyWebhook(payload: string, signature: string, secret: string): boolean {
+  const expected = "sha256=" + crypto
+    .createHmac("sha256", secret)
+    .update(payload)
+    .digest("hex");
+  return crypto.timingSafeEqual(
+    Buffer.from(signature),
+    Buffer.from(expected)
+  );
+}`} />
 
         {/* Dev Setup */}
         <SectionHeading id="dev-setup"><Code2 size={18} style={{ color: "oklch(0.62 0.18 260)" }} /> Development Setup</SectionHeading>

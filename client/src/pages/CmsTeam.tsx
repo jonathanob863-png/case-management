@@ -86,7 +86,7 @@ export default function CmsTeam() {
       </div>
 
       {/* Summary Stats */}
-      <div className="grid grid-cols-4 gap-3 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         {[
           { label: "Team Members", value: workload.length, icon: <Users size={16} />, color: "#1e90ff" },
           { label: "Active Cases", value: totalCases, icon: <Briefcase size={16} />, color: "#ffa502" },
@@ -144,7 +144,7 @@ export default function CmsTeam() {
               </div>
 
               {/* Metrics row */}
-              <div className="grid grid-cols-6 gap-3 mb-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 mb-3">
                 {[
                   { label: "Lead Cases", value: m.leadCases, color: "#1e90ff" },
                   { label: "Support", value: m.supportCases, color: "#9c5fff" },
@@ -214,7 +214,7 @@ export default function CmsTeam() {
             <DialogTitle>Add Team Member</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 mt-2">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-gray-400">Name *</Label>
                 <Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="Full name" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
@@ -224,7 +224,7 @@ export default function CmsTeam() {
                 <Input value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} placeholder="email@example.com" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-gray-400">Region</Label>
                 <Select value={form.region} onValueChange={v => setForm(f => ({ ...f, region: v as any }))}>
@@ -254,7 +254,7 @@ export default function CmsTeam() {
               <Label className="text-xs text-gray-400">SME Products (comma-separated)</Label>
               <Input value={form.smeProducts} onChange={e => setForm(f => ({ ...f, smeProducts: e.target.value }))} placeholder="Monitoring, Due Diligence, ..." className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-gray-400">PTO Allowance (days)</Label>
                 <Input type="number" value={form.ptoAllowance} onChange={e => setForm(f => ({ ...f, ptoAllowance: e.target.value }))} className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />

@@ -143,7 +143,7 @@ export default function CmsArchive() {
           {analytics && (
             <>
               {/* Top KPIs */}
-              <div className="grid grid-cols-5 gap-3 mb-5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 mb-5">
                 {[
                   { label: "Total Cases", value: analytics.total, color: "#8b949e" },
                   { label: "Total PHC", value: `${analytics.totalPhc}h`, color: "#1e90ff" },
@@ -159,7 +159,7 @@ export default function CmsArchive() {
               </div>
 
               {/* Region Breakdown */}
-              <div className="grid grid-cols-3 gap-4 mb-5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
                 {Object.entries(analytics.regionStats).map(([region, stats]) => (
                   <div key={region} className="bg-[#161b22] border border-[#30363d] rounded-lg p-4">
                     <div className="flex items-center gap-2 mb-3">
@@ -167,7 +167,7 @@ export default function CmsArchive() {
                       <span className="font-semibold text-white">{region}</span>
                       <span className="text-xs text-gray-400 ml-auto">{stats.tasks} cases</span>
                     </div>
-                    <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center">
                       <div>
                         <div className="text-lg font-bold text-white">{Math.round(stats.phc * 10) / 10}h</div>
                         <div className="text-xs text-gray-500">PHC</div>
@@ -197,7 +197,7 @@ export default function CmsArchive() {
               </div>
 
               {/* Top Templates & Analysts */}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-4">
                   <h3 className="text-sm font-semibold text-gray-300 mb-3 flex items-center gap-2">
                     <BarChart2 size={14} className="text-[#1e90ff]" /> Top Templates

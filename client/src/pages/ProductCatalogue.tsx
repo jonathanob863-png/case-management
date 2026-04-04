@@ -286,7 +286,7 @@ export default function ProductCatalogue() {
                   </Button>
                 </div>
                 <Badge variant="outline" className={`text-xs mb-3 ${CATEGORY_COLORS[p.category] || "border-slate-600 text-slate-400"}`}>{p.category || "—"}</Badge>
-                <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center">
                   <div>
                     <div className="text-xs text-slate-500">PHC</div>
                     <div className="text-sm font-semibold text-white">{p.defaultPhc || 0}h</div>
@@ -318,7 +318,7 @@ export default function ProductCatalogue() {
               <Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
                 placeholder="e.g. Online Risk Profile (Complex)" className="bg-slate-800 border-slate-700 text-white" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs text-slate-400 mb-1 block">Category</label>
                 <Input value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
@@ -333,7 +333,7 @@ export default function ProductCatalogue() {
                   placeholder="Optional description" className="bg-slate-800 border-slate-700 text-white" />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs text-slate-400 mb-1 block">Default PHC (hours)</label>
                 <Input type="number" step="0.1" value={form.defaultPhc} onChange={e => setForm(f => ({ ...f, defaultPhc: parseFloat(e.target.value) || 0 }))}
@@ -345,7 +345,7 @@ export default function ProductCatalogue() {
                   className="bg-slate-800 border-slate-700 text-white" />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs text-slate-400 mb-1 block">SLA (Normal Priority)</label>
                 <Input value={form.slaNormalPri} onChange={e => setForm(f => ({ ...f, slaNormalPri: e.target.value }))}

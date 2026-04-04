@@ -123,7 +123,7 @@ export default function HoursCapacity() {
               <DialogContent className="bg-slate-800 border-slate-700">
                 <DialogHeader><DialogTitle className="text-white">Add Analyst Capacity</DialogTitle></DialogHeader>
                 <div className="space-y-3">
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <Label className="text-slate-300">Name *</Label>
                       <Input value={addForm.analystName} onChange={e => setAddForm(f => ({ ...f, analystName: e.target.value }))} className="bg-slate-700 border-slate-600 text-white" />
@@ -138,7 +138,7 @@ export default function HoursCapacity() {
                       </Select>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <Label className="text-slate-300">Total Capacity (hrs)</Label>
                       <Input type="number" value={addForm.totalCapacityHours} onChange={e => setAddForm(f => ({ ...f, totalCapacityHours: +e.target.value }))} className="bg-slate-700 border-slate-600 text-white" />
@@ -177,7 +177,7 @@ export default function HoursCapacity() {
         </div>
 
         {/* Summary KPIs */}
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
             { label: "Analysts", value: capacity.length, icon: Users, color: "text-blue-400" },
             { label: "Available Hours", value: totalAvail.toFixed(0), icon: Clock, color: "text-green-400" },
@@ -312,7 +312,7 @@ export default function HoursCapacity() {
           <DialogContent className="bg-slate-800 border-slate-700">
             <DialogHeader><DialogTitle className="text-white">Log Hours on Case</DialogTitle></DialogHeader>
             <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <Label className="text-slate-300">Case Reference *</Label>
                   <Input value={logForm.caseRef} onChange={e => setLogForm(f => ({ ...f, caseRef: e.target.value }))} placeholder="e.g. CM-2026-001" className="bg-slate-700 border-slate-600 text-white" />

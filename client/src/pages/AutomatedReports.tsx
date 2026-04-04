@@ -129,7 +129,7 @@ export default function AutomatedReports() {
         )}
 
         {/* Report Type Cards */}
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {REPORT_TYPES.map(({ key, label, icon: Icon, color, desc }) => {
             const count = reports.filter((r: any) => r.reportType === key).length;
             return (
@@ -232,7 +232,7 @@ export default function AutomatedReports() {
               )}
 
               {generateType === "monthly_summary" && (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label className="text-slate-300">Year</Label>
                     <Input type="number" value={monthlyYear} onChange={e => setMonthlyYear(+e.target.value)} className="bg-slate-700 border-slate-600 text-white" />
@@ -245,7 +245,7 @@ export default function AutomatedReports() {
               )}
 
               {generateType === "qbr_pack" && (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label className="text-slate-300">Year</Label>
                     <Input type="number" value={qbrYear} onChange={e => setQbrYear(+e.target.value)} className="bg-slate-700 border-slate-600 text-white" />

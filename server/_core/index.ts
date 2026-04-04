@@ -497,6 +497,17 @@ setInterval(async () => {
   }
 })();
 
+// Init watchlist scanner tables
+(async () => {
+  try {
+    const { ensureWatchlistScannerTables } = await import('../routers/watchlistScanner.js');
+    await ensureWatchlistScannerTables();
+    console.log('[WatchlistScanner] Tables initialised');
+  } catch (e: any) {
+    console.error('[WatchlistScanner] Table init error:', e?.message);
+  }
+})();
+
 // ─── Nightly Soft-Delete Purge (02:30 UTC) ────────────────────────────────────────────
 // Permanently hard-deletes records where deletedAt < NOW() - 90 days
 setInterval(async () => {

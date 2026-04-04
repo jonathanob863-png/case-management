@@ -206,7 +206,7 @@ function SolutionSlide({ slide }: { slide: typeof SLIDES[2] }) {
         <h2 className="text-3xl font-bold text-foreground">{slide.title}</h2>
         <p className="text-muted-foreground mt-1">{slide.subtitle}</p>
       </div>
-      <div className="grid grid-cols-2 gap-4 flex-1">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
         {(slide as any).pillars.map((p: any, i: number) => {
           const Icon = p.icon;
           return (
@@ -231,7 +231,7 @@ function WorkflowSlide({ slide }: { slide: typeof SLIDES[3] }) {
         <h2 className="text-3xl font-bold text-foreground">{slide.title}</h2>
         <p className="text-muted-foreground mt-1">{slide.subtitle}</p>
       </div>
-      <div className="grid grid-cols-3 gap-3 flex-1">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
         {(slide as any).steps.map((s: any, i: number) => (
           <div key={i} className={`p-4 rounded-xl border ${s.color} relative`}>
             <div className="flex items-center gap-2 mb-2">
@@ -256,7 +256,7 @@ function AISlide({ slide }: { slide: typeof SLIDES[4] }) {
         <h2 className="text-3xl font-bold text-foreground">{slide.title}</h2>
         <p className="text-muted-foreground mt-1">{slide.subtitle}</p>
       </div>
-      <div className="grid grid-cols-3 gap-4 flex-1">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 flex-1">
         {(slide as any).tiers.map((t: any, i: number) => (
           <div key={i} className={`p-5 rounded-xl border ${t.color} flex flex-col`}>
             <div className="flex items-center gap-2 mb-3">
@@ -289,7 +289,7 @@ function SaaSSlide({ slide }: { slide: typeof SLIDES[5] }) {
         <h2 className="text-3xl font-bold text-foreground">{slide.title}</h2>
         <p className="text-muted-foreground mt-1">{slide.subtitle}</p>
       </div>
-      <div className="grid grid-cols-3 gap-4 flex-1">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 flex-1">
         {(slide as any).tiers.map((t: any, i: number) => (
           <div key={i} className={`p-5 rounded-xl border flex flex-col ${t.highlight ? "border-primary bg-primary/10" : "border-border bg-card"}`}>
             {t.highlight && <Badge className="bg-primary/20 text-primary border-primary/30 w-fit mb-3">Most Popular</Badge>}
@@ -318,7 +318,7 @@ function PortalsSlide({ slide }: { slide: typeof SLIDES[6] }) {
         <h2 className="text-3xl font-bold text-foreground">{slide.title}</h2>
         <p className="text-muted-foreground mt-1">{slide.subtitle}</p>
       </div>
-      <div className="grid grid-cols-2 gap-4 flex-1">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
         {(slide as any).portals.map((p: any, i: number) => {
           const Icon = p.icon;
           return (
@@ -343,7 +343,7 @@ function ImpactSlide({ slide }: { slide: typeof SLIDES[7] }) {
         <h2 className="text-3xl font-bold text-foreground">{slide.title}</h2>
         <p className="text-muted-foreground mt-1">{slide.subtitle}</p>
       </div>
-      <div className="grid grid-cols-2 gap-6 flex-1">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 flex-1">
         {(slide as any).metrics.map((m: any, i: number) => (
           <div key={i} className="flex flex-col items-center justify-center p-8 rounded-2xl bg-card border border-border text-center">
             <p className="text-6xl font-black text-primary mb-2">{m.value}</p>

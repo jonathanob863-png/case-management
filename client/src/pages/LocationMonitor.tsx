@@ -104,7 +104,7 @@ function AddLocationDialog({ onSuccess }: { onSuccess: () => void }) {
           <DialogTitle>Add Monitored Location</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 pt-2">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="col-span-2">
               <Label>Location Name *</Label>
               <Input placeholder="e.g. London HQ" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
@@ -138,7 +138,7 @@ function AddLocationDialog({ onSuccess }: { onSuccess: () => void }) {
 
           <div className="border-t pt-4">
             <h4 className="text-sm font-medium mb-3 text-muted-foreground">Alert Parameters</h4>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label>Alert Radius (km)</Label>
                 <Input type="number" min="1" max="500" value={form.alertRadiusKm} onChange={e => setForm(f => ({ ...f, alertRadiusKm: e.target.value }))} />
@@ -169,7 +169,7 @@ function AddLocationDialog({ onSuccess }: { onSuccess: () => void }) {
               <Label>Ongoing (permanent location — no expiry)</Label>
             </div>
             {!form.isOngoing && (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <Label>Monitor From</Label>
                   <Input type="datetime-local" value={form.dateFrom} onChange={e => setForm(f => ({ ...f, dateFrom: e.target.value }))} />
@@ -273,7 +273,7 @@ function AddPersonnelDialog({ onSuccess }: { onSuccess: () => void }) {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="col-span-2">
               <Label>Full Name *</Label>
               <Input placeholder="e.g. John Smith" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
@@ -290,7 +290,7 @@ function AddPersonnelDialog({ onSuccess }: { onSuccess: () => void }) {
 
           <div className="border-t pt-4">
             <h4 className="text-sm font-medium mb-3 text-muted-foreground">Current Location</h4>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="col-span-2">
                 <Label>Location Name</Label>
                 <Input placeholder="e.g. Singapore Office" value={form.currentLocationName} onChange={e => setForm(f => ({ ...f, currentLocationName: e.target.value }))} />
@@ -312,7 +312,7 @@ function AddPersonnelDialog({ onSuccess }: { onSuccess: () => void }) {
 
           <div className="border-t pt-4">
             <h4 className="text-sm font-medium mb-3 text-muted-foreground">Alert Parameters</h4>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label>Alert Radius (km)</Label>
                 <Input type="number" min="1" max="200" value={form.alertRadiusKm} onChange={e => setForm(f => ({ ...f, alertRadiusKm: e.target.value }))} />
@@ -339,7 +339,7 @@ function AddPersonnelDialog({ onSuccess }: { onSuccess: () => void }) {
               <Label>Ongoing monitoring</Label>
             </div>
             {!form.isOngoing && (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <Label>Travel From</Label>
                   <Input type="datetime-local" value={form.travelDateFrom} onChange={e => setForm(f => ({ ...f, travelDateFrom: e.target.value }))} />
@@ -491,7 +491,7 @@ export default function LocationMonitor() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
           { label: "Monitored Locations", value: stats?.locations ?? 0, icon: MapPin, color: "text-blue-400" },
           { label: "Monitored Personnel", value: stats?.personnel ?? 0, icon: Users, color: "text-purple-400" },

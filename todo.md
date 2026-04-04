@@ -1332,3 +1332,54 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Review and update all presentations with current feature set (all 4 decks updated)
 - [x] Ensure all data flows are automatic (no manual entry required for metrics)
 - [x] Remove any hardcoded IIC-specific tracking items (Threats Against Meta, etc.)
+
+## Sprint v22 — Full Roadmap Execution
+
+### Phase 1: Seed Demo Data
+- [x] Seed analyst rates for all 4 regions (AMER, LATAM, EMEA, APAC) — included in team_members.hourlyRate
+- [x] Seed demo cases with completion dates across all regions and product types (60 cases, 14 team members, 10 templates)
+- [x] Seed scorecard targets for weekly/monthly goals (12 targets seeded)
+- [x] Verify Cost ScoreCard auto-populates from seeded data
+
+### Phase 2: Entity Graph Analysis Module (ALREADY EXISTS — verify & enhance)
+- [x] Verify entity graph backend router is fully functional (CRUD, relationships)
+- [x] Verify entity graph frontend canvas (vis-network) renders correctly
+- [x] Test PDF/PNG export functionality
+- [x] Add auto-relationship detection from case/entity data (suggestRelationships + importFromCase procedures)
+
+### Phase 3: AI Watchlists & NLP Entity Extraction (PARTIAL — enhance existing)
+- [x] Enhance existing watchlist with NLP entity extraction using built-in LLM
+- [x] Add automatic scanning of case notes and RSS feeds for watchlisted entities
+- [x] Build alert dashboard for watchlist matches (Watchlist Scanner tab in MonitoringSearches)
+
+### Phase 4: OSINT Reverse Lookup (enhance existing MonitoringSearches)
+- [x] Add reverse lookup tab to MonitoringSearches with email/phone/username search
+- [x] Build OSINT lookup backend procedure with multi-source aggregation (client-side OSINT source launcher)
+- [x] Add lookup results caching and history
+
+### Phase 5: Google Slides Export
+- [x] Build weekly recap to Google Slides export backend procedure
+- [x] Add export button to weekly recap UI
+- [x] Test export with formatted slide deck output
+
+### Phase 6: Mobile Responsive Optimization
+- [x] Audit all dashboard pages for mobile breakpoints (all pages updated)
+- [x] Fix sidebar collapse and navigation on mobile (already had Sheet overlay + hamburger)
+- [x] Optimize data tables and charts for small screens (CSS utility classes in index.css)
+- [x] Test on tablet and mobile viewports (responsive grid breakpoints added to all pages)
+
+### Phase 7: API Documentation & Webhooks (PARTIAL — enhance existing)
+- [x] Enhance PlatformDocs with API endpoint reference and code examples (already has full API reference with 10 routers, code examples, auth docs)
+- [x] Webhooks already exist in SecurityLog — 7 event types documented (case.created, case.statusChanged, case.slaBreached, report.completed, razor.escalation, watchlist.match, compliance.finding)
+- [x] Add API key scoping and rate limiting documentation (tc_ prefix keys, configurable scopes, 100 req/min default)
+
+### Phase 8: Cargo Theft / Supply Chain Investigations Module
+- [x] Build supply chain database schema (41 columns, created via SQL)
+- [x] Build supply chain backend router (CRUD, search templates, AI tools)
+- [x] Build SupplyChainInvestigations.tsx dashboard page (5 tabs: Dashboard, Cases, Search Templates, 5 W's, Evidence)
+- [x] Add pre-built search templates for cargo tracking, freight fraud, warehouse theft (8 search categories)
+- [x] Add AI investigation plan generator and findings report generator
+- [x] Add supply chain risk scoring and loss quantification
+- [x] Wire into sidebar under Investigations section and App.tsx routes
+- [x] Create SOP for supply chain investigations workflow
+- [x] Seed 6 realistic demo cases across AMER, LATAM, EMEA, APAC

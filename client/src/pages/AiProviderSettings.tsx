@@ -177,7 +177,7 @@ export default function AiProviderSettings() {
 
             {/* Azure-specific fields */}
             {config.provider === "azure" && (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs text-slate-400 mb-1 block">Deployment Name</label>
                   <Input value={config.azureDeployment} onChange={e => setConfig(c => ({ ...c, azureDeployment: e.target.value }))}
@@ -208,7 +208,7 @@ export default function AiProviderSettings() {
             </div>
 
             {/* Advanced Settings */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs text-slate-400 mb-1 block">Max Tokens</label>
                 <Input type="number" value={config.maxTokens} onChange={e => setConfig(c => ({ ...c, maxTokens: parseInt(e.target.value) || 2048 }))}

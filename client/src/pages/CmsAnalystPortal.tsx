@@ -132,7 +132,7 @@ export default function CmsAnalystPortal() {
           </div>
 
           {/* KPI Cards */}
-          <div className="grid grid-cols-5 gap-3 mb-5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 mb-5">
             {[
               { label: "Lead Cases", value: portal.totals.leadCases, icon: <Briefcase size={16} />, color: "#1e90ff" },
               { label: "Support Cases", value: portal.totals.supportCases, icon: <User size={16} />, color: "#9c5fff" },
@@ -150,7 +150,7 @@ export default function CmsAnalystPortal() {
             ))}
           </div>
 
-          <div className="grid grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             {/* Current Week */}
             <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-4">
               <h3 className="text-sm font-semibold text-gray-300 mb-3 flex items-center gap-2">
@@ -203,7 +203,7 @@ export default function CmsAnalystPortal() {
                 <CheckCircle2 size={14} className="text-[#2ed573]" /> Recently Completed
               </h3>
               {portal.completed.length === 0 && <p className="text-xs text-gray-600 italic">No completed cases yet.</p>}
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {portal.completed.slice(0, 10).map(c => (
                   <div key={c.id} className="flex items-center gap-2">
                     <CheckCircle2 size={12} className="text-[#2ed573] flex-shrink-0" />

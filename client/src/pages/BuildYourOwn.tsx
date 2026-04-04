@@ -441,7 +441,7 @@ export default function BuildYourOwn() {
               <div>
                 <h2 className="text-sm font-bold text-slate-200 mb-1">Accent Colour</h2>
                 <p className="text-xs text-slate-500 mb-4">Choose the primary accent colour used across buttons, highlights, and active states.</p>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {ACCENT_COLORS.map(c => (
                     <button
                       key={c.id}
@@ -467,7 +467,7 @@ export default function BuildYourOwn() {
               <div>
                 <h2 className="text-sm font-bold text-slate-200 mb-1">Default Landing Page</h2>
                 <p className="text-xs text-slate-500 mb-4">Where users land after logging in.</p>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {[
                     { id: "my-dashboard", label: "My Dashboard", desc: "Personalised widget view" },
                     { id: "hub", label: "TriveraCore Hub", desc: "Shared team dashboard" },

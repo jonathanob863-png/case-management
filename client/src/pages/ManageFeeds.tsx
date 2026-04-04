@@ -319,7 +319,7 @@ export default function ManageFeeds() {
                 rows={2}
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-mono text-slate-400 mb-1 block">Globe Layer</label>
                 <Select value={form.layer} onValueChange={v => setForm(f => ({ ...f, layer: v as any }))}>
@@ -395,7 +395,7 @@ export default function ManageFeeds() {
                   rows={2}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-mono text-slate-400 mb-1 block">Globe Layer</label>
                   <Select value={editTile.layer} onValueChange={v => setEditTile(t => t ? { ...t, layer: v } : t)}>

@@ -407,7 +407,7 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
                 />
 
                 {/* Status & Priority selectors */}
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-white/50 text-xs mb-1 block">Status</label>
                     <Select value={form.status} onValueChange={v => updateField("status", v)}>
@@ -686,7 +686,7 @@ export default function InvestigationCaseFiles() {
               <label className="text-white/50 text-xs mb-1 block">Case Title *</label>
               <Input value={newForm.title} onChange={e => setNewForm(f => ({ ...f, title: e.target.value }))} className="bg-white/5 border-white/10 text-white" placeholder="Brief description of the investigation" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-white/50 text-xs mb-1 block">Case Type *</label>
                 <Select value={newForm.caseType} onValueChange={v => setNewForm(f => ({ ...f, caseType: v }))}>
@@ -706,7 +706,7 @@ export default function InvestigationCaseFiles() {
                 </Select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-white/50 text-xs mb-1 block">Classification</label>
                 <Select value={newForm.classification} onValueChange={v => setNewForm(f => ({ ...f, classification: v }))}>
@@ -721,7 +721,7 @@ export default function InvestigationCaseFiles() {
                 <Input value={newForm.leadInvestigator} onChange={e => setNewForm(f => ({ ...f, leadInvestigator: e.target.value }))} className="bg-white/5 border-white/10 text-white" />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-white/50 text-xs mb-1 block">Region / Jurisdiction</label>
                 <Input value={newForm.region} onChange={e => setNewForm(f => ({ ...f, region: e.target.value }))} className="bg-white/5 border-white/10 text-white" placeholder="e.g. UK, EMEA" />

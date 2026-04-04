@@ -237,7 +237,7 @@ export default function FinancialCrimeReport() {
           </div>
 
           {/* Stats row */}
-          <div className="grid grid-cols-4 gap-4 mb-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
             {[
               { label: "Total Cases", value: list.length, color: "text-white" },
               { label: "High / Critical", value: list.filter((r: any) => r.riskRating === "High" || r.riskRating === "Critical").length, color: "text-red-400" },

@@ -125,7 +125,7 @@ function NodeModal({
           </div>
           <div>
             <label className="text-white/60 text-xs mb-1 block">Entity Type *</label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {ENTITY_TYPES.map(et => (
                 <button key={et.value} onClick={() => setEntityType(et.value)}
                   className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs border transition-all ${entityType === et.value ? "border-blue-500/50 bg-blue-500/15 text-blue-300" : "border-white/10 bg-white/5 text-white/60 hover:border-white/20"}`}>
@@ -198,7 +198,7 @@ function EdgeModal({
           <button onClick={onClose} className="text-white/40 hover:text-white transition-colors"><X size={18} /></button>
         </div>
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-white/60 text-xs mb-1 block">From Entity</label>
               <select value={fromId} onChange={e => setFromId(e.target.value)}
@@ -363,7 +363,7 @@ function StatsPanel({ nodes, edges }: { nodes: GraphNode[]; edges: GraphEdge[] }
   return (
     <div className="p-4 overflow-y-auto h-full space-y-4">
       {/* Summary */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-3 text-center">
           <div className="text-2xl font-bold text-blue-300">{nodes.length}</div>
           <div className="text-white/50 text-xs mt-0.5">Entities</div>
@@ -918,7 +918,7 @@ export default function EntityGraphPage() {
             {selectedGraphId && (
               <div className="p-3 border-t border-white/10">
                 <p className="text-white/30 text-xs font-medium mb-2 uppercase tracking-wide">Entity Types</p>
-                <div className="grid grid-cols-2 gap-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
                   {ENTITY_TYPES.slice(0, 6).map(et => (
                     <div key={et.value} className="flex items-center gap-1.5">
                       <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: et.color }} />
@@ -1055,7 +1055,7 @@ export default function EntityGraphPage() {
               <NetworkIcon size={64} className="mb-4 opacity-20" />
               <p className="text-lg font-medium text-white/40">Visual Link Analysis</p>
               <p className="text-sm mt-1">Create a new graph or select one from the sidebar</p>
-              <div className="mt-8 grid grid-cols-3 gap-4 max-w-xl text-center">
+              <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-xl text-center">
                 {[
                   ["Map entity relationships", "Connect people, organisations, locations, phones, and assets"],
                   ["Build investigation networks", "Visualise how subjects relate to each other across cases"],
@@ -1185,7 +1185,7 @@ export default function EntityGraphPage() {
                       <p className="text-white text-sm">{selectedEdge.label}</p>
                     </div>
                   )}
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div className="bg-white/5 rounded-lg p-3">
                       <p className="text-white/40 text-xs mb-1">Strength</p>
                       <p className="text-white text-sm capitalize">{selectedEdge.strength || "medium"}</p>

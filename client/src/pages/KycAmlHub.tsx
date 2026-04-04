@@ -193,7 +193,7 @@ function ProfileDetail({ profile, onClose, onSave, onDelete, onGenerateSar }: {
 
         {/* Subject Info */}
         <TabsContent value="info" className="mt-0 space-y-3">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-white/50 text-xs mb-1 block">Subject Name</label>
               <Input value={form.subjectName} onChange={e => updateField("subjectName", e.target.value)} className="bg-white/5 border-white/10 text-white text-sm" />
@@ -208,7 +208,7 @@ function ProfileDetail({ profile, onClose, onSave, onDelete, onGenerateSar }: {
               </Select>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="text-white/50 text-xs mb-1 block">Date of Birth</label>
               <Input type="date" value={form.dateOfBirth || ""} onChange={e => updateField("dateOfBirth", e.target.value)} className="bg-white/5 border-white/10 text-white text-sm" />
@@ -222,7 +222,7 @@ function ProfileDetail({ profile, onClose, onSave, onDelete, onGenerateSar }: {
               <Input value={form.residenceCountry || ""} onChange={e => updateField("residenceCountry", e.target.value)} className="bg-white/5 border-white/10 text-white text-sm" />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-white/50 text-xs mb-1 block">Occupation</label>
               <Input value={form.occupation || ""} onChange={e => updateField("occupation", e.target.value)} className="bg-white/5 border-white/10 text-white text-sm" />
@@ -232,7 +232,7 @@ function ProfileDetail({ profile, onClose, onSave, onDelete, onGenerateSar }: {
               <Input value={form.employer || ""} onChange={e => updateField("employer", e.target.value)} className="bg-white/5 border-white/10 text-white text-sm" />
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="text-white/50 text-xs mb-1 block">PEP Status</label>
               <Select value={form.pepStatus || "None"} onValueChange={v => updateField("pepStatus", v)}>
@@ -259,7 +259,7 @@ function ProfileDetail({ profile, onClose, onSave, onDelete, onGenerateSar }: {
               </button>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-white/50 text-xs mb-1 block">Workflow Status</label>
               <Select value={form.workflowStatus || "draft"} onValueChange={v => updateField("workflowStatus", v)}>
@@ -706,7 +706,7 @@ export default function KycAmlHub() {
               <div className="bg-white/5 border border-white/10 rounded-xl p-4">
                 <h3 className="text-white font-medium mb-3 flex items-center gap-2"><Brain size={16} className="text-emerald-400" /> Subject Details for AI Analysis</h3>
                 <div className="space-y-3">
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-white/50 text-xs mb-1 block">Subject Name *</label>
                       <Input value={form.subjectName} onChange={e => setForm(f => ({ ...f, subjectName: e.target.value }))} className="bg-white/5 border-white/10 text-white text-sm" placeholder="Full name or entity name" />
@@ -721,7 +721,7 @@ export default function KycAmlHub() {
                       </Select>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-white/50 text-xs mb-1 block">Nationality</label>
                       <Input value={form.nationality} onChange={e => setForm(f => ({ ...f, nationality: e.target.value }))} className="bg-white/5 border-white/10 text-white text-sm" placeholder="e.g. British" />
@@ -739,7 +739,7 @@ export default function KycAmlHub() {
                     guidance="How did the subject accumulate their wealth?"
                     rows={2}
                   />
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="text-white/50 text-xs mb-1 block">PEP Status</label>
                       <Select value={form.pepStatus} onValueChange={v => setForm(f => ({ ...f, pepStatus: v }))}>
@@ -892,7 +892,7 @@ export default function KycAmlHub() {
               <label className="text-white/50 text-xs mb-1 block">Subject Name *</label>
               <Input value={form.subjectName} onChange={e => setForm(f => ({ ...f, subjectName: e.target.value }))} className="bg-white/5 border-white/10 text-white" placeholder="Full name or entity name" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-white/50 text-xs mb-1 block">Subject Type</label>
                 <Select value={form.subjectType} onValueChange={v => setForm(f => ({ ...f, subjectType: v }))}>
@@ -912,7 +912,7 @@ export default function KycAmlHub() {
                 </Select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-white/50 text-xs mb-1 block">Nationality</label>
                 <Input value={form.nationality} onChange={e => setForm(f => ({ ...f, nationality: e.target.value }))} className="bg-white/5 border-white/10 text-white" />
@@ -950,7 +950,7 @@ export default function KycAmlHub() {
               <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-3 text-xs text-red-300">
                 <strong>RESTRICTED</strong> — This document contains sensitive financial intelligence. Handle in accordance with your organisation's SAR handling procedures. Do not disclose the existence of this SAR to the subject (tipping off is a criminal offence under POCA 2002 / Terrorism Act 2000).
               </div>
-              <div className="grid grid-cols-2 gap-3 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                 <div className="bg-white/5 rounded-lg p-3">
                   <div className="text-white/40 text-xs mb-1">SAR Reference</div>
                   <div className="font-mono text-white">{sarReport.sarReference}</div>

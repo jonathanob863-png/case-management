@@ -228,7 +228,7 @@ function CategoryDetail({category,onBack}:{category:typeof CATEGORIES[0];onBack:
                     <label className="text-xs text-gray-400 mb-1 block">Summary</label>
                     <Textarea value={form.summary} onChange={e=>setForm(f=>({...f,summary:e.target.value}))} placeholder="Detailed summary..." rows={3} className="bg-white/5 border-white/20 text-white placeholder:text-gray-500 text-sm resize-none"/>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-xs text-gray-400 mb-1 block">Severity</label>
                       <Select value={form.severity} onValueChange={v=>setForm(f=>({...f,severity:v as any}))}>
@@ -251,7 +251,7 @@ function CategoryDetail({category,onBack}:{category:typeof CATEGORIES[0];onBack:
                       </Select>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-xs text-gray-400 mb-1 block">Source</label>
                       <Input value={form.sourceLabel} onChange={e=>setForm(f=>({...f,sourceLabel:e.target.value}))} placeholder="e.g. Reuters, BBC" className="bg-white/5 border-white/20 text-white placeholder:text-gray-500 text-sm"/>
@@ -308,7 +308,7 @@ function QuickEscalateModal({category,open,onClose}:{category:typeof CATEGORIES[
             <label className="text-xs text-gray-400 mb-1 block">Summary</label>
             <Textarea value={form.summary} onChange={e=>setForm(f=>({...f,summary:e.target.value}))} placeholder="Details..." rows={2} className="bg-white/5 border-white/20 text-white placeholder:text-gray-500 resize-none"/>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-xs text-gray-400 mb-1 block">Severity</label>
               <Select value={form.severity} onValueChange={v=>setForm(f=>({...f,severity:v as any}))}>
@@ -328,7 +328,7 @@ function QuickEscalateModal({category,open,onClose}:{category:typeof CATEGORIES[
               </Select>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-xs text-gray-400 mb-1 block">Source</label>
               <Input value={form.sourceLabel} onChange={e=>setForm(f=>({...f,sourceLabel:e.target.value}))} placeholder="e.g. Reuters" className="bg-white/5 border-white/20 text-white placeholder:text-gray-500 text-sm"/>

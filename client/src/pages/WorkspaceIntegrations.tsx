@@ -95,7 +95,7 @@ export default function WorkspaceIntegrations() {
         </div>
 
         {/* Platform Overview */}
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {Object.entries(PLATFORM_CONFIG).map(([key, cfg]) => {
             const count = integrations.filter((i: any) => i.platform === key).length;
             const active = integrations.filter((i: any) => i.platform === key && i.isActive).length;
@@ -209,7 +209,7 @@ export default function WorkspaceIntegrations() {
           <DialogContent className="bg-slate-800 border-slate-700 max-w-lg">
             <DialogHeader><DialogTitle className="text-white">Add Integration</DialogTitle></DialogHeader>
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <Label className="text-slate-300">Name *</Label>
                   <Input value={createForm.name} onChange={e => setCreateForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. Ops Team Slack" className="bg-slate-700 border-slate-600 text-white" />
@@ -242,7 +242,7 @@ export default function WorkspaceIntegrations() {
 
               <div>
                 <Label className="text-slate-300 mb-2 block">Trigger Events (leave empty for all events)</Label>
-                <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto">
                   {eventTypes.map((et: any) => (
                     <div key={et.value} className="flex items-center gap-2">
                       <Checkbox

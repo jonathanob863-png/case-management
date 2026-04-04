@@ -157,7 +157,7 @@ function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () =
           <div className="flex-1 overflow-y-auto p-5">
             {/* ── Overview Tab ──────────────────────────────────────────────── */}
             <TabsContent value="overview" className="mt-0">
-              <div className="grid grid-cols-2 gap-4 mb-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                 {[
                   { label: "Complaint Type", value: form.complaintType },
                   { label: "Investigator", value: form.investigatorName || "Unassigned" },
@@ -175,7 +175,7 @@ function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () =
 
               <div className="mb-4">
                 <div className="text-white/50 text-xs font-medium uppercase mb-2">Parties Involved</div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="bg-white/5 border border-white/10 rounded-lg p-3">
                     <div className="text-white/40 text-xs mb-1 flex items-center gap-1"><User size={10} /> Complainant</div>
                     <div className="text-white/80 text-sm">{form.complainantAnonymous ? "Anonymous" : (form.complainantName || "Not specified")}</div>
@@ -199,7 +199,7 @@ function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () =
                 searchLaunchers={GENERAL_LAUNCHERS}
               />
 
-              <div className="grid grid-cols-2 gap-3 mt-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
                 <div>
                   <label className="text-white/50 text-xs mb-1 block">Status</label>
                   <Select value={form.status} onValueChange={v => updateField("status", v)}>
@@ -358,7 +358,7 @@ function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () =
                 />
 
                 {/* Outcome & Disciplinary */}
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-white/50 text-xs mb-1 block">Outcome</label>
                     <Select value={form.outcome || ""} onValueChange={v => updateField("outcome", v)}>
@@ -533,7 +533,7 @@ export default function HrInvestigations() {
               <label className="text-white/50 text-xs mb-1 block">Investigation Title *</label>
               <Input value={newForm.title} onChange={e => setNewForm(f => ({ ...f, title: e.target.value }))} className="bg-white/5 border-white/10 text-white" placeholder="Brief title for this investigation" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-white/50 text-xs mb-1 block">Complaint Type *</label>
                 <Select value={newForm.complaintType} onValueChange={v => setNewForm(f => ({ ...f, complaintType: v }))}>
@@ -553,7 +553,7 @@ export default function HrInvestigations() {
                 </Select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-white/50 text-xs mb-1 block">Complainant Name</label>
                 <Input value={newForm.complainantName} onChange={e => setNewForm(f => ({ ...f, complainantName: e.target.value }))} className="bg-white/5 border-white/10 text-white" placeholder="Or leave blank for anonymous" />
@@ -563,7 +563,7 @@ export default function HrInvestigations() {
                 <Input value={newForm.respondentName} onChange={e => setNewForm(f => ({ ...f, respondentName: e.target.value }))} className="bg-white/5 border-white/10 text-white" />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-white/50 text-xs mb-1 block">Respondent Department</label>
                 <Input value={newForm.respondentDepartment} onChange={e => setNewForm(f => ({ ...f, respondentDepartment: e.target.value }))} className="bg-white/5 border-white/10 text-white" />
@@ -573,7 +573,7 @@ export default function HrInvestigations() {
                 <Input value={newForm.respondentJobTitle} onChange={e => setNewForm(f => ({ ...f, respondentJobTitle: e.target.value }))} className="bg-white/5 border-white/10 text-white" />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-white/50 text-xs mb-1 block">Incident Date</label>
                 <Input type="date" value={newForm.incidentDate} onChange={e => setNewForm(f => ({ ...f, incidentDate: e.target.value }))} className="bg-white/5 border-white/10 text-white" />

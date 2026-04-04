@@ -112,7 +112,7 @@ export default function CmsPto() {
       </div>
 
       {/* Summary */}
-      <div className="grid grid-cols-3 gap-3 mb-5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
         {[
           { label: "Pending Approval", value: pending.length, icon: <Clock size={16} />, color: "#ffa502" },
           { label: "Approved Requests", value: approved.length, icon: <CheckCircle2 size={16} />, color: "#2ed573" },
@@ -211,7 +211,7 @@ export default function CmsPto() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-gray-400">Start Date</Label>
                 <Input type="date" value={form.startDate} onChange={e => setForm(f => ({ ...f, startDate: e.target.value }))} className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
@@ -221,7 +221,7 @@ export default function CmsPto() {
                 <Input type="date" value={form.endDate} onChange={e => setForm(f => ({ ...f, endDate: e.target.value }))} className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-gray-400">Days</Label>
                 <Input type="number" min="0.5" step="0.5" value={form.days} onChange={e => setForm(f => ({ ...f, days: e.target.value }))} className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />

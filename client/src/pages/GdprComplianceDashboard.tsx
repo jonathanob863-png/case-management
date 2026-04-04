@@ -71,7 +71,7 @@ function CreateRecordDialog({ onSuccess }: { onSuccess: () => void }) {
             <Label>Subject Name *</Label>
             <Input value={form.subjectName} onChange={e => setForm(f => ({ ...f, subjectName: e.target.value }))} placeholder="Full name or entity" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <Label>Subject Type</Label>
               <Select value={form.subjectType} onValueChange={v => setForm(f => ({ ...f, subjectType: v as any }))}>
@@ -168,7 +168,7 @@ function CreateDsarDialog({ onSuccess }: { onSuccess: () => void }) {
       <DialogContent className="max-w-md">
         <DialogHeader><DialogTitle>New Data Subject Access Request</DialogTitle></DialogHeader>
         <div className="space-y-3 pt-2">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <Label>Request Type</Label>
               <Select value={form.requestType} onValueChange={v => setForm(f => ({ ...f, requestType: v as any }))}>
@@ -260,7 +260,7 @@ export default function GdprComplianceDashboard() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
           { label: "Total Records", value: dashboard?.stats?.total ?? 0, icon: FileText, color: "text-blue-400" },
           { label: "Overdue Purge", value: dashboard?.stats?.purge_due ?? 0, icon: AlertTriangle, color: (dashboard?.stats?.purge_due ?? 0) > 0 ? "text-red-400" : "text-green-400" },
@@ -436,7 +436,7 @@ export default function GdprComplianceDashboard() {
 
         {/* Frameworks Tab */}
         <TabsContent value="frameworks" className="mt-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {[
               { name: "GDPR (EU/EEA)", desc: "General Data Protection Regulation — 6 lawful bases, 72h breach notification, 30-day DSAR response, right to erasure", status: "Active", color: "text-blue-400", icon: "🇪🇺" },
               { name: "UK GDPR", desc: "Post-Brexit UK equivalent of GDPR — same principles, UK ICO oversight, separate adequacy decisions", status: "Active", color: "text-blue-400", icon: "🇬🇧" },
