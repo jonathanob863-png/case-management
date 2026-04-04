@@ -1291,3 +1291,9 @@ Analysts and managers can register office locations and individual people (trave
 - [x] AI Provider Settings page — UI for configuring LLM provider (OpenAI/Anthropic/Azure/custom)
 - [x] SAR/STR Report Generator — pre-populate from KYC/AML subject profile
 - [x] Cross-module case linking — Case Files to Entity Graph to KYC profiles
+
+## Sprint v19 — Compliance Vault, Team Catalogue, Auto Case Creation
+- [x] Compliance Document Vault — file upload, version history, expiry alerts, categories
+- [x] Team-scoped Product Catalogue — team/department-level product lists inheriting from global
+- [ ] Automated case creation from Service Requests — auto-create case with product template pre-selected
+- [ ] Wire new pages into sidebar and routes

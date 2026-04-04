@@ -285,21 +285,41 @@ export const serviceRequestsRouter = router({
       if (serviceType?.caseType) {
         const details = parseJsonField(req.requestDetails);
         const caseTitle = `[${serviceType.label}] ${req.subjectName || details.title || "Untitled"} — ${req.requesterDepartment || req.requesterName}`;
+        // Look up product template from catalogue for PHC auto-fill
+        let templateName: string | null = null;
+        let phcHours = 0;
+        try {
+          const templateRows = await rawQuery(
+            `SELECT name, defaultPhc FROM case_templates WHERE isActive = 1 AND LOWER(name) LIKE ? LIMIT 1`,
+            [`%${(serviceType.label || req.requestType).toLowerCase()}%`]
+          );
+          if (templateRows[0]) {
+            templateName = (templateRows[0] as any).name;
+            phcHours = (templateRows[0] as any).defaultPhc || 0;
+          }
+        } catch { /* template lookup non-fatal */ }
+        const caseRef = `CASE-${Date.now().toString(36).toUpperCase()}`;
         try {
           const caseResult = await rawExecute(
-            `INSERT INTO cases (caseRef, title, status, priority, region, analyst, analystEmail, notes, createdBy)
-             VALUES (?,?,'new','regular',?,?,?,?,?)`,
+            `INSERT INTO cases (caseRef, title, template, status, priority, region, analyst, analystEmail, phc, notes, createdBy)
+             VALUES (?,?,?,'new','regular',?,?,?,?,?,?)`,
             [
-              `CASE-${Date.now().toString(36).toUpperCase()}`,
+              caseRef,
               caseTitle,
+              templateName,
               req.subjectRegion || "EMEA",
               analystName || "Unassigned",
               null,
+              phcHours,
               `Auto-created from Service Request ${req.requestRef}. Requester: ${req.requesterName} (${req.requesterEmail || ""}). ${details.description || ""}`,
               ctx.user.id,
             ]
           );
           caseId = caseResult.insertId;
+          // Update service request with linked case ref
+          try {
+            await rawExecute(`UPDATE service_requests SET linkedCaseRef=?, autoCreatedCase=1 WHERE id=?`, [caseRef, input.id]);
+          } catch { /* non-fatal */ }
           // Evaluate notification rules for new high-priority case (non-fatal)
           try {
             const caseRules = await rawQuery(

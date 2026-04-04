@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Package, Plus, Edit3, Trash2, Search, Filter, Clock,
-  ArrowUpDown, ChevronDown, ChevronUp, BarChart2, Layers
+  ArrowUpDown, ChevronDown, ChevronUp, BarChart2, Layers, Users, Globe, Copy
 } from "lucide-react";
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -36,9 +36,11 @@ export default function ProductCatalogue() {
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [viewMode, setViewMode] = useState<"table" | "cards">("table");
 
+  const [filterTeam, setFilterTeam] = useState("all");
+
   const [form, setForm] = useState({
     name: "", category: "", description: "", defaultPhc: 0, reviewPhc: 0,
-    slaNormalPri: "", slaHiPri: "",
+    slaNormalPri: "", slaHiPri: "", teamName: "",
   });
 
   const { data: products = [], isLoading, refetch } = trpc.cms.templates.list.useQuery();
@@ -52,13 +54,14 @@ export default function ProductCatalogue() {
     onError: (e: any) => toast.error(e.message),
   });
 
-  const resetForm = () => setForm({ name: "", category: "", description: "", defaultPhc: 0, reviewPhc: 0, slaNormalPri: "", slaHiPri: "" });
+  const resetForm = () => setForm({ name: "", category: "", description: "", defaultPhc: 0, reviewPhc: 0, slaNormalPri: "", slaHiPri: "", teamName: "" });
 
   const openEdit = (p: any) => {
     setForm({
       name: p.name, category: p.category || "", description: p.description || "",
       defaultPhc: p.defaultPhc || 0, reviewPhc: p.reviewPhc || 0,
       slaNormalPri: p.slaNormalPri || "", slaHiPri: p.slaHiPri || "",
+      teamName: p.teamName || "",
     });
     setEditingProduct(p);
     setShowDialog(true);
@@ -80,6 +83,26 @@ export default function ProductCatalogue() {
     return Array.from(cats).sort();
   }, [products]);
 
+  const teams = useMemo(() => {
+    const t = new Set<string>();
+    (products as any[]).forEach((p: any) => { if (p.teamName) t.add(p.teamName); });
+    return Array.from(t).sort();
+  }, [products]);
+
+  const duplicateForTeam = (p: any) => {
+    const teamName = prompt("Enter team name to duplicate this product for:");
+    if (!teamName) return;
+    createMut.mutate({
+      name: `${p.name}`,
+      category: p.category || "",
+      description: `Inherited from global catalogue. ${p.description || ""}`,
+      defaultPhc: p.defaultPhc || 0,
+      reviewPhc: p.reviewPhc || 0,
+      slaNormalPri: p.slaNormalPri || "",
+      slaHiPri: p.slaHiPri || "",
+    });
+  };
+
   const filtered = useMemo(() => {
     let list = [...(products as any[])];
     if (search) {
@@ -88,6 +111,13 @@ export default function ProductCatalogue() {
     }
     if (filterCategory !== "all") {
       list = list.filter((p: any) => p.category === filterCategory);
+    }
+    if (filterTeam !== "all") {
+      if (filterTeam === "global") {
+        list = list.filter((p: any) => !p.teamName);
+      } else {
+        list = list.filter((p: any) => p.teamName === filterTeam || !p.teamName);
+      }
     }
     list.sort((a: any, b: any) => {
       const aVal = a[sortField] || "";
@@ -151,6 +181,16 @@ export default function ProductCatalogue() {
               {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
             </SelectContent>
           </Select>
+          <Select value={filterTeam} onValueChange={setFilterTeam}>
+            <SelectTrigger className="w-44 h-9 bg-slate-800/50 border-slate-700 text-white">
+              <Users className="w-3 h-3 mr-1" /><SelectValue />
+            </SelectTrigger>
+            <SelectContent className="bg-slate-800 border-slate-700">
+              <SelectItem value="all">All Teams</SelectItem>
+              <SelectItem value="global">Global (Default)</SelectItem>
+              {teams.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+            </SelectContent>
+          </Select>
           <div className="flex gap-1 bg-slate-800/50 rounded-lg p-0.5 border border-slate-700">
             <button onClick={() => setViewMode("table")} className={`px-2.5 py-1 rounded text-xs ${viewMode === "table" ? "bg-slate-700 text-white" : "text-slate-400"}`}>Table</button>
             <button onClick={() => setViewMode("cards")} className={`px-2.5 py-1 rounded text-xs ${viewMode === "cards" ? "bg-slate-700 text-white" : "text-slate-400"}`}>Cards</button>
@@ -191,6 +231,7 @@ export default function ProductCatalogue() {
                   <th className="px-4 py-3 text-center">Total (hrs)</th>
                   <th className="px-4 py-3 text-center">SLA Normal</th>
                   <th className="px-4 py-3 text-center">SLA High</th>
+                  <th className="px-4 py-3 text-center">Team</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
@@ -206,10 +247,26 @@ export default function ProductCatalogue() {
                     <td className="px-4 py-2.5 text-center font-medium text-white">{((p.defaultPhc || 0) + (p.reviewPhc || 0)).toFixed(1)}</td>
                     <td className="px-4 py-2.5 text-center text-slate-400 text-xs">{p.slaNormalPri || "—"}</td>
                     <td className="px-4 py-2.5 text-center text-slate-400 text-xs">{p.slaHiPri || "—"}</td>
+                    <td className="px-4 py-2.5">
+                      {p.teamName ? (
+                        <Badge variant="outline" className="text-[10px] bg-blue-500/10 text-blue-400 border-blue-500/30">
+                          <Users className="w-2.5 h-2.5 mr-0.5" />{p.teamName}
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline" className="text-[10px] bg-zinc-500/10 text-zinc-400 border-zinc-500/30">
+                          <Globe className="w-2.5 h-2.5 mr-0.5" />Global
+                        </Badge>
+                      )}
+                    </td>
                     <td className="px-4 py-2.5 text-right">
-                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-slate-400 hover:text-white" onClick={() => openEdit(p)}>
-                        <Edit3 className="w-3.5 h-3.5" />
-                      </Button>
+                      <div className="flex items-center justify-end gap-0.5">
+                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-slate-400 hover:text-white" onClick={() => openEdit(p)} title="Edit">
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-slate-400 hover:text-blue-400" onClick={() => duplicateForTeam(p)} title="Duplicate for team">
+                          <Copy className="w-3.5 h-3.5" />
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -299,6 +356,16 @@ export default function ProductCatalogue() {
                 <Input value={form.slaHiPri} onChange={e => setForm(f => ({ ...f, slaHiPri: e.target.value }))}
                   placeholder="e.g. 2 business days" className="bg-slate-800 border-slate-700 text-white" />
               </div>
+            </div>
+            <div>
+              <label className="text-xs text-slate-400 mb-1 block">Team (leave blank for Global)</label>
+              <Input value={form.teamName} onChange={e => setForm(f => ({ ...f, teamName: e.target.value }))}
+                placeholder="e.g. EMEA Investigations" className="bg-slate-800 border-slate-700 text-white"
+                list="team-list" />
+              <datalist id="team-list">
+                {teams.map(t => <option key={t} value={t} />)}
+              </datalist>
+              <p className="text-[10px] text-slate-500 mt-1">Global products are inherited by all teams. Team-specific products override or extend the global catalogue.</p>
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" onClick={() => { setShowDialog(false); setEditingProduct(null); resetForm(); }}

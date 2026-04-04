@@ -112,6 +112,7 @@ const AnalystCoverageReport = lazy(() => import("./pages/AnalystCoverageReport")
 const TeamUpdatesHub = lazy(() => import("./pages/TeamUpdatesHub"));
 const ProductCatalogue = lazy(() => import("./pages/ProductCatalogue"));
 const AiProviderSettings = lazy(() => import("./pages/AiProviderSettings"));
+const ComplianceVault = lazy(() => import("./pages/ComplianceVault"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -195,6 +196,7 @@ function AuthenticatedApp() {
           <Route path={"/team-updates"} component={TeamUpdatesHub} />
           <Route path={"/product-catalogue"} component={ProductCatalogue} />
           <Route path={"/ai-provider-settings"} component={AiProviderSettings} />
+          <Route path={"/compliance-vault"} component={ComplianceVault} />
           <Route path={"/intel-registers"} component={IntelRegisters} />
           {/* Legacy individual routes — kept for deep links */}
           <Route path={"/country-risk"} component={CountryRiskRegister} />

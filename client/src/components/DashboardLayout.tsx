@@ -87,6 +87,7 @@ import {
   Megaphone,
   Package,
   Cpu,
+  FolderLock,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -155,6 +156,7 @@ const NAV_GROUPS = [
     items: [
       { icon: ShieldCheck, label: "Compliance Hub",       path: "/compliance" },
       { icon: ClipboardCheck, label: "Compliance Workspace", path: "/compliance-workspace" },
+      { icon: FolderLock, label: "Document Vault", path: "/compliance-vault" },
       { icon: RefreshCw,   label: "Periodic Reviews",     path: "/periodic-reviews" },
       { icon: Building2,   label: "Financial Investigations", path: "/financial-investigations" },
       { icon: ShieldCheck,  label: "KYC / AML Intelligence",   path: "/kyc-aml" },

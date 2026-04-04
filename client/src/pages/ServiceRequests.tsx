@@ -111,6 +111,8 @@ export default function ServiceRequests() {
   const [rejectNotes, setRejectNotes] = useState("");
   const [approveNotes, setApproveNotes] = useState("");
   const [overrideAnalyst, setOverrideAnalyst] = useState("");
+  const [overrideTemplate, setOverrideTemplate] = useState("");
+  const { data: templates = [] } = trpc.cms.templates.list.useQuery();
   const [newComment, setNewComment] = useState("");
 
   const { data: requests = [], refetch } = trpc.serviceRequests.list.useQuery({ status: activeTab === "all" ? undefined : activeTab, limit: 100 });
@@ -291,6 +293,20 @@ export default function ServiceRequests() {
         <DialogContent className="bg-slate-800 border-slate-700">
           <DialogHeader><DialogTitle className="text-white">Approve Request</DialogTitle></DialogHeader>
           <div className="space-y-4">
+            <div>
+              <Label className="text-slate-300">Product Template (auto-detected, override if needed)</Label>
+              <Select value={overrideTemplate} onValueChange={setOverrideTemplate}>
+                <SelectTrigger className="bg-slate-700 border-slate-600 text-white">
+                  <SelectValue placeholder="Auto-detect from request type" />
+                </SelectTrigger>
+                <SelectContent className="bg-slate-800 border-slate-700 max-h-60">
+                  <SelectItem value="auto">Auto-detect from request type</SelectItem>
+                  {(templates as any[]).map((t: any) => (
+                    <SelectItem key={t.id} value={t.name}>{t.name} ({t.defaultPhc || 0}h PHC)</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <div>
               <Label className="text-slate-300">Override Analyst Assignment (optional)</Label>
               <Input value={overrideAnalyst} onChange={e => setOverrideAnalyst(e.target.value)} placeholder="Leave blank to keep auto-assigned analyst" className="bg-slate-700 border-slate-600 text-white" />
