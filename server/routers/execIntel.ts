@@ -6,7 +6,7 @@ import { encryptField, decryptField, isEncryptionConfigured } from "../encryptio
 import mysql from "mysql2/promise";
 
 // PII fields that are encrypted at rest in exec_profiles
-const ENCRYPTED_EXEC_FIELDS = ["email", "linkedinUrl", "twitterHandle"] as const;
+const ENCRYPTED_EXEC_FIELDS = ["email", "linkedinUrl", "twitterHandle", "notes"] as const;
 
 /** Decrypt PII fields in an exec profile row */
 function decryptExecRow(row: any): any {

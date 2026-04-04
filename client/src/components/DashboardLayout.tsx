@@ -184,6 +184,7 @@ const NAV_GROUPS = [
       { icon: AlertTriangle, label: "ISO Audit",           path: "/iso-audit" },
       { icon: Scale,       label: "GDPR Compliance",      path: "/gdpr-compliance" },
       { icon: BookMarked,  label: "GDPR Breach Register", path: "/gdpr-breach" },
+      { icon: ShieldCheck, label: "GDPR Case Gating",    path: "/gdpr-case-gating" },
       { icon: ScanSearch,  label: "Subject Monitoring",   path: "/subject-monitoring" },
       { icon: Fingerprint, label: "Entity Register",      path: "/entity-register" },
       { icon: Database,    label: "Country Risk Register", path: "/country-risk" },

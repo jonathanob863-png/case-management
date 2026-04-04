@@ -124,6 +124,7 @@ const TeamAnalytics = lazy(() => import("./pages/TeamAnalytics"));
 const AttestationWorkflow = lazy(() => import("./pages/AttestationWorkflow"));
 const AiGovernanceDashboard = lazy(() => import("./pages/AiGovernanceDashboard"));
 const ExecIntelDashboard = lazy(() => import("./pages/ExecIntelDashboard"));
+const GdprCaseGating = lazy(() => import("./pages/GdprCaseGating"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -258,6 +259,7 @@ function AuthenticatedApp() {
           <Route path={"/attestation"} component={AttestationWorkflow} />
           <Route path={"/ai-governance"} component={AiGovernanceDashboard} />
           <Route path={"/exec-intel"} component={ExecIntelDashboard} />
+          <Route path={"/gdpr-case-gating"} component={GdprCaseGating} />
           <Route path={"/404"} component={NotFound} />
           <Route component={NotFound} />
         </Switch>

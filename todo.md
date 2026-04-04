@@ -1540,3 +1540,11 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add cadence scheduling UI (manual/hourly/daily/weekly) for saved searches
 - [x] Add search history view with result counts and execution timestamps
 - [x] All RAZOR data now fully database-backed — no spreadsheet dependency
+
+## Sprint v26 — Improvement Fixes
+- [x] Build GDPR Case Gating frontend page (5-tab: Dashboard, Self-Reports, Approved Analysts, Case Approvals, Restricted Cases)
+- [x] Add GDPR Case Gating sidebar link under Compliance section
+- [x] Seed GDPR gating demo data (5 approved analysts, 4 self-reports, 5 case approvals)
+- [x] Seed RAZOR saved searches demo data (6 saved searches, 6 search result sets)
+- [x] Extend encryption to notes field in exec_profiles (now 4 encrypted fields)
+- [x] Fix TRPCError usage in gdprGating.ts (replaced raw Error throws)
