@@ -116,10 +116,34 @@ export const razorRouter = router({
         ]) as any[];
         const newId = (result as any).insertId as number;
         if (input.escalated) {
+          // Notify owner
           await notifyOwner({
             title: `🚨 RAZOR Escalation: ${input.title}`,
             content: `Monitor: ${input.monitorId}\nSeverity: ${input.severity}\nRegion: ${input.region ?? "Unknown"}\nSummary: ${input.summary}`,
           });
+          // Send in-app notification to all team members
+          try {
+            await conn.execute(
+              `INSERT INTO in_app_notifications (title, message, type, \`read\`, link, created_at)
+               VALUES (?, ?, 'escalation', 0, ?, NOW())`,
+              [
+                `RAZOR Escalation: ${input.title}`,
+                `${input.severity?.toUpperCase()} — ${input.region ?? 'GLOBAL'}: ${input.summary}`,
+                `/razor`
+              ]
+            );
+          } catch { /* non-blocking */ }
+          // Send workspace notification (Slack/Teams/webhook)
+          try {
+            const { sendWorkspaceNotification } = await import('./workspaceIntegrations');
+            await sendWorkspaceNotification(
+              'razor_escalation',
+              `🚨 RAZOR Escalation: ${input.title}`,
+              `Severity: ${input.severity?.toUpperCase()}\nRegion: ${input.region ?? 'GLOBAL'}\nSummary: ${input.summary}`,
+              input.severity === 'critical' ? 'critical' : 'warning',
+              '/razor'
+            );
+          } catch { /* non-blocking */ }
         }
         await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true, id: newId };
@@ -149,6 +173,21 @@ export const razorRouter = router({
         if (sets.length === 0) return { success: true };
         params.push(id);
         await conn.execute(`UPDATE razor_osint_entries SET ${sets.join(", ")} WHERE id = ?`, params);
+        // If escalated, send team notification
+        if (rest.escalated === true) {
+          try {
+            const [rows] = await conn.execute(`SELECT title, summary, severity, region FROM razor_osint_entries WHERE id = ?`, [id]);
+            const entry = (rows as any[])[0];
+            if (entry) {
+              await conn.execute(
+                `INSERT INTO in_app_notifications (title, message, type, \`read\`, link, created_at) VALUES (?, ?, 'escalation', 0, ?, NOW())`,
+                [`RAZOR Escalation: ${entry.title}`, `${(entry.severity || 'medium').toUpperCase()} \u2014 ${entry.region ?? 'GLOBAL'}: ${entry.summary}`, `/razor`]
+              );
+              const { sendWorkspaceNotification } = await import('./workspaceIntegrations');
+              await sendWorkspaceNotification('razor_escalation', `\ud83d\udea8 RAZOR Escalation: ${entry.title}`, `Severity: ${(entry.severity || 'medium').toUpperCase()}\nRegion: ${entry.region ?? 'GLOBAL'}\nSummary: ${entry.summary}`, entry.severity === 'critical' ? 'critical' : 'warning', '/razor');
+            }
+          } catch { /* non-blocking */ }
+        }
         await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       } finally {

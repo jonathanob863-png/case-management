@@ -233,4 +233,47 @@ export const aiWritingRouter = router({
       };
     }
   }),
+
+  /**
+   * AI Draft Writer — generates a first draft for a report section
+   * Uses case context + section title to produce relevant content
+   */
+  draftSection: protectedProcedure
+    .input(z.object({
+      sectionTitle: z.string(),
+      sectionKey: z.string(),
+      caseContext: z.string().optional(),
+      existingContent: z.string().optional(),
+      instructions: z.string().optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const config = await getProviderConfig();
+      const draftPrompt = `You are a senior intelligence analyst writing a section of an investigation report.
+
+Section: ${input.sectionTitle}
+Section Key: ${input.sectionKey}
+${input.caseContext ? `\nCase Context:\n${input.caseContext}` : ""}
+${input.existingContent ? `\nExisting content to expand/improve:\n${input.existingContent}` : ""}
+${input.instructions ? `\nSpecific instructions: ${input.instructions}` : ""}
+
+Write a professional, factual draft for this section. Use British English. Be concise but thorough.
+If you don't have enough factual information, write placeholder text clearly marked with [PLACEHOLDER] tags.
+Return ONLY the section content, no headers or explanations.`;
+
+      const draft = await callProvider(config, SYSTEM_PROMPT, draftPrompt);
+      return { draft, provider: config.provider || "builtin" };
+    }),
+
+  /**
+   * AI Summarise — condense text while preserving key facts
+   */
+  summarise: protectedProcedure
+    .input(z.object({ text: z.string().min(1).max(50000), maxWords: z.number().optional() }))
+    .mutation(async ({ input }) => {
+      const config = await getProviderConfig();
+      const limit = input.maxWords || 150;
+      const prompt = `Summarise the following text in approximately ${limit} words. Preserve all key facts, names, dates, and findings. Use British English.\n\n${input.text}`;
+      const summary = await callProvider(config, SYSTEM_PROMPT, prompt);
+      return { summary, provider: config.provider || "builtin" };
+    }),
 });

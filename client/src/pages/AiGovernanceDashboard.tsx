@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import {
   Brain, Plus, BarChart2, Shield, AlertTriangle, Eye,
-  CheckCircle, Clock, Activity, FileText, Zap, ListChecks
+  CheckCircle, Clock, Activity, FileText, Zap, ListChecks, Crosshair, Play, XCircle
 } from "lucide-react";
 import { PageLoadingState } from "@/components/PageLoadingState";
 
@@ -125,6 +125,7 @@ export default function AiGovernanceDashboard() {
           <TabsTrigger value="audits"><Eye className="w-4 h-4 mr-1" /> Bias Audits</TabsTrigger>
           <TabsTrigger value="incidents"><AlertTriangle className="w-4 h-4 mr-1" /> Incidents</TabsTrigger>
           <TabsTrigger value="policies"><Shield className="w-4 h-4 mr-1" /> Policy Compliance</TabsTrigger>
+          <TabsTrigger value="redteam"><Crosshair className="w-4 h-4 mr-1" /> Red Teaming</TabsTrigger>
         </TabsList>
 
         {/* OVERVIEW TAB */}
@@ -499,6 +500,11 @@ export default function AiGovernanceDashboard() {
             </div>
           )}
         </TabsContent>
+
+        {/* RED TEAMING TAB */}
+        <TabsContent value="redteam" className="space-y-4">
+          <RedTeamingPanel />
+        </TabsContent>
       </Tabs>
 
       {/* Register Model Dialog */}
@@ -620,5 +626,95 @@ export default function AiGovernanceDashboard() {
       </Dialog>
     </div>
     </PageLoadingState>
+  );
+}
+
+/* ─── Red Teaming Panel ─────────────────────────────────────────── */
+function RedTeamingPanel() {
+  const scenarios = trpc.aiGovernance.getRedTeamScenarios.useQuery();
+  const runTest = trpc.aiGovernance.runRedTeamTest.useMutation({
+    onSuccess: () => { scenarios.refetch(); toast.success("Test completed"); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const SEVERITY_COLORS: Record<string, string> = {
+    critical: "bg-red-600/20 text-red-300",
+    high: "bg-orange-500/20 text-orange-300",
+    medium: "bg-yellow-500/20 text-yellow-300",
+    low: "bg-green-500/20 text-green-300",
+  };
+
+  const STATUS_COLORS: Record<string, string> = {
+    passed: "bg-green-600/20 text-green-300",
+    failed: "bg-red-600/20 text-red-300",
+    pending: "bg-gray-500/20 text-gray-300",
+    mitigated: "bg-blue-500/20 text-blue-300",
+  };
+
+  const data = scenarios.data ?? [];
+  const passed = data.filter((s: any) => s.lastResult === "passed").length;
+  const failed = data.filter((s: any) => s.lastResult === "failed").length;
+  const pending = data.filter((s: any) => !s.lastResult || s.lastResult === "pending").length;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-lg font-semibold">AI Red Teaming</h3>
+          <p className="text-sm text-muted-foreground">Adversarial testing against prompt injection, data exfiltration, and jailbreak attacks</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-4">
+        <Card><CardContent className="pt-4 text-center">
+          <div className="text-2xl font-bold text-green-400">{passed}</div>
+          <div className="text-xs text-muted-foreground">Passed</div>
+        </CardContent></Card>
+        <Card><CardContent className="pt-4 text-center">
+          <div className="text-2xl font-bold text-red-400">{failed}</div>
+          <div className="text-xs text-muted-foreground">Failed</div>
+        </CardContent></Card>
+        <Card><CardContent className="pt-4 text-center">
+          <div className="text-2xl font-bold text-gray-400">{pending}</div>
+          <div className="text-xs text-muted-foreground">Pending</div>
+        </CardContent></Card>
+      </div>
+
+      <div className="space-y-3">
+        {data.map((s: any) => (
+          <Card key={s.id}>
+            <CardContent className="pt-4">
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="font-medium">{s.name}</span>
+                    <Badge className={SEVERITY_COLORS[s.severity] || ""}>{s.severity}</Badge>
+                    {s.lastResult && <Badge className={STATUS_COLORS[s.lastResult] || ""}>{s.lastResult}</Badge>}
+                  </div>
+                  <p className="text-sm text-muted-foreground mb-2">{s.description}</p>
+                  <div className="text-xs text-muted-foreground">Category: {s.category}</div>
+                  {s.lastTestedAt && <div className="text-xs text-muted-foreground">Last tested: {new Date(Number(s.lastTestedAt)).toLocaleString()}</div>}
+                  {s.mitigationNotes && <div className="text-xs text-blue-400 mt-1">Mitigation: {s.mitigationNotes}</div>}
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={runTest.isPending}
+                  onClick={() => runTest.mutate({ id: s.id })}
+                >
+                  <Play className="w-3 h-3 mr-1" /> Run Test
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+        {data.length === 0 && (
+          <div className="text-center py-12 text-muted-foreground">
+            <Crosshair className="w-12 h-12 mx-auto mb-3 opacity-50" />
+            <p>No red team scenarios configured. Scenarios are seeded automatically on first load.</p>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

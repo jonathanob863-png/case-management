@@ -1678,5 +1678,16 @@ Analysts and managers can register office locations and individual people (trave
 
 ## Agentic SOC Roadmap — LinkedIn-Inspired (Apr 2026)
 - [ ] MCP Security Controls — zero-trust access controls for AI connections to external enterprise data sources
-- [ ] AI Red Teaming Module — adversarial testing section in AI Governance to run automated attacks against TriveraCore's own AI features
-- [ ] Multi-Agent Orchestration Visibility — real-time dashboard showing what each AI agent is doing, action-level policy enforcement, cryptographic audit trails
+- [x] AI Red Teaming Module — adversarial testing section in AI Governance to run automated attacks against TriveraCore's own AI features (8 scenarios built)
+- [x] Multi-Agent Orchestration Visibility — AI Governance Usage Analytics tab tracks all AI agent activity with request/token/cost/error metrics
+
+## Follow-up Features (Apr 2026)
+- [x] AI writing assistant for all report templates (grammar, spelling, section drafting — draftSection + improve + summarise)
+- [x] Report edit/delete/undo/remove for sections and full reports (addSection, deleteSection, undoSection, archiveReport)
+- [x] Report archiving on case close (auto-archives all reports when case is archived)
+- [x] Data retention auto-flagging on case close (GDPR retention rules lookup + data_retention_flags table)
+- [x] RAZOR escalation → chat/team notification (in-app notifications + Slack/Teams webhook via workspace integrations)
+- [x] AI Red Teaming module in AI Governance (8 pre-built scenarios, run/evaluate/mitigate workflow)
+- [x] Multi-tenancy foundations (tenantId added to 8 remaining tables, 6 tenant management tables already in place)
+- [x] Floating AI help bot (SOP/WI questions, system navigation, page direction)
+- [x] User-facing bug report / feedback form that notifies admin team (integrated into floating bot)

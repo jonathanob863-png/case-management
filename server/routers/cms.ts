@@ -8,6 +8,7 @@ import { notifyOwner } from "../_core/notification";
 import { invokeLLM } from "../_core/llm";
 import { evaluateNotificationRules } from "../notificationEvaluator";
 import { getDb } from "../db";
+import { rawQuery, rawExecute } from "../rawDb";
 import {
   cases, caseNotes, caseArchive, caseTemplates,
   teamMembers, ptoRequests, somPassdowns, caseAuditLog,
@@ -243,6 +244,31 @@ export const cmsRouter = router({
           createdAt: c.createdAt,
         });
         await db.delete(caseNotes).where(eq(caseNotes.caseId, input.id));
+        // ── Archive all reports linked to this case ──────────────────────────
+        try {
+          await rawExecute(
+            `UPDATE case_reports SET status = 'archived', updatedAt = NOW() WHERE caseId = ? AND status != 'archived'`,
+            [input.id]
+          );
+        } catch { /* non-blocking */ }
+        // ── Auto-flag data retention based on GDPR rules ─────────────────────
+        try {
+          const region = c.region || 'EU_EEA';
+          const recordType = (c.template || 'orp').toLowerCase();
+          const retentionRows = await rawQuery(
+            `SELECT retention_days, legal_reference FROM gdpr_retention_rules WHERE region = ? AND record_type = ? ORDER BY retention_days DESC LIMIT 1`,
+            [region.includes('EU') || region.includes('EMEA') ? 'EU_EEA' : region, recordType]
+          ) as any[];
+          const retentionDays = retentionRows[0]?.retention_days ?? 365;
+          const legalRef = retentionRows[0]?.legal_reference ?? 'Default 1-year retention';
+          const retentionExpiry = new Date(Date.now() + retentionDays * 86400000);
+          await rawExecute(
+            `INSERT INTO data_retention_flags (tenant_id, case_ref, case_title, region, record_type, retention_days, retention_expiry, legal_reference, flagged_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE retention_days = VALUES(retention_days), retention_expiry = VALUES(retention_expiry)`,
+            [ctx.user.tenantId ?? 1, c.caseRef, c.title, c.region, recordType, retentionDays, retentionExpiry, legalRef, ctx.user.name ?? 'system']
+          );
+        } catch { /* non-blocking — table may not exist yet */ }
         await doSoftDelete(db, cases, eq(cases.id, input.id));
         await logAudit(db, "CASE_ARCHIVED", ctx.user.email ?? "", ctx.user.name ?? "", c.caseRef, `Archived: ${c.title}`);
         await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);

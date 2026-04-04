@@ -62,6 +62,7 @@ import { attestationRouter } from "./routers/attestation";
 import { aiGovernanceRouter } from "./routers/aiGovernance";
 import { gdprGatingRouter } from "./routers/gdprGating";
 import { execIntelRouter } from "./routers/execIntel";
+import { platformAssistantRouter } from "./routers/platformAssistant";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -146,6 +147,7 @@ export const appRouter = router({
   iam: iamRouter,
   jml: jmlRouter,
   helpCentre: helpCentreRouter,
+  platformAssistant: platformAssistantRouter,
   ragRecommender: ragRecommenderRouter,
   system: systemRouter,
   apiKeys: apiKeysRouter,

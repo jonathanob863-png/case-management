@@ -222,6 +222,86 @@ export const caseWorkflowRouter = router({
         return { success: true };
       }),
 
+    /** Add a new section to a report */
+    addSection: protectedProcedure
+      .input(z.object({
+        reportId: z.number(),
+        sectionKey: z.string(),
+        title: z.string(),
+        afterKey: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const rows = await rawQuery(`SELECT sections FROM case_reports WHERE id = ?`, [input.reportId]);
+        const report = (rows as any[])[0];
+        if (!report) throw new TRPCError({ code: "NOT_FOUND", message: "Report not found" });
+        let sections = typeof report.sections === "string" ? JSON.parse(report.sections) : report.sections;
+        const newSection = { key: input.sectionKey, title: input.title, value: "", completed: false };
+        if (input.afterKey) {
+          const idx = sections.findIndex((s: any) => s.key === input.afterKey);
+          sections.splice(idx + 1, 0, newSection);
+        } else {
+          sections.push(newSection);
+        }
+        await rawExecute(`UPDATE case_reports SET sections = ?, updatedAt = NOW() WHERE id = ?`, [JSON.stringify(sections), input.reportId]);
+        return { success: true };
+      }),
+
+    /** Delete a section from a report (archives content first) */
+    deleteSection: protectedProcedure
+      .input(z.object({ reportId: z.number(), sectionKey: z.string() }))
+      .mutation(async ({ input }) => {
+        const rows = await rawQuery(`SELECT sections FROM case_reports WHERE id = ?`, [input.reportId]);
+        const report = (rows as any[])[0];
+        if (!report) throw new TRPCError({ code: "NOT_FOUND", message: "Report not found" });
+        let sections = typeof report.sections === "string" ? JSON.parse(report.sections) : report.sections;
+        const removed = sections.find((s: any) => s.key === input.sectionKey);
+        if (removed && removed.value) {
+          // Archive the deleted section content for undo
+          await rawExecute(
+            `INSERT INTO section_archives (module, record_id, section_key, content, archived_by, notes) VALUES ('case_report', ?, ?, ?, 'system', 'auto-archived on delete')`,
+            [input.reportId, input.sectionKey, typeof removed.value === 'string' ? removed.value : JSON.stringify(removed.value)]
+          );
+        }
+        sections = sections.filter((s: any) => s.key !== input.sectionKey);
+        await rawExecute(`UPDATE case_reports SET sections = ?, updatedAt = NOW() WHERE id = ?`, [JSON.stringify(sections), input.reportId]);
+        return { success: true, archivedContent: removed?.value || null };
+      }),
+
+    /** Undo last section edit — restores from section_archives */
+    undoSection: protectedProcedure
+      .input(z.object({ reportId: z.number(), sectionKey: z.string() }))
+      .mutation(async ({ input }) => {
+        // Get the most recent archive for this section
+        const archives = await rawQuery(
+          `SELECT content FROM section_archives WHERE module = 'case_report' AND record_id = ? AND section_key = ? ORDER BY archived_at DESC LIMIT 1`,
+          [input.reportId, input.sectionKey]
+        ) as any[];
+        if (!archives.length) throw new TRPCError({ code: "NOT_FOUND", message: "No previous version found" });
+        const previousContent = archives[0].content;
+        // Update the section with the archived content
+        const rows = await rawQuery(`SELECT sections FROM case_reports WHERE id = ?`, [input.reportId]);
+        const report = (rows as any[])[0];
+        if (!report) throw new TRPCError({ code: "NOT_FOUND", message: "Report not found" });
+        let sections = typeof report.sections === "string" ? JSON.parse(report.sections) : report.sections;
+        sections = sections.map((s: any) => {
+          if (s.key === input.sectionKey) return { ...s, value: previousContent };
+          return s;
+        });
+        await rawExecute(`UPDATE case_reports SET sections = ?, updatedAt = NOW() WHERE id = ?`, [JSON.stringify(sections), input.reportId]);
+        return { success: true, restoredContent: previousContent };
+      }),
+
+    /** Archive a report (mark as archived, preserve content) */
+    archiveReport: protectedProcedure
+      .input(z.object({ reportId: z.number() }))
+      .mutation(async ({ input }) => {
+        await rawExecute(
+          `UPDATE case_reports SET status = 'archived', updatedAt = NOW() WHERE id = ?`,
+          [input.reportId]
+        );
+        return { success: true };
+      }),
+
     submitForReview: protectedProcedure
       .input(z.object({ reportId: z.number(), reviewerName: z.string().optional() }))
       .mutation(async ({ input, ctx }) => {

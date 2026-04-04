@@ -6,6 +6,7 @@ import RouteErrorBoundary from "./components/RouteErrorBoundary";
 import WorkspaceLayout from "./components/WorkspaceLayout";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import SmartRoot from "./components/SmartRoot";
+import { FloatingHelpBot } from "./components/FloatingHelpBot";
 import { lazy, Suspense } from "react";
 import { Loader2 } from "lucide-react";
 
@@ -319,6 +320,7 @@ function App() {
         <TooltipProvider>
           <Toaster />
           <Router />
+          <FloatingHelpBot />
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>
