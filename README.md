@@ -1,6 +1,6 @@
-# TriveraCore — Team Operations Portal
+# TriveraCore — Intelligence Operations Platform
 
-TriveraCore is a unified, full-stack operations platform built for intelligence, compliance, and case management teams. It consolidates case tracking, OSINT monitoring, regulatory compliance, financial crime analysis, identity governance, and operational reporting into a single authenticated web application.
+TriveraCore is a unified, full-stack operations platform built for intelligence, investigations, executive protection, compliance, and case management teams. It consolidates over 90 operational tools — including case tracking, OSINT monitoring, regulatory compliance across 6 frameworks, financial crime analysis, identity governance, HR investigations, KYC/AML screening, and AI-powered reporting — into a single authenticated web application with 9 dedicated workspaces.
 
 ---
 
@@ -8,25 +8,20 @@ TriveraCore is a unified, full-stack operations platform built for intelligence,
 
 1. [Overview](#overview)
 2. [Tech Stack](#tech-stack)
-3. [Module Reference](#module-reference)
-   - [Core](#core)
-   - [Intelligence](#intelligence)
-   - [Operations](#operations)
-   - [Compliance](#compliance)
-   - [Platform](#platform)
-   - [Admin](#admin)
-   - [Support](#support)
-4. [Architecture](#architecture)
-5. [Database](#database)
-6. [Authentication](#authentication)
-7. [Scheduled Jobs](#scheduled-jobs)
-8. [Notification Rules Engine](#notification-rules-engine)
-9. [File Storage](#file-storage)
-10. [LLM Integration](#llm-integration)
-11. [Development Setup](#development-setup)
-12. [Environment Variables](#environment-variables)
-13. [Testing](#testing)
-14. [Deployment](#deployment)
+3. [Workspace Architecture](#workspace-architecture)
+4. [Module Reference](#module-reference)
+5. [Architecture](#architecture)
+6. [Database](#database)
+7. [Authentication](#authentication)
+8. [Scheduled Jobs](#scheduled-jobs)
+9. [Notification Rules Engine](#notification-rules-engine)
+10. [File Storage](#file-storage)
+11. [LLM Integration](#llm-integration)
+12. [Development Setup](#development-setup)
+13. [Environment Variables](#environment-variables)
+14. [Testing](#testing)
+15. [Deployment](#deployment)
+16. [Roadmap](#roadmap)
 
 ---
 
@@ -34,14 +29,17 @@ TriveraCore is a unified, full-stack operations platform built for intelligence,
 
 TriveraCore is designed for operational teams that need a single pane of glass across:
 
-- **Case management** — intake, triage, SLA tracking, analyst assignment, and weekly recap generation
-- **OSINT & intelligence** — RAZOR feed monitoring, geo-intel mapping, subject profiling, and collection planning
-- **Regulatory compliance** — ISO 27001, GDPR, NIST CSF, SOX, and ITIL audit tracking
-- **Financial crime** — PEP/sanctions screening, MLRO workflows, crypto reporting, and SAR drafting
+- **Case management** — intake, triage, SLA tracking, analyst assignment, kanban workflow, and AI-powered weekly recap generation with Google Slides export
+- **OSINT & intelligence** — RAZOR feed monitoring with 9 configurable monitors, geo-intel mapping, subject profiling, collection planning, and AI threat classification
+- **Regulatory compliance** — ISO 27001, GDPR, NIST CSF, SOX, SOC 2, and ITIL audit tracking with MCA/RCSA attestation workflows
+- **Financial crime** — PEP/sanctions screening, MLRO workflows, crypto investigation reporting, and SAR drafting
+- **Executive protection** — executive intelligence monitoring, online risk profiling, PII exposure tracking, and digital footprint analysis
+- **HR investigations** — workplace investigation case management with 5W methodology and evidence tracking
+- **KYC/AML** — customer due diligence profiles, risk scoring, enhanced due diligence workflows, and compliance reporting
 - **Identity & access** — role-based access control, JML lifecycle, access reviews, and SIEM event monitoring
-- **Operational analytics** — team workload, hours capacity, scorecard KPIs, and automated report generation
+- **Operational analytics** — team workload, hours capacity, scorecard KPIs, cost tracking, and automated report generation
 
-All modules share a common authentication layer, notification system, activity audit log, and role-based access control.
+All modules share a common authentication layer, notification system, activity audit log, and role-based access control. The platform includes 116 page components, 62 tRPC routers, and 32 standard operating procedures.
 
 ---
 
@@ -49,7 +47,7 @@ All modules share a common authentication layer, notification system, activity a
 
 | Layer | Technology |
 |---|---|
-| **Frontend** | React 19, Tailwind CSS 4, shadcn/ui (Radix UI), Wouter routing |
+| **Frontend** | React 19, Tailwind CSS 4, shadcn/ui (Radix UI), Wouter routing, Chart.js, D3.js |
 | **API layer** | tRPC 11 (end-to-end type safety, no REST boilerplate) |
 | **Backend** | Node.js, Express 4, TypeScript |
 | **Database** | MySQL / TiDB (Drizzle ORM for schema tables, raw mysql2 pool for legacy tables) |
@@ -57,109 +55,156 @@ All modules share a common authentication layer, notification system, activity a
 | **File storage** | AWS S3 (or any S3-compatible store — Cloudflare R2, MinIO) |
 | **AI/LLM** | OpenAI API or any OpenAI-compatible endpoint (Azure OpenAI, Ollama, LM Studio) |
 | **Maps** | Google Maps JavaScript API (standard API key) |
-| **Charts** | Chart.js, D3.js |
 | **Testing** | Vitest |
 | **Build** | Vite (frontend), esbuild (server bundle) |
 
 ---
 
+## Workspace Architecture
+
+TriveraCore organises its 90+ modules into 9 dedicated workspaces, each with its own sidebar navigation. The workspace is automatically detected based on the current URL path.
+
+| Workspace | Description | Key Modules |
+|---|---|---|
+| **Case Management** | Full case lifecycle management | Cases, Analyst Queue, Case Stream, Review Workflow, Service Requests |
+| **RAZOR Intelligence** | OSINT monitoring and threat analysis | Central Command, 9 Monitors, Geo Map, Search Builder, RAZOR AI, Escalations, Shift Brief, Watchlist |
+| **Executive Protection** | Executive risk and digital footprint | Online Risk Profile, Subject Monitoring, PII Removal, Exec Intel Dashboard |
+| **Financial Intelligence** | Financial crime and sanctions | Financial Investigations, KYC/AML Hub, Sanctions Screening, PEP Matching, Crypto Reports |
+| **Investigations** | Cross-functional investigation tools | HR Investigations, Supply Chain, Investigation Case Files, Entity Graph, Entity Register, Country Risk, Search Builder, Reports (IR, DDRS, RA) |
+| **Compliance & Governance** | Multi-framework regulatory compliance | Compliance Hub, MCA/RCSA Attestation, AI Governance, ISO/ITIL/NIST/SOC 2/SOX Audits, GDPR Compliance, GDPR Breach Register, PII Removal |
+| **Operations & Team** | Team management and reporting | T&D Dashboard, Team Workload, Hours Capacity, Schedule, Scorecard, Report Builder, Weekly/Monthly Reports, Cost Scorecard, Activity Log |
+| **Knowledge Base** | Documentation and training | SOP Bot, Platform Docs, Help Centre, Training Portal, Training Centre, Videos, System Presentation |
+| **Administration** | Platform configuration and governance | Admin Console, System Health, Security Log, Identity Governance, SaaS Clients, AI Analysts, API Keys, Deployment Settings, Team Analytics, Exec Summary |
+
+---
+
 ## Module Reference
 
-### Core
+### Case Management
 
 | Module | Path | Description |
 |---|---|---|
-| **Dashboard** | `/hub` | Unified KPI dashboard — SR pending, SLA breaches, open cases, RAZOR alerts, ISO compliance, overdue CAs, PEP matches, sanctions hits, MLRO queue. Includes manager portal, team capacity bar, approval queue, and live case stream. |
-| **Case Management** | `/cms` | Full case lifecycle — create, assign, update status, SLA tracking, priority flags, @mention notifications, comment threads, weekly recap AI generation, and Google Slides export. Sub-portals: Admin, Analyst, Archive, PTO, Schedule, SOM, Team views. |
-| **Service Requests** | `/service-requests` | Intake form for service requests with SLA tracking, requester portal (`/request-status`), and approval workflow. |
-| **RAZOR Intelligence** | `/razor` | OSINT feed aggregator — RSS ingestion, AI-scored articles, escalation queue, keyword filtering, and source management. |
-| **SOP Bot** | `/sop-bot` | RAG-powered chatbot that answers questions against the team's Standard Operating Procedures library. |
-| **Training** | `/training` | LMS-backed training portal with video modules, quizzes, completion tracking, and onboarding flows. |
-| **Activity Log** | `/activity-log` | Immutable audit trail of all user actions across the platform with search and filter. |
-| **Case Stream** | `/case-stream` | Real-time feed of case updates, comments, and status changes across all open cases. |
+| **Dashboard** | `/hub` | Unified KPI dashboard — open cases, SLA breaches, RAZOR alerts, ISO compliance, sanctions hits, PEP matches, MLRO queue. Manager portal with approval queue, team capacity, and live case stream. |
+| **Case Management** | `/cms` | Full case lifecycle — create, assign, update status, SLA tracking, priority flags, @mention notifications, comment threads, AI weekly recap generation, and Google Slides export. Sub-portals: Admin, Analyst, Archive, PTO, Schedule, SOM, Team. |
+| **Analyst Queue** | `/analyst-queue` | Personal analyst case queue with priority sorting, status filters, and workload indicators. |
+| **Case Stream** | `/case-stream` | Kanban workflow board with 7 columns (Requested → Delivered), drag-and-drop case advancement, and service type filtering. |
+| **Review Workflow** | `/review-workflow` | Manager review and approval queue for completed cases with status tracking and reviewer assignment. |
+| **Service Requests** | `/service-requests` | Intake form for service requests with SLA tracking, GDPR confirmation, requester portal (`/request-status`), and approval workflow. |
 
----
-
-### Intelligence
+### RAZOR Intelligence
 
 | Module | Path | Description |
 |---|---|---|
-| **Intel Registers** | `/intel-registers` | Structured intelligence register for logging, categorising, and tracking intelligence items and sources. |
-| **Location Monitor** | `/location-monitor` | Personnel itinerary tracking with proximity alerts — monitors when tracked individuals enter defined radius zones. Auto-creates DB tables on startup. |
-| **Geo Intel Map** | `/geo-intel-map` | Google Maps overlay combining RAZOR feed pins, country risk choropleth, and custom intel markers. |
-| **Globe Intel** | `/globe-intel` | D3-powered 3D globe visualisation of country risk ratings from the Country Risk Register. |
-| **Intel Reports** | `/intel-report` | AI-assisted intelligence report generator with structured templates and export. |
-| **Collection Planning** | `/intel-collection-plan` | Intelligence collection plan builder — requirements, sources, tasking, and review cycles. |
-| **Country Risk Assessment** | `/country-risk-assessment` | Per-country risk assessment workflow with scoring matrix and analyst sign-off. |
+| **RAZOR Dashboard** | `/razor` | OSINT feed aggregator — RSS ingestion, AI-scored articles, escalation queue, keyword filtering, source management, and auto-refresh. Sub-views: Central Command, 9 Monitors, Geo Map, Search Builder, RAZOR AI (Sentinel), Escalations, Shift Brief, Watchlist, Feed Sources. |
 | **Monitoring Searches** | `/monitoring-searches` | Saved search management, Person of Interest (POI) profiles, watchlist, and AI-suggested search term expansion. |
-| **Monitoring Escalation** | `/monitoring-escalation` | Alert escalation management by category — create, update status, and track resolution across escalation tiers. |
+| **Monitoring Escalation** | `/monitoring-escalation` | Alert escalation management by category — create, update status, and track resolution across escalation tiers with owner notifications. |
+
+### Executive Protection
+
+| Module | Path | Description |
+|---|---|---|
 | **Online Risk Profile** | `/online-risk-profile` | Subject digital footprint profiling — generates targeted search URLs, tracks exposure findings, and exports to Google Docs. |
-| **Financial Intelligence** | `/financial-intelligence` | Sanctions quick-search and AI-assisted SAR draft generation for financial intelligence workflows. |
-
----
-
-### Operations
-
-| Module | Path | Description |
-|---|---|---|
-| **T&D Dashboard** | `/td-dashboard` | Training and development KPI dashboard — completion rates, overdue training, team progress. |
-| **Team Workload** | `/team-workload` | Analyst workload distribution — task counts, capacity bars, reassignment logging, and workload history. |
-| **Reports Dashboard** | `/reports` | Aggregated reporting hub linking to all report types across the platform. |
-| **Schedule** | `/cms/schedule` | Team calendar with PTO, public holidays (EMEA/APAC/custom regions), and task scheduling. |
-| **Hours Capacity** | `/hours-capacity` | Weekly hours logging, capacity planning per analyst, bulk import from team data, and utilisation tracking. |
-| **Report Builder** | `/automated-reports` | AI-generated report suite — Daily Brief, Weekly Ops, Monthly Summary, and QBR Pack. One-click generation and distribution. |
-| **Scorecard** | `/scorecard` | Team performance scorecard with configurable KPIs, trend charts, and period-over-period comparison. |
-| **Saved Snapshots** | `/saved-snapshots` | Dashboard snapshot history — save, label, set baseline, and compare KPI states over time. |
-
----
-
-### Compliance
-
-| Module | Path | Description |
-|---|---|---|
-| **Compliance Hub** | `/compliance` | Central compliance dashboard aggregating status across all frameworks (ISO, GDPR, NIST, SOX, ITIL). |
-| **Periodic Reviews** | `/periodic-reviews` | Scheduled review management — create, assign, track completion, and escalate overdue reviews. |
-| **Financial Investigations** | `/financial-investigations` | PEP screening, sanctions checking, MLRO case management, and financial crime workflow tracking. |
-| **ISO Audit** | `/iso-audit` | ISO 27001 audit management — control library, findings, corrective actions (with auto-overdue detection), and evidence tracking. |
-| **GDPR Compliance** | `/gdpr-compliance` | GDPR compliance dashboard — ROPA, lawful basis tracking, DPA register, and compliance scoring. |
-| **GDPR Breach Register** | `/gdpr-breach` | Data breach incident register — log, classify, notify (owner auto-alerted on new breach), and track ICO reporting deadlines. |
 | **Subject Monitoring** | `/subject-monitoring` | Data subject request tracking — SARs, erasure requests, rectification, and response deadline management. |
-| **Entity Register** | `/entity-register` | Legal entity and third-party register with risk classification and review scheduling. |
-| **Country Risk Register** | `/country-risk` | Country risk ratings database — seed 30+ countries with one click, used by Globe Intel and Geo Intel Map. |
 | **PII Removal** | `/pii-removal` | PII exposure tracking — AI-powered analysis, per-platform removal requests, and status tracking. |
+| **Exec Intel Dashboard** | `/exec-intel` | Executive intelligence monitoring — company and executive profiles, sentiment analysis, negative findings tracking, PII gap analysis, and approval workflows. |
 
----
-
-### Platform
-
-| Module | Path | Description |
-|---|---|---|
-| **Stakeholder Portals** | `/stakeholder-portals` | Configurable external-facing portals for stakeholders — admin management and read-only view. |
-| **Notification Rules** | `/notification-rules` | Configurable rule engine — define triggers (case priority, country risk change, ISO overdue, etc.), conditions, and delivery channels. Activity log with CSV export. |
-| **Integrations** | `/workspace-integrations` | Webhook-based integrations — Slack, Teams, email, and custom endpoints. Event log, test fire, and delivery receipts. |
-
----
-
-### Admin
+### Financial Intelligence
 
 | Module | Path | Description |
 |---|---|---|
-| **Admin Console** | `/admin` | User management (role assignment: admin / user / requester), system configuration, and platform settings. |
-| **System Health** | `/system-health` | Live service health checks, scheduler status, DB connectivity, and dependency versions. |
-| **Security Log** | `/security-log` | SIEM event viewer — filter by severity/type, webhook management, blocked IP list, and anomaly statistics. |
-| **Identity Governance** | `/identity-governance` | IAM role management, user-role assignments, access reviews, and JML (Joiner/Mover/Leaver) lifecycle tracking. |
+| **Financial Investigations** | `/financial-investigations` | Due diligence reports, PEP screening, sanctions checking, MLRO case management, regulatory frameworks, and audit trail. |
+| **KYC/AML Hub** | `/kyc-aml` | Customer due diligence profiles with risk scoring, enhanced due diligence workflows, document verification, and compliance reporting. |
+| **Financial Crime Report** | `/financial-crime-report` | AI-assisted financial crime investigation report generator with structured templates and export. |
+| **Crypto Report** | `/crypto-report` | Cryptocurrency investigation report generator — wallet analysis, transaction tracing, and exchange identification. |
+
+### Investigations
+
+| Module | Path | Description |
+|---|---|---|
+| **HR Investigations** | `/hr-investigations` | Workplace investigation case management — 5W methodology (Who, What, When, Where, Why), evidence tracking, witness management, and outcome recording. |
+| **Supply Chain Investigations** | `/supply-chain` | Supply chain risk investigation management with supplier profiling and risk assessment. |
+| **Investigation Case Files** | `/investigation-case-files` | Cross-functional investigation case file management with document attachments and status tracking. |
+| **Entity Graph** | `/entity-graph` | Visual entity relationship mapping — network analysis, connection discovery, and link charting. |
+| **Entity Register** | `/entity-register` | Legal entity and third-party register with risk classification and review scheduling. |
+| **Country Risk Register** | `/country-risk` | Country risk ratings database — 30+ countries with risk scoring, used by Globe Intel and Geo Intel Map. |
+| **Investigation Report** | `/investigation-report` | AI-assisted investigation report generator with structured templates and Google Docs export. |
+| **DDRS Report** | `/ddrs-report` | Due Diligence Research Summary report generator with automated research and Google Docs export. |
+| **Risk Assessment** | `/risk-assessment` | Travel/Event/Geopolitical risk assessment report generator with Google Docs export. |
+
+### Compliance & Governance
+
+| Module | Path | Description |
+|---|---|---|
+| **Compliance Hub** | `/compliance` | Central compliance dashboard aggregating status across all frameworks (ISO, GDPR, NIST, SOX, SOC 2, ITIL). |
+| **Compliance Workspace** | `/compliance-workspace` | Detailed compliance workspace with framework-specific views and action tracking. |
+| **Document Vault** | `/compliance-vault` | Secure document repository for compliance evidence, policies, and audit documentation. |
+| **Periodic Reviews** | `/periodic-reviews` | Scheduled review management — create, assign, track completion, and escalate overdue reviews. |
+| **MCA/RCSA Attestation** | `/attestation` | Management Control Assessment / Risk and Control Self-Assessment — 12 controls across 8 categories with assessment cycles, risk scoring, and completion tracking. |
+| **AI Governance** | `/ai-governance` | AI usage monitoring — model usage logs, estimated costs, response times, and governance policy compliance. |
+| **ISO Audit** | `/iso-audit` | ISO 27001 audit management — control library, findings, corrective actions (with auto-overdue detection), and evidence tracking. |
+| **ITIL Audit** | `/itil-audit` | ITIL framework audit management with service management controls and compliance tracking. |
+| **NIST Audit** | `/nist-audit` | NIST Cybersecurity Framework audit management with control assessment and gap analysis. |
+| **SOC 2 Audit** | `/soc2-audit` | SOC 2 Type II audit management with trust service criteria tracking and evidence collection. |
+| **SOX Audit** | `/sox-audit` | Sarbanes-Oxley compliance audit management with financial control assessment. |
+| **GDPR Compliance** | `/gdpr-compliance` | GDPR compliance dashboard — ROPA, lawful basis tracking, DPA register, and compliance scoring. |
+| **GDPR Breach Register** | `/gdpr-breach` | Data breach incident register — log, classify, notify (owner auto-alerted), and track ICO reporting deadlines. |
+| **GDPR Case Gating** | `/gdpr-case-gating` | GDPR compliance gating for case creation — ensures lawful basis is documented before case proceeds. |
+
+### Operations & Team
+
+| Module | Path | Description |
+|---|---|---|
+| **T&D Dashboard** | `/td-dashboard` | Task and development dashboard — task creation, assignment, status tracking, kanban view, and AI-powered weekly recap generation. |
+| **Team Workload** | `/team-workload` | Analyst workload distribution — active cases, high priority counts, overdue tracking, hours logged, and workload history. |
+| **Hours Capacity** | `/hours-capacity` | Weekly hours logging, capacity planning per analyst, bulk import from team data, and utilisation tracking. |
+| **Schedule** | `/cms/schedule` | Team calendar with shift patterns (7am-5pm, 12pm-10pm), PTO, LOA, regional grouping (APAC, EMEA, MPK, SOMs), and month navigation. |
+| **Analyst Schedules** | `/analyst-schedules` | Analyst schedule management with weekly coverage overview, minimum coverage thresholds, and bulk CSV import. |
+| **Coverage Report** | `/analyst-coverage` | Weekly coverage analysis derived from analyst schedules — 7-day grid, shift window coverage, and CSV export. |
+| **Bulk Team Upload** | `/bulk-team-upload` | Team member management with CSV bulk upload, individual add/edit, and role/region assignment. |
+| **Report Builder** | `/automated-reports` | AI-generated report suite — Daily Brief, Weekly Ops, Monthly Summary, and QBR Pack. |
+| **Report Templates** | `/report-templates` | 64 report templates linked to products with clone, edit, and delete capabilities. |
+| **Weekly Report** | `/weekly-report` | Auto-generated weekly operational summary with regional breakdown, hours summary, staffing comparison, and PDF export. |
+| **Monthly Report** | `/monthly-report` | Monthly operational summary with trend analysis and period-over-period comparison. |
+| **Scorecard** | `/scorecard` | Team performance scorecard — 7 KPIs across 4 regions (Global, APAC, EMEA, AMER), trend charts, target tracking, AI narrative generation, anomaly detection, and CSV bulk import. |
+| **Cost Scorecard** | `/cost-scorecard` | Cost tracking and analysis — average cost per product, analyst hourly rates, and cost efficiency metrics. |
+| **Saved Snapshots** | `/saved-snapshots` | Dashboard snapshot history — save, label, set baseline, and compare KPI states over time. |
+| **Team Updates Hub** | `/team-updates` | Internal communications hub — pinned updates, announcements, policy changes, and shift notes with category filtering. |
+| **Product Catalogue** | `/product-catalogue` | Product and service catalogue management with categorisation and pricing. |
+| **Activity Log** | `/activity-log` | Immutable audit trail of all user actions across the platform with search, filter (INFO/WARN/ERROR/SECURITY), and pagination. |
+
+### Knowledge Base
+
+| Module | Path | Description |
+|---|---|---|
+| **SOP Bot** | `/sop-bot` | RAG-powered chatbot that answers questions against the team's 32 Standard Operating Procedures. Includes Advanced AI Multi-Step Resolver and Gap Analyser. |
+| **Platform Docs** | `/platform-docs` | Comprehensive platform documentation with 18 sections covering architecture, modules, and configuration. |
+| **Help Centre** | `/help` | FAQ (22 entries across 7 categories), How-To Guides, Keyboard Shortcuts, and Knowledge Base CMS. |
+| **Training Portal** | `/training-portal` | LMS-backed training portal with learning tracks and completion tracking. |
+| **Training Centre** | `/training` | 23 training modules with 46 downloadable documents (SOPs and Working Instructions), 13-week onboarding curriculum, and team leaderboard. |
+| **Videos** | `/videos` | Platform overview and dashboard walkthrough videos. |
+| **System Presentation** | `/system-presentation` | Embedded platform overview presentation for onboarding and demos. |
+
+### Administration
+
+| Module | Path | Description |
+|---|---|---|
+| **My Dashboard** | `/my-dashboard` | Personalised analyst dashboard with custom widget configuration. |
+| **Admin Console** | `/admin` | User management (role assignment: admin / user / requester), system configuration, tenant management, AI analyst configuration, demo lead tracking, certificates, report history, and system health. First-run setup checklist included. |
+| **System Health** | `/system-health` | 8 automated health checks — cases, SLA breaches, RAZOR alerts, ISO compliance, escalations, country risk, and dashboard stats. Auto-refresh and self-diagnosis documentation. |
+| **Security Log** | `/security-log` | SIEM event viewer — login/logout/failure tracking, sanctions refresh events, webhook management, anomaly detection, and CEF CSV export. |
+| **Identity Governance** | `/identity-governance` | IAM role management — JML lifecycle (Joiner/Mover/Leaver), role catalogue, user-role assignments, and access reviews with expiry tracking. |
 | **SaaS Clients** | `/saas-admin` | Multi-tenant SaaS administration — tenant management, billing records, AI configuration, and invite management. |
 | **AI Analysts** | `/ai-analysts` | Virtual AI analyst configuration — persona, capability flags, and assignment to case queues. |
-| **Workspace Sharing** | `/workspace-sharing` | Cross-workspace data sharing configuration and access grants. |
-
----
-
-### Support
-
-| Module | Path | Description |
-|---|---|---|
-| **Help Centre** | `/help` | FAQ, quick reference guides, keyboard shortcuts, and a Knowledge Base CMS (admin article editor with markdown, tags, publish/draft, and seed defaults). |
-| **System Presentation** | `/system-presentation` | Embedded platform overview presentation for onboarding and demos. |
+| **Workspace Sharing** | `/workspace-sharing` | Cross-workspace cloning and shareable link generation with expiry settings. |
+| **Stakeholder Portals** | `/stakeholder-portals` | Configurable external-facing portals for stakeholders — admin management and read-only view. |
+| **Notification Rules** | `/notification-rules` | Configurable rule engine — define triggers, conditions, and delivery channels. Activity log with CSV export. |
+| **Integrations** | `/workspace-integrations` | Webhook-based integrations — Slack, Teams, email, and custom endpoints. Event log, test fire, and delivery receipts. |
+| **Build Your Platform** | `/build-your-own` | Platform configurator for building custom TriveraCore deployments. |
+| **API Keys** | `/api-keys` | API key management with REST API reference documentation. |
+| **Deployment Settings** | `/deployment-settings` | Deployment configuration and environment settings management. |
+| **AI Provider Settings** | `/ai-provider-settings` | AI provider configuration — model selection, endpoint configuration, and usage limits. |
+| **Team Analytics** | `/team-analytics` | HR analytics — headcount by department/region, contract types, salary bands, attrition rates, demographics, and risk analysis. |
+| **Exec Summary** | `/exec-summary` | Executive summary dashboard — 8 KPIs, 3 charts (weekly volume, by region, by priority), 60-second briefing, and cross-module links. |
 
 ---
 
@@ -168,19 +213,20 @@ All modules share a common authentication layer, notification system, activity a
 ```
 client/                     ← React 19 SPA (Vite)
   src/
-    pages/                  ← 76 page-level components
-    components/             ← Shared UI (DashboardLayout, NotificationBell, Map, AIChatBox, etc.)
+    pages/                  ← 116 page-level components
+    components/             ← Shared UI (WorkspaceLayout, DashboardLayout, NotificationBell, Map, AIChatBox, etc.)
     contexts/               ← React contexts
     hooks/                  ← Custom hooks
+    lib/trpc.ts             ← tRPC client binding
 
 server/
   _core/                    ← Framework plumbing (OAuth, context, LLM, image gen, maps, notifications)
-  routers/                  ← 37 tRPC feature routers
+  routers/                  ← 62 tRPC feature routers
   routers.ts                ← Root router (merges all feature routers)
   db.ts                     ← Drizzle query helpers
   rawDb.ts                  ← mysql2 connection pool for non-Drizzle tables
+  sop-docs/                 ← 32 Standard Operating Procedures (Markdown)
   notificationEvaluator.ts  ← Standalone notification rule evaluator
-  notificationEvaluator.test.ts
 
 drizzle/
   schema.ts                 ← Drizzle ORM schema (users, notifications, help_centre_articles, etc.)
@@ -246,7 +292,7 @@ Passwords are hashed with **bcryptjs** (12 rounds). Sessions are signed **JWT co
 2. After login, `/api/oauth/callback` sets a signed JWT session cookie
 3. Every tRPC request rebuilds `ctx.user` from the cookie via `server/_core/context.ts`
 
-This mode activates automatically when `VITE_APP_ID` and `OAUTH_SERVER_URL` are set. See `server/_core/oauth.ts` and `server/_core/sdk.ts` for the implementation.
+This mode activates automatically when `VITE_APP_ID` and `OAUTH_SERVER_URL` are set.
 
 **Role-based access:**
 - `admin` — full access including Admin Console, user management, and system configuration
@@ -267,7 +313,8 @@ All scheduled jobs run inside `server/_core/index.ts` using `setInterval`:
 | PEP Rescreen | Daily 02:00 | Re-screens all active PEP entities against latest sanctions data |
 | ISO Overdue Scan | Daily 08:00 | Marks corrective actions past their due date as Overdue and fires notification rules |
 | Location Proximity Check | 15 minutes | Checks personnel itineraries against monitored location zones and creates alerts |
-| SOP Seed | On startup | Upserts 25 default SOP documents into the knowledge base |
+| SOP Seed | On startup | Upserts 32 default SOP documents into the knowledge base |
+| Saved Search Execution | 15 minutes | Runs saved RAZOR searches and creates entries for matches |
 
 ---
 
@@ -323,7 +370,7 @@ const response = await invokeLLM({
 });
 ```
 
-LLM is used in: Weekly Recap generation, SAR draft generation, SOP Bot RAG answers, AI-suggested search terms, PII exposure analysis, Intel Report generation, and AI Analyst personas.
+LLM is used in: Weekly Recap generation, SAR draft generation, SOP Bot RAG answers, AI-suggested search terms, PII exposure analysis, Intel Report generation, AI Analyst personas, RAZOR threat classification, Scorecard narrative generation, anomaly detection, and report auto-population.
 
 **Configuration:**
 - Set `OPENAI_API_KEY` to use the OpenAI API with `gpt-4o`
@@ -489,6 +536,24 @@ RUN npm install -g pnpm && pnpm install && pnpm build
 EXPOSE 3000
 CMD ["node", "dist/index.js"]
 ```
+
+---
+
+## Roadmap
+
+### In Progress
+- MCP Security Controls — zero-trust access controls for AI connections to external enterprise data sources
+- AI Red Teaming Module — adversarial testing section in AI Governance to run automated attacks against TriveraCore's own AI features
+- Multi-Agent Orchestration Visibility — real-time dashboard showing AI agent actions with policy enforcement and cryptographic audit trails
+
+### Planned
+- Save AI output to case notes with "Save to Case" button
+- @Mentions and notifications in case comments
+- Shift Brief to Google Slides export
+- ISO findings register per audit cycle
+- Evidence file upload for findings and corrective actions
+- Global search across cases, RAZOR entries, SOPs, and reports
+- Report PDF export from Reports dashboard
 
 ---
 

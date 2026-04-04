@@ -1664,3 +1664,19 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Systematic browser test of 69 pages across all 8 workspaces — all rendering correctly
 - [x] Verify all sidebar links resolve to valid routes (0 broken links)
 - [x] Compile comprehensive operational audit report
+
+## Documentation & Fixes Update (Apr 2026)
+- [x] Explain SPA/client-side rendering to user
+- [x] Explain MCA/RCSA to user
+- [x] Review LinkedIn cybersecurity/AI SOC post
+- [x] Update README to reflect current platform state
+- [x] Update all SOPs to reflect new platform setup (15 new SOPs created, 46 total)
+- [x] Update user guide to reflect current platform (v2.0 — 13 sections, 9 workspaces, 36 SOP links)
+- [x] Fix RAZOR relative timestamps bug (root cause: new Date() vs Date.now() for bigint column, 529 entries fixed)
+- [x] Deduplicate Entity Register and Country Risk Register data (25 entity dupes + 15 country dupes removed)
+- [x] Populate empty modules with demo data (5 KYC profiles, 5 analyst schedules, exec intel already populated)
+
+## Agentic SOC Roadmap — LinkedIn-Inspired (Apr 2026)
+- [ ] MCP Security Controls — zero-trust access controls for AI connections to external enterprise data sources
+- [ ] AI Red Teaming Module — adversarial testing section in AI Governance to run automated attacks against TriveraCore's own AI features
+- [ ] Multi-Agent Orchestration Visibility — real-time dashboard showing what each AI agent is doing, action-level policy enforcement, cryptographic audit trails

@@ -113,7 +113,7 @@ export async function pollRssFeeds(): Promise<{ processed: number; created: numb
               feed.region ?? "GLOBAL",
               severity,
               "RSS Ingestion",
-              new Date(),
+              Date.now(),
             ]
           );
           newCount++;

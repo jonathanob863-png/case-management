@@ -1,120 +1,91 @@
-# Cost ScoreCard Dashboard — Standard Operating Procedure
+# Cost Scorecard — Standard Operating Procedure
 
-**Version:** 1.0  
-**Effective Date:** April 2026  
-**Owner:** Operations Manager  
-**Review Cycle:** Quarterly
+**Version:** 1.0
+**Owner:** Security Operations
+**Last Reviewed:** Q2 2026
+**Classification:** Internal Use Only
 
 ---
 
-## 1. Purpose
+### 1. Purpose
 
-The Cost ScoreCard Dashboard provides real-time cost-per-product analysis across all regions, enabling leadership to track operational efficiency, compare regional performance, and prepare Quarterly Business Review (QBR) packs. All data is automatically calculated from completed cases — no manual entry is required.
+The Cost Scorecard module provides a comprehensive tool for tracking and analyzing operational costs associated with product analysis. Its primary purpose is to calculate the average cost per product based on analyst hourly rates and time spent, enabling cost trend analysis, efficiency metric evaluation, and the generation of management reports. This facilitates background management review of operational cost-effectiveness and supports data-driven decision-making to optimize resource allocation.
 
-## 2. Scope
+---
 
-Applicable to operations managers, team leads, finance stakeholders, and senior leadership who require visibility into service delivery costs and performance metrics.
+### 2. Scope
 
-## 3. Data Sources
+This SOP applies to all personnel involved in the management and review of operational costs within the TriveraCore platform. This includes, but is not limited to, financial analysts, operations managers, and senior management who require access to cost-effectiveness data.
 
-The ScoreCard pulls data automatically from:
+---
 
-| Source | Data |
-|--------|------|
-| **Cases** | Completed cases with hours, product type, region, and completion dates |
-| **Team Members** | Analyst hourly rates by region |
-| **Case Templates** | Product type classification and projected hours |
+### 3. Roles and Responsibilities
 
-No manual data entry is required. Metrics update automatically as cases are completed through the review workflow.
+| Role                  | Responsibility                                                                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Financial Analyst** | - Review and validate cost data.<br>- Analyze cost trends and efficiency metrics.<br>- Prepare detailed reports for management review.         |
+| **Operations Manager**| - Oversee the use of the Cost Scorecard module.<br>- Ensure data accuracy and integrity.<br>- Implement efficiency improvements based on analysis. |
+| **Senior Management** | - Review summary reports to assess overall operational cost-effectiveness.<br>- Make strategic decisions based on cost analysis findings.      |
 
-## 4. Dashboard Tabs
+---
 
-### 4.1 Overview Tab
+### 4. Working Instructions
 
-Displays per-region KPI cards with:
-- Total products completed this week
-- Week-over-week change percentage
-- Breakdown by pillar (Intel, Protective Intel, Investigations)
-- Monitoring service counts
-- High-priority completion metrics
+#### 4.1 Accessing the Cost Scorecard
 
-### 4.2 Cost Analysis Tab
+1.  Log in to the TriveraCore platform.
+2.  Navigate to the main dashboard.
+3.  Click on the **Cost Scorecard** tab in the left-hand navigation menu, or navigate directly to `/cost-scorecard`.
 
-Shows cost-per-product breakdown by region:
+#### 4.2 Calculating Average Cost Per Product
 
-| Column | Calculation |
-|--------|-------------|
-| Product | Service product name from case template |
-| Count | Number of completed cases for this product |
-| Avg AHC | Average Actual Hours to Complete |
-| Avg Rate | Average analyst hourly rate for this product |
-| Cost per Product | Avg AHC × Avg Rate |
-| Total Cost | Cost per Product × Count |
+1.  From the Cost Scorecard dashboard, select the **"Calculate Average Cost"** button.
+2.  Input the required analyst hourly rates in the designated fields.
+3.  The system will automatically pull the time spent on each product from the activity logs.
+4.  Click **"Run Calculation"** to generate the average cost per product.
+5.  The results will be displayed in a table, which can be exported as a CSV file for further analysis. An audit trail of this action is recorded.
 
-Regional cost tiles show total cost, total hours, and average cost per case for each region.
+#### 4.3 Analyzing Cost Trends
 
-### 4.3 Pillars Tab
+1.  Select the **"Trend Analysis"** tab within the Cost Scorecard module.
+2.  Define the date range for the analysis.
+3.  The system will generate a line chart visualizing the cost trends over the selected period.
+4.  Hover over data points to view detailed cost information for specific dates.
 
-Breaks down metrics by operational pillar:
-- **Intelligence** — threat assessment, monitoring, open source research
-- **Protective Intelligence** — executive protection, travel security
-- **Investigations** — due diligence, fraud, compliance investigations
+#### 4.4 Generating Management Reports
 
-### 4.4 Trends Tab
+1.  Navigate to the **"Reporting"** section.
+2.  Select a report template from the dropdown menu (e.g., "Quarterly Cost Summary," "Efficiency Metrics Overview").
+3.  Click **"Generate Report"** to create a PDF report.
+4.  The report will be available for download and includes all relevant charts and data, in compliance with our data handling policies.
 
-12-week rolling charts showing:
-- Weekly completion counts by region
-- Weekly hours logged by region
-- Trend lines for identifying capacity issues
+---
 
-### 4.5 QBR Tab
+### 5. GDPR and Legal Compliance
 
-Monthly aggregated data for Quarterly Business Reviews:
-- Product-level cost breakdown with regional splits
-- Team cost analysis
-- Month-over-month comparisons
-- Exportable data for presentation packs
+-   All data within the Cost Scorecard module is classified as **Internal Use Only**.
+-   Access to this module is restricted to authorized personnel, and all user activity is logged for audit trail purposes.
+-   Personally Identifiable Information (PII) must not be entered into any free-text fields within this module.
+-   Data exports must be handled in accordance with the company's Data Protection Policy.
 
-## 5. Cost Calculation Logic
+---
 
-| Product Code | Calculation Method |
-|-------------|-------------------|
-| PT (Potential Threat) | All services in PT template — avg AHC × avg analyst rate |
-| PII | All services across PII templates — avg AHC × avg hourly rate |
-| ORP | All services in ORP Cadence template — avg AHC × avg hourly rate |
-| DOI | All services in DOI template — avg AHC × avg hourly rate |
-| Online Inv | All services in Online Investigation template — avg AHC × avg hourly rate |
-| 360 Mon | All 360 services — total cost × number of supported program members per region |
-| Intel Mon | All services in Intel Monitoring template — avg AHC × hourly analyst rate |
-| IR | All services in IR template — avg AHC × avg hourly rate |
+### 6. Data Retention
 
-## 6. Regional Structure
+| Data Type                  | Retention Period |
+| -------------------------- | ---------------- |
+| **Analyst Hourly Rates**   | 5 years          |
+| **Cost Calculation Results**| 7 years          |
+| **Management Reports**     | 10 years         |
+| **User Activity Logs**     | 7 years          |
 
-The dashboard supports four regions:
+---
 
-- **AMER** — Americas
-- **LATAM** — Latin America
-- **EMEA** — Europe, Middle East, and Africa
-- **APAC** — Asia Pacific
+### 7. Related Documents
 
-Each region's metrics are calculated independently and aggregated for global totals.
+-   Analyst Time Tracking — Standard Operating Procedure
+-   Data Protection Policy
 
-## 7. Targets and Variance
+---
 
-Managers can set weekly targets for key metrics:
-1. Navigate to the ScoreCard dashboard
-2. Targets are stored per metric, per region
-3. Variance indicators show performance against targets (green = on/above target, red = below)
-
-## 8. Export and Reporting
-
-- Click **Export** to download the current view as CSV
-- QBR data can be exported for presentation preparation
-- Weekly ScoreCard data feeds into the Automated Report Builder for weekly ops reports
-
-## 9. Related Documents
-
-- [Review Workflow SOP](review-workflow.md)
-- [Analyst Workflow SOP](analyst-workflow.md)
-- [Hours Capacity SOP](hours-capacity.md)
-- [Automated Reports SOP](automated-reports.md)
+*For queries about this SOP, contact the Security Operations team.*
