@@ -74,13 +74,13 @@ export default function ActivityLog() {
             value={search}
             onChange={(e) => handleSearch(e.target.value)}
             placeholder="Search actions, details, users..."
-            style={{ width: "100%", padding: "8px 10px 8px 32px", background: "#161b22", border: "1px solid #30363d", borderRadius: 8, color: "#e6edf3", fontSize: 13, boxSizing: "border-box" }}
+            style={{ width: "100%", padding: "8px 10px 8px 32px", background: "var(--card)", border: "1px solid #30363d", borderRadius: 8, color: "#e6edf3", fontSize: 13, boxSizing: "border-box" }}
           />
         </div>
         <select
           value={levelFilter}
           onChange={(e) => handleLevel(e.target.value)}
-          style={{ padding: "8px 12px", background: "#161b22", border: "1px solid #30363d", borderRadius: 8, color: "#e6edf3", fontSize: 13 }}
+          style={{ padding: "8px 12px", background: "var(--card)", border: "1px solid #30363d", borderRadius: 8, color: "#e6edf3", fontSize: 13 }}
         >
           <option value="">All Levels</option>
           <option value="INFO">INFO</option>
@@ -92,13 +92,13 @@ export default function ActivityLog() {
           value={caseFilter}
           onChange={(e) => handleCase(e.target.value)}
           placeholder="Filter by case ref..."
-          style={{ padding: "8px 12px", background: "#161b22", border: "1px solid #30363d", borderRadius: 8, color: "#e6edf3", fontSize: 13, width: 180 }}
+          style={{ padding: "8px 12px", background: "var(--card)", border: "1px solid #30363d", borderRadius: 8, color: "#e6edf3", fontSize: 13, width: 180 }}
         />
         <input
           value={userFilter}
           onChange={(e) => handleUser(e.target.value)}
           placeholder="Filter by user email..."
-          style={{ padding: "8px 12px", background: "#161b22", border: "1px solid #30363d", borderRadius: 8, color: "#e6edf3", fontSize: 13, width: 200 }}
+          style={{ padding: "8px 12px", background: "var(--card)", border: "1px solid #30363d", borderRadius: 8, color: "#e6edf3", fontSize: 13, width: 200 }}
         />
       </div>
 
@@ -119,13 +119,13 @@ export default function ActivityLog() {
             </div>
           );
         })}
-        <div style={{ marginLeft: "auto", padding: "10px 16px", borderRadius: 8, background: "#161b22", border: "1px solid #30363d", fontSize: 13, color: "#8b949e" }}>
+        <div style={{ marginLeft: "auto", padding: "10px 16px", borderRadius: 8, background: "var(--card)", border: "1px solid #30363d", fontSize: 13, color: "#8b949e" }}>
           Showing {visibleCount} of {filtered.length} entries
         </div>
       </div>
 
       {/* Log table */}
-      <div style={{ background: "#161b22", border: "1px solid #30363d", borderRadius: 10, overflow: "hidden" }}>
+      <div style={{ background: "var(--card)", border: "1px solid #30363d", borderRadius: 10, overflow: "hidden" }}>
         {isLoading ? (
           <div style={{ padding: 40, textAlign: "center", color: "#8b949e" }}>Loading activity log...</div>
         ) : filtered.length === 0 ? (
@@ -193,7 +193,7 @@ export default function ActivityLog() {
         <div style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>
           <button
             onClick={() => setPage(p => p + 1)}
-            style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 28px", background: "#161b22", border: "1px solid #30363d", borderRadius: 8, color: "#60a5fa", cursor: "pointer", fontSize: 13, fontWeight: 600 }}
+            style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 28px", background: "var(--card)", border: "1px solid #30363d", borderRadius: 8, color: "#60a5fa", cursor: "pointer", fontSize: 13, fontWeight: 600 }}
           >
             <ChevronDown size={15} />
             Load more ({remaining} remaining)

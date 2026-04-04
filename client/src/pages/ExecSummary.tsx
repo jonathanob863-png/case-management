@@ -11,7 +11,7 @@ Chart.register(...registerables);
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 function statusColour(val: number | null, good: "high" | "low", warn: number, danger: number): string {
-  if (val === null) return "text-slate-400";
+  if (val === null) return "text-muted-foreground";
   if (good === "high") {
     if (val >= warn) return "text-emerald-400";
     if (val >= danger) return "text-amber-400";
@@ -46,14 +46,14 @@ interface KpiCardProps {
 
 function KpiCard({ icon, label, value, unit, sub, colour, border }: KpiCardProps) {
   return (
-    <div className={`relative bg-slate-800/60 rounded-xl p-5 border ${border} backdrop-blur-sm`}>
+    <div className={`relative bg-card/60 rounded-xl p-5 border ${border} backdrop-blur-sm`}>
       <div className="flex items-start justify-between mb-3">
         <div className="p-2 rounded-lg bg-slate-700/50">{icon}</div>
         <span className="text-xs font-medium text-slate-500 uppercase tracking-widest">{label}</span>
       </div>
       <div className={`text-4xl font-black tabular-nums ${colour}`}>
         {value === null ? "—" : value}
-        {unit && <span className="text-xl font-semibold ml-1 text-slate-400">{unit}</span>}
+        {unit && <span className="text-xl font-semibold ml-1 text-muted-foreground">{unit}</span>}
       </div>
       {sub && <p className="text-xs text-slate-500 mt-1">{sub}</p>}
     </div>
@@ -90,10 +90,10 @@ function TrendChart({ data }: { data: { week: string; opened: number; closed: nu
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { labels: { color: "#94a3b8", font: { size: 11 } } } },
+        plugins: { legend: { labels: { color: "var(--muted-foreground)", font: { size: 11 } } } },
         scales: {
-          x: { ticks: { color: "#64748b" }, grid: { color: "rgba(100,116,139,0.15)" } },
-          y: { ticks: { color: "#64748b" }, grid: { color: "rgba(100,116,139,0.15)" } },
+          x: { ticks: { color: "var(--muted-foreground)" }, grid: { color: "rgba(100,116,139,0.15)" } },
+          y: { ticks: { color: "var(--muted-foreground)" }, grid: { color: "rgba(100,116,139,0.15)" } },
         },
       },
     });
@@ -126,8 +126,8 @@ function DonutChart({ data, colours, title }: { data: { label: string; value: nu
         maintainAspectRatio: false,
         cutout: "65%",
         plugins: {
-          legend: { position: "right", labels: { color: "#94a3b8", font: { size: 11 }, boxWidth: 12 } },
-          title: { display: true, text: title, color: "#cbd5e1", font: { size: 12 } },
+          legend: { position: "right", labels: { color: "var(--muted-foreground)", font: { size: 11 }, boxWidth: 12 } },
+          title: { display: true, text: title, color: "var(--muted-foreground)", font: { size: 12 } },
         },
       },
     });
@@ -152,17 +152,17 @@ export default function ExecSummary() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-slate-400 animate-spin" />
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-muted-foreground animate-spin" />
       </div>
     );
   }
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center gap-4">
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
         <Shield className="w-12 h-12 text-slate-500" />
-        <p className="text-slate-400">Authentication required to view the Executive Summary.</p>
+        <p className="text-muted-foreground">Authentication required to view the Executive Summary.</p>
         <Button onClick={() => { window.location.href = "/login"; }}>Sign In</Button>
       </div>
     );
@@ -175,29 +175,29 @@ export default function ExecSummary() {
   const priorityColours: Record<string, string> = { high: "#ef4444", regular: "#3b82f6", low: "#10b981" };
 
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-100 font-sans">
+    <div className="min-h-screen bg-background text-foreground font-sans">
       {/* ── Header ── */}
-      <header className="border-b border-slate-700/60 bg-slate-900/95 sticky top-0 z-10 backdrop-blur">
+      <header className="border-b border-border/60 bg-background/95 sticky top-0 z-10 backdrop-blur">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div>
             <div className="flex items-center gap-3">
               <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <h1 className="text-xl font-bold tracking-tight text-white">Executive Summary</h1>
-              <Badge variant="outline" className="text-xs border-slate-600 text-slate-400">LIVE</Badge>
+              <h1 className="text-xl font-bold tracking-tight text-foreground">Executive Summary</h1>
+              <Badge variant="outline" className="text-xs border-border text-muted-foreground">LIVE</Badge>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">Operations Intelligence Platform · {timestamp}</p>
           </div>
           <div className="flex items-center gap-2 flex-wrap justify-end">
-            <Button variant="ghost" size="sm" onClick={() => navigate("/cms")} className="text-slate-400 hover:text-white text-xs">
+            <Button variant="ghost" size="sm" onClick={() => navigate("/cms")} className="text-muted-foreground hover:text-foreground text-xs">
               <ExternalLink className="w-3 h-3 mr-1" />Cases
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => navigate("/razor")} className="text-slate-400 hover:text-white text-xs">
+            <Button variant="ghost" size="sm" onClick={() => navigate("/razor")} className="text-muted-foreground hover:text-foreground text-xs">
               <ExternalLink className="w-3 h-3 mr-1" />RAZOR
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => navigate("/financial-investigations")} className="text-slate-400 hover:text-white text-xs">
+            <Button variant="ghost" size="sm" onClick={() => navigate("/financial-investigations")} className="text-muted-foreground hover:text-foreground text-xs">
               <ExternalLink className="w-3 h-3 mr-1" />Fin Intel
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => navigate("/iso-audit")} className="text-slate-400 hover:text-white text-xs">
+            <Button variant="ghost" size="sm" onClick={() => navigate("/iso-audit")} className="text-muted-foreground hover:text-foreground text-xs">
               <ExternalLink className="w-3 h-3 mr-1" />ISO Audit
             </Button>
             <Button
@@ -205,12 +205,12 @@ export default function ExecSummary() {
               size="sm"
               onClick={() => refetch()}
               disabled={isLoading}
-              className="text-slate-400 hover:text-white"
+              className="text-muted-foreground hover:text-foreground"
             >
               <RefreshCw className={`w-4 h-4 mr-1.5 ${isLoading ? "animate-spin" : ""}`} />
               Refresh
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => navigate("/hub")} className="text-slate-400 hover:text-white">
+            <Button variant="ghost" size="sm" onClick={() => navigate("/hub")} className="text-muted-foreground hover:text-foreground">
               ← Hub
             </Button>
           </div>
@@ -219,13 +219,13 @@ export default function ExecSummary() {
 
       {isLoading ? (
         <div className="flex items-center justify-center py-32">
-          <Loader2 className="w-8 h-8 text-slate-400 animate-spin" />
-          <span className="ml-3 text-slate-400">Loading operational data…</span>
+          <Loader2 className="w-8 h-8 text-muted-foreground animate-spin" />
+          <span className="ml-3 text-muted-foreground">Loading operational data…</span>
         </div>
       ) : !data ? (
         <div className="flex items-center justify-center py-32">
           <AlertTriangle className="w-8 h-8 text-amber-400 mr-3" />
-          <span className="text-slate-400">Unable to load executive summary data.</span>
+          <span className="text-muted-foreground">Unable to load executive summary data.</span>
         </div>
       ) : (
         <main className="max-w-7xl mx-auto px-6 py-8">
@@ -317,16 +317,16 @@ export default function ExecSummary() {
 
           {/* ── Charts Row ── */}
           <section className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-            <div className="md:col-span-1 bg-slate-800/60 rounded-xl p-5 border border-slate-700/40">
-              <h3 className="text-sm font-semibold text-slate-300 mb-4">Weekly Case Volume</h3>
+            <div className="md:col-span-1 bg-card/60 rounded-xl p-5 border border-border/40">
+              <h3 className="text-sm font-semibold text-foreground mb-4">Weekly Case Volume</h3>
               {data.weeklyTrend.length > 0 ? (
                 <TrendChart data={data.weeklyTrend} />
               ) : (
                 <p className="text-slate-500 text-sm text-center py-12">No trend data available</p>
               )}
             </div>
-            <div className="bg-slate-800/60 rounded-xl p-5 border border-slate-700/40">
-              <h3 className="text-sm font-semibold text-slate-300 mb-4">Cases by Region</h3>
+            <div className="bg-card/60 rounded-xl p-5 border border-border/40">
+              <h3 className="text-sm font-semibold text-foreground mb-4">Cases by Region</h3>
               {data.byRegion.length > 0 ? (
                 <DonutChart
                   data={data.byRegion.map((r) => ({ label: r.region, value: r.count }))}
@@ -337,8 +337,8 @@ export default function ExecSummary() {
                 <p className="text-slate-500 text-sm text-center py-12">No region data</p>
               )}
             </div>
-            <div className="bg-slate-800/60 rounded-xl p-5 border border-slate-700/40">
-              <h3 className="text-sm font-semibold text-slate-300 mb-4">Cases by Priority</h3>
+            <div className="bg-card/60 rounded-xl p-5 border border-border/40">
+              <h3 className="text-sm font-semibold text-foreground mb-4">Cases by Priority</h3>
               {data.byPriority.length > 0 ? (
                 <DonutChart
                   data={data.byPriority.map((r) => ({ label: r.priority, value: r.count }))}
@@ -352,9 +352,9 @@ export default function ExecSummary() {
           </section>
 
           {/* ── Status Summary Table ── */}
-          <section className="bg-slate-800/60 rounded-xl border border-slate-700/40 overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-700/40">
-              <h3 className="text-sm font-semibold text-slate-300">60-Second Briefing</h3>
+          <section className="bg-card/60 rounded-xl border border-border/40 overflow-hidden">
+            <div className="px-5 py-4 border-b border-border/40">
+              <h3 className="text-sm font-semibold text-foreground">60-Second Briefing</h3>
             </div>
             <div className="divide-y divide-slate-700/30">
               {[
@@ -408,7 +408,7 @@ export default function ExecSummary() {
                         row.status === "green" ? "bg-emerald-400" : row.status === "amber" ? "bg-amber-400" : "bg-red-400"
                       }`}
                     />
-                    <span className="text-sm font-medium text-slate-200">{row.metric}</span>
+                    <span className="text-sm font-medium text-foreground">{row.metric}</span>
                   </div>
                   <div className="flex items-center gap-6">
                     <span className="text-xs text-slate-500 hidden sm:block">{row.note}</span>

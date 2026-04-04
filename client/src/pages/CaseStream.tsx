@@ -30,7 +30,7 @@ const SERVICE_TYPE_COLORS: Record<string, string> = {
   Monitoring: "bg-green-500/10 text-green-400 border-green-500/30",
   LocationMonitor: "bg-teal-500/10 text-teal-400 border-teal-500/30",
   GDPR: "bg-pink-500/10 text-pink-400 border-pink-500/30",
-  AdHoc: "bg-slate-500/10 text-slate-400 border-slate-500/30",
+  AdHoc: "bg-slate-500/10 text-muted-foreground border-slate-500/30",
 };
 
 export default function CaseStream() {

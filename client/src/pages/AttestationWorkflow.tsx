@@ -47,11 +47,11 @@ const CONTROL_TEMPLATES: Record<string, Array<{ controlId: string; controlName: 
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  Draft: "bg-gray-500/20 text-gray-300",
+  Draft: "bg-gray-500/20 text-foreground",
   Active: "bg-blue-500/20 text-blue-300",
   "In Progress": "bg-yellow-500/20 text-yellow-300",
   Completed: "bg-green-500/20 text-green-300",
-  Pending: "bg-gray-500/20 text-gray-300",
+  Pending: "bg-gray-500/20 text-foreground",
   Submitted: "bg-blue-500/20 text-blue-300",
   Reviewed: "bg-green-500/20 text-green-300",
   "Revision Required": "bg-red-500/20 text-red-300",

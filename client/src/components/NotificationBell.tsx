@@ -47,12 +47,12 @@ export default function NotificationBell() {
       {/* Bell button */}
       <button
         onClick={() => setOpen(o => !o)}
-        className="relative p-1.5 rounded-md text-gray-400 hover:text-white hover:bg-[#21262d] transition-colors"
+        className="relative p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-[#21262d] transition-colors"
         aria-label="Notifications"
       >
         <Bell size={18} />
         {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 bg-[#ff4757] text-white text-[10px] font-bold rounded-full flex items-center justify-center px-0.5">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 bg-[#ff4757] text-foreground text-[10px] font-bold rounded-full flex items-center justify-center px-0.5">
             {unread > 99 ? "99+" : unread}
           </span>
         )}
@@ -67,7 +67,7 @@ export default function NotificationBell() {
           <div className="absolute right-0 top-9 w-80 bg-[#161b22] border border-[#30363d] rounded-xl shadow-2xl z-50 overflow-hidden">
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-[#30363d]">
-              <span className="text-sm font-semibold text-white">Notifications</span>
+              <span className="text-sm font-semibold text-foreground">Notifications</span>
               <div className="flex items-center gap-2">
                 {unread > 0 && (
                   <button
@@ -77,7 +77,7 @@ export default function NotificationBell() {
                     <CheckCheck size={12} /> Mark all read
                   </button>
                 )}
-                <button onClick={() => setOpen(false)} className="text-gray-500 hover:text-white">
+                <button onClick={() => setOpen(false)} className="text-gray-500 hover:text-foreground">
                   <X size={14} />
                 </button>
               </div>
@@ -107,7 +107,7 @@ export default function NotificationBell() {
                     {/* Content */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between gap-1">
-                        <p className={`text-xs font-semibold leading-tight ${n.read ? "text-gray-400" : "text-white"}`}>{n.title}</p>
+                        <p className={`text-xs font-semibold leading-tight ${n.read ? "text-muted-foreground" : "text-foreground"}`}>{n.title}</p>
                         {!n.read && <span className="w-1.5 h-1.5 rounded-full bg-[#1e90ff] flex-shrink-0 mt-1" />}
                       </div>
                       <p className="text-xs text-gray-500 mt-0.5 leading-snug line-clamp-2">{n.message}</p>
@@ -126,7 +126,7 @@ export default function NotificationBell() {
                     {/* Delete */}
                     <button
                       onClick={e => { e.stopPropagation(); deleteNotif.mutate({ id: n.id }); }}
-                      className="opacity-0 group-hover:opacity-100 text-gray-600 hover:text-gray-300 flex-shrink-0 mt-0.5"
+                      className="opacity-0 group-hover:opacity-100 text-gray-600 hover:text-foreground flex-shrink-0 mt-0.5"
                     >
                       <X size={12} />
                     </button>

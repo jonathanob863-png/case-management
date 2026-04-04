@@ -24,7 +24,7 @@ function UserSecurityHistory({ openId, name }: { openId: string; name: string })
 
   const EVENT_ICONS: Record<string, React.ReactNode> = {
     "auth.login": <LogIn size={11} className="text-green-400" />,
-    "auth.logout": <LogOut size={11} className="text-gray-400" />,
+    "auth.logout": <LogOut size={11} className="text-muted-foreground" />,
     "auth.failure": <XCircle size={11} className="text-red-400" />,
     "data.export": <FileDown size={11} className="text-blue-400" />,
     "mlro.decision": <Gavel size={11} className="text-teal-400" />,
@@ -38,13 +38,13 @@ function UserSecurityHistory({ openId, name }: { openId: string; name: string })
   return (
     <div className="mt-3 border-t pt-3 px-5 pb-4" style={{ borderColor: "rgba(255,255,255,0.06)" }}>
       <div className="flex items-center gap-2 mb-3">
-        <ShieldAlert size={13} style={{ color: "#94a3b8" }} />
-        <span className="text-xs font-semibold" style={{ color: "#94a3b8" }}>Security History — {name}</span>
+        <ShieldAlert size={13} style={{ color: "var(--muted-foreground)" }} />
+        <span className="text-xs font-semibold" style={{ color: "var(--muted-foreground)" }}>Security History — {name}</span>
       </div>
       {/* Summary row */}
       <div className="flex flex-wrap gap-5 mb-3">
         {[
-          { label: "Total", value: summary.total, color: "#94a3b8" },
+          { label: "Total", value: summary.total, color: "var(--muted-foreground)" },
           { label: "Logins", value: summary.logins, color: "#4ade80" },
           { label: "Auth Failures", value: summary.auth_failures, color: "#f87171" },
           { label: "Exports", value: summary.exports, color: "#60a5fa" },
@@ -59,7 +59,7 @@ function UserSecurityHistory({ openId, name }: { openId: string; name: string })
         {summary.last_seen && (
           <div className="ml-auto text-right">
             <div className="text-xs" style={{ color: "#475569" }}>Last Seen</div>
-            <div className="text-xs" style={{ color: "#94a3b8" }}>{new Date(summary.last_seen).toLocaleString()}</div>
+            <div className="text-xs" style={{ color: "var(--muted-foreground)" }}>{new Date(summary.last_seen).toLocaleString()}</div>
           </div>
         )}
       </div>
@@ -72,10 +72,10 @@ function UserSecurityHistory({ openId, name }: { openId: string; name: string })
         <div className="space-y-0.5 max-h-44 overflow-y-auto">
           {events.map((ev: any) => (
             <div key={ev.id} className="flex items-center gap-2 text-xs py-1.5 border-b" style={{ borderColor: "rgba(255,255,255,0.04)" }}>
-              <span>{EVENT_ICONS[ev.event_type] ?? <ShieldAlert size={11} style={{ color: "#64748b" }} />}</span>
-              <span className="font-mono" style={{ color: "#e2e8f0" }}>{ev.event_type}</span>
+              <span>{EVENT_ICONS[ev.event_type] ?? <ShieldAlert size={11} style={{ color: "var(--muted-foreground)" }} />}</span>
+              <span className="font-mono" style={{ color: "var(--foreground)" }}>{ev.event_type}</span>
               <span style={{ color: SEV_COLOR[ev.severity] ?? "#94a3b8" }}>[{ev.severity}]</span>
-              <span className="truncate max-w-xs" style={{ color: "#64748b" }}>{ev.action ?? ev.resource ?? ""}</span>
+              <span className="truncate max-w-xs" style={{ color: "var(--muted-foreground)" }}>{ev.action ?? ev.resource ?? ""}</span>
               <span className="ml-auto whitespace-nowrap" style={{ color: "#475569" }}>
                 {ev.occurred_at ? new Date(ev.occurred_at).toLocaleString() : ""}
               </span>
@@ -154,7 +154,7 @@ function SetupChecklist({ setLocation }: { setLocation: (path: string) => void }
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <Zap size={15} style={{ color: "#60a5fa" }} />
-          <h2 className="text-sm font-semibold" style={{ color: "#e2e8f0" }}>First-Run Setup Checklist</h2>
+          <h2 className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>First-Run Setup Checklist</h2>
         </div>
         <span className="text-xs" style={{ color: "#475569" }}>{definitelyDone} of {total} confirmed</span>
       </div>
@@ -398,7 +398,7 @@ export default function AdminConsole() {
       className="min-h-screen"
       style={{
         background: "linear-gradient(160deg, #060a12 0%, #080c18 40%, #0a0f1e 100%)",
-        color: "#e2e8f0",
+        color: "var(--foreground)",
         fontFamily: "'Inter', sans-serif",
       }}
     >
@@ -416,7 +416,7 @@ export default function AdminConsole() {
             className="w-8 h-8 rounded-lg flex items-center justify-center"
             style={{ background: "linear-gradient(135deg, #7c3aed, #2563eb)" }}
           >
-            <Shield className="w-4 h-4 text-white" />
+            <Shield className="w-4 h-4 text-foreground" />
           </div>
           <div>
             <div className="text-sm font-bold tracking-widest" style={{ fontFamily: "'Sora', sans-serif", letterSpacing: "0.15em" }}>
@@ -437,7 +437,7 @@ export default function AdminConsole() {
             size="sm"
             onClick={() => setLocation("/hub")}
             className="text-xs"
-            style={{ color: "#64748b" }}
+            style={{ color: "var(--muted-foreground)" }}
           >
             Back to Hub
           </Button>
@@ -510,7 +510,7 @@ export default function AdminConsole() {
 
             {/* Quick links */}
             <div>
-              <h2 className="text-sm font-semibold mb-3" style={{ color: "#94a3b8" }}>Administration Tools</h2>
+              <h2 className="text-sm font-semibold mb-3" style={{ color: "var(--muted-foreground)" }}>Administration Tools</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {QUICK_LINKS.map(link => {
                   const Icon = link.icon;
@@ -530,7 +530,7 @@ export default function AdminConsole() {
                         <Icon className="w-4 h-4" style={{ color: "#60a5fa" }} />
                         <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: "#60a5fa" }} />
                       </div>
-                      <div className="text-sm font-semibold mb-1" style={{ color: "#e2e8f0" }}>{link.label}</div>
+                      <div className="text-sm font-semibold mb-1" style={{ color: "var(--foreground)" }}>{link.label}</div>
                       <div className="text-xs leading-relaxed" style={{ color: "#475569" }}>{link.desc}</div>
                     </button>
                   );
@@ -545,7 +545,7 @@ export default function AdminConsole() {
               {(usersData as any[])?.length > 0 && (
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-sm font-semibold" style={{ color: "#94a3b8" }}>Recent Users</h2>
+                  <h2 className="text-sm font-semibold" style={{ color: "var(--muted-foreground)" }}>Recent Users</h2>
                   <button onClick={() => setTab("users")} className="text-xs" style={{ color: "#60a5fa" }}>View all →</button>
                 </div>
                 <div
@@ -569,7 +569,7 @@ export default function AdminConsole() {
                           {u.name?.[0] ?? "?"}
                         </div>
                         <div>
-                          <div className="text-sm font-medium" style={{ color: "#e2e8f0" }}>{u.name}</div>
+                          <div className="text-sm font-medium" style={{ color: "var(--foreground)" }}>{u.name}</div>
                           <div className="text-xs" style={{ color: "#475569" }}>{u.email}</div>
                         </div>
                       </div>
@@ -595,7 +595,7 @@ export default function AdminConsole() {
         {tab === "users" && (
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-semibold" style={{ color: "#e2e8f0" }}>
+              <h2 className="text-base font-semibold" style={{ color: "var(--foreground)" }}>
                 Users & Role Management
               </h2>
               <span className="text-xs" style={{ color: "#475569" }}>
@@ -610,7 +610,7 @@ export default function AdminConsole() {
                 onChange={e => setUserSearch(e.target.value)}
                 placeholder="Search by name or email..."
                 className="w-full h-9 pl-9 pr-4 rounded-lg text-sm outline-none"
-                style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", color: "#e2e8f0" }}
+                style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", color: "var(--foreground)" }}
               />
             </div>
             <div
@@ -637,7 +637,7 @@ export default function AdminConsole() {
                         {u.name?.[0] ?? "?"}
                       </div>
                       <div>
-                        <div className="text-sm font-medium" style={{ color: "#e2e8f0" }}>{u.name}</div>
+                        <div className="text-sm font-medium" style={{ color: "var(--foreground)" }}>{u.name}</div>
                         <div className="text-xs" style={{ color: "#475569" }}>{u.email}</div>
                       </div>
                     </div>
@@ -649,7 +649,7 @@ export default function AdminConsole() {
                         style={{
                           background: "rgba(255,255,255,0.06)",
                           border: "1px solid rgba(255,255,255,0.12)",
-                          color: "#e2e8f0",
+                          color: "var(--foreground)",
                         }}
                       >
                         <option value="user">User</option>
@@ -687,7 +687,7 @@ export default function AdminConsole() {
         {tab === "tenants" && (
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-semibold" style={{ color: "#e2e8f0" }}>Tenant Management</h2>
+              <h2 className="text-base font-semibold" style={{ color: "var(--foreground)" }}>Tenant Management</h2>
               <Button size="sm" onClick={() => setLocation("/saas-admin")} className="text-xs gap-1.5">
                 <Building2 className="w-3.5 h-3.5" /> Open SaaS Admin
               </Button>
@@ -697,7 +697,7 @@ export default function AdminConsole() {
               style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}
             >
               <Building2 className="w-10 h-10 mx-auto mb-3" style={{ color: "#9c5fff" }} />
-              <div className="text-sm font-semibold mb-1" style={{ color: "#e2e8f0" }}>Full Tenant Management</div>
+              <div className="text-sm font-semibold mb-1" style={{ color: "var(--foreground)" }}>Full Tenant Management</div>
               <p className="text-xs mb-4" style={{ color: "#475569" }}>
                 Create tenants, send invite links, manage billing plans, and configure per-tenant AI settings in the dedicated SaaS Admin panel.
               </p>
@@ -712,7 +712,7 @@ export default function AdminConsole() {
         {tab === "ai" && (
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-semibold" style={{ color: "#e2e8f0" }}>AI Analyst Engine</h2>
+              <h2 className="text-base font-semibold" style={{ color: "var(--foreground)" }}>AI Analyst Engine</h2>
               <Button size="sm" onClick={() => setLocation("/ai-analysts")} className="text-xs gap-1.5">
                 <Bot className="w-3.5 h-3.5" /> Open AI Dashboard
               </Button>
@@ -733,7 +733,7 @@ export default function AdminConsole() {
                     <span className="text-sm font-bold" style={{ color: a.color }}>{a.tier}</span>
                     <Badge className="text-xs ml-auto" style={{ background: `${a.color}15`, border: `1px solid ${a.color}30`, color: a.color }}>Active</Badge>
                   </div>
-                  <div className="text-xs font-semibold mb-2" style={{ color: "#e2e8f0" }}>{a.label}</div>
+                  <div className="text-xs font-semibold mb-2" style={{ color: "var(--foreground)" }}>{a.label}</div>
                   <p className="text-xs leading-relaxed" style={{ color: "#475569" }}>{a.desc}</p>
                 </div>
               ))}
@@ -743,7 +743,7 @@ export default function AdminConsole() {
               style={{ background: "rgba(37,99,235,0.06)", border: "1px solid rgba(37,99,235,0.2)" }}
             >
               <div>
-                <div className="text-sm font-semibold mb-0.5" style={{ color: "#e2e8f0" }}>View full AI decision history and override rates</div>
+                <div className="text-sm font-semibold mb-0.5" style={{ color: "var(--foreground)" }}>View full AI decision history and override rates</div>
                 <div className="text-xs" style={{ color: "#475569" }}>Track accuracy, override frequency, and per-analyst performance metrics.</div>
               </div>
               <Button size="sm" onClick={() => setLocation("/ai-analysts")}>
@@ -764,7 +764,7 @@ export default function AdminConsole() {
                   style={{ background: "rgba(37,99,235,0.07)", border: "1px solid rgba(37,99,235,0.2)" }}>
                   <div>
                     <div className="text-sm font-semibold" style={{ color: "#93c5fd" }}>Monthly Compliance Report</div>
-                    <div className="text-xs mt-0.5" style={{ color: "#64748b" }}>Auto-sends on the 1st of each month at 08:00 UTC. Click to send now.</div>
+                    <div className="text-xs mt-0.5" style={{ color: "var(--muted-foreground)" }}>Auto-sends on the 1st of each month at 08:00 UTC. Click to send now.</div>
                     {sendReportMut.data && (
                       <div className="text-xs mt-1" style={{ color: "#34d399" }}>
                         ✓ Sent to {sendReportMut.data.sent} admin{sendReportMut.data.sent !== 1 ? "s" : ""} · ISO {sendReportMut.data.complianceRate}% · DORA {sendReportMut.data.doraRate}% · GDPR {sendReportMut.data.gdprRate}%
@@ -784,7 +784,7 @@ export default function AdminConsole() {
             })()}
 
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-semibold" style={{ color: "#e2e8f0" }}>System Health</h2>
+              <h2 className="text-base font-semibold" style={{ color: "var(--foreground)" }}>System Health</h2>
               <Button size="sm" variant="outline" onClick={fetchHealth} disabled={healthLoading} className="gap-1.5 text-xs">
                 <RefreshCw className={`w-3.5 h-3.5 ${healthLoading ? "animate-spin" : ""}`} />
                 Refresh
@@ -804,7 +804,7 @@ export default function AdminConsole() {
                     : <AlertTriangle className="w-5 h-5" style={{ color: "#f59e0b" }} />
                   }
                   <div>
-                    <div className="text-sm font-semibold" style={{ color: "#e2e8f0" }}>
+                    <div className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
                       {healthData.status === "healthy" ? "All systems operational" : "Some checks degraded"}
                     </div>
                     <div className="text-xs" style={{ color: "#475569" }}>
@@ -824,7 +824,7 @@ export default function AdminConsole() {
                         : <XCircle className="w-4 h-4" style={{ color: "#ef4444" }} />
                       }
                       <div>
-                        <div className="text-sm font-medium" style={{ color: "#e2e8f0" }}>{check.name}</div>
+                        <div className="text-sm font-medium" style={{ color: "var(--foreground)" }}>{check.name}</div>
                         {check.message && <div className="text-xs" style={{ color: "#475569" }}>{check.message}</div>}
                       </div>
                     </div>
@@ -962,7 +962,7 @@ export default function AdminConsole() {
                         <span className="text-xs" style={{ color: S.muted }}>·</span>
                         <span className="text-xs" style={{ color: S.muted }}>{lead.email}</span>
                       </div>
-                      <p className="text-xs" style={{ color: "#94a3b8" }}>{lead.message}</p>
+                      <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>{lead.message}</p>
                     </div>
                   ))}
                 </div>
@@ -976,14 +976,14 @@ export default function AdminConsole() {
           <div className="space-y-6">
             {/* Verify Certificate */}
             <div className="rounded-xl p-5" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
-              <h2 className="text-base font-semibold mb-3 flex items-center gap-2" style={{ color: "#e2e8f0" }}>
+              <h2 className="text-base font-semibold mb-3 flex items-center gap-2" style={{ color: "var(--foreground)" }}>
                 <ShieldCheck className="w-4 h-4" style={{ color: "#34d399" }} />
                 Verify a Certificate
               </h2>
               <div className="flex gap-2">
                 <input
                   className="flex-1 px-3 py-2 rounded-lg text-sm"
-                  style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "#e2e8f0" }}
+                  style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "var(--foreground)" }}
                   placeholder="Enter certificate ID (e.g. CERT-abc123)"
                   value={verifyId}
                   onChange={e => { setVerifyId(e.target.value); setVerifyResult(null); }}
@@ -1012,11 +1012,11 @@ export default function AdminConsole() {
                         <CheckCircle className="w-4 h-4" style={{ color: "#34d399" }} />
                         <span className="text-sm font-semibold" style={{ color: "#34d399" }}>Valid Certificate</span>
                       </div>
-                      <div className="text-xs space-y-0.5" style={{ color: "#94a3b8" }}>
-                        <div><span style={{ color: "#cbd5e1" }}>Holder:</span> {verifyResult.cert?.user_name ?? '—'}</div>
-                        <div><span style={{ color: "#cbd5e1" }}>Module:</span> {verifyResult.cert?.module_title ?? verifyResult.cert?.module_id ?? '—'}</div>
-                        <div><span style={{ color: "#cbd5e1" }}>Issued:</span> {verifyResult.cert?.issued_at ? new Date(verifyResult.cert.issued_at).toLocaleDateString() : '—'}</div>
-                        <div><span style={{ color: "#cbd5e1" }}>Certificate ID:</span> {verifyResult.cert?.cert_id ?? '—'}</div>
+                      <div className="text-xs space-y-0.5" style={{ color: "var(--muted-foreground)" }}>
+                        <div><span style={{ color: "var(--muted-foreground)" }}>Holder:</span> {verifyResult.cert?.user_name ?? '—'}</div>
+                        <div><span style={{ color: "var(--muted-foreground)" }}>Module:</span> {verifyResult.cert?.module_title ?? verifyResult.cert?.module_id ?? '—'}</div>
+                        <div><span style={{ color: "var(--muted-foreground)" }}>Issued:</span> {verifyResult.cert?.issued_at ? new Date(verifyResult.cert.issued_at).toLocaleDateString() : '—'}</div>
+                        <div><span style={{ color: "var(--muted-foreground)" }}>Certificate ID:</span> {verifyResult.cert?.cert_id ?? '—'}</div>
                       </div>
                     </div>
                   ) : (
@@ -1032,7 +1032,7 @@ export default function AdminConsole() {
             {/* All Certificates */}
             <div className="rounded-xl p-5" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-base font-semibold flex items-center gap-2" style={{ color: "#e2e8f0" }}>
+                <h2 className="text-base font-semibold flex items-center gap-2" style={{ color: "var(--foreground)" }}>
                   <Award className="w-4 h-4" style={{ color: "#f59e0b" }} />
                   Certificate Registry
                   {certsData && <Badge className="ml-1 text-xs" style={{ background: "rgba(245,158,11,0.15)", color: "#f59e0b", border: "1px solid rgba(245,158,11,0.3)" }}>{(certsData as any[]).length}</Badge>}
@@ -1071,10 +1071,10 @@ export default function AdminConsole() {
                     </Button>
                   )}
                   <div className="relative">
-                    <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "#64748b" }} />
+                    <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "var(--muted-foreground)" }} />
                     <input
                       className="pl-8 pr-3 py-1.5 rounded-lg text-xs"
-                      style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "#e2e8f0", width: 200 }}
+                      style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "var(--foreground)", width: 200 }}
                       placeholder="Search name or cert ID"
                       value={certSearch}
                       onChange={e => setCertSearch(e.target.value)}
@@ -1087,7 +1087,7 @@ export default function AdminConsole() {
                   <Loader2 className="w-5 h-5 animate-spin" style={{ color: "#2563eb" }} />
                 </div>
               ) : (certsData as any[]).length === 0 ? (
-                <div className="text-center py-8" style={{ color: "#64748b" }}>
+                <div className="text-center py-8" style={{ color: "var(--muted-foreground)" }}>
                   <Award className="w-8 h-8 mx-auto mb-2 opacity-30" />
                   <p className="text-sm">No certificates issued yet.</p>
                 </div>
@@ -1097,7 +1097,7 @@ export default function AdminConsole() {
                     <thead>
                       <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.07)" }}>
                         {["Certificate ID", "Holder", "Email", "Module", "Completed", "Issued", "Status", ""].map(h => (
-                          <th key={h} className="text-left py-2 px-3 font-medium" style={{ color: "#64748b" }}>{h}</th>
+                          <th key={h} className="text-left py-2 px-3 font-medium" style={{ color: "var(--muted-foreground)" }}>{h}</th>
                         ))}
                       </tr>
                     </thead>
@@ -1105,11 +1105,11 @@ export default function AdminConsole() {
                       {(certsData as any[]).map((c: any) => (
                         <tr key={c.id} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
                           <td className="py-2 px-3 font-mono" style={{ color: "#93c5fd" }}>{c.cert_id}</td>
-                          <td className="py-2 px-3" style={{ color: "#e2e8f0" }}>{c.user_name ?? '—'}</td>
-                          <td className="py-2 px-3" style={{ color: "#94a3b8" }}>{c.email ?? '—'}</td>
-                          <td className="py-2 px-3" style={{ color: "#cbd5e1" }}>{c.module_title ?? c.module_id}</td>
-                          <td className="py-2 px-3" style={{ color: "#94a3b8" }}>{c.completed_at ? new Date(c.completed_at).toLocaleDateString() : '—'}</td>
-                          <td className="py-2 px-3" style={{ color: "#94a3b8" }}>{c.issued_at ? new Date(c.issued_at).toLocaleDateString() : '—'}</td>
+                          <td className="py-2 px-3" style={{ color: "var(--foreground)" }}>{c.user_name ?? '—'}</td>
+                          <td className="py-2 px-3" style={{ color: "var(--muted-foreground)" }}>{c.email ?? '—'}</td>
+                          <td className="py-2 px-3" style={{ color: "var(--muted-foreground)" }}>{c.module_title ?? c.module_id}</td>
+                          <td className="py-2 px-3" style={{ color: "var(--muted-foreground)" }}>{c.completed_at ? new Date(c.completed_at).toLocaleDateString() : '—'}</td>
+                          <td className="py-2 px-3" style={{ color: "var(--muted-foreground)" }}>{c.issued_at ? new Date(c.issued_at).toLocaleDateString() : '—'}</td>
                           <td className="py-2 px-3">
                             {c.revoked
                               ? <Badge style={{ background: "rgba(248,113,113,0.15)", color: "#f87171", border: "1px solid rgba(248,113,113,0.3)" }}>Revoked</Badge>
@@ -1121,7 +1121,7 @@ export default function AdminConsole() {
                                 <div className="flex items-center gap-1">
                                   <input
                                     className="px-2 py-1 rounded text-xs"
-                                    style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "#e2e8f0", width: 120 }}
+                                    style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "var(--foreground)", width: 120 }}
                                     placeholder="Reason"
                                     value={revokeReason}
                                     onChange={e => setRevokeReason(e.target.value)}
@@ -1160,11 +1160,11 @@ export default function AdminConsole() {
             <div className="rounded-xl p-5" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
               <div className="flex items-center gap-2 mb-4">
                 <Mail className="w-4 h-4" style={{ color: "#60a5fa" }} />
-                <h2 className="text-base font-semibold" style={{ color: "#e2e8f0" }}>Automated Report Scheduling</h2>
-                <span className="text-xs ml-2" style={{ color: "#64748b" }}>PDF reports emailed automatically on schedule</span>
+                <h2 className="text-base font-semibold" style={{ color: "var(--foreground)" }}>Automated Report Scheduling</h2>
+                <span className="text-xs ml-2" style={{ color: "var(--muted-foreground)" }}>PDF reports emailed automatically on schedule</span>
               </div>
               {!scheduleConfig ? (
-                <div className="flex items-center gap-2 py-3"><Loader2 className="w-4 h-4 animate-spin" style={{ color: "#3b82f6" }} /><span className="text-xs" style={{ color: "#64748b" }}>Loading...</span></div>
+                <div className="flex items-center gap-2 py-3"><Loader2 className="w-4 h-4 animate-spin" style={{ color: "#3b82f6" }} /><span className="text-xs" style={{ color: "var(--muted-foreground)" }}>Loading...</span></div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {(scheduleConfig as any[]).map((cfg: any) => {
@@ -1175,7 +1175,7 @@ export default function AdminConsole() {
                       <div key={key} className="rounded-lg p-4" style={{ background: "rgba(255,255,255,0.03)", border: `1px solid ${edit.enabled ? 'rgba(30,144,255,0.3)' : 'rgba(255,255,255,0.07)'}` }}>
                         <div className="flex items-center justify-between mb-3">
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-semibold capitalize" style={{ color: "#e2e8f0" }}>{key} Report</span>
+                            <span className="text-sm font-semibold capitalize" style={{ color: "var(--foreground)" }}>{key} Report</span>
                             <span className="text-xs px-2 py-0.5 rounded" style={{ background: edit.enabled ? 'rgba(30,144,255,0.15)' : 'rgba(255,255,255,0.05)', color: edit.enabled ? '#60a5fa' : '#64748b' }}>
                               {edit.enabled ? 'Enabled' : 'Disabled'}
                             </span>
@@ -1188,14 +1188,14 @@ export default function AdminConsole() {
                             {edit.enabled ? 'Disable' : 'Enable'}
                           </button>
                         </div>
-                        <div className="text-xs mb-1" style={{ color: "#64748b" }}>
+                        <div className="text-xs mb-1" style={{ color: "var(--muted-foreground)" }}>
                           {key === 'weekly' ? 'Sent every Monday at 08:00 UTC' : 'Sent on the 1st of each month at 08:00 UTC'}
                         </div>
                         <div className="mt-3">
-                          <label className="text-xs block mb-1" style={{ color: "#94a3b8" }}>Recipients (comma-separated emails)</label>
+                          <label className="text-xs block mb-1" style={{ color: "var(--muted-foreground)" }}>Recipients (comma-separated emails)</label>
                           <textarea
                             className="w-full rounded px-2 py-1.5 text-xs resize-none"
-                            style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", color: "#e2e8f0", outline: 'none', minHeight: 48 }}
+                            style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", color: "var(--foreground)", outline: 'none', minHeight: 48 }}
                             placeholder="analyst@company.com, manager@company.com"
                             value={edit.recipients}
                             onChange={e => setScheduleEdits(prev => ({ ...prev, [key]: { ...edit, recipients: e.target.value } }))}
@@ -1235,12 +1235,12 @@ export default function AdminConsole() {
             {/* ── Compliance Report History ──────────────────────────────────────────────────────────── */}
             <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold flex items-center gap-2" style={{ color: "#e2e8f0" }}>
+              <h2 className="text-base font-semibold flex items-center gap-2" style={{ color: "var(--foreground)" }}>
                 <History className="w-4 h-4" style={{ color: "#60a5fa" }} />
                 Compliance Report History
               </h2>
               <div className="flex items-center gap-3">
-                <span className="text-xs" style={{ color: "#64748b" }}>Auto-generated on the 1st of each month · Manual triggers logged here too</span>
+                <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>Auto-generated on the 1st of each month · Manual triggers logged here too</span>
                 {reportsData && (reportsData as any[]).length > 0 && (
                   <Button
                     size="sm"
@@ -1289,14 +1289,14 @@ export default function AdminConsole() {
               return (
                 <div className="rounded-xl p-5" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
                   <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-sm font-semibold flex items-center gap-2" style={{ color: "#e2e8f0" }}>
+                    <h3 className="text-sm font-semibold flex items-center gap-2" style={{ color: "var(--foreground)" }}>
                       <TrendingUp className="w-4 h-4" style={{ color: "#60a5fa" }} />
                       Compliance Trend — Last {chartData.length} Reports
                     </h3>
                     <div className="flex items-center gap-4 text-xs">
-                      <span className="flex items-center gap-1"><span className="w-3 h-0.5 inline-block rounded" style={{ background: "#60a5fa" }}></span><span style={{ color: "#94a3b8" }}>ISO 27001</span></span>
-                      <span className="flex items-center gap-1"><span className="w-3 h-0.5 inline-block rounded" style={{ background: "#34d399" }}></span><span style={{ color: "#94a3b8" }}>DORA</span></span>
-                      <span className="flex items-center gap-1"><span className="w-3 h-0.5 inline-block rounded" style={{ background: "#f59e0b" }}></span><span style={{ color: "#94a3b8" }}>GDPR</span></span>
+                      <span className="flex items-center gap-1"><span className="w-3 h-0.5 inline-block rounded" style={{ background: "#60a5fa" }}></span><span style={{ color: "var(--muted-foreground)" }}>ISO 27001</span></span>
+                      <span className="flex items-center gap-1"><span className="w-3 h-0.5 inline-block rounded" style={{ background: "#34d399" }}></span><span style={{ color: "var(--muted-foreground)" }}>DORA</span></span>
+                      <span className="flex items-center gap-1"><span className="w-3 h-0.5 inline-block rounded" style={{ background: "#f59e0b" }}></span><span style={{ color: "var(--muted-foreground)" }}>GDPR</span></span>
                     </div>
                   </div>
                   {/* SVG sparkline chart — dots are clickable to scroll to the report */}
@@ -1324,7 +1324,7 @@ export default function AdminConsole() {
                 <Loader2 className="w-5 h-5 animate-spin" style={{ color: "#2563eb" }} />
               </div>
             ) : (reportsData as any[]).length === 0 ? (
-              <div className="text-center py-12" style={{ color: "#64748b" }}>
+              <div className="text-center py-12" style={{ color: "var(--muted-foreground)" }}>
                 <History className="w-8 h-8 mx-auto mb-2 opacity-30" />
                 <p className="text-sm">No compliance reports generated yet.</p>
                 <p className="text-xs mt-1">Reports are auto-sent on the 1st of each month, or trigger one manually from the System Health tab.</p>
@@ -1340,8 +1340,8 @@ export default function AdminConsole() {
                     >
                       <div className="flex items-center gap-6">
                         <div>
-                          <div className="text-sm font-semibold" style={{ color: "#e2e8f0" }}>{r.report_month}</div>
-                          <div className="text-xs mt-0.5" style={{ color: "#64748b" }}>
+                          <div className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>{r.report_month}</div>
+                          <div className="text-xs mt-0.5" style={{ color: "var(--muted-foreground)" }}>
                             {r.triggered_by?.startsWith('manual:') ? `Manual — ${r.triggered_by.replace('manual:', '')}` : 'Scheduled'}
                             {' · '}{new Date(r.created_at).toLocaleString()}
                           </div>
@@ -1354,16 +1354,16 @@ export default function AdminConsole() {
                           ].map(m => (
                             <div key={m.label} className="text-center">
                               <div className="text-xs font-bold" style={{ color: m.val >= m.good ? "#34d399" : m.val >= 60 ? "#f59e0b" : "#f87171" }}>{m.val ?? 0}%</div>
-                              <div className="text-xs" style={{ color: "#64748b" }}>{m.label}</div>
+                              <div className="text-xs" style={{ color: "var(--muted-foreground)" }}>{m.label}</div>
                             </div>
                           ))}
                           <div className="text-center">
                             <div className="text-xs font-bold" style={{ color: (r.open_findings ?? 0) > 0 ? "#f59e0b" : "#34d399" }}>{r.open_findings ?? 0}</div>
-                            <div className="text-xs" style={{ color: "#64748b" }}>Open</div>
+                            <div className="text-xs" style={{ color: "var(--muted-foreground)" }}>Open</div>
                           </div>
                           <div className="text-center">
                             <div className="text-xs font-bold" style={{ color: (r.overdue_cas ?? 0) > 0 ? "#f87171" : "#34d399" }}>{r.overdue_cas ?? 0}</div>
-                            <div className="text-xs" style={{ color: "#64748b" }}>Overdue</div>
+                            <div className="text-xs" style={{ color: "var(--muted-foreground)" }}>Overdue</div>
                           </div>
                         </div>
                       </div>
@@ -1371,7 +1371,7 @@ export default function AdminConsole() {
                         <Badge style={{ background: "rgba(37,99,235,0.15)", color: "#60a5fa", border: "1px solid rgba(37,99,235,0.3)", fontSize: 10 }}>
                           Sent to {r.sent_to}
                         </Badge>
-                        {expandedReport === r.id ? <ChevronUp className="w-4 h-4" style={{ color: "#64748b" }} /> : <ChevronDown className="w-4 h-4" style={{ color: "#64748b" }} />}
+                        {expandedReport === r.id ? <ChevronUp className="w-4 h-4" style={{ color: "var(--muted-foreground)" }} /> : <ChevronDown className="w-4 h-4" style={{ color: "var(--muted-foreground)" }} />}
                       </div>
                     </button>
                     {expandedReport === r.id && (
@@ -1386,13 +1386,13 @@ export default function AdminConsole() {
                           ].map(m => (
                             <div key={m.label} className="rounded-lg p-3" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
                               <div className="text-lg font-bold" style={{ color: m.color }}>{m.value}</div>
-                              <div className="text-xs mt-0.5" style={{ color: "#64748b" }}>{m.label}</div>
+                              <div className="text-xs mt-0.5" style={{ color: "var(--muted-foreground)" }}>{m.label}</div>
                             </div>
                           ))}
                         </div>
-                        <div className="mt-3 text-xs" style={{ color: "#64748b" }}>
-                          Triggered by: <span style={{ color: "#94a3b8" }}>{r.triggered_by}</span>
-                          {' · '} Generated: <span style={{ color: "#94a3b8" }}>{new Date(r.created_at).toLocaleString()}</span>
+                        <div className="mt-3 text-xs" style={{ color: "var(--muted-foreground)" }}>
+                          Triggered by: <span style={{ color: "var(--muted-foreground)" }}>{r.triggered_by}</span>
+                          {' · '} Generated: <span style={{ color: "var(--muted-foreground)" }}>{new Date(r.created_at).toLocaleString()}</span>
                         </div>
                       </div>
                     )}

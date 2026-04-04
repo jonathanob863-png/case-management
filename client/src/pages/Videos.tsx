@@ -299,7 +299,7 @@ const PLATFORM_VIDEOS: VideoEntry[] = [
     thumbnail: `${CDN}/identity_governance_thumb_2a468f2b.jpg`,
     duration: "~18 sec",
     tag: "PLATFORM",
-    tagColor: "bg-slate-500/20 text-slate-400 border-slate-500/30",
+    tagColor: "bg-slate-500/20 text-muted-foreground border-slate-500/30",
   },
   {
     id: "notification-rules",
@@ -309,7 +309,7 @@ const PLATFORM_VIDEOS: VideoEntry[] = [
     thumbnail: `${CDN}/notification_rules_thumb_34490ef4.jpg`,
     duration: "~18 sec",
     tag: "PLATFORM",
-    tagColor: "bg-slate-500/20 text-slate-400 border-slate-500/30",
+    tagColor: "bg-slate-500/20 text-muted-foreground border-slate-500/30",
   },
   {
     id: "workspace-integrations",
@@ -319,7 +319,7 @@ const PLATFORM_VIDEOS: VideoEntry[] = [
     thumbnail: `${CDN}/workspace_integrations_thumb_bfaa8085.jpg`,
     duration: "~18 sec",
     tag: "PLATFORM",
-    tagColor: "bg-slate-500/20 text-slate-400 border-slate-500/30",
+    tagColor: "bg-slate-500/20 text-muted-foreground border-slate-500/30",
   },
   {
     id: "service-requests",
@@ -329,7 +329,7 @@ const PLATFORM_VIDEOS: VideoEntry[] = [
     thumbnail: `${CDN}/service_requests_thumb_ede5fec0.jpg`,
     duration: "~18 sec",
     tag: "PLATFORM",
-    tagColor: "bg-slate-500/20 text-slate-400 border-slate-500/30",
+    tagColor: "bg-slate-500/20 text-muted-foreground border-slate-500/30",
   },
 ];
 
@@ -373,12 +373,12 @@ function VideoCard({ video }: { video: VideoEntry }) {
             <div className="absolute inset-0 bg-black/30 group-hover:bg-black/50 transition-colors" />
             <div className="relative z-10 flex flex-col items-center gap-3">
               <div className="w-14 h-14 rounded-full bg-white/20 border border-white/40 flex items-center justify-center group-hover:bg-white/30 group-hover:scale-110 transition-all duration-200 backdrop-blur-sm">
-                <Play className="w-6 h-6 text-white ml-1" fill="white" />
+                <Play className="w-6 h-6 text-foreground ml-1" fill="white" />
               </div>
-              <span className="text-white/80 text-xs font-medium bg-black/40 px-2 py-0.5 rounded-full backdrop-blur-sm">{video.duration}</span>
+              <span className="text-foreground/80 text-xs font-medium bg-black/40 px-2 py-0.5 rounded-full backdrop-blur-sm">{video.duration}</span>
             </div>
             <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/90 via-black/40 to-transparent">
-              <p className="text-white font-semibold text-xs">{video.title}</p>
+              <p className="text-foreground font-semibold text-xs">{video.title}</p>
             </div>
           </div>
         )}
@@ -387,17 +387,17 @@ function VideoCard({ video }: { video: VideoEntry }) {
       {/* Info */}
       <div className="p-3 flex flex-col gap-2 flex-1">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="font-semibold text-white text-sm leading-snug flex-1">{video.title}</h3>
+          <h3 className="font-semibold text-foreground text-sm leading-snug flex-1">{video.title}</h3>
           <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full border shrink-0 ${video.tagColor}`}>
             {video.tag}
           </span>
         </div>
-        <p className="text-white/55 text-xs leading-relaxed">{video.description}</p>
+        <p className="text-foreground/55 text-xs leading-relaxed">{video.description}</p>
         <a
           href={video.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-auto pt-1 text-xs text-white/30 hover:text-white/60 flex items-center gap-1 transition-colors w-fit"
+          className="mt-auto pt-1 text-xs text-foreground/30 hover:text-foreground/60 flex items-center gap-1 transition-colors w-fit"
         >
           <ExternalLink className="w-3 h-3" />
           Open in new tab
@@ -414,22 +414,22 @@ export default function Videos() {
   const totalVideos = SECTIONS.reduce((sum, s) => sum + s.videos.length, 0) + 1;
 
   return (
-    <div className="min-h-screen bg-[#0a0f1e] text-white">
+    <div className="min-h-screen bg-[#0a0f1e] text-foreground">
       <div className="max-w-7xl mx-auto px-6 py-10">
         {/* Header */}
         <div className="mb-8">
-          <div className="flex items-center gap-2 text-xs text-white/40 uppercase tracking-widest mb-3">
+          <div className="flex items-center gap-2 text-xs text-foreground/40 uppercase tracking-widest mb-3">
             <span className="w-4 h-px bg-white/20" />
             TriveraCore
           </div>
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div>
-              <h1 className="text-4xl font-bold text-white mb-3">Dashboard Videos</h1>
-              <p className="text-white/50 text-base max-w-2xl">
+              <h1 className="text-4xl font-bold text-foreground mb-3">Dashboard Videos</h1>
+              <p className="text-foreground/50 text-base max-w-2xl">
                 Short screen recordings of every dashboard — click any card to play inline.
               </p>
             </div>
-            <div className="flex items-center gap-3 text-sm text-white/40">
+            <div className="flex items-center gap-3 text-sm text-foreground/40">
               <span className="px-3 py-1.5 rounded-full bg-white/5 border border-white/10">
                 {totalVideos} videos
               </span>
@@ -461,11 +461,11 @@ export default function Videos() {
                 <div className="absolute inset-0 bg-black/40 group-hover:bg-black/55 transition-colors" />
                 <div className="relative z-10 flex flex-col items-center gap-4">
                   <div className="w-20 h-20 rounded-full bg-white/20 border-2 border-white/40 flex items-center justify-center group-hover:bg-white/30 group-hover:scale-110 transition-all duration-200 backdrop-blur-sm">
-                    <Play className="w-9 h-9 text-white ml-1" fill="white" />
+                    <Play className="w-9 h-9 text-foreground ml-1" fill="white" />
                   </div>
                   <div className="text-center">
-                    <p className="text-white font-bold text-xl mb-1">{OVERVIEW_VIDEO.title}</p>
-                    <p className="text-white/60 text-sm">{OVERVIEW_VIDEO.duration}</p>
+                    <p className="text-foreground font-bold text-xl mb-1">{OVERVIEW_VIDEO.title}</p>
+                    <p className="text-foreground/60 text-sm">{OVERVIEW_VIDEO.duration}</p>
                   </div>
                 </div>
               </div>
@@ -473,10 +473,10 @@ export default function Videos() {
           </div>
           <div className="p-5">
             <div className="flex items-center gap-3 mb-2">
-              <h2 className="text-lg font-bold text-white">{OVERVIEW_VIDEO.title}</h2>
+              <h2 className="text-lg font-bold text-foreground">{OVERVIEW_VIDEO.title}</h2>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-blue-500/20 text-blue-400 border-blue-500/30">OVERVIEW</span>
             </div>
-            <p className="text-white/50 text-sm">{OVERVIEW_VIDEO.description}</p>
+            <p className="text-foreground/50 text-sm">{OVERVIEW_VIDEO.description}</p>
           </div>
         </div>
 
@@ -484,8 +484,8 @@ export default function Videos() {
         {SECTIONS.map((section) => (
           <div key={section.label} className="mb-12">
             <div className="flex items-center gap-3 mb-5">
-              <h2 className="text-xl font-bold text-white">{section.label}</h2>
-              <span className="text-white/30 text-sm">{section.videos.length} clips</span>
+              <h2 className="text-xl font-bold text-foreground">{section.label}</h2>
+              <span className="text-foreground/30 text-sm">{section.videos.length} clips</span>
               <div className="flex-1 h-px bg-white/10" />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">

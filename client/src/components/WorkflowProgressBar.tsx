@@ -42,7 +42,7 @@ export function WorkflowProgressBar({ serviceType, currentStage, onStageClick, c
                 className={cn(
                   "text-xs px-2 py-0.5 rounded-full font-medium transition-all",
                   isCompleted && "bg-green-500/20 text-green-400 line-through opacity-60",
-                  isCurrent && `${STAGE_COLORS[stage.color] || "bg-blue-500"} text-white shadow-sm`,
+                  isCurrent && `${STAGE_COLORS[stage.color] || "bg-blue-500"} text-foreground shadow-sm`,
                   !isCompleted && !isCurrent && "bg-muted text-muted-foreground",
                   onStageClick && "cursor-pointer hover:opacity-80"
                 )}
@@ -91,8 +91,8 @@ export function WorkflowProgressBar({ serviceType, currentStage, onStageClick, c
                   title={stage.description}
                   className={cn(
                     "w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all z-10 relative bg-background",
-                    isCompleted && "border-green-500 bg-green-500 text-white",
-                    isCurrent && "border-blue-500 bg-blue-500 text-white shadow-lg scale-110",
+                    isCompleted && "border-green-500 bg-green-500 text-foreground",
+                    isCurrent && "border-blue-500 bg-blue-500 text-foreground shadow-lg scale-110",
                     isPending && "border-muted-foreground/30 text-muted-foreground/40",
                     onStageClick && "cursor-pointer hover:scale-105"
                   )}
@@ -135,7 +135,7 @@ export function WorkflowStageBadge({ serviceType, currentStage }: { serviceType?
   if (!stage) return null;
   return (
     <span className={cn(
-      "inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full text-white font-medium",
+      "inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full text-foreground font-medium",
       STAGE_COLORS[stage.color] || "bg-blue-500"
     )}>
       {stage.label}

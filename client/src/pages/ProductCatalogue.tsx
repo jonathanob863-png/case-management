@@ -16,7 +16,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   DDRS: "bg-purple-500/20 text-purple-400 border-purple-500/30",
   Investigations: "bg-red-500/20 text-red-400 border-red-500/30",
   ORP: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
-  Admin: "bg-slate-500/20 text-slate-400 border-slate-500/30",
+  Admin: "bg-slate-500/20 text-muted-foreground border-slate-500/30",
   Training: "bg-amber-500/20 text-amber-400 border-amber-500/30",
   Legal: "bg-cyan-500/20 text-cyan-400 border-cyan-500/30",
   Events: "bg-pink-500/20 text-pink-400 border-pink-500/30",
@@ -149,16 +149,16 @@ export default function ProductCatalogue() {
   );
 
   return (
-    <div className="min-h-screen bg-[#0a0f1a] text-white">
+    <div className="min-h-screen bg-[#0a0f1a] text-foreground">
       {/* Header */}
-      <div className="bg-slate-900/80 border-b border-slate-700/50 px-6 py-4">
+      <div className="bg-background/80 border-b border-border/50 px-6 py-4">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold flex items-center gap-2">
               <Package className="w-6 h-6 text-emerald-400" />
               Product Catalogue
             </h1>
-            <p className="text-sm text-slate-400 mt-1">{(products as any[]).length} products across {categories.length} categories — default hours and SLA targets</p>
+            <p className="text-sm text-muted-foreground mt-1">{(products as any[]).length} products across {categories.length} categories — default hours and SLA targets</p>
           </div>
           <Button onClick={() => { resetForm(); setEditingProduct(null); setShowDialog(true); }} className="bg-emerald-600 hover:bg-emerald-700 gap-1.5">
             <Plus className="w-4 h-4" /> Add Product
@@ -170,30 +170,30 @@ export default function ProductCatalogue() {
           <div className="relative flex-1 max-w-xs">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
             <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search products..."
-              className="pl-9 bg-slate-800/50 border-slate-700 text-white h-9" />
+              className="pl-9 bg-card/50 border-border text-foreground h-9" />
           </div>
           <Select value={filterCategory} onValueChange={setFilterCategory}>
-            <SelectTrigger className="w-44 h-9 bg-slate-800/50 border-slate-700 text-white">
+            <SelectTrigger className="w-44 h-9 bg-card/50 border-border text-foreground">
               <Filter className="w-3 h-3 mr-1" /><SelectValue />
             </SelectTrigger>
-            <SelectContent className="bg-slate-800 border-slate-700">
+            <SelectContent className="bg-card border-border">
               <SelectItem value="all">All Categories</SelectItem>
               {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={filterTeam} onValueChange={setFilterTeam}>
-            <SelectTrigger className="w-44 h-9 bg-slate-800/50 border-slate-700 text-white">
+            <SelectTrigger className="w-44 h-9 bg-card/50 border-border text-foreground">
               <Users className="w-3 h-3 mr-1" /><SelectValue />
             </SelectTrigger>
-            <SelectContent className="bg-slate-800 border-slate-700">
+            <SelectContent className="bg-card border-border">
               <SelectItem value="all">All Teams</SelectItem>
               <SelectItem value="global">Global (Default)</SelectItem>
               {teams.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
             </SelectContent>
           </Select>
-          <div className="flex gap-1 bg-slate-800/50 rounded-lg p-0.5 border border-slate-700">
-            <button onClick={() => setViewMode("table")} className={`px-2.5 py-1 rounded text-xs ${viewMode === "table" ? "bg-slate-700 text-white" : "text-slate-400"}`}>Table</button>
-            <button onClick={() => setViewMode("cards")} className={`px-2.5 py-1 rounded text-xs ${viewMode === "cards" ? "bg-slate-700 text-white" : "text-slate-400"}`}>Cards</button>
+          <div className="flex gap-1 bg-card/50 rounded-lg p-0.5 border border-border">
+            <button onClick={() => setViewMode("table")} className={`px-2.5 py-1 rounded text-xs ${viewMode === "table" ? "bg-slate-700 text-foreground" : "text-muted-foreground"}`}>Table</button>
+            <button onClick={() => setViewMode("cards")} className={`px-2.5 py-1 rounded text-xs ${viewMode === "cards" ? "bg-slate-700 text-foreground" : "text-muted-foreground"}`}>Cards</button>
           </div>
         </div>
       </div>
@@ -202,9 +202,9 @@ export default function ProductCatalogue() {
         {/* Stats bar */}
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 mb-6">
           {Object.entries(stats).sort(([, a], [, b]) => b.count - a.count).slice(0, 7).map(([cat, s]) => (
-            <div key={cat} className="bg-slate-800/30 border border-slate-700/30 rounded-lg p-3 text-center">
-              <Badge variant="outline" className={`text-xs mb-1 ${CATEGORY_COLORS[cat] || "border-slate-600 text-slate-400"}`}>{cat}</Badge>
-              <div className="text-lg font-bold text-white">{s.count}</div>
+            <div key={cat} className="bg-card/30 border border-border/30 rounded-lg p-3 text-center">
+              <Badge variant="outline" className={`text-xs mb-1 ${CATEGORY_COLORS[cat] || "border-border text-muted-foreground"}`}>{cat}</Badge>
+              <div className="text-lg font-bold text-foreground">{s.count}</div>
               <div className="text-xs text-slate-500">{s.totalHours.toFixed(1)} hrs total</div>
             </div>
           ))}
@@ -214,10 +214,10 @@ export default function ProductCatalogue() {
           <div className="text-center py-20 text-slate-500">Loading products...</div>
         ) : viewMode === "table" ? (
           /* Table View */
-          <div className="bg-slate-800/20 border border-slate-700/30 rounded-lg overflow-hidden">
+          <div className="bg-card/20 border border-border/30 rounded-lg overflow-hidden">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-slate-800/50 text-slate-400 text-xs uppercase tracking-wider">
+                <tr className="bg-card/50 text-muted-foreground text-xs uppercase tracking-wider">
                   <th className="px-4 py-3 text-left cursor-pointer select-none" onClick={() => toggleSort("name")}>
                     <span className="flex items-center gap-1">Product <SortIcon field="name" /></span>
                   </th>
@@ -237,33 +237,33 @@ export default function ProductCatalogue() {
               </thead>
               <tbody>
                 {filtered.map((p: any, i: number) => (
-                  <tr key={p.id} className={`border-t border-slate-700/20 hover:bg-slate-800/20 ${i % 2 === 0 ? "" : "bg-slate-800/10"}`}>
-                    <td className="px-4 py-2.5 font-medium text-white">{p.name}</td>
+                  <tr key={p.id} className={`border-t border-border/20 hover:bg-card/20 ${i % 2 === 0 ? "" : "bg-card/10"}`}>
+                    <td className="px-4 py-2.5 font-medium text-foreground">{p.name}</td>
                     <td className="px-4 py-2.5">
-                      <Badge variant="outline" className={`text-xs ${CATEGORY_COLORS[p.category] || "border-slate-600 text-slate-400"}`}>{p.category || "—"}</Badge>
+                      <Badge variant="outline" className={`text-xs ${CATEGORY_COLORS[p.category] || "border-border text-muted-foreground"}`}>{p.category || "—"}</Badge>
                     </td>
-                    <td className="px-4 py-2.5 text-center text-slate-300">{p.defaultPhc || 0}</td>
-                    <td className="px-4 py-2.5 text-center text-slate-300">{p.reviewPhc || 0}</td>
-                    <td className="px-4 py-2.5 text-center font-medium text-white">{((p.defaultPhc || 0) + (p.reviewPhc || 0)).toFixed(1)}</td>
-                    <td className="px-4 py-2.5 text-center text-slate-400 text-xs">{p.slaNormalPri || "—"}</td>
-                    <td className="px-4 py-2.5 text-center text-slate-400 text-xs">{p.slaHiPri || "—"}</td>
+                    <td className="px-4 py-2.5 text-center text-foreground">{p.defaultPhc || 0}</td>
+                    <td className="px-4 py-2.5 text-center text-foreground">{p.reviewPhc || 0}</td>
+                    <td className="px-4 py-2.5 text-center font-medium text-foreground">{((p.defaultPhc || 0) + (p.reviewPhc || 0)).toFixed(1)}</td>
+                    <td className="px-4 py-2.5 text-center text-muted-foreground text-xs">{p.slaNormalPri || "—"}</td>
+                    <td className="px-4 py-2.5 text-center text-muted-foreground text-xs">{p.slaHiPri || "—"}</td>
                     <td className="px-4 py-2.5">
                       {p.teamName ? (
                         <Badge variant="outline" className="text-[10px] bg-blue-500/10 text-blue-400 border-blue-500/30">
                           <Users className="w-2.5 h-2.5 mr-0.5" />{p.teamName}
                         </Badge>
                       ) : (
-                        <Badge variant="outline" className="text-[10px] bg-zinc-500/10 text-zinc-400 border-zinc-500/30">
+                        <Badge variant="outline" className="text-[10px] bg-zinc-500/10 text-muted-foreground border-zinc-500/30">
                           <Globe className="w-2.5 h-2.5 mr-0.5" />Global
                         </Badge>
                       )}
                     </td>
                     <td className="px-4 py-2.5 text-right">
                       <div className="flex items-center justify-end gap-0.5">
-                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-slate-400 hover:text-white" onClick={() => openEdit(p)} title="Edit">
+                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground" onClick={() => openEdit(p)} title="Edit">
                           <Edit3 className="w-3.5 h-3.5" />
                         </Button>
-                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-slate-400 hover:text-blue-400" onClick={() => duplicateForTeam(p)} title="Duplicate for team">
+                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-muted-foreground hover:text-blue-400" onClick={() => duplicateForTeam(p)} title="Duplicate for team">
                           <Copy className="w-3.5 h-3.5" />
                         </Button>
                       </div>
@@ -278,22 +278,22 @@ export default function ProductCatalogue() {
           /* Cards View */
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
             {filtered.map((p: any) => (
-              <div key={p.id} className="bg-slate-800/30 border border-slate-700/30 rounded-lg p-4 hover:border-slate-600/50 transition-colors">
+              <div key={p.id} className="bg-card/30 border border-border/30 rounded-lg p-4 hover:border-border/50 transition-colors">
                 <div className="flex items-start justify-between mb-2">
-                  <h3 className="font-medium text-white text-sm leading-tight flex-1">{p.name}</h3>
-                  <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-slate-500 hover:text-white ml-2" onClick={() => openEdit(p)}>
+                  <h3 className="font-medium text-foreground text-sm leading-tight flex-1">{p.name}</h3>
+                  <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-slate-500 hover:text-foreground ml-2" onClick={() => openEdit(p)}>
                     <Edit3 className="w-3 h-3" />
                   </Button>
                 </div>
-                <Badge variant="outline" className={`text-xs mb-3 ${CATEGORY_COLORS[p.category] || "border-slate-600 text-slate-400"}`}>{p.category || "—"}</Badge>
+                <Badge variant="outline" className={`text-xs mb-3 ${CATEGORY_COLORS[p.category] || "border-border text-muted-foreground"}`}>{p.category || "—"}</Badge>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center">
                   <div>
                     <div className="text-xs text-slate-500">PHC</div>
-                    <div className="text-sm font-semibold text-white">{p.defaultPhc || 0}h</div>
+                    <div className="text-sm font-semibold text-foreground">{p.defaultPhc || 0}h</div>
                   </div>
                   <div>
                     <div className="text-xs text-slate-500">Review</div>
-                    <div className="text-sm font-semibold text-white">{p.reviewPhc || 0}h</div>
+                    <div className="text-sm font-semibold text-foreground">{p.reviewPhc || 0}h</div>
                   </div>
                   <div>
                     <div className="text-xs text-slate-500">Total</div>
@@ -308,59 +308,59 @@ export default function ProductCatalogue() {
 
       {/* Add/Edit Dialog */}
       <Dialog open={showDialog} onOpenChange={v => { if (!v) { setShowDialog(false); setEditingProduct(null); resetForm(); } }}>
-        <DialogContent className="bg-slate-900 border-slate-700 text-white max-w-lg">
+        <DialogContent className="bg-background border-border text-foreground max-w-lg">
           <DialogHeader>
             <DialogTitle>{editingProduct ? "Edit Product" : "Add New Product"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 mt-2">
             <div>
-              <label className="text-xs text-slate-400 mb-1 block">Product Name *</label>
+              <label className="text-xs text-muted-foreground mb-1 block">Product Name *</label>
               <Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-                placeholder="e.g. Online Risk Profile (Complex)" className="bg-slate-800 border-slate-700 text-white" />
+                placeholder="e.g. Online Risk Profile (Complex)" className="bg-card border-border text-foreground" />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-xs text-slate-400 mb-1 block">Category</label>
+                <label className="text-xs text-muted-foreground mb-1 block">Category</label>
                 <Input value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
-                  placeholder="e.g. Investigations" className="bg-slate-800 border-slate-700 text-white" list="cat-list" />
+                  placeholder="e.g. Investigations" className="bg-card border-border text-foreground" list="cat-list" />
                 <datalist id="cat-list">
                   {categories.map(c => <option key={c} value={c} />)}
                 </datalist>
               </div>
               <div>
-                <label className="text-xs text-slate-400 mb-1 block">Description</label>
+                <label className="text-xs text-muted-foreground mb-1 block">Description</label>
                 <Input value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-                  placeholder="Optional description" className="bg-slate-800 border-slate-700 text-white" />
+                  placeholder="Optional description" className="bg-card border-border text-foreground" />
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-xs text-slate-400 mb-1 block">Default PHC (hours)</label>
+                <label className="text-xs text-muted-foreground mb-1 block">Default PHC (hours)</label>
                 <Input type="number" step="0.1" value={form.defaultPhc} onChange={e => setForm(f => ({ ...f, defaultPhc: parseFloat(e.target.value) || 0 }))}
-                  className="bg-slate-800 border-slate-700 text-white" />
+                  className="bg-card border-border text-foreground" />
               </div>
               <div>
-                <label className="text-xs text-slate-400 mb-1 block">Review Hours</label>
+                <label className="text-xs text-muted-foreground mb-1 block">Review Hours</label>
                 <Input type="number" step="0.1" value={form.reviewPhc} onChange={e => setForm(f => ({ ...f, reviewPhc: parseFloat(e.target.value) || 0 }))}
-                  className="bg-slate-800 border-slate-700 text-white" />
+                  className="bg-card border-border text-foreground" />
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-xs text-slate-400 mb-1 block">SLA (Normal Priority)</label>
+                <label className="text-xs text-muted-foreground mb-1 block">SLA (Normal Priority)</label>
                 <Input value={form.slaNormalPri} onChange={e => setForm(f => ({ ...f, slaNormalPri: e.target.value }))}
-                  placeholder="e.g. 5 business days" className="bg-slate-800 border-slate-700 text-white" />
+                  placeholder="e.g. 5 business days" className="bg-card border-border text-foreground" />
               </div>
               <div>
-                <label className="text-xs text-slate-400 mb-1 block">SLA (High Priority)</label>
+                <label className="text-xs text-muted-foreground mb-1 block">SLA (High Priority)</label>
                 <Input value={form.slaHiPri} onChange={e => setForm(f => ({ ...f, slaHiPri: e.target.value }))}
-                  placeholder="e.g. 2 business days" className="bg-slate-800 border-slate-700 text-white" />
+                  placeholder="e.g. 2 business days" className="bg-card border-border text-foreground" />
               </div>
             </div>
             <div>
-              <label className="text-xs text-slate-400 mb-1 block">Team (leave blank for Global)</label>
+              <label className="text-xs text-muted-foreground mb-1 block">Team (leave blank for Global)</label>
               <Input value={form.teamName} onChange={e => setForm(f => ({ ...f, teamName: e.target.value }))}
-                placeholder="e.g. EMEA Investigations" className="bg-slate-800 border-slate-700 text-white"
+                placeholder="e.g. EMEA Investigations" className="bg-card border-border text-foreground"
                 list="team-list" />
               <datalist id="team-list">
                 {teams.map(t => <option key={t} value={t} />)}
@@ -369,7 +369,7 @@ export default function ProductCatalogue() {
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" onClick={() => { setShowDialog(false); setEditingProduct(null); resetForm(); }}
-                className="border-slate-600 text-slate-300">Cancel</Button>
+                className="border-border text-foreground">Cancel</Button>
               <Button onClick={handleSubmit} className="bg-emerald-600 hover:bg-emerald-700"
                 disabled={createMut.isPending || updateMut.isPending}>
                 {editingProduct ? "Save Changes" : "Add Product"}

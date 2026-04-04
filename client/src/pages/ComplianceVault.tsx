@@ -27,7 +27,7 @@ const CATEGORIES = [
 
 const STATUS_COLORS: Record<string, string> = {
   active: "bg-emerald-500/10 text-emerald-400 border-emerald-500/30",
-  archived: "bg-zinc-500/10 text-zinc-400 border-zinc-500/30",
+  archived: "bg-zinc-500/10 text-muted-foreground border-zinc-500/30",
   expired: "bg-red-500/10 text-red-400 border-red-500/30",
   draft: "bg-amber-500/10 text-amber-400 border-amber-500/30",
 };
@@ -206,11 +206,11 @@ export default function ComplianceVault() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-2">
+          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
             <Shield className="text-blue-400" size={24} />
             Compliance Document Vault
           </h1>
-          <p className="text-zinc-400 text-sm mt-1">
+          <p className="text-muted-foreground text-sm mt-1">
             Centralised store for policies, certifications, audit evidence, and regulatory filings
           </p>
         </div>
@@ -221,23 +221,23 @@ export default function ComplianceVault() {
 
       {/* Stats Row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-4">
-          <div className="text-zinc-400 text-xs uppercase tracking-wider">Total Documents</div>
-          <div className="text-2xl font-bold text-white mt-1">{stats?.total || 0}</div>
+        <div className="bg-background border border-zinc-800 rounded-lg p-4">
+          <div className="text-muted-foreground text-xs uppercase tracking-wider">Total Documents</div>
+          <div className="text-2xl font-bold text-foreground mt-1">{stats?.total || 0}</div>
         </div>
-        <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-4">
-          <div className="text-zinc-400 text-xs uppercase tracking-wider">Categories</div>
-          <div className="text-2xl font-bold text-white mt-1">{(stats?.byCategory as any[])?.length || 0}</div>
+        <div className="bg-background border border-zinc-800 rounded-lg p-4">
+          <div className="text-muted-foreground text-xs uppercase tracking-wider">Categories</div>
+          <div className="text-2xl font-bold text-foreground mt-1">{(stats?.byCategory as any[])?.length || 0}</div>
         </div>
-        <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-4">
-          <div className="text-zinc-400 text-xs uppercase tracking-wider flex items-center gap-1">
+        <div className="bg-background border border-zinc-800 rounded-lg p-4">
+          <div className="text-muted-foreground text-xs uppercase tracking-wider flex items-center gap-1">
             <AlertTriangle size={12} className="text-amber-400" /> Expiring Soon
           </div>
           <div className="text-2xl font-bold text-amber-400 mt-1">{stats?.expiringSoon || 0}</div>
         </div>
-        <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-4">
-          <div className="text-zinc-400 text-xs uppercase tracking-wider">Archived</div>
-          <div className="text-2xl font-bold text-zinc-400 mt-1">{stats?.archived || 0}</div>
+        <div className="bg-background border border-zinc-800 rounded-lg p-4">
+          <div className="text-muted-foreground text-xs uppercase tracking-wider">Archived</div>
+          <div className="text-2xl font-bold text-muted-foreground mt-1">{stats?.archived || 0}</div>
         </div>
       </div>
 
@@ -250,7 +250,7 @@ export default function ComplianceVault() {
           <div className="space-y-1">
             {expiring.slice(0, 5).map((d) => (
               <div key={d.id} className="flex items-center justify-between text-sm">
-                <span className="text-zinc-300">{d.title}</span>
+                <span className="text-foreground">{d.title}</span>
                 <span className="text-amber-400">{formatDate(d.expiryDate)}</span>
               </div>
             ))}
@@ -269,11 +269,11 @@ export default function ComplianceVault() {
             placeholder="Search documents..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-10 bg-zinc-900 border-zinc-700"
+            className="pl-10 bg-background border-border"
           />
         </div>
         <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-          <SelectTrigger className="w-[200px] bg-zinc-900 border-zinc-700">
+          <SelectTrigger className="w-[200px] bg-background border-border">
             <SelectValue placeholder="Category" />
           </SelectTrigger>
           <SelectContent>
@@ -282,7 +282,7 @@ export default function ComplianceVault() {
           </SelectContent>
         </Select>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-[150px] bg-zinc-900 border-zinc-700">
+          <SelectTrigger className="w-[150px] bg-background border-border">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
           <SelectContent>
@@ -296,10 +296,10 @@ export default function ComplianceVault() {
       </div>
 
       {/* Document List */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-lg overflow-hidden">
+      <div className="bg-background border border-zinc-800 rounded-lg overflow-hidden">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-zinc-800 text-zinc-400 text-xs uppercase tracking-wider">
+            <tr className="border-b border-zinc-800 text-muted-foreground text-xs uppercase tracking-wider">
               <th className="text-left p-3">Document</th>
               <th className="text-left p-3">Category</th>
               <th className="text-left p-3">Version</th>
@@ -317,18 +317,18 @@ export default function ComplianceVault() {
               </td></tr>
             )}
             {docs.map((doc) => (
-              <tr key={doc.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30">
+              <tr key={doc.id} className="border-b border-zinc-800/50 hover:bg-card/30">
                 <td className="p-3">
                   <div className="flex items-center gap-2">
                     <FileText size={16} className="text-blue-400 shrink-0" />
                     <div>
-                      <div className="text-white font-medium">{doc.title}</div>
+                      <div className="text-foreground font-medium">{doc.title}</div>
                       <div className="text-zinc-500 text-xs">{doc.fileName} · {formatBytes(doc.fileSize)}</div>
                     </div>
                   </div>
                 </td>
-                <td className="p-3 text-zinc-400">{doc.category}</td>
-                <td className="p-3 text-zinc-400">v{doc.version}</td>
+                <td className="p-3 text-muted-foreground">{doc.category}</td>
+                <td className="p-3 text-muted-foreground">v{doc.version}</td>
                 <td className="p-3">
                   <Badge variant="outline" className={STATUS_COLORS[doc.status] || ""}>
                     {doc.status}
@@ -344,9 +344,9 @@ export default function ComplianceVault() {
                     </Badge>
                   )}
                 </td>
-                <td className="p-3 text-zinc-400 text-xs">{formatDate(doc.expiryDate)}</td>
+                <td className="p-3 text-muted-foreground text-xs">{formatDate(doc.expiryDate)}</td>
                 <td className="p-3">
-                  <div className="text-zinc-400 text-xs">{doc.uploadedByName || "—"}</div>
+                  <div className="text-muted-foreground text-xs">{doc.uploadedByName || "—"}</div>
                   <div className="text-zinc-500 text-[10px]">{formatDate(doc.createdAt)}</div>
                 </td>
                 <td className="p-3">
@@ -387,55 +387,55 @@ export default function ComplianceVault() {
 
       {/* Upload Dialog */}
       <Dialog open={showUpload} onOpenChange={setShowUpload}>
-        <DialogContent className="max-w-lg bg-zinc-900 border-zinc-700">
+        <DialogContent className="max-w-lg bg-background border-border">
           <DialogHeader>
-            <DialogTitle className="text-white">Upload Document</DialogTitle>
+            <DialogTitle className="text-foreground">Upload Document</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <label className="text-xs text-zinc-400 mb-1 block">File</label>
-              <Input type="file" onChange={(e) => setUploadFile(e.target.files?.[0] || null)} className="bg-zinc-800 border-zinc-700" />
+              <label className="text-xs text-muted-foreground mb-1 block">File</label>
+              <Input type="file" onChange={(e) => setUploadFile(e.target.files?.[0] || null)} className="bg-card border-border" />
             </div>
             <div>
-              <label className="text-xs text-zinc-400 mb-1 block">Title</label>
-              <Input value={uploadForm.title} onChange={(e) => setUploadForm(f => ({ ...f, title: e.target.value }))} className="bg-zinc-800 border-zinc-700" />
+              <label className="text-xs text-muted-foreground mb-1 block">Title</label>
+              <Input value={uploadForm.title} onChange={(e) => setUploadForm(f => ({ ...f, title: e.target.value }))} className="bg-card border-border" />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-xs text-zinc-400 mb-1 block">Category</label>
+                <label className="text-xs text-muted-foreground mb-1 block">Category</label>
                 <Select value={uploadForm.category} onValueChange={(v) => setUploadForm(f => ({ ...f, category: v }))}>
-                  <SelectTrigger className="bg-zinc-800 border-zinc-700"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="bg-card border-border"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <label className="text-xs text-zinc-400 mb-1 block">Subcategory</label>
-                <Input value={uploadForm.subcategory} onChange={(e) => setUploadForm(f => ({ ...f, subcategory: e.target.value }))} className="bg-zinc-800 border-zinc-700" placeholder="Optional" />
+                <label className="text-xs text-muted-foreground mb-1 block">Subcategory</label>
+                <Input value={uploadForm.subcategory} onChange={(e) => setUploadForm(f => ({ ...f, subcategory: e.target.value }))} className="bg-card border-border" placeholder="Optional" />
               </div>
             </div>
             <div>
-              <label className="text-xs text-zinc-400 mb-1 block">Description</label>
-              <Textarea value={uploadForm.description} onChange={(e) => setUploadForm(f => ({ ...f, description: e.target.value }))} className="bg-zinc-800 border-zinc-700" rows={2} />
+              <label className="text-xs text-muted-foreground mb-1 block">Description</label>
+              <Textarea value={uploadForm.description} onChange={(e) => setUploadForm(f => ({ ...f, description: e.target.value }))} className="bg-card border-border" rows={2} />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-xs text-zinc-400 mb-1 block">Expiry Date</label>
-                <Input type="date" value={uploadForm.expiryDate} onChange={(e) => setUploadForm(f => ({ ...f, expiryDate: e.target.value }))} className="bg-zinc-800 border-zinc-700" />
+                <label className="text-xs text-muted-foreground mb-1 block">Expiry Date</label>
+                <Input type="date" value={uploadForm.expiryDate} onChange={(e) => setUploadForm(f => ({ ...f, expiryDate: e.target.value }))} className="bg-card border-border" />
               </div>
               <div>
-                <label className="text-xs text-zinc-400 mb-1 block">Alert Days Before Expiry</label>
-                <Input type="number" value={uploadForm.expiryAlertDays} onChange={(e) => setUploadForm(f => ({ ...f, expiryAlertDays: parseInt(e.target.value) || 30 }))} className="bg-zinc-800 border-zinc-700" />
+                <label className="text-xs text-muted-foreground mb-1 block">Alert Days Before Expiry</label>
+                <Input type="number" value={uploadForm.expiryAlertDays} onChange={(e) => setUploadForm(f => ({ ...f, expiryAlertDays: parseInt(e.target.value) || 30 }))} className="bg-card border-border" />
               </div>
             </div>
             <div>
-              <label className="text-xs text-zinc-400 mb-1 block">Tags (comma-separated)</label>
-              <Input value={uploadForm.tags} onChange={(e) => setUploadForm(f => ({ ...f, tags: e.target.value }))} className="bg-zinc-800 border-zinc-700" placeholder="e.g. ISO27001, GDPR, Annual" />
+              <label className="text-xs text-muted-foreground mb-1 block">Tags (comma-separated)</label>
+              <Input value={uploadForm.tags} onChange={(e) => setUploadForm(f => ({ ...f, tags: e.target.value }))} className="bg-card border-border" placeholder="e.g. ISO27001, GDPR, Annual" />
             </div>
             <div>
-              <label className="text-xs text-zinc-400 mb-1 block">Notes</label>
-              <Textarea value={uploadForm.notes} onChange={(e) => setUploadForm(f => ({ ...f, notes: e.target.value }))} className="bg-zinc-800 border-zinc-700" rows={2} />
+              <label className="text-xs text-muted-foreground mb-1 block">Notes</label>
+              <Textarea value={uploadForm.notes} onChange={(e) => setUploadForm(f => ({ ...f, notes: e.target.value }))} className="bg-card border-border" rows={2} />
             </div>
           </div>
           <DialogFooter>
@@ -450,51 +450,51 @@ export default function ComplianceVault() {
       {/* Edit Dialog */}
       {showEdit && (
         <Dialog open={!!showEdit} onOpenChange={() => setShowEdit(null)}>
-          <DialogContent className="max-w-lg bg-zinc-900 border-zinc-700">
+          <DialogContent className="max-w-lg bg-background border-border">
             <DialogHeader>
-              <DialogTitle className="text-white">Edit Document</DialogTitle>
+              <DialogTitle className="text-foreground">Edit Document</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
               <div>
-                <label className="text-xs text-zinc-400 mb-1 block">Title</label>
-                <Input value={editForm.title} onChange={(e) => setEditForm(f => ({ ...f, title: e.target.value }))} className="bg-zinc-800 border-zinc-700" />
+                <label className="text-xs text-muted-foreground mb-1 block">Title</label>
+                <Input value={editForm.title} onChange={(e) => setEditForm(f => ({ ...f, title: e.target.value }))} className="bg-card border-border" />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs text-zinc-400 mb-1 block">Category</label>
+                  <label className="text-xs text-muted-foreground mb-1 block">Category</label>
                   <Select value={editForm.category} onValueChange={(v) => setEditForm(f => ({ ...f, category: v }))}>
-                    <SelectTrigger className="bg-zinc-800 border-zinc-700"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="bg-card border-border"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
-                  <label className="text-xs text-zinc-400 mb-1 block">Subcategory</label>
-                  <Input value={editForm.subcategory} onChange={(e) => setEditForm(f => ({ ...f, subcategory: e.target.value }))} className="bg-zinc-800 border-zinc-700" />
+                  <label className="text-xs text-muted-foreground mb-1 block">Subcategory</label>
+                  <Input value={editForm.subcategory} onChange={(e) => setEditForm(f => ({ ...f, subcategory: e.target.value }))} className="bg-card border-border" />
                 </div>
               </div>
               <div>
-                <label className="text-xs text-zinc-400 mb-1 block">Description</label>
-                <Textarea value={editForm.description} onChange={(e) => setEditForm(f => ({ ...f, description: e.target.value }))} className="bg-zinc-800 border-zinc-700" rows={2} />
+                <label className="text-xs text-muted-foreground mb-1 block">Description</label>
+                <Textarea value={editForm.description} onChange={(e) => setEditForm(f => ({ ...f, description: e.target.value }))} className="bg-card border-border" rows={2} />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs text-zinc-400 mb-1 block">Expiry Date</label>
-                  <Input type="date" value={editForm.expiryDate} onChange={(e) => setEditForm(f => ({ ...f, expiryDate: e.target.value }))} className="bg-zinc-800 border-zinc-700" />
+                  <label className="text-xs text-muted-foreground mb-1 block">Expiry Date</label>
+                  <Input type="date" value={editForm.expiryDate} onChange={(e) => setEditForm(f => ({ ...f, expiryDate: e.target.value }))} className="bg-card border-border" />
                 </div>
                 <div>
-                  <label className="text-xs text-zinc-400 mb-1 block">Alert Days</label>
-                  <Input type="number" value={editForm.expiryAlertDays} onChange={(e) => setEditForm(f => ({ ...f, expiryAlertDays: parseInt(e.target.value) || 30 }))} className="bg-zinc-800 border-zinc-700" />
+                  <label className="text-xs text-muted-foreground mb-1 block">Alert Days</label>
+                  <Input type="number" value={editForm.expiryAlertDays} onChange={(e) => setEditForm(f => ({ ...f, expiryAlertDays: parseInt(e.target.value) || 30 }))} className="bg-card border-border" />
                 </div>
               </div>
               <div>
-                <label className="text-xs text-zinc-400 mb-1 block">Tags</label>
-                <Input value={editForm.tags} onChange={(e) => setEditForm(f => ({ ...f, tags: e.target.value }))} className="bg-zinc-800 border-zinc-700" />
+                <label className="text-xs text-muted-foreground mb-1 block">Tags</label>
+                <Input value={editForm.tags} onChange={(e) => setEditForm(f => ({ ...f, tags: e.target.value }))} className="bg-card border-border" />
               </div>
               <div>
-                <label className="text-xs text-zinc-400 mb-1 block">Notes</label>
-                <Textarea value={editForm.notes} onChange={(e) => setEditForm(f => ({ ...f, notes: e.target.value }))} className="bg-zinc-800 border-zinc-700" rows={2} />
+                <label className="text-xs text-muted-foreground mb-1 block">Notes</label>
+                <Textarea value={editForm.notes} onChange={(e) => setEditForm(f => ({ ...f, notes: e.target.value }))} className="bg-card border-border" rows={2} />
               </div>
             </div>
             <DialogFooter>
@@ -520,41 +520,41 @@ export default function ComplianceVault() {
       {/* Detail Dialog */}
       {showDetail && (
         <Dialog open={!!showDetail} onOpenChange={() => setShowDetail(null)}>
-          <DialogContent className="max-w-lg bg-zinc-900 border-zinc-700">
+          <DialogContent className="max-w-lg bg-background border-border">
             <DialogHeader>
-              <DialogTitle className="text-white flex items-center gap-2">
+              <DialogTitle className="text-foreground flex items-center gap-2">
                 <FileText size={18} className="text-blue-400" />
                 {showDetail.title}
               </DialogTitle>
             </DialogHeader>
             <div className="space-y-3 text-sm">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div><span className="text-zinc-500">Category:</span> <span className="text-zinc-300">{showDetail.category}</span></div>
+                <div><span className="text-zinc-500">Category:</span> <span className="text-foreground">{showDetail.category}</span></div>
                 <div><span className="text-zinc-500">Status:</span> <Badge variant="outline" className={STATUS_COLORS[showDetail.status]}>{showDetail.status}</Badge></div>
-                <div><span className="text-zinc-500">Version:</span> <span className="text-zinc-300">v{showDetail.version}</span></div>
-                <div><span className="text-zinc-500">Size:</span> <span className="text-zinc-300">{formatBytes(showDetail.fileSize)}</span></div>
-                <div><span className="text-zinc-500">Uploaded by:</span> <span className="text-zinc-300">{showDetail.uploadedByName || "—"}</span></div>
-                <div><span className="text-zinc-500">Uploaded:</span> <span className="text-zinc-300">{formatDate(showDetail.createdAt)}</span></div>
+                <div><span className="text-zinc-500">Version:</span> <span className="text-foreground">v{showDetail.version}</span></div>
+                <div><span className="text-zinc-500">Size:</span> <span className="text-foreground">{formatBytes(showDetail.fileSize)}</span></div>
+                <div><span className="text-zinc-500">Uploaded by:</span> <span className="text-foreground">{showDetail.uploadedByName || "—"}</span></div>
+                <div><span className="text-zinc-500">Uploaded:</span> <span className="text-foreground">{formatDate(showDetail.createdAt)}</span></div>
                 {showDetail.expiryDate && (
-                  <div><span className="text-zinc-500">Expires:</span> <span className={isExpired(showDetail) ? "text-red-400" : isExpiringSoon(showDetail) ? "text-amber-400" : "text-zinc-300"}>{formatDate(showDetail.expiryDate)}</span></div>
+                  <div><span className="text-zinc-500">Expires:</span> <span className={isExpired(showDetail) ? "text-red-400" : isExpiringSoon(showDetail) ? "text-amber-400" : "text-foreground"}>{formatDate(showDetail.expiryDate)}</span></div>
                 )}
                 {showDetail.approvedByName && (
-                  <div><span className="text-zinc-500">Approved by:</span> <span className="text-zinc-300">{showDetail.approvedByName}</span></div>
+                  <div><span className="text-zinc-500">Approved by:</span> <span className="text-foreground">{showDetail.approvedByName}</span></div>
                 )}
               </div>
               {showDetail.description && (
-                <div><span className="text-zinc-500 text-xs">Description:</span><p className="text-zinc-300 mt-1">{showDetail.description}</p></div>
+                <div><span className="text-zinc-500 text-xs">Description:</span><p className="text-foreground mt-1">{showDetail.description}</p></div>
               )}
               {parseTags(showDetail.tags).length > 0 && (
                 <div className="flex items-center gap-1 flex-wrap">
                   <Tag size={12} className="text-zinc-500" />
                   {parseTags(showDetail.tags).map(t => (
-                    <Badge key={t} variant="outline" className="text-[10px] bg-zinc-800 border-zinc-700">{t}</Badge>
+                    <Badge key={t} variant="outline" className="text-[10px] bg-card border-border">{t}</Badge>
                   ))}
                 </div>
               )}
               {showDetail.notes && (
-                <div><span className="text-zinc-500 text-xs">Notes:</span><p className="text-zinc-400 mt-1 text-xs">{showDetail.notes}</p></div>
+                <div><span className="text-zinc-500 text-xs">Notes:</span><p className="text-muted-foreground mt-1 text-xs">{showDetail.notes}</p></div>
               )}
             </div>
             <DialogFooter className="flex gap-2">
@@ -572,18 +572,18 @@ export default function ComplianceVault() {
       {/* New Version Dialog */}
       {showNewVersion && (
         <Dialog open={!!showNewVersion} onOpenChange={() => setShowNewVersion(null)}>
-          <DialogContent className="max-w-md bg-zinc-900 border-zinc-700">
+          <DialogContent className="max-w-md bg-background border-border">
             <DialogHeader>
-              <DialogTitle className="text-white">Upload New Version</DialogTitle>
+              <DialogTitle className="text-foreground">Upload New Version</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
               <div>
-                <label className="text-xs text-zinc-400 mb-1 block">File</label>
-                <Input type="file" onChange={(e) => setVersionFile(e.target.files?.[0] || null)} className="bg-zinc-800 border-zinc-700" />
+                <label className="text-xs text-muted-foreground mb-1 block">File</label>
+                <Input type="file" onChange={(e) => setVersionFile(e.target.files?.[0] || null)} className="bg-card border-border" />
               </div>
               <div>
-                <label className="text-xs text-zinc-400 mb-1 block">Version Notes</label>
-                <Textarea value={versionNotes} onChange={(e) => setVersionNotes(e.target.value)} className="bg-zinc-800 border-zinc-700" rows={2} placeholder="What changed in this version?" />
+                <label className="text-xs text-muted-foreground mb-1 block">Version Notes</label>
+                <Textarea value={versionNotes} onChange={(e) => setVersionNotes(e.target.value)} className="bg-card border-border" rows={2} placeholder="What changed in this version?" />
               </div>
             </div>
             <DialogFooter>

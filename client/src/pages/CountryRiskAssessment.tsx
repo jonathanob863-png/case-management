@@ -32,7 +32,7 @@ const RISK_COLORS: Record<string, string> = {
   Medium: 'text-yellow-400 bg-yellow-900/30 border-yellow-700',
   High: 'text-orange-400 bg-orange-900/30 border-orange-700',
   Critical: 'text-red-400 bg-red-900/30 border-red-700',
-  Unknown: 'text-gray-400 bg-gray-900/30 border-gray-700',
+  Unknown: 'text-muted-foreground bg-background/30 border-border',
 };
 
 const SCORE_BAR_COLOR = (score: number) => {
@@ -52,7 +52,7 @@ function ScoreBar({ score, max = 5 }: { score: number; max?: number }) {
           style={{ width: `${(score / max) * 100}%` }}
         />
       </div>
-      <span className="text-xs text-gray-400 w-4">{score}</span>
+      <span className="text-xs text-muted-foreground w-4">{score}</span>
     </div>
   );
 }
@@ -119,12 +119,12 @@ export default function CountryRiskAssessment() {
               <Globe size={20} className="text-blue-400" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-white">Country Risk Assessment</h1>
-              <p className="text-gray-400 text-sm">AI-powered 15-question geopolitical risk evaluation</p>
+              <h1 className="text-xl font-bold text-foreground">Country Risk Assessment</h1>
+              <p className="text-muted-foreground text-sm">AI-powered 15-question geopolitical risk evaluation</p>
             </div>
           </div>
           {result && (
-            <Button variant="outline" size="sm" className="gap-2 border-white/20 text-gray-300" onClick={handleExport}>
+            <Button variant="outline" size="sm" className="gap-2 border-white/20 text-foreground" onClick={handleExport}>
               <Download size={14} /> Export Report
             </Button>
           )}
@@ -134,11 +134,11 @@ export default function CountryRiskAssessment() {
         <div className="bg-[#0d1321] border border-white/10 rounded-xl p-5 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="text-xs text-gray-400 mb-1.5 block font-medium">Country / Location *</label>
+              <label className="text-xs text-muted-foreground mb-1.5 block font-medium">Country / Location *</label>
               <div className="relative">
                 <MapPin size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
                 <Input
-                  className="pl-8 bg-white/5 border-white/10 text-white placeholder:text-gray-600"
+                  className="pl-8 bg-white/5 border-white/10 text-foreground placeholder:text-gray-600"
                   placeholder="e.g. Mexico, Nigeria, Japan..."
                   value={country}
                   onChange={e => setCountry(e.target.value)}
@@ -147,9 +147,9 @@ export default function CountryRiskAssessment() {
               </div>
             </div>
             <div>
-              <label className="text-xs text-gray-400 mb-1.5 block font-medium">Additional Context (optional)</label>
+              <label className="text-xs text-muted-foreground mb-1.5 block font-medium">Additional Context (optional)</label>
               <Input
-                className="bg-white/5 border-white/10 text-white placeholder:text-gray-600"
+                className="bg-white/5 border-white/10 text-foreground placeholder:text-gray-600"
                 placeholder="e.g. Corporate event, employee travel, office opening..."
                 value={context}
                 onChange={e => setContext(e.target.value)}
@@ -170,7 +170,7 @@ export default function CountryRiskAssessment() {
               )}
             </Button>
             {result && (
-              <Button variant="ghost" className="text-gray-400 gap-1" onClick={() => { setResult(null); setCountry(''); setContext(''); }}>
+              <Button variant="ghost" className="text-muted-foreground gap-1" onClick={() => { setResult(null); setCountry(''); setContext(''); }}>
                 <RefreshCw size={14} /> New Assessment
               </Button>
             )}
@@ -185,7 +185,7 @@ export default function CountryRiskAssessment() {
               <div className="grid grid-cols-3 md:grid-cols-5 gap-2">
                 {['US State Dept', 'UK FCDO', 'ISOS', 'Crisis Group', 'HIIK Barometer', 'CDC Travel', 'UN Sanctions', 'Travel Risk Map', 'Smartraveller', 'Global R2P'].map(src => (
                   <div key={src} className="bg-white/5 rounded px-2 py-1 text-center">
-                    <span className="text-gray-400 text-xs">{src}</span>
+                    <span className="text-muted-foreground text-xs">{src}</span>
                   </div>
                 ))}
               </div>
@@ -235,9 +235,9 @@ export default function CountryRiskAssessment() {
             <div className="bg-[#0d1321] border border-white/10 rounded-xl p-5">
               <div className="flex items-center gap-2 mb-3">
                 <FileText size={16} className="text-blue-400" />
-                <h3 className="text-white font-semibold">Executive Summary</h3>
+                <h3 className="text-foreground font-semibold">Executive Summary</h3>
               </div>
-              <p className="text-gray-300 text-sm leading-relaxed">{result.executiveSummary}</p>
+              <p className="text-foreground text-sm leading-relaxed">{result.executiveSummary}</p>
             </div>
 
             {/* Key Threats + Recommendations */}
@@ -245,11 +245,11 @@ export default function CountryRiskAssessment() {
               <div className="bg-[#0d1321] border border-white/10 rounded-xl p-5">
                 <div className="flex items-center gap-2 mb-3">
                   <AlertTriangle size={16} className="text-orange-400" />
-                  <h3 className="text-white font-semibold">Key Threats</h3>
+                  <h3 className="text-foreground font-semibold">Key Threats</h3>
                 </div>
                 <ul className="space-y-2">
                   {(result.keyThreats || []).map((t: string, i: number) => (
-                    <li key={i} className="flex items-start gap-2 text-sm text-gray-300">
+                    <li key={i} className="flex items-start gap-2 text-sm text-foreground">
                       <span className="text-orange-400 mt-0.5 shrink-0">•</span>
                       {t}
                     </li>
@@ -259,11 +259,11 @@ export default function CountryRiskAssessment() {
               <div className="bg-[#0d1321] border border-white/10 rounded-xl p-5">
                 <div className="flex items-center gap-2 mb-3">
                   <CheckCircle2 size={16} className="text-green-400" />
-                  <h3 className="text-white font-semibold">Travel Recommendations</h3>
+                  <h3 className="text-foreground font-semibold">Travel Recommendations</h3>
                 </div>
                 <ul className="space-y-2">
                   {(result.travelRecommendations || []).map((r: string, i: number) => (
-                    <li key={i} className="flex items-start gap-2 text-sm text-gray-300">
+                    <li key={i} className="flex items-start gap-2 text-sm text-foreground">
                       <span className="text-green-400 mt-0.5 shrink-0">✓</span>
                       {r}
                     </li>
@@ -276,7 +276,7 @@ export default function CountryRiskAssessment() {
             <div className="bg-[#0d1321] border border-white/10 rounded-xl p-5">
               <div className="flex items-center gap-2 mb-4">
                 <TrendingUp size={16} className="text-purple-400" />
-                <h3 className="text-white font-semibold">Risk by Category</h3>
+                <h3 className="text-foreground font-semibold">Risk by Category</h3>
               </div>
               <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
                 {Object.entries(
@@ -290,8 +290,8 @@ export default function CountryRiskAssessment() {
                   const avg = scores.reduce((s: number, v: number) => s + v, 0) / scores.length;
                   return (
                     <div key={cat} className="bg-white/5 rounded-lg p-3 text-center">
-                      <div className="flex justify-center mb-1 text-gray-400">{CATEGORY_ICONS[cat] ?? <Globe size={14} />}</div>
-                      <p className="text-gray-400 text-xs mb-1">{cat}</p>
+                      <div className="flex justify-center mb-1 text-muted-foreground">{CATEGORY_ICONS[cat] ?? <Globe size={14} />}</div>
+                      <p className="text-muted-foreground text-xs mb-1">{cat}</p>
                       <p className={`text-lg font-bold ${avg >= 4 ? 'text-red-400' : avg >= 3 ? 'text-orange-400' : avg >= 2 ? 'text-yellow-400' : 'text-green-400'}`}>
                         {avg.toFixed(1)}
                       </p>
@@ -307,7 +307,7 @@ export default function CountryRiskAssessment() {
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <Users size={16} className="text-cyan-400" />
-                  <h3 className="text-white font-semibold">Detailed Assessment — All 15 Questions</h3>
+                  <h3 className="text-foreground font-semibold">Detailed Assessment — All 15 Questions</h3>
                 </div>
                 <span className="text-gray-500 text-xs">{result.answers?.length ?? 0} / 15 answered</span>
               </div>
@@ -327,7 +327,7 @@ export default function CountryRiskAssessment() {
                             {CATEGORY_ICONS[q?.category] ?? <Globe size={12} />}
                             {q?.category}
                           </span>
-                          <span className="text-gray-300 text-xs font-medium truncate">{q?.label}</span>
+                          <span className="text-foreground text-xs font-medium truncate">{q?.label}</span>
                         </div>
                         <div className="flex items-center gap-3 shrink-0">
                           <div className={`w-16 h-1.5 rounded-full overflow-hidden bg-white/10`}>
@@ -343,9 +343,9 @@ export default function CountryRiskAssessment() {
                         <div className="px-4 pb-4 pt-1 bg-white/3 border-t border-white/8 space-y-2">
                           <p className="text-gray-500 text-xs">{q?.question}</p>
                           <div className="bg-white/5 rounded-lg p-3 border border-white/10">
-                            <p className="text-white text-sm font-medium">{a.selectedText}</p>
+                            <p className="text-foreground text-sm font-medium">{a.selectedText}</p>
                           </div>
-                          <p className="text-gray-400 text-xs italic">{a.justification}</p>
+                          <p className="text-muted-foreground text-xs italic">{a.justification}</p>
                           <div className="flex flex-wrap gap-1 pt-1">
                             {(q?.options || []).map((opt: string, j: number) => (
                               <span key={j} className={`text-xs px-2 py-0.5 rounded-full border ${opt === a.selectedText ? 'bg-blue-900/40 border-blue-600 text-blue-300' : 'bg-white/5 border-white/10 text-gray-600'}`}>
@@ -362,7 +362,7 @@ export default function CountryRiskAssessment() {
               {result.answers?.length > 5 && (
                 <Button
                   variant="ghost"
-                  className="w-full mt-3 text-gray-400 text-sm gap-1"
+                  className="w-full mt-3 text-muted-foreground text-sm gap-1"
                   onClick={() => setShowAll(!showAll)}
                 >
                   {showAll ? <><ChevronUp size={14} /> Show Less</> : <><ChevronDown size={14} /> Show All {result.answers.length} Questions</>}
@@ -376,13 +376,13 @@ export default function CountryRiskAssessment() {
         {!result && !runAssessment.isPending && (
           <div className="bg-[#0d1321] border border-white/10 rounded-xl p-10 text-center">
             <Globe size={40} className="mx-auto mb-4 text-gray-700" />
-            <h3 className="text-gray-400 font-medium mb-2">Enter a country to begin</h3>
+            <h3 className="text-muted-foreground font-medium mb-2">Enter a country to begin</h3>
             <p className="text-gray-600 text-sm max-w-md mx-auto">
               The AI assessment engine will consult multiple intelligence sources and answer all 15 structured risk questions — covering transport, security, civil unrest, infrastructure, health, legal considerations, conflict, and sanctions.
             </p>
             <div className="flex flex-wrap justify-center gap-2 mt-4">
               {['United Kingdom', 'Mexico', 'Nigeria', 'Japan', 'Brazil', 'Ukraine'].map(c => (
-                <button key={c} className="text-xs px-3 py-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full text-gray-400 transition-colors" onClick={() => setCountry(c)}>
+                <button key={c} className="text-xs px-3 py-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full text-muted-foreground transition-colors" onClick={() => setCountry(c)}>
                   {c}
                 </button>
               ))}

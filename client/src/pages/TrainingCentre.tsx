@@ -135,8 +135,8 @@ function ModuleCard({ module, onClick }: { module: TrainingModule; onClick: () =
     <button
       onClick={onClick}
       style={{
-        background: "oklch(0.130 0.012 250)",
-        border: "1px solid oklch(1 0 0 / 7%)",
+        background: "var(--card)",
+        border: "1px solid var(--border)",
         borderRadius: 12,
         padding: "20px",
         textAlign: "left",
@@ -153,21 +153,21 @@ function ModuleCard({ module, onClick }: { module: TrainingModule; onClick: () =
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 14, fontWeight: 700, color: "oklch(0.920 0.004 250)" }}>{module.title}</span>
+            <span style={{ fontSize: 14, fontWeight: 700, color: "var(--foreground)" }}>{module.title}</span>
             <span style={{ fontSize: 10, fontWeight: 600, padding: "2px 7px", borderRadius: 4, background: cat.bg, color: cat.color }}>{cat.label}</span>
           </div>
           <p style={{ fontSize: 12, color: "oklch(0.560 0.012 250)", margin: "0 0 10px", lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
             {module.overview.slice(0, 120)}…
           </p>
           <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-            <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, color: "oklch(0.540 0.012 250)" }}>
+            <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, color: "var(--muted-foreground)" }}>
               <Clock style={{ width: 11, height: 11 }} />{module.duration}
             </span>
             <span style={{ fontSize: 11, fontWeight: 600, color: lvl.color }}>{lvl.label}</span>
-            <span style={{ fontSize: 11, color: "oklch(0.540 0.012 250)" }}>{module.walkthrough.length} steps</span>
+            <span style={{ fontSize: 11, color: "var(--muted-foreground)" }}>{module.walkthrough.length} steps</span>
           </div>
         </div>
-        <ChevronRight style={{ width: 16, height: 16, color: "oklch(0.440 0.012 250)", flexShrink: 0, marginTop: 4 }} />
+        <ChevronRight style={{ width: 16, height: 16, color: "var(--muted-foreground)", flexShrink: 0, marginTop: 4 }} />
       </div>
     </button>
   );
@@ -582,7 +582,7 @@ function ModuleDetail({ module, onBack, allProgress }: { module: TrainingModule;
           <div style={{ background: s.card, border: `1px solid ${s.border}`, borderRadius: 12, padding: 24 }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: s.muted, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 16 }}>Common Errors & Resolutions</div>
             {module.wi.commonErrors.map((ce, i) => (
-              <div key={i} style={{ marginBottom: i < module.wi.commonErrors.length - 1 ? 16 : 0, padding: "12px 16px", background: "oklch(0.095 0.010 250)", borderRadius: 8, borderLeft: "3px solid #f87171" }}>
+              <div key={i} style={{ marginBottom: i < module.wi.commonErrors.length - 1 ? 16 : 0, padding: "12px 16px", background: "var(--background)", borderRadius: 8, borderLeft: "3px solid #f87171" }}>
                 <div style={{ fontSize: 13, fontWeight: 700, color: "#f87171", marginBottom: 4 }}>Error: {ce.error}</div>
                 <div style={{ fontSize: 13, color: "oklch(0.720 0.012 250)" }}>Resolution: {ce.resolution}</div>
               </div>

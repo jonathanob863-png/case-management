@@ -30,7 +30,7 @@ function getUtilColor(pct: number): string {
   if (pct >= 90) return "text-red-400";
   if (pct >= 75) return "text-yellow-400";
   if (pct >= 50) return "text-green-400";
-  return "text-slate-400";
+  return "text-muted-foreground";
 }
 
 function UtilBar({ pct }: { pct: number }) {
@@ -120,8 +120,8 @@ export default function HoursCapacity() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-white">Hours Capacity</h1>
-            <p className="text-slate-400 text-sm mt-1">Weekly analyst availability, allocation, and utilisation</p>
+            <h1 className="text-2xl font-bold text-foreground">Hours Capacity</h1>
+            <p className="text-muted-foreground text-sm mt-1">Weekly analyst availability, allocation, and utilisation</p>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => importMutation.mutate({ weekStart: currentWeek })}>
@@ -131,19 +131,19 @@ export default function HoursCapacity() {
               <DialogTrigger asChild>
                 <Button size="sm"><Plus className="h-4 w-4 mr-2" />Add Analyst</Button>
               </DialogTrigger>
-              <DialogContent className="bg-slate-800 border-slate-700">
-                <DialogHeader><DialogTitle className="text-white">Add Analyst Capacity</DialogTitle></DialogHeader>
+              <DialogContent className="bg-card border-border">
+                <DialogHeader><DialogTitle className="text-foreground">Add Analyst Capacity</DialogTitle></DialogHeader>
                 <div className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <Label className="text-slate-300">Name *</Label>
-                      <Input value={addForm.analystName} onChange={e => setAddForm(f => ({ ...f, analystName: e.target.value }))} className="bg-slate-700 border-slate-600 text-white" />
+                      <Label className="text-foreground">Name *</Label>
+                      <Input value={addForm.analystName} onChange={e => setAddForm(f => ({ ...f, analystName: e.target.value }))} className="bg-slate-700 border-border text-foreground" />
                     </div>
                     <div>
-                      <Label className="text-slate-300">Region</Label>
+                      <Label className="text-foreground">Region</Label>
                       <Select value={addForm.region} onValueChange={v => setAddForm(f => ({ ...f, region: v }))}>
-                        <SelectTrigger className="bg-slate-700 border-slate-600 text-white"><SelectValue /></SelectTrigger>
-                        <SelectContent className="bg-slate-800 border-slate-700">
+                        <SelectTrigger className="bg-slate-700 border-border text-foreground"><SelectValue /></SelectTrigger>
+                        <SelectContent className="bg-card border-border">
                           {["EMEA", "APAC", "AMER"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                         </SelectContent>
                       </Select>
@@ -151,20 +151,20 @@ export default function HoursCapacity() {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <Label className="text-slate-300">Total Capacity (hrs)</Label>
-                      <Input type="number" value={addForm.totalCapacityHours} onChange={e => setAddForm(f => ({ ...f, totalCapacityHours: +e.target.value }))} className="bg-slate-700 border-slate-600 text-white" />
+                      <Label className="text-foreground">Total Capacity (hrs)</Label>
+                      <Input type="number" value={addForm.totalCapacityHours} onChange={e => setAddForm(f => ({ ...f, totalCapacityHours: +e.target.value }))} className="bg-slate-700 border-border text-foreground" />
                     </div>
                     <div>
-                      <Label className="text-slate-300">PTO Hours</Label>
-                      <Input type="number" value={addForm.ptoHours} onChange={e => setAddForm(f => ({ ...f, ptoHours: +e.target.value }))} className="bg-slate-700 border-slate-600 text-white" />
+                      <Label className="text-foreground">PTO Hours</Label>
+                      <Input type="number" value={addForm.ptoHours} onChange={e => setAddForm(f => ({ ...f, ptoHours: +e.target.value }))} className="bg-slate-700 border-border text-foreground" />
                     </div>
                     <div>
-                      <Label className="text-slate-300">Training Hours</Label>
-                      <Input type="number" value={addForm.trainingHours} onChange={e => setAddForm(f => ({ ...f, trainingHours: +e.target.value }))} className="bg-slate-700 border-slate-600 text-white" />
+                      <Label className="text-foreground">Training Hours</Label>
+                      <Input type="number" value={addForm.trainingHours} onChange={e => setAddForm(f => ({ ...f, trainingHours: +e.target.value }))} className="bg-slate-700 border-border text-foreground" />
                     </div>
                     <div>
-                      <Label className="text-slate-300">Meeting Hours</Label>
-                      <Input type="number" value={addForm.meetingHours} onChange={e => setAddForm(f => ({ ...f, meetingHours: +e.target.value }))} className="bg-slate-700 border-slate-600 text-white" />
+                      <Label className="text-foreground">Meeting Hours</Label>
+                      <Input type="number" value={addForm.meetingHours} onChange={e => setAddForm(f => ({ ...f, meetingHours: +e.target.value }))} className="bg-slate-700 border-border text-foreground" />
                     </div>
                   </div>
                   <div className="flex justify-end gap-2">
@@ -178,11 +178,11 @@ export default function HoursCapacity() {
         </div>
 
         {/* Week Navigation */}
-        <div className="flex items-center gap-4 bg-slate-800 rounded-lg p-3 border border-slate-700">
+        <div className="flex items-center gap-4 bg-card rounded-lg p-3 border border-border">
           <Button variant="ghost" size="sm" onClick={prevWeek}><ChevronLeft className="h-4 w-4" /></Button>
           <div className="flex-1 text-center">
-            <p className="text-white font-medium">{formatWeekLabel(currentWeek)}</p>
-            <p className="text-slate-400 text-xs">Week of {currentWeek}</p>
+            <p className="text-foreground font-medium">{formatWeekLabel(currentWeek)}</p>
+            <p className="text-muted-foreground text-xs">Week of {currentWeek}</p>
           </div>
           <Button variant="ghost" size="sm" onClick={nextWeek}><ChevronRight className="h-4 w-4" /></Button>
         </div>
@@ -195,12 +195,12 @@ export default function HoursCapacity() {
             { label: "Logged Hours", value: totalLogged.toFixed(1), icon: Clock, color: "text-yellow-400" },
             { label: "Avg Utilisation", value: `${avgUtil}%`, icon: TrendingUp, color: avgUtil >= 90 ? "text-red-400" : avgUtil >= 75 ? "text-yellow-400" : "text-green-400" },
           ].map(({ label, value, icon: Icon, color }) => (
-            <Card key={label} className="bg-slate-800 border-slate-700">
+            <Card key={label} className="bg-card border-border">
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
                   <Icon className={`h-8 w-8 ${color}`} />
                   <div>
-                    <p className="text-slate-400 text-xs">{label}</p>
+                    <p className="text-muted-foreground text-xs">{label}</p>
                     <p className={`text-2xl font-bold ${color}`}>{value}</p>
                   </div>
                 </div>
@@ -211,20 +211,20 @@ export default function HoursCapacity() {
 
         {/* Schedule vs Capacity — pulled from Schedule page */}
         {(scheduledHours as any[]).length > 0 && (
-          <Card className="bg-slate-800 border-slate-700">
+          <Card className="bg-card border-border">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-white text-base">Schedule vs Logged Hours</CardTitle>
-                <span className="text-xs text-slate-400 bg-slate-700 px-2 py-1 rounded">Pulled from Schedule</span>
+                <CardTitle className="text-foreground text-base">Schedule vs Logged Hours</CardTitle>
+                <span className="text-xs text-muted-foreground bg-slate-700 px-2 py-1 rounded">Pulled from Schedule</span>
               </div>
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-slate-700">
+                    <tr className="border-b border-border">
                       {["Analyst", "Region", "Scheduled Days", "Scheduled Hrs", "Logged Hrs", "Coverage"].map(h => (
-                        <th key={h} className="text-left text-slate-400 font-medium py-2 px-3">{h}</th>
+                        <th key={h} className="text-left text-muted-foreground font-medium py-2 px-3">{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -235,10 +235,10 @@ export default function HoursCapacity() {
                       const coverage = row.scheduledHours > 0 ? Math.round((logged / row.scheduledHours) * 100) : 0;
                       const coverageColor = coverage >= 80 ? "text-green-400" : coverage >= 50 ? "text-yellow-400" : "text-red-400";
                       return (
-                        <tr key={row.analystName} className="border-b border-slate-700/50 hover:bg-slate-700/30">
-                          <td className="py-2 px-3 text-white font-medium">{row.analystName}</td>
+                        <tr key={row.analystName} className="border-b border-border/50 hover:bg-slate-700/30">
+                          <td className="py-2 px-3 text-foreground font-medium">{row.analystName}</td>
                           <td className="py-2 px-3"><Badge variant="outline" className="text-xs">{row.region}</Badge></td>
-                          <td className="py-2 px-3 text-slate-300">{row.scheduledDays}d</td>
+                          <td className="py-2 px-3 text-foreground">{row.scheduledDays}d</td>
                           <td className="py-2 px-3 text-blue-400 font-medium">{row.scheduledHours}h</td>
                           <td className="py-2 px-3 text-yellow-400 font-medium">{logged.toFixed(1)}h</td>
                           <td className="py-2 px-3">
@@ -254,11 +254,11 @@ export default function HoursCapacity() {
                     })}
                   </tbody>
                   <tfoot>
-                    <tr className="border-t border-slate-600">
-                      <td colSpan={3} className="py-2 px-3 text-slate-400 text-xs font-medium">Total</td>
+                    <tr className="border-t border-border">
+                      <td colSpan={3} className="py-2 px-3 text-muted-foreground text-xs font-medium">Total</td>
                       <td className="py-2 px-3 text-blue-400 font-bold">{totalScheduled}h</td>
                       <td className="py-2 px-3 text-yellow-400 font-bold">{totalLogged.toFixed(1)}h</td>
-                      <td className="py-2 px-3 text-slate-400 text-xs">{totalScheduled > 0 ? Math.round((totalLogged / totalScheduled) * 100) : 0}% coverage</td>
+                      <td className="py-2 px-3 text-muted-foreground text-xs">{totalScheduled > 0 ? Math.round((totalLogged / totalScheduled) * 100) : 0}% coverage</td>
                     </tr>
                   </tfoot>
                 </table>
@@ -268,24 +268,24 @@ export default function HoursCapacity() {
         )}
 
         {/* Capacity Table */}
-        <Card className="bg-slate-800 border-slate-700">
+        <Card className="bg-card border-border">
           <CardHeader className="pb-3">
-            <CardTitle className="text-white text-base">Analyst Capacity — {formatWeekLabel(currentWeek)}</CardTitle>
+            <CardTitle className="text-foreground text-base">Analyst Capacity — {formatWeekLabel(currentWeek)}</CardTitle>
           </CardHeader>
           <CardContent>
             {capacity.length === 0 ? (
               <div className="text-center py-12">
                 <Users className="h-12 w-12 text-slate-600 mx-auto mb-3" />
-                <p className="text-slate-400">No capacity data for this week.</p>
+                <p className="text-muted-foreground">No capacity data for this week.</p>
                 <p className="text-slate-500 text-sm">Click "Import Team" to auto-populate from team roster.</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-slate-700">
+                    <tr className="border-b border-border">
                       {["Analyst", "Region", "Total", "PTO", "Training", "Meetings", "Available", "Logged", "Utilisation"].map(h => (
-                        <th key={h} className="text-left text-slate-400 font-medium py-2 px-3">{h}</th>
+                        <th key={h} className="text-left text-muted-foreground font-medium py-2 px-3">{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -293,13 +293,13 @@ export default function HoursCapacity() {
                     {capacity.map((row: any) => {
                       const util = row.availableHours > 0 ? Math.round((row.actualLoggedHours / row.availableHours) * 100) : 0;
                       return (
-                        <tr key={row.id} className="border-b border-slate-700/50 hover:bg-slate-700/30">
-                          <td className="py-3 px-3 text-white font-medium">{row.analystName}</td>
+                        <tr key={row.id} className="border-b border-border/50 hover:bg-slate-700/30">
+                          <td className="py-3 px-3 text-foreground font-medium">{row.analystName}</td>
                           <td className="py-3 px-3"><Badge variant="outline" className="text-xs">{row.region || "—"}</Badge></td>
-                          <td className="py-3 px-3 text-slate-300">{row.totalCapacityHours}h</td>
-                          <td className="py-3 px-3 text-slate-300">{row.ptoHours > 0 ? <span className="text-orange-400">{row.ptoHours}h</span> : "—"}</td>
-                          <td className="py-3 px-3 text-slate-300">{row.trainingHours > 0 ? <span className="text-blue-400">{row.trainingHours}h</span> : "—"}</td>
-                          <td className="py-3 px-3 text-slate-300">{row.meetingHours > 0 ? <span className="text-purple-400">{row.meetingHours}h</span> : "—"}</td>
+                          <td className="py-3 px-3 text-foreground">{row.totalCapacityHours}h</td>
+                          <td className="py-3 px-3 text-foreground">{row.ptoHours > 0 ? <span className="text-orange-400">{row.ptoHours}h</span> : "—"}</td>
+                          <td className="py-3 px-3 text-foreground">{row.trainingHours > 0 ? <span className="text-blue-400">{row.trainingHours}h</span> : "—"}</td>
+                          <td className="py-3 px-3 text-foreground">{row.meetingHours > 0 ? <span className="text-purple-400">{row.meetingHours}h</span> : "—"}</td>
                           <td className="py-3 px-3 text-green-400 font-medium">{row.availableHours}h</td>
                           <td className="py-3 px-3 text-yellow-400 font-medium">{Number(row.actualLoggedHours || 0).toFixed(1)}h</td>
                           <td className="py-3 px-3 min-w-32">
@@ -320,27 +320,27 @@ export default function HoursCapacity() {
 
         {/* Log Hours Dialog */}
         <Dialog open={showLogDialog} onOpenChange={setShowLogDialog}>
-          <DialogContent className="bg-slate-800 border-slate-700">
-            <DialogHeader><DialogTitle className="text-white">Log Hours on Case</DialogTitle></DialogHeader>
+          <DialogContent className="bg-card border-border">
+            <DialogHeader><DialogTitle className="text-foreground">Log Hours on Case</DialogTitle></DialogHeader>
             <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <Label className="text-slate-300">Case Reference *</Label>
-                  <Input value={logForm.caseRef} onChange={e => setLogForm(f => ({ ...f, caseRef: e.target.value }))} placeholder="e.g. CM-2026-001" className="bg-slate-700 border-slate-600 text-white" />
+                  <Label className="text-foreground">Case Reference *</Label>
+                  <Input value={logForm.caseRef} onChange={e => setLogForm(f => ({ ...f, caseRef: e.target.value }))} placeholder="e.g. CM-2026-001" className="bg-slate-700 border-border text-foreground" />
                 </div>
                 <div>
-                  <Label className="text-slate-300">Date</Label>
-                  <Input type="date" value={logForm.logDate} onChange={e => setLogForm(f => ({ ...f, logDate: e.target.value }))} className="bg-slate-700 border-slate-600 text-white" />
+                  <Label className="text-foreground">Date</Label>
+                  <Input type="date" value={logForm.logDate} onChange={e => setLogForm(f => ({ ...f, logDate: e.target.value }))} className="bg-slate-700 border-border text-foreground" />
                 </div>
                 <div>
-                  <Label className="text-slate-300">Hours Logged *</Label>
-                  <Input type="number" min={0.25} max={24} step={0.25} value={logForm.hoursLogged} onChange={e => setLogForm(f => ({ ...f, hoursLogged: +e.target.value }))} className="bg-slate-700 border-slate-600 text-white" />
+                  <Label className="text-foreground">Hours Logged *</Label>
+                  <Input type="number" min={0.25} max={24} step={0.25} value={logForm.hoursLogged} onChange={e => setLogForm(f => ({ ...f, hoursLogged: +e.target.value }))} className="bg-slate-700 border-border text-foreground" />
                 </div>
                 <div>
-                  <Label className="text-slate-300">Activity Type</Label>
+                  <Label className="text-foreground">Activity Type</Label>
                   <Select value={logForm.activityType} onValueChange={v => setLogForm(f => ({ ...f, activityType: v as any }))}>
-                    <SelectTrigger className="bg-slate-700 border-slate-600 text-white"><SelectValue /></SelectTrigger>
-                    <SelectContent className="bg-slate-800 border-slate-700">
+                    <SelectTrigger className="bg-slate-700 border-border text-foreground"><SelectValue /></SelectTrigger>
+                    <SelectContent className="bg-card border-border">
                       {["research", "writing", "review", "meeting", "admin", "other"].map(t => (
                         <SelectItem key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</SelectItem>
                       ))}
@@ -349,8 +349,8 @@ export default function HoursCapacity() {
                 </div>
               </div>
               <div>
-                <Label className="text-slate-300">Description</Label>
-                <Input value={logForm.description} onChange={e => setLogForm(f => ({ ...f, description: e.target.value }))} placeholder="Brief description of work done" className="bg-slate-700 border-slate-600 text-white" />
+                <Label className="text-foreground">Description</Label>
+                <Input value={logForm.description} onChange={e => setLogForm(f => ({ ...f, description: e.target.value }))} placeholder="Brief description of work done" className="bg-slate-700 border-border text-foreground" />
               </div>
               <div className="flex justify-end gap-2">
                 <Button variant="outline" onClick={() => setShowLogDialog(false)}>Cancel</Button>

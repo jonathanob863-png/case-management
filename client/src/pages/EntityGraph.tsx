@@ -110,25 +110,25 @@ function NodeModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
       <div className="bg-[#1a1f2e] border border-white/10 rounded-xl p-6 w-[500px] max-h-[90vh] overflow-y-auto shadow-2xl">
         <div className="flex items-center justify-between mb-5">
-          <h3 className="text-white font-semibold text-lg">{title}</h3>
-          <button onClick={onClose} className="text-white/40 hover:text-white transition-colors"><X size={18} /></button>
+          <h3 className="text-foreground font-semibold text-lg">{title}</h3>
+          <button onClick={onClose} className="text-foreground/40 hover:text-foreground transition-colors"><X size={18} /></button>
         </div>
         <div className="space-y-4">
           <div>
-            <label className="text-white/60 text-xs mb-1 block">Entity Label *</label>
+            <label className="text-foreground/60 text-xs mb-1 block">Entity Label *</label>
             <input
               value={label} onChange={e => setLabel(e.target.value)}
               placeholder="e.g. John Smith, Acme Corp, +44 7700..."
-              className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-blue-500/50"
+              className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:border-blue-500/50"
               autoFocus
             />
           </div>
           <div>
-            <label className="text-white/60 text-xs mb-1 block">Entity Type *</label>
+            <label className="text-foreground/60 text-xs mb-1 block">Entity Type *</label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {ENTITY_TYPES.map(et => (
                 <button key={et.value} onClick={() => setEntityType(et.value)}
-                  className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs border transition-all ${entityType === et.value ? "border-blue-500/50 bg-blue-500/15 text-blue-300" : "border-white/10 bg-white/5 text-white/60 hover:border-white/20"}`}>
+                  className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs border transition-all ${entityType === et.value ? "border-blue-500/50 bg-blue-500/15 text-blue-300" : "border-white/10 bg-white/5 text-foreground/60 hover:border-white/20"}`}>
                   <span style={{ color: ENTITY_COLORS[et.value] }}>{ENTITY_ICONS[et.value]}</span>
                   {et.label}
                 </button>
@@ -136,34 +136,34 @@ function NodeModal({
             </div>
           </div>
           <div>
-            <label className="text-white/60 text-xs mb-1 block">Notes / Context</label>
+            <label className="text-foreground/60 text-xs mb-1 block">Notes / Context</label>
             <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2}
               placeholder="Additional context about this entity..."
-              className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-blue-500/50 resize-none" />
+              className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:border-blue-500/50 resize-none" />
           </div>
           <div>
-            <label className="text-white/60 text-xs mb-2 block">Properties (key-value pairs)</label>
+            <label className="text-foreground/60 text-xs mb-2 block">Properties (key-value pairs)</label>
             <div className="flex gap-2 mb-2">
               <input value={propKey} onChange={e => setPropKey(e.target.value)} placeholder="Key (e.g. DOB)"
-                className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-white text-xs focus:outline-none focus:border-blue-500/50" />
+                className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-foreground text-xs focus:outline-none focus:border-blue-500/50" />
               <input value={propVal} onChange={e => setPropVal(e.target.value)} placeholder="Value"
-                className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-white text-xs focus:outline-none focus:border-blue-500/50"
+                className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-foreground text-xs focus:outline-none focus:border-blue-500/50"
                 onKeyDown={e => { if (e.key === "Enter" && propKey && propVal) { setProps(p => ({ ...p, [propKey]: propVal })); setPropKey(""); setPropVal(""); } }} />
               <button onClick={() => { if (propKey && propVal) { setProps(p => ({ ...p, [propKey]: propVal })); setPropKey(""); setPropVal(""); } }}
                 className="px-3 py-1.5 bg-blue-600/30 text-blue-300 rounded-lg text-xs hover:bg-blue-600/50 transition-colors">Add</button>
             </div>
             {Object.entries(props).map(([k, v]) => (
               <div key={k} className="flex items-center justify-between bg-white/5 rounded px-2 py-1 mb-1">
-                <span className="text-white/70 text-xs"><span className="text-blue-400">{k}:</span> {v}</span>
-                <button onClick={() => setProps(p => { const n = { ...p }; delete n[k]; return n; })} className="text-white/30 hover:text-red-400 transition-colors"><X size={12} /></button>
+                <span className="text-foreground/70 text-xs"><span className="text-blue-400">{k}:</span> {v}</span>
+                <button onClick={() => setProps(p => { const n = { ...p }; delete n[k]; return n; })} className="text-foreground/30 hover:text-red-400 transition-colors"><X size={12} /></button>
               </div>
             ))}
           </div>
         </div>
         <div className="flex gap-3 mt-6">
-          <Button onClick={onClose} variant="outline" className="flex-1 text-white/60 border-white/10">Cancel</Button>
+          <Button onClick={onClose} variant="outline" className="flex-1 text-foreground/60 border-white/10">Cancel</Button>
           <Button onClick={() => { if (label.trim()) { onSave(label.trim(), entityType, props, notes); onClose(); } }}
-            className="flex-1 bg-blue-600 hover:bg-blue-700 text-white" disabled={!label.trim()}>
+            className="flex-1 bg-blue-600 hover:bg-blue-700 text-foreground" disabled={!label.trim()}>
             {title.startsWith("Edit") ? "Save Changes" : "Add Entity"}
           </Button>
         </div>
@@ -194,69 +194,69 @@ function EdgeModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
       <div className="bg-[#1a1f2e] border border-white/10 rounded-xl p-6 w-[460px] shadow-2xl">
         <div className="flex items-center justify-between mb-5">
-          <h3 className="text-white font-semibold text-lg">{title}</h3>
-          <button onClick={onClose} className="text-white/40 hover:text-white transition-colors"><X size={18} /></button>
+          <h3 className="text-foreground font-semibold text-lg">{title}</h3>
+          <button onClick={onClose} className="text-foreground/40 hover:text-foreground transition-colors"><X size={18} /></button>
         </div>
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-white/60 text-xs mb-1 block">From Entity</label>
+              <label className="text-foreground/60 text-xs mb-1 block">From Entity</label>
               <select value={fromId} onChange={e => setFromId(e.target.value)}
-                className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none">
+                className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none">
                 {nodes.map(n => <option key={n.id} value={n.id} style={{ background: "#1a1f2e" }}>{n.label}</option>)}
               </select>
             </div>
             <div>
-              <label className="text-white/60 text-xs mb-1 block">To Entity</label>
+              <label className="text-foreground/60 text-xs mb-1 block">To Entity</label>
               <select value={toId} onChange={e => setToId(e.target.value)}
-                className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none">
+                className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none">
                 {nodes.map(n => <option key={n.id} value={n.id} style={{ background: "#1a1f2e" }}>{n.label}</option>)}
               </select>
             </div>
           </div>
           <div>
-            <label className="text-white/60 text-xs mb-1 block">Relationship Type</label>
+            <label className="text-foreground/60 text-xs mb-1 block">Relationship Type</label>
             <select value={relType} onChange={e => setRelType(e.target.value)}
-              className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none">
+              className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none">
               {REL_TYPES.map(r => <option key={r} value={r} style={{ background: "#1a1f2e" }}>{r.replace(/_/g, " ")}</option>)}
             </select>
           </div>
           <div>
-            <label className="text-white/60 text-xs mb-1 block">Custom Label (optional)</label>
+            <label className="text-foreground/60 text-xs mb-1 block">Custom Label (optional)</label>
             <input value={label} onChange={e => setLabel(e.target.value)}
               placeholder="Override relationship label..."
-              className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none" />
+              className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none" />
           </div>
           <div>
-            <label className="text-white/60 text-xs mb-1 block">Notes</label>
+            <label className="text-foreground/60 text-xs mb-1 block">Notes</label>
             <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2}
               placeholder="Evidence or context for this relationship..."
-              className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none resize-none" />
+              className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none resize-none" />
           </div>
           <div className="flex gap-4">
             <div className="flex-1">
-              <label className="text-white/60 text-xs mb-1 block">Strength</label>
+              <label className="text-foreground/60 text-xs mb-1 block">Strength</label>
               <div className="flex gap-2">
                 {["weak", "medium", "strong"].map(s => (
                   <button key={s} onClick={() => setStrength(s)}
-                    className={`flex-1 py-1.5 rounded text-xs border capitalize transition-colors ${strength === s ? "border-blue-500/50 bg-blue-500/15 text-blue-300" : "border-white/10 text-white/50 hover:border-white/20"}`}>{s}</button>
+                    className={`flex-1 py-1.5 rounded text-xs border capitalize transition-colors ${strength === s ? "border-blue-500/50 bg-blue-500/15 text-blue-300" : "border-white/10 text-foreground/50 hover:border-white/20"}`}>{s}</button>
                 ))}
               </div>
             </div>
             <div>
-              <label className="text-white/60 text-xs mb-1 block">Direction</label>
+              <label className="text-foreground/60 text-xs mb-1 block">Direction</label>
               <button onClick={() => setDirected(d => !d)}
-                className={`px-4 py-1.5 rounded text-xs border transition-colors ${directed ? "border-blue-500/50 bg-blue-500/15 text-blue-300" : "border-white/10 text-white/50"}`}>
+                className={`px-4 py-1.5 rounded text-xs border transition-colors ${directed ? "border-blue-500/50 bg-blue-500/15 text-blue-300" : "border-white/10 text-foreground/50"}`}>
                 {directed ? "→ Directed" : "↔ Undirected"}
               </button>
             </div>
           </div>
         </div>
         <div className="flex gap-3 mt-6">
-          <Button onClick={onClose} variant="outline" className="flex-1 text-white/60 border-white/10">Cancel</Button>
+          <Button onClick={onClose} variant="outline" className="flex-1 text-foreground/60 border-white/10">Cancel</Button>
           <Button
             onClick={() => { if (fromId !== toId) { onSave(fromId, toId, label || relType.replace(/_/g, " "), relType, strength, directed, notes); onClose(); } }}
-            className="flex-1 bg-purple-600 hover:bg-purple-700 text-white" disabled={fromId === toId}>
+            className="flex-1 bg-purple-600 hover:bg-purple-700 text-foreground" disabled={fromId === toId}>
             {title.startsWith("Edit") ? "Save Changes" : "Add Relationship"}
           </Button>
         </div>
@@ -293,7 +293,7 @@ function TimelineView({ nodes, edges }: { nodes: GraphNode[]; edges: GraphEdge[]
 
   if (!events.length) {
     return (
-      <div className="flex flex-col items-center justify-center h-full text-white/30">
+      <div className="flex flex-col items-center justify-center h-full text-foreground/30">
         <Clock size={40} className="mb-3 opacity-30" />
         <p className="text-sm">No temporal data available</p>
         <p className="text-xs mt-1">Add event-type entities or edges to see the timeline</p>
@@ -304,7 +304,7 @@ function TimelineView({ nodes, edges }: { nodes: GraphNode[]; edges: GraphEdge[]
   return (
     <div className="p-6 overflow-y-auto h-full">
       <div className="max-w-2xl mx-auto">
-        <h3 className="text-white font-semibold mb-6 flex items-center gap-2">
+        <h3 className="text-foreground font-semibold mb-6 flex items-center gap-2">
           <Clock size={16} className="text-blue-400" /> Temporal Analysis
         </h3>
         <div className="relative">
@@ -324,13 +324,13 @@ function TimelineView({ nodes, edges }: { nodes: GraphNode[]; edges: GraphEdge[]
                       {ev.entityType.replace(/_/g, " ").toUpperCase()}
                     </span>
                     {ev.ts > 0 && (
-                      <span className="text-white/30 text-xs">
+                      <span className="text-foreground/30 text-xs">
                         {new Date(ev.ts).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
                       </span>
                     )}
                   </div>
-                  <p className="text-white text-sm font-medium">{ev.label}</p>
-                  {ev.notes && <p className="text-white/50 text-xs mt-1">{ev.notes}</p>}
+                  <p className="text-foreground text-sm font-medium">{ev.label}</p>
+                  {ev.notes && <p className="text-foreground/50 text-xs mt-1">{ev.notes}</p>}
                 </div>
               </div>
             ))}
@@ -366,18 +366,18 @@ function StatsPanel({ nodes, edges }: { nodes: GraphNode[]; edges: GraphEdge[] }
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-3 text-center">
           <div className="text-2xl font-bold text-blue-300">{nodes.length}</div>
-          <div className="text-white/50 text-xs mt-0.5">Entities</div>
+          <div className="text-foreground/50 text-xs mt-0.5">Entities</div>
         </div>
         <div className="bg-purple-500/10 border border-purple-500/20 rounded-xl p-3 text-center">
           <div className="text-2xl font-bold text-purple-300">{edges.length}</div>
-          <div className="text-white/50 text-xs mt-0.5">Relationships</div>
+          <div className="text-foreground/50 text-xs mt-0.5">Relationships</div>
         </div>
       </div>
 
       {/* Entity types */}
       {Object.keys(typeCounts).length > 0 && (
         <div>
-          <p className="text-white/50 text-xs font-medium mb-2 uppercase tracking-wide">By Entity Type</p>
+          <p className="text-foreground/50 text-xs font-medium mb-2 uppercase tracking-wide">By Entity Type</p>
           <div className="space-y-1.5">
             {Object.entries(typeCounts).sort((a, b) => b[1] - a[1]).map(([type, count]) => (
               <div key={type} className="flex items-center gap-2">
@@ -385,8 +385,8 @@ function StatsPanel({ nodes, edges }: { nodes: GraphNode[]; edges: GraphEdge[] }
                 <div className="flex-1 bg-white/5 rounded-full h-1.5 overflow-hidden">
                   <div className="h-full rounded-full" style={{ width: `${(count / nodes.length) * 100}%`, backgroundColor: ENTITY_COLORS[type] || "#6b7280" }} />
                 </div>
-                <span className="text-white/60 text-xs w-4 text-right">{count}</span>
-                <span className="text-white/30 text-xs capitalize w-20 truncate">{type.replace(/_/g, " ")}</span>
+                <span className="text-foreground/60 text-xs w-4 text-right">{count}</span>
+                <span className="text-foreground/30 text-xs capitalize w-20 truncate">{type.replace(/_/g, " ")}</span>
               </div>
             ))}
           </div>
@@ -396,14 +396,14 @@ function StatsPanel({ nodes, edges }: { nodes: GraphNode[]; edges: GraphEdge[] }
       {/* Most connected */}
       {degree.length > 0 && (
         <div>
-          <p className="text-white/50 text-xs font-medium mb-2 uppercase tracking-wide">Most Connected</p>
+          <p className="text-foreground/50 text-xs font-medium mb-2 uppercase tracking-wide">Most Connected</p>
           <div className="space-y-1.5">
             {degree.map((d, i) => (
               <div key={d.label} className="flex items-center gap-2 bg-white/3 rounded-lg px-2 py-1.5">
-                <span className="text-white/30 text-xs w-4">{i + 1}.</span>
+                <span className="text-foreground/30 text-xs w-4">{i + 1}.</span>
                 <span style={{ color: ENTITY_COLORS[d.type] || "#6b7280" }}>{ENTITY_ICONS[d.type]}</span>
-                <span className="text-white/80 text-xs flex-1 truncate">{d.label}</span>
-                <span className="text-white/40 text-xs">{d.count} links</span>
+                <span className="text-foreground/80 text-xs flex-1 truncate">{d.label}</span>
+                <span className="text-foreground/40 text-xs">{d.count} links</span>
               </div>
             ))}
           </div>
@@ -413,12 +413,12 @@ function StatsPanel({ nodes, edges }: { nodes: GraphNode[]; edges: GraphEdge[] }
       {/* Relationship types */}
       {Object.keys(relCounts).length > 0 && (
         <div>
-          <p className="text-white/50 text-xs font-medium mb-2 uppercase tracking-wide">Relationship Types</p>
+          <p className="text-foreground/50 text-xs font-medium mb-2 uppercase tracking-wide">Relationship Types</p>
           <div className="space-y-1">
             {Object.entries(relCounts).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([rel, count]) => (
               <div key={rel} className="flex items-center justify-between bg-white/3 rounded px-2 py-1">
-                <span className="text-white/60 text-xs truncate">{rel.replace(/_/g, " ")}</span>
-                <span className="text-white/40 text-xs ml-2">{count}</span>
+                <span className="text-foreground/60 text-xs truncate">{rel.replace(/_/g, " ")}</span>
+                <span className="text-foreground/40 text-xs ml-2">{count}</span>
               </div>
             ))}
           </div>
@@ -838,35 +838,35 @@ export default function EntityGraphPage() {
   );
 
   return (
-    <div className="flex h-screen bg-[#0f1117] text-white overflow-hidden" style={{ minHeight: 720 }}>
+    <div className="flex h-screen bg-[#0f1117] text-foreground overflow-hidden" style={{ minHeight: 720 }}>
       {/* ─── Left Sidebar: Graph Library ───────────────────────────────────── */}
       <div className={`flex-shrink-0 border-r border-white/10 flex flex-col bg-[#12151f] transition-all duration-200 ${sidebarCollapsed ? "w-12" : "w-64"}`}>
         {sidebarCollapsed ? (
-          <button onClick={() => setSidebarCollapsed(false)} className="p-3 text-white/40 hover:text-white transition-colors">
+          <button onClick={() => setSidebarCollapsed(false)} className="p-3 text-foreground/40 hover:text-foreground transition-colors">
             <ChevronRight size={16} />
           </button>
         ) : (
           <>
             <div className="p-3 border-b border-white/10">
               <div className="flex items-center justify-between mb-2">
-                <h2 className="text-white font-semibold text-sm flex items-center gap-1.5">
+                <h2 className="text-foreground font-semibold text-sm flex items-center gap-1.5">
                   <NetworkIcon size={14} className="text-blue-400" /> Graphs
                 </h2>
                 <div className="flex gap-1">
                   <button onClick={() => setShowNewGraph(true)} className="p-1.5 rounded-lg bg-blue-600/20 text-blue-400 hover:bg-blue-600/30 transition-colors" title="New graph">
                     <Plus size={13} />
                   </button>
-                  <button onClick={() => setSidebarCollapsed(true)} className="p-1.5 rounded-lg text-white/20 hover:text-white/50 transition-colors" title="Collapse">
+                  <button onClick={() => setSidebarCollapsed(true)} className="p-1.5 rounded-lg text-foreground/20 hover:text-foreground/50 transition-colors" title="Collapse">
                     <ChevronDown size={13} />
                   </button>
                 </div>
               </div>
               {/* Search */}
               <div className="relative">
-                <Search size={11} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white/30" />
+                <Search size={11} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground/30" />
                 <input value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
                   placeholder="Search graphs..."
-                  className="w-full bg-white/5 border border-white/10 rounded-lg pl-7 pr-3 py-1.5 text-white text-xs focus:outline-none focus:border-blue-500/30" />
+                  className="w-full bg-white/5 border border-white/10 rounded-lg pl-7 pr-3 py-1.5 text-foreground text-xs focus:outline-none focus:border-blue-500/30" />
               </div>
             </div>
 
@@ -875,13 +875,13 @@ export default function EntityGraphPage() {
                 <div className="space-y-2">
                   <input value={newGraphName} onChange={e => setNewGraphName(e.target.value)}
                     placeholder="Graph name *"
-                    className="w-full bg-white/5 border border-white/10 rounded px-2 py-1.5 text-white text-xs focus:outline-none focus:border-blue-500/50"
+                    className="w-full bg-white/5 border border-white/10 rounded px-2 py-1.5 text-foreground text-xs focus:outline-none focus:border-blue-500/50"
                     onKeyDown={e => { if (e.key === "Enter" && newGraphName.trim()) createGraph.mutate({ name: newGraphName.trim(), description: newGraphDesc || undefined }); }} />
                   <input value={newGraphDesc} onChange={e => setNewGraphDesc(e.target.value)}
                     placeholder="Description (optional)"
-                    className="w-full bg-white/5 border border-white/10 rounded px-2 py-1.5 text-white text-xs focus:outline-none focus:border-blue-500/50" />
+                    className="w-full bg-white/5 border border-white/10 rounded px-2 py-1.5 text-foreground text-xs focus:outline-none focus:border-blue-500/50" />
                   <div className="flex gap-2">
-                    <button onClick={() => setShowNewGraph(false)} className="flex-1 py-1 text-xs text-white/40 hover:text-white transition-colors">Cancel</button>
+                    <button onClick={() => setShowNewGraph(false)} className="flex-1 py-1 text-xs text-foreground/40 hover:text-foreground transition-colors">Cancel</button>
                     <button
                       onClick={() => { if (newGraphName.trim()) createGraph.mutate({ name: newGraphName.trim(), description: newGraphDesc || undefined }); }}
                       className="flex-1 py-1 text-xs bg-blue-600/30 text-blue-300 rounded hover:bg-blue-600/50 transition-colors"
@@ -893,7 +893,7 @@ export default function EntityGraphPage() {
 
             <div className="flex-1 overflow-y-auto p-2">
               {!filteredGraphs?.length && (
-                <div className="text-center py-8 text-white/30 text-xs">
+                <div className="text-center py-8 text-foreground/30 text-xs">
                   <LayoutGrid size={24} className="mx-auto mb-2 opacity-30" />
                   {searchQuery ? "No matching graphs" : <>No graphs yet.<br />Create one to start mapping.</>}
                 </div>
@@ -902,14 +902,14 @@ export default function EntityGraphPage() {
                 <button key={g.id} onClick={() => { setSelectedGraphId(g.id); setActivePanel("graph"); }}
                   className={`w-full text-left p-3 rounded-lg mb-1 transition-all ${selectedGraphId === g.id ? "bg-blue-600/20 border border-blue-500/30" : "hover:bg-white/5 border border-transparent"}`}>
                   <div className="flex items-center justify-between">
-                    <span className="text-white text-xs font-medium truncate">{g.name}</span>
+                    <span className="text-foreground text-xs font-medium truncate">{g.name}</span>
                     {g.is_shared === 1 && <Share2 size={10} className="text-purple-400 flex-shrink-0 ml-1" />}
                   </div>
                   <div className="flex gap-3 mt-1">
-                    <span className="text-white/40 text-xs">{g.node_count} nodes</span>
-                    <span className="text-white/40 text-xs">{g.edge_count} links</span>
+                    <span className="text-foreground/40 text-xs">{g.node_count} nodes</span>
+                    <span className="text-foreground/40 text-xs">{g.edge_count} links</span>
                   </div>
-                  {g.created_by_name && <div className="text-white/30 text-xs mt-0.5 truncate">{g.created_by_name}</div>}
+                  {g.created_by_name && <div className="text-foreground/30 text-xs mt-0.5 truncate">{g.created_by_name}</div>}
                 </button>
               ))}
             </div>
@@ -917,12 +917,12 @@ export default function EntityGraphPage() {
             {/* Legend */}
             {selectedGraphId && (
               <div className="p-3 border-t border-white/10">
-                <p className="text-white/30 text-xs font-medium mb-2 uppercase tracking-wide">Entity Types</p>
+                <p className="text-foreground/30 text-xs font-medium mb-2 uppercase tracking-wide">Entity Types</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
                   {ENTITY_TYPES.slice(0, 6).map(et => (
                     <div key={et.value} className="flex items-center gap-1.5">
                       <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: et.color }} />
-                      <span className="text-white/40 text-xs truncate">{et.label}</span>
+                      <span className="text-foreground/40 text-xs truncate">{et.label}</span>
                     </div>
                   ))}
                 </div>
@@ -939,14 +939,14 @@ export default function EntityGraphPage() {
           {graphData ? (
             <>
               {/* Graph name */}
-              <span className="text-white font-semibold text-sm mr-1 max-w-[160px] truncate">{graphData.name}</span>
+              <span className="text-foreground font-semibold text-sm mr-1 max-w-[160px] truncate">{graphData.name}</span>
               <div className="h-4 w-px bg-white/10 mx-1" />
 
               {/* View tabs */}
               <div className="flex bg-white/5 rounded-lg p-0.5 gap-0.5">
                 {([["graph", NetworkIcon, "Graph"], ["timeline", Clock, "Timeline"], ["stats", BarChart2, "Stats"]] as const).map(([view, Icon, label]) => (
                   <button key={view} onClick={() => setActivePanel(view as any)}
-                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors ${activePanel === view ? "bg-blue-600/30 text-blue-300" : "text-white/50 hover:text-white/80"}`}>
+                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors ${activePanel === view ? "bg-blue-600/30 text-blue-300" : "text-foreground/50 hover:text-foreground/80"}`}>
                     <Icon size={12} /> {label}
                   </button>
                 ))}
@@ -991,7 +991,7 @@ export default function EntityGraphPage() {
                   <div className="flex bg-white/5 rounded-lg p-0.5 gap-0.5">
                     {([["physics", GitBranch, "Force"], ["hierarchical", Layers, "Tree"], ["circular", Circle, "Circle"]] as const).map(([l, Icon, label]) => (
                       <button key={l} onClick={() => { setLayout(l); if (networkInstance.current) { networkInstance.current.destroy(); networkInstance.current = null; } }}
-                        className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${layout === l ? "bg-white/15 text-white" : "text-white/40 hover:text-white/70"}`} title={label}>
+                        className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${layout === l ? "bg-white/15 text-foreground" : "text-foreground/40 hover:text-foreground/70"}`} title={label}>
                         <Icon size={11} />
                       </button>
                     ))}
@@ -1005,19 +1005,19 @@ export default function EntityGraphPage() {
               {activePanel === "graph" && (
                 <>
                   <button onClick={() => setShowLabels(l => !l)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors ${showLabels ? "bg-white/10 text-white/70" : "bg-white/5 text-white/40"}`}>
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors ${showLabels ? "bg-white/10 text-foreground/70" : "bg-white/5 text-foreground/40"}`}>
                     {showLabels ? <Eye size={13} /> : <EyeOff size={13} />} Labels
                   </button>
                   <button onClick={() => { networkInstance.current?.fit({ animation: true }); }}
-                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 text-white/60 hover:bg-white/10 text-xs transition-colors" title="Fit to screen">
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 text-foreground/60 hover:bg-white/10 text-xs transition-colors" title="Fit to screen">
                     <Maximize2 size={13} />
                   </button>
                   <button onClick={() => networkInstance.current?.moveTo({ scale: (networkInstance.current?.getScale() || 1) * 1.2 })}
-                    className="p-1.5 rounded-lg bg-white/5 text-white/60 hover:bg-white/10 transition-colors" title="Zoom in">
+                    className="p-1.5 rounded-lg bg-white/5 text-foreground/60 hover:bg-white/10 transition-colors" title="Zoom in">
                     <ZoomIn size={13} />
                   </button>
                   <button onClick={() => networkInstance.current?.moveTo({ scale: (networkInstance.current?.getScale() || 1) * 0.8 })}
-                    className="p-1.5 rounded-lg bg-white/5 text-white/60 hover:bg-white/10 transition-colors" title="Zoom out">
+                    className="p-1.5 rounded-lg bg-white/5 text-foreground/60 hover:bg-white/10 transition-colors" title="Zoom out">
                     <ZoomOut size={13} />
                   </button>
                   <button onClick={handleSaveLayout} disabled={isSaving}
@@ -1027,7 +1027,7 @@ export default function EntityGraphPage() {
                 </>
               )}
               <button onClick={handleExportPng}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 text-white/60 hover:bg-white/10 text-xs transition-colors" title="Export PNG">
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 text-foreground/60 hover:bg-white/10 text-xs transition-colors" title="Export PNG">
                 <Download size={13} /> PNG
               </button>
               <button onClick={handleExportPdf}
@@ -1035,7 +1035,7 @@ export default function EntityGraphPage() {
                 <FileText size={13} /> PDF
               </button>
               <button onClick={() => updateGraph.mutate({ graphId: graphData.id, isShared: !graphData.is_shared })}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs transition-colors ${graphData.is_shared ? "bg-purple-600/20 text-purple-300" : "bg-white/5 text-white/50"}`} title="Share graph">
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs transition-colors ${graphData.is_shared ? "bg-purple-600/20 text-purple-300" : "bg-white/5 text-foreground/50"}`} title="Share graph">
                 <Share2 size={13} />
               </button>
               <button onClick={() => { if (confirm(`Delete "${graphData.name}" and all its data?`)) deleteGraph.mutate({ graphId: graphData.id }); }}
@@ -1044,16 +1044,16 @@ export default function EntityGraphPage() {
               </button>
             </>
           ) : (
-            <span className="text-white/40 text-sm">Select or create a graph to start mapping entities</span>
+            <span className="text-foreground/40 text-sm">Select or create a graph to start mapping entities</span>
           )}
         </div>
 
         {/* Canvas / Panel */}
         <div className="flex-1 relative overflow-hidden">
           {!selectedGraphId ? (
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-white/20">
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-foreground/20">
               <NetworkIcon size={64} className="mb-4 opacity-20" />
-              <p className="text-lg font-medium text-white/40">Visual Link Analysis</p>
+              <p className="text-lg font-medium text-foreground/40">Visual Link Analysis</p>
               <p className="text-sm mt-1">Create a new graph or select one from the sidebar</p>
               <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-xl text-center">
                 {[
@@ -1062,8 +1062,8 @@ export default function EntityGraphPage() {
                   ["Export evidence-grade reports", "PDF with entity register, relationship matrix, and graph snapshot"],
                 ].map(([title, desc]) => (
                   <div key={title} className="bg-white/3 rounded-xl p-4 border border-white/5">
-                    <p className="text-white/50 text-xs font-medium mb-1">{title}</p>
-                    <p className="text-white/25 text-xs">{desc}</p>
+                    <p className="text-foreground/50 text-xs font-medium mb-1">{title}</p>
+                    <p className="text-foreground/25 text-xs">{desc}</p>
                   </div>
                 ))}
               </div>
@@ -1093,12 +1093,12 @@ export default function EntityGraphPage() {
             {selectedNode && (
               <>
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-white font-semibold text-sm">Entity Details</h3>
+                  <h3 className="text-foreground font-semibold text-sm">Entity Details</h3>
                   <div className="flex gap-1">
-                    <button onClick={() => setShowEditNode(true)} className="p-1 text-white/30 hover:text-yellow-400 transition-colors" title="Edit entity">
+                    <button onClick={() => setShowEditNode(true)} className="p-1 text-foreground/30 hover:text-yellow-400 transition-colors" title="Edit entity">
                       <Edit3 size={13} />
                     </button>
-                    <button onClick={() => setSelectedNodeId(null)} className="p-1 text-white/30 hover:text-white transition-colors">
+                    <button onClick={() => setSelectedNodeId(null)} className="p-1 text-foreground/30 hover:text-foreground transition-colors">
                       <X size={13} />
                     </button>
                   </div>
@@ -1109,26 +1109,26 @@ export default function EntityGraphPage() {
                     <span style={{ color: ENTITY_COLORS[selectedNode.entity_type] }}>{ENTITY_ICONS[selectedNode.entity_type]}</span>
                   </div>
                   <div>
-                    <p className="text-white font-medium text-sm leading-tight">{selectedNode.label}</p>
-                    <p className="text-white/40 text-xs capitalize">{selectedNode.entity_type.replace(/_/g, " ")}</p>
+                    <p className="text-foreground font-medium text-sm leading-tight">{selectedNode.label}</p>
+                    <p className="text-foreground/40 text-xs capitalize">{selectedNode.entity_type.replace(/_/g, " ")}</p>
                   </div>
                 </div>
 
                 {selectedNode.notes && (
                   <div className="bg-white/5 rounded-lg p-3 mb-3 mt-3">
-                    <p className="text-white/40 text-xs font-medium mb-1 flex items-center gap-1"><Info size={10} /> Notes</p>
-                    <p className="text-white/70 text-xs">{selectedNode.notes}</p>
+                    <p className="text-foreground/40 text-xs font-medium mb-1 flex items-center gap-1"><Info size={10} /> Notes</p>
+                    <p className="text-foreground/70 text-xs">{selectedNode.notes}</p>
                   </div>
                 )}
 
                 {selectedNode.properties && Object.keys(selectedNode.properties).length > 0 && (
                   <div className="mt-3">
-                    <p className="text-white/40 text-xs font-medium mb-2 uppercase tracking-wide">Properties</p>
+                    <p className="text-foreground/40 text-xs font-medium mb-2 uppercase tracking-wide">Properties</p>
                     <div className="space-y-1.5">
                       {Object.entries(selectedNode.properties).map(([k, v]) => (
                         <div key={k} className="bg-white/5 rounded px-2 py-1.5">
                           <span className="text-blue-400 text-xs">{k}: </span>
-                          <span className="text-white/70 text-xs">{v}</span>
+                          <span className="text-foreground/70 text-xs">{v}</span>
                         </div>
                       ))}
                     </div>
@@ -1141,19 +1141,19 @@ export default function EntityGraphPage() {
                   if (!connected.length) return null;
                   return (
                     <div className="mt-3">
-                      <p className="text-white/40 text-xs font-medium mb-2 uppercase tracking-wide">Connections ({connected.length})</p>
+                      <p className="text-foreground/40 text-xs font-medium mb-2 uppercase tracking-wide">Connections ({connected.length})</p>
                       <div className="space-y-1">
                         {connected.slice(0, 5).map(e => {
                           const other = graphData.nodes.find(n => n.id === (e.from_node_id === selectedNode.id ? e.to_node_id : e.from_node_id));
                           return (
                             <div key={e.id} className="flex items-center gap-1.5 bg-white/3 rounded px-2 py-1">
-                              <span className="text-white/30 text-xs">{e.from_node_id === selectedNode.id ? "→" : "←"}</span>
+                              <span className="text-foreground/30 text-xs">{e.from_node_id === selectedNode.id ? "→" : "←"}</span>
                               <span style={{ color: ENTITY_COLORS[other?.entity_type || "unknown"] }} className="flex-shrink-0">{ENTITY_ICONS[other?.entity_type || "unknown"]}</span>
-                              <span className="text-white/60 text-xs truncate">{other?.label || "?"}</span>
+                              <span className="text-foreground/60 text-xs truncate">{other?.label || "?"}</span>
                             </div>
                           );
                         })}
-                        {connected.length > 5 && <p className="text-white/30 text-xs text-center">+{connected.length - 5} more</p>}
+                        {connected.length > 5 && <p className="text-foreground/30 text-xs text-center">+{connected.length - 5} more</p>}
                       </div>
                     </div>
                   );
@@ -1171,44 +1171,44 @@ export default function EntityGraphPage() {
             {selectedEdge && (
               <>
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-white font-semibold text-sm">Relationship</h3>
-                  <button onClick={() => setSelectedEdgeId(null)} className="text-white/30 hover:text-white transition-colors"><X size={13} /></button>
+                  <h3 className="text-foreground font-semibold text-sm">Relationship</h3>
+                  <button onClick={() => setSelectedEdgeId(null)} className="text-foreground/30 hover:text-foreground transition-colors"><X size={13} /></button>
                 </div>
                 <div className="space-y-2">
                   <div className="bg-white/5 rounded-lg p-3">
-                    <p className="text-white/40 text-xs mb-1">Type</p>
-                    <p className="text-white text-sm">{selectedEdge.relationship_type?.replace(/_/g, " ") || selectedEdge.label || "—"}</p>
+                    <p className="text-foreground/40 text-xs mb-1">Type</p>
+                    <p className="text-foreground text-sm">{selectedEdge.relationship_type?.replace(/_/g, " ") || selectedEdge.label || "—"}</p>
                   </div>
                   {selectedEdge.label && selectedEdge.label !== selectedEdge.relationship_type && (
                     <div className="bg-white/5 rounded-lg p-3">
-                      <p className="text-white/40 text-xs mb-1">Label</p>
-                      <p className="text-white text-sm">{selectedEdge.label}</p>
+                      <p className="text-foreground/40 text-xs mb-1">Label</p>
+                      <p className="text-foreground text-sm">{selectedEdge.label}</p>
                     </div>
                   )}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div className="bg-white/5 rounded-lg p-3">
-                      <p className="text-white/40 text-xs mb-1">Strength</p>
-                      <p className="text-white text-sm capitalize">{selectedEdge.strength || "medium"}</p>
+                      <p className="text-foreground/40 text-xs mb-1">Strength</p>
+                      <p className="text-foreground text-sm capitalize">{selectedEdge.strength || "medium"}</p>
                     </div>
                     <div className="bg-white/5 rounded-lg p-3">
-                      <p className="text-white/40 text-xs mb-1">Direction</p>
-                      <p className="text-white text-sm">{selectedEdge.is_directed !== 0 ? "→" : "↔"}</p>
+                      <p className="text-foreground/40 text-xs mb-1">Direction</p>
+                      <p className="text-foreground text-sm">{selectedEdge.is_directed !== 0 ? "→" : "↔"}</p>
                     </div>
                   </div>
                   {selectedEdge.notes && (
                     <div className="bg-white/5 rounded-lg p-3">
-                      <p className="text-white/40 text-xs mb-1">Notes</p>
-                      <p className="text-white/70 text-sm">{selectedEdge.notes}</p>
+                      <p className="text-foreground/40 text-xs mb-1">Notes</p>
+                      <p className="text-foreground/70 text-sm">{selectedEdge.notes}</p>
                     </div>
                   )}
                   {/* From / To */}
                   {graphData && (
                     <div className="bg-white/5 rounded-lg p-3">
-                      <p className="text-white/40 text-xs mb-2">Connects</p>
+                      <p className="text-foreground/40 text-xs mb-2">Connects</p>
                       <div className="flex items-center gap-2 text-xs">
-                        <span className="text-white/70 truncate">{graphData.nodes.find(n => n.id === selectedEdge.from_node_id)?.label || "?"}</span>
-                        <span className="text-white/30 flex-shrink-0">{selectedEdge.is_directed !== 0 ? "→" : "↔"}</span>
-                        <span className="text-white/70 truncate">{graphData.nodes.find(n => n.id === selectedEdge.to_node_id)?.label || "?"}</span>
+                        <span className="text-foreground/70 truncate">{graphData.nodes.find(n => n.id === selectedEdge.from_node_id)?.label || "?"}</span>
+                        <span className="text-foreground/30 flex-shrink-0">{selectedEdge.is_directed !== 0 ? "→" : "↔"}</span>
+                        <span className="text-foreground/70 truncate">{graphData.nodes.find(n => n.id === selectedEdge.to_node_id)?.label || "?"}</span>
                       </div>
                     </div>
                   )}

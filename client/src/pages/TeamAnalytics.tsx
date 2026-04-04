@@ -357,7 +357,7 @@ function ChartCanvas({ id, data, type }: { id: string; data: any; type: "departm
           { label: "Exited", data: data.map((d: any) => Number(d.exited)), backgroundColor: "rgba(239,68,68,0.7)" },
         ],
       },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#94a3b8" } } }, scales: { x: { ticks: { color: "#94a3b8" }, stacked: true }, y: { ticks: { color: "#94a3b8" }, stacked: true } } },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "var(--muted-foreground)" } } }, scales: { x: { ticks: { color: "var(--muted-foreground)" }, stacked: true }, y: { ticks: { color: "var(--muted-foreground)" }, stacked: true } } },
     });
     return () => { chartRef.current?.destroy(); };
   }, [data, type]);
@@ -374,7 +374,7 @@ function AttritionChart({ id, data }: { id: string; data: any }) {
     chartRef.current = new Chart(canvasRef.current, {
       type: "doughnut",
       data: { labels: data.map((d: any) => d.exitReason), datasets: [{ data: data.map((d: any) => Number(d.cnt)), backgroundColor: colors.slice(0, data.length) }] },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "right", labels: { color: "#94a3b8", font: { size: 11 } } } } },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "right", labels: { color: "var(--muted-foreground)", font: { size: 11 } } } } },
     });
     return () => { chartRef.current?.destroy(); };
   }, [data]);
@@ -396,7 +396,7 @@ function ContractChart({ id, data }: { id: string; data: any }) {
           { label: "Exited", data: data.map((d: any) => Number(d.exited)), backgroundColor: "rgba(239,68,68,0.7)" },
         ],
       },
-      options: { responsive: true, maintainAspectRatio: false, indexAxis: "y" as const, plugins: { legend: { labels: { color: "#94a3b8" } } }, scales: { x: { ticks: { color: "#94a3b8" }, stacked: true }, y: { ticks: { color: "#94a3b8" }, stacked: true } } },
+      options: { responsive: true, maintainAspectRatio: false, indexAxis: "y" as const, plugins: { legend: { labels: { color: "var(--muted-foreground)" } } }, scales: { x: { ticks: { color: "var(--muted-foreground)" }, stacked: true }, y: { ticks: { color: "var(--muted-foreground)" }, stacked: true } } },
     });
     return () => { chartRef.current?.destroy(); };
   }, [data]);
@@ -415,7 +415,7 @@ function SalaryChart({ id, data }: { id: string; data: any }) {
         labels: data.map((d: any) => d.salaryBand),
         datasets: [{ label: "Headcount", data: data.map((d: any) => Number(d.total)), backgroundColor: "rgba(99,102,241,0.7)" }],
       },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#94a3b8" } } }, scales: { x: { ticks: { color: "#94a3b8" } }, y: { ticks: { color: "#94a3b8" } } } },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "var(--muted-foreground)" } } }, scales: { x: { ticks: { color: "var(--muted-foreground)" } }, y: { ticks: { color: "var(--muted-foreground)" } } } },
     });
     return () => { chartRef.current?.destroy(); };
   }, [data]);
@@ -437,7 +437,7 @@ function TravelChart({ id, data }: { id: string; data: any }) {
           { label: "Exited", data: data.map((d: any) => Number(d.exited)), backgroundColor: "rgba(239,68,68,0.7)" },
         ],
       },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#94a3b8" } } }, scales: { x: { ticks: { color: "#94a3b8" } }, y: { ticks: { color: "#94a3b8" } } } },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "var(--muted-foreground)" } } }, scales: { x: { ticks: { color: "var(--muted-foreground)" } }, y: { ticks: { color: "var(--muted-foreground)" } } } },
     });
     return () => { chartRef.current?.destroy(); };
   }, [data]);
@@ -454,7 +454,7 @@ function RiskChart({ id, data }: { id: string; data: any }) {
     chartRef.current = new Chart(canvasRef.current, {
       type: "doughnut",
       data: { labels: data.map((d: any) => d.attritionRisk), datasets: [{ data: data.map((d: any) => Number(d.cnt)), backgroundColor: data.map((d: any) => (colors as any)[d.attritionRisk] ?? "#6366f1") }] },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "right", labels: { color: "#94a3b8" } } } },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "right", labels: { color: "var(--muted-foreground)" } } } },
     });
     return () => { chartRef.current?.destroy(); };
   }, [data]);

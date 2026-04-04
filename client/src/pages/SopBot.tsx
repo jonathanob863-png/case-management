@@ -101,15 +101,15 @@ function VersionHistoryPanel({ sopId, onClose }: { sopId: number; onClose: () =>
     >
       <div
         className="h-full w-full max-w-md overflow-y-auto"
-        style={{ background: "#0d1117", borderLeft: "1px solid rgba(255,255,255,0.1)" }}
+        style={{ background: "var(--background)", borderLeft: "1px solid rgba(255,255,255,0.1)" }}
         onClick={e => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 sticky top-0" style={{ background: "#0d1117", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+        <div className="flex items-center justify-between px-5 py-4 sticky top-0" style={{ background: "var(--background)", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
           <div className="flex items-center gap-2">
             <History className="w-4 h-4" style={{ color: "#60a5fa" }} />
-            <span className="font-semibold text-sm" style={{ color: "#e2e8f0" }}>Version History</span>
+            <span className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>Version History</span>
           </div>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-300">
+          <button onClick={onClose} className="text-gray-500 hover:text-foreground">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -138,7 +138,7 @@ function VersionHistoryPanel({ sopId, onClose }: { sopId: number; onClose: () =>
                       {v.version}
                     </Badge>
                   )}
-                  <span className="text-xs font-semibold" style={{ color: "#e2e8f0" }}>
+                  <span className="text-xs font-semibold" style={{ color: "var(--foreground)" }}>
                     {i === 0 ? "Previous version" : `Version ${(versions ?? []).length - i}`}
                   </span>
                 </div>
@@ -147,19 +147,19 @@ function VersionHistoryPanel({ sopId, onClose }: { sopId: number; onClose: () =>
                 </span>
               </div>
               {v.edited_by_name && (
-                <div className="flex items-center gap-1.5 text-xs" style={{ color: "#64748b" }}>
+                <div className="flex items-center gap-1.5 text-xs" style={{ color: "var(--muted-foreground)" }}>
                   <User className="w-3 h-3" />
                   {v.edited_by_name}
                 </div>
               )}
               {v.change_note && (
-                <div className="text-xs rounded-lg px-3 py-2" style={{ background: "rgba(255,255,255,0.04)", color: "#94a3b8" }}>
+                <div className="text-xs rounded-lg px-3 py-2" style={{ background: "rgba(255,255,255,0.04)", color: "var(--muted-foreground)" }}>
                   {v.change_note}
                 </div>
               )}
               {v.content && (
                 <details className="text-xs" style={{ color: "#475569" }}>
-                  <summary className="cursor-pointer hover:text-gray-300 select-none">View content snapshot</summary>
+                  <summary className="cursor-pointer hover:text-foreground select-none">View content snapshot</summary>
                   <div className="mt-2 rounded p-2 whitespace-pre-wrap" style={{ background: "rgba(0,0,0,0.2)", maxHeight: 200, overflowY: "auto" }}>
                     {v.content}
                   </div>
@@ -492,7 +492,7 @@ export default function SopBot() {
                   ) : (sop as any).approvalStatus === "in_review" ? (
                     <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(251,191,36,0.12)", color: "#fbbf24", border: "1px solid rgba(251,191,36,0.25)" }}><Clock className="w-3 h-3" /> In Review</span>
                   ) : (
-                    <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(148,163,184,0.1)", color: "#64748b", border: "1px solid rgba(148,163,184,0.15)" }}><AlertCircle className="w-3 h-3" /> Draft</span>
+                    <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(148,163,184,0.1)", color: "var(--muted-foreground)", border: "1px solid rgba(148,163,184,0.15)" }}><AlertCircle className="w-3 h-3" /> Draft</span>
                   )}
                 </div>
                 {sop.content && <p className="text-xs text-muted-foreground line-clamp-2 mb-2">{sop.content}</p>}
@@ -583,7 +583,7 @@ export default function SopBot() {
               />
               {/* Expiry date */}
               <div className="space-y-1">
-                <label className="text-xs font-medium" style={{ color: "#94a3b8" }}>
+                <label className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>
                   <CalendarClock className="w-3 h-3 inline mr-1" />
                   Expiry Date (optional — for ISO 27001 document control)
                 </label>
@@ -591,7 +591,7 @@ export default function SopBot() {
                   <input
                     type="date"
                     className="flex-1 px-3 py-2 rounded-lg text-sm"
-                    style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(245,158,11,0.3)", color: "#e2e8f0" }}
+                    style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(245,158,11,0.3)", color: "var(--foreground)" }}
                     value={editSop.expiresAt}
                     onChange={e => setEditSop(s => s ? { ...s, expiresAt: e.target.value } : s)}
                   />
@@ -667,8 +667,8 @@ export default function SopBot() {
                 <div key={s.id} className="flex items-center justify-between px-5 py-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <TriangleAlert size={14} style={{ color: daysUntil(s.expires_at) <= 7 ? "#ef4444" : "#f59e0b", flexShrink: 0 }} />
-                    <span className="text-sm font-medium truncate" style={{ color: "#e2e8f0" }}>{s.title}</span>
-                    <span className="text-xs shrink-0" style={{ color: "#64748b" }}>{s.owner}</span>
+                    <span className="text-sm font-medium truncate" style={{ color: "var(--foreground)" }}>{s.title}</span>
+                    <span className="text-xs shrink-0" style={{ color: "var(--muted-foreground)" }}>{s.owner}</span>
                     <span className="text-xs px-2 py-0.5 rounded-full shrink-0" style={{
                       background: daysUntil(s.expires_at) <= 7 ? "rgba(239,68,68,0.15)" : "rgba(245,158,11,0.15)",
                       color: daysUntil(s.expires_at) <= 7 ? "#f87171" : "#f59e0b",
@@ -676,7 +676,7 @@ export default function SopBot() {
                     }}>
                       {daysUntil(s.expires_at) <= 0 ? 'Expired' : `${daysUntil(s.expires_at)}d left`}
                     </span>
-                    <span className="text-xs shrink-0" style={{ color: "#64748b" }}>
+                    <span className="text-xs shrink-0" style={{ color: "var(--muted-foreground)" }}>
                       {new Date(s.expires_at).toLocaleDateString()}
                     </span>
                   </div>

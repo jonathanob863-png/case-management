@@ -41,15 +41,15 @@ export default function StakeholderPortalAdmin() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0a0f1a] text-white p-6">
+    <div className="min-h-screen bg-[#0a0f1a] text-foreground p-6">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-teal-500/20 rounded-lg border border-teal-500/30">
             <Share2 size={20} className="text-teal-400" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white">Stakeholder Portals</h1>
-            <p className="text-sm text-slate-400">Create token-based read-only views for external stakeholders</p>
+            <h1 className="text-xl font-bold text-foreground">Stakeholder Portals</h1>
+            <p className="text-sm text-muted-foreground">Create token-based read-only views for external stakeholders</p>
           </div>
         </div>
         <Button size="sm" className="bg-teal-600 hover:bg-teal-700" onClick={() => setShowCreateDialog(true)}>
@@ -70,16 +70,16 @@ export default function StakeholderPortalAdmin() {
           ) : (portals as any[]).map((p: any) => {
             const expired = p.expires_at && new Date(p.expires_at) < new Date();
             return (
-              <div key={p.id} className="bg-slate-800/30 border border-slate-700/50 rounded-lg p-4">
+              <div key={p.id} className="bg-card/30 border border-border/50 rounded-lg p-4">
                 <div className="flex items-center justify-between">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="font-medium text-white">{p.name}</span>
+                      <span className="font-medium text-foreground">{p.name}</span>
                       {!p.is_active && <Badge className="text-xs bg-red-500/20 text-red-400 border-red-500/30">Revoked</Badge>}
                       {expired && <Badge className="text-xs bg-amber-500/20 text-amber-400 border-amber-500/30">Expired</Badge>}
                       {p.is_active && !expired && <Badge className="text-xs bg-emerald-500/20 text-emerald-400 border-emerald-500/30">Active</Badge>}
                     </div>
-                    <div className="flex items-center gap-3 text-xs text-slate-400">
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
                       {p.recipient_name && <span>{p.recipient_name}</span>}
                       {p.recipient_org && <span>· {p.recipient_org}</span>}
                       {p.recipient_email && <span>· {p.recipient_email}</span>}
@@ -94,11 +94,11 @@ export default function StakeholderPortalAdmin() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 ml-4">
-                    <Button size="sm" variant="outline" className="border-slate-600 text-slate-300 h-7 text-xs"
+                    <Button size="sm" variant="outline" className="border-border text-foreground h-7 text-xs"
                       onClick={() => copyLink(p.token)}>
                       <Copy size={11} className="mr-1" /> Copy Link
                     </Button>
-                    <Button size="sm" variant="outline" className="border-slate-600 text-slate-300 h-7 text-xs"
+                    <Button size="sm" variant="outline" className="border-border text-foreground h-7 text-xs"
                       onClick={() => window.open(`/stakeholder/${p.token}`, "_blank")}>
                       <ExternalLink size={11} className="mr-1" /> Preview
                     </Button>
@@ -118,59 +118,59 @@ export default function StakeholderPortalAdmin() {
 
       {/* Create Dialog */}
       <Dialog open={showCreateDialog && !createdToken} onOpenChange={v => { if (!v) { setShowCreateDialog(false); setCreatedToken(null); } }}>
-        <DialogContent className="bg-slate-900 border-slate-700 text-white max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogContent className="bg-background border-border text-foreground max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Create Stakeholder Portal</DialogTitle></DialogHeader>
           <div className="space-y-3 mt-2">
             <Input placeholder="Portal Name *" value={form.name}
               onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
-              className="bg-slate-800 border-slate-600 text-white" />
+              className="bg-card border-border text-foreground" />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <Input placeholder="Recipient Name" value={form.recipientName}
                 onChange={e => setForm(p => ({ ...p, recipientName: e.target.value }))}
-                className="bg-slate-800 border-slate-600 text-white" />
+                className="bg-card border-border text-foreground" />
               <Input placeholder="Organisation" value={form.recipientOrg}
                 onChange={e => setForm(p => ({ ...p, recipientOrg: e.target.value }))}
-                className="bg-slate-800 border-slate-600 text-white" />
+                className="bg-card border-border text-foreground" />
             </div>
             <Input placeholder="Email" value={form.recipientEmail}
               onChange={e => setForm(p => ({ ...p, recipientEmail: e.target.value }))}
-              className="bg-slate-800 border-slate-600 text-white" />
+              className="bg-card border-border text-foreground" />
 
-            <div className="border border-slate-700 rounded-lg p-3 space-y-3">
-              <div className="text-xs text-slate-400 uppercase tracking-wider">Content to Expose</div>
+            <div className="border border-border rounded-lg p-3 space-y-3">
+              <div className="text-xs text-muted-foreground uppercase tracking-wider">Content to Expose</div>
               <div className="flex items-center justify-between">
-                <Label className="text-sm text-slate-300">RAZOR Intelligence Feed</Label>
+                <Label className="text-sm text-foreground">RAZOR Intelligence Feed</Label>
                 <Switch checked={form.exposeRazor} onCheckedChange={v => setForm(p => ({ ...p, exposeRazor: v }))} />
               </div>
               {form.exposeRazor && (
                 <div className="ml-4">
-                  <Label className="text-xs text-slate-400">Minimum Severity</Label>
+                  <Label className="text-xs text-muted-foreground">Minimum Severity</Label>
                   <Select value={form.razorMinSeverity} onValueChange={v => setForm(p => ({ ...p, razorMinSeverity: v as any }))}>
-                    <SelectTrigger className="mt-1 h-7 text-xs bg-slate-800 border-slate-600 text-white"><SelectValue /></SelectTrigger>
-                    <SelectContent className="bg-slate-800 border-slate-700">
+                    <SelectTrigger className="mt-1 h-7 text-xs bg-card border-border text-foreground"><SelectValue /></SelectTrigger>
+                    <SelectContent className="bg-card border-border">
                       {["INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
               )}
               <div className="flex items-center justify-between">
-                <Label className="text-sm text-slate-300">Country Risk Register</Label>
+                <Label className="text-sm text-foreground">Country Risk Register</Label>
                 <Switch checked={form.exposeCountryRisk} onCheckedChange={v => setForm(p => ({ ...p, exposeCountryRisk: v }))} />
               </div>
               {form.exposeCountryRisk && (
                 <Input placeholder="Allowed countries (comma-separated, blank = all)" value={form.allowedCountries}
                   onChange={e => setForm(p => ({ ...p, allowedCountries: e.target.value }))}
-                  className="ml-4 bg-slate-800 border-slate-600 text-white text-xs h-7" />
+                  className="ml-4 bg-card border-border text-foreground text-xs h-7" />
               )}
               <div className="flex items-center justify-between">
-                <Label className="text-sm text-slate-300">Published Reviews</Label>
+                <Label className="text-sm text-foreground">Published Reviews</Label>
                 <Switch checked={form.exposePeriodicReviews} onCheckedChange={v => setForm(p => ({ ...p, exposePeriodicReviews: v }))} />
               </div>
             </div>
 
             <Input type="date" placeholder="Expiry Date (optional)" value={form.expiresAt}
               onChange={e => setForm(p => ({ ...p, expiresAt: e.target.value }))}
-              className="bg-slate-800 border-slate-600 text-white" />
+              className="bg-card border-border text-foreground" />
 
             <Button className="w-full bg-teal-600 hover:bg-teal-700"
               onClick={() => createMutation.mutate(form)}
@@ -184,11 +184,11 @@ export default function StakeholderPortalAdmin() {
 
       {/* Success Dialog with token */}
       <Dialog open={!!createdToken} onOpenChange={() => { setCreatedToken(null); setShowCreateDialog(false); }}>
-        <DialogContent className="bg-slate-900 border-slate-700 text-white max-w-md">
+        <DialogContent className="bg-background border-border text-foreground max-w-md">
           <DialogHeader><DialogTitle className="flex items-center gap-2"><CheckCircle size={16} className="text-emerald-400" /> Portal Created</DialogTitle></DialogHeader>
           <div className="mt-3 space-y-3">
-            <p className="text-sm text-slate-300">Share this link with the stakeholder. It provides read-only access to the configured content.</p>
-            <div className="bg-slate-800 rounded-lg p-3 font-mono text-xs text-teal-300 break-all">
+            <p className="text-sm text-foreground">Share this link with the stakeholder. It provides read-only access to the configured content.</p>
+            <div className="bg-card rounded-lg p-3 font-mono text-xs text-teal-300 break-all">
               {window.location.origin}/stakeholder/{createdToken}
             </div>
             <div className="flex gap-2">
@@ -196,7 +196,7 @@ export default function StakeholderPortalAdmin() {
                 onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/stakeholder/${createdToken}`); toast.success("Copied!"); }}>
                 <Copy size={14} className="mr-1" /> Copy Link
               </Button>
-              <Button variant="outline" className="border-slate-600 text-slate-300"
+              <Button variant="outline" className="border-border text-foreground"
                 onClick={() => window.open(`/stakeholder/${createdToken}`, "_blank")}>
                 <ExternalLink size={14} className="mr-1" /> Preview
               </Button>

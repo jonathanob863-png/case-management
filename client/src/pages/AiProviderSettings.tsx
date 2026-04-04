@@ -113,19 +113,19 @@ export default function AiProviderSettings() {
   return (
 
     <PageLoadingState isLoading={_pageLoading} error={_pageError}>
-    <div className="min-h-screen bg-[#0a0f1a] text-white">
-      <div className="bg-slate-900/80 border-b border-slate-700/50 px-6 py-4">
+    <div className="min-h-screen bg-[#0a0f1a] text-foreground">
+      <div className="bg-background/80 border-b border-border/50 px-6 py-4">
         <h1 className="text-2xl font-bold flex items-center gap-2">
           <Settings2 className="w-6 h-6 text-purple-400" />
           AI Provider Settings
         </h1>
-        <p className="text-sm text-slate-400 mt-1">Configure the LLM provider for AI writing assistance, grammar checking, and report generation</p>
+        <p className="text-sm text-muted-foreground mt-1">Configure the LLM provider for AI writing assistance, grammar checking, and report generation</p>
       </div>
 
       <div className="p-6 max-w-3xl mx-auto space-y-6">
         {/* Provider Selection */}
-        <div className="bg-slate-800/30 border border-slate-700/30 rounded-lg p-5">
-          <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider mb-4">Select Provider</h2>
+        <div className="bg-card/30 border border-border/30 rounded-lg p-5">
+          <h2 className="text-sm font-semibold text-foreground uppercase tracking-wider mb-4">Select Provider</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {PROVIDERS.map(p => {
               const Icon = p.icon;
@@ -133,11 +133,11 @@ export default function AiProviderSettings() {
               return (
                 <button key={p.id} onClick={() => setConfig(c => ({ ...c, provider: p.id, model: MODEL_OPTIONS[p.id]?.[0] || "" }))}
                   className={`p-3 rounded-lg border text-left transition-all ${
-                    active ? "border-purple-500/50 bg-purple-500/10" : "border-slate-700/30 bg-slate-800/20 hover:border-slate-600"
+                    active ? "border-purple-500/50 bg-purple-500/10" : "border-border/30 bg-card/20 hover:border-border"
                   }`}>
                   <div className="flex items-center gap-2 mb-1">
                     <Icon className={`w-4 h-4 ${p.color}`} />
-                    <span className="font-medium text-sm text-white">{p.name}</span>
+                    <span className="font-medium text-sm text-foreground">{p.name}</span>
                     {active && <CheckCircle2 className="w-4 h-4 text-purple-400 ml-auto" />}
                   </div>
                   <p className="text-xs text-slate-500">{p.desc}</p>
@@ -148,8 +148,8 @@ export default function AiProviderSettings() {
         </div>
 
         {/* Configuration */}
-        <div className="bg-slate-800/30 border border-slate-700/30 rounded-lg p-5">
-          <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider mb-4 flex items-center gap-2">
+        <div className="bg-card/30 border border-border/30 rounded-lg p-5">
+          <h2 className="text-sm font-semibold text-foreground uppercase tracking-wider mb-4 flex items-center gap-2">
             <ProviderIcon className={`w-4 h-4 ${selectedProvider.color}`} />
             {selectedProvider.name} Configuration
           </h2>
@@ -158,14 +158,14 @@ export default function AiProviderSettings() {
             {/* API Key (not for builtin) */}
             {config.provider !== "builtin" && (
               <div>
-                <label className="text-xs text-slate-400 mb-1 block flex items-center gap-1"><Key className="w-3 h-3" /> API Key</label>
+                <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1"><Key className="w-3 h-3" /> API Key</label>
                 <div className="relative">
                   <Input type={showKey ? "text" : "password"} value={config.apiKey}
                     onChange={e => setConfig(c => ({ ...c, apiKey: e.target.value }))}
                     placeholder={config.provider === "openai" ? "sk-..." : config.provider === "anthropic" ? "sk-ant-..." : "Enter API key"}
-                    className="bg-slate-800 border-slate-700 text-white pr-10" />
+                    className="bg-card border-border text-foreground pr-10" />
                   <button onClick={() => setShowKey(!showKey)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white">
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-foreground">
                     {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
@@ -175,10 +175,10 @@ export default function AiProviderSettings() {
             {/* Endpoint (for Azure and Custom) */}
             {(config.provider === "azure" || config.provider === "custom") && (
               <div>
-                <label className="text-xs text-slate-400 mb-1 block">API Endpoint</label>
+                <label className="text-xs text-muted-foreground mb-1 block">API Endpoint</label>
                 <Input value={config.endpoint} onChange={e => setConfig(c => ({ ...c, endpoint: e.target.value }))}
                   placeholder={config.provider === "azure" ? "https://your-resource.openai.azure.com" : "https://api.example.com/v1"}
-                  className="bg-slate-800 border-slate-700 text-white" />
+                  className="bg-card border-border text-foreground" />
               </div>
             )}
 
@@ -186,56 +186,56 @@ export default function AiProviderSettings() {
             {config.provider === "azure" && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs text-slate-400 mb-1 block">Deployment Name</label>
+                  <label className="text-xs text-muted-foreground mb-1 block">Deployment Name</label>
                   <Input value={config.azureDeployment} onChange={e => setConfig(c => ({ ...c, azureDeployment: e.target.value }))}
-                    placeholder="gpt-4o-deployment" className="bg-slate-800 border-slate-700 text-white" />
+                    placeholder="gpt-4o-deployment" className="bg-card border-border text-foreground" />
                 </div>
                 <div>
-                  <label className="text-xs text-slate-400 mb-1 block">API Version</label>
+                  <label className="text-xs text-muted-foreground mb-1 block">API Version</label>
                   <Input value={config.azureApiVersion} onChange={e => setConfig(c => ({ ...c, azureApiVersion: e.target.value }))}
-                    className="bg-slate-800 border-slate-700 text-white" />
+                    className="bg-card border-border text-foreground" />
                 </div>
               </div>
             )}
 
             {/* Model Selection */}
             <div>
-              <label className="text-xs text-slate-400 mb-1 block">Model</label>
+              <label className="text-xs text-muted-foreground mb-1 block">Model</label>
               {MODEL_OPTIONS[config.provider]?.length ? (
                 <Select value={config.model} onValueChange={v => setConfig(c => ({ ...c, model: v }))}>
-                  <SelectTrigger className="bg-slate-800 border-slate-700 text-white"><SelectValue /></SelectTrigger>
-                  <SelectContent className="bg-slate-800 border-slate-700">
+                  <SelectTrigger className="bg-card border-border text-foreground"><SelectValue /></SelectTrigger>
+                  <SelectContent className="bg-card border-border">
                     {MODEL_OPTIONS[config.provider].map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
                   </SelectContent>
                 </Select>
               ) : (
                 <Input value={config.model} onChange={e => setConfig(c => ({ ...c, model: e.target.value }))}
-                  placeholder="Model name" className="bg-slate-800 border-slate-700 text-white" />
+                  placeholder="Model name" className="bg-card border-border text-foreground" />
               )}
             </div>
 
             {/* Advanced Settings */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-xs text-slate-400 mb-1 block">Max Tokens</label>
+                <label className="text-xs text-muted-foreground mb-1 block">Max Tokens</label>
                 <Input type="number" value={config.maxTokens} onChange={e => setConfig(c => ({ ...c, maxTokens: parseInt(e.target.value) || 2048 }))}
-                  className="bg-slate-800 border-slate-700 text-white" />
+                  className="bg-card border-border text-foreground" />
               </div>
               <div>
-                <label className="text-xs text-slate-400 mb-1 block">Temperature (0-1)</label>
+                <label className="text-xs text-muted-foreground mb-1 block">Temperature (0-1)</label>
                 <Input type="number" step="0.1" min="0" max="1" value={config.temperature}
                   onChange={e => setConfig(c => ({ ...c, temperature: parseFloat(e.target.value) || 0.3 }))}
-                  className="bg-slate-800 border-slate-700 text-white" />
+                  className="bg-card border-border text-foreground" />
               </div>
             </div>
           </div>
         </div>
 
         {/* Test & Save */}
-        <div className="bg-slate-800/30 border border-slate-700/30 rounded-lg p-5">
+        <div className="bg-card/30 border border-border/30 rounded-lg p-5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <Button onClick={handleTest} variant="outline" className="border-slate-600 text-slate-300 gap-1.5" disabled={testing}>
+              <Button onClick={handleTest} variant="outline" className="border-border text-foreground gap-1.5" disabled={testing}>
                 <TestTube className="w-4 h-4" /> {testing ? "Testing..." : "Test Connection"}
               </Button>
               {testResult && (

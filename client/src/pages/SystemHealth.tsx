@@ -109,7 +109,7 @@ export default function SystemHealth() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <Lock className="mx-auto mb-3 text-gray-600" size={40} />
-          <p className="text-gray-400">Admin access required</p>
+          <p className="text-muted-foreground">Admin access required</p>
         </div>
       </div>
     );
@@ -123,11 +123,11 @@ export default function SystemHealth() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-white flex items-center gap-2">
+          <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
             <Activity size={20} className="text-green-400" />
             System Health
           </h1>
-          <p className="text-sm text-gray-400 mt-0.5">
+          <p className="text-sm text-muted-foreground mt-0.5">
             Live database query validation with auto-retry and alerting
           </p>
         </div>
@@ -137,7 +137,7 @@ export default function SystemHealth() {
             className={`text-xs px-3 py-1.5 rounded-md border transition-colors ${
               autoRefresh
                 ? "bg-green-900/30 border-green-700 text-green-400"
-                : "bg-[#161b22] border-[#30363d] text-gray-500 hover:text-gray-300"
+                : "bg-[#161b22] border-[#30363d] text-gray-500 hover:text-foreground"
             }`}
           >
             Auto-refresh {autoRefresh ? "ON (30s)" : "OFF"}
@@ -181,8 +181,8 @@ export default function SystemHealth() {
               <XCircle size={24} className="text-red-400" />
             )}
             <div>
-              <p className="font-semibold text-white capitalize">{health.status}</p>
-              <p className="text-xs text-gray-400">
+              <p className="font-semibold text-foreground capitalize">{health.status}</p>
+              <p className="text-xs text-muted-foreground">
                 {okCount} of {health.checks.length} checks passing
                 {errorCount > 0 && ` · ${errorCount} error${errorCount > 1 ? "s" : ""} detected`}
                 {retryAttempt > 0 && ` · Retry ${retryAttempt}/2`}
@@ -207,7 +207,7 @@ export default function SystemHealth() {
 
       {/* Check Cards */}
       <div className="space-y-2">
-        <h2 className="text-sm font-semibold text-gray-400 mb-3">Database Query Checks</h2>
+        <h2 className="text-sm font-semibold text-muted-foreground mb-3">Database Query Checks</h2>
         {loading && !health && (
           <div className="text-xs text-gray-600 py-8 text-center">Running health checks…</div>
         )}
@@ -231,9 +231,9 @@ export default function SystemHealth() {
                   ) : (
                     <XCircle size={16} className="text-red-400 shrink-0" />
                   )}
-                  <div className="flex items-center gap-2 text-gray-400">
+                  <div className="flex items-center gap-2 text-muted-foreground">
                     {meta.icon}
-                    <span className="text-sm font-medium text-gray-200">{meta.label}</span>
+                    <span className="text-sm font-medium text-foreground">{meta.label}</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
@@ -283,21 +283,21 @@ export default function SystemHealth() {
 
       {/* Auto-Retry & Alerting Info */}
       <div className="rounded-xl border border-[#30363d] bg-[#0d1117] p-5">
-        <h2 className="text-sm font-semibold text-gray-300 mb-3 flex items-center gap-2">
+        <h2 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
           <Zap size={14} className="text-yellow-400" />
           Self-Diagnosis & Auto-Alerting
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-gray-500">
           <div>
-            <p className="font-semibold text-gray-300 mb-1">What it does</p>
+            <p className="font-semibold text-foreground mb-1">What it does</p>
             <p>Each check runs the exact SQL query used by the live platform. If a query fails, the error message and a suggested fix are shown inline — no need to dig through logs.</p>
           </div>
           <div>
-            <p className="font-semibold text-gray-300 mb-1">Auto-retry & Alerts</p>
+            <p className="font-semibold text-foreground mb-1">Auto-retry & Alerts</p>
             <p>When a check fails, the system automatically retries twice (2s, 4s delay). If all retries fail, an owner notification is sent with the full error context and a link to this page.</p>
           </div>
           <div>
-            <p className="font-semibold text-gray-300 mb-1">Auto-refresh</p>
+            <p className="font-semibold text-foreground mb-1">Auto-refresh</p>
             <p>Enable auto-refresh to poll every 30 seconds. Useful during deployments or after schema changes to confirm all checks return green before handing off to the team.</p>
           </div>
         </div>

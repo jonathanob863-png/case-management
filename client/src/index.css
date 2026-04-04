@@ -1,8 +1,8 @@
 /* 
- * Design Philosophy: Precision Dark — Intelligence Operations
- * Deep slate base with a single vivid accent (electric blue).
- * Tight typographic scale, strong hierarchy, purposeful colour use.
- * Typography: Inter (all weights) — clean, legible, professional.
+ * Design Philosophy: Professional Intelligence Platform
+ * Clean light default for most workspaces.
+ * Dark operational mode for RAZOR / monitoring screens.
+ * Typography: Inter — clean, legible, professional.
  */
 
 @import "tailwindcss";
@@ -46,67 +46,116 @@
   --color-info: var(--info);
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   LIGHT THEME — Professional default
+   ═══════════════════════════════════════════════════════════════════════════ */
 :root {
   --radius: 0.5rem;
 
-  /* ── Core palette ─────────────────────────────────────────────────────── */
-  /* Background layers — three distinct depths */
-  --background:        oklch(0.095 0.010 250);   /* #0c0f14 — deepest layer */
-  --card:              oklch(0.130 0.012 250);   /* #111620 — card surface  */
-  --popover:           oklch(0.150 0.014 250);   /* #151c28 — popover       */
+  /* ── Background layers ──────────────────────────────────────────────────── */
+  --background:        oklch(0.975 0.002 250);   /* #f8f9fb — soft off-white  */
+  --card:              oklch(1.000 0.000 0);      /* #ffffff — card surface    */
+  --popover:           oklch(1.000 0.000 0);      /* #ffffff — popover         */
 
-  /* Foreground */
-  --foreground:        oklch(0.920 0.004 250);   /* near-white              */
+  /* ── Foreground ─────────────────────────────────────────────────────────── */
+  --foreground:        oklch(0.180 0.012 250);   /* near-black text           */
+  --card-foreground:   oklch(0.180 0.012 250);
+  --popover-foreground:oklch(0.180 0.012 250);
+
+  /* ── Primary — professional blue ────────────────────────────────────────── */
+  --primary:           oklch(0.520 0.200 250);   /* deeper blue for light bg  */
+  --primary-foreground:oklch(0.98 0 0);
+
+  /* ── Secondary — warm gray ──────────────────────────────────────────────── */
+  --secondary:         oklch(0.940 0.004 250);
+  --secondary-foreground:oklch(0.320 0.012 250);
+
+  /* ── Muted — de-emphasised content ──────────────────────────────────────── */
+  --muted:             oklch(0.950 0.004 250);
+  --muted-foreground:  oklch(0.500 0.010 250);
+
+  /* ── Accent — subtle blue tint for hover/active ─────────────────────────── */
+  --accent:            oklch(0.940 0.012 250);
+  --accent-foreground: oklch(0.180 0.012 250);
+
+  /* ── Destructive ────────────────────────────────────────────────────────── */
+  --destructive:       oklch(0.530 0.220 27);
+  --destructive-foreground: oklch(0.985 0 0);
+
+  /* ── Border & input ─────────────────────────────────────────────────────── */
+  --border:            oklch(0.880 0.004 250);
+  --input:             oklch(0.880 0.004 250);
+  --ring:              oklch(0.520 0.200 250);
+
+  /* ── Chart colours ──────────────────────────────────────────────────────── */
+  --chart-1: oklch(0.520 0.200 250);   /* blue   */
+  --chart-2: oklch(0.560 0.160 160);   /* teal   */
+  --chart-3: oklch(0.580 0.160 145);   /* green  */
+  --chart-4: oklch(0.540 0.180 300);   /* violet */
+  --chart-5: oklch(0.600 0.180 35);    /* amber  */
+
+  /* ── Semantic status colours ────────────────────────────────────────────── */
+  --success:  oklch(0.520 0.160 145);  /* green  */
+  --warning:  oklch(0.600 0.180 65);   /* amber  */
+  --danger:   oklch(0.530 0.220 27);   /* red    */
+  --info:     oklch(0.520 0.200 250);  /* blue   */
+
+  /* ── Sidebar — slightly darker than page bg ─────────────────────────────── */
+  --sidebar-background:    oklch(0.960 0.003 250);
+  --sidebar-foreground:    oklch(0.320 0.010 250);
+  --sidebar-border:        oklch(0.880 0.004 250);
+  --sidebar-accent:        oklch(0.930 0.010 250);
+  --sidebar-accent-foreground: oklch(0.180 0.012 250);
+  --sidebar-primary:       oklch(0.520 0.200 250);
+  --sidebar-primary-foreground: oklch(0.98 0 0);
+  --sidebar-ring:          oklch(0.520 0.200 250);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DARK WORKSPACE — RAZOR, Monitoring, live-feed screens
+   Apply class="dark-workspace" on the workspace container
+   ═══════════════════════════════════════════════════════════════════════════ */
+.dark-workspace {
+  --background:        oklch(0.095 0.010 250);
+  --card:              oklch(0.130 0.012 250);
+  --popover:           oklch(0.150 0.014 250);
+
+  --foreground:        oklch(0.920 0.004 250);
   --card-foreground:   oklch(0.920 0.004 250);
   --popover-foreground:oklch(0.920 0.004 250);
 
-  /* Primary — electric blue, vivid and intentional */
-  --primary:           oklch(0.620 0.230 250);   /* #3b82f6 equivalent      */
+  --primary:           oklch(0.620 0.230 250);
   --primary-foreground:oklch(0.98 0 0);
 
-  /* Secondary — subtle slate */
   --secondary:         oklch(0.175 0.014 250);
   --secondary-foreground:oklch(0.820 0.008 250);
 
-  /* Muted — for de-emphasised content */
   --muted:             oklch(0.180 0.012 250);
   --muted-foreground:  oklch(0.540 0.012 250);
 
-  /* Accent — slightly lighter blue for hover/active states */
   --accent:            oklch(0.200 0.020 250);
   --accent-foreground: oklch(0.920 0.004 250);
 
-  /* Destructive */
   --destructive:       oklch(0.560 0.240 27);
   --destructive-foreground: oklch(0.985 0 0);
 
-  /* Border & input */
   --border:            oklch(1 0 0 / 7%);
   --input:             oklch(1 0 0 / 9%);
   --ring:              oklch(0.620 0.230 250);
 
-  /* ── Chart colours ────────────────────────────────────────────────────── */
-  --chart-1: oklch(0.620 0.230 250);   /* blue   */
-  --chart-2: oklch(0.680 0.180 160);   /* teal   */
-  --chart-3: oklch(0.720 0.160 130);   /* green  */
-  --chart-4: oklch(0.680 0.200 300);   /* violet */
-  --chart-5: oklch(0.680 0.220 35);    /* amber  */
+  --chart-1: oklch(0.620 0.230 250);
+  --chart-2: oklch(0.680 0.180 160);
+  --chart-3: oklch(0.720 0.160 130);
+  --chart-4: oklch(0.680 0.200 300);
+  --chart-5: oklch(0.680 0.220 35);
 
-  /* ── Semantic status colours ──────────────────────────────────────────── */
-  --success:  oklch(0.680 0.180 145);  /* green  */
-  --warning:  oklch(0.720 0.190 65);   /* amber  */
-  --danger:   oklch(0.580 0.240 27);   /* red    */
-  --info:     oklch(0.620 0.230 250);  /* blue   */
+  --success:  oklch(0.680 0.180 145);
+  --warning:  oklch(0.720 0.190 65);
+  --danger:   oklch(0.580 0.240 27);
+  --info:     oklch(0.620 0.230 250);
 
-  /* ── Sidebar ──────────────────────────────────────────────────────────── */
-  --sidebar-background:    oklch(0.108 0.011 250);
-  --sidebar-foreground:    oklch(0.820 0.006 250);
-  --sidebar-border:        oklch(1 0 0 / 6%);
-  --sidebar-accent:        oklch(0.175 0.016 250);
-  --sidebar-accent-foreground: oklch(0.920 0.004 250);
-  --sidebar-primary:       oklch(0.620 0.230 250);
-  --sidebar-primary-foreground: oklch(0.98 0 0);
-  --sidebar-ring:          oklch(0.620 0.230 250);
+  background: var(--background);
+  color: var(--foreground);
 }
 
 @layer base {
@@ -162,21 +211,20 @@
   }
 
   /* ── Card variants ──────────────────────────────────────────────────────── */
-  /* Standard card — subtle border, no glow */
   .card-surface {
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: var(--radius);
   }
 
-  /* Elevated card — slightly brighter, used for featured/primary content */
   .card-elevated {
-    background: oklch(0.155 0.014 250);
-    border: 1px solid oklch(1 0 0 / 10%);
+    background: var(--card);
+    border: 1px solid var(--border);
     border-radius: var(--radius);
+    box-shadow: 0 1px 3px oklch(0 0 0 / 5%), 0 1px 2px oklch(0 0 0 / 3%);
   }
 
-  /* KPI card — used for metric tiles */
+  /* KPI card */
   .kpi-card {
     background: var(--card);
     border: 1px solid var(--border);
@@ -206,16 +254,30 @@
     opacity: 1;
   }
 
-  /* ── Status badges ──────────────────────────────────────────────────────── */
-  .badge-new        { background: oklch(0.620 0.230 250 / 15%); color: oklch(0.720 0.180 250); border: 1px solid oklch(0.620 0.230 250 / 25%); }
-  .badge-progress   { background: oklch(0.720 0.190 65 / 15%);  color: oklch(0.800 0.160 65);  border: 1px solid oklch(0.720 0.190 65 / 25%); }
-  .badge-review     { background: oklch(0.680 0.200 300 / 15%); color: oklch(0.760 0.160 300); border: 1px solid oklch(0.680 0.200 300 / 25%); }
-  .badge-complete   { background: oklch(0.680 0.180 145 / 15%); color: oklch(0.760 0.150 145); border: 1px solid oklch(0.680 0.180 145 / 25%); }
-  .badge-hold       { background: oklch(0.540 0.012 250 / 15%); color: oklch(0.640 0.012 250); border: 1px solid oklch(0.540 0.012 250 / 25%); }
-  .badge-hipri      { background: oklch(0.580 0.240 27 / 15%);  color: oklch(0.700 0.200 27);  border: 1px solid oklch(0.580 0.240 27 / 25%); }
+  /* ── Status badges — professional, muted ────────────────────────────────── */
+  .badge-new        { background: oklch(0.520 0.200 250 / 10%); color: oklch(0.480 0.180 250); border: 1px solid oklch(0.520 0.200 250 / 20%); }
+  .badge-progress   { background: oklch(0.600 0.180 65 / 10%);  color: oklch(0.520 0.160 65);  border: 1px solid oklch(0.600 0.180 65 / 20%); }
+  .badge-review     { background: oklch(0.540 0.180 300 / 10%); color: oklch(0.480 0.160 300); border: 1px solid oklch(0.540 0.180 300 / 20%); }
+  .badge-complete   { background: oklch(0.520 0.160 145 / 10%); color: oklch(0.440 0.140 145); border: 1px solid oklch(0.520 0.160 145 / 20%); }
+  .badge-hold       { background: oklch(0.500 0.010 250 / 10%); color: oklch(0.440 0.010 250); border: 1px solid oklch(0.500 0.010 250 / 20%); }
+  .badge-hipri      { background: oklch(0.530 0.220 27 / 10%);  color: oklch(0.480 0.200 27);  border: 1px solid oklch(0.530 0.220 27 / 20%); }
+
+  /* Dark workspace badge overrides */
+  .dark-workspace .badge-new        { background: oklch(0.620 0.230 250 / 15%); color: oklch(0.720 0.180 250); border: 1px solid oklch(0.620 0.230 250 / 25%); }
+  .dark-workspace .badge-progress   { background: oklch(0.720 0.190 65 / 15%);  color: oklch(0.800 0.160 65);  border: 1px solid oklch(0.720 0.190 65 / 25%); }
+  .dark-workspace .badge-review     { background: oklch(0.680 0.200 300 / 15%); color: oklch(0.760 0.160 300); border: 1px solid oklch(0.680 0.200 300 / 25%); }
+  .dark-workspace .badge-complete   { background: oklch(0.680 0.180 145 / 15%); color: oklch(0.760 0.150 145); border: 1px solid oklch(0.680 0.180 145 / 25%); }
+  .dark-workspace .badge-hold       { background: oklch(0.540 0.012 250 / 15%); color: oklch(0.640 0.012 250); border: 1px solid oklch(0.540 0.012 250 / 25%); }
+  .dark-workspace .badge-hipri      { background: oklch(0.580 0.240 27 / 15%);  color: oklch(0.700 0.200 27);  border: 1px solid oklch(0.580 0.240 27 / 25%); }
 
   /* ── Gradient text ──────────────────────────────────────────────────────── */
   .gradient-text {
+    background: linear-gradient(135deg, oklch(0.480 0.180 250), oklch(0.520 0.160 200));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .dark-workspace .gradient-text {
     background: linear-gradient(135deg, oklch(0.780 0.160 250), oklch(0.720 0.180 200));
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -305,13 +367,6 @@ body, #root {
   [style*="padding: 32px"] {
     padding: 12px !important;
   }
-  [style*="gridTemplateColumns: \"2fr 1fr\""],
-  [style*="gridTemplateColumns: \"3fr 1fr\""],
-  [style*="gridTemplateColumns: \"1fr 320px\""],
-  [style*="gridTemplateColumns: \"1fr 300px\""],
-  [style*="gridTemplateColumns: \"1fr 280px\""] {
-    grid-template-columns: 1fr !important;
-  }
   [role="dialog"] {
     max-height: 90vh;
     overflow-y: auto;
@@ -332,5 +387,8 @@ body, #root {
 /* ── Custom scrollbar ────────────────────────────────────────────────────── */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: oklch(1 0 0 / 12%); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: oklch(1 0 0 / 20%); }
+::-webkit-scrollbar-thumb { background: oklch(0 0 0 / 12%); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: oklch(0 0 0 / 20%); }
+
+.dark-workspace ::-webkit-scrollbar-thumb { background: oklch(1 0 0 / 12%); }
+.dark-workspace ::-webkit-scrollbar-thumb:hover { background: oklch(1 0 0 / 20%); }

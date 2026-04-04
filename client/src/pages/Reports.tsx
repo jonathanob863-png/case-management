@@ -285,18 +285,18 @@ export default function Reports() {
           <div className="flex items-center justify-center gap-4 mb-5">
             <div className="w-16 h-16 rounded-2xl flex items-center justify-center"
               style={{ background: "rgba(255,255,255,0.15)", border: "1px solid rgba(255,255,255,0.2)", backdropFilter: "blur(10px)" }}>
-              <FileText className="w-8 h-8 text-white" />
+              <FileText className="w-8 h-8 text-foreground" />
             </div>
             <div className="text-left">
-              <h1 className="text-3xl font-extrabold text-white tracking-tight">Report Builder Suite</h1>
+              <h1 className="text-3xl font-extrabold text-foreground tracking-tight">Report Builder Suite</h1>
             <SopDownloadButton sopKey="reports-dashboard" label="SOP & Working Instructions" variant="compact" />
-              <p className="text-sm text-white/80 mt-1">Intelligence & Investigations Centre</p>
+              <p className="text-sm text-foreground/80 mt-1">Intelligence & Investigations Centre</p>
             </div>
           </div>
-          <p className="text-white/75 text-sm max-w-xl mx-auto leading-relaxed">
+          <p className="text-foreground/75 text-sm max-w-xl mx-auto leading-relaxed">
             Build, manage, and export professional security reports — Investigation, Due Diligence, Online Risk Profile, and Risk Assessment.
           </p>
-          <div className="inline-flex items-center gap-2 mt-4 px-4 py-1.5 rounded-full text-xs font-medium text-white"
+          <div className="inline-flex items-center gap-2 mt-4 px-4 py-1.5 rounded-full text-xs font-medium text-foreground"
             style={{ background: "rgba(255,255,255,0.15)", border: "1px solid rgba(255,255,255,0.2)" }}>
             <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
             {statsLoading ? "Loading…" : `${stats?.total ?? 0} total reports in system`}
@@ -345,7 +345,7 @@ export default function Reports() {
                     {card.icon}
                   </div>
                   <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center group-hover:bg-blue-600 transition-colors">
-                    <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-white transition-colors" />
+                    <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
                   </div>
                 </div>
 

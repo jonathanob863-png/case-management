@@ -23,7 +23,7 @@ import {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const SEVERITY_COLORS: Record<string, string> = {
-  info:     "bg-gray-700/60 text-gray-300",
+  info:     "bg-gray-700/60 text-foreground",
   low:      "bg-blue-900/40 text-blue-300",
   medium:   "bg-yellow-900/40 text-yellow-300",
   high:     "bg-orange-900/40 text-orange-300",
@@ -36,7 +36,7 @@ const OUTCOME_COLORS: Record<string, string> = {
 };
 const EVENT_ICONS: Record<string, React.ReactNode> = {
   "auth.login":               <LogIn size={13} className="text-green-400" />,
-  "auth.logout":              <LogOut size={13} className="text-gray-400" />,
+  "auth.logout":              <LogOut size={13} className="text-muted-foreground" />,
   "auth.failure":             <XCircle size={13} className="text-red-400" />,
   "auth.session_expired":     <AlertOctagon size={13} className="text-orange-400" />,
   "auth.brute_force_blocked": <Ban size={13} className="text-red-500" />,
@@ -49,7 +49,7 @@ const EVENT_ICONS: Record<string, React.ReactNode> = {
   "admin.action":             <ShieldAlert size={13} className="text-yellow-400" />,
   "api.error":                <AlertTriangle size={13} className="text-red-400" />,
 };
-function getEventIcon(t: string) { return EVENT_ICONS[t] ?? <Info size={13} className="text-gray-400" />; }
+function getEventIcon(t: string) { return EVENT_ICONS[t] ?? <Info size={13} className="text-muted-foreground" />; }
 
 function Badge({ label, color }: { label: string; color: string }) {
   return <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${color}`}>{label}</span>;
@@ -99,19 +99,19 @@ function EventLogTab() {
       {/* Filters */}
       <div className="bg-[#0d1321] border border-white/10 rounded-xl p-4">
         <div className="flex flex-wrap items-center gap-3">
-          <Filter size={14} className="text-gray-400" />
+          <Filter size={14} className="text-muted-foreground" />
           <input
-            className="bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-white text-xs placeholder-gray-500 outline-none w-48"
+            className="bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-foreground text-xs placeholder-gray-500 outline-none w-48"
             placeholder="Event type (e.g. auth.login)"
             value={eventTypeFilter}
             onChange={e => setEventTypeFilter(e.target.value)}
           />
-          <select className="bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-white text-xs outline-none"
+          <select className="bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-foreground text-xs outline-none"
             value={severityFilter} onChange={e => setSeverityFilter(e.target.value)}>
             <option value="">All Severities</option>
             {["info","low","medium","high","critical"].map(s => <option key={s} value={s}>{s.charAt(0).toUpperCase()+s.slice(1)}</option>)}
           </select>
-          <select className="bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-white text-xs outline-none"
+          <select className="bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-foreground text-xs outline-none"
             value={outcomeFilter} onChange={e => setOutcomeFilter(e.target.value)}>
             <option value="">All Outcomes</option>
             {["success","failure","blocked"].map(o => <option key={o} value={o}>{o.charAt(0).toUpperCase()+o.slice(1)}</option>)}
@@ -163,14 +163,14 @@ function EventLogTab() {
               <tbody>
                 {events.map((ev: any) => (
                   <tr key={ev.id} className="border-b border-white/5 hover:bg-white/3">
-                    <td className="py-2.5 px-4"><div className="flex items-center gap-2">{getEventIcon(ev.event_type)}<span className="text-white font-mono">{ev.event_type}</span></div></td>
-                    <td className="py-2.5 px-3"><Badge label={ev.severity} color={SEVERITY_COLORS[ev.severity] ?? "bg-gray-700 text-gray-300"} /></td>
-                    <td className="py-2.5 px-3"><Badge label={ev.outcome} color={OUTCOME_COLORS[ev.outcome] ?? "bg-gray-700 text-gray-300"} /></td>
-                    <td className="py-2.5 px-3"><span className="text-white">{ev.actor_name ?? ev.actor_id ?? "—"}</span>{ev.actor_role && <span className="text-gray-500 ml-1">({ev.actor_role})</span>}</td>
-                    <td className="py-2.5 px-3 text-gray-400 font-mono max-w-[140px] truncate">{ev.resource ?? "—"}</td>
-                    <td className="py-2.5 px-3 text-gray-300 max-w-[200px] truncate">{ev.action ?? "—"}</td>
+                    <td className="py-2.5 px-4"><div className="flex items-center gap-2">{getEventIcon(ev.event_type)}<span className="text-foreground font-mono">{ev.event_type}</span></div></td>
+                    <td className="py-2.5 px-3"><Badge label={ev.severity} color={SEVERITY_COLORS[ev.severity] ?? "bg-gray-700 text-foreground"} /></td>
+                    <td className="py-2.5 px-3"><Badge label={ev.outcome} color={OUTCOME_COLORS[ev.outcome] ?? "bg-gray-700 text-foreground"} /></td>
+                    <td className="py-2.5 px-3"><span className="text-foreground">{ev.actor_name ?? ev.actor_id ?? "—"}</span>{ev.actor_role && <span className="text-gray-500 ml-1">({ev.actor_role})</span>}</td>
+                    <td className="py-2.5 px-3 text-muted-foreground font-mono max-w-[140px] truncate">{ev.resource ?? "—"}</td>
+                    <td className="py-2.5 px-3 text-foreground max-w-[200px] truncate">{ev.action ?? "—"}</td>
                     <td className="py-2.5 px-3 text-gray-500 font-mono">{ev.ip_address ?? "—"}</td>
-                    <td className="py-2.5 px-4 text-gray-400 whitespace-nowrap">{ev.occurred_at ? new Date(ev.occurred_at).toLocaleString() : "—"}</td>
+                    <td className="py-2.5 px-4 text-muted-foreground whitespace-nowrap">{ev.occurred_at ? new Date(ev.occurred_at).toLocaleString() : "—"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -182,10 +182,10 @@ function EventLogTab() {
       {/* SIEM integration note */}
       <div className="bg-blue-950/20 border border-blue-800/30 rounded-xl p-4 flex items-start gap-3">
         <Info size={16} className="text-blue-400 shrink-0 mt-0.5" />
-        <p className="text-gray-400 text-xs">
-          The exported CSV uses <strong className="text-gray-300">CEF-compatible</strong> field names and can be ingested directly into{" "}
-          <strong className="text-gray-300">Splunk</strong>, <strong className="text-gray-300">Microsoft Sentinel</strong>,{" "}
-          <strong className="text-gray-300">IBM QRadar</strong>, or <strong className="text-gray-300">Elastic SIEM</strong>.
+        <p className="text-muted-foreground text-xs">
+          The exported CSV uses <strong className="text-foreground">CEF-compatible</strong> field names and can be ingested directly into{" "}
+          <strong className="text-foreground">Splunk</strong>, <strong className="text-foreground">Microsoft Sentinel</strong>,{" "}
+          <strong className="text-foreground">IBM QRadar</strong>, or <strong className="text-foreground">Elastic SIEM</strong>.
           For real-time forwarding, configure a webhook below.
         </p>
       </div>
@@ -227,7 +227,7 @@ function WebhooksTab() {
         {deliveries.length === 0 ? <p className="text-gray-600 text-xs">No deliveries yet.</p> : deliveries.map((d: any) => (
           <div key={d.id} className="flex items-center gap-3 text-xs">
             <Badge label={d.status} color={d.status === "delivered" ? "bg-green-900/40 text-green-300" : "bg-red-900/40 text-red-300"} />
-            <span className="text-gray-400 font-mono">{d.event_type ?? "—"}</span>
+            <span className="text-muted-foreground font-mono">{d.event_type ?? "—"}</span>
             <span className="text-gray-500">{d.http_status ? `HTTP ${d.http_status}` : "—"}</span>
             <span className="text-gray-600 ml-auto">{d.created_at ? new Date(d.created_at).toLocaleString() : "—"}</span>
           </div>
@@ -239,7 +239,7 @@ function WebhooksTab() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-gray-400 text-sm">Forward security events to external SIEM endpoints in real time. Payloads are signed with HMAC-SHA256.</p>
+        <p className="text-muted-foreground text-sm">Forward security events to external SIEM endpoints in real time. Payloads are signed with HMAC-SHA256.</p>
         <Button size="sm" className="text-xs bg-blue-600 hover:bg-blue-700" onClick={() => setShowForm(v => !v)}>
           <Plus size={12} className="mr-1" />{showForm ? "Cancel" : "Add Webhook"}
         </Button>
@@ -247,26 +247,26 @@ function WebhooksTab() {
 
       {showForm && (
         <div className="bg-[#0d1321] border border-blue-800/40 rounded-xl p-5 space-y-3">
-          <p className="text-white font-semibold text-sm">New Webhook Endpoint</p>
+          <p className="text-foreground font-semibold text-sm">New Webhook Endpoint</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-gray-500 text-xs block mb-1">Name</label>
-              <input className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm outline-none"
+              <input className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-foreground text-sm outline-none"
                 placeholder="e.g. Splunk HEC" value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} />
             </div>
             <div>
               <label className="text-gray-500 text-xs block mb-1">URL</label>
-              <input className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm outline-none"
+              <input className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-foreground text-sm outline-none"
                 placeholder="https://your-siem.example.com/ingest" value={form.url} onChange={e => setForm(p => ({ ...p, url: e.target.value }))} />
             </div>
             <div>
               <label className="text-gray-500 text-xs block mb-1">Signing Secret (optional)</label>
-              <input className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm outline-none"
+              <input className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-foreground text-sm outline-none"
                 placeholder="HMAC-SHA256 secret" type="password" value={form.secret} onChange={e => setForm(p => ({ ...p, secret: e.target.value }))} />
             </div>
             <div>
               <label className="text-gray-500 text-xs block mb-1">Minimum Severity</label>
-              <select className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm outline-none"
+              <select className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-foreground text-sm outline-none"
                 value={form.min_severity} onChange={e => setForm(p => ({ ...p, min_severity: e.target.value }))}>
                 {["info","low","medium","high","critical"].map(s => <option key={s} value={s}>{s.charAt(0).toUpperCase()+s.slice(1)}</option>)}
               </select>
@@ -296,13 +296,13 @@ function WebhooksTab() {
                 <div className="flex items-center gap-3 min-w-0">
                   <Webhook size={16} className={wh.enabled ? "text-blue-400" : "text-gray-600"} />
                   <div className="min-w-0">
-                    <p className="text-white font-medium text-sm">{wh.name}</p>
+                    <p className="text-foreground font-medium text-sm">{wh.name}</p>
                     <p className="text-gray-500 text-xs font-mono truncate max-w-xs">{wh.url}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <Badge label={wh.min_severity} color={SEVERITY_COLORS[wh.min_severity] ?? "bg-gray-700 text-gray-300"} />
-                  <Badge label={wh.enabled ? "enabled" : "disabled"} color={wh.enabled ? "bg-green-900/40 text-green-300" : "bg-gray-700 text-gray-400"} />
+                  <Badge label={wh.min_severity} color={SEVERITY_COLORS[wh.min_severity] ?? "bg-gray-700 text-foreground"} />
+                  <Badge label={wh.enabled ? "enabled" : "disabled"} color={wh.enabled ? "bg-green-900/40 text-green-300" : "bg-gray-700 text-muted-foreground"} />
                   {testResults[wh.id] && (
                     <span
                       className={`text-[10px] font-mono px-2 py-0.5 rounded cursor-default ${testResults[wh.id].success ? 'bg-green-900/40 text-green-300' : 'bg-red-900/40 text-red-300'}`}
@@ -315,7 +315,7 @@ function WebhooksTab() {
                     onClick={() => testMut.mutate({ id: wh.id })} disabled={testMut.isPending}>
                     <Play size={11} className="mr-1" />Test
                   </Button>
-                  <Button size="sm" variant="outline" className="text-xs h-7 border-white/10 text-gray-400 hover:bg-white/5"
+                  <Button size="sm" variant="outline" className="text-xs h-7 border-white/10 text-muted-foreground hover:bg-white/5"
                     onClick={() => updateMut.mutate({ id: wh.id, enabled: !wh.enabled })}>
                     {wh.enabled ? <EyeOff size={11} /> : <Eye size={11} />}
                   </Button>
@@ -323,7 +323,7 @@ function WebhooksTab() {
                     onClick={() => deleteMut.mutate({ id: wh.id })}>
                     <Trash2 size={11} />
                   </Button>
-                  <button className="text-gray-500 hover:text-gray-300" onClick={() => setExpandedId(expandedId === wh.id ? null : wh.id)}>
+                  <button className="text-gray-500 hover:text-foreground" onClick={() => setExpandedId(expandedId === wh.id ? null : wh.id)}>
                     {expandedId === wh.id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                   </button>
                 </div>
@@ -364,13 +364,13 @@ function AnomalyTab() {
         <div className="bg-[#0d1321] border border-white/10 rounded-xl p-4">
           <div className="flex items-center gap-2 mb-4">
             <Activity size={15} className="text-orange-400" />
-            <p className="text-white font-semibold text-sm">Top IPs by Auth Failures (Last 24h)</p>
+            <p className="text-foreground font-semibold text-sm">Top IPs by Auth Failures (Last 24h)</p>
           </div>
           {anomalyQ.isLoading ? <div className="flex justify-center py-6"><Loader2 size={18} className="animate-spin text-blue-400" /></div>
             : (anomaly.topFailIps as any[])?.length === 0 ? <p className="text-gray-500 text-xs text-center py-4">No auth failures in the last 24 hours.</p>
             : (anomaly.topFailIps as any[])?.map((row: any) => (
               <div key={row.ip_address} className="flex items-center justify-between py-2 border-b border-white/5 last:border-0">
-                <span className="text-white font-mono text-xs">{row.ip_address}</span>
+                <span className="text-foreground font-mono text-xs">{row.ip_address}</span>
                 <div className="flex items-center gap-2">
                   <div className="h-1.5 rounded-full bg-red-900/60 overflow-hidden" style={{ width: 80 }}>
                     <div className="h-full bg-red-500 rounded-full" style={{ width: `${Math.min(100, (Number(row.cnt) / 20) * 100)}%` }} />
@@ -385,7 +385,7 @@ function AnomalyTab() {
         <div className="bg-[#0d1321] border border-white/10 rounded-xl p-4">
           <div className="flex items-center gap-2 mb-4">
             <Clock size={15} className="text-yellow-400" />
-            <p className="text-white font-semibold text-sm">Auth Failures by Hour (Last 24h)</p>
+            <p className="text-foreground font-semibold text-sm">Auth Failures by Hour (Last 24h)</p>
           </div>
           {anomalyQ.isLoading ? <div className="flex justify-center py-6"><Loader2 size={18} className="animate-spin text-blue-400" /></div>
             : (anomaly.byHour as any[])?.length === 0 ? <p className="text-gray-500 text-xs text-center py-4">No failures recorded.</p>
@@ -411,10 +411,10 @@ function AnomalyTab() {
         <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
           <div className="flex items-center gap-2">
             <Ban size={15} className="text-red-400" />
-            <p className="text-white font-semibold text-sm">Blocked IPs</p>
+            <p className="text-foreground font-semibold text-sm">Blocked IPs</p>
             {activeBlocked.length > 0 && <Badge label={`${activeBlocked.length} active`} color="bg-red-900/40 text-red-300" />}
           </div>
-          <Button size="sm" variant="outline" className="text-xs border-white/10 text-gray-400" onClick={() => blockedQ.refetch()}>
+          <Button size="sm" variant="outline" className="text-xs border-white/10 text-muted-foreground" onClick={() => blockedQ.refetch()}>
             <RefreshCw size={11} className="mr-1" />Refresh
           </Button>
         </div>
@@ -443,13 +443,13 @@ function AnomalyTab() {
                 const isActive = !b.unblocked_at && (!b.expires_at || new Date(b.expires_at) > new Date());
                 return (
                   <tr key={b.id} className="border-b border-white/5 hover:bg-white/3">
-                    <td className="py-2.5 px-4 text-white font-mono">{b.ip_address}</td>
-                    <td className="py-2.5 px-3 text-gray-400">{b.reason}</td>
+                    <td className="py-2.5 px-4 text-foreground font-mono">{b.ip_address}</td>
+                    <td className="py-2.5 px-3 text-muted-foreground">{b.reason}</td>
                     <td className="py-2.5 px-3 text-red-400 font-bold">{b.failure_count}</td>
-                    <td className="py-2.5 px-3 text-gray-400">{b.blocked_at ? new Date(b.blocked_at).toLocaleString() : "—"}</td>
-                    <td className="py-2.5 px-3 text-gray-400">{b.expires_at ? new Date(b.expires_at).toLocaleString() : "Permanent"}</td>
+                    <td className="py-2.5 px-3 text-muted-foreground">{b.blocked_at ? new Date(b.blocked_at).toLocaleString() : "—"}</td>
+                    <td className="py-2.5 px-3 text-muted-foreground">{b.expires_at ? new Date(b.expires_at).toLocaleString() : "Permanent"}</td>
                     <td className="py-2.5 px-3">
-                      <Badge label={isActive ? "Blocked" : b.unblocked_at ? "Unblocked" : "Expired"} color={isActive ? "bg-red-900/40 text-red-300" : "bg-gray-700 text-gray-400"} />
+                      <Badge label={isActive ? "Blocked" : b.unblocked_at ? "Unblocked" : "Expired"} color={isActive ? "bg-red-900/40 text-red-300" : "bg-gray-700 text-muted-foreground"} />
                     </td>
                     <td className="py-2.5 px-4">
                       {isActive && (
@@ -469,8 +469,8 @@ function AnomalyTab() {
 
       <div className="bg-orange-950/20 border border-orange-800/30 rounded-xl p-4 flex items-start gap-3">
         <AlertTriangle size={16} className="text-orange-400 shrink-0 mt-0.5" />
-        <p className="text-gray-400 text-xs">
-          <strong className="text-gray-300">Brute-force detection</strong> automatically blocks any IP that produces 5 or more{" "}
+        <p className="text-muted-foreground text-xs">
+          <strong className="text-foreground">Brute-force detection</strong> automatically blocks any IP that produces 5 or more{" "}
           <code className="text-orange-300">auth.failure</code> events within a 15-minute window. Blocks expire after 1 hour by default.
           Admins can unblock IPs manually above. Each block is also recorded as a{" "}
           <code className="text-orange-300">auth.brute_force_blocked</code> critical event in the event log.
@@ -498,14 +498,14 @@ export default function SecurityLog() {
       <div className="flex items-center gap-3">
         <ShieldAlert size={22} className="text-orange-400" />
         <div>
-          <h1 className="text-white font-bold text-xl">Security Event Log</h1>
+          <h1 className="text-foreground font-bold text-xl">Security Event Log</h1>
           <p className="text-gray-500 text-xs mt-0.5">SIEM-compatible audit trail — logins, exports, MLRO decisions, PEP tier upgrades, brute-force detection &amp; webhook forwarding</p>
         </div>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
-        <StatCard label="Total Events" value={stats.total} color="text-white" />
+        <StatCard label="Total Events" value={stats.total} color="text-foreground" />
         <StatCard label="Last 24h" value={stats.last_24h} color="text-blue-300" />
         <StatCard label="High / Critical" value={stats.high_severity} color="text-orange-300" />
         <StatCard label="Failures" value={stats.failures} color="text-red-300" />
@@ -522,7 +522,7 @@ export default function SecurityLog() {
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-colors ${
-              activeTab === tab.id ? "bg-white/10 text-white" : "text-gray-500 hover:text-gray-300"
+              activeTab === tab.id ? "bg-white/10 text-foreground" : "text-gray-500 hover:text-foreground"
             }`}
           >
             {tab.icon}{tab.label}

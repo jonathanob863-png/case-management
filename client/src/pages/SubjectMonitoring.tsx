@@ -20,15 +20,15 @@ import { PageLoadingState } from "@/components/PageLoadingState";
 const SENTIMENT_COLORS: Record<string, string> = {
   positive: "bg-green-500/20 text-green-400 border-green-500/30",
   negative: "bg-red-500/20 text-red-400 border-red-500/30",
-  neutral: "bg-gray-500/20 text-gray-400 border-gray-500/30",
-  unknown: "bg-gray-500/20 text-gray-400 border-gray-500/30",
+  neutral: "bg-gray-500/20 text-muted-foreground border-gray-500/30",
+  unknown: "bg-gray-500/20 text-muted-foreground border-gray-500/30",
 };
 
 const SENTIMENT_ICONS: Record<string, React.ReactNode> = {
   positive: <TrendingUp size={14} className="text-green-400" />,
   negative: <TrendingDown size={14} className="text-red-400" />,
-  neutral: <Minus size={14} className="text-gray-400" />,
-  unknown: <Minus size={14} className="text-gray-400" />,
+  neutral: <Minus size={14} className="text-muted-foreground" />,
+  unknown: <Minus size={14} className="text-muted-foreground" />,
 };
 
 // ── Create Profile Dialog ─────────────────────────────────────────────────────
@@ -270,7 +270,7 @@ function ProfileCard({ profile, onRefresh }: { profile: any; onRefresh: () => vo
               <div className="flex items-center gap-2 flex-wrap">
                 <p className="font-semibold">{profile.subject_name}</p>
                 <Badge variant="outline" className="text-xs">{profile.subject_type}</Badge>
-                <Badge className={profile.is_active ? "bg-green-500/20 text-green-400 border-green-500/30 text-xs" : "bg-gray-500/20 text-gray-400 border-gray-500/30 text-xs"}>
+                <Badge className={profile.is_active ? "bg-green-500/20 text-green-400 border-green-500/30 text-xs" : "bg-gray-500/20 text-muted-foreground border-gray-500/30 text-xs"}>
                   {profile.is_active ? "Active" : "Inactive"}
                 </Badge>
                 <Badge variant="outline" className="text-xs">{profile.schedule}</Badge>
@@ -283,7 +283,7 @@ function ProfileCard({ profile, onRefresh }: { profile: any; onRefresh: () => vo
                     <div className="flex gap-3">
                       <span className="text-green-400">+{pos}</span>
                       <span className="text-red-400">-{neg}</span>
-                      <span className="text-gray-400">~{neu}</span>
+                      <span className="text-muted-foreground">~{neu}</span>
                     </div>
                   </div>
                   <div className="flex h-2 rounded-full overflow-hidden gap-0.5">

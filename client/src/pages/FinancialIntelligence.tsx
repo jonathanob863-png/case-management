@@ -16,22 +16,22 @@ export default function FinancialIntelligence() {
   ];
 
   return (
-    <div style={{ minHeight: "100vh", background: "oklch(0.090 0.010 250)", color: "oklch(0.920 0.004 250)", fontFamily: "Inter, system-ui, sans-serif" }}>
+    <div style={{ minHeight: "100vh", background: "var(--background)", color: "var(--foreground)", fontFamily: "Inter, system-ui, sans-serif" }}>
       {/* Header */}
-      <div style={{ background: "oklch(0.115 0.010 250)", borderBottom: "1px solid oklch(1 0 0 / 8%)", padding: "20px 32px" }}>
+      <div style={{ background: "var(--background)", borderBottom: "1px solid oklch(1 0 0 / 8%)", padding: "20px 32px" }}>
         <div style={{ maxWidth: 1400, margin: "0 auto" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
             <Shield size={22} color="oklch(0.720 0.180 250)" />
-            <div style={{ fontSize: 22, fontWeight: 800, color: "oklch(0.920 0.004 250)" }}>Financial Intelligence Suite</div>
+            <div style={{ fontSize: 22, fontWeight: 800, color: "var(--foreground)" }}>Financial Intelligence Suite</div>
           </div>
-          <div style={{ fontSize: 12, color: "oklch(0.540 0.012 250)" }}>
+          <div style={{ fontSize: 12, color: "var(--muted-foreground)" }}>
             Advanced AML/CFT tooling — transaction analysis, typology matching, SAR drafting, sanctions screening, UBO mapping, and source of wealth tracking
           </div>
         </div>
       </div>
 
       {/* Tab navigation */}
-      <div style={{ background: "oklch(0.105 0.010 250)", borderBottom: "1px solid oklch(1 0 0 / 7%)", padding: "0 32px" }}>
+      <div style={{ background: "var(--background)", borderBottom: "1px solid oklch(1 0 0 / 7%)", padding: "0 32px" }}>
         <div style={{ maxWidth: 1400, margin: "0 auto", display: "flex", gap: 4 }}>
           {tabs.map(tab => (
             <button
@@ -87,11 +87,11 @@ function TransactionNetwork() {
 
   return (
     <div>
-      <div style={{ fontSize: 14, fontWeight: 700, color: "oklch(0.920 0.004 250)", marginBottom: 16 }}>Transaction Network Graph</div>
+      <div style={{ fontSize: 14, fontWeight: 700, color: "var(--foreground)", marginBottom: 16 }}>Transaction Network Graph</div>
       <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 20 }}>
         {/* Network visualization (placeholder SVG) */}
-        <div style={{ background: "oklch(0.115 0.010 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10, padding: "24px", minHeight: 400, position: "relative" }}>
-          <svg width="100%" height="400" style={{ background: "oklch(0.105 0.010 250)", borderRadius: 6 }}>
+        <div style={{ background: "var(--background)", border: "1px solid var(--border)", borderRadius: 10, padding: "24px", minHeight: 400, position: "relative" }}>
+          <svg width="100%" height="400" style={{ background: "var(--background)", borderRadius: 6 }}>
             {/* Nodes */}
             {entities.map((e, idx) => {
               const x = 150 + (idx % 2) * 300;
@@ -121,7 +121,7 @@ function TransactionNetwork() {
               );
             })}
           </svg>
-          <div style={{ position: "absolute", bottom: 16, left: 16, fontSize: 9, color: "oklch(0.540 0.012 250)" }}>
+          <div style={{ position: "absolute", bottom: 16, left: 16, fontSize: 9, color: "var(--muted-foreground)" }}>
             Click any node to view entity details · Red edges = flagged transactions
           </div>
         </div>
@@ -129,34 +129,34 @@ function TransactionNetwork() {
         {/* Entity details */}
         <div>
           {selectedEntity ? (
-            <div style={{ background: "oklch(0.115 0.010 250)", border: "1px solid oklch(0.720 0.180 250 / 30%)", borderRadius: 10, padding: "16px" }}>
+            <div style={{ background: "var(--background)", border: "1px solid oklch(0.720 0.180 250 / 30%)", borderRadius: 10, padding: "16px" }}>
               {(() => {
                 const e = entities.find(ent => ent.id === selectedEntity);
                 if (!e) return null;
                 const riskColor = e.risk === "high" ? "#d32f2f" : e.risk === "medium" ? "#f57c00" : "#388e3c";
                 return (
                   <>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: "oklch(0.920 0.004 250)", marginBottom: 8 }}>{e.name}</div>
-                    <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)", marginBottom: 12 }}>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: "var(--foreground)", marginBottom: 8 }}>{e.name}</div>
+                    <div style={{ fontSize: 10, color: "var(--muted-foreground)", marginBottom: 12 }}>
                       {e.type.charAt(0).toUpperCase() + e.type.slice(1)} · {e.country}
                     </div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 12 }}>
                       <div>
-                        <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)", marginBottom: 2 }}>Risk Level</div>
+                        <div style={{ fontSize: 9, color: "var(--muted-foreground)", marginBottom: 2 }}>Risk Level</div>
                         <div style={{ fontSize: 11, fontWeight: 700, color: riskColor }}>{e.risk.toUpperCase()}</div>
                       </div>
                       <div>
-                        <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)", marginBottom: 2 }}>Total Transaction Flow</div>
-                        <div style={{ fontSize: 14, fontWeight: 800, color: "oklch(0.720 0.180 250)" }}>${(e.totalFlow / 1000000).toFixed(1)}M</div>
+                        <div style={{ fontSize: 9, color: "var(--muted-foreground)", marginBottom: 2 }}>Total Transaction Flow</div>
+                        <div style={{ fontSize: 14, fontWeight: 800, color: "var(--primary)" }}>${(e.totalFlow / 1000000).toFixed(1)}M</div>
                       </div>
                     </div>
                     <div style={{ fontSize: 10, fontWeight: 700, color: "oklch(0.720 0.004 250)", marginBottom: 6 }}>Connected Transactions</div>
                     {transactions.filter(t => t.from === e.id || t.to === e.id).map((t, idx) => (
-                      <div key={idx} style={{ background: "oklch(0.130 0.010 250)", borderRadius: 6, padding: "8px 10px", marginBottom: 6 }}>
+                      <div key={idx} style={{ background: "var(--card)", borderRadius: 6, padding: "8px 10px", marginBottom: 6 }}>
                         <div style={{ fontSize: 10, color: "oklch(0.720 0.004 250)", marginBottom: 2 }}>
                           {t.from === e.id ? `→ ${entities.find(ent => ent.id === t.to)?.name}` : `← ${entities.find(ent => ent.id === t.from)?.name}`}
                         </div>
-                        <div style={{ fontSize: 11, fontWeight: 700, color: "oklch(0.720 0.180 250)" }}>${t.amount.toLocaleString()}</div>
+                        <div style={{ fontSize: 11, fontWeight: 700, color: "var(--primary)" }}>${t.amount.toLocaleString()}</div>
                         {t.flagged && <div style={{ fontSize: 8, color: "#d32f2f", marginTop: 2 }}>⚠ {t.reason}</div>}
                       </div>
                     ))}
@@ -165,7 +165,7 @@ function TransactionNetwork() {
               })()}
             </div>
           ) : (
-            <div style={{ background: "oklch(0.115 0.010 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10, padding: "24px", textAlign: "center", color: "oklch(0.540 0.012 250)", fontSize: 11 }}>
+            <div style={{ background: "var(--background)", border: "1px solid var(--border)", borderRadius: 10, padding: "24px", textAlign: "center", color: "var(--muted-foreground)", fontSize: 11 }}>
               Select an entity node to view details
             </div>
           )}
@@ -188,20 +188,20 @@ function TypologyLibrary() {
   return (
     <div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-        <div style={{ fontSize: 14, fontWeight: 700, color: "oklch(0.920 0.004 250)" }}>AML/CFT Typology Library</div>
+        <div style={{ fontSize: 14, fontWeight: 700, color: "var(--foreground)" }}>AML/CFT Typology Library</div>
         <button style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 600, background: "oklch(0.720 0.180 250)", color: "white", border: "none", borderRadius: 6, padding: "6px 14px", cursor: "pointer" }}>
           <Plus size={12} /> Add Custom Typology
         </button>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         {typologies.map(t => (
-          <div key={t.id} style={{ background: "oklch(0.115 0.010 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10, padding: "16px 20px" }}>
+          <div key={t.id} style={{ background: "var(--background)", border: "1px solid var(--border)", borderRadius: 10, padding: "16px 20px" }}>
             <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 10 }}>
               <div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: "oklch(0.920 0.004 250)", marginBottom: 4 }}>{t.name}</div>
-                <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)" }}>Category: {t.category} · Risk: <span style={{ color: t.risk === "High" ? "#d32f2f" : "#f57c00", fontWeight: 700 }}>{t.risk}</span></div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: "var(--foreground)", marginBottom: 4 }}>{t.name}</div>
+                <div style={{ fontSize: 10, color: "var(--muted-foreground)" }}>Category: {t.category} · Risk: <span style={{ color: t.risk === "High" ? "#d32f2f" : "#f57c00", fontWeight: 700 }}>{t.risk}</span></div>
               </div>
-              <button style={{ fontSize: 10, fontWeight: 600, background: "oklch(0.720 0.180 250 / 10%)", color: "oklch(0.720 0.180 250)", border: "1px solid oklch(0.720 0.180 250 / 25%)", borderRadius: 4, padding: "4px 10px", cursor: "pointer" }}>
+              <button style={{ fontSize: 10, fontWeight: 600, background: "oklch(0.720 0.180 250 / 10%)", color: "var(--primary)", border: "1px solid oklch(0.720 0.180 250 / 25%)", borderRadius: 4, padding: "4px 10px", cursor: "pointer" }}>
                 View Full Details
               </button>
             </div>
@@ -217,7 +217,7 @@ function TypologyLibrary() {
             </div>
             <div>
               <div style={{ fontSize: 10, fontWeight: 700, color: "oklch(0.720 0.004 250)", marginBottom: 4 }}>Example Scenario</div>
-              <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)", fontStyle: "italic" }}>"{t.examples}"</div>
+              <div style={{ fontSize: 10, color: "var(--muted-foreground)", fontStyle: "italic" }}>"{t.examples}"</div>
             </div>
           </div>
         ))}
@@ -266,28 +266,28 @@ function SarDrafting() {
 
   return (
     <div>
-      <div style={{ fontSize: 14, fontWeight: 700, color: "oklch(0.920 0.004 250)", marginBottom: 16 }}>AI-Powered SAR Drafting Assistant</div>
+      <div style={{ fontSize: 14, fontWeight: 700, color: "var(--foreground)", marginBottom: 16 }}>AI-Powered SAR Drafting Assistant</div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
         {/* Input form */}
-        <div style={{ background: "oklch(0.115 0.010 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10, padding: "20px" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: "oklch(0.920 0.004 250)", marginBottom: 12 }}>Case Information</div>
+        <div style={{ background: "var(--background)", border: "1px solid var(--border)", borderRadius: 10, padding: "20px" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--foreground)", marginBottom: 12 }}>Case Information</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div>
-              <label style={{ fontSize: 10, color: "oklch(0.540 0.012 250)", display: "block", marginBottom: 4 }}>Subject Name *</label>
+              <label style={{ fontSize: 10, color: "var(--muted-foreground)", display: "block", marginBottom: 4 }}>Subject Name *</label>
               <input
                 type="text"
                 value={subjectName}
                 onChange={e => setSubjectName(e.target.value)}
                 placeholder="John Doe"
-                style={{ width: "100%", fontSize: 11, background: "oklch(0.130 0.010 250)", color: "oklch(0.920 0.004 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 6, padding: "8px 12px" }}
+                style={{ width: "100%", fontSize: 11, background: "var(--card)", color: "var(--foreground)", border: "1px solid var(--border)", borderRadius: 6, padding: "8px 12px" }}
               />
             </div>
             <div>
-              <label style={{ fontSize: 10, color: "oklch(0.540 0.012 250)", display: "block", marginBottom: 4 }}>Suspicious Activity Type</label>
+              <label style={{ fontSize: 10, color: "var(--muted-foreground)", display: "block", marginBottom: 4 }}>Suspicious Activity Type</label>
               <select
                 value={activityType}
                 onChange={e => setActivityType(e.target.value)}
-                style={{ width: "100%", fontSize: 11, background: "oklch(0.130 0.010 250)", color: "oklch(0.920 0.004 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 6, padding: "8px 12px" }}
+                style={{ width: "100%", fontSize: 11, background: "var(--card)", color: "var(--foreground)", border: "1px solid var(--border)", borderRadius: 6, padding: "8px 12px" }}
               >
                 <option>Structuring / Smurfing</option>
                 <option>Trade-Based Money Laundering</option>
@@ -300,23 +300,23 @@ function SarDrafting() {
               </select>
             </div>
             <div>
-              <label style={{ fontSize: 10, color: "oklch(0.540 0.012 250)", display: "block", marginBottom: 4 }}>Transaction Summary</label>
+              <label style={{ fontSize: 10, color: "var(--muted-foreground)", display: "block", marginBottom: 4 }}>Transaction Summary</label>
               <textarea
                 value={transactionDetails}
                 onChange={e => setTransactionDetails(e.target.value)}
                 placeholder="Describe the suspicious transactions, amounts, dates, and parties involved..."
                 rows={5}
-                style={{ width: "100%", fontSize: 11, background: "oklch(0.130 0.010 250)", color: "oklch(0.920 0.004 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 6, padding: "8px 12px", resize: "vertical" }}
+                style={{ width: "100%", fontSize: 11, background: "var(--card)", color: "var(--foreground)", border: "1px solid var(--border)", borderRadius: 6, padding: "8px 12px", resize: "vertical" }}
               />
             </div>
             <div>
-              <label style={{ fontSize: 10, color: "oklch(0.540 0.012 250)", display: "block", marginBottom: 4 }}>Red Flags Observed</label>
+              <label style={{ fontSize: 10, color: "var(--muted-foreground)", display: "block", marginBottom: 4 }}>Red Flags Observed</label>
               <textarea
                 value={redFlags}
                 onChange={e => setRedFlags(e.target.value)}
                 placeholder="List specific indicators, behavioral patterns, or anomalies..."
                 rows={4}
-                style={{ width: "100%", fontSize: 11, background: "oklch(0.130 0.010 250)", color: "oklch(0.920 0.004 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 6, padding: "8px 12px", resize: "vertical" }}
+                style={{ width: "100%", fontSize: 11, background: "var(--card)", color: "var(--foreground)", border: "1px solid var(--border)", borderRadius: 6, padding: "8px 12px", resize: "vertical" }}
               />
             </div>
             <button
@@ -341,35 +341,35 @@ function SarDrafting() {
         </div>
 
         {/* Generated SAR preview */}
-        <div style={{ background: "oklch(0.115 0.010 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10, padding: "20px" }}>
+        <div style={{ background: "var(--background)", border: "1px solid var(--border)", borderRadius: 10, padding: "20px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "oklch(0.920 0.004 250)" }}>Generated SAR</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--foreground)" }}>Generated SAR</div>
             {generatedNarrative && (
               <button
                 onClick={handleExport}
-                style={{ fontSize: 10, fontWeight: 600, background: "oklch(0.720 0.180 250 / 10%)", color: "oklch(0.720 0.180 250)", border: "1px solid oklch(0.720 0.180 250 / 25%)", borderRadius: 4, padding: "5px 12px", cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}
+                style={{ fontSize: 10, fontWeight: 600, background: "oklch(0.720 0.180 250 / 10%)", color: "var(--primary)", border: "1px solid oklch(0.720 0.180 250 / 25%)", borderRadius: 4, padding: "5px 12px", cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}
               >
                 <Download size={10} /> Export TXT
               </button>
             )}
           </div>
-          <div style={{ background: "oklch(0.130 0.010 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 6, padding: "16px", fontSize: 10, color: "oklch(0.720 0.004 250)", lineHeight: 1.7, maxHeight: 520, overflowY: "auto", whiteSpace: "pre-wrap", fontFamily: "monospace" }}>
+          <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 6, padding: "16px", fontSize: 10, color: "oklch(0.720 0.004 250)", lineHeight: 1.7, maxHeight: 520, overflowY: "auto", whiteSpace: "pre-wrap", fontFamily: "monospace" }}>
             {generateMutation.isPending ? (
-              <div style={{ textAlign: "center", padding: "60px 0", color: "oklch(0.540 0.012 250)" }}>
+              <div style={{ textAlign: "center", padding: "60px 0", color: "var(--muted-foreground)" }}>
                 <div style={{ fontSize: 11, marginBottom: 8 }}>Generating SAR narrative...</div>
                 <div style={{ fontSize: 9 }}>This may take 10–20 seconds</div>
               </div>
             ) : generatedNarrative ? (
               generatedNarrative
             ) : (
-              <div style={{ textAlign: "center", padding: "60px 0", color: "oklch(0.540 0.012 250)" }}>
+              <div style={{ textAlign: "center", padding: "60px 0", color: "var(--muted-foreground)" }}>
                 <FileText size={28} style={{ marginBottom: 10, opacity: 0.4 }} />
                 <div style={{ fontSize: 11 }}>Fill in the case information and click Generate SAR Draft</div>
               </div>
             )}
           </div>
           {generatedNarrative && (
-            <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)", marginTop: 8 }}>
+            <div style={{ fontSize: 9, color: "var(--muted-foreground)", marginTop: 8 }}>
               ⚠ AI-generated draft — generated {new Date(generatedAt).toLocaleString("en-GB")}. Review and edit before submission.
             </div>
           )}
@@ -396,8 +396,8 @@ function SanctionsScreening() {
 
   return (
     <div>
-      <div style={{ fontSize: 14, fontWeight: 700, color: "oklch(0.920 0.004 250)", marginBottom: 16 }}>Real-Time Sanctions Screening</div>
-      <div style={{ background: "oklch(0.115 0.010 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10, padding: "20px" }}>
+      <div style={{ fontSize: 14, fontWeight: 700, color: "var(--foreground)", marginBottom: 16 }}>Real-Time Sanctions Screening</div>
+      <div style={{ background: "var(--background)", border: "1px solid var(--border)", borderRadius: 10, padding: "20px" }}>
         <div style={{ display: "flex", gap: 12, marginBottom: 20 }}>
           <input
             type="text"
@@ -405,7 +405,7 @@ function SanctionsScreening() {
             onChange={e => setSearchQuery(e.target.value)}
             onKeyDown={e => e.key === "Enter" && handleSearch()}
             placeholder="Enter entity name, individual, or vessel to screen..."
-            style={{ flex: 1, fontSize: 12, background: "oklch(0.130 0.010 250)", color: "oklch(0.920 0.004 250)", border: "1px solid oklch(1 0 0 / 15%)", borderRadius: 6, padding: "10px 14px" }}
+            style={{ flex: 1, fontSize: 12, background: "var(--card)", color: "var(--foreground)", border: "1px solid var(--border)", borderRadius: 6, padding: "10px 14px" }}
           />
           <button
             onClick={handleSearch}
@@ -416,25 +416,25 @@ function SanctionsScreening() {
           </button>
         </div>
 
-        <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)", marginBottom: 12 }}>
+        <div style={{ fontSize: 10, color: "var(--muted-foreground)", marginBottom: 12 }}>
           Screening against: OFAC SDN, EU Consolidated List, UN Sanctions, HMT UK, DFAT Australia (live database)
         </div>
 
         {isFetching ? (
-          <div style={{ textAlign: "center", padding: "40px 0", color: "oklch(0.540 0.012 250)", fontSize: 11 }}>
+          <div style={{ textAlign: "center", padding: "40px 0", color: "var(--muted-foreground)", fontSize: 11 }}>
             Screening in progress...
           </div>
         ) : results && results.length > 0 ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)", marginBottom: 4 }}>{results.length} match{results.length !== 1 ? "es" : ""} found</div>
+            <div style={{ fontSize: 10, color: "var(--muted-foreground)", marginBottom: 4 }}>{results.length} match{results.length !== 1 ? "es" : ""} found</div>
             {results.map((r: any, idx: number) => {
               const matchColor = r.matchScore > 90 ? "#d32f2f" : r.matchScore > 70 ? "#f57c00" : "#388e3c";
               return (
-                <div key={idx} style={{ background: "oklch(0.130 0.010 250)", border: `1px solid ${matchColor}44`, borderRadius: 8, padding: "14px 16px" }}>
+                <div key={idx} style={{ background: "var(--card)", border: `1px solid ${matchColor}44`, borderRadius: 8, padding: "14px 16px" }}>
                   <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 8 }}>
                     <div>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: "oklch(0.920 0.004 250)", marginBottom: 2 }}>{r.full_name}</div>
-                      <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)" }}>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: "var(--foreground)", marginBottom: 2 }}>{r.full_name}</div>
+                      <div style={{ fontSize: 10, color: "var(--muted-foreground)" }}>
                         {r.list_name} · {r.country ?? "Unknown"} · {r.entity_type}
                         {r.listed_date ? ` · Listed ${r.listed_date}` : ""}
                       </div>
@@ -461,12 +461,12 @@ function SanctionsScreening() {
             })}
           </div>
         ) : submittedQuery.length >= 2 ? (
-          <div style={{ textAlign: "center", padding: "40px 0", color: "oklch(0.540 0.012 250)", fontSize: 11 }}>
+          <div style={{ textAlign: "center", padding: "40px 0", color: "var(--muted-foreground)", fontSize: 11 }}>
             <CheckCircle2 size={32} color="#388e3c" style={{ marginBottom: 12 }} />
             <div>No matches found — entity is clear across all active lists</div>
           </div>
         ) : (
-          <div style={{ textAlign: "center", padding: "40px 0", color: "oklch(0.540 0.012 250)", fontSize: 11 }}>
+          <div style={{ textAlign: "center", padding: "40px 0", color: "var(--muted-foreground)", fontSize: 11 }}>
             Enter a name or entity to begin screening
           </div>
         )}
@@ -479,9 +479,9 @@ function SanctionsScreening() {
 function UboMapping() {
   return (
     <div>
-      <div style={{ fontSize: 14, fontWeight: 700, color: "oklch(0.920 0.004 250)", marginBottom: 16 }}>Ultimate Beneficial Ownership (UBO) Chain</div>
-      <div style={{ background: "oklch(0.115 0.010 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10, padding: "24px", minHeight: 400 }}>
-        <svg width="100%" height="400" style={{ background: "oklch(0.105 0.010 250)", borderRadius: 6 }}>
+      <div style={{ fontSize: 14, fontWeight: 700, color: "var(--foreground)", marginBottom: 16 }}>Ultimate Beneficial Ownership (UBO) Chain</div>
+      <div style={{ background: "var(--background)", border: "1px solid var(--border)", borderRadius: 10, padding: "24px", minHeight: 400 }}>
+        <svg width="100%" height="400" style={{ background: "var(--background)", borderRadius: 6 }}>
           {/* UBO tree visualization */}
           <g>
             {/* Level 1 - Operating Company */}
@@ -519,7 +519,7 @@ function UboMapping() {
             <text x={550} y={260} textAnchor="middle" fill="oklch(0.540 0.012 250)" fontSize={8}>15% UBO</text>
           </g>
         </svg>
-        <div style={{ marginTop: 16, fontSize: 10, color: "oklch(0.540 0.012 250)" }}>
+        <div style={{ marginTop: 16, fontSize: 10, color: "var(--muted-foreground)" }}>
           Red = High-risk UBO (PEP, sanctions, adverse media) · Orange = Medium-risk UBO · Green = Low-risk UBO
         </div>
       </div>
@@ -540,31 +540,31 @@ function SourceOfWealth() {
   return (
     <div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-        <div style={{ fontSize: 14, fontWeight: 700, color: "oklch(0.920 0.004 250)" }}>Source of Wealth / Funds Repository</div>
+        <div style={{ fontSize: 14, fontWeight: 700, color: "var(--foreground)" }}>Source of Wealth / Funds Repository</div>
         <button style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 600, background: "oklch(0.720 0.180 250)", color: "white", border: "none", borderRadius: 6, padding: "6px 14px", cursor: "pointer" }}>
           <Plus size={12} /> Upload Document
         </button>
       </div>
-      <div style={{ background: "oklch(0.115 0.010 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10, overflow: "hidden" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "2fr 1.5fr 1fr 1fr 1fr 0.8fr", padding: "12px 20px", background: "oklch(0.130 0.010 250)", borderBottom: "1px solid oklch(1 0 0 / 7%)" }}>
-          <div style={{ fontSize: 10, fontWeight: 700, color: "oklch(0.540 0.012 250)" }}>Document Type</div>
-          <div style={{ fontSize: 10, fontWeight: 700, color: "oklch(0.540 0.012 250)" }}>Entity</div>
-          <div style={{ fontSize: 10, fontWeight: 700, color: "oklch(0.540 0.012 250)" }}>Date</div>
-          <div style={{ fontSize: 10, fontWeight: 700, color: "oklch(0.540 0.012 250)" }}>Status</div>
-          <div style={{ fontSize: 10, fontWeight: 700, color: "oklch(0.540 0.012 250)" }}>Risk</div>
-          <div style={{ fontSize: 10, fontWeight: 700, color: "oklch(0.540 0.012 250)" }}>Actions</div>
+      <div style={{ background: "var(--background)", border: "1px solid var(--border)", borderRadius: 10, overflow: "hidden" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "2fr 1.5fr 1fr 1fr 1fr 0.8fr", padding: "12px 20px", background: "var(--card)", borderBottom: "1px solid oklch(1 0 0 / 7%)" }}>
+          <div style={{ fontSize: 10, fontWeight: 700, color: "var(--muted-foreground)" }}>Document Type</div>
+          <div style={{ fontSize: 10, fontWeight: 700, color: "var(--muted-foreground)" }}>Entity</div>
+          <div style={{ fontSize: 10, fontWeight: 700, color: "var(--muted-foreground)" }}>Date</div>
+          <div style={{ fontSize: 10, fontWeight: 700, color: "var(--muted-foreground)" }}>Status</div>
+          <div style={{ fontSize: 10, fontWeight: 700, color: "var(--muted-foreground)" }}>Risk</div>
+          <div style={{ fontSize: 10, fontWeight: 700, color: "var(--muted-foreground)" }}>Actions</div>
         </div>
         {documents.map((doc, idx) => {
           const statusColor = doc.status === "Verified" ? "#388e3c" : doc.status === "Pending Review" ? "#f57c00" : "#d32f2f";
           const riskColor = doc.risk === "Low" ? "#388e3c" : doc.risk === "Medium" ? "#f57c00" : "#d32f2f";
           return (
             <div key={doc.id} style={{ display: "grid", gridTemplateColumns: "2fr 1.5fr 1fr 1fr 1fr 0.8fr", padding: "12px 20px", background: idx % 2 === 0 ? "transparent" : "oklch(0.120 0.008 250)", borderBottom: idx < documents.length - 1 ? "1px solid oklch(1 0 0 / 5%)" : "none", alignItems: "center" }}>
-              <div style={{ fontSize: 11, color: "oklch(0.920 0.004 250)", fontWeight: 600 }}>{doc.type}</div>
+              <div style={{ fontSize: 11, color: "var(--foreground)", fontWeight: 600 }}>{doc.type}</div>
               <div style={{ fontSize: 10, color: "oklch(0.720 0.004 250)" }}>{doc.entity}</div>
-              <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)" }}>{doc.date}</div>
+              <div style={{ fontSize: 10, color: "var(--muted-foreground)" }}>{doc.date}</div>
               <div style={{ fontSize: 9, fontWeight: 700, color: statusColor }}>{doc.status}</div>
               <div style={{ fontSize: 9, fontWeight: 700, color: riskColor }}>{doc.risk}</div>
-              <button style={{ fontSize: 9, fontWeight: 600, background: "oklch(0.720 0.180 250 / 10%)", color: "oklch(0.720 0.180 250)", border: "1px solid oklch(0.720 0.180 250 / 25%)", borderRadius: 4, padding: "4px 8px", cursor: "pointer" }}>
+              <button style={{ fontSize: 9, fontWeight: 600, background: "oklch(0.720 0.180 250 / 10%)", color: "var(--primary)", border: "1px solid oklch(0.720 0.180 250 / 25%)", borderRadius: 4, padding: "4px 8px", cursor: "pointer" }}>
                 View
               </button>
             </div>

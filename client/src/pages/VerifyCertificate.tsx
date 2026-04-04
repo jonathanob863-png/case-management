@@ -38,9 +38,9 @@ export default function VerifyCertificate() {
           className="w-12 h-12 rounded-xl flex items-center justify-center mb-1"
           style={{ background: "linear-gradient(135deg,#1e90ff,#0050cc)" }}
         >
-          <Shield className="w-6 h-6 text-white" />
+          <Shield className="w-6 h-6 text-foreground" />
         </div>
-        <h1 className="text-lg font-bold text-white tracking-wide">TriveraCore</h1>
+        <h1 className="text-lg font-bold text-foreground tracking-wide">TriveraCore</h1>
         <p className="text-xs text-slate-500 font-mono">Certificate Verification Portal</p>
       </div>
 
@@ -60,7 +60,7 @@ export default function VerifyCertificate() {
           {isLoading && (
             <div className="flex flex-col items-center gap-4 py-8">
               <Loader2 className="w-10 h-10 animate-spin text-blue-400" />
-              <p className="text-sm text-slate-400">Verifying certificate…</p>
+              <p className="text-sm text-muted-foreground">Verifying certificate…</p>
             </div>
           )}
 
@@ -115,7 +115,7 @@ export default function VerifyCertificate() {
                 </div>
                 <div className="text-center">
                   <p className="text-xl font-bold text-emerald-400">Certificate Verified</p>
-                  <p className="text-sm text-slate-400 mt-1">This is an authentic TriveraCore training certificate</p>
+                  <p className="text-sm text-muted-foreground mt-1">This is an authentic TriveraCore training certificate</p>
                 </div>
               </div>
 
@@ -126,7 +126,7 @@ export default function VerifyCertificate() {
               >
                 <div className="flex items-center gap-2 mb-2">
                   <Award className="w-4 h-4 text-blue-400" />
-                  <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Certificate Details</span>
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Certificate Details</span>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3">
@@ -182,7 +182,7 @@ function DetailRow({ icon, label, value }: { icon: React.ReactNode; label: strin
       <div className="mt-0.5 text-slate-500">{icon}</div>
       <div className="min-w-0 flex-1">
         <p className="text-xs text-slate-600 font-mono uppercase tracking-wider mb-0.5">{label}</p>
-        <p className="text-sm text-white font-medium">{value}</p>
+        <p className="text-sm text-foreground font-medium">{value}</p>
       </div>
     </div>
   );

@@ -22,10 +22,10 @@ import { MapView } from "@/components/Map";
 type View = "central" | "monitors" | "search" | "sentinel" | "escalations" | "brief" | "watchlist" | "map" | "feeds";
 
 const SEVERITY_COLORS: Record<string, string> = {
-  critical: "bg-red-600 text-white",
-  high: "bg-orange-500 text-white",
+  critical: "bg-red-600 text-foreground",
+  high: "bg-orange-500 text-foreground",
   medium: "bg-yellow-500 text-black",
-  low: "bg-gray-600 text-gray-200",
+  low: "bg-gray-600 text-foreground",
 };
 
 const SEVERITY_DOT: Record<string, string> = {
@@ -94,22 +94,22 @@ function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
           { label: "High", value: stats?.highCount ?? 0, icon: <TrendingUp size={14} />, color: "text-orange-400" },
           { label: "Watchlist Active", value: stats?.activeWatchlist ?? 0, icon: <Target size={14} />, color: "text-purple-400" },
         ].map((s, i) => (
-          <div key={i} className="bg-gray-900 border border-gray-800 rounded-lg p-3">
+          <div key={i} className="bg-background border border-gray-800 rounded-lg p-3">
             <div className={`flex items-center gap-1.5 text-xs mb-1 ${s.color}`}>{s.icon}{s.label}</div>
-            <div className="text-2xl font-bold text-white">{s.value}</div>
+            <div className="text-2xl font-bold text-foreground">{s.value}</div>
           </div>
         ))}
       </div>
 
       {/* Live OSINT feed */}
-      <div className="bg-gray-900 border border-gray-800 rounded-lg overflow-hidden">
+      <div className="bg-background border border-gray-800 rounded-lg overflow-hidden">
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-800">
           <div className="flex items-center gap-2">
             <Radio size={14} className="text-green-400 animate-pulse" />
-            <span className="text-sm font-semibold text-white">Live Intelligence Feed</span>
+            <span className="text-sm font-semibold text-foreground">Live Intelligence Feed</span>
             <Badge className="bg-green-900 text-green-300 text-xs">LIVE</Badge>
           </div>
-          <Button variant="ghost" size="sm" onClick={onRefresh} className="text-gray-400 hover:text-white h-7">
+          <Button variant="ghost" size="sm" onClick={onRefresh} className="text-muted-foreground hover:text-foreground h-7">
             <RefreshCw size={13} className="mr-1" /> Refresh
           </Button>
         </div>
@@ -117,22 +117,22 @@ function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
           {feed.length === 0 ? (
             <div className="text-center py-10 text-gray-500">No intelligence entries yet.</div>
           ) : feed.map((entry: any) => (
-            <div key={entry.id} className={`px-4 py-3 hover:bg-gray-800/50 ${entry.dismissed ? 'opacity-40' : ''}`}>
+            <div key={entry.id} className={`px-4 py-3 hover:bg-card/50 ${entry.dismissed ? 'opacity-40' : ''}`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-2.5 min-w-0">
                   <div className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 ${SEVERITY_DOT[entry.severity] ?? 'bg-gray-500'}`} />
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-medium text-white">{entry.title}</span>
+                      <span className="text-sm font-medium text-foreground">{entry.title}</span>
                       {entry.escalated ? <Badge className="bg-red-900 text-red-300 text-[10px] px-1.5">ESCALATED</Badge> : null}
                     </div>
-                    <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">{entry.summary}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{entry.summary}</p>
                     <div className="flex items-center gap-3 mt-1.5 flex-wrap">
-                      <span className={`text-[10px] font-semibold uppercase ${SEVERITY_COLORS[entry.severity]?.split(' ')[1] ?? 'text-gray-400'} ${SEVERITY_COLORS[entry.severity]?.split(' ')[0] ?? ''} px-1.5 py-0.5 rounded`}>
+                      <span className={`text-[10px] font-semibold uppercase ${SEVERITY_COLORS[entry.severity]?.split(' ')[1] ?? 'text-muted-foreground'} ${SEVERITY_COLORS[entry.severity]?.split(' ')[0] ?? ''} px-1.5 py-0.5 rounded`}>
                         {entry.severity}
                       </span>
-                      <span className="text-[10px] text-gray-500 bg-gray-800 px-1.5 py-0.5 rounded">{entry.monitor_id}</span>
-                      {entry.region && <span className={`text-[10px] ${REGION_COLORS[entry.region] ?? 'text-gray-400'}`}>{entry.region}</span>}
+                      <span className="text-[10px] text-gray-500 bg-card px-1.5 py-0.5 rounded">{entry.monitor_id}</span>
+                      {entry.region && <span className={`text-[10px] ${REGION_COLORS[entry.region] ?? 'text-muted-foreground'}`}>{entry.region}</span>}
                       {entry.location && <span className="text-[10px] text-gray-500 flex items-center gap-0.5"><MapPin size={9} />{entry.location}</span>}
                       <span className="text-[10px] text-gray-600">{timeAgo(Number(entry.created_at))}</span>
                     </div>
@@ -167,12 +167,12 @@ function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
                 <div className="mt-2 ml-4 rounded bg-purple-950/30 border border-purple-900/30 p-2">
                   <div className="flex items-center gap-2 flex-wrap text-[10px]">
                     <span className="text-purple-300 font-semibold">{classifyResults[entry.id].threatType}</span>
-                    <span className={`px-1.5 py-0.5 rounded font-semibold ${SEVERITY_COLORS[classifyResults[entry.id].severity] ?? 'bg-gray-700 text-gray-300'}`}>{classifyResults[entry.id].severity}</span>
-                    <span className="text-gray-400">Confidence: {classifyResults[entry.id].confidence}</span>
+                    <span className={`px-1.5 py-0.5 rounded font-semibold ${SEVERITY_COLORS[classifyResults[entry.id].severity] ?? 'bg-gray-700 text-foreground'}`}>{classifyResults[entry.id].severity}</span>
+                    <span className="text-muted-foreground">Confidence: {classifyResults[entry.id].confidence}</span>
                     {classifyResults[entry.id].immediateRisk && <span className="text-red-400 font-semibold">⚠ IMMEDIATE RISK</span>}
                     {classifyResults[entry.id].escalateToSom && <span className="text-orange-400">↑ Escalate to SOM</span>}
                   </div>
-                  <p className="text-[10px] text-gray-400 mt-1">{classifyResults[entry.id].rationale}</p>
+                  <p className="text-[10px] text-muted-foreground mt-1">{classifyResults[entry.id].rationale}</p>
                   <p className="text-[10px] text-blue-300 mt-0.5">Action: {classifyResults[entry.id].recommendedAction}</p>
                 </div>
               )}
@@ -181,11 +181,11 @@ function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
         </div>
       </div>
       {/* AI Pattern Analysis Panel */}
-      <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+      <div className="bg-background border border-gray-800 rounded-lg p-4">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <BrainCircuit size={14} className="text-blue-400" />
-            <span className="text-sm font-semibold text-white">AI Pattern Analysis</span>
+            <span className="text-sm font-semibold text-foreground">AI Pattern Analysis</span>
             <span className="text-[10px] text-gray-500">Last 72 hours</span>
           </div>
           <Button
@@ -202,13 +202,13 @@ function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
         {patternAnalysis ? (
           <div className="space-y-2">
             <div className="flex items-center gap-3">
-              <span className="text-xs text-gray-400">Risk Score:</span>
+              <span className="text-xs text-muted-foreground">Risk Score:</span>
               <span className={`text-sm font-bold ${patternAnalysis.riskScore >= 70 ? 'text-red-400' : patternAnalysis.riskScore >= 40 ? 'text-orange-400' : 'text-green-400'}`}>{patternAnalysis.riskScore}/100</span>
             </div>
-            <div className="text-xs text-gray-300 bg-[#0d1117] rounded p-2 max-h-32 overflow-y-auto">{patternAnalysis.analysis}</div>
+            <div className="text-xs text-foreground bg-[#0d1117] rounded p-2 max-h-32 overflow-y-auto">{patternAnalysis.analysis}</div>
             {patternAnalysis.emergingThreats && <div className="text-xs text-orange-300 bg-orange-950/20 rounded p-2">⚠ {patternAnalysis.emergingThreats}</div>}
             {patternAnalysis.recommendedFocus && <div className="text-xs text-blue-300">Focus: {patternAnalysis.recommendedFocus}</div>}
-            <Button size="sm" variant="ghost" className="h-5 text-[10px] text-gray-500 hover:text-white px-1" onClick={() => copyText(patternAnalysis.analysis)}>
+            <Button size="sm" variant="ghost" className="h-5 text-[10px] text-gray-500 hover:text-foreground px-1" onClick={() => copyText(patternAnalysis.analysis)}>
               {copied ? <CheckCheck size={9} className="mr-1" /> : <Copy size={9} className="mr-1" />} Copy
             </Button>
           </div>
@@ -244,20 +244,20 @@ function MonitorGrid({ configs, feed, onSelectMonitor }: {
           <button
             key={cfg.id}
             onClick={() => onSelectMonitor(cfg.id)}
-            className={`text-left bg-gray-900 border rounded-lg p-4 hover:border-blue-600 transition-colors ${hasAlert ? 'border-red-700' : 'border-gray-800'}`}
+            className={`text-left bg-background border rounded-lg p-4 hover:border-blue-600 transition-colors ${hasAlert ? 'border-red-700' : 'border-gray-800'}`}
           >
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
                 <span className="text-2xl">{cfg.icon}</span>
                 <div>
-                  <div className="text-sm font-semibold text-white">{cfg.name}</div>
-                  <div className={`text-xs ${REGION_COLORS[cfg.region] ?? 'text-gray-400'}`}>{cfg.region} · {cfg.category}</div>
+                  <div className="text-sm font-semibold text-foreground">{cfg.name}</div>
+                  <div className={`text-xs ${REGION_COLORS[cfg.region] ?? 'text-muted-foreground'}`}>{cfg.region} · {cfg.category}</div>
                 </div>
               </div>
               {hasAlert && <AlertTriangle size={16} className="text-red-400" />}
             </div>
             <div className="flex gap-3 text-xs">
-              <span className="text-gray-400">{c.total} entries</span>
+              <span className="text-muted-foreground">{c.total} entries</span>
               {c.critical > 0 && <span className="text-red-400 font-semibold">{c.critical} critical</span>}
               {c.high > 0 && <span className="text-orange-400">{c.high} high</span>}
               {c.escalated > 0 && <span className="text-red-300">🚨 {c.escalated} escalated</span>}
@@ -332,20 +332,20 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
     <div>
       {/* Escalate to Case dialog */}
       <Dialog open={escalateToCaseEntry !== null} onOpenChange={(o) => { if (!o) setEscalateToCaseEntry(null); }}>
-        <DialogContent className="bg-gray-900 border-gray-700 text-white max-w-md">
-          <DialogHeader><DialogTitle className="text-white text-sm flex items-center gap-2"><FileText size={14} className="text-blue-400" /> Escalate to Case</DialogTitle></DialogHeader>
-          <p className="text-xs text-gray-400 mb-3">A new case will be created in Case Management and this RAZOR entry will be marked as escalated.</p>
+        <DialogContent className="bg-background border-border text-foreground max-w-md">
+          <DialogHeader><DialogTitle className="text-foreground text-sm flex items-center gap-2"><FileText size={14} className="text-blue-400" /> Escalate to Case</DialogTitle></DialogHeader>
+          <p className="text-xs text-muted-foreground mb-3">A new case will be created in Case Management and this RAZOR entry will be marked as escalated.</p>
           <div className="space-y-3">
             <div>
-              <Label className="text-xs text-gray-400 mb-1 block">Case Title</Label>
-              <Input value={caseForm.title} onChange={e => setCaseForm(f => ({ ...f, title: e.target.value }))} className="bg-gray-800 border-gray-700 text-white text-xs h-8" />
+              <Label className="text-xs text-muted-foreground mb-1 block">Case Title</Label>
+              <Input value={caseForm.title} onChange={e => setCaseForm(f => ({ ...f, title: e.target.value }))} className="bg-card border-border text-foreground text-xs h-8" />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs text-gray-400 mb-1 block">Region</Label>
+                <Label className="text-xs text-muted-foreground mb-1 block">Region</Label>
                 <Select value={caseForm.region} onValueChange={v => setCaseForm(f => ({ ...f, region: v as any }))}>
-                  <SelectTrigger className="bg-gray-800 border-gray-700 text-white text-xs h-8"><SelectValue /></SelectTrigger>
-                  <SelectContent className="bg-gray-800 border-gray-700 text-white">
+                  <SelectTrigger className="bg-card border-border text-foreground text-xs h-8"><SelectValue /></SelectTrigger>
+                  <SelectContent className="bg-card border-border text-foreground">
                     <SelectItem value="EMEA">EMEA</SelectItem>
                     <SelectItem value="APAC">APAC</SelectItem>
                     <SelectItem value="AMER">AMER</SelectItem>
@@ -353,10 +353,10 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
                 </Select>
               </div>
               <div>
-                <Label className="text-xs text-gray-400 mb-1 block">Priority</Label>
+                <Label className="text-xs text-muted-foreground mb-1 block">Priority</Label>
                 <Select value={caseForm.priority} onValueChange={v => setCaseForm(f => ({ ...f, priority: v as any }))}>
-                  <SelectTrigger className="bg-gray-800 border-gray-700 text-white text-xs h-8"><SelectValue /></SelectTrigger>
-                  <SelectContent className="bg-gray-800 border-gray-700 text-white">
+                  <SelectTrigger className="bg-card border-border text-foreground text-xs h-8"><SelectValue /></SelectTrigger>
+                  <SelectContent className="bg-card border-border text-foreground">
                     <SelectItem value="high">High</SelectItem>
                     <SelectItem value="regular">Regular</SelectItem>
                   </SelectContent>
@@ -364,13 +364,13 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
               </div>
             </div>
             <div>
-              <Label className="text-xs text-gray-400 mb-1 block">Notes (pre-filled from RAZOR entry)</Label>
-              <Textarea value={caseForm.notes} onChange={e => setCaseForm(f => ({ ...f, notes: e.target.value }))} className="bg-gray-800 border-gray-700 text-white text-xs" rows={5} />
+              <Label className="text-xs text-muted-foreground mb-1 block">Notes (pre-filled from RAZOR entry)</Label>
+              <Textarea value={caseForm.notes} onChange={e => setCaseForm(f => ({ ...f, notes: e.target.value }))} className="bg-card border-border text-foreground text-xs" rows={5} />
             </div>
           </div>
           <div className="flex gap-2 mt-2">
-            <Button size="sm" variant="ghost" onClick={() => setEscalateToCaseEntry(null)} className="flex-1 text-gray-400">Cancel</Button>
-            <Button size="sm" disabled={!caseForm.title.trim() || createCaseMut.isPending} onClick={confirmEscalateToCase} className="flex-1 bg-blue-700 hover:bg-blue-600 text-white">
+            <Button size="sm" variant="ghost" onClick={() => setEscalateToCaseEntry(null)} className="flex-1 text-muted-foreground">Cancel</Button>
+            <Button size="sm" disabled={!caseForm.title.trim() || createCaseMut.isPending} onClick={confirmEscalateToCase} className="flex-1 bg-blue-700 hover:bg-blue-600 text-foreground">
               {createCaseMut.isPending ? "Creating..." : "Create Case"}
             </Button>
           </div>
@@ -378,36 +378,36 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
       </Dialog>
       {/* Dismiss-with-reason dialog */}
       <Dialog open={dismissTarget !== null} onOpenChange={(o) => { if (!o) { setDismissTarget(null); setDismissReason(""); } }}>
-        <DialogContent className="bg-gray-900 border-gray-700 text-white max-w-sm">
-          <DialogHeader><DialogTitle className="text-white text-sm">Dismiss Entry — Select Reason</DialogTitle></DialogHeader>
-          <p className="text-xs text-gray-400 mb-3">This reason is recorded for audit purposes.</p>
+        <DialogContent className="bg-background border-border text-foreground max-w-sm">
+          <DialogHeader><DialogTitle className="text-foreground text-sm">Dismiss Entry — Select Reason</DialogTitle></DialogHeader>
+          <p className="text-xs text-muted-foreground mb-3">This reason is recorded for audit purposes.</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
             {DISMISS_REASONS.map(r => (
               <button key={r} onClick={() => setDismissReason(r)}
                 className={`text-xs px-2 py-1.5 rounded border text-left transition-colors ${
-                  dismissReason === r ? "border-blue-500 bg-blue-900/30 text-blue-300" : "border-gray-700 text-gray-400 hover:border-gray-500"
+                  dismissReason === r ? "border-blue-500 bg-blue-900/30 text-blue-300" : "border-border text-muted-foreground hover:border-gray-500"
                 }`}>{r}</button>
             ))}
           </div>
           <div className="flex gap-2">
-            <Button size="sm" variant="ghost" onClick={() => { setDismissTarget(null); setDismissReason(""); }} className="flex-1 text-gray-400">Cancel</Button>
+            <Button size="sm" variant="ghost" onClick={() => { setDismissTarget(null); setDismissReason(""); }} className="flex-1 text-muted-foreground">Cancel</Button>
             <Button size="sm" disabled={!dismissReason || updateEntry.isPending} onClick={confirmDismiss}
-              className="flex-1 bg-red-800 hover:bg-red-700 text-white">
+              className="flex-1 bg-red-800 hover:bg-red-700 text-foreground">
               {updateEntry.isPending ? "Dismissing..." : "Confirm Dismiss"}
             </Button>
           </div>
         </DialogContent>
       </Dialog>
       <div className="flex items-center gap-3 mb-4">
-        <button onClick={onBack} className="text-gray-400 hover:text-white text-sm flex items-center gap-1">
+        <button onClick={onBack} className="text-muted-foreground hover:text-foreground text-sm flex items-center gap-1">
           ← Back
         </button>
         <span className="text-2xl">{cfg?.icon}</span>
         <div>
-          <h2 className="text-lg font-bold text-white">{cfg?.name}</h2>
-          <p className="text-xs text-gray-400">{cfg?.region} · {cfg?.category} · {entries.length} entries</p>
+          <h2 className="text-lg font-bold text-foreground">{cfg?.name}</h2>
+          <p className="text-xs text-muted-foreground">{cfg?.region} · {cfg?.category} · {entries.length} entries</p>
         </div>
-        <Button size="sm" onClick={onAddEntry} className="ml-auto bg-blue-600 hover:bg-blue-700 text-white">
+        <Button size="sm" onClick={onAddEntry} className="ml-auto bg-blue-600 hover:bg-blue-700 text-foreground">
           <Plus size={14} className="mr-1" /> Add Entry
         </Button>
       </div>
@@ -415,15 +415,15 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
         {entries.length === 0 ? (
           <div className="text-center py-10 text-gray-500">No entries for this monitor.</div>
         ) : entries.map((e: any) => (
-          <div key={e.id} className={`bg-gray-900 border border-gray-800 rounded-lg p-3 ${e.dismissed ? 'opacity-40' : ''}`}>
+          <div key={e.id} className={`bg-background border border-gray-800 rounded-lg p-3 ${e.dismissed ? 'opacity-40' : ''}`}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${SEVERITY_COLORS[e.severity] ?? ''}`}>{e.severity}</span>
-                  <span className="text-sm font-medium text-white">{e.title}</span>
+                  <span className="text-sm font-medium text-foreground">{e.title}</span>
                   {e.escalated && <Badge className="bg-red-900 text-red-300 text-[10px]">ESCALATED</Badge>}
                 </div>
-                <p className="text-xs text-gray-400 mt-1">{e.summary}</p>
+                <p className="text-xs text-muted-foreground mt-1">{e.summary}</p>
                 <div className="flex items-center gap-3 mt-1.5 text-[10px] text-gray-500 flex-wrap">
                   {e.source && <span>Source: {e.source}</span>}
                   {e.location && <span className="flex items-center gap-0.5"><MapPin size={9} />{e.location}</span>}
@@ -446,7 +446,7 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
                     </>
                   )}
                   <Button size="sm" variant="ghost" onClick={() => { setDismissTarget(e.id); setDismissReason(""); }}
-                    className="h-7 text-xs text-gray-500 hover:text-white" title="Dismiss with reason">
+                    className="h-7 text-xs text-gray-500 hover:text-foreground" title="Dismiss with reason">
                     <X size={12} />
                   </Button>
                 </div>
@@ -538,10 +538,10 @@ function SearchBuilder() {
   return (
     <div className="space-y-4">
       {/* Sub-tabs */}
-      <div className="flex gap-1 bg-gray-900 border border-gray-800 rounded-lg p-1">
+      <div className="flex gap-1 bg-background border border-gray-800 rounded-lg p-1">
         {(["search", "saved", "history"] as const).map(t => (
           <button key={t} onClick={() => setSearchTab(t)}
-            className={`flex-1 px-3 py-1.5 rounded text-xs font-medium flex items-center justify-center gap-1.5 ${searchTab === t ? "bg-blue-600 text-white" : "text-gray-400 hover:text-white"}`}>
+            className={`flex-1 px-3 py-1.5 rounded text-xs font-medium flex items-center justify-center gap-1.5 ${searchTab === t ? "bg-blue-600 text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
             {t === "search" && <><Search size={12} /> Search</>}
             {t === "saved" && <><Bookmark size={12} /> Saved ({savedSearches.length})</>}
             {t === "history" && <><History size={12} /> History ({searchHistory.length})</>}
@@ -552,40 +552,40 @@ function SearchBuilder() {
       {/* Search Tab */}
       {searchTab === "search" && (
         <>
-          <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
-            <h2 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+          <div className="bg-background border border-gray-800 rounded-lg p-4">
+            <h2 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
               <Search size={14} className="text-blue-400" /> RAZOR Search Builder
               <span className="text-[10px] text-green-400 ml-auto">Results stored in database</span>
             </h2>
             <div className="flex gap-3 flex-wrap">
               <Input placeholder="Search keyword, title, or summary\u2026" value={query}
                 onChange={e => setQuery(e.target.value)}
-                className="flex-1 min-w-48 bg-gray-800 border-gray-700 text-white"
+                className="flex-1 min-w-48 bg-card border-border text-foreground"
                 onKeyDown={e => e.key === "Enter" && handleSearch()} />
               <Select value={region} onValueChange={setRegion}>
-                <SelectTrigger className="w-32 bg-gray-800 border-gray-700 text-white"><SelectValue /></SelectTrigger>
-                <SelectContent className="bg-gray-800 border-gray-700">
+                <SelectTrigger className="w-32 bg-card border-border text-foreground"><SelectValue /></SelectTrigger>
+                <SelectContent className="bg-card border-border">
                   {["ALL", "GLOBAL", "APAC", "EMEA", "AMER"].map(r => (
-                    <SelectItem key={r} value={r} className="text-white">{r}</SelectItem>
+                    <SelectItem key={r} value={r} className="text-foreground">{r}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
               <Select value={severity} onValueChange={setSeverity}>
-                <SelectTrigger className="w-32 bg-gray-800 border-gray-700 text-white"><SelectValue /></SelectTrigger>
-                <SelectContent className="bg-gray-800 border-gray-700">
+                <SelectTrigger className="w-32 bg-card border-border text-foreground"><SelectValue /></SelectTrigger>
+                <SelectContent className="bg-card border-border">
                   {["ALL", "critical", "high", "medium", "low"].map(s => (
-                    <SelectItem key={s} value={s} className="text-white capitalize">{s}</SelectItem>
+                    <SelectItem key={s} value={s} className="text-foreground capitalize">{s}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
               <Button onClick={() => handleSearch()} disabled={isSearching}
-                className="bg-blue-600 hover:bg-blue-700 text-white">
+                className="bg-blue-600 hover:bg-blue-700 text-foreground">
                 {isSearching ? <RefreshCw size={14} className="mr-1 animate-spin" /> : <Search size={14} className="mr-1" />}
                 {isSearching ? "Searching\u2026" : "Search"}
               </Button>
               {query && (
                 <Button variant="outline" onClick={() => setShowSaveDialog(true)}
-                  className="border-gray-700 text-gray-300 hover:text-white">
+                  className="border-border text-foreground hover:text-foreground">
                   <Save size={14} className="mr-1" /> Save
                 </Button>
               )}
@@ -594,23 +594,23 @@ function SearchBuilder() {
 
           {/* Save Dialog */}
           <Dialog open={showSaveDialog} onOpenChange={setShowSaveDialog}>
-            <DialogContent className="bg-gray-900 border-gray-700 text-white">
+            <DialogContent className="bg-background border-border text-foreground">
               <DialogHeader><DialogTitle>Save Search</DialogTitle></DialogHeader>
               <div className="space-y-3">
-                <div><Label className="text-gray-300">Name</Label>
+                <div><Label className="text-foreground">Name</Label>
                   <Input value={saveName} onChange={e => setSaveName(e.target.value)}
-                    placeholder="e.g. Critical EMEA Threats" className="bg-gray-800 border-gray-700 text-white" /></div>
-                <div><Label className="text-gray-300">Description</Label>
+                    placeholder="e.g. Critical EMEA Threats" className="bg-card border-border text-foreground" /></div>
+                <div><Label className="text-foreground">Description</Label>
                   <Input value={saveDesc} onChange={e => setSaveDesc(e.target.value)}
-                    placeholder="Optional description" className="bg-gray-800 border-gray-700 text-white" /></div>
-                <div><Label className="text-gray-300">Schedule</Label>
+                    placeholder="Optional description" className="bg-card border-border text-foreground" /></div>
+                <div><Label className="text-foreground">Schedule</Label>
                   <Select value={saveCadence} onValueChange={setSaveCadence}>
-                    <SelectTrigger className="bg-gray-800 border-gray-700 text-white"><SelectValue /></SelectTrigger>
-                    <SelectContent className="bg-gray-800 border-gray-700">
-                      <SelectItem value="manual" className="text-white">Manual only</SelectItem>
-                      <SelectItem value="hourly" className="text-white">Every hour</SelectItem>
-                      <SelectItem value="daily" className="text-white">Daily</SelectItem>
-                      <SelectItem value="weekly" className="text-white">Weekly</SelectItem>
+                    <SelectTrigger className="bg-card border-border text-foreground"><SelectValue /></SelectTrigger>
+                    <SelectContent className="bg-card border-border">
+                      <SelectItem value="manual" className="text-foreground">Manual only</SelectItem>
+                      <SelectItem value="hourly" className="text-foreground">Every hour</SelectItem>
+                      <SelectItem value="daily" className="text-foreground">Daily</SelectItem>
+                      <SelectItem value="weekly" className="text-foreground">Weekly</SelectItem>
                     </SelectContent>
                   </Select></div>
                 <div className="text-[10px] text-gray-500">Query: "{query}" | Region: {region} | Severity: {severity}</div>
@@ -624,16 +624,16 @@ function SearchBuilder() {
           {/* Results */}
           {searchResults.length > 0 && (
             <div className="space-y-2">
-              <p className="text-xs text-gray-400">{searchResults.length} results (stored in database)</p>
+              <p className="text-xs text-muted-foreground">{searchResults.length} results (stored in database)</p>
               {searchResults.map((e: any) => (
-                <div key={e.id} className="bg-gray-900 border border-gray-800 rounded-lg p-3">
+                <div key={e.id} className="bg-background border border-gray-800 rounded-lg p-3">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${SEVERITY_COLORS[e.severity] ?? ''}`}>{e.severity}</span>
-                    <span className="text-sm font-medium text-white">{e.title}</span>
-                    <span className="text-[10px] text-gray-500 bg-gray-800 px-1.5 py-0.5 rounded">{e.monitor_id}</span>
-                    {e.region && <span className={`text-[10px] ${REGION_COLORS[e.region] ?? 'text-gray-400'}`}>{e.region}</span>}
+                    <span className="text-sm font-medium text-foreground">{e.title}</span>
+                    <span className="text-[10px] text-gray-500 bg-card px-1.5 py-0.5 rounded">{e.monitor_id}</span>
+                    {e.region && <span className={`text-[10px] ${REGION_COLORS[e.region] ?? 'text-muted-foreground'}`}>{e.region}</span>}
                   </div>
-                  <p className="text-xs text-gray-400 mt-1">{e.summary}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{e.summary}</p>
                   <div className="text-[10px] text-gray-600 mt-1">{timeAgo(Number(e.created_at))}</div>
                 </div>
               ))}
@@ -648,23 +648,23 @@ function SearchBuilder() {
           {savedSearches.length === 0 ? (
             <div className="text-center py-10 text-gray-500">No saved searches yet. Run a search and click Save.</div>
           ) : savedSearches.map((s: any) => (
-            <div key={s.id} className="bg-gray-900 border border-gray-800 rounded-lg p-3">
+            <div key={s.id} className="bg-background border border-gray-800 rounded-lg p-3">
               <div className="flex items-center gap-2">
                 <Bookmark size={14} className="text-blue-400" />
-                <span className="text-sm font-medium text-white flex-1">{s.name}</span>
-                <Badge className={`text-[10px] ${s.cadence === 'manual' ? 'bg-gray-700 text-gray-300' : 'bg-green-900 text-green-300'}`}>
+                <span className="text-sm font-medium text-foreground flex-1">{s.name}</span>
+                <Badge className={`text-[10px] ${s.cadence === 'manual' ? 'bg-gray-700 text-foreground' : 'bg-green-900 text-green-300'}`}>
                   {s.cadence === 'manual' ? 'Manual' : s.cadence}
                 </Badge>
                 {s.isActive && <span className="w-2 h-2 rounded-full bg-green-500" />}
               </div>
-              {s.description && <p className="text-xs text-gray-400 mt-1">{s.description}</p>}
+              {s.description && <p className="text-xs text-muted-foreground mt-1">{s.description}</p>}
               <div className="text-[10px] text-gray-500 mt-1">
                 Query: "{s.query}" | Region: {s.region || 'ALL'} | Severity: {s.severity || 'ALL'}
                 {s.lastRunAt && <> | Last run: {timeAgo(Number(s.lastRunAt))}</>}
               </div>
               <div className="flex gap-2 mt-2">
                 <Button size="sm" variant="outline" onClick={() => handleLoadSearch(s)}
-                  className="text-xs border-gray-700 text-gray-300 hover:text-white h-7">
+                  className="text-xs border-border text-foreground hover:text-foreground h-7">
                   <FolderOpen size={12} className="mr-1" /> Load
                 </Button>
                 <Button size="sm" onClick={() => { handleLoadSearch(s); setTimeout(() => handleSearch(s.id), 100); }}
@@ -672,7 +672,7 @@ function SearchBuilder() {
                   <Play size={12} className="mr-1" /> Run Now
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => handleToggleCadence(s.id, s.cadence)}
-                  className="text-xs border-gray-700 text-gray-300 hover:text-white h-7">
+                  className="text-xs border-border text-foreground hover:text-foreground h-7">
                   {s.cadence === 'manual' ? <><Clock size={12} className="mr-1" /> Schedule</> : <><Pause size={12} className="mr-1" /> Unschedule</>}
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => handleDeleteSearch(s.id)}
@@ -691,10 +691,10 @@ function SearchBuilder() {
           {searchHistory.length === 0 ? (
             <div className="text-center py-10 text-gray-500">No search history yet. Execute a search to see results here.</div>
           ) : searchHistory.map((h: any) => (
-            <div key={h.id} className="bg-gray-900 border border-gray-800 rounded-lg p-3">
+            <div key={h.id} className="bg-background border border-gray-800 rounded-lg p-3">
               <div className="flex items-center gap-2">
-                <History size={14} className="text-gray-400" />
-                <span className="text-sm text-white flex-1">"{h.query}"</span>
+                <History size={14} className="text-muted-foreground" />
+                <span className="text-sm text-foreground flex-1">"{h.query}"</span>
                 <Badge className="bg-blue-900 text-blue-300 text-[10px]">{h.resultCount} results</Badge>
               </div>
               <div className="text-[10px] text-gray-500 mt-1">
@@ -740,16 +740,16 @@ function RazorAI() {
   };
 
   return (
-    <div className="bg-gray-900 border border-gray-800 rounded-lg flex flex-col" style={{ minHeight: 500 }}>
+    <div className="bg-background border border-gray-800 rounded-lg flex flex-col" style={{ minHeight: 500 }}>
       <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-800">
         <Bot size={16} className="text-blue-400" />
-        <span className="text-sm font-semibold text-white">RAZOR Sentinel — AI Intelligence Analyst</span>
+        <span className="text-sm font-semibold text-foreground">RAZOR Sentinel — AI Intelligence Analyst</span>
         <Badge className="bg-blue-900 text-blue-300 text-[10px] ml-auto">ONLINE</Badge>
       </div>
       <div className="flex-1 overflow-y-auto p-4 space-y-3" style={{ maxHeight: 420 }}>
         {messages.map((m, i) => (
           <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-            <div className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${m.role === "user" ? "bg-blue-600 text-white" : "bg-gray-800 text-gray-100"}`}>
+            <div className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${m.role === "user" ? "bg-blue-600 text-foreground" : "bg-card text-foreground"}`}>
               {m.role === "assistant" && <div className="text-[10px] text-blue-400 font-semibold mb-1">SENTINEL</div>}
               <p className="whitespace-pre-wrap">{m.content}</p>
             </div>
@@ -757,7 +757,7 @@ function RazorAI() {
         ))}
         {isLoading && (
           <div className="flex justify-start">
-            <div className="bg-gray-800 rounded-lg px-3 py-2 text-sm text-gray-400">
+            <div className="bg-card rounded-lg px-3 py-2 text-sm text-muted-foreground">
               <div className="text-[10px] text-blue-400 font-semibold mb-1">SENTINEL</div>
               Analysing…
             </div>
@@ -771,10 +771,10 @@ function RazorAI() {
           onChange={e => setInput(e.target.value)}
           onKeyDown={e => e.key === "Enter" && !e.shiftKey && handleSend()}
           placeholder="Ask Sentinel about threats, patterns, or intelligence…"
-          className="flex-1 bg-gray-800 border-gray-700 text-white text-sm"
+          className="flex-1 bg-card border-border text-foreground text-sm"
           disabled={isLoading}
         />
-        <Button onClick={handleSend} disabled={isLoading || !input.trim()} className="bg-blue-600 hover:bg-blue-700 text-white">
+        <Button onClick={handleSend} disabled={isLoading || !input.trim()} className="bg-blue-600 hover:bg-blue-700 text-foreground">
           <Send size={14} />
         </Button>
       </div>
@@ -798,10 +798,10 @@ function EscalationsView({ feed, onRefresh }: { feed: any[]; onRefresh: () => vo
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <AlertTriangle size={16} className="text-red-400" />
-          <h2 className="text-sm font-semibold text-white">Active Escalations</h2>
+          <h2 className="text-sm font-semibold text-foreground">Active Escalations</h2>
           <Badge className="bg-red-900 text-red-300">{escalated.length}</Badge>
         </div>
-        <Button variant="ghost" size="sm" onClick={onRefresh} className="text-gray-400 hover:text-white h-7">
+        <Button variant="ghost" size="sm" onClick={onRefresh} className="text-muted-foreground hover:text-foreground h-7">
           <RefreshCw size={13} className="mr-1" /> Refresh
         </Button>
       </div>
@@ -811,24 +811,24 @@ function EscalationsView({ feed, onRefresh }: { feed: any[]; onRefresh: () => vo
           No active escalations.
         </div>
       ) : escalated.map((e: any) => (
-        <div key={e.id} className="bg-gray-900 border border-red-800/50 rounded-lg p-4">
+        <div key={e.id} className="bg-background border border-red-800/50 rounded-lg p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap mb-1">
                 <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${SEVERITY_COLORS[e.severity] ?? ''}`}>{e.severity?.toUpperCase()}</span>
-                <span className="text-sm font-bold text-white">{e.title}</span>
+                <span className="text-sm font-bold text-foreground">{e.title}</span>
               </div>
-              <p className="text-xs text-gray-300">{e.summary}</p>
+              <p className="text-xs text-foreground">{e.summary}</p>
               <div className="flex items-center gap-3 mt-2 text-[10px] text-gray-500 flex-wrap">
-                <span className="bg-gray-800 px-1.5 py-0.5 rounded">{e.monitor_id}</span>
-                {e.region && <span className={REGION_COLORS[e.region] ?? 'text-gray-400'}>{e.region}</span>}
+                <span className="bg-card px-1.5 py-0.5 rounded">{e.monitor_id}</span>
+                {e.region && <span className={REGION_COLORS[e.region] ?? 'text-muted-foreground'}>{e.region}</span>}
                 {e.location && <span className="flex items-center gap-0.5"><MapPin size={9} />{e.location}</span>}
                 <span>{timeAgo(Number(e.created_at))}</span>
                 <span>Logged by {e.analyst}</span>
               </div>
             </div>
             <Button size="sm" variant="outline" onClick={() => handleDismiss(e.id)}
-              className="flex-shrink-0 h-7 text-xs border-gray-600 text-gray-400 hover:bg-gray-800">
+              className="flex-shrink-0 h-7 text-xs border-border text-muted-foreground hover:bg-card">
               Close
             </Button>
           </div>
@@ -873,19 +873,19 @@ function ShiftBriefView() {
 
   return (
     <div className="space-y-4">
-      <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+      <div className="bg-background border border-gray-800 rounded-lg p-4">
         <div className="flex items-center gap-3 flex-wrap">
           <Select value={shiftType} onValueChange={setShiftType}>
-            <SelectTrigger className="w-40 bg-gray-800 border-gray-700 text-white">
+            <SelectTrigger className="w-40 bg-card border-border text-foreground">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="bg-gray-800 border-gray-700">
+            <SelectContent className="bg-card border-border">
               {["Day Shift", "Night Shift", "Morning Shift", "Evening Shift"].map(s => (
-                <SelectItem key={s} value={s} className="text-white">{s}</SelectItem>
+                <SelectItem key={s} value={s} className="text-foreground">{s}</SelectItem>
               ))}
             </SelectContent>
           </Select>
-          <Button onClick={handleGenerate} disabled={isGenerating} className="bg-blue-600 hover:bg-blue-700 text-white">
+          <Button onClick={handleGenerate} disabled={isGenerating} className="bg-blue-600 hover:bg-blue-700 text-foreground">
             {isGenerating ? <><RefreshCw size={14} className="mr-1 animate-spin" />Generating…</> : <><FileText size={14} className="mr-1" />Generate Shift Brief</>}
           </Button>
         </div>
@@ -893,15 +893,15 @@ function ShiftBriefView() {
       {briefs.length === 0 ? (
         <div className="text-center py-16 text-gray-500">No shift briefs generated yet. Click "Generate Shift Brief" to create one.</div>
       ) : briefs.map((b: any) => (
-        <div key={b.id} className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+        <div key={b.id} className="bg-background border border-gray-800 rounded-lg p-4">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <FileText size={14} className="text-blue-400" />
-              <span className="text-sm font-semibold text-white">{b.shift_type}</span>
+              <span className="text-sm font-semibold text-foreground">{b.shift_type}</span>
             </div>
             <div className="text-xs text-gray-500">{timeAgo(Number(b.created_at))} · by {b.generated_by}</div>
           </div>
-          <pre className="text-xs text-gray-300 whitespace-pre-wrap font-mono bg-gray-800/50 rounded p-3 max-h-80 overflow-y-auto">{b.content}</pre>
+          <pre className="text-xs text-foreground whitespace-pre-wrap font-mono bg-card/50 rounded p-3 max-h-80 overflow-y-auto">{b.content}</pre>
           <div className="flex justify-end mt-3">
             <Button
               size="sm"
@@ -954,41 +954,41 @@ function WatchlistView() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Target size={16} className="text-purple-400" />
-          <h2 className="text-sm font-semibold text-white">Watchlist</h2>
+          <h2 className="text-sm font-semibold text-foreground">Watchlist</h2>
           <Badge className="bg-purple-900 text-purple-300">{watchlist.filter((w: any) => w.status === 'active').length} active</Badge>
         </div>
-        <Button size="sm" onClick={() => setShowAdd(!showAdd)} className="bg-purple-600 hover:bg-purple-700 text-white">
+        <Button size="sm" onClick={() => setShowAdd(!showAdd)} className="bg-purple-600 hover:bg-purple-700 text-foreground">
           <Plus size={14} className="mr-1" /> Add Entry
         </Button>
       </div>
 
       {showAdd && (
-        <div className="bg-gray-900 border border-purple-800/50 rounded-lg p-4 space-y-3">
-          <h3 className="text-sm font-semibold text-white">New Watchlist Entry</h3>
+        <div className="bg-background border border-purple-800/50 rounded-lg p-4 space-y-3">
+          <h3 className="text-sm font-semibold text-foreground">New Watchlist Entry</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <Input placeholder="Subject name *" value={form.subject} onChange={e => setForm(f => ({ ...f, subject: e.target.value }))} className="bg-gray-800 border-gray-700 text-white" />
+            <Input placeholder="Subject name *" value={form.subject} onChange={e => setForm(f => ({ ...f, subject: e.target.value }))} className="bg-card border-border text-foreground" />
             <Select value={form.category} onValueChange={v => setForm(f => ({ ...f, category: v }))}>
-              <SelectTrigger className="bg-gray-800 border-gray-700 text-white"><SelectValue /></SelectTrigger>
-              <SelectContent className="bg-gray-800 border-gray-700">
+              <SelectTrigger className="bg-card border-border text-foreground"><SelectValue /></SelectTrigger>
+              <SelectContent className="bg-card border-border">
                 {["person", "location", "organisation", "keyword", "vessel", "vehicle"].map(c => (
-                  <SelectItem key={c} value={c} className="text-white capitalize">{c}</SelectItem>
+                  <SelectItem key={c} value={c} className="text-foreground capitalize">{c}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
             <Select value={form.priority} onValueChange={v => setForm(f => ({ ...f, priority: v }))}>
-              <SelectTrigger className="bg-gray-800 border-gray-700 text-white"><SelectValue /></SelectTrigger>
-              <SelectContent className="bg-gray-800 border-gray-700">
+              <SelectTrigger className="bg-card border-border text-foreground"><SelectValue /></SelectTrigger>
+              <SelectContent className="bg-card border-border">
                 {["low", "medium", "high", "critical"].map(p => (
-                  <SelectItem key={p} value={p} className="text-white capitalize">{p}</SelectItem>
+                  <SelectItem key={p} value={p} className="text-foreground capitalize">{p}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            <Input placeholder="Region (optional)" value={form.region} onChange={e => setForm(f => ({ ...f, region: e.target.value }))} className="bg-gray-800 border-gray-700 text-white" />
+            <Input placeholder="Region (optional)" value={form.region} onChange={e => setForm(f => ({ ...f, region: e.target.value }))} className="bg-card border-border text-foreground" />
           </div>
-          <Textarea placeholder="Description (optional)" value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} className="bg-gray-800 border-gray-700 text-white text-sm" rows={2} />
+          <Textarea placeholder="Description (optional)" value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} className="bg-card border-border text-foreground text-sm" rows={2} />
           <div className="flex gap-2">
-            <Button onClick={handleAdd} className="bg-purple-600 hover:bg-purple-700 text-white">Add to Watchlist</Button>
-            <Button variant="ghost" onClick={() => setShowAdd(false)} className="text-gray-400">Cancel</Button>
+            <Button onClick={handleAdd} className="bg-purple-600 hover:bg-purple-700 text-foreground">Add to Watchlist</Button>
+            <Button variant="ghost" onClick={() => setShowAdd(false)} className="text-muted-foreground">Cancel</Button>
           </div>
         </div>
       )}
@@ -997,22 +997,22 @@ function WatchlistView() {
         {watchlist.length === 0 ? (
           <div className="text-center py-16 text-gray-500">No watchlist entries.</div>
         ) : watchlist.map((w: any) => (
-          <div key={w.id} className={`bg-gray-900 border border-gray-800 rounded-lg p-3 ${w.status !== 'active' ? 'opacity-50' : ''}`}>
+          <div key={w.id} className={`bg-background border border-gray-800 rounded-lg p-3 ${w.status !== 'active' ? 'opacity-50' : ''}`}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-base">{CATEGORY_ICONS[w.category] ?? '📌'}</span>
-                  <span className="text-sm font-semibold text-white">{w.subject}</span>
+                  <span className="text-sm font-semibold text-foreground">{w.subject}</span>
                   <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${SEVERITY_COLORS[w.priority] ?? ''}`}>{w.priority}</span>
                   <span className="text-[10px] text-gray-500 capitalize">{w.category}</span>
-                  {w.region && <span className={`text-[10px] ${REGION_COLORS[w.region] ?? 'text-gray-400'}`}>{w.region}</span>}
+                  {w.region && <span className={`text-[10px] ${REGION_COLORS[w.region] ?? 'text-muted-foreground'}`}>{w.region}</span>}
                 </div>
-                {w.description && <p className="text-xs text-gray-400 mt-1">{w.description}</p>}
+                {w.description && <p className="text-xs text-muted-foreground mt-1">{w.description}</p>}
                 {w.linked_monitors && <p className="text-[10px] text-blue-400 mt-1">Monitors: {w.linked_monitors}</p>}
                 <div className="text-[10px] text-gray-600 mt-1">Added by {w.created_by} · {timeAgo(Number(w.created_at))}</div>
               </div>
               {w.status === 'active' && (
-                <Button size="sm" variant="ghost" onClick={() => handleArchive(w.id)} className="h-7 text-xs text-gray-500 hover:text-white flex-shrink-0">
+                <Button size="sm" variant="ghost" onClick={() => handleArchive(w.id)} className="h-7 text-xs text-gray-500 hover:text-foreground flex-shrink-0">
                   Archive
                 </Button>
               )}
@@ -1131,7 +1131,7 @@ function GeoMapView({ feed }: { feed: any[] }) {
       {/* Header row */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h2 className="text-base font-semibold text-white flex items-center gap-2">
+          <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
             <MapPin size={16} className="text-blue-400" /> Geo-Intelligence Map
           </h2>
           <p className="text-xs text-gray-500 mt-0.5">
@@ -1145,7 +1145,7 @@ function GeoMapView({ feed }: { feed: any[] }) {
           <select
             value={filterSeverity}
             onChange={e => setFilterSeverity(e.target.value)}
-            className="bg-gray-800 border border-gray-700 text-gray-300 text-xs rounded px-2 py-1"
+            className="bg-card border border-border text-foreground text-xs rounded px-2 py-1"
           >
             <option value="all">All severities</option>
             <option value="critical">Critical</option>
@@ -1156,7 +1156,7 @@ function GeoMapView({ feed }: { feed: any[] }) {
           <select
             value={filterRegion}
             onChange={e => setFilterRegion(e.target.value)}
-            className="bg-gray-800 border border-gray-700 text-gray-300 text-xs rounded px-2 py-1"
+            className="bg-card border border-border text-foreground text-xs rounded px-2 py-1"
           >
             <option value="all">All regions</option>
             <option value="GLOBAL">Global</option>
@@ -1170,7 +1170,7 @@ function GeoMapView({ feed }: { feed: any[] }) {
       {/* Severity legend */}
       <div className="flex items-center gap-4 flex-wrap">
         {Object.entries(severityCounts).map(([sev, count]) => (
-          <div key={sev} className="flex items-center gap-1.5 text-xs text-gray-400">
+          <div key={sev} className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <div className="w-3 h-3 rounded-full" style={{ background: SEVERITY_MARKER_COLORS[sev] }} />
             <span className="capitalize">{sev}</span>
             <span className="text-gray-600">({count})</span>
@@ -1192,17 +1192,17 @@ function GeoMapView({ feed }: { feed: any[] }) {
 
         {/* Selected entry detail panel */}
         {selectedEntry && (
-          <div className="w-72 shrink-0 bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-3">
+          <div className="w-72 shrink-0 bg-background border border-gray-800 rounded-xl p-4 space-y-3">
             <div className="flex items-start justify-between">
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${SEVERITY_COLORS[selectedEntry.severity] ?? "bg-gray-700 text-gray-300"}`}>
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${SEVERITY_COLORS[selectedEntry.severity] ?? "bg-gray-700 text-foreground"}`}>
                 {selectedEntry.severity?.toUpperCase()}
               </span>
-              <button onClick={() => setSelectedEntry(null)} className="text-gray-600 hover:text-white">
+              <button onClick={() => setSelectedEntry(null)} className="text-gray-600 hover:text-foreground">
                 <X size={14} />
               </button>
             </div>
             <div>
-              <div className="text-sm font-semibold text-white leading-snug">{selectedEntry.title}</div>
+              <div className="text-sm font-semibold text-foreground leading-snug">{selectedEntry.title}</div>
               {selectedEntry.location && (
                 <div className="flex items-center gap-1 text-xs text-blue-400 mt-1">
                   <MapPin size={10} /> {selectedEntry.location}
@@ -1210,13 +1210,13 @@ function GeoMapView({ feed }: { feed: any[] }) {
               )}
             </div>
             {selectedEntry.summary && (
-              <p className="text-xs text-gray-400 leading-relaxed">{selectedEntry.summary}</p>
+              <p className="text-xs text-muted-foreground leading-relaxed">{selectedEntry.summary}</p>
             )}
             <div className="space-y-1 text-[10px] text-gray-600">
-              {selectedEntry.region && <div>Region: <span className={REGION_COLORS[selectedEntry.region] ?? "text-gray-400"}>{selectedEntry.region}</span></div>}
-              {selectedEntry.monitor_id && <div>Monitor: <span className="text-gray-400">{selectedEntry.monitor_id}</span></div>}
-              {selectedEntry.source && <div>Source: <span className="text-gray-400">{selectedEntry.source}</span></div>}
-              {selectedEntry.created_at && <div>Time: <span className="text-gray-400">{new Date(Number(selectedEntry.created_at)).toLocaleString()}</span></div>}
+              {selectedEntry.region && <div>Region: <span className={REGION_COLORS[selectedEntry.region] ?? "text-muted-foreground"}>{selectedEntry.region}</span></div>}
+              {selectedEntry.monitor_id && <div>Monitor: <span className="text-muted-foreground">{selectedEntry.monitor_id}</span></div>}
+              {selectedEntry.source && <div>Source: <span className="text-muted-foreground">{selectedEntry.source}</span></div>}
+              {selectedEntry.created_at && <div>Time: <span className="text-muted-foreground">{new Date(Number(selectedEntry.created_at)).toLocaleString()}</span></div>}
             </div>
             {selectedEntry.source_url && (
               <a href={selectedEntry.source_url} target="_blank" rel="noopener noreferrer"
@@ -1271,46 +1271,46 @@ function AddEntryDialog({ monitorId, configs, onSuccess }: { monitorId?: string;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white">
+        <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-foreground">
           <Plus size={14} className="mr-1" /> Add Entry
         </Button>
       </DialogTrigger>
-      <DialogContent className="bg-gray-900 border-gray-700 text-white max-w-lg">
+      <DialogContent className="bg-background border-border text-foreground max-w-lg">
         <DialogHeader>
           <DialogTitle>New OSINT Entry</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <Select value={form.monitorId} onValueChange={v => setForm(f => ({ ...f, monitorId: v }))}>
-            <SelectTrigger className="bg-gray-800 border-gray-700 text-white"><SelectValue placeholder="Select monitor *" /></SelectTrigger>
-            <SelectContent className="bg-gray-800 border-gray-700">
+            <SelectTrigger className="bg-card border-border text-foreground"><SelectValue placeholder="Select monitor *" /></SelectTrigger>
+            <SelectContent className="bg-card border-border">
               {configs.map((c: any) => (
-                <SelectItem key={c.id} value={c.id} className="text-white">{c.icon} {c.name}</SelectItem>
+                <SelectItem key={c.id} value={c.id} className="text-foreground">{c.icon} {c.name}</SelectItem>
               ))}
             </SelectContent>
           </Select>
-          <Input placeholder="Title *" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} className="bg-gray-800 border-gray-700 text-white" />
-          <Textarea placeholder="Summary" value={form.summary} onChange={e => setForm(f => ({ ...f, summary: e.target.value }))} className="bg-gray-800 border-gray-700 text-white text-sm" rows={3} />
+          <Input placeholder="Title *" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} className="bg-card border-border text-foreground" />
+          <Textarea placeholder="Summary" value={form.summary} onChange={e => setForm(f => ({ ...f, summary: e.target.value }))} className="bg-card border-border text-foreground text-sm" rows={3} />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <Input placeholder="Source" value={form.source} onChange={e => setForm(f => ({ ...f, source: e.target.value }))} className="bg-gray-800 border-gray-700 text-white text-sm" />
+            <Input placeholder="Source" value={form.source} onChange={e => setForm(f => ({ ...f, source: e.target.value }))} className="bg-card border-border text-foreground text-sm" />
             <Select value={form.region} onValueChange={v => setForm(f => ({ ...f, region: v }))}>
-              <SelectTrigger className="bg-gray-800 border-gray-700 text-white text-sm"><SelectValue /></SelectTrigger>
-              <SelectContent className="bg-gray-800 border-gray-700">
-                {["GLOBAL", "APAC", "EMEA", "AMER"].map(r => <SelectItem key={r} value={r} className="text-white">{r}</SelectItem>)}
+              <SelectTrigger className="bg-card border-border text-foreground text-sm"><SelectValue /></SelectTrigger>
+              <SelectContent className="bg-card border-border">
+                {["GLOBAL", "APAC", "EMEA", "AMER"].map(r => <SelectItem key={r} value={r} className="text-foreground">{r}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={form.severity} onValueChange={v => setForm(f => ({ ...f, severity: v }))}>
-              <SelectTrigger className="bg-gray-800 border-gray-700 text-white text-sm"><SelectValue /></SelectTrigger>
-              <SelectContent className="bg-gray-800 border-gray-700">
-                {["low", "medium", "high", "critical"].map(s => <SelectItem key={s} value={s} className="text-white capitalize">{s}</SelectItem>)}
+              <SelectTrigger className="bg-card border-border text-foreground text-sm"><SelectValue /></SelectTrigger>
+              <SelectContent className="bg-card border-border">
+                {["low", "medium", "high", "critical"].map(s => <SelectItem key={s} value={s} className="text-foreground capitalize">{s}</SelectItem>)}
               </SelectContent>
             </Select>
-            <Input placeholder="Location" value={form.location} onChange={e => setForm(f => ({ ...f, location: e.target.value }))} className="bg-gray-800 border-gray-700 text-white text-sm" />
+            <Input placeholder="Location" value={form.location} onChange={e => setForm(f => ({ ...f, location: e.target.value }))} className="bg-card border-border text-foreground text-sm" />
           </div>
-          <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
+          <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
             <input type="checkbox" checked={form.escalated} onChange={e => setForm(f => ({ ...f, escalated: e.target.checked }))} className="rounded" />
             Escalate immediately (sends notification)
           </label>
-          <Button onClick={handleSubmit} className="w-full bg-blue-600 hover:bg-blue-700 text-white">Add Entry</Button>
+          <Button onClick={handleSubmit} className="w-full bg-blue-600 hover:bg-blue-700 text-foreground">Add Entry</Button>
         </div>
       </DialogContent>
     </Dialog>
@@ -1346,11 +1346,11 @@ function FeedSourcesView() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-base font-semibold text-white">RSS Feed Sources</h2>
-          <p className="text-xs text-gray-400 mt-0.5">Manage intelligence feed sources — toggle, add, or remove feeds</p>
+          <h2 className="text-base font-semibold text-foreground">RSS Feed Sources</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">Manage intelligence feed sources — toggle, add, or remove feeds</p>
         </div>
         <div className="flex gap-2">
-          <Button size="sm" variant="outline" className="h-8 text-xs bg-transparent border-gray-700 text-gray-300" onClick={() => refetch()} disabled={isLoading}>
+          <Button size="sm" variant="outline" className="h-8 text-xs bg-transparent border-border text-foreground" onClick={() => refetch()} disabled={isLoading}>
             <RefreshCw size={12} className={`mr-1 ${isLoading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
           <Button size="sm" variant="outline" className="h-8 text-xs bg-transparent border-blue-700/50 text-blue-300" onClick={() => pollMut.mutate()} disabled={pollMut.isPending}>
@@ -1364,28 +1364,28 @@ function FeedSourcesView() {
       </div>
 
       {showAdd && (
-        <div className="bg-gray-900 border border-gray-700 rounded-lg p-4 space-y-3">
-          <h3 className="text-sm font-semibold text-white">New Feed Source</h3>
+        <div className="bg-background border border-border rounded-lg p-4 space-y-3">
+          <h3 className="text-sm font-semibold text-foreground">New Feed Source</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-xs text-gray-400 mb-1 block">Feed Name</label>
-              <Input value={newFeed.name} onChange={e => setNewFeed(p => ({ ...p, name: e.target.value }))} placeholder="e.g. Krebs on Security" className="h-8 text-xs bg-gray-800 border-gray-700" />
+              <label className="text-xs text-muted-foreground mb-1 block">Feed Name</label>
+              <Input value={newFeed.name} onChange={e => setNewFeed(p => ({ ...p, name: e.target.value }))} placeholder="e.g. Krebs on Security" className="h-8 text-xs bg-card border-border" />
             </div>
             <div>
-              <label className="text-xs text-gray-400 mb-1 block">Feed URL</label>
-              <Input value={newFeed.feedUrl} onChange={e => setNewFeed(p => ({ ...p, feedUrl: e.target.value }))} placeholder="https://example.com/feed/" className="h-8 text-xs bg-gray-800 border-gray-700" />
+              <label className="text-xs text-muted-foreground mb-1 block">Feed URL</label>
+              <Input value={newFeed.feedUrl} onChange={e => setNewFeed(p => ({ ...p, feedUrl: e.target.value }))} placeholder="https://example.com/feed/" className="h-8 text-xs bg-card border-border" />
             </div>
             <div>
-              <label className="text-xs text-gray-400 mb-1 block">Monitor Category</label>
+              <label className="text-xs text-muted-foreground mb-1 block">Monitor Category</label>
               <Select value={newFeed.monitorId} onValueChange={v => setNewFeed(p => ({ ...p, monitorId: v }))}>
-                <SelectTrigger className="h-8 text-xs bg-gray-800 border-gray-700"><SelectValue placeholder="Select monitor" /></SelectTrigger>
+                <SelectTrigger className="h-8 text-xs bg-card border-border"><SelectValue placeholder="Select monitor" /></SelectTrigger>
                 <SelectContent>{MONITOR_IDS.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div>
-              <label className="text-xs text-gray-400 mb-1 block">Region</label>
+              <label className="text-xs text-muted-foreground mb-1 block">Region</label>
               <Select value={newFeed.region} onValueChange={v => setNewFeed(p => ({ ...p, region: v }))}>
-                <SelectTrigger className="h-8 text-xs bg-gray-800 border-gray-700"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="h-8 text-xs bg-card border-border"><SelectValue /></SelectTrigger>
                 <SelectContent>{REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
               </Select>
             </div>
@@ -1399,7 +1399,7 @@ function FeedSourcesView() {
         </div>
       )}
 
-      <div className="bg-gray-900 border border-gray-800 rounded-lg overflow-hidden">
+      <div className="bg-background border border-gray-800 rounded-lg overflow-hidden">
         {isLoading ? (
           <div className="py-10 text-center text-gray-500">Loading feed sources...</div>
         ) : feeds.length === 0 ? (
@@ -1415,20 +1415,20 @@ function FeedSourcesView() {
             </thead>
             <tbody className="divide-y divide-gray-800">
               {feeds.map((feed: any) => (
-                <tr key={feed.id} className={`hover:bg-gray-800/40 ${!feed.is_active ? 'opacity-50' : ''}`}>
+                <tr key={feed.id} className={`hover:bg-card/40 ${!feed.is_active ? 'opacity-50' : ''}`}>
                   <td className="px-4 py-2.5">
-                    <button onClick={() => toggleMut.mutate({ id: feed.id, isActive: !feed.is_active })} className="text-gray-400 hover:text-white">
+                    <button onClick={() => toggleMut.mutate({ id: feed.id, isActive: !feed.is_active })} className="text-muted-foreground hover:text-foreground">
                       {feed.is_active ? <ToggleRight size={18} className="text-green-400" /> : <ToggleLeft size={18} />}
                     </button>
                   </td>
                   <td className="px-4 py-2.5">
-                    <div className="text-xs font-medium text-white">{feed.name}</div>
+                    <div className="text-xs font-medium text-foreground">{feed.name}</div>
                     <div className="text-[10px] text-gray-500 truncate max-w-[200px]">{feed.feed_url}</div>
                   </td>
-                  <td className="px-4 py-2.5"><span className="text-[10px] bg-gray-800 text-gray-300 px-2 py-0.5 rounded">{feed.monitor_id}</span></td>
-                  <td className="px-4 py-2.5"><span className={`text-[10px] font-medium ${REGION_COLORS[feed.region] ?? 'text-gray-400'}`}>{feed.region}</span></td>
-                  <td className="px-4 py-2.5 text-[11px] text-gray-400">{feed.last_polled_at ? new Date(feed.last_polled_at).toLocaleString() : 'Never'}</td>
-                  <td className="px-4 py-2.5 text-[11px] text-gray-300">{feed.total_entries_created ?? 0}</td>
+                  <td className="px-4 py-2.5"><span className="text-[10px] bg-card text-foreground px-2 py-0.5 rounded">{feed.monitor_id}</span></td>
+                  <td className="px-4 py-2.5"><span className={`text-[10px] font-medium ${REGION_COLORS[feed.region] ?? 'text-muted-foreground'}`}>{feed.region}</span></td>
+                  <td className="px-4 py-2.5 text-[11px] text-muted-foreground">{feed.last_polled_at ? new Date(feed.last_polled_at).toLocaleString() : 'Never'}</td>
+                  <td className="px-4 py-2.5 text-[11px] text-foreground">{feed.total_entries_created ?? 0}</td>
                   <td className="px-4 py-2.5">
                     {feed.error_count > 0 ? (
                       <div>
@@ -1533,28 +1533,28 @@ export default function Razor() {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-950 text-gray-100">
+    <div className="min-h-screen bg-gray-950 text-foreground">
       {/* Header */}
-      <div className="bg-gray-900 border-b border-gray-800 px-6 py-3">
+      <div className="bg-background border-b border-gray-800 px-6 py-3">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-3">
             <Shield className="text-blue-400" size={22} />
             <div>
-              <h1 className="text-xl font-bold text-white tracking-wide">RAZOR Intelligence</h1>
+              <h1 className="text-xl font-bold text-foreground tracking-wide">RAZOR Intelligence</h1>
             <SopDownloadButton sopKey="razor-intelligence" label="SOP & Working Instructions" variant="compact" />
-              <p className="text-xs text-gray-400">Threat Monitoring & Analysis Platform</p>
+              <p className="text-xs text-muted-foreground">Threat Monitoring & Analysis Platform</p>
             </div>
             <Badge className="bg-green-900 text-green-300 text-[10px] ml-2">OPERATIONAL</Badge>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             {/* Auto-refresh controls */}
-            <div className="flex items-center gap-1.5 text-xs text-gray-400">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <RefreshCw size={12} className={refreshInterval > 0 ? "text-green-400 animate-spin" : ""} style={refreshInterval > 0 ? { animationDuration: '3s' } : {}} />
               <span className="hidden sm:inline">Auto:</span>
               <select
                 value={refreshInterval}
                 onChange={e => setRefreshInterval(Number(e.target.value))}
-                className="bg-gray-800 border border-gray-700 text-gray-300 text-xs rounded px-1.5 py-0.5 cursor-pointer"
+                className="bg-card border border-border text-foreground text-xs rounded px-1.5 py-0.5 cursor-pointer"
               >
                 {REFRESH_OPTIONS.map(o => (
                   <option key={o.value} value={o.value}>{o.label}</option>
@@ -1564,7 +1564,7 @@ export default function Razor() {
             <span className="text-[10px] text-gray-600 hidden sm:inline">
               Updated {lastRefreshed.toLocaleTimeString()}
             </span>
-            <Button variant="ghost" size="sm" onClick={handleRefresh} className="text-gray-400 hover:text-white h-7 text-xs">
+            <Button variant="ghost" size="sm" onClick={handleRefresh} className="text-muted-foreground hover:text-foreground h-7 text-xs">
               <RefreshCw size={12} className="mr-1" /> Refresh
             </Button>
             <AddEntryDialog configs={configs} onSuccess={onEntryAdded} />
@@ -1576,12 +1576,12 @@ export default function Razor() {
             <button
               key={item.id}
               onClick={() => { setActiveView(item.id); setSelectedMonitor(null); }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium whitespace-nowrap transition-colors ${activeView === item.id ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-800'}`}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium whitespace-nowrap transition-colors ${activeView === item.id ? 'bg-blue-600 text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-card'}`}
             >
               {item.icon}
               {item.label}
               {item.badge !== undefined && item.badge > 0 && (
-                <span className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${item.id === 'escalations' ? 'bg-red-600 text-white' : 'bg-gray-700 text-gray-300'}`}>
+                <span className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${item.id === 'escalations' ? 'bg-red-600 text-foreground' : 'bg-gray-700 text-foreground'}`}>
                   {item.badge}
                 </span>
               )}
@@ -1618,30 +1618,30 @@ export default function Razor() {
 
       {/* Global Escalate to Case Dialog */}
       <Dialog open={globalEscalateEntry !== null} onOpenChange={(o) => { if (!o) setGlobalEscalateEntry(null); }}>
-        <DialogContent className="bg-gray-900 border-gray-700 text-white max-w-md">
+        <DialogContent className="bg-background border-border text-foreground max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-white flex items-center gap-2">
+            <DialogTitle className="text-foreground flex items-center gap-2">
               <FolderOpen size={16} className="text-blue-400" /> Escalate to Case
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3 pt-1">
             <div>
-              <Label className="text-xs text-gray-400 mb-1 block">Case Title</Label>
+              <Label className="text-xs text-muted-foreground mb-1 block">Case Title</Label>
               <Input
                 value={globalCaseForm.title}
                 onChange={e => setGlobalCaseForm(f => ({ ...f, title: e.target.value }))}
-                className="bg-gray-800 border-gray-700 text-white text-sm"
+                className="bg-card border-border text-foreground text-sm"
                 placeholder="Case title..."
               />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs text-gray-400 mb-1 block">Region</Label>
+                <Label className="text-xs text-muted-foreground mb-1 block">Region</Label>
                 <Select value={globalCaseForm.region} onValueChange={(v: 'EMEA' | 'APAC' | 'AMER') => setGlobalCaseForm(f => ({ ...f, region: v }))}>
-                  <SelectTrigger className="bg-gray-800 border-gray-700 text-white text-sm h-8">
+                  <SelectTrigger className="bg-card border-border text-foreground text-sm h-8">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="bg-gray-800 border-gray-700">
+                  <SelectContent className="bg-card border-border">
                     <SelectItem value="EMEA">EMEA</SelectItem>
                     <SelectItem value="APAC">APAC</SelectItem>
                     <SelectItem value="AMER">AMER</SelectItem>
@@ -1649,12 +1649,12 @@ export default function Razor() {
                 </Select>
               </div>
               <div>
-                <Label className="text-xs text-gray-400 mb-1 block">Priority</Label>
+                <Label className="text-xs text-muted-foreground mb-1 block">Priority</Label>
                 <Select value={globalCaseForm.priority} onValueChange={(v: 'high' | 'regular') => setGlobalCaseForm(f => ({ ...f, priority: v }))}>
-                  <SelectTrigger className="bg-gray-800 border-gray-700 text-white text-sm h-8">
+                  <SelectTrigger className="bg-card border-border text-foreground text-sm h-8">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="bg-gray-800 border-gray-700">
+                  <SelectContent className="bg-card border-border">
                     <SelectItem value="high">High</SelectItem>
                     <SelectItem value="regular">Regular</SelectItem>
                   </SelectContent>
@@ -1662,21 +1662,21 @@ export default function Razor() {
               </div>
             </div>
             <div>
-              <Label className="text-xs text-gray-400 mb-1 block">Notes (pre-filled from RAZOR entry)</Label>
+              <Label className="text-xs text-muted-foreground mb-1 block">Notes (pre-filled from RAZOR entry)</Label>
               <Textarea
                 value={globalCaseForm.notes}
                 onChange={e => setGlobalCaseForm(f => ({ ...f, notes: e.target.value }))}
-                className="bg-gray-800 border-gray-700 text-white text-xs min-h-[80px]"
+                className="bg-card border-border text-foreground text-xs min-h-[80px]"
                 rows={4}
               />
             </div>
             <div className="flex gap-2 pt-1">
-              <Button size="sm" variant="ghost" onClick={() => setGlobalEscalateEntry(null)} className="flex-1 text-gray-400">Cancel</Button>
+              <Button size="sm" variant="ghost" onClick={() => setGlobalEscalateEntry(null)} className="flex-1 text-muted-foreground">Cancel</Button>
               <Button
                 size="sm"
                 disabled={!globalCaseForm.title.trim() || globalCreateCaseMut.isPending}
                 onClick={confirmGlobalEscalate}
-                className="flex-1 bg-blue-700 hover:bg-blue-600 text-white"
+                className="flex-1 bg-blue-700 hover:bg-blue-600 text-foreground"
               >
                 {globalCreateCaseMut.isPending ? 'Creating...' : 'Create Case'}
               </Button>

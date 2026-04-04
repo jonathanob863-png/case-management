@@ -264,7 +264,7 @@ export default function GeoIntelMap() {
   }, [razorEntries]);
 
   return (
-    <div className="flex flex-col text-white" style={{ minHeight: "calc(100vh - 48px)", background: "#0a0f1a" }}>
+    <div className="flex flex-col text-foreground" style={{ minHeight: "calc(100vh - 48px)", background: "#0a0f1a" }}>
 
       {/* ── Main Map + Feed Row ─────────────────────────────────────────────── */}
       <div className="flex flex-1 overflow-hidden" style={{ height: showIntelTable ? "calc(100vh - 48px - 320px)" : "calc(100vh - 48px)" }}>
@@ -279,7 +279,7 @@ export default function GeoIntelMap() {
                 <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
                 <span className="text-xs font-bold text-red-400 tracking-widest">LIVE</span>
                 <span className="text-xs text-gray-500">·</span>
-                <span className="text-xs text-gray-400">{filteredEntries.length} events</span>
+                <span className="text-xs text-muted-foreground">{filteredEntries.length} events</span>
               </div>
               <div className="flex items-center gap-2">
                 {criticalCount > 0 && (
@@ -367,7 +367,7 @@ export default function GeoIntelMap() {
                       </span>
                     )}
                   </div>
-                  <p className="text-xs font-medium text-gray-200 leading-snug mb-1 line-clamp-2">{entry.title}</p>
+                  <p className="text-xs font-medium text-foreground leading-snug mb-1 line-clamp-2">{entry.title}</p>
                   {(entry.location || entry.region) && (
                     <p className="text-[10px] text-gray-500 flex items-center gap-1">
                       <MapPin size={9} />{entry.location ?? entry.region}
@@ -386,9 +386,9 @@ export default function GeoIntelMap() {
             style={{ background: "rgba(10,15,26,0.85)", backdropFilter: "blur(6px)" }}>
             <div className="flex items-center gap-3">
               <MapPin size={13} className="text-blue-400" />
-              <span className="text-xs font-semibold text-gray-300">Geographic Intelligence Map</span>
+              <span className="text-xs font-semibold text-foreground">Geographic Intelligence Map</span>
               <span className="text-[10px] text-gray-600">·</span>
-              <span className="text-[10px] text-gray-400">{filteredEntries.filter((e: any) => e.lat && e.lng).length} plotted</span>
+              <span className="text-[10px] text-muted-foreground">{filteredEntries.filter((e: any) => e.lat && e.lng).length} plotted</span>
             </div>
             <div className="flex items-center gap-2">
               {/* Choropleth toggle */}
@@ -450,16 +450,16 @@ export default function GeoIntelMap() {
                       {cfg.label} · {(selectedEntry.severity ?? "INFO").toUpperCase()}
                     </span>
                     {selectedEntry.category && (
-                      <span className="text-[10px] px-2 py-0.5 rounded bg-[#1e2a3a] text-gray-400">{selectedEntry.category}</span>
+                      <span className="text-[10px] px-2 py-0.5 rounded bg-[#1e2a3a] text-muted-foreground">{selectedEntry.category}</span>
                     )}
                   </div>
-                  <button onClick={() => setSelectedEntry(null)} className="text-gray-500 hover:text-white shrink-0">
+                  <button onClick={() => setSelectedEntry(null)} className="text-gray-500 hover:text-foreground shrink-0">
                     <X size={14} />
                   </button>
                 </div>
-                <h3 className="text-sm font-bold text-white mb-2 leading-snug">{selectedEntry.title}</h3>
+                <h3 className="text-sm font-bold text-foreground mb-2 leading-snug">{selectedEntry.title}</h3>
                 {selectedEntry.summary && (
-                  <p className="text-xs text-gray-400 leading-relaxed mb-3 line-clamp-4">{selectedEntry.summary}</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed mb-3 line-clamp-4">{selectedEntry.summary}</p>
                 )}
                 <div className="flex items-center justify-between text-[10px] text-gray-600">
                   <span className="flex items-center gap-1">

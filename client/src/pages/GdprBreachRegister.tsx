@@ -77,7 +77,7 @@ function ReportBreachDialog({ onSuccess }: { onSuccess: () => void }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="gap-2 bg-red-600 hover:bg-red-700 text-white"><AlertTriangle size={14} /> Report Breach</Button>
+        <Button className="gap-2 bg-red-600 hover:bg-red-700 text-foreground"><AlertTriangle size={14} /> Report Breach</Button>
       </DialogTrigger>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
@@ -158,7 +158,7 @@ function ReportBreachDialog({ onSuccess }: { onSuccess: () => void }) {
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button className="bg-red-600 hover:bg-red-700 text-white" onClick={() => mutation.mutate({
+            <Button className="bg-red-600 hover:bg-red-700 text-foreground" onClick={() => mutation.mutate({
               title: form.title,
               severity: form.severity,
               breachType: form.breachType,
@@ -286,7 +286,7 @@ function BreachCard({ breach, onUpdate }: { breach: any; onUpdate: () => void })
             )}
             {breach.supervisory_authority_required && !breach.authority_notified_at && (
               <>
-                <Button size="sm" className="gap-1 bg-amber-600 hover:bg-amber-700 text-white" onClick={() => {
+                <Button size="sm" className="gap-1 bg-amber-600 hover:bg-amber-700 text-foreground" onClick={() => {
                   setDraftLoading(true);
                   draftMutation.mutate({ id: breach.id });
                 }} disabled={draftLoading}>

@@ -39,20 +39,20 @@ export default function UnifiedTraining() {
   const [tab, setTab] = useState<Tab>("curriculum");
 
   return (
-    <div style={{ minHeight: "100vh", background: "oklch(0.095 0.010 250)", color: "oklch(0.920 0.004 250)", fontFamily: "'Inter', -apple-system, sans-serif" }}>
+    <div style={{ minHeight: "100vh", background: "var(--background)", color: "var(--foreground)", fontFamily: "'Inter', -apple-system, sans-serif" }}>
       <div style={{ maxWidth: 1280, margin: "0 auto", padding: "36px 32px 64px" }}>
 
         {/* ── Header ─────────────────────────────────────────────────────────── */}
         <div style={{ marginBottom: 32 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
             <div style={{ width: 36, height: 36, borderRadius: 9, background: "oklch(0.620 0.230 250 / 15%)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <GraduationCap style={{ width: 18, height: 18, color: "oklch(0.720 0.180 250)" }} />
+              <GraduationCap style={{ width: 18, height: 18, color: "var(--primary)" }} />
             </div>
             <div>
-              <h1 style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-0.02em", color: "oklch(0.920 0.004 250)", margin: 0 }}>
+              <h1 style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-0.02em", color: "var(--foreground)", margin: 0 }}>
                 Training Portal
               </h1>
-              <p style={{ fontSize: 12, color: "oklch(0.540 0.012 250)", margin: 0 }}>
+              <p style={{ fontSize: 12, color: "var(--muted-foreground)", margin: 0 }}>
                 Onboarding curriculum, learning tracks, and reference videos — all in one place.
               </p>
             </div>
@@ -62,8 +62,8 @@ export default function UnifiedTraining() {
         {/* ── Tab bar ─────────────────────────────────────────────────────────── */}
         <div style={{
           display: "flex", gap: 6, marginBottom: 32,
-          background: "oklch(0.130 0.012 250)",
-          border: "1px solid oklch(1 0 0 / 7%)",
+          background: "var(--card)",
+          border: "1px solid var(--border)",
           borderRadius: 10, padding: 5,
           width: "fit-content",
         }}>
@@ -102,8 +102,8 @@ export default function UnifiedTraining() {
 
         {/* ── Tab description ─────────────────────────────────────────────────── */}
         <div style={{
-          background: "oklch(0.130 0.012 250)",
-          border: "1px solid oklch(1 0 0 / 7%)",
+          background: "var(--card)",
+          border: "1px solid var(--border)",
           borderRadius: 8, padding: "10px 16px", marginBottom: 28,
           fontSize: 12, color: "oklch(0.580 0.012 250)",
         }}>

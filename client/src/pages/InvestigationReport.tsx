@@ -316,7 +316,7 @@ export default function InvestigationReport() {
             >
               <Recycle size={13} className="mr-1.5" /> Recycle Bin {(deletedIrReports as any[]).length > 0 && `(${(deletedIrReports as any[]).length})`}
             </Button>
-            <Button onClick={openNew} className="bg-blue-600 hover:bg-blue-700 text-white">
+            <Button onClick={openNew} className="bg-blue-600 hover:bg-blue-700 text-foreground">
               <Plus className="w-4 h-4 mr-2" /> New Investigation
             </Button>
           </div>
@@ -466,7 +466,7 @@ export default function InvestigationReport() {
           <Button
             onClick={() => handleSave(false)}
             disabled={isSaving}
-            className="bg-blue-600 hover:bg-blue-700 text-white"
+            className="bg-blue-600 hover:bg-blue-700 text-foreground"
           >
             {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
             Save Draft
@@ -496,7 +496,7 @@ export default function InvestigationReport() {
                 <div
                   className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
                     idx === currentStageIdx
-                      ? "bg-blue-600 text-white"
+                      ? "bg-blue-600 text-foreground"
                       : idx < currentStageIdx
                       ? "bg-green-500/20 text-green-400"
                       : "bg-muted text-muted-foreground"
@@ -534,7 +534,7 @@ export default function InvestigationReport() {
                 size="sm"
                 onClick={advanceWorkflow}
                 disabled={currentStageIdx === WORKFLOW_STAGES.length - 1}
-                className="bg-blue-600 hover:bg-blue-700 text-white"
+                className="bg-blue-600 hover:bg-blue-700 text-foreground"
               >
                 Advance <ArrowRight className="w-3 h-3 ml-1" />
               </Button>
@@ -791,7 +791,7 @@ export default function InvestigationReport() {
           <Button
             onClick={() => generatePlanMut.mutate({ caseSummary: planSummary })}
             disabled={generatePlanMut.isPending || !planSummary.trim()}
-            className="bg-blue-600 hover:bg-blue-700 text-white"
+            className="bg-blue-600 hover:bg-blue-700 text-foreground"
           >
             {generatePlanMut.isPending ? (
               <Loader2 className="w-4 h-4 animate-spin mr-2" />
@@ -825,7 +825,7 @@ export default function InvestigationReport() {
                     handleFieldChange("basisOfInvestigation", (report.basisOfInvestigation || "") + "\n\n" + planResult);
                     toast.success("Plan added to Basis of Investigation");
                   }}
-                  className="bg-blue-600 hover:bg-blue-700 text-white"
+                  className="bg-blue-600 hover:bg-blue-700 text-foreground"
                 >
                   <Plus className="w-3 h-3 mr-1" /> Add to Notes
                 </Button>
@@ -839,7 +839,7 @@ export default function InvestigationReport() {
           <Button
             onClick={() => handleSave(false)}
             disabled={isSaving}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-8"
+            className="bg-blue-600 hover:bg-blue-700 text-foreground px-8"
           >
             {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
             Save Report

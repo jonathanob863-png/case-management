@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 const PLAN_COLORS: Record<string, string> = {
-  starter: "bg-gray-700 text-gray-300",
+  starter: "bg-gray-700 text-foreground",
   professional: "bg-blue-900/50 text-blue-300 border-blue-700",
   enterprise: "bg-purple-900/50 text-purple-300 border-purple-700",
 };
@@ -24,7 +24,7 @@ const STATUS_COLORS: Record<string, string> = {
   trial: "bg-yellow-900/40 text-yellow-300 border-yellow-700",
   active: "bg-green-900/40 text-green-300 border-green-700",
   suspended: "bg-red-900/40 text-red-300 border-red-700",
-  cancelled: "bg-gray-800 text-gray-500",
+  cancelled: "bg-card text-gray-500",
 };
 
 const REPORT_PRICES: Record<string, number> = {
@@ -104,7 +104,7 @@ export default function SaasTenantAdmin() {
   return (
 
     <PageLoadingState isLoading={_pageLoading} error={_pageError}>
-    <div style={{ minHeight: "100vh", background: "oklch(0.095 0.010 250)", color: "oklch(0.920 0.004 250)", fontFamily: "'Inter', sans-serif" }}>
+    <div style={{ minHeight: "100vh", background: "var(--background)", color: "var(--foreground)", fontFamily: "'Inter', sans-serif" }}>
       <div style={{ maxWidth: 1280, margin: "0 auto", padding: "36px 32px 64px" }}>
 
         {/* ── Header ─────────────────────────────────────────────────────── */}
@@ -112,18 +112,18 @@ export default function SaasTenantAdmin() {
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             {view !== "list" && (
               <button onClick={() => { setView("list"); setSelectedId(null); }}
-                style={{ background: "none", border: "none", color: "oklch(0.620 0.230 250)", cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", gap: 4 }}>
+                style={{ background: "none", border: "none", color: "var(--primary)", cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", gap: 4 }}>
                 ← Back
               </button>
             )}
             <div style={{ width: 36, height: 36, borderRadius: 9, background: "oklch(0.620 0.230 250 / 15%)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <Building2 style={{ width: 18, height: 18, color: "oklch(0.720 0.180 250)" }} />
+              <Building2 style={{ width: 18, height: 18, color: "var(--primary)" }} />
             </div>
             <div>
               <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0, letterSpacing: "-0.02em" }}>
                 {view === "list" ? "Tenant Admin" : view === "create" ? "New Tenant" : tenant?.name ?? "Tenant Detail"}
               </h1>
-              <p style={{ fontSize: 11, color: "oklch(0.540 0.012 250)", margin: 0 }}>
+              <p style={{ fontSize: 11, color: "var(--muted-foreground)", margin: 0 }}>
                 {view === "list" ? "Manage client workspaces, billing, and AI autonomy" : ""}
               </p>
             </div>
@@ -147,11 +147,11 @@ export default function SaasTenantAdmin() {
               { label: "Paid Revenue", value: `£${Number(stats.paidRevenue || 0).toLocaleString()}`, icon: BarChart2 },
             ].map(s => (
               <div key={s.label} style={{
-                background: "oklch(0.130 0.012 250)", border: "1px solid oklch(1 0 0 / 7%)",
+                background: "var(--card)", border: "1px solid var(--border)",
                 borderRadius: 8, padding: "12px 16px", flex: "1 1 130px", minWidth: 110,
               }}>
-                <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "oklch(0.540 0.012 250)", marginBottom: 6 }}>{s.label}</div>
-                <div style={{ fontSize: 22, fontWeight: 800, color: "oklch(0.720 0.180 250)" }}>{String(s.value)}</div>
+                <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--muted-foreground)", marginBottom: 6 }}>{s.label}</div>
+                <div style={{ fontSize: 22, fontWeight: 800, color: "var(--primary)" }}>{String(s.value)}</div>
               </div>
             ))}
           </div>
@@ -159,9 +159,9 @@ export default function SaasTenantAdmin() {
 
         {/* ── Tenant list ────────────────────────────────────────────────── */}
         {view === "list" && (
-          <div style={{ background: "oklch(0.130 0.012 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10, overflow: "hidden" }}>
+          <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10, overflow: "hidden" }}>
             {!tenants?.length ? (
-              <div style={{ padding: 48, textAlign: "center", color: "oklch(0.540 0.012 250)" }}>
+              <div style={{ padding: 48, textAlign: "center", color: "var(--muted-foreground)" }}>
                 <Building2 size={32} style={{ margin: "0 auto 12px", opacity: 0.4 }} />
                 <p style={{ fontSize: 14 }}>No tenants yet. Create your first client workspace.</p>
               </div>
@@ -177,11 +177,11 @@ export default function SaasTenantAdmin() {
                 onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
               >
                 <div style={{ width: 36, height: 36, borderRadius: 8, background: "oklch(0.620 0.230 250 / 12%)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                  <Building2 size={16} style={{ color: "oklch(0.720 0.180 250)" }} />
+                  <Building2 size={16} style={{ color: "var(--primary)" }} />
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: "oklch(0.920 0.004 250)" }}>{t.name}</div>
-                  <div style={{ fontSize: 11, color: "oklch(0.540 0.012 250)" }}>{t.industry || "—"} · {t.region || "—"} · {t.userCount ?? 0} users</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: "var(--foreground)" }}>{t.name}</div>
+                  <div style={{ fontSize: 11, color: "var(--muted-foreground)" }}>{t.industry || "—"} · {t.region || "—"} · {t.userCount ?? 0} users</div>
                 </div>
                 <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                   <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 4, border: "1px solid", ...(STATUS_COLORS[t.status] ? {} : {}) }} className={STATUS_COLORS[t.status]}>
@@ -196,7 +196,7 @@ export default function SaasTenantAdmin() {
                     </span>
                   )}
                 </div>
-                <ChevronRight size={14} style={{ color: "oklch(0.540 0.012 250)", flexShrink: 0 }} />
+                <ChevronRight size={14} style={{ color: "var(--muted-foreground)", flexShrink: 0 }} />
               </div>
             ))}
           </div>
@@ -205,7 +205,7 @@ export default function SaasTenantAdmin() {
         {/* ── Create form ────────────────────────────────────────────────── */}
         {view === "create" && (
           <div style={{ maxWidth: 560 }}>
-            <div style={{ background: "oklch(0.130 0.012 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10, padding: 28, display: "flex", flexDirection: "column", gap: 16 }}>
+            <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10, padding: 28, display: "flex", flexDirection: "column", gap: 16 }}>
               {[
                 { label: "Organisation Name *", key: "name", type: "text", placeholder: "Acme Security Ltd" },
                 { label: "Industry", key: "industry", type: "text", placeholder: "Financial Services" },
@@ -219,7 +219,7 @@ export default function SaasTenantAdmin() {
                     placeholder={f.placeholder}
                     value={(form as any)[f.key]}
                     onChange={e => setForm(p => ({ ...p, [f.key]: e.target.value }))}
-                    style={{ width: "100%", boxSizing: "border-box", background: "oklch(0.095 0.010 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 7, padding: "9px 12px", color: "oklch(0.920 0.004 250)", fontSize: 13, fontFamily: "inherit", outline: "none" }}
+                    style={{ width: "100%", boxSizing: "border-box", background: "var(--background)", border: "1px solid var(--border)", borderRadius: 7, padding: "9px 12px", color: "var(--foreground)", fontSize: 13, fontFamily: "inherit", outline: "none" }}
                   />
                 </div>
               ))}
@@ -227,7 +227,7 @@ export default function SaasTenantAdmin() {
                 <div>
                   <label style={{ fontSize: 11, fontWeight: 600, color: "oklch(0.620 0.012 250)", display: "block", marginBottom: 5, textTransform: "uppercase", letterSpacing: "0.06em" }}>Plan Tier</label>
                   <select value={form.planTier} onChange={e => setForm(p => ({ ...p, planTier: e.target.value as any }))}
-                    style={{ width: "100%", background: "oklch(0.095 0.010 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 7, padding: "9px 12px", color: "oklch(0.920 0.004 250)", fontSize: 13, fontFamily: "inherit", outline: "none" }}>
+                    style={{ width: "100%", background: "var(--background)", border: "1px solid var(--border)", borderRadius: 7, padding: "9px 12px", color: "var(--foreground)", fontSize: 13, fontFamily: "inherit", outline: "none" }}>
                     <option value="starter">Starter</option>
                     <option value="professional">Professional</option>
                     <option value="enterprise">Enterprise</option>
@@ -237,7 +237,7 @@ export default function SaasTenantAdmin() {
                   <label style={{ fontSize: 11, fontWeight: 600, color: "oklch(0.620 0.012 250)", display: "block", marginBottom: 5, textTransform: "uppercase", letterSpacing: "0.06em" }}>Seat Count</label>
                   <input type="number" min={1} value={form.seatCount}
                     onChange={e => setForm(p => ({ ...p, seatCount: Number(e.target.value) }))}
-                    style={{ width: "100%", boxSizing: "border-box", background: "oklch(0.095 0.010 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 7, padding: "9px 12px", color: "oklch(0.920 0.004 250)", fontSize: 13, fontFamily: "inherit", outline: "none" }}
+                    style={{ width: "100%", boxSizing: "border-box", background: "var(--background)", border: "1px solid var(--border)", borderRadius: 7, padding: "9px 12px", color: "var(--foreground)", fontSize: 13, fontFamily: "inherit", outline: "none" }}
                   />
                 </div>
               </div>
@@ -245,7 +245,7 @@ export default function SaasTenantAdmin() {
                 <label style={{ fontSize: 11, fontWeight: 600, color: "oklch(0.620 0.012 250)", display: "block", marginBottom: 5, textTransform: "uppercase", letterSpacing: "0.06em" }}>Notes</label>
                 <textarea value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))}
                   rows={3} placeholder="Contract details, special requirements..."
-                  style={{ width: "100%", boxSizing: "border-box", background: "oklch(0.095 0.010 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 7, padding: "9px 12px", color: "oklch(0.920 0.004 250)", fontSize: 13, fontFamily: "inherit", outline: "none", resize: "vertical" }}
+                  style={{ width: "100%", boxSizing: "border-box", background: "var(--background)", border: "1px solid var(--border)", borderRadius: 7, padding: "9px 12px", color: "var(--foreground)", fontSize: 13, fontFamily: "inherit", outline: "none", resize: "vertical" }}
                 />
               </div>
               <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", paddingTop: 8 }}>
@@ -265,7 +265,7 @@ export default function SaasTenantAdmin() {
             {/* Left: Info + Status */}
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               {/* Info card */}
-              <div style={{ background: "oklch(0.130 0.012 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10, padding: 20 }}>
+              <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10, padding: 20 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: "oklch(0.620 0.012 250)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 14 }}>Tenant Info</div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                   {[
@@ -277,8 +277,8 @@ export default function SaasTenantAdmin() {
                     { label: "Trial Ends", value: tenant.trialEndsAt ? new Date(tenant.trialEndsAt).toLocaleDateString() : "—" },
                   ].map(f => (
                     <div key={f.label}>
-                      <div style={{ fontSize: 9, fontWeight: 700, color: "oklch(0.540 0.012 250)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 2 }}>{f.label}</div>
-                      <div style={{ fontSize: 12, color: "oklch(0.820 0.008 250)", fontFamily: f.label === "Ref" || f.label === "Slug" ? "monospace" : "inherit" }}>{String(f.value)}</div>
+                      <div style={{ fontSize: 9, fontWeight: 700, color: "var(--muted-foreground)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 2 }}>{f.label}</div>
+                      <div style={{ fontSize: 12, color: "var(--foreground)", fontFamily: f.label === "Ref" || f.label === "Slug" ? "monospace" : "inherit" }}>{String(f.value)}</div>
                     </div>
                   ))}
                 </div>
@@ -299,20 +299,20 @@ export default function SaasTenantAdmin() {
               </div>
 
               {/* Users */}
-              <div style={{ background: "oklch(0.130 0.012 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10, padding: 20 }}>
+              <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10, padding: 20 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: "oklch(0.620 0.012 250)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 12 }}>
                   Users ({tenant.users?.length ?? 0})
                 </div>
                 {!tenant.users?.length ? (
-                  <p style={{ fontSize: 12, color: "oklch(0.540 0.012 250)" }}>No users yet — send an invite below.</p>
+                  <p style={{ fontSize: 12, color: "var(--muted-foreground)" }}>No users yet — send an invite below.</p>
                 ) : tenant.users.map((u: any) => (
                   <div key={u.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "7px 0", borderBottom: "1px solid oklch(1 0 0 / 5%)" }}>
-                    <div style={{ width: 28, height: 28, borderRadius: "50%", background: "oklch(0.620 0.230 250 / 15%)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, color: "oklch(0.720 0.180 250)", flexShrink: 0 }}>
+                    <div style={{ width: 28, height: 28, borderRadius: "50%", background: "oklch(0.620 0.230 250 / 15%)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, color: "var(--primary)", flexShrink: 0 }}>
                       {(u.userName || u.userEmail || "?")[0].toUpperCase()}
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 12, fontWeight: 600, color: "oklch(0.880 0.006 250)" }}>{u.userName || u.userEmail}</div>
-                      <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)" }}>{u.role}</div>
+                      <div style={{ fontSize: 12, fontWeight: 600, color: "var(--foreground)" }}>{u.userName || u.userEmail}</div>
+                      <div style={{ fontSize: 10, color: "var(--muted-foreground)" }}>{u.role}</div>
                     </div>
                     <span style={{ fontSize: 9, fontWeight: 700, padding: "1px 6px", borderRadius: 4, background: u.status === "active" ? "oklch(0.680 0.180 145 / 15%)" : "oklch(0.580 0.240 27 / 15%)", color: u.status === "active" ? "oklch(0.760 0.150 145)" : "oklch(0.700 0.200 27)" }}>
                       {u.status}
@@ -322,24 +322,24 @@ export default function SaasTenantAdmin() {
               </div>
 
               {/* Send invite */}
-              <div style={{ background: "oklch(0.130 0.012 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10, padding: 20 }}>
+              <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10, padding: 20 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: "oklch(0.620 0.012 250)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 12 }}>Send Invite</div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   <input type="email" placeholder="user@client.com (optional)"
                     value={inviteForm.email}
                     onChange={e => setInviteForm(p => ({ ...p, email: e.target.value }))}
-                    style={{ background: "oklch(0.095 0.010 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 7, padding: "8px 12px", color: "oklch(0.920 0.004 250)", fontSize: 13, fontFamily: "inherit", outline: "none" }}
+                    style={{ background: "var(--background)", border: "1px solid var(--border)", borderRadius: 7, padding: "8px 12px", color: "var(--foreground)", fontSize: 13, fontFamily: "inherit", outline: "none" }}
                   />
                   <div style={{ display: "flex", gap: 8 }}>
                     <select value={inviteForm.role} onChange={e => setInviteForm(p => ({ ...p, role: e.target.value as any }))}
-                      style={{ flex: 1, background: "oklch(0.095 0.010 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 7, padding: "8px 12px", color: "oklch(0.920 0.004 250)", fontSize: 13, fontFamily: "inherit", outline: "none" }}>
+                      style={{ flex: 1, background: "var(--background)", border: "1px solid var(--border)", borderRadius: 7, padding: "8px 12px", color: "var(--foreground)", fontSize: 13, fontFamily: "inherit", outline: "none" }}>
                       <option value="owner">Owner</option>
                       <option value="admin">Admin</option>
                       <option value="analyst">Analyst</option>
                       <option value="viewer">Viewer</option>
                     </select>
                     <select value={inviteForm.expiryDays} onChange={e => setInviteForm(p => ({ ...p, expiryDays: Number(e.target.value) }))}
-                      style={{ flex: 1, background: "oklch(0.095 0.010 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 7, padding: "8px 12px", color: "oklch(0.920 0.004 250)", fontSize: 13, fontFamily: "inherit", outline: "none" }}>
+                      style={{ flex: 1, background: "var(--background)", border: "1px solid var(--border)", borderRadius: 7, padding: "8px 12px", color: "var(--foreground)", fontSize: 13, fontFamily: "inherit", outline: "none" }}>
                       <option value={3}>3 days</option>
                       <option value={7}>7 days</option>
                       <option value={14}>14 days</option>
@@ -353,13 +353,13 @@ export default function SaasTenantAdmin() {
                 </div>
                 {/* Recent invites */}
                 {tenant.invites?.slice(0, 3).map((inv: any) => (
-                  <div key={inv.id} style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8, padding: "6px 10px", background: "oklch(0.095 0.010 250)", borderRadius: 6 }}>
-                    <Mail size={11} style={{ color: "oklch(0.540 0.012 250)", flexShrink: 0 }} />
+                  <div key={inv.id} style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8, padding: "6px 10px", background: "var(--background)", borderRadius: 6 }}>
+                    <Mail size={11} style={{ color: "var(--muted-foreground)", flexShrink: 0 }} />
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 11, color: "oklch(0.820 0.008 250)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      <div style={{ fontSize: 11, color: "var(--foreground)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {inv.email || "Open invite"} · {inv.role}
                       </div>
-                      <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)" }}>
+                      <div style={{ fontSize: 9, color: "var(--muted-foreground)" }}>
                         {inv.status} · expires {new Date(inv.expiresAt).toLocaleDateString()}
                       </div>
                     </div>
@@ -378,18 +378,18 @@ export default function SaasTenantAdmin() {
             {/* Right: Billing + AI Config */}
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               {/* Add billing record */}
-              <div style={{ background: "oklch(0.130 0.012 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10, padding: 20 }}>
+              <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10, padding: 20 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: "oklch(0.620 0.012 250)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 12 }}>Log Report Charge</div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   <select value={billingForm.reportType} onChange={e => setBillingForm(p => ({ ...p, reportType: e.target.value }))}
-                    style={{ background: "oklch(0.095 0.010 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 7, padding: "8px 12px", color: "oklch(0.920 0.004 250)", fontSize: 13, fontFamily: "inherit", outline: "none" }}>
+                    style={{ background: "var(--background)", border: "1px solid var(--border)", borderRadius: 7, padding: "8px 12px", color: "var(--foreground)", fontSize: 13, fontFamily: "inherit", outline: "none" }}>
                     {Object.entries(REPORT_PRICES).map(([k, v]) => (
                       <option key={k} value={k}>{k.toUpperCase()} — £{v}</option>
                     ))}
                   </select>
                   <input placeholder="Notes (optional)" value={billingForm.notes}
                     onChange={e => setBillingForm(p => ({ ...p, notes: e.target.value }))}
-                    style={{ background: "oklch(0.095 0.010 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 7, padding: "8px 12px", color: "oklch(0.920 0.004 250)", fontSize: 13, fontFamily: "inherit", outline: "none" }}
+                    style={{ background: "var(--background)", border: "1px solid var(--border)", borderRadius: 7, padding: "8px 12px", color: "var(--foreground)", fontSize: 13, fontFamily: "inherit", outline: "none" }}
                   />
                   <Button onClick={() => addBilling.mutate({ tenantId: tenant.id, reportType: billingForm.reportType, amount: REPORT_PRICES[billingForm.reportType] ?? 300, notes: billingForm.notes })}
                     disabled={addBilling.isPending} variant="outline" className="gap-2">
@@ -399,24 +399,24 @@ export default function SaasTenantAdmin() {
               </div>
 
               {/* Billing records */}
-              <div style={{ background: "oklch(0.130 0.012 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10, padding: 20 }}>
+              <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10, padding: 20 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: "oklch(0.620 0.012 250)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 12 }}>
                   Billing Records ({tenant.billing?.length ?? 0})
                 </div>
                 {!tenant.billing?.length ? (
-                  <p style={{ fontSize: 12, color: "oklch(0.540 0.012 250)" }}>No charges logged yet.</p>
+                  <p style={{ fontSize: 12, color: "var(--muted-foreground)" }}>No charges logged yet.</p>
                 ) : (
                   <div style={{ maxHeight: 280, overflowY: "auto" }}>
                     {tenant.billing.map((b: any) => (
                       <div key={b.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "7px 0", borderBottom: "1px solid oklch(1 0 0 / 5%)" }}>
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontSize: 12, fontWeight: 600, color: "oklch(0.880 0.006 250)" }}>{b.reportType.toUpperCase()}</div>
-                          <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)" }}>{new Date(b.createdAt).toLocaleDateString()} · {b.notes || "—"}</div>
+                          <div style={{ fontSize: 12, fontWeight: 600, color: "var(--foreground)" }}>{b.reportType.toUpperCase()}</div>
+                          <div style={{ fontSize: 10, color: "var(--muted-foreground)" }}>{new Date(b.createdAt).toLocaleDateString()} · {b.notes || "—"}</div>
                         </div>
-                        <div style={{ fontSize: 13, fontWeight: 700, color: "oklch(0.720 0.180 250)" }}>£{Number(b.amount).toLocaleString()}</div>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: "var(--primary)" }}>£{Number(b.amount).toLocaleString()}</div>
                         <select value={b.status}
                           onChange={e => updateBilling.mutate({ id: b.id, status: e.target.value as any })}
-                          style={{ fontSize: 10, background: "oklch(0.095 0.010 250)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 5, padding: "3px 6px", color: "oklch(0.820 0.008 250)", fontFamily: "inherit", cursor: "pointer" }}>
+                          style={{ fontSize: 10, background: "var(--background)", border: "1px solid var(--border)", borderRadius: 5, padding: "3px 6px", color: "var(--foreground)", fontFamily: "inherit", cursor: "pointer" }}>
                           <option value="pending">Pending</option>
                           <option value="invoiced">Invoiced</option>
                           <option value="paid">Paid</option>
@@ -430,9 +430,9 @@ export default function SaasTenantAdmin() {
 
               {/* AI Autonomy config */}
               {tenant.aiConfig && (
-                <div style={{ background: "oklch(0.130 0.012 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10, padding: 20 }}>
+                <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10, padding: 20 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 14 }}>
-                    <Zap size={13} style={{ color: "oklch(0.720 0.180 250)" }} />
+                    <Zap size={13} style={{ color: "var(--primary)" }} />
                     <div style={{ fontSize: 12, fontWeight: 700, color: "oklch(0.620 0.012 250)", textTransform: "uppercase", letterSpacing: "0.06em" }}>AI Analyst Autonomy</div>
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -443,7 +443,7 @@ export default function SaasTenantAdmin() {
                       { key: "humanApprovalForCritical", label: "Human Approval for Critical" },
                     ].map(f => (
                       <div key={f.key} style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                        <span style={{ fontSize: 12, color: "oklch(0.820 0.008 250)" }}>{f.label}</span>
+                        <span style={{ fontSize: 12, color: "var(--foreground)" }}>{f.label}</span>
                         <button
                           onClick={() => {
                             const current = Boolean(tenant.aiConfig[f.key]);
@@ -456,7 +456,7 @@ export default function SaasTenantAdmin() {
                           }}
                         >
                           <div style={{
-                            width: 14, height: 14, borderRadius: "50%", background: "white",
+                            width: 14, height: 14, borderRadius: "50%", background: "var(--card)",
                             position: "absolute", top: 3, transition: "left 0.2s",
                             left: tenant.aiConfig[f.key] ? 19 : 3,
                           }} />
@@ -464,11 +464,11 @@ export default function SaasTenantAdmin() {
                       </div>
                     ))}
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                      <span style={{ fontSize: 12, color: "oklch(0.820 0.008 250)" }}>FP Confidence Threshold</span>
-                      <span style={{ fontSize: 13, fontWeight: 700, color: "oklch(0.720 0.180 250)" }}>{tenant.aiConfig.fpConfidenceThreshold}%</span>
+                      <span style={{ fontSize: 12, color: "var(--foreground)" }}>FP Confidence Threshold</span>
+                      <span style={{ fontSize: 13, fontWeight: 700, color: "var(--primary)" }}>{tenant.aiConfig.fpConfidenceThreshold}%</span>
                     </div>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                      <span style={{ fontSize: 12, color: "oklch(0.820 0.008 250)" }}>L1 Max Severity</span>
+                      <span style={{ fontSize: 12, color: "var(--foreground)" }}>L1 Max Severity</span>
                       <span style={{ fontSize: 12, fontWeight: 700, color: "oklch(0.800 0.160 65)", textTransform: "uppercase" }}>{tenant.aiConfig.l1MaxSeverity}</span>
                     </div>
                   </div>

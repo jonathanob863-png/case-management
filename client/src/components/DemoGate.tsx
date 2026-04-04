@@ -194,7 +194,7 @@ function DemoBanner({ onRequestAccess }: { onRequestAccess: () => void }) {
       </span>
       <button
         onClick={onRequestAccess}
-        style={{ background: "white", border: "none", borderRadius: 6, padding: "5px 14px", fontSize: 12, fontWeight: 700, color: "#1d4ed8", cursor: "pointer", fontFamily: "inherit", flexShrink: 0 }}
+        style={{ background: "var(--card)", border: "none", borderRadius: 6, padding: "5px 14px", fontSize: 12, fontWeight: 700, color: "#1d4ed8", cursor: "pointer", fontFamily: "inherit", flexShrink: 0 }}
       >
         Request Access
       </button>

@@ -52,7 +52,7 @@ export default function NotificationRules() {
   const selectedTrigger = (triggerTypes as any[]).find((t: any) => t.key === form.triggerType);
 
   return (
-    <div className="min-h-screen bg-[#0a0f1a] text-white p-6">
+    <div className="min-h-screen bg-[#0a0f1a] text-foreground p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
@@ -60,8 +60,8 @@ export default function NotificationRules() {
             <Bell size={20} className="text-orange-400" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white">Notification Rules</h1>
-            <p className="text-sm text-slate-400">Configure automated alerts for intelligence events, case changes, and compliance triggers</p>
+            <h1 className="text-xl font-bold text-foreground">Notification Rules</h1>
+            <p className="text-sm text-muted-foreground">Configure automated alerts for intelligence events, case changes, and compliance triggers</p>
           </div>
         </div>
         <Button size="sm" className="bg-orange-600 hover:bg-orange-700" onClick={() => setShowDialog(true)}>
@@ -70,10 +70,10 @@ export default function NotificationRules() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-4 bg-slate-800/30 rounded-lg p-1 w-fit">
+      <div className="flex gap-1 mb-4 bg-card/30 rounded-lg p-1 w-fit">
         {[["rules", "Rules"], ["log", "Activity Log"]].map(([tab, label]) => (
           <button key={tab} onClick={() => setActiveTab(tab as any)}
-            className={`px-4 py-1.5 rounded text-sm font-medium transition-colors ${activeTab === tab ? "bg-slate-700 text-white" : "text-slate-400 hover:text-white"}`}>
+            className={`px-4 py-1.5 rounded text-sm font-medium transition-colors ${activeTab === tab ? "bg-slate-700 text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
             {label}
           </button>
         ))}
@@ -93,20 +93,20 @@ export default function NotificationRules() {
               ) : (rules as any[]).map((rule: any) => {
                 const trigger = (triggerTypes as any[]).find((t: any) => t.key === rule.trigger_type);
                 return (
-                  <div key={rule.id} className="bg-slate-800/30 border border-slate-700/50 rounded-lg p-4 flex items-center justify-between">
+                  <div key={rule.id} className="bg-card/30 border border-border/50 rounded-lg p-4 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <Switch checked={!!rule.is_active}
                         onCheckedChange={v => toggleMutation.mutate({ id: rule.id, isActive: v })} />
                       <div>
-                        <div className="font-medium text-white">{rule.name}</div>
-                        <div className="text-xs text-slate-400 mt-0.5">
+                        <div className="font-medium text-foreground">{rule.name}</div>
+                        <div className="text-xs text-muted-foreground mt-0.5">
                           {trigger?.label ?? rule.trigger_type}
                           {rule.trigger_value && <span className="text-orange-400 ml-1">→ {rule.trigger_value}</span>}
                         </div>
                         <div className="flex items-center gap-2 mt-1">
                           {rule.notify_via_in_app && <Badge className="text-xs bg-blue-500/20 text-blue-400 border-blue-500/30">In-App</Badge>}
                           {rule.notify_via_owner && <Badge className="text-xs bg-purple-500/20 text-purple-400 border-purple-500/30">Owner Alert</Badge>}
-                          {rule.is_global && <Badge className="text-xs bg-slate-500/20 text-slate-400 border-slate-500/30">Global</Badge>}
+                          {rule.is_global && <Badge className="text-xs bg-slate-500/20 text-muted-foreground border-slate-500/30">Global</Badge>}
                         </div>
                       </div>
                     </div>
@@ -130,7 +130,7 @@ export default function NotificationRules() {
               <Button
                 size="sm"
                 variant="outline"
-                className="border-slate-600 text-slate-300 hover:bg-slate-700 gap-1.5"
+                className="border-border text-foreground hover:bg-slate-700 gap-1.5"
                 onClick={() => {
                   const rows = (logs as any[]).map((l: any) => [
                     l.id, l.rule_name ?? '', l.event_type ?? '', new Date(l.fired_at).toISOString()
@@ -157,11 +157,11 @@ export default function NotificationRules() {
                   <p>No rule firings yet. Rules will appear here when triggered.</p>
                 </div>
               ) : (logs as any[]).map((log: any) => (
-                <div key={log.id} className="bg-slate-800/30 border border-slate-700/50 rounded-lg p-3 flex items-center gap-3">
+                <div key={log.id} className="bg-card/30 border border-border/50 rounded-lg p-3 flex items-center gap-3">
                   <CheckCircle size={14} className="text-emerald-400 flex-shrink-0" />
                   <div className="flex-1">
-                    <div className="text-sm font-medium text-white">{log.rule_name ?? "Unknown Rule"}</div>
-                    <div className="text-xs text-slate-400">{log.event_type} · {new Date(log.fired_at).toLocaleString()}</div>
+                    <div className="text-sm font-medium text-foreground">{log.rule_name ?? "Unknown Rule"}</div>
+                    <div className="text-xs text-muted-foreground">{log.event_type} · {new Date(log.fired_at).toLocaleString()}</div>
                   </div>
                 </div>
               ))}
@@ -172,18 +172,18 @@ export default function NotificationRules() {
 
       {/* Create Dialog */}
       <Dialog open={showDialog} onOpenChange={setShowDialog}>
-        <DialogContent className="bg-slate-900 border-slate-700 text-white max-w-md">
+        <DialogContent className="bg-background border-border text-foreground max-w-md">
           <DialogHeader><DialogTitle>New Notification Rule</DialogTitle></DialogHeader>
           <div className="space-y-3 mt-2">
             <Input placeholder="Rule Name *" value={form.name}
               onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
-              className="bg-slate-800 border-slate-600 text-white" />
+              className="bg-card border-border text-foreground" />
 
             <div>
-              <Label className="text-xs text-slate-400 mb-1 block">Trigger</Label>
+              <Label className="text-xs text-muted-foreground mb-1 block">Trigger</Label>
               <Select value={form.triggerType} onValueChange={v => setForm(p => ({ ...p, triggerType: v, triggerValue: "" }))}>
-                <SelectTrigger className="bg-slate-800 border-slate-600 text-white"><SelectValue /></SelectTrigger>
-                <SelectContent className="bg-slate-800 border-slate-700">
+                <SelectTrigger className="bg-card border-border text-foreground"><SelectValue /></SelectTrigger>
+                <SelectContent className="bg-card border-border">
                   {(triggerTypes as any[]).map((t: any) => (
                     <SelectItem key={t.key} value={t.key}>{t.label}</SelectItem>
                   ))}
@@ -195,17 +195,17 @@ export default function NotificationRules() {
             {TRIGGER_NEEDS_VALUE.has(form.triggerType) && (
               <Input placeholder={TRIGGER_VALUE_HINTS[form.triggerType] ?? "Value"} value={form.triggerValue}
                 onChange={e => setForm(p => ({ ...p, triggerValue: e.target.value }))}
-                className="bg-slate-800 border-slate-600 text-white" />
+                className="bg-card border-border text-foreground" />
             )}
 
-            <div className="border border-slate-700 rounded-lg p-3 space-y-2">
-              <div className="text-xs text-slate-400 uppercase tracking-wider">Notification Channels</div>
+            <div className="border border-border rounded-lg p-3 space-y-2">
+              <div className="text-xs text-muted-foreground uppercase tracking-wider">Notification Channels</div>
               <div className="flex items-center justify-between">
-                <Label className="text-sm text-slate-300">In-App Notification</Label>
+                <Label className="text-sm text-foreground">In-App Notification</Label>
                 <Switch checked={form.notifyViaInApp} onCheckedChange={v => setForm(p => ({ ...p, notifyViaInApp: v }))} />
               </div>
               <div className="flex items-center justify-between">
-                <Label className="text-sm text-slate-300">Owner Alert (email)</Label>
+                <Label className="text-sm text-foreground">Owner Alert (email)</Label>
                 <Switch checked={form.notifyViaOwner} onCheckedChange={v => setForm(p => ({ ...p, notifyViaOwner: v }))} />
               </div>
             </div>

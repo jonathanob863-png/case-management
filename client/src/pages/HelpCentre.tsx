@@ -180,8 +180,8 @@ function renderMarkdown(md: string): string {
     .replace(/\*(.+?)\*/g, "<em>$1</em>")
     .replace(/`(.+?)`/g, "<code class='bg-[#161b22] px-1 rounded text-xs font-mono text-blue-300'>$1</code>")
     .replace(/^---$/gm, "<hr class='my-4 border-[#30363d]' />")
-    .replace(/^- (.+)$/gm, "<li class='ml-4 list-disc text-sm text-gray-400'>$1</li>")
-    .replace(/^\d+\. (.+)$/gm, "<li class='ml-4 list-decimal text-sm text-gray-400'>$1</li>")
+    .replace(/^- (.+)$/gm, "<li class='ml-4 list-disc text-sm text-muted-foreground'>$1</li>")
+    .replace(/^\d+\. (.+)$/gm, "<li class='ml-4 list-decimal text-sm text-muted-foreground'>$1</li>")
     .replace(/(<li[^]*?<\/li>\n?)+/g, (list) => `<ul class='my-2 space-y-1'>${list}</ul>`)
     .replace(/\n\n/g, "<br/><br/>")
     .replace(/\n/g, "<br/>");
@@ -226,29 +226,29 @@ function CmsArticleEditor({ article, onClose, onSaved }: {
     <div className="fixed inset-0 bg-black/70 z-50 flex items-start justify-center pt-8 px-4 overflow-y-auto">
       <div className="bg-[#0d1117] border border-[#30363d] rounded-lg w-full max-w-4xl mb-8">
         <div className="flex items-center justify-between p-4 border-b border-[#21262d]">
-          <h2 className="font-semibold text-white">{article?.id ? "Edit Article" : "New Article"}</h2>
+          <h2 className="font-semibold text-foreground">{article?.id ? "Edit Article" : "New Article"}</h2>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setPreview(!preview)} className="text-gray-400">
+            <Button variant="ghost" size="sm" onClick={() => setPreview(!preview)} className="text-muted-foreground">
               {preview ? <Edit2 size={14} className="mr-1" /> : <Eye size={14} className="mr-1" />}
               {preview ? "Edit" : "Preview"}
             </Button>
-            <Button variant="ghost" size="sm" onClick={onClose} className="text-gray-400"><X size={14} /></Button>
+            <Button variant="ghost" size="sm" onClick={onClose} className="text-muted-foreground"><X size={14} /></Button>
           </div>
         </div>
         <div className="p-4 space-y-4">
           <div>
             <label className="text-xs font-medium text-gray-500 mb-1 block">Title</label>
-            <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Article title..." className="w-full h-9 px-3 rounded-md bg-[#161b22] border border-[#30363d] text-gray-200 text-sm focus:outline-none focus:border-blue-500" />
+            <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Article title..." className="w-full h-9 px-3 rounded-md bg-[#161b22] border border-[#30363d] text-foreground text-sm focus:outline-none focus:border-blue-500" />
           </div>
           <div className="flex gap-3">
             <div className="flex-1">
               <label className="text-xs font-medium text-gray-500 mb-1 block">Category</label>
-              <select value={category} onChange={e => setCategory(e.target.value)} className="w-full h-9 px-3 rounded-md bg-[#161b22] border border-[#30363d] text-gray-200 text-sm focus:outline-none">
+              <select value={category} onChange={e => setCategory(e.target.value)} className="w-full h-9 px-3 rounded-md bg-[#161b22] border border-[#30363d] text-foreground text-sm focus:outline-none">
                 {CMS_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
             <div className="flex items-end gap-2 pb-0.5">
-              <label className="flex items-center gap-2 cursor-pointer text-sm text-gray-300">
+              <label className="flex items-center gap-2 cursor-pointer text-sm text-foreground">
                 <input type="checkbox" checked={isPublished} onChange={e => setIsPublished(e.target.checked)} className="rounded" />
                 Published
               </label>
@@ -256,7 +256,7 @@ function CmsArticleEditor({ article, onClose, onSaved }: {
           </div>
           <div>
             <label className="text-xs font-medium text-gray-500 mb-1 block">Excerpt</label>
-            <input value={excerpt} onChange={e => setExcerpt(e.target.value)} placeholder="Short description..." className="w-full h-9 px-3 rounded-md bg-[#161b22] border border-[#30363d] text-gray-200 text-sm focus:outline-none focus:border-blue-500" />
+            <input value={excerpt} onChange={e => setExcerpt(e.target.value)} placeholder="Short description..." className="w-full h-9 px-3 rounded-md bg-[#161b22] border border-[#30363d] text-foreground text-sm focus:outline-none focus:border-blue-500" />
           </div>
           <div>
             <label className="text-xs font-medium text-gray-500 mb-1 block">Tags</label>
@@ -268,20 +268,20 @@ function CmsArticleEditor({ article, onClose, onSaved }: {
               ))}
             </div>
             <div className="flex gap-2">
-              <input value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={e => e.key === "Enter" && addTag()} placeholder="Add tag..." className="flex-1 h-9 px-3 rounded-md bg-[#161b22] border border-[#30363d] text-gray-200 text-sm focus:outline-none" />
-              <Button variant="outline" size="sm" onClick={addTag} className="border-[#30363d] text-gray-400">Add</Button>
+              <input value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={e => e.key === "Enter" && addTag()} placeholder="Add tag..." className="flex-1 h-9 px-3 rounded-md bg-[#161b22] border border-[#30363d] text-foreground text-sm focus:outline-none" />
+              <Button variant="outline" size="sm" onClick={addTag} className="border-[#30363d] text-muted-foreground">Add</Button>
             </div>
           </div>
           <div>
             <label className="text-xs font-medium text-gray-500 mb-1 block">Content (Markdown)</label>
             {preview ? (
-              <div className="min-h-[300px] border border-[#30363d] rounded-md p-4 text-sm text-gray-300" dangerouslySetInnerHTML={{ __html: renderMarkdown(content) }} />
+              <div className="min-h-[300px] border border-[#30363d] rounded-md p-4 text-sm text-foreground" dangerouslySetInnerHTML={{ __html: renderMarkdown(content) }} />
             ) : (
-              <textarea value={content} onChange={e => setContent(e.target.value)} placeholder="Write article content in Markdown..." className="w-full min-h-[300px] px-3 py-2 rounded-md bg-[#161b22] border border-[#30363d] text-gray-200 text-sm font-mono focus:outline-none focus:border-blue-500 resize-y" />
+              <textarea value={content} onChange={e => setContent(e.target.value)} placeholder="Write article content in Markdown..." className="w-full min-h-[300px] px-3 py-2 rounded-md bg-[#161b22] border border-[#30363d] text-foreground text-sm font-mono focus:outline-none focus:border-blue-500 resize-y" />
             )}
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outline" onClick={onClose} className="border-[#30363d] text-gray-400">Cancel</Button>
+            <Button variant="outline" onClick={onClose} className="border-[#30363d] text-muted-foreground">Cancel</Button>
             <Button onClick={save} disabled={saving} className="bg-blue-600 hover:bg-blue-700">
               {saving ? <Loader2 size={14} className="mr-1 animate-spin" /> : <Save size={14} className="mr-1" />}
               {article?.id ? "Save Changes" : "Create Article"}
@@ -311,11 +311,11 @@ function CmsArticleReader({ slug, onBack, isAdmin, onEdit }: {
   return (
     <div className="max-w-3xl mx-auto">
       <div className="flex items-center justify-between mb-6">
-        <button onClick={onBack} className="flex items-center gap-1 text-sm text-gray-400 hover:text-gray-200 transition-colors">
+        <button onClick={onBack} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors">
           <ArrowLeft size={14} /> Back to Help Centre
         </button>
         {isAdmin && (
-          <Button variant="outline" size="sm" onClick={() => onEdit(article)} className="border-[#30363d] text-gray-400">
+          <Button variant="outline" size="sm" onClick={() => onEdit(article)} className="border-[#30363d] text-muted-foreground">
             <Edit2 size={14} className="mr-1" /> Edit
           </Button>
         )}
@@ -325,7 +325,7 @@ function CmsArticleReader({ slug, onBack, isAdmin, onEdit }: {
           <span className="text-xs px-2 py-0.5 rounded-full bg-blue-900/30 text-blue-400 border border-blue-800">{article.category}</span>
           {!article.is_published && <span className="text-xs px-2 py-0.5 rounded-full bg-red-900/30 text-red-400 border border-red-800">Draft</span>}
         </div>
-        <h1 className="text-2xl font-bold text-white mb-2">{article.title}</h1>
+        <h1 className="text-2xl font-bold text-foreground mb-2">{article.title}</h1>
         <div className="flex items-center gap-4 text-xs text-gray-500">
           {article.author_name && <span>By {article.author_name}</span>}
           {article.published_at && <span>{new Date(article.published_at).toLocaleDateString()}</span>}
@@ -339,14 +339,14 @@ function CmsArticleReader({ slug, onBack, isAdmin, onEdit }: {
           </div>
         )}
       </div>
-      <div className="text-sm text-gray-300 leading-relaxed mb-8" dangerouslySetInnerHTML={{ __html: renderMarkdown(article.content) }} />
+      <div className="text-sm text-foreground leading-relaxed mb-8" dangerouslySetInnerHTML={{ __html: renderMarkdown(article.content) }} />
       <div className="border-t border-[#21262d] pt-6">
-        <p className="text-sm font-medium text-gray-300 mb-3">Was this article helpful?</p>
+        <p className="text-sm font-medium text-foreground mb-3">Was this article helpful?</p>
         <div className="flex items-center gap-3">
-          <button onClick={() => feedbackMut.mutate({ article_id: article.id, helpful: true })} className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-green-400 transition-colors border border-[#30363d] rounded-md px-3 py-1.5">
+          <button onClick={() => feedbackMut.mutate({ article_id: article.id, helpful: true })} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-green-400 transition-colors border border-[#30363d] rounded-md px-3 py-1.5">
             <ThumbsUp size={14} className="text-green-500" /> Yes ({article.helpful_count ?? 0})
           </button>
-          <button onClick={() => feedbackMut.mutate({ article_id: article.id, helpful: false })} className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-red-400 transition-colors border border-[#30363d] rounded-md px-3 py-1.5">
+          <button onClick={() => feedbackMut.mutate({ article_id: article.id, helpful: false })} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-red-400 transition-colors border border-[#30363d] rounded-md px-3 py-1.5">
             <ThumbsDown size={14} className="text-red-500" /> No ({article.not_helpful_count ?? 0})
           </button>
         </div>
@@ -412,11 +412,11 @@ export default function HelpCentre() {
 
       {/* Header */}
       <div>
-        <h1 className="text-xl font-bold text-white flex items-center gap-2">
+        <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
           <HelpCircle size={20} className="text-blue-400" />
           Help Centre
         </h1>
-        <p className="text-sm text-gray-400 mt-0.5">Guides, FAQs, and keyboard shortcuts for the TriveraCore platform</p>
+        <p className="text-sm text-muted-foreground mt-0.5">Guides, FAQs, and keyboard shortcuts for the TriveraCore platform</p>
       </div>
 
       {/* Search */}
@@ -426,7 +426,7 @@ export default function HelpCentre() {
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder="Search help articles…"
-          className="w-full h-10 pl-9 pr-4 rounded-lg bg-[#161b22] border border-[#30363d] text-gray-300 text-sm placeholder-gray-600 focus:outline-none focus:border-blue-500"
+          className="w-full h-10 pl-9 pr-4 rounded-lg bg-[#161b22] border border-[#30363d] text-foreground text-sm placeholder-gray-600 focus:outline-none focus:border-blue-500"
         />
       </div>
 
@@ -439,7 +439,7 @@ export default function HelpCentre() {
             className={`px-4 py-2 text-sm font-medium capitalize transition-colors border-b-2 -mb-px ${
               activeTab === tab
                 ? "border-blue-500 text-blue-400"
-                : "border-transparent text-gray-500 hover:text-gray-300"
+                : "border-transparent text-gray-500 hover:text-foreground"
             }`}
           >
             {tab === "faq" ? "FAQ" : tab === "guides" ? "How-to Guides" : tab === "shortcuts" ? "Keyboard Shortcuts" : "Knowledge Base"}
@@ -459,7 +459,7 @@ export default function HelpCentre() {
                 className={`text-xs px-3 py-1 rounded-full border transition-colors ${
                   activeCategory === cat
                     ? "bg-blue-900/30 border-blue-700 text-blue-400"
-                    : "bg-[#161b22] border-[#30363d] text-gray-500 hover:text-gray-300"
+                    : "bg-[#161b22] border-[#30363d] text-gray-500 hover:text-foreground"
                 }`}
               >
                 {cat}
@@ -483,7 +483,7 @@ export default function HelpCentre() {
                   >
                     <div className="flex items-start gap-3">
                       <HelpCircle size={14} className="text-blue-400 shrink-0 mt-0.5" />
-                      <span className="text-sm text-gray-200 font-medium">{item.q}</span>
+                      <span className="text-sm text-foreground font-medium">{item.q}</span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0 ml-3">
                       <Badge className="text-[10px] px-2 py-0 bg-[#161b22] text-gray-500 border-0 hidden sm:block">
@@ -494,7 +494,7 @@ export default function HelpCentre() {
                   </button>
                   {isOpen && (
                     <div className="px-4 pb-4 border-t border-[#21262d] pt-3">
-                      <p className="text-sm text-gray-400 leading-relaxed">{item.a}</p>
+                      <p className="text-sm text-muted-foreground leading-relaxed">{item.a}</p>
                     </div>
                   )}
                 </div>
@@ -512,7 +512,7 @@ export default function HelpCentre() {
               <div className="flex items-start justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <div className="text-blue-400">{guide.icon}</div>
-                  <h3 className="text-sm font-semibold text-white">{guide.title}</h3>
+                  <h3 className="text-sm font-semibold text-foreground">{guide.title}</h3>
                 </div>
                 {guide.role !== "all" && (
                   <Badge
@@ -532,7 +532,7 @@ export default function HelpCentre() {
                 {guide.steps.map((step, i) => (
                   <li key={i} className="flex items-start gap-2.5">
                     <span className="text-[10px] font-bold text-blue-500 bg-blue-900/20 rounded-full w-4 h-4 flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
-                    <span className="text-xs text-gray-400 leading-relaxed">{step}</span>
+                    <span className="text-xs text-muted-foreground leading-relaxed">{step}</span>
                   </li>
                 ))}
               </ol>
@@ -547,11 +547,11 @@ export default function HelpCentre() {
           <p className="text-xs text-gray-500 mb-4">Note: Keyboard shortcuts are planned for a future release. The list below documents the intended shortcut scheme.</p>
           {SHORTCUTS.map((s) => (
             <div key={s.description} className="flex items-center justify-between p-3 rounded-lg bg-[#0d1117] border border-[#21262d]">
-              <span className="text-sm text-gray-300">{s.description}</span>
+              <span className="text-sm text-foreground">{s.description}</span>
               <div className="flex items-center gap-1">
                 {s.keys.map((k, i) => (
                   <span key={i}>
-                    <kbd className="text-xs font-mono bg-[#161b22] border border-[#30363d] text-gray-300 px-2 py-0.5 rounded">{k}</kbd>
+                    <kbd className="text-xs font-mono bg-[#161b22] border border-[#30363d] text-foreground px-2 py-0.5 rounded">{k}</kbd>
                     {i < s.keys.length - 1 && <span className="text-gray-600 text-xs mx-1">then</span>}
                   </span>
                 ))}
@@ -570,7 +570,7 @@ export default function HelpCentre() {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setShowAllArticles(!showAllArticles)}
-                  className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-gray-200 border border-[#30363d] rounded-md px-3 py-1.5 transition-colors"
+                  className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground border border-[#30363d] rounded-md px-3 py-1.5 transition-colors"
                 >
                   {showAllArticles ? <EyeOff size={12} className="mr-0.5" /> : <Eye size={12} className="mr-0.5" />}
                   {showAllArticles ? "Published Only" : "Show Drafts"}
@@ -579,7 +579,7 @@ export default function HelpCentre() {
                   <button
                     onClick={() => seedMut.mutate()}
                     disabled={seedMut.isPending}
-                    className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-gray-200 border border-[#30363d] rounded-md px-3 py-1.5 transition-colors disabled:opacity-50"
+                    className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground border border-[#30363d] rounded-md px-3 py-1.5 transition-colors disabled:opacity-50"
                   >
                     {seedMut.isPending ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
                     Seed Defaults
@@ -588,7 +588,7 @@ export default function HelpCentre() {
               </div>
               <button
                 onClick={() => openEditor()}
-                className="flex items-center gap-1.5 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded-md px-3 py-1.5 transition-colors"
+                className="flex items-center gap-1.5 text-xs bg-blue-600 hover:bg-blue-700 text-foreground rounded-md px-3 py-1.5 transition-colors"
               >
                 <Plus size={12} /> New Article
               </button>
@@ -602,7 +602,7 @@ export default function HelpCentre() {
               value={cmsSearch}
               onChange={e => setCmsSearch(e.target.value)}
               placeholder="Search knowledge base..."
-              className="w-full h-9 pl-9 pr-4 rounded-lg bg-[#161b22] border border-[#30363d] text-gray-300 text-sm placeholder-gray-600 focus:outline-none focus:border-blue-500"
+              className="w-full h-9 pl-9 pr-4 rounded-lg bg-[#161b22] border border-[#30363d] text-foreground text-sm placeholder-gray-600 focus:outline-none focus:border-blue-500"
             />
           </div>
 
@@ -613,7 +613,7 @@ export default function HelpCentre() {
               <button
                 onClick={() => setCmsCategory(null)}
                 className={`w-full text-left text-xs px-3 py-1.5 rounded-md mb-1 transition-colors ${
-                  !cmsCategory ? "bg-blue-900/30 text-blue-400" : "text-gray-400 hover:text-gray-200 hover:bg-[#161b22]"
+                  !cmsCategory ? "bg-blue-900/30 text-blue-400" : "text-muted-foreground hover:text-foreground hover:bg-[#161b22]"
                 }`}
               >
                 All Articles
@@ -623,7 +623,7 @@ export default function HelpCentre() {
                   key={cat.category}
                   onClick={() => setCmsCategory(cat.category)}
                   className={`w-full text-left text-xs px-3 py-1.5 rounded-md mb-1 flex items-center justify-between transition-colors ${
-                    cmsCategory === cat.category ? "bg-blue-900/30 text-blue-400" : "text-gray-400 hover:text-gray-200 hover:bg-[#161b22]"
+                    cmsCategory === cat.category ? "bg-blue-900/30 text-blue-400" : "text-muted-foreground hover:text-foreground hover:bg-[#161b22]"
                   }`}
                 >
                   <span>{cat.category}</span>
@@ -654,7 +654,7 @@ export default function HelpCentre() {
                             <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-900/20 text-blue-400 border border-blue-900">{article.category}</span>
                             {!article.is_published && <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-900/20 text-red-400 border border-red-900">Draft</span>}
                           </div>
-                          <h3 className="font-semibold text-gray-200 text-sm hover:text-blue-400 transition-colors">{article.title}</h3>
+                          <h3 className="font-semibold text-foreground text-sm hover:text-blue-400 transition-colors">{article.title}</h3>
                           {article.excerpt && <p className="text-xs text-gray-500 mt-1 line-clamp-2">{article.excerpt}</p>}
                           <div className="flex items-center gap-3 mt-2">
                             {article.tags?.slice(0, 3).map((t: string) => (
@@ -665,7 +665,7 @@ export default function HelpCentre() {
                         </div>
                         {isAdmin && (
                           <div className="flex items-center gap-1 shrink-0">
-                            <button onClick={() => openEditor(article)} className="p-1.5 text-gray-500 hover:text-gray-200 transition-colors">
+                            <button onClick={() => openEditor(article)} className="p-1.5 text-gray-500 hover:text-foreground transition-colors">
                               <Edit2 size={13} />
                             </button>
                             <button

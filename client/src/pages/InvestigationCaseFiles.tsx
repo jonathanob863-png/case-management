@@ -29,7 +29,7 @@ const CASE_TYPES = [
 ];
 
 const STATUSES = [
-  { value: "intake", label: "Intake", color: "bg-slate-500/15 text-slate-400" },
+  { value: "intake", label: "Intake", color: "bg-slate-500/15 text-muted-foreground" },
   { value: "scoping", label: "Scoping", color: "bg-blue-500/15 text-blue-400" },
   { value: "active_investigation", label: "Active Investigation", color: "bg-purple-500/15 text-purple-400" },
   { value: "analysis", label: "Analysis", color: "bg-amber-500/15 text-amber-400" },
@@ -47,7 +47,7 @@ const PRIORITY_COLORS: Record<string, string> = {
 };
 
 const CLASS_COLORS: Record<string, string> = {
-  UNCLASSIFIED: "bg-slate-500/15 text-slate-400",
+  UNCLASSIFIED: "bg-slate-500/15 text-muted-foreground",
   RESTRICTED: "bg-amber-500/15 text-amber-400",
   CONFIDENTIAL: "bg-orange-500/15 text-orange-400",
   SECRET: "bg-red-500/15 text-red-400",
@@ -144,14 +144,14 @@ function ChecklistPanel({ caseId, checklist, onItemToggle }: {
       <div className="flex items-center gap-3 mb-4 p-3 bg-white/5 border border-white/10 rounded-xl">
         <div className="flex-1">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-white/60 text-xs">Investigation Progress</span>
-            <span className="text-white font-medium text-sm">{completedCount}/{checklist.length} complete</span>
+            <span className="text-foreground/60 text-xs">Investigation Progress</span>
+            <span className="text-foreground font-medium text-sm">{completedCount}/{checklist.length} complete</span>
           </div>
           <div className="bg-white/10 rounded-full h-2">
             <div className="bg-gradient-to-r from-blue-500 to-emerald-500 h-2 rounded-full transition-all" style={{ width: `${progress}%` }} />
           </div>
         </div>
-        <div className="text-2xl font-bold text-white">{progress}%</div>
+        <div className="text-2xl font-bold text-foreground">{progress}%</div>
       </div>
 
       {STAGE_ORDER.map(stage => {
@@ -171,12 +171,12 @@ function ChecklistPanel({ caseId, checklist, onItemToggle }: {
               className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-white/5 transition-all"
             >
               <div className="flex items-center gap-2">
-                <span className="text-white/70 text-sm font-medium">{stage}</span>
-                <Badge className={`text-xs ${stageCompleted === items.length ? "bg-emerald-500/20 text-emerald-400" : "bg-white/10 text-white/40"}`}>
+                <span className="text-foreground/70 text-sm font-medium">{stage}</span>
+                <Badge className={`text-xs ${stageCompleted === items.length ? "bg-emerald-500/20 text-emerald-400" : "bg-white/10 text-foreground/40"}`}>
                   {stageCompleted}/{items.length}
                 </Badge>
               </div>
-              {isExpanded ? <ChevronUp size={14} className="text-white/30" /> : <ChevronDown size={14} className="text-white/30" />}
+              {isExpanded ? <ChevronUp size={14} className="text-foreground/30" /> : <ChevronDown size={14} className="text-foreground/30" />}
             </button>
 
             {isExpanded && (
@@ -185,12 +185,12 @@ function ChecklistPanel({ caseId, checklist, onItemToggle }: {
                   <div key={item.id} onClick={() => onItemToggle(item.id, !item.completed)}
                     className={`flex items-start gap-3 p-2.5 rounded-lg cursor-pointer transition-all ${item.completed ? "bg-emerald-500/5 border border-emerald-500/15" : "hover:bg-white/5 border border-transparent"}`}>
                     <div className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 mt-0.5 transition-all ${item.completed ? "bg-emerald-500 border-emerald-500" : "border-white/30"}`}>
-                      {item.completed && <CheckCircle size={12} className="text-white" />}
+                      {item.completed && <CheckCircle size={12} className="text-foreground" />}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className={`text-sm ${item.completed ? "text-white/40 line-through" : "text-white/80"}`}>{item.item}</div>
+                      <div className={`text-sm ${item.completed ? "text-foreground/40 line-through" : "text-foreground/80"}`}>{item.item}</div>
                       {item.completed && item.completedBy && (
-                        <div className="text-white/30 text-xs mt-0.5">Completed by {item.completedBy} · {item.completedAt}</div>
+                        <div className="text-foreground/30 text-xs mt-0.5">Completed by {item.completedBy} · {item.completedAt}</div>
                       )}
                     </div>
                   </div>
@@ -270,23 +270,23 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1 flex-wrap">
               <Badge className={`${PRIORITY_COLORS[form.priority] || ""} border text-xs`}>{form.priority}</Badge>
-              <Badge className={(STATUSES.find(s => s.value === form.status)?.color) || "bg-slate-500/15 text-slate-400 text-xs"}>
+              <Badge className={(STATUSES.find(s => s.value === form.status)?.color) || "bg-slate-500/15 text-muted-foreground text-xs"}>
                 {STATUSES.find(s => s.value === form.status)?.label || form.status}
               </Badge>
               <Badge className={`${CLASS_COLORS[form.classification] || ""} text-xs`}>{form.classification}</Badge>
-              <Badge className="bg-white/10 text-white/40 text-xs">{form.caseRef}</Badge>
+              <Badge className="bg-white/10 text-foreground/40 text-xs">{form.caseRef}</Badge>
               {form.isSampleCase && <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/30 border text-xs flex items-center gap-1"><Star size={10} /> Sample Case</Badge>}
             </div>
-            <h2 className="text-lg font-bold text-white truncate">{form.title}</h2>
-            <p className="text-white/40 text-sm">{form.caseType} · Lead: {form.leadInvestigator || "Unassigned"} · {form.region || ""}</p>
+            <h2 className="text-lg font-bold text-foreground truncate">{form.title}</h2>
+            <p className="text-foreground/40 text-sm">{form.caseType} · Lead: {form.leadInvestigator || "Unassigned"} · {form.region || ""}</p>
           </div>
           <div className="flex gap-2 ml-3 flex-shrink-0">
             {hasChanges && (
-              <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white text-xs" onClick={() => { onSave({ ...form, checklist: JSON.stringify(activeChecklist) }); setHasChanges(false); }}>
+              <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-foreground text-xs" onClick={() => { onSave({ ...form, checklist: JSON.stringify(activeChecklist) }); setHasChanges(false); }}>
                 Save Changes
               </Button>
             )}
-            <Button size="sm" variant="outline" className="border-white/10 text-white/60 text-xs" onClick={handleClose}>Close</Button>
+            <Button size="sm" variant="outline" className="border-white/10 text-foreground/60 text-xs" onClick={handleClose}>Close</Button>
           </div>
         </div>
 
@@ -296,7 +296,7 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
             <div className="flex-1 bg-white/10 rounded-full h-1.5">
               <div className="bg-gradient-to-r from-blue-500 to-emerald-500 h-1.5 rounded-full transition-all" style={{ width: `${progress}%` }} />
             </div>
-            <span className="text-white/40 text-xs">{completedCount}/{activeChecklist.length} checklist · {progress}%</span>
+            <span className="text-foreground/40 text-xs">{completedCount}/{activeChecklist.length} checklist · {progress}%</span>
           </div>
         </div>
 
@@ -311,7 +311,7 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
               { value: "ai", label: "AI Analysis" },
             ].map(t => (
               <TabsTrigger key={t.value} value={t.value}
-                className="data-[state=active]:border-b-2 data-[state=active]:border-blue-500 data-[state=active]:text-blue-400 rounded-none text-white/50 text-xs px-3">
+                className="data-[state=active]:border-b-2 data-[state=active]:border-blue-500 data-[state=active]:text-blue-400 rounded-none text-foreground/50 text-xs px-3">
                 {t.label}
               </TabsTrigger>
             ))}
@@ -325,7 +325,7 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
                   <BookOpen size={18} className="text-blue-400 flex-shrink-0 mt-0.5" />
                   <div>
                     <div className="text-blue-300 font-medium text-sm mb-1">The 5 W's of Investigation</div>
-                    <p className="text-white/50 text-xs">Every section has inline editing, AI writing assistance, archive, and undo. Click Edit to modify, use the AI button for grammar/spelling, and Archive to snapshot before major changes. Search launchers open external databases in new browser tabs.</p>
+                    <p className="text-foreground/50 text-xs">Every section has inline editing, AI writing assistance, archive, and undo. Click Edit to modify, use the AI button for grammar/spelling, and Archive to snapshot before major changes. Search launchers open external databases in new browser tabs.</p>
                   </div>
                 </div>
               </div>
@@ -351,7 +351,7 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
 
             {/* ── Checklist Tab ──────────────────────────────────────────────── */}
             <TabsContent value="checklist" className="mt-0">
-              <div className="mb-4 text-white/50 text-xs">
+              <div className="mb-4 text-foreground/50 text-xs">
                 This checklist is automatically generated based on the case type. Tick items as you complete them to track investigation progress. Items are saved in real-time.
               </div>
               <ChecklistPanel
@@ -364,7 +364,7 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
             {/* ── Evidence Tab ──────────────────────────────────────────────── */}
             <TabsContent value="evidence" className="mt-0">
               <div className="mb-4 bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-500/20 rounded-xl p-4">
-                <p className="text-white/50 text-xs">Document all evidence collected. Each item has add/edit/delete controls, AI writing for descriptions, and archive functionality. Use the format: Reference, Type, Description, Source, Date Obtained.</p>
+                <p className="text-foreground/50 text-xs">Document all evidence collected. Each item has add/edit/delete controls, AI writing for descriptions, and archive functionality. Use the format: Reference, Type, Description, Source, Date Obtained.</p>
               </div>
               <EvidenceRegisterEditor
                 value={form.evidenceRegister || ""}
@@ -411,18 +411,18 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
                 {/* Status & Priority selectors */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-white/50 text-xs mb-1 block">Status</label>
+                    <label className="text-foreground/50 text-xs mb-1 block">Status</label>
                     <Select value={form.status} onValueChange={v => updateField("status", v)}>
-                      <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="bg-white/5 border-white/10 text-foreground text-sm"><SelectValue /></SelectTrigger>
                       <SelectContent className="bg-[#1a2035] border-white/10">
                         {STATUSES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>
                   <div>
-                    <label className="text-white/50 text-xs mb-1 block">Priority</label>
+                    <label className="text-foreground/50 text-xs mb-1 block">Priority</label>
                     <Select value={form.priority} onValueChange={v => updateField("priority", v)}>
-                      <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="bg-white/5 border-white/10 text-foreground text-sm"><SelectValue /></SelectTrigger>
                       <SelectContent className="bg-[#1a2035] border-white/10">
                         {["Low", "Medium", "High", "Critical"].map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
                       </SelectContent>
@@ -436,8 +436,8 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
             <TabsContent value="ai" className="mt-0">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h3 className="text-white font-medium flex items-center gap-2"><Brain size={16} className="text-blue-400" /> AI 5 W's Analysis</h3>
-                  <p className="text-white/40 text-xs mt-0.5">AI will analyse the 5 W's and identify gaps, leads, and recommended next steps</p>
+                  <h3 className="text-foreground font-medium flex items-center gap-2"><Brain size={16} className="text-blue-400" /> AI 5 W's Analysis</h3>
+                  <p className="text-foreground/40 text-xs mt-0.5">AI will analyse the 5 W's and identify gaps, leads, and recommended next steps</p>
                 </div>
                 <Button onClick={() => {
                   setAiAnalysing(true);
@@ -451,13 +451,13 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
                     why_context: form.why_context,
                     how_method: form.how_method,
                   });
-                }} disabled={aiAnalysing} className="bg-blue-600 hover:bg-blue-700 text-white gap-2">
+                }} disabled={aiAnalysing} className="bg-blue-600 hover:bg-blue-700 text-foreground gap-2">
                   {aiAnalysing ? <><RefreshCw size={14} className="animate-spin" /> Analysing...</> : <><Brain size={14} /> Run Analysis</>}
                 </Button>
               </div>
 
               {!aiResult && !aiAnalysing && (
-                <div className="text-center py-12 text-white/20">
+                <div className="text-center py-12 text-foreground/20">
                   <Brain size={40} className="mx-auto mb-3 opacity-30" />
                   <p className="text-sm">Complete the 5 W's and click "Run Analysis" to get AI-powered investigative insights</p>
                 </div>
@@ -466,7 +466,7 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
               {aiAnalysing && (
                 <div className="text-center py-12">
                   <RefreshCw size={32} className="animate-spin text-blue-400 mx-auto mb-3" />
-                  <p className="text-white/50 text-sm">AI is analysing the 5 W's...</p>
+                  <p className="text-foreground/50 text-sm">AI is analysing the 5 W's...</p>
                 </div>
               )}
 
@@ -483,7 +483,7 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
                       <div className="text-amber-400 text-xs font-medium uppercase mb-2 flex items-center gap-1"><AlertTriangle size={12} /> Gaps in the 5 W's ({aiResult.gaps.length})</div>
                       <div className="space-y-1">
                         {aiResult.gaps.map((g: string, i: number) => (
-                          <div key={i} className="flex items-start gap-2 text-sm text-white/70">
+                          <div key={i} className="flex items-start gap-2 text-sm text-foreground/70">
                             <span className="text-amber-400 flex-shrink-0">!</span>{g}
                           </div>
                         ))}
@@ -496,7 +496,7 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
                       <div className="text-blue-400 text-xs font-medium uppercase mb-2 flex items-center gap-1"><Target size={12} /> Key Investigative Leads ({aiResult.leads.length})</div>
                       <div className="space-y-1">
                         {aiResult.leads.map((l: string, i: number) => (
-                          <div key={i} className="flex items-start gap-2 text-sm text-white/70">
+                          <div key={i} className="flex items-start gap-2 text-sm text-foreground/70">
                             <span className="text-blue-400 flex-shrink-0">{i + 1}.</span>{l}
                           </div>
                         ))}
@@ -509,7 +509,7 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
                       <div className="text-emerald-400 text-xs font-medium uppercase mb-2 flex items-center gap-1"><Lightbulb size={12} /> Recommended Next Steps</div>
                       <div className="space-y-1">
                         {aiResult.nextSteps.map((s: string, i: number) => (
-                          <div key={i} className="flex items-start gap-2 text-sm text-white/70">
+                          <div key={i} className="flex items-start gap-2 text-sm text-foreground/70">
                             <span className="text-emerald-400 flex-shrink-0">{i + 1}.</span>{s}
                           </div>
                         ))}
@@ -519,9 +519,9 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
 
                   {aiResult.executiveSummary && (
                     <div className="bg-white/5 border border-white/10 rounded-xl p-4">
-                      <div className="text-white/50 text-xs font-medium uppercase mb-2">Draft Executive Summary</div>
-                      <p className="text-white/70 text-sm">{aiResult.executiveSummary}</p>
-                      <Button size="sm" variant="outline" className="border-white/10 text-white/60 mt-3 text-xs"
+                      <div className="text-foreground/50 text-xs font-medium uppercase mb-2">Draft Executive Summary</div>
+                      <p className="text-foreground/70 text-sm">{aiResult.executiveSummary}</p>
+                      <Button size="sm" variant="outline" className="border-white/10 text-foreground/60 mt-3 text-xs"
                         onClick={() => { updateField("executiveSummary", aiResult.executiveSummary); toast.success("Summary added to Findings tab"); }}>
                         Use as Executive Summary
                       </Button>
@@ -578,7 +578,7 @@ export default function InvestigationCaseFiles() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0f1e] text-white p-6">
+    <div className="min-h-screen bg-[#0a0f1e] text-foreground p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
@@ -586,11 +586,11 @@ export default function InvestigationCaseFiles() {
             <FileText size={20} className="text-blue-400" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white">Investigation Case Files</h1>
-            <p className="text-white/40 text-sm">5 W's framework · AI writing · Archive · Evidence register · Search launchers</p>
+            <h1 className="text-xl font-bold text-foreground">Investigation Case Files</h1>
+            <p className="text-foreground/40 text-sm">5 W's framework · AI writing · Archive · Evidence register · Search launchers</p>
           </div>
         </div>
-        <Button onClick={() => setShowNew(true)} className="bg-blue-600 hover:bg-blue-700 text-white gap-2">
+        <Button onClick={() => setShowNew(true)} className="bg-blue-600 hover:bg-blue-700 text-foreground gap-2">
           <Plus size={16} /> New Case File
         </Button>
       </div>
@@ -605,8 +605,8 @@ export default function InvestigationCaseFiles() {
             { label: "Case Types", value: (stats.byType as any[])?.length || 0, color: "text-purple-400" },
           ].map(s => (
             <div key={s.label} className="bg-white/5 border border-white/10 rounded-xl p-3">
-              <div className={`text-xs text-white/50 mb-1 ${s.color}`}>{s.label}</div>
-              <div className="text-2xl font-bold text-white">{s.value}</div>
+              <div className={`text-xs text-foreground/50 mb-1 ${s.color}`}>{s.label}</div>
+              <div className="text-2xl font-bold text-foreground">{s.value}</div>
             </div>
           ))}
         </div>
@@ -615,11 +615,11 @@ export default function InvestigationCaseFiles() {
       {/* Filters */}
       <div className="flex gap-3 mb-4 flex-wrap">
         <div className="relative flex-1 min-w-48">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
-          <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by title or reference..." className="pl-9 bg-white/5 border-white/10 text-white placeholder:text-white/30" />
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/40" />
+          <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by title or reference..." className="pl-9 bg-white/5 border-white/10 text-foreground placeholder:text-foreground/30" />
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-44 bg-white/5 border-white/10 text-white">
+          <SelectTrigger className="w-44 bg-white/5 border-white/10 text-foreground">
             <SelectValue placeholder="All statuses" />
           </SelectTrigger>
           <SelectContent className="bg-[#1a2035] border-white/10">
@@ -628,7 +628,7 @@ export default function InvestigationCaseFiles() {
           </SelectContent>
         </Select>
         <Select value={caseTypeFilter} onValueChange={setCaseTypeFilter}>
-          <SelectTrigger className="w-44 bg-white/5 border-white/10 text-white">
+          <SelectTrigger className="w-44 bg-white/5 border-white/10 text-foreground">
             <SelectValue placeholder="All types" />
           </SelectTrigger>
           <SelectContent className="bg-[#1a2035] border-white/10">
@@ -641,7 +641,7 @@ export default function InvestigationCaseFiles() {
       {/* Case List */}
       <div className="space-y-2">
         {(cases as any[]).length === 0 ? (
-          <div className="text-center py-16 text-white/30">
+          <div className="text-center py-16 text-foreground/30">
             <FileText size={40} className="mx-auto mb-3 opacity-30" />
             <p>No case files yet. Create your first investigation case file.</p>
           </div>
@@ -649,19 +649,19 @@ export default function InvestigationCaseFiles() {
           (cases as any[]).map(c => (
             <div key={c.id} onClick={() => setSelectedCase(c)}
               className="flex items-center gap-4 p-4 rounded-xl border bg-white/3 border-white/8 hover:bg-white/6 hover:border-white/15 cursor-pointer transition-all">
-              <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center text-white/60 flex-shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center text-foreground/60 flex-shrink-0">
                 {c.isSampleCase ? <Star size={16} className="text-yellow-400" /> : <FileText size={16} />}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="font-medium text-white truncate">{c.title}</span>
+                  <span className="font-medium text-foreground truncate">{c.title}</span>
                   {c.isSampleCase && <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/30 border text-xs">Sample</Badge>}
                 </div>
-                <div className="text-white/40 text-xs mt-0.5">{c.caseRef} · {c.caseType} · {c.leadInvestigator || "Unassigned"}</div>
+                <div className="text-foreground/40 text-xs mt-0.5">{c.caseRef} · {c.caseType} · {c.leadInvestigator || "Unassigned"}</div>
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
                 <Badge className={`${PRIORITY_COLORS[c.priority] || ""} border text-xs`}>{c.priority}</Badge>
-                <Badge className={`${(STATUSES.find(s => s.value === c.status)?.color) || "bg-slate-500/15 text-slate-400"} text-xs`}>
+                <Badge className={`${(STATUSES.find(s => s.value === c.status)?.color) || "bg-slate-500/15 text-muted-foreground"} text-xs`}>
                   {STATUSES.find(s => s.value === c.status)?.label || c.status}
                 </Badge>
                 <Badge className={`${CLASS_COLORS[c.classification] || ""} text-xs`}>{c.classification}</Badge>
@@ -669,7 +669,7 @@ export default function InvestigationCaseFiles() {
                   className="w-7 h-7 rounded-lg flex items-center justify-center text-red-400/40 hover:bg-red-500/15 hover:text-red-400 transition-all">
                   <Trash2 size={13} />
                 </button>
-                <ChevronRight size={14} className="text-white/30" />
+                <ChevronRight size={14} className="text-foreground/30" />
               </div>
             </div>
           ))
@@ -687,29 +687,29 @@ export default function InvestigationCaseFiles() {
 
       {/* New Case Dialog */}
       <Dialog open={showNew} onOpenChange={setShowNew}>
-        <DialogContent className="bg-[#0f1629] border-white/10 text-white max-w-xl">
+        <DialogContent className="bg-[#0f1629] border-white/10 text-foreground max-w-xl">
           <DialogHeader>
-            <DialogTitle className="text-white flex items-center gap-2"><FileText size={18} className="text-blue-400" /> New Investigation Case File</DialogTitle>
+            <DialogTitle className="text-foreground flex items-center gap-2"><FileText size={18} className="text-blue-400" /> New Investigation Case File</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <label className="text-white/50 text-xs mb-1 block">Case Title *</label>
-              <Input value={newForm.title} onChange={e => setNewForm(f => ({ ...f, title: e.target.value }))} className="bg-white/5 border-white/10 text-white" placeholder="Brief description of the investigation" />
+              <label className="text-foreground/50 text-xs mb-1 block">Case Title *</label>
+              <Input value={newForm.title} onChange={e => setNewForm(f => ({ ...f, title: e.target.value }))} className="bg-white/5 border-white/10 text-foreground" placeholder="Brief description of the investigation" />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-white/50 text-xs mb-1 block">Case Type *</label>
+                <label className="text-foreground/50 text-xs mb-1 block">Case Type *</label>
                 <Select value={newForm.caseType} onValueChange={v => setNewForm(f => ({ ...f, caseType: v }))}>
-                  <SelectTrigger className="bg-white/5 border-white/10 text-white"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="bg-white/5 border-white/10 text-foreground"><SelectValue /></SelectTrigger>
                   <SelectContent className="bg-[#1a2035] border-white/10">
                     {CASE_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <label className="text-white/50 text-xs mb-1 block">Priority</label>
+                <label className="text-foreground/50 text-xs mb-1 block">Priority</label>
                 <Select value={newForm.priority} onValueChange={v => setNewForm(f => ({ ...f, priority: v }))}>
-                  <SelectTrigger className="bg-white/5 border-white/10 text-white"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="bg-white/5 border-white/10 text-foreground"><SelectValue /></SelectTrigger>
                   <SelectContent className="bg-[#1a2035] border-white/10">
                     {["Low", "Medium", "High", "Critical"].map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
                   </SelectContent>
@@ -718,39 +718,39 @@ export default function InvestigationCaseFiles() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-white/50 text-xs mb-1 block">Classification</label>
+                <label className="text-foreground/50 text-xs mb-1 block">Classification</label>
                 <Select value={newForm.classification} onValueChange={v => setNewForm(f => ({ ...f, classification: v }))}>
-                  <SelectTrigger className="bg-white/5 border-white/10 text-white"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="bg-white/5 border-white/10 text-foreground"><SelectValue /></SelectTrigger>
                   <SelectContent className="bg-[#1a2035] border-white/10">
                     {["UNCLASSIFIED", "RESTRICTED", "CONFIDENTIAL", "SECRET"].map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <label className="text-white/50 text-xs mb-1 block">Lead Investigator</label>
-                <Input value={newForm.leadInvestigator} onChange={e => setNewForm(f => ({ ...f, leadInvestigator: e.target.value }))} className="bg-white/5 border-white/10 text-white" />
+                <label className="text-foreground/50 text-xs mb-1 block">Lead Investigator</label>
+                <Input value={newForm.leadInvestigator} onChange={e => setNewForm(f => ({ ...f, leadInvestigator: e.target.value }))} className="bg-white/5 border-white/10 text-foreground" />
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-white/50 text-xs mb-1 block">Region / Jurisdiction</label>
-                <Input value={newForm.region} onChange={e => setNewForm(f => ({ ...f, region: e.target.value }))} className="bg-white/5 border-white/10 text-white" placeholder="e.g. UK, EMEA" />
+                <label className="text-foreground/50 text-xs mb-1 block">Region / Jurisdiction</label>
+                <Input value={newForm.region} onChange={e => setNewForm(f => ({ ...f, region: e.target.value }))} className="bg-white/5 border-white/10 text-foreground" placeholder="e.g. UK, EMEA" />
               </div>
               <div>
-                <label className="text-white/50 text-xs mb-1 block">Target Completion</label>
-                <Input type="date" value={newForm.targetCompletionDate} onChange={e => setNewForm(f => ({ ...f, targetCompletionDate: e.target.value }))} className="bg-white/5 border-white/10 text-white" />
+                <label className="text-foreground/50 text-xs mb-1 block">Target Completion</label>
+                <Input type="date" value={newForm.targetCompletionDate} onChange={e => setNewForm(f => ({ ...f, targetCompletionDate: e.target.value }))} className="bg-white/5 border-white/10 text-foreground" />
               </div>
             </div>
             <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-3 flex items-start gap-2">
               <Info size={14} className="text-blue-400 flex-shrink-0 mt-0.5" />
-              <p className="text-white/60 text-xs">A stage-gated investigation checklist will be automatically generated based on the case type. You can complete the 5 W's and evidence register after creating the case.</p>
+              <p className="text-foreground/60 text-xs">A stage-gated investigation checklist will be automatically generated based on the case type. You can complete the 5 W's and evidence register after creating the case.</p>
             </div>
             <div className="flex gap-3">
               <Button onClick={() => saveMutation.mutate({ ...newForm as any })} disabled={!newForm.title || saveMutation.isPending}
-                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white">
+                className="flex-1 bg-blue-600 hover:bg-blue-700 text-foreground">
                 {saveMutation.isPending ? "Creating..." : "Create Case File"}
               </Button>
-              <Button variant="outline" onClick={() => setShowNew(false)} className="border-white/10 text-white/60">Cancel</Button>
+              <Button variant="outline" onClick={() => setShowNew(false)} className="border-white/10 text-foreground/60">Cancel</Button>
             </div>
           </div>
         </DialogContent>

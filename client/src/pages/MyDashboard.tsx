@@ -70,9 +70,9 @@ const ALL_WIDGETS: WidgetDef[] = [
   { id: "subject-monitoring",  title: "Subject Monitoring",      description: "Active monitoring profiles with sentiment dashboard and report export",     icon: <Cpu className="w-5 h-5" />,           path: "/subject-monitoring",    category: "Tools", color: "#f97316" },
   { id: "iso-audit",           title: "ISO Audit Tracker",       description: "Audit cycles, findings register, corrective actions, and evidence files",   icon: <Star className="w-5 h-5" />,          path: "/iso-audit",             category: "Tools", color: "#10b981" },
   // Admin
-  { id: "manage-feeds",        title: "Manage Feeds",            description: "Create, rename, reorder, and toggle RAZOR intelligence monitor tiles",      icon: <Settings className="w-5 h-5" />,      path: "/manage-feeds",          category: "Admin", color: "#64748b" },
-  { id: "notification-rules",  title: "Notification Rules",      description: "Configure automated alert rules for cases, RAZOR, and scorecard events",   icon: <Bell className="w-5 h-5" />,          path: "/notification-rules",    category: "Admin", color: "#64748b" },
-  { id: "activity-log",        title: "Activity Log",            description: "Full audit trail of all user actions across every dashboard",               icon: <Lock className="w-5 h-5" />,          path: "/activity-log",          category: "Admin", color: "#64748b" },
+  { id: "manage-feeds",        title: "Manage Feeds",            description: "Create, rename, reorder, and toggle RAZOR intelligence monitor tiles",      icon: <Settings className="w-5 h-5" />,      path: "/manage-feeds",          category: "Admin", color: "var(--muted-foreground)" },
+  { id: "notification-rules",  title: "Notification Rules",      description: "Configure automated alert rules for cases, RAZOR, and scorecard events",   icon: <Bell className="w-5 h-5" />,          path: "/notification-rules",    category: "Admin", color: "var(--muted-foreground)" },
+  { id: "activity-log",        title: "Activity Log",            description: "Full audit trail of all user actions across every dashboard",               icon: <Lock className="w-5 h-5" />,          path: "/activity-log",          category: "Admin", color: "var(--muted-foreground)" },
 ];
 
 const CATEGORIES = ["Intelligence", "Case Management", "Reports", "Tools", "Admin"];
@@ -102,7 +102,7 @@ function SortableCard({ widget, enabled, onToggle }: SortableCardProps) {
       style={style}
       className={`flex items-center gap-3 p-3 rounded-lg border transition-all ${
         enabled
-          ? "bg-slate-900/70 border-slate-700 hover:border-slate-600"
+          ? "bg-background/70 border-border hover:border-border"
           : "bg-slate-950/40 border-slate-800/40 opacity-50"
       } ${isDragging ? "shadow-2xl shadow-blue-900/30 z-50" : ""}`}
     >
@@ -110,7 +110,7 @@ function SortableCard({ widget, enabled, onToggle }: SortableCardProps) {
       <button
         {...attributes}
         {...listeners}
-        className="text-slate-600 hover:text-slate-400 cursor-grab active:cursor-grabbing shrink-0"
+        className="text-slate-600 hover:text-muted-foreground cursor-grab active:cursor-grabbing shrink-0"
       >
         <GripVertical className="w-4 h-4" />
       </button>
@@ -123,7 +123,7 @@ function SortableCard({ widget, enabled, onToggle }: SortableCardProps) {
       {/* Info */}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold text-slate-100 truncate">{widget.title}</span>
+          <span className="text-sm font-semibold text-foreground truncate">{widget.title}</span>
           <Badge className="text-xs font-mono shrink-0" style={{ background: widget.color + "22", color: widget.color, border: "none" }}>
             {widget.category}
           </Badge>
@@ -137,7 +137,7 @@ function SortableCard({ widget, enabled, onToggle }: SortableCardProps) {
         className={`shrink-0 flex items-center gap-1 text-xs font-mono px-2 py-1 rounded transition-colors ${
           enabled
             ? "text-green-400 hover:text-green-300 bg-green-900/20"
-            : "text-slate-600 hover:text-slate-400 bg-slate-900"
+            : "text-slate-600 hover:text-muted-foreground bg-background"
         }`}
       >
         {enabled ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
@@ -160,12 +160,12 @@ function SortableCard({ widget, enabled, onToggle }: SortableCardProps) {
 function PreviewCard({ widget }: { widget: WidgetDef }) {
   return (
     <Link href={widget.path}>
-      <div className="flex flex-col gap-2 p-3 rounded-lg border border-slate-800 bg-slate-900/50 hover:border-slate-600 hover:bg-slate-900 transition-all cursor-pointer group">
+      <div className="flex flex-col gap-2 p-3 rounded-lg border border-slate-800 bg-background/50 hover:border-border hover:bg-background transition-all cursor-pointer group">
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded flex items-center justify-center shrink-0" style={{ background: widget.color + "22", color: widget.color }}>
             {widget.icon}
           </div>
-          <span className="text-sm font-semibold text-slate-200 group-hover:text-white truncate">{widget.title}</span>
+          <span className="text-sm font-semibold text-foreground group-hover:text-foreground truncate">{widget.title}</span>
         </div>
         <p className="text-xs text-slate-500 line-clamp-2">{widget.description}</p>
       </div>
@@ -263,14 +263,14 @@ export default function MyDashboard() {
   const enabledCount = sortedLayout.filter(l => l.enabled).length;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-6" style={{ fontFamily: "'Space Grotesk', 'Inter', sans-serif" }}>
+    <div className="min-h-screen bg-slate-950 text-foreground p-4 sm:p-6" style={{ fontFamily: "'Space Grotesk', 'Inter', sans-serif" }}>
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="flex items-start justify-between mb-6 gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
               <LayoutDashboard className="w-5 h-5 text-blue-400" />
-              <h1 className="text-xl font-bold text-slate-100 tracking-tight">My Dashboard</h1>
+              <h1 className="text-xl font-bold text-foreground tracking-tight">My Dashboard</h1>
               <Badge className="bg-blue-900/40 text-blue-300 border-blue-800 text-xs font-mono ml-1">PERSONALISE</Badge>
             </div>
             <p className="text-slate-500 text-sm">
@@ -288,7 +288,7 @@ export default function MyDashboard() {
               variant="ghost"
               size="sm"
               onClick={handleReset}
-              className="text-slate-500 hover:text-slate-300 border border-slate-800 text-xs font-mono"
+              className="text-slate-500 hover:text-foreground border border-slate-800 text-xs font-mono"
             >
               <RotateCcw className="w-3.5 h-3.5 mr-1" />
               Reset
@@ -297,7 +297,7 @@ export default function MyDashboard() {
               onClick={handleSave}
               disabled={saveMut.isPending || !hasChanges}
               size="sm"
-              className="bg-blue-600 hover:bg-blue-500 text-white text-xs font-mono"
+              className="bg-blue-600 hover:bg-blue-500 text-foreground text-xs font-mono"
             >
               {saveMut.isPending ? <RefreshCw className="w-3.5 h-3.5 animate-spin mr-1" /> : <Save className="w-3.5 h-3.5 mr-1" />}
               Save Layout
@@ -316,8 +316,8 @@ export default function MyDashboard() {
                   onClick={() => setActiveCategory(cat)}
                   className={`text-xs font-mono px-3 py-1.5 rounded-full border transition-colors ${
                     activeCategory === cat
-                      ? "bg-blue-600 border-blue-500 text-white"
-                      : "bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200 hover:border-slate-600"
+                      ? "bg-blue-600 border-blue-500 text-foreground"
+                      : "bg-background border-border text-muted-foreground hover:text-foreground hover:border-border"
                   }`}
                 >
                   {cat}
@@ -364,9 +364,9 @@ export default function MyDashboard() {
             <div className="sticky top-6">
               <div className="flex items-center gap-2 mb-3">
                 <Eye className="w-4 h-4 text-slate-500" />
-                <h2 className="text-sm font-mono font-semibold text-slate-400 uppercase tracking-widest">Live Preview</h2>
+                <h2 className="text-sm font-mono font-semibold text-muted-foreground uppercase tracking-widest">Live Preview</h2>
               </div>
-              <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-3">
+              <div className="bg-background/50 border border-slate-800 rounded-xl p-3">
                 {enabledWidgets.length === 0 ? (
                   <div className="text-center py-10 text-slate-600 text-xs font-mono">
                     <EyeOff className="w-6 h-6 mx-auto mb-2 opacity-40" />

@@ -151,13 +151,13 @@ export function CsvImportModal({ open, onClose, type, onSuccess }: CsvImportModa
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-3xl bg-[#0d1321] border border-white/10 text-white max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-3xl bg-[#0d1321] border border-white/10 text-foreground max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-white flex items-center gap-2">
+          <DialogTitle className="text-foreground flex items-center gap-2">
             <Upload size={18} className="text-blue-400" />
             Bulk Import — {label}
           </DialogTitle>
-          <DialogDescription className="text-gray-400">
+          <DialogDescription className="text-muted-foreground">
             Upload a CSV file to import multiple {type === "pep" ? "PEP entities" : "sanctions entries"} at once.
             {type === "pep" && " Fuzzy-match deduplication runs automatically against existing records."}
           </DialogDescription>
@@ -166,9 +166,9 @@ export function CsvImportModal({ open, onClose, type, onSuccess }: CsvImportModa
         <div className="space-y-4">
           {/* Template download */}
           <div className="flex items-center justify-between bg-white/5 border border-white/10 rounded-lg px-4 py-3">
-            <div className="flex items-center gap-2 text-sm text-gray-400">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <FileText size={15} className="text-blue-400" />
-              <span>Required columns: <span className="text-gray-300 font-mono text-xs">{EXPECTED_COLUMNS[type].join(", ")}</span></span>
+              <span>Required columns: <span className="text-foreground font-mono text-xs">{EXPECTED_COLUMNS[type].join(", ")}</span></span>
             </div>
             <Button size="sm" variant="ghost" className="text-blue-400 hover:text-blue-300 text-xs" onClick={downloadTemplate}>
               Download Template
@@ -187,7 +187,7 @@ export function CsvImportModal({ open, onClose, type, onSuccess }: CsvImportModa
               onClick={() => fileInputRef.current?.click()}
             >
               <Upload size={32} className="mx-auto mb-3 text-gray-500" />
-              <p className="text-gray-300 font-medium mb-1">Drop your CSV file here</p>
+              <p className="text-foreground font-medium mb-1">Drop your CSV file here</p>
               <p className="text-gray-500 text-sm">or click to browse — max 10 MB</p>
               <input ref={fileInputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={handleFileInput} />
             </div>
@@ -197,14 +197,14 @@ export function CsvImportModal({ open, onClose, type, onSuccess }: CsvImportModa
           {state === "previewing" && preview && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm text-gray-300">
+                <div className="flex items-center gap-2 text-sm text-foreground">
                   <FileText size={15} className="text-blue-400" />
                   <span className="font-medium">{file?.name}</span>
                   <Badge variant="secondary" className="bg-blue-500/20 text-blue-300 border-0 text-xs">
                     {preview.total} rows
                   </Badge>
                 </div>
-                <Button size="sm" variant="ghost" className="text-gray-500 hover:text-gray-300" onClick={reset}>
+                <Button size="sm" variant="ghost" className="text-gray-500 hover:text-foreground" onClick={reset}>
                   <X size={14} />
                 </Button>
               </div>
@@ -233,7 +233,7 @@ export function CsvImportModal({ open, onClose, type, onSuccess }: CsvImportModa
                   <thead className="bg-white/5 sticky top-0">
                     <tr>
                       {preview.headers.map(h => (
-                        <th key={h} className="px-3 py-2 text-left text-gray-400 font-mono whitespace-nowrap border-b border-white/10">
+                        <th key={h} className="px-3 py-2 text-left text-muted-foreground font-mono whitespace-nowrap border-b border-white/10">
                           {h}
                           {EXPECTED_COLUMNS[type].includes(h) && <span className="ml-1 text-green-400">✓</span>}
                         </th>
@@ -244,7 +244,7 @@ export function CsvImportModal({ open, onClose, type, onSuccess }: CsvImportModa
                     {preview.preview.map((row, i) => (
                       <tr key={i} className="border-b border-white/5 hover:bg-white/3">
                         {preview.headers.map(h => (
-                          <td key={h} className="px-3 py-2 text-gray-300 whitespace-nowrap max-w-[180px] truncate">
+                          <td key={h} className="px-3 py-2 text-foreground whitespace-nowrap max-w-[180px] truncate">
                             {row[h] || <span className="text-gray-600">—</span>}
                           </td>
                         ))}
@@ -258,7 +258,7 @@ export function CsvImportModal({ open, onClose, type, onSuccess }: CsvImportModa
               )}
 
               <div className="flex gap-3 pt-1">
-                <Button variant="ghost" className="text-gray-400" onClick={reset}>Cancel</Button>
+                <Button variant="ghost" className="text-muted-foreground" onClick={reset}>Cancel</Button>
                 <Button className="flex-1 bg-blue-600 hover:bg-blue-700" onClick={() => handleImport(false)}>
                   Import {preview.total} {type === "pep" ? "PEP Entities" : "Sanctions Entries"}
                 </Button>
@@ -270,7 +270,7 @@ export function CsvImportModal({ open, onClose, type, onSuccess }: CsvImportModa
           {state === "importing" && (
             <div className="flex flex-col items-center justify-center py-12 gap-4">
               <Loader2 size={36} className="text-blue-400 animate-spin" />
-              <p className="text-gray-300 font-medium">Importing records…</p>
+              <p className="text-foreground font-medium">Importing records…</p>
               {type === "pep" && <p className="text-gray-500 text-sm">Running deduplication checks…</p>}
             </div>
           )}
@@ -281,7 +281,7 @@ export function CsvImportModal({ open, onClose, type, onSuccess }: CsvImportModa
               <div className="flex flex-col items-center py-6 gap-3">
                 <CheckCircle2 size={40} className="text-green-400" />
                 <div className="text-center">
-                  <p className="text-white font-semibold text-lg mb-1">Import Complete</p>
+                  <p className="text-foreground font-semibold text-lg mb-1">Import Complete</p>
                   <div className="flex items-center gap-3 justify-center flex-wrap text-sm">
                     <span className="text-green-400 font-bold">{result.inserted} inserted</span>
                     {(result.skipped ?? 0) > 0 && <span className="text-yellow-400">{result.skipped} skipped (no name)</span>}
@@ -301,7 +301,7 @@ export function CsvImportModal({ open, onClose, type, onSuccess }: CsvImportModa
                       <ShieldAlert size={16} className="text-red-400" />
                       <span className="text-red-300 font-semibold text-sm">{confirmedDups.length} Confirmed Duplicate{confirmedDups.length !== 1 ? "s" : ""} Blocked</span>
                     </div>
-                    <Button size="sm" className="bg-red-700 hover:bg-red-600 text-white text-xs" onClick={() => handleImport(true)}>
+                    <Button size="sm" className="bg-red-700 hover:bg-red-600 text-foreground text-xs" onClick={() => handleImport(true)}>
                       Force Import All
                     </Button>
                   </div>
@@ -310,7 +310,7 @@ export function CsvImportModal({ open, onClose, type, onSuccess }: CsvImportModa
                       <div key={i} className="flex items-center gap-2 text-xs">
                         <span className="text-red-400 font-medium truncate max-w-[180px]">{d.incomingName}</span>
                         <span className="text-gray-600">→ matched</span>
-                        <span className="text-gray-300 truncate max-w-[180px]">{d.matchedName}</span>
+                        <span className="text-foreground truncate max-w-[180px]">{d.matchedName}</span>
                         <Badge className="bg-red-900/40 text-red-300 border-0 text-xs flex-shrink-0">{d.confidence}%</Badge>
                       </div>
                     ))}
@@ -329,7 +329,7 @@ export function CsvImportModal({ open, onClose, type, onSuccess }: CsvImportModa
                       <div key={i} className="flex items-center gap-2 text-xs">
                         <span className="text-yellow-400 font-medium truncate max-w-[180px]">{d.incomingName}</span>
                         <span className="text-gray-600">→ similar to</span>
-                        <span className="text-gray-300 truncate max-w-[180px]">{d.matchedName}</span>
+                        <span className="text-foreground truncate max-w-[180px]">{d.matchedName}</span>
                         <Badge className="bg-yellow-900/40 text-yellow-300 border-0 text-xs flex-shrink-0">{d.confidence}%</Badge>
                       </div>
                     ))}
@@ -348,10 +348,10 @@ export function CsvImportModal({ open, onClose, type, onSuccess }: CsvImportModa
             <div className="flex flex-col items-center justify-center py-10 gap-4">
               <XCircle size={40} className="text-red-400" />
               <div className="text-center">
-                <p className="text-white font-semibold mb-1">Import Failed</p>
+                <p className="text-foreground font-semibold mb-1">Import Failed</p>
                 <p className="text-red-400 text-sm">{error}</p>
               </div>
-              <Button variant="ghost" className="text-gray-400" onClick={reset}>Try Again</Button>
+              <Button variant="ghost" className="text-muted-foreground" onClick={reset}>Try Again</Button>
             </div>
           )}
         </div>

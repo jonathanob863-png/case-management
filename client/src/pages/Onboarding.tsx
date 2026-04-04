@@ -420,12 +420,12 @@ const TABS: { id: TabId; label: string }[] = [
 // ─── STYLES ───────────────────────────────────────────────────────────────────
 const s = {
   page: { background: C.g100, minHeight: "100vh", padding: 20, fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif', color: C.g800 } as React.CSSProperties,
-  nav: { display: "flex", flexWrap: "wrap" as const, gap: 4, marginBottom: 16, background: "white", borderRadius: 12, padding: 8, boxShadow: "0 1px 3px rgba(0,0,0,.1)" },
+  nav: { display: "flex", flexWrap: "wrap" as const, gap: 4, marginBottom: 16, background: "var(--card)", borderRadius: 12, padding: 8, boxShadow: "0 1px 3px rgba(0,0,0,.1)" },
   tabBtn: (active: boolean): React.CSSProperties => ({
     padding: "8px 14px", border: "none", borderRadius: 8, cursor: "pointer", fontSize: 13, fontWeight: 600,
     background: active ? C.blue : "transparent", color: active ? "white" : C.g600, transition: "all .15s",
   }),
-  section: { background: "white", borderRadius: 12, padding: 20, marginBottom: 16, boxShadow: "0 1px 3px rgba(0,0,0,.08)" } as React.CSSProperties,
+  section: { background: "var(--card)", borderRadius: 12, padding: 20, marginBottom: 16, boxShadow: "0 1px 3px rgba(0,0,0,.08)" } as React.CSSProperties,
   phead: { marginBottom: 16 } as React.CSSProperties,
   h2: { fontSize: 20, fontWeight: 700, marginBottom: 4 } as React.CSSProperties,
   sub: { fontSize: 13, color: C.g500 } as React.CSSProperties,
@@ -462,7 +462,7 @@ const s = {
   nbItem: { display: "flex", alignItems: "center", gap: 8, padding: "8px 0", borderBottom: `1px solid ${C.g100}` } as React.CSSProperties,
   nbLink: { color: C.blue, textDecoration: "none", fontSize: 13, fontWeight: 500, flex: 1 } as React.CSSProperties,
   nbInput: { flex: 2, padding: "4px 8px", border: `1px solid ${C.g200}`, borderRadius: 6, fontSize: 12 } as React.CSSProperties,
-  cohortCard: { border: `1px solid ${C.g200}`, borderRadius: 10, padding: 14, background: "white" } as React.CSSProperties,
+  cohortCard: { border: `1px solid ${C.g200}`, borderRadius: 10, padding: 14, background: "var(--card)" } as React.CSSProperties,
   analCard: { background: C.g50, border: `1px solid ${C.g200}`, borderRadius: 8, padding: 14, textAlign: "center" as const },
 };
 

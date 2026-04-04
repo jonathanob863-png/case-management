@@ -76,14 +76,14 @@ export default function ScoreCardDashboard() {
       <div className="p-6 space-y-6">
         <div className="flex items-center gap-3 mb-6">
           <BarChart3 className="w-7 h-7 text-blue-400" />
-          <h1 className="text-2xl font-bold text-white">ScoreCard Dashboard</h1>
+          <h1 className="text-2xl font-bold text-foreground">ScoreCard Dashboard</h1>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[1,2,3,4].map(i => (
-            <div key={i} className="h-32 bg-[#1e293b] rounded-lg animate-pulse" />
+            <div key={i} className="h-32 bg-card rounded-lg animate-pulse" />
           ))}
         </div>
-        <div className="h-96 bg-[#1e293b] rounded-lg animate-pulse" />
+        <div className="h-96 bg-card rounded-lg animate-pulse" />
       </div>
     );
   }
@@ -100,15 +100,15 @@ export default function ScoreCardDashboard() {
             <BarChart3 className="w-7 h-7 text-blue-400" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-white">ScoreCard Dashboard</h1>
-            <p className="text-sm text-slate-400">
+            <h1 className="text-2xl font-bold text-foreground">ScoreCard Dashboard</h1>
+            <p className="text-sm text-muted-foreground">
               Week {weeklyData?.weekNumber} · {weeklyData?.year} — Operational Metrics & Cost Analysis
             </p>
           </div>
         </div>
         <div className="flex items-center gap-3">
           <Select value={selectedRegion} onValueChange={setSelectedRegion}>
-            <SelectTrigger className="w-[140px] bg-[#1e293b] border-slate-600 text-white">
+            <SelectTrigger className="w-[140px] bg-card border-border text-foreground">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -118,7 +118,7 @@ export default function ScoreCardDashboard() {
               ))}
             </SelectContent>
           </Select>
-          <Button variant="outline" size="sm" className="border-slate-600 text-slate-300 hover:bg-slate-700">
+          <Button variant="outline" size="sm" className="border-border text-foreground hover:bg-slate-700">
             <Download className="w-4 h-4 mr-1" /> Export
           </Button>
         </div>
@@ -159,20 +159,20 @@ export default function ScoreCardDashboard() {
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="bg-[#1e293b] border border-slate-700">
-          <TabsTrigger value="overview" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white">
+        <TabsList className="bg-card border border-border">
+          <TabsTrigger value="overview" className="data-[state=active]:bg-blue-600 data-[state=active]:text-foreground">
             <Globe2 className="w-4 h-4 mr-1" /> Overview
           </TabsTrigger>
-          <TabsTrigger value="cost" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white">
+          <TabsTrigger value="cost" className="data-[state=active]:bg-blue-600 data-[state=active]:text-foreground">
             <DollarSign className="w-4 h-4 mr-1" /> Cost Analysis
           </TabsTrigger>
-          <TabsTrigger value="pillars" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white">
+          <TabsTrigger value="pillars" className="data-[state=active]:bg-blue-600 data-[state=active]:text-foreground">
             <Layers className="w-4 h-4 mr-1" /> Pillars
           </TabsTrigger>
-          <TabsTrigger value="trends" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white">
+          <TabsTrigger value="trends" className="data-[state=active]:bg-blue-600 data-[state=active]:text-foreground">
             <TrendingUp className="w-4 h-4 mr-1" /> Trends
           </TabsTrigger>
-          <TabsTrigger value="qbr" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white">
+          <TabsTrigger value="qbr" className="data-[state=active]:bg-blue-600 data-[state=active]:text-foreground">
             <FileText className="w-4 h-4 mr-1" /> QBR
           </TabsTrigger>
         </TabsList>
@@ -184,9 +184,9 @@ export default function ScoreCardDashboard() {
             {REGIONS.map(region => {
               const rd = regions[region] as any;
               if (!rd) return (
-                <Card key={region} className="bg-[#1e293b] border-slate-700">
+                <Card key={region} className="bg-card border-border">
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-slate-400 flex items-center gap-2">
+                    <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                       <div className="w-3 h-3 rounded-full" style={{ backgroundColor: REGION_COLORS[region] }} />
                       {region}
                     </CardTitle>
@@ -197,9 +197,9 @@ export default function ScoreCardDashboard() {
                 </Card>
               );
               return (
-                <Card key={region} className="bg-[#1e293b] border-slate-700 hover:border-slate-500 transition-colors">
+                <Card key={region} className="bg-card border-border hover:border-slate-500 transition-colors">
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-slate-400 flex items-center justify-between">
+                    <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
                       <span className="flex items-center gap-2">
                         <div className="w-3 h-3 rounded-full" style={{ backgroundColor: REGION_COLORS[region] }} />
                         {region}
@@ -208,7 +208,7 @@ export default function ScoreCardDashboard() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
-                    <div className="text-3xl font-bold text-white">{rd.totalProducts}</div>
+                    <div className="text-3xl font-bold text-foreground">{rd.totalProducts}</div>
                     <div className="text-xs text-slate-500">products completed</div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                       <div className="text-center p-1.5 rounded bg-indigo-500/10">
@@ -224,7 +224,7 @@ export default function ScoreCardDashboard() {
                         <div className="text-slate-500">Inv</div>
                       </div>
                     </div>
-                    <div className="flex justify-between text-xs text-slate-400 pt-1 border-t border-slate-700">
+                    <div className="flex justify-between text-xs text-muted-foreground pt-1 border-t border-border">
                       <span className="flex items-center gap-1"><Timer className="w-3 h-3" /> {rd.avgCompletionDays}d avg</span>
                       <span className="flex items-center gap-1"><Activity className="w-3 h-3" /> {rd.totalMonitoring} mon</span>
                     </div>
@@ -235,9 +235,9 @@ export default function ScoreCardDashboard() {
           </div>
 
           {/* Weekly comparison bar */}
-          <Card className="bg-[#1e293b] border-slate-700">
+          <Card className="bg-card border-border">
             <CardHeader>
-              <CardTitle className="text-white text-base flex items-center gap-2">
+              <CardTitle className="text-foreground text-base flex items-center gap-2">
                 <Hash className="w-4 h-4 text-blue-400" />
                 Products Completed by Region — Week {weeklyData?.weekNumber}
               </CardTitle>
@@ -250,8 +250,8 @@ export default function ScoreCardDashboard() {
                   const maxVal = Math.max(...REGIONS.map(r => (regions[r] as any)?.totalProducts || 0), 1);
                   return (
                     <div key={region} className="flex items-center gap-3">
-                      <div className="w-16 text-sm font-medium text-slate-300">{region}</div>
-                      <div className="flex-1 h-8 bg-slate-800 rounded overflow-hidden relative">
+                      <div className="w-16 text-sm font-medium text-foreground">{region}</div>
+                      <div className="flex-1 h-8 bg-card rounded overflow-hidden relative">
                         <div
                           className="h-full rounded transition-all duration-700"
                           style={{
@@ -260,7 +260,7 @@ export default function ScoreCardDashboard() {
                             minWidth: val > 0 ? "20px" : "0",
                           }}
                         />
-                        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-semibold text-white">
+                        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-semibold text-foreground">
                           {val}
                         </span>
                       </div>
@@ -280,13 +280,13 @@ export default function ScoreCardDashboard() {
             {REGIONS.map(region => {
               const rd = regions[region] as any;
               return (
-                <Card key={region} className="bg-[#1e293b] border-slate-700">
+                <Card key={region} className="bg-card border-border">
                   <CardContent className="pt-4">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs text-slate-400">{region} Total Cost</span>
+                      <span className="text-xs text-muted-foreground">{region} Total Cost</span>
                       <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: REGION_COLORS[region] }} />
                     </div>
-                    <div className="text-2xl font-bold text-white">
+                    <div className="text-2xl font-bold text-foreground">
                       ${(rd?.totalCost || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </div>
                   </CardContent>
@@ -296,9 +296,9 @@ export default function ScoreCardDashboard() {
           </div>
 
           {/* Cost per service table */}
-          <Card className="bg-[#1e293b] border-slate-700">
+          <Card className="bg-card border-border">
             <CardHeader>
-              <CardTitle className="text-white text-base flex items-center gap-2">
+              <CardTitle className="text-foreground text-base flex items-center gap-2">
                 <DollarSign className="w-4 h-4 text-emerald-400" />
                 Cost of Service per Product — Week {weeklyData?.weekNumber}
               </CardTitle>
@@ -307,7 +307,7 @@ export default function ScoreCardDashboard() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-slate-700 text-slate-400">
+                    <tr className="border-b border-border text-muted-foreground">
                       <th className="text-left py-2 px-3 font-medium">Product</th>
                       <th className="text-left py-2 px-3 font-medium">Type</th>
                       {REGIONS.map(r => (
@@ -330,15 +330,15 @@ export default function ScoreCardDashboard() {
                       </tr>
                     ) : (
                       costPerServiceTable.map((svc, i) => (
-                        <tr key={i} className="border-b border-slate-800 hover:bg-slate-800/50">
-                          <td className="py-2 px-3 text-white font-medium">{svc.product}</td>
+                        <tr key={i} className="border-b border-slate-800 hover:bg-card/50">
+                          <td className="py-2 px-3 text-foreground font-medium">{svc.product}</td>
                           <td className="py-2 px-3">
-                            <Badge variant="outline" className="text-xs border-slate-600 text-slate-300">
+                            <Badge variant="outline" className="text-xs border-border text-foreground">
                               {svc.type}
                             </Badge>
                           </td>
                           {REGIONS.map(r => (
-                            <td key={r} className="py-2 px-3 text-right text-slate-300">
+                            <td key={r} className="py-2 px-3 text-right text-foreground">
                               {svc.regions[r]
                                 ? `$${svc.regions[r].cost.toFixed(2)}`
                                 : <span className="text-slate-600">—</span>
@@ -354,12 +354,12 @@ export default function ScoreCardDashboard() {
                   </tbody>
                   {costPerServiceTable.length > 0 && (
                     <tfoot>
-                      <tr className="border-t-2 border-slate-600">
-                        <td colSpan={2} className="py-2 px-3 font-semibold text-white">Total</td>
+                      <tr className="border-t-2 border-border">
+                        <td colSpan={2} className="py-2 px-3 font-semibold text-foreground">Total</td>
                         {REGIONS.map(r => {
                           const total = costPerServiceTable.reduce((a, s) => a + (s.regions[r]?.cost || 0), 0);
                           return (
-                            <td key={r} className="py-2 px-3 text-right font-semibold text-white">
+                            <td key={r} className="py-2 px-3 text-right font-semibold text-foreground">
                               ${total.toFixed(2)}
                             </td>
                           );
@@ -376,19 +376,19 @@ export default function ScoreCardDashboard() {
           </Card>
 
           {/* Cost logic reference */}
-          <Card className="bg-[#1e293b] border-slate-700">
+          <Card className="bg-card border-border">
             <CardHeader>
-              <CardTitle className="text-white text-sm flex items-center gap-2">
-                <FileText className="w-4 h-4 text-slate-400" />
+              <CardTitle className="text-foreground text-sm flex items-center gap-2">
+                <FileText className="w-4 h-4 text-muted-foreground" />
                 Cost Calculation Logic
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                 {weeklyData?.costLogic && Object.entries(weeklyData.costLogic).map(([key, desc]) => (
-                  <div key={key} className="flex gap-2 p-2 rounded bg-slate-800">
-                    <Badge variant="outline" className="text-xs border-slate-600 text-blue-400 shrink-0">{key}</Badge>
-                    <span className="text-slate-400">{desc}</span>
+                  <div key={key} className="flex gap-2 p-2 rounded bg-card">
+                    <Badge variant="outline" className="text-xs border-border text-blue-400 shrink-0">{key}</Badge>
+                    <span className="text-muted-foreground">{desc}</span>
                   </div>
                 ))}
               </div>
@@ -438,9 +438,9 @@ export default function ScoreCardDashboard() {
           </div>
 
           {/* Monitoring breakdown */}
-          <Card className="bg-[#1e293b] border-slate-700">
+          <Card className="bg-card border-border">
             <CardHeader>
-              <CardTitle className="text-white text-base flex items-center gap-2">
+              <CardTitle className="text-foreground text-base flex items-center gap-2">
                 <Activity className="w-4 h-4 text-emerald-400" />
                 Monitoring Services by Region
               </CardTitle>
@@ -450,19 +450,19 @@ export default function ScoreCardDashboard() {
                 {REGIONS.map(region => {
                   const rd = regions[region] as any;
                   return (
-                    <div key={region} className="text-center p-4 rounded-lg bg-slate-800">
-                      <div className="text-2xl font-bold text-white mb-1">{rd?.totalMonitoring || 0}</div>
-                      <div className="text-xs text-slate-400 mb-3">{region} Monitoring</div>
+                    <div key={region} className="text-center p-4 rounded-lg bg-card">
+                      <div className="text-2xl font-bold text-foreground mb-1">{rd?.totalMonitoring || 0}</div>
+                      <div className="text-xs text-muted-foreground mb-3">{region} Monitoring</div>
                       <div className="space-y-1 text-xs">
-                        <div className="flex justify-between text-slate-400">
+                        <div className="flex justify-between text-muted-foreground">
                           <span>Intel</span>
                           <span className="text-indigo-400">{rd?.monitoringByIntel || 0}</span>
                         </div>
-                        <div className="flex justify-between text-slate-400">
+                        <div className="flex justify-between text-muted-foreground">
                           <span>PI</span>
                           <span className="text-pink-400">{rd?.monitoringByProtectiveIntel || 0}</span>
                         </div>
-                        <div className="flex justify-between text-slate-400">
+                        <div className="flex justify-between text-muted-foreground">
                           <span>Inv</span>
                           <span className="text-teal-400">{rd?.monitoringByInvestigations || 0}</span>
                         </div>
@@ -477,9 +477,9 @@ export default function ScoreCardDashboard() {
 
         {/* ─── TRENDS TAB ───────────────────────────────────────────────────── */}
         <TabsContent value="trends" className="space-y-6 mt-4">
-          <Card className="bg-[#1e293b] border-slate-700">
+          <Card className="bg-card border-border">
             <CardHeader>
-              <CardTitle className="text-white text-base flex items-center gap-2">
+              <CardTitle className="text-foreground text-base flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-blue-400" />
                 Weekly Completion Trend (12 weeks)
               </CardTitle>
@@ -496,7 +496,7 @@ export default function ScoreCardDashboard() {
                   <div className="flex items-end gap-1 h-40">
                     {trendByWeek.map((wk, i) => (
                       <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                        <span className="text-[10px] text-slate-400">{wk.total}</span>
+                        <span className="text-[10px] text-muted-foreground">{wk.total}</span>
                         <div
                           className="w-full rounded-t transition-all duration-500"
                           style={{
@@ -511,7 +511,7 @@ export default function ScoreCardDashboard() {
                       </div>
                     ))}
                   </div>
-                  <div className="flex justify-between text-xs text-slate-500 pt-2 border-t border-slate-700">
+                  <div className="flex justify-between text-xs text-slate-500 pt-2 border-t border-border">
                     <span>12 weeks ago</span>
                     <span>Current week</span>
                   </div>
@@ -521,9 +521,9 @@ export default function ScoreCardDashboard() {
           </Card>
 
           {/* Hours trend */}
-          <Card className="bg-[#1e293b] border-slate-700">
+          <Card className="bg-card border-border">
             <CardHeader>
-              <CardTitle className="text-white text-base flex items-center gap-2">
+              <CardTitle className="text-foreground text-base flex items-center gap-2">
                 <Clock className="w-4 h-4 text-amber-400" />
                 Total Hours by Week
               </CardTitle>
@@ -535,7 +535,7 @@ export default function ScoreCardDashboard() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-slate-700 text-slate-400">
+                      <tr className="border-b border-border text-muted-foreground">
                         <th className="text-left py-2 px-2">Week</th>
                         <th className="text-right py-2 px-2">Products</th>
                         <th className="text-right py-2 px-2">Hours</th>
@@ -546,12 +546,12 @@ export default function ScoreCardDashboard() {
                     <tbody>
                       {trendByWeek.map((wk, i) => (
                         <tr key={i} className="border-b border-slate-800">
-                          <td className="py-1.5 px-2 text-slate-300 font-mono">W{wk.week.slice(-2)}</td>
-                          <td className="py-1.5 px-2 text-right text-white font-semibold">{wk.total}</td>
+                          <td className="py-1.5 px-2 text-foreground font-mono">W{wk.week.slice(-2)}</td>
+                          <td className="py-1.5 px-2 text-right text-foreground font-semibold">{wk.total}</td>
                           <td className="py-1.5 px-2 text-right text-amber-400">{wk.hours.toFixed(1)}h</td>
-                          <td className="py-1.5 px-2 text-right text-slate-400">{wk.avgDays.toFixed(1)}d</td>
+                          <td className="py-1.5 px-2 text-right text-muted-foreground">{wk.avgDays.toFixed(1)}d</td>
                           <td className="py-1.5 px-2">
-                            <div className="h-3 bg-slate-800 rounded overflow-hidden">
+                            <div className="h-3 bg-card rounded overflow-hidden">
                               <div
                                 className="h-full bg-blue-500 rounded"
                                 style={{ width: `${(wk.total / maxTrend) * 100}%` }}
@@ -571,49 +571,49 @@ export default function ScoreCardDashboard() {
         {/* ─── QBR TAB ──────────────────────────────────────────────────────── */}
         <TabsContent value="qbr" className="space-y-6 mt-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+            <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
               <Calendar className="w-5 h-5 text-purple-400" />
               Quarterly Business Review — {qbrData ? `${getMonthName(qbrData.month)} ${qbrData.year}` : ""}
             </h2>
-            <Button variant="outline" size="sm" className="border-slate-600 text-slate-300">
+            <Button variant="outline" size="sm" className="border-border text-foreground">
               <Download className="w-4 h-4 mr-1" /> Export QBR
             </Button>
           </div>
 
           {/* QBR summary */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Card className="bg-[#1e293b] border-slate-700">
+            <Card className="bg-card border-border">
               <CardContent className="pt-4 text-center">
-                <div className="text-3xl font-bold text-white">{qbrData?.totalCasesCompleted || 0}</div>
-                <div className="text-xs text-slate-400 mt-1">Cases Completed</div>
+                <div className="text-3xl font-bold text-foreground">{qbrData?.totalCasesCompleted || 0}</div>
+                <div className="text-xs text-muted-foreground mt-1">Cases Completed</div>
               </CardContent>
             </Card>
-            <Card className="bg-[#1e293b] border-slate-700">
+            <Card className="bg-card border-border">
               <CardContent className="pt-4 text-center">
                 <div className="text-3xl font-bold text-amber-400">{(qbrData?.totalHours || 0).toFixed(1)}h</div>
-                <div className="text-xs text-slate-400 mt-1">Total Hours</div>
+                <div className="text-xs text-muted-foreground mt-1">Total Hours</div>
               </CardContent>
             </Card>
-            <Card className="bg-[#1e293b] border-slate-700">
+            <Card className="bg-card border-border">
               <CardContent className="pt-4 text-center">
                 <div className="text-3xl font-bold text-emerald-400">
                   ${(qbrData?.totalCost || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                 </div>
-                <div className="text-xs text-slate-400 mt-1">Total Cost</div>
+                <div className="text-xs text-muted-foreground mt-1">Total Cost</div>
               </CardContent>
             </Card>
           </div>
 
           {/* QBR product breakdown */}
-          <Card className="bg-[#1e293b] border-slate-700">
+          <Card className="bg-card border-border">
             <CardHeader>
-              <CardTitle className="text-white text-base">Product Breakdown</CardTitle>
+              <CardTitle className="text-foreground text-base">Product Breakdown</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-slate-700 text-slate-400">
+                    <tr className="border-b border-border text-muted-foreground">
                       <th className="text-left py-2 px-3 font-medium">Product</th>
                       <th className="text-right py-2 px-3 font-medium">Count</th>
                       <th className="text-right py-2 px-3 font-medium">Avg AHC</th>
@@ -631,12 +631,12 @@ export default function ScoreCardDashboard() {
                       </tr>
                     ) : (
                       (qbrData?.productBreakdown || []).map((pb: any, i: number) => (
-                        <tr key={i} className="border-b border-slate-800 hover:bg-slate-800/50">
-                          <td className="py-2 px-3 text-white font-medium">{pb.product}</td>
-                          <td className="py-2 px-3 text-right text-slate-300">{pb.count}</td>
-                          <td className="py-2 px-3 text-right text-slate-300">{pb.avgAhc}h</td>
+                        <tr key={i} className="border-b border-slate-800 hover:bg-card/50">
+                          <td className="py-2 px-3 text-foreground font-medium">{pb.product}</td>
+                          <td className="py-2 px-3 text-right text-foreground">{pb.count}</td>
+                          <td className="py-2 px-3 text-right text-foreground">{pb.avgAhc}h</td>
                           <td className="py-2 px-3 text-right text-amber-400">{pb.totalAhc.toFixed(1)}h</td>
-                          <td className="py-2 px-3 text-right text-slate-300">${pb.avgCost.toFixed(2)}</td>
+                          <td className="py-2 px-3 text-right text-foreground">${pb.avgCost.toFixed(2)}</td>
                           <td className="py-2 px-3 text-right font-semibold text-emerald-400">${pb.totalCost.toFixed(2)}</td>
                         </tr>
                       ))
@@ -648,28 +648,28 @@ export default function ScoreCardDashboard() {
           </Card>
 
           {/* QBR regional summary */}
-          <Card className="bg-[#1e293b] border-slate-700">
+          <Card className="bg-card border-border">
             <CardHeader>
-              <CardTitle className="text-white text-base">Regional Summary</CardTitle>
+              <CardTitle className="text-foreground text-base">Regional Summary</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {(qbrData?.regions || []).map((r: any) => (
-                  <div key={r.region} className="p-4 rounded-lg bg-slate-800 text-center">
+                  <div key={r.region} className="p-4 rounded-lg bg-card text-center">
                     <div className="flex items-center justify-center gap-2 mb-2">
                       <div className="w-3 h-3 rounded-full" style={{ backgroundColor: REGION_COLORS[r.region] }} />
-                      <span className="text-sm font-medium text-white">{r.region}</span>
+                      <span className="text-sm font-medium text-foreground">{r.region}</span>
                     </div>
                     <div className="space-y-2 text-xs">
-                      <div className="flex justify-between text-slate-400">
+                      <div className="flex justify-between text-muted-foreground">
                         <span>Cases</span>
-                        <span className="text-white font-semibold">{r.totalCases}</span>
+                        <span className="text-foreground font-semibold">{r.totalCases}</span>
                       </div>
-                      <div className="flex justify-between text-slate-400">
+                      <div className="flex justify-between text-muted-foreground">
                         <span>Hours</span>
                         <span className="text-amber-400">{r.totalHours}h</span>
                       </div>
-                      <div className="flex justify-between text-slate-400">
+                      <div className="flex justify-between text-muted-foreground">
                         <span>Cost</span>
                         <span className="text-emerald-400">${r.totalCost.toFixed(2)}</span>
                       </div>
@@ -698,15 +698,15 @@ function KpiTile({ title, value, change, icon, color, subtitle }: {
     purple: "from-purple-500/20 to-purple-600/5 text-purple-400",
   };
   return (
-    <Card className="bg-[#1e293b] border-slate-700 overflow-hidden">
+    <Card className="bg-card border-border overflow-hidden">
       <CardContent className="pt-4 relative">
         <div className={`absolute top-0 right-0 w-20 h-20 bg-gradient-to-bl ${colorMap[color]} rounded-bl-full opacity-30`} />
         <div className="flex items-center justify-between mb-2">
           <span className={`${colorMap[color].split(" ").pop()}`}>{icon}</span>
           {change !== undefined && <ChangeIndicator value={change} />}
         </div>
-        <div className="text-2xl font-bold text-white">{value}</div>
-        <div className="text-xs text-slate-400 mt-1">{title}</div>
+        <div className="text-2xl font-bold text-foreground">{value}</div>
+        <div className="text-xs text-muted-foreground mt-1">{title}</div>
         {subtitle && <div className="text-[10px] text-slate-500 mt-0.5">{subtitle}</div>}
       </CardContent>
     </Card>
@@ -737,9 +737,9 @@ function PillarCard({ title, color, icon, total, regions }: {
 }) {
   const maxCount = Math.max(...regions.map(r => r.count), 1);
   return (
-    <Card className="bg-[#1e293b] border-slate-700">
+    <Card className="bg-card border-border">
       <CardHeader className="pb-2">
-        <CardTitle className="text-base font-medium text-white flex items-center gap-2">
+        <CardTitle className="text-base font-medium text-foreground flex items-center gap-2">
           <div className="p-1.5 rounded" style={{ backgroundColor: color + "20" }}>
             <span style={{ color }}>{icon}</span>
           </div>
@@ -748,14 +748,14 @@ function PillarCard({ title, color, icon, total, regions }: {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="text-center">
-          <div className="text-4xl font-bold text-white">{total}</div>
-          <div className="text-xs text-slate-400">products this week</div>
+          <div className="text-4xl font-bold text-foreground">{total}</div>
+          <div className="text-xs text-muted-foreground">products this week</div>
         </div>
         <div className="space-y-2">
           {regions.map(r => (
             <div key={r.region} className="flex items-center gap-2">
-              <span className="text-xs text-slate-400 w-12">{r.region}</span>
-              <div className="flex-1 h-4 bg-slate-800 rounded overflow-hidden">
+              <span className="text-xs text-muted-foreground w-12">{r.region}</span>
+              <div className="flex-1 h-4 bg-card rounded overflow-hidden">
                 <div
                   className="h-full rounded"
                   style={{
@@ -765,7 +765,7 @@ function PillarCard({ title, color, icon, total, regions }: {
                   }}
                 />
               </div>
-              <span className="text-xs text-white font-semibold w-6 text-right">{r.count}</span>
+              <span className="text-xs text-foreground font-semibold w-6 text-right">{r.count}</span>
             </div>
           ))}
         </div>

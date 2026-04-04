@@ -63,7 +63,7 @@ const RISK_COLORS: Record<RiskCategory, { bg: string; text: string; border: stri
   LOW:        { bg: "bg-green-100", text: "text-green-700", border: "border-green-400" },
   MEDIUM:     { bg: "bg-amber-100", text: "text-amber-700", border: "border-amber-400" },
   HIGH:       { bg: "bg-red-100",   text: "text-red-700",   border: "border-red-400" },
-  CRITICAL:   { bg: "bg-red-600",   text: "text-white",     border: "border-red-700" },
+  CRITICAL:   { bg: "bg-red-600",   text: "text-foreground",     border: "border-red-700" },
 };
 
 const WF_STEPS: { key: WorkflowStatus; label: string }[] = [
@@ -126,7 +126,7 @@ function ComplianceItem({ done, label, desc, onClick }: { done: boolean; label: 
   return (
     <div className="flex items-start gap-2 p-2 rounded-lg cursor-pointer hover:bg-slate-50 transition-colors" onClick={onClick}>
       <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 mt-0.5 ${done ? "bg-green-500 border-green-500" : "border-red-400"}`}>
-        {done && <CheckCircle size={12} className="text-white" />}
+        {done && <CheckCircle size={12} className="text-foreground" />}
       </div>
       <div>
         <div className="text-xs font-semibold text-slate-700">{label}</div>
@@ -177,7 +177,7 @@ function Section({
           >
             {done ? "✓ Done" : "Mark Done"}
           </button>
-          {open ? <ChevronDown size={16} className="text-slate-400" /> : <ChevronRight size={16} className="text-slate-400" />}
+          {open ? <ChevronDown size={16} className="text-muted-foreground" /> : <ChevronRight size={16} className="text-muted-foreground" />}
         </div>
       </div>
       {open && <div className="px-4 pb-4 pt-1 border-t border-slate-100">{children}</div>}
@@ -218,14 +218,14 @@ function ProfileDashboard({ onOpen }: { onOpen: (p: Profile) => void }) {
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">Intelligence & Investigations</p>
         </div>
-        <Button onClick={() => setShowCreate(true)} className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5">
+        <Button onClick={() => setShowCreate(true)} className="bg-blue-600 hover:bg-blue-700 text-foreground gap-1.5">
           <Plus size={16} /> New Profile
         </Button>
       </div>
 
       {/* Search */}
       <div className="relative mb-4">
-        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <Input
           className="pl-9 bg-white border-slate-200"
           placeholder="Search by subject name or case reference..."
@@ -265,7 +265,7 @@ function ProfileDashboard({ onOpen }: { onOpen: (p: Profile) => void }) {
           </thead>
           <tbody>
             {profiles.length === 0 && (
-              <tr><td colSpan={7} className="text-center py-12 text-slate-400 text-sm">No profiles yet — create one to get started</td></tr>
+              <tr><td colSpan={7} className="text-center py-12 text-muted-foreground text-sm">No profiles yet — create one to get started</td></tr>
             )}
             {(profiles as Profile[]).map(p => (
               <tr key={p.id} className="border-b border-slate-50 hover:bg-slate-50 transition-colors cursor-pointer" onClick={() => onOpen(p)}>
@@ -279,10 +279,10 @@ function ProfileDashboard({ onOpen }: { onOpen: (p: Profile) => void }) {
                   <span className="text-xs text-slate-600 capitalize">{p.workflowStatus.replace(/_/g, " ")}</span>
                 </td>
                 <td className="px-4 py-3 text-xs text-slate-500">{p.analyst || "—"}</td>
-                <td className="px-4 py-3 text-xs text-slate-400">{new Date(p.updatedAt).toLocaleDateString()}</td>
+                <td className="px-4 py-3 text-xs text-muted-foreground">{new Date(p.updatedAt).toLocaleDateString()}</td>
                 <td className="px-4 py-3">
                   <button
-                    className="p-1.5 rounded hover:bg-red-50 text-slate-400 hover:text-red-500 transition-colors"
+                    className="p-1.5 rounded hover:bg-red-50 text-muted-foreground hover:text-red-500 transition-colors"
                     onClick={e => { e.stopPropagation(); deleteMutation.mutate({ id: p.id }); }}
                   >
                     <Trash2 size={14} />
@@ -309,7 +309,7 @@ function ProfileDashboard({ onOpen }: { onOpen: (p: Profile) => void }) {
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreate(false)}>Cancel</Button>
             <Button
-              className="bg-blue-600 hover:bg-blue-700 text-white"
+              className="bg-blue-600 hover:bg-blue-700 text-foreground"
               disabled={!newName.trim() || createMutation.isPending}
               onClick={() => createMutation.mutate({ subjectName: newName.trim(), titleCompany: newTitle, caseRef: newCase })}
             >
@@ -442,16 +442,16 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
   return (
     <div className="flex flex-col h-screen bg-slate-100">
       {/* Top header */}
-      <div className="bg-gradient-to-r from-indigo-900 to-blue-800 text-white px-4 py-3 flex items-center justify-between flex-shrink-0 shadow-lg">
+      <div className="bg-gradient-to-r from-indigo-900 to-blue-800 text-foreground px-4 py-3 flex items-center justify-between flex-shrink-0 shadow-lg">
         <div className="flex items-center gap-3">
-          <button onClick={onBack} className="text-white/70 hover:text-white text-sm flex items-center gap-1 transition-colors">
+          <button onClick={onBack} className="text-foreground/70 hover:text-foreground text-sm flex items-center gap-1 transition-colors">
             ← Back
           </button>
           <div className="w-px h-5 bg-white/20" />
           <Shield size={20} />
           <div>
             <div className="font-bold text-base leading-tight">{profile.subjectName}</div>
-            <div className="text-xs text-white/70">{profile.titleCompany || "Online Risk Profile"}</div>
+            <div className="text-xs text-foreground/70">{profile.titleCompany || "Online Risk Profile"}</div>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -462,14 +462,14 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
                 <button
                   onClick={() => { update("workflowStatus", step.key); }}
                   className={`px-3 py-1 rounded-full text-xs font-semibold transition-all ${
-                    i < wfIndex ? "bg-green-500 text-white" :
+                    i < wfIndex ? "bg-green-500 text-foreground" :
                     i === wfIndex ? "bg-white text-blue-800" :
-                    "bg-white/10 text-white/60 hover:bg-white/20"
+                    "bg-white/10 text-foreground/60 hover:bg-white/20"
                   }`}
                 >
                   {step.label}
                 </button>
-                {i < WF_STEPS.length - 1 && <span className="text-white/30 text-xs">›</span>}
+                {i < WF_STEPS.length - 1 && <span className="text-foreground/30 text-xs">›</span>}
               </div>
             ))}
           </div>
@@ -483,7 +483,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
           </span>
           <Button
             size="sm"
-            className="bg-blue-500 hover:bg-blue-400 text-white text-xs gap-1"
+            className="bg-blue-500 hover:bg-blue-400 text-foreground text-xs gap-1"
             onClick={() => { updateMutation.mutate({ id: profile.id, timeSpentSeconds: timerSecs }); toast.success("Saved"); }}
           >
             Save
@@ -520,7 +520,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
           </div>
           <div className="flex items-end">
             <Button
-              className="w-full h-8 text-xs bg-indigo-700 hover:bg-indigo-800 text-white gap-1"
+              className="w-full h-8 text-xs bg-indigo-700 hover:bg-indigo-800 text-foreground gap-1"
               onClick={runAllSearches}
               disabled={searchMutation.isPending}
             >
@@ -561,9 +561,9 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
             {/* Search Results Panel */}
             {showSearchPanel && searchResults.length > 0 && (
               <div className="bg-white rounded-xl border border-blue-200 mb-4 shadow-sm overflow-hidden">
-                <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-indigo-900 to-blue-800 text-white">
+                <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-indigo-900 to-blue-800 text-foreground">
                   <span className="text-sm font-bold flex items-center gap-2"><Search size={14} /> Search Results — {searchResults.length} links generated</span>
-                  <button onClick={() => setShowSearchPanel(false)} className="text-white/70 hover:text-white text-xs">✕ Close</button>
+                  <button onClick={() => setShowSearchPanel(false)} className="text-foreground/70 hover:text-foreground text-xs">✕ Close</button>
                 </div>
                 <div className="p-4 space-y-3 max-h-64 overflow-y-auto">
                   {Object.entries(searchResultsByCategory).map(([cat, items]) => (
@@ -704,11 +704,11 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
           />
           {filteredOsint.map(cat => (
             <div key={cat.cat} className="mb-3">
-              <div className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">{cat.cat}</div>
+              <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1">{cat.cat}</div>
               {cat.items.map(item => (
                 <a key={item.label} href={item.url} target="_blank" rel="noreferrer"
                   className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition-colors cursor-pointer no-underline">
-                  <ExternalLink size={10} className="text-slate-400 flex-shrink-0" />
+                  <ExternalLink size={10} className="text-muted-foreground flex-shrink-0" />
                   {item.label}
                 </a>
               ))}

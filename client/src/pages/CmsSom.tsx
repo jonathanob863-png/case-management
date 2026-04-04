@@ -94,23 +94,23 @@ export default function CmsSom() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0d1117] text-white p-6">
+    <div className="min-h-screen bg-[#0d1117] text-foreground p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <Link href="/cms">
-            <Button variant="outline" size="sm" className="border-[#30363d] text-gray-400 hover:text-white bg-transparent h-8 w-8 p-0">
+            <Button variant="outline" size="sm" className="border-[#30363d] text-muted-foreground hover:text-foreground bg-transparent h-8 w-8 p-0">
               <ArrowLeft size={14} />
             </Button>
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-white">SOM Dashboard</h1>
-            <p className="text-sm text-gray-400 mt-0.5">Senior Operations Manager oversight and passdowns</p>
+            <h1 className="text-2xl font-bold text-foreground">SOM Dashboard</h1>
+            <p className="text-sm text-muted-foreground mt-0.5">Senior Operations Manager oversight and passdowns</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <Select value={weekFilter} onValueChange={setWeekFilter}>
-            <SelectTrigger className="w-32 bg-[#161b22] border-[#30363d] text-gray-300 h-9">
+            <SelectTrigger className="w-32 bg-[#161b22] border-[#30363d] text-foreground h-9">
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="bg-[#161b22] border-[#30363d]">
@@ -144,7 +144,7 @@ export default function CmsSom() {
                 {som.name.charAt(0)}
               </div>
               <div>
-                <div className="font-semibold text-white text-sm">{som.name}</div>
+                <div className="font-semibold text-foreground text-sm">{som.name}</div>
                 <Badge className="text-xs h-4 px-1.5" style={{ background: `${REGION_COLORS[som.region]}22`, color: REGION_COLORS[som.region], borderColor: `${REGION_COLORS[som.region]}44` }}>{som.region}</Badge>
               </div>
             </div>
@@ -176,57 +176,57 @@ export default function CmsSom() {
         {/* Passdown Editor */}
         <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-5">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold text-gray-300 flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
               <Shield size={14} className="text-[#1e90ff]" /> {regionFilter} Passdown — {weekFilter}
             </h3>
             {existingPassdown && !existingId && (
-              <Button size="sm" variant="outline" onClick={() => loadPassdown(existingPassdown)} className="h-7 text-xs border-[#30363d] text-gray-400 hover:text-white bg-transparent">
+              <Button size="sm" variant="outline" onClick={() => loadPassdown(existingPassdown)} className="h-7 text-xs border-[#30363d] text-muted-foreground hover:text-foreground bg-transparent">
                 Load Existing
               </Button>
             )}
           </div>
           <div className="space-y-3">
             <div>
-              <Label className="text-xs text-gray-400">Passdown Content *</Label>
+              <Label className="text-xs text-muted-foreground">Passdown Content *</Label>
               <Textarea
                 value={passdownForm.content}
                 onChange={e => setPassdownForm(f => ({ ...f, content: e.target.value }))}
                 placeholder="Weekly operational summary, key activities, case updates..."
                 rows={6}
-                className="mt-1 bg-[#0d1117] border-[#30363d] text-white text-sm"
+                className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground text-sm"
               />
             </div>
             <div>
-              <Label className="text-xs text-gray-400">Highlights</Label>
+              <Label className="text-xs text-muted-foreground">Highlights</Label>
               <Textarea
                 value={passdownForm.highlights}
                 onChange={e => setPassdownForm(f => ({ ...f, highlights: e.target.value }))}
                 placeholder="Key achievements, milestones, positive outcomes..."
                 rows={2}
-                className="mt-1 bg-[#0d1117] border-[#30363d] text-white text-sm"
+                className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground text-sm"
               />
             </div>
             <div>
-              <Label className="text-xs text-gray-400">Escalations</Label>
+              <Label className="text-xs text-muted-foreground">Escalations</Label>
               <Textarea
                 value={passdownForm.escalations}
                 onChange={e => setPassdownForm(f => ({ ...f, escalations: e.target.value }))}
                 placeholder="Active escalations, blockers, items needing attention..."
                 rows={2}
-                className="mt-1 bg-[#0d1117] border-[#30363d] text-white text-sm"
+                className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground text-sm"
               />
             </div>
             <div>
-              <Label className="text-xs text-gray-400">Staffing Notes</Label>
+              <Label className="text-xs text-muted-foreground">Staffing Notes</Label>
               <Textarea
                 value={passdownForm.staffingNotes}
                 onChange={e => setPassdownForm(f => ({ ...f, staffingNotes: e.target.value }))}
                 placeholder="PTO, capacity issues, new starters, training..."
                 rows={2}
-                className="mt-1 bg-[#0d1117] border-[#30363d] text-white text-sm"
+                className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground text-sm"
               />
             </div>
-            <Button onClick={handleSave} disabled={saveMut.isPending} className="w-full bg-[#1e90ff] hover:bg-[#1a7fd4] text-white">
+            <Button onClick={handleSave} disabled={saveMut.isPending} className="w-full bg-[#1e90ff] hover:bg-[#1a7fd4] text-foreground">
               <Save size={14} className="mr-2" />
               {saveMut.isPending ? "Saving..." : existingId ? "Update Passdown" : "Save Passdown"}
             </Button>
@@ -235,10 +235,10 @@ export default function CmsSom() {
 
         {/* Historical Passdowns */}
         <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-5">
-          <h3 className="text-sm font-semibold text-gray-300 mb-4 flex items-center gap-2">
+          <h3 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
             <Clock size={14} className="text-[#ffa502]" /> Recent Passdowns — {regionFilter}
           </h3>
-          {passdownsLoading && <div className="text-center py-4 text-gray-400 text-sm">Loading...</div>}
+          {passdownsLoading && <div className="text-center py-4 text-muted-foreground text-sm">Loading...</div>}
           {!passdownsLoading && passdowns.length === 0 && (
             <div className="text-center py-8 text-gray-500 text-sm">No passdowns yet for this region.</div>
           )}
@@ -247,14 +247,14 @@ export default function CmsSom() {
               <div key={p.id} className="border border-[#30363d] rounded-lg p-3">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono text-gray-400">{p.weekKey}</span>
+                    <span className="text-xs font-mono text-muted-foreground">{p.weekKey}</span>
                     <span className="text-xs text-gray-500">by {p.somName}</span>
                   </div>
-                  <Button size="sm" variant="outline" onClick={() => { loadPassdown(p); setExistingId(p.id); }} className="h-5 text-xs border-[#30363d] text-gray-500 hover:text-white bg-transparent px-2">
+                  <Button size="sm" variant="outline" onClick={() => { loadPassdown(p); setExistingId(p.id); }} className="h-5 text-xs border-[#30363d] text-gray-500 hover:text-foreground bg-transparent px-2">
                     Edit
                   </Button>
                 </div>
-                <p className="text-xs text-gray-300 line-clamp-3">{p.content}</p>
+                <p className="text-xs text-foreground line-clamp-3">{p.content}</p>
                 {p.escalations && (
                   <div className="mt-1.5 text-xs text-[#ff4757] line-clamp-1">⚠ {p.escalations}</div>
                 )}

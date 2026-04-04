@@ -21,15 +21,15 @@ const CLASSIFICATION_COLORS: Record<Classification, string> = {
 const STATUS_COLORS: Record<string, string> = {
   open: "bg-blue-900/40 text-blue-300",
   active: "bg-green-900/40 text-green-300",
-  draft: "bg-gray-700 text-gray-300",
+  draft: "bg-gray-700 text-foreground",
   answered: "bg-purple-900/40 text-purple-300",
   completed: "bg-green-900/40 text-green-300",
   in_collection: "bg-yellow-900/40 text-yellow-300",
-  pending: "bg-gray-700 text-gray-300",
+  pending: "bg-gray-700 text-foreground",
   collected: "bg-blue-900/40 text-blue-300",
   verified: "bg-green-900/40 text-green-300",
   cancelled: "bg-red-900/40 text-red-300",
-  archived: "bg-gray-700 text-gray-300",
+  archived: "bg-gray-700 text-foreground",
 };
 
 const ANSWER_TYPE_ICONS: Record<string, string> = {
@@ -115,7 +115,7 @@ export default function IntelCollectionPlan() {
         <div className="w-72 border-r border-white/10 flex flex-col bg-[#0d1321]">
           <div className="p-4 border-b border-white/10">
             <div className="flex items-center justify-between mb-1">
-              <h2 className="text-white font-bold text-sm tracking-wide uppercase">ICP Plans</h2>
+              <h2 className="text-foreground font-bold text-sm tracking-wide uppercase">ICP Plans</h2>
               <Button size="sm" variant="ghost" className="text-blue-400 hover:text-blue-300 h-7 px-2" onClick={() => setShowNewPlan(true)}>
                 <Plus size={14} />
               </Button>
@@ -126,10 +126,10 @@ export default function IntelCollectionPlan() {
           {/* New Plan Form */}
           {showNewPlan && (
             <div className="p-3 border-b border-white/10 bg-blue-950/20">
-              <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs mb-2 placeholder-gray-500" placeholder="Plan Ref (e.g. ICP-2026-01)" value={newPlan.plan_ref} onChange={e => setNewPlan(p => ({ ...p, plan_ref: e.target.value }))} />
-              <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs mb-2 placeholder-gray-500" placeholder="Title" value={newPlan.title} onChange={e => setNewPlan(p => ({ ...p, title: e.target.value }))} />
-              <textarea className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs mb-2 placeholder-gray-500 resize-none" rows={2} placeholder="Operational context..." value={newPlan.context} onChange={e => setNewPlan(p => ({ ...p, context: e.target.value }))} />
-              <select className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs mb-2" value={newPlan.classification} onChange={e => setNewPlan(p => ({ ...p, classification: e.target.value as Classification }))}>
+              <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs mb-2 placeholder-gray-500" placeholder="Plan Ref (e.g. ICP-2026-01)" value={newPlan.plan_ref} onChange={e => setNewPlan(p => ({ ...p, plan_ref: e.target.value }))} />
+              <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs mb-2 placeholder-gray-500" placeholder="Title" value={newPlan.title} onChange={e => setNewPlan(p => ({ ...p, title: e.target.value }))} />
+              <textarea className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs mb-2 placeholder-gray-500 resize-none" rows={2} placeholder="Operational context..." value={newPlan.context} onChange={e => setNewPlan(p => ({ ...p, context: e.target.value }))} />
+              <select className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs mb-2" value={newPlan.classification} onChange={e => setNewPlan(p => ({ ...p, classification: e.target.value as Classification }))}>
                 <option value="UNCLASSIFIED">UNCLASSIFIED</option>
                 <option value="RESTRICTED">RESTRICTED</option>
                 <option value="CONFIDENTIAL">CONFIDENTIAL</option>
@@ -139,7 +139,7 @@ export default function IntelCollectionPlan() {
                 <Button size="sm" className="flex-1 h-7 text-xs bg-blue-600 hover:bg-blue-700" onClick={() => createPlan.mutate(newPlan)} disabled={!newPlan.plan_ref || !newPlan.title || createPlan.isPending}>
                   {createPlan.isPending ? <Loader2 size={12} className="animate-spin" /> : "Create"}
                 </Button>
-                <Button size="sm" variant="ghost" className="h-7 text-xs text-gray-400" onClick={() => setShowNewPlan(false)}><X size={12} /></Button>
+                <Button size="sm" variant="ghost" className="h-7 text-xs text-muted-foreground" onClick={() => setShowNewPlan(false)}><X size={12} /></Button>
               </div>
             </div>
           )}
@@ -155,10 +155,10 @@ export default function IntelCollectionPlan() {
                 <button key={plan.id} onClick={() => { setSelectedPlanId(plan.id); setSelectedCCIRId(null); setSelectedPIRId(null); setSelectedSIRId(null); }}
                   className={`w-full text-left p-3 border-b border-white/5 hover:bg-white/5 transition-colors ${selectedPlanId === plan.id ? "bg-blue-950/30 border-l-2 border-l-blue-500" : ""}`}>
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-white text-xs font-mono">{plan.plan_ref}</span>
+                    <span className="text-foreground text-xs font-mono">{plan.plan_ref}</span>
                     <span className={`text-xs px-1.5 py-0.5 rounded border ${CLASSIFICATION_COLORS[plan.classification as Classification]}`}>{plan.classification.slice(0, 3)}</span>
                   </div>
-                  <p className="text-gray-300 text-xs font-medium truncate">{plan.title}</p>
+                  <p className="text-foreground text-xs font-medium truncate">{plan.title}</p>
                   <div className="flex items-center gap-2 mt-1">
                     <span className={`text-xs px-1.5 py-0.5 rounded ${STATUS_COLORS[plan.status]}`}>{plan.status}</span>
                     <span className="text-gray-500 text-xs">{plan.ccir_count} CCIR · {plan.pir_count} PIR</span>
@@ -177,8 +177,8 @@ export default function IntelCollectionPlan() {
                 <div className="w-16 h-16 rounded-full bg-blue-900/30 flex items-center justify-center mx-auto mb-4">
                   <Target size={28} className="text-blue-400" />
                 </div>
-                <h3 className="text-white font-semibold text-lg mb-2">Intelligence Collection Planning</h3>
-                <p className="text-gray-400 text-sm max-w-md mb-6">Structure your intelligence requirements from Commander's Critical Information Requirements (CCIR) down to Essential Elements of Information (EEI) with AI-assisted breakdown.</p>
+                <h3 className="text-foreground font-semibold text-lg mb-2">Intelligence Collection Planning</h3>
+                <p className="text-muted-foreground text-sm max-w-md mb-6">Structure your intelligence requirements from Commander's Critical Information Requirements (CCIR) down to Essential Elements of Information (EEI) with AI-assisted breakdown.</p>
                 <div className="flex items-center justify-center gap-3 text-xs text-gray-500">
                   <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500 inline-block" />CCIR</span>
                   <ArrowRight size={12} />
@@ -203,11 +203,11 @@ export default function IntelCollectionPlan() {
                   ) : selectedPlan ? (
                     <>
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-white font-mono text-xs">{selectedPlan.plan.plan_ref}</span>
+                        <span className="text-foreground font-mono text-xs">{selectedPlan.plan.plan_ref}</span>
                         <span className={`text-xs px-1.5 py-0.5 rounded border ${CLASSIFICATION_COLORS[selectedPlan.plan.classification as Classification]}`}>{selectedPlan.plan.classification}</span>
                       </div>
-                      <h3 className="text-white font-semibold text-sm">{selectedPlan.plan.title}</h3>
-                      {selectedPlan.plan.context && <p className="text-gray-400 text-xs mt-1 line-clamp-2">{selectedPlan.plan.context}</p>}
+                      <h3 className="text-foreground font-semibold text-sm">{selectedPlan.plan.title}</h3>
+                      {selectedPlan.plan.context && <p className="text-muted-foreground text-xs mt-1 line-clamp-2">{selectedPlan.plan.context}</p>}
                     </>
                   ) : null}
                   <div className="flex items-center justify-between mt-3">
@@ -232,11 +232,11 @@ export default function IntelCollectionPlan() {
                         <Zap size={12} className="text-purple-400" />
                         <span className="text-purple-300 text-xs font-semibold">Auto-populate from RAZOR Intel</span>
                       </div>
-                      <p className="text-gray-400 text-xs mb-3">Pulls recent OSINT entries from RAZOR and uses AI to generate CCIRs and PIRs automatically.</p>
-                      <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs mb-2 placeholder-gray-500" placeholder="Region filter (optional, e.g. Europe)" value={autoPopRegion} onChange={e => setAutoPopRegion(e.target.value)} />
+                      <p className="text-muted-foreground text-xs mb-3">Pulls recent OSINT entries from RAZOR and uses AI to generate CCIRs and PIRs automatically.</p>
+                      <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs mb-2 placeholder-gray-500" placeholder="Region filter (optional, e.g. Europe)" value={autoPopRegion} onChange={e => setAutoPopRegion(e.target.value)} />
                       <div className="flex items-center gap-2 mb-2">
-                        <label className="text-gray-400 text-xs whitespace-nowrap">Look back:</label>
-                        <select className="flex-1 bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs" value={autoPopHours} onChange={e => setAutoPopHours(Number(e.target.value))}>
+                        <label className="text-muted-foreground text-xs whitespace-nowrap">Look back:</label>
+                        <select className="flex-1 bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs" value={autoPopHours} onChange={e => setAutoPopHours(Number(e.target.value))}>
                           <option value={24}>24 hours</option>
                           <option value={48}>48 hours</option>
                           <option value={72}>72 hours</option>
@@ -253,7 +253,7 @@ export default function IntelCollectionPlan() {
                           onClick={() => autoPopulateMut.mutate({ planId: selectedPlanId!, region: autoPopRegion || undefined, hoursBack: autoPopHours })}>
                           {autoPopulateMut.isPending ? <><Loader2 size={12} className="animate-spin mr-1" /> Generating...</> : <><Sparkles size={12} className="mr-1" /> Generate from Intel</>}
                         </Button>
-                        <Button size="sm" variant="ghost" className="h-7 text-xs text-gray-400" onClick={() => { setShowAutoPopulate(false); setAutoPopResult(null); }}><X size={12} /></Button>
+                        <Button size="sm" variant="ghost" className="h-7 text-xs text-muted-foreground" onClick={() => { setShowAutoPopulate(false); setAutoPopResult(null); }}><X size={12} /></Button>
                       </div>
                     </div>
                   )}
@@ -261,13 +261,13 @@ export default function IntelCollectionPlan() {
 
                 {showNewCCIR && (
                   <div className="p-3 border-b border-white/10 bg-red-950/10">
-                    <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs mb-2 placeholder-gray-500" placeholder="Ref (e.g. CCIR-1)" value={newCCIR.ccir_ref} onChange={e => setNewCCIR(p => ({ ...p, ccir_ref: e.target.value }))} />
-                    <textarea className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs mb-2 placeholder-gray-500 resize-none" rows={3} placeholder="Commander's Critical Information Requirement..." value={newCCIR.statement} onChange={e => setNewCCIR(p => ({ ...p, statement: e.target.value }))} />
+                    <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs mb-2 placeholder-gray-500" placeholder="Ref (e.g. CCIR-1)" value={newCCIR.ccir_ref} onChange={e => setNewCCIR(p => ({ ...p, ccir_ref: e.target.value }))} />
+                    <textarea className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs mb-2 placeholder-gray-500 resize-none" rows={3} placeholder="Commander's Critical Information Requirement..." value={newCCIR.statement} onChange={e => setNewCCIR(p => ({ ...p, statement: e.target.value }))} />
                     <div className="flex gap-2">
                       <Button size="sm" className="flex-1 h-7 text-xs bg-red-700 hover:bg-red-600" onClick={() => createCCIR.mutate({ plan_id: selectedPlanId!, ...newCCIR })} disabled={!newCCIR.ccir_ref || !newCCIR.statement || createCCIR.isPending}>
                         {createCCIR.isPending ? <Loader2 size={12} className="animate-spin" /> : "Add CCIR"}
                       </Button>
-                      <Button size="sm" variant="ghost" className="h-7 text-xs text-gray-400" onClick={() => setShowNewCCIR(false)}><X size={12} /></Button>
+                      <Button size="sm" variant="ghost" className="h-7 text-xs text-muted-foreground" onClick={() => setShowNewCCIR(false)}><X size={12} /></Button>
                     </div>
                   </div>
                 )}
@@ -280,7 +280,7 @@ export default function IntelCollectionPlan() {
                         <span className="text-red-400 text-xs font-mono font-bold">{ccir.ccir_ref}</span>
                         <span className={`text-xs px-1.5 py-0.5 rounded ${STATUS_COLORS[ccir.status]}`}>{ccir.status}</span>
                       </div>
-                      <p className="text-gray-200 text-xs leading-relaxed line-clamp-3">{ccir.statement}</p>
+                      <p className="text-foreground text-xs leading-relaxed line-clamp-3">{ccir.statement}</p>
                       <div className="flex items-center gap-2 mt-2 text-gray-500 text-xs">
                         <span>{ccir.pir_count} PIR</span>
                         <span>·</span>
@@ -300,7 +300,7 @@ export default function IntelCollectionPlan() {
                     {selectedCCIR && (
                       <div className="mb-3">
                         <span className="text-red-400 text-xs font-mono">{selectedCCIR.ccir.ccir_ref}</span>
-                        <p className="text-gray-300 text-xs mt-0.5 line-clamp-2">{selectedCCIR.ccir.statement}</p>
+                        <p className="text-foreground text-xs mt-0.5 line-clamp-2">{selectedCCIR.ccir.statement}</p>
                       </div>
                     )}
                     <div className="flex items-center justify-between">
@@ -320,13 +320,13 @@ export default function IntelCollectionPlan() {
 
                   {showNewPIR && (
                     <div className="p-3 border-b border-white/10 bg-orange-950/10">
-                      <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs mb-2 placeholder-gray-500" placeholder="Ref (e.g. PIR-1)" value={newPIR.pir_ref} onChange={e => setNewPIR(p => ({ ...p, pir_ref: e.target.value }))} />
-                      <textarea className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs mb-2 placeholder-gray-500 resize-none" rows={3} placeholder="Priority Intelligence Requirement question..." value={newPIR.question} onChange={e => setNewPIR(p => ({ ...p, question: e.target.value }))} />
+                      <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs mb-2 placeholder-gray-500" placeholder="Ref (e.g. PIR-1)" value={newPIR.pir_ref} onChange={e => setNewPIR(p => ({ ...p, pir_ref: e.target.value }))} />
+                      <textarea className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs mb-2 placeholder-gray-500 resize-none" rows={3} placeholder="Priority Intelligence Requirement question..." value={newPIR.question} onChange={e => setNewPIR(p => ({ ...p, question: e.target.value }))} />
                       <div className="flex gap-2">
                         <Button size="sm" className="flex-1 h-7 text-xs bg-orange-700 hover:bg-orange-600" onClick={() => createPIR.mutate({ ccir_id: selectedCCIRId!, ...newPIR })} disabled={!newPIR.pir_ref || !newPIR.question || createPIR.isPending}>
                           {createPIR.isPending ? <Loader2 size={12} className="animate-spin" /> : "Add PIR"}
                         </Button>
-                        <Button size="sm" variant="ghost" className="h-7 text-xs text-gray-400" onClick={() => setShowNewPIR(false)}><X size={12} /></Button>
+                        <Button size="sm" variant="ghost" className="h-7 text-xs text-muted-foreground" onClick={() => setShowNewPIR(false)}><X size={12} /></Button>
                       </div>
                     </div>
                   )}
@@ -350,7 +350,7 @@ export default function IntelCollectionPlan() {
                               <span className={`text-xs px-1.5 py-0.5 rounded ${STATUS_COLORS[pir.status]}`}>{pir.status}</span>
                             </div>
                           </div>
-                          <p className="text-gray-200 text-xs leading-relaxed line-clamp-3">{pir.question}</p>
+                          <p className="text-foreground text-xs leading-relaxed line-clamp-3">{pir.question}</p>
                           <div className="flex items-center gap-2 mt-2 text-gray-500 text-xs">
                             <span>{pir.sir_count} SIR · {pir.eei_count} EEI</span>
                           </div>
@@ -368,7 +368,7 @@ export default function IntelCollectionPlan() {
                     {selectedPIR && (
                       <div className="mb-3">
                         <span className="text-orange-400 text-xs font-mono">{selectedPIR.pir.pir_ref}</span>
-                        <p className="text-gray-300 text-xs mt-0.5 line-clamp-2">{selectedPIR.pir.question}</p>
+                        <p className="text-foreground text-xs mt-0.5 line-clamp-2">{selectedPIR.pir.question}</p>
                       </div>
                     )}
                     <div className="flex items-center justify-between">
@@ -388,14 +388,14 @@ export default function IntelCollectionPlan() {
 
                   {showNewSIR && (
                     <div className="p-3 border-b border-white/10 bg-yellow-950/10">
-                      <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs mb-2 placeholder-gray-500" placeholder="Ref (e.g. SIR-1)" value={newSIR.sir_ref} onChange={e => setNewSIR(p => ({ ...p, sir_ref: e.target.value }))} />
-                      <textarea className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs mb-2 placeholder-gray-500 resize-none" rows={3} placeholder="Specific Information Requirement question..." value={newSIR.question} onChange={e => setNewSIR(p => ({ ...p, question: e.target.value }))} />
-                      <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs mb-2 placeholder-gray-500" placeholder="Collection asset (e.g. OSINT, HUMINT, RAZOR)" value={newSIR.collection_asset} onChange={e => setNewSIR(p => ({ ...p, collection_asset: e.target.value }))} />
+                      <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs mb-2 placeholder-gray-500" placeholder="Ref (e.g. SIR-1)" value={newSIR.sir_ref} onChange={e => setNewSIR(p => ({ ...p, sir_ref: e.target.value }))} />
+                      <textarea className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs mb-2 placeholder-gray-500 resize-none" rows={3} placeholder="Specific Information Requirement question..." value={newSIR.question} onChange={e => setNewSIR(p => ({ ...p, question: e.target.value }))} />
+                      <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs mb-2 placeholder-gray-500" placeholder="Collection asset (e.g. OSINT, HUMINT, RAZOR)" value={newSIR.collection_asset} onChange={e => setNewSIR(p => ({ ...p, collection_asset: e.target.value }))} />
                       <div className="flex gap-2">
                         <Button size="sm" className="flex-1 h-7 text-xs bg-yellow-700 hover:bg-yellow-600" onClick={() => createSIR.mutate({ pir_id: selectedPIRId!, ...newSIR })} disabled={!newSIR.sir_ref || !newSIR.question || createSIR.isPending}>
                           {createSIR.isPending ? <Loader2 size={12} className="animate-spin" /> : "Add SIR"}
                         </Button>
-                        <Button size="sm" variant="ghost" className="h-7 text-xs text-gray-400" onClick={() => setShowNewSIR(false)}><X size={12} /></Button>
+                        <Button size="sm" variant="ghost" className="h-7 text-xs text-muted-foreground" onClick={() => setShowNewSIR(false)}><X size={12} /></Button>
                       </div>
                     </div>
                   )}
@@ -419,7 +419,7 @@ export default function IntelCollectionPlan() {
                               <span className={`text-xs px-1.5 py-0.5 rounded ${STATUS_COLORS[sir.status]}`}>{sir.status}</span>
                             </div>
                           </div>
-                          <p className="text-gray-200 text-xs leading-relaxed line-clamp-3">{sir.question}</p>
+                          <p className="text-foreground text-xs leading-relaxed line-clamp-3">{sir.question}</p>
                           {sir.collection_asset && (
                             <div className="flex items-center gap-1 mt-2">
                               <Zap size={10} className="text-blue-400" />
@@ -441,7 +441,7 @@ export default function IntelCollectionPlan() {
                     {selectedSIR && (
                       <div className="mb-3">
                         <span className="text-yellow-400 text-xs font-mono">{selectedSIR.sir.sir_ref}</span>
-                        <p className="text-gray-300 text-xs mt-0.5 line-clamp-2">{selectedSIR.sir.question}</p>
+                        <p className="text-foreground text-xs mt-0.5 line-clamp-2">{selectedSIR.sir.question}</p>
                         {selectedSIR.sir.collection_asset && (
                           <div className="flex items-center gap-1 mt-1">
                             <Zap size={10} className="text-blue-400" />
@@ -467,9 +467,9 @@ export default function IntelCollectionPlan() {
 
                   {showNewEEI && (
                     <div className="p-3 border-b border-white/10 bg-green-950/10">
-                      <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs mb-2 placeholder-gray-500" placeholder="Ref (e.g. EEI-1)" value={newEEI.eei_ref} onChange={e => setNewEEI(p => ({ ...p, eei_ref: e.target.value }))} />
-                      <textarea className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs mb-2 placeholder-gray-500 resize-none" rows={2} placeholder="Essential Element of Information data point..." value={newEEI.data_point} onChange={e => setNewEEI(p => ({ ...p, data_point: e.target.value }))} />
-                      <select className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs mb-2" value={newEEI.answer_type} onChange={e => setNewEEI(p => ({ ...p, answer_type: e.target.value }))}>
+                      <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs mb-2 placeholder-gray-500" placeholder="Ref (e.g. EEI-1)" value={newEEI.eei_ref} onChange={e => setNewEEI(p => ({ ...p, eei_ref: e.target.value }))} />
+                      <textarea className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs mb-2 placeholder-gray-500 resize-none" rows={2} placeholder="Essential Element of Information data point..." value={newEEI.data_point} onChange={e => setNewEEI(p => ({ ...p, data_point: e.target.value }))} />
+                      <select className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs mb-2" value={newEEI.answer_type} onChange={e => setNewEEI(p => ({ ...p, answer_type: e.target.value }))}>
                         <option value="text">Text</option>
                         <option value="person">Person</option>
                         <option value="number">Number</option>
@@ -480,7 +480,7 @@ export default function IntelCollectionPlan() {
                         <Button size="sm" className="flex-1 h-7 text-xs bg-green-700 hover:bg-green-600" onClick={() => createEEI.mutate({ sir_id: selectedSIRId!, ...newEEI })} disabled={!newEEI.eei_ref || !newEEI.data_point || createEEI.isPending}>
                           {createEEI.isPending ? <Loader2 size={12} className="animate-spin" /> : "Add EEI"}
                         </Button>
-                        <Button size="sm" variant="ghost" className="h-7 text-xs text-gray-400" onClick={() => setShowNewEEI(false)}><X size={12} /></Button>
+                        <Button size="sm" variant="ghost" className="h-7 text-xs text-muted-foreground" onClick={() => setShowNewEEI(false)}><X size={12} /></Button>
                       </div>
                     </div>
                   )}
@@ -506,7 +506,7 @@ export default function IntelCollectionPlan() {
                                   {eei.ai_generated ? <Sparkles size={10} className="text-purple-400" /> : null}
                                   <span className={`text-xs px-1.5 py-0.5 rounded ${STATUS_COLORS[eei.status]}`}>{eei.status}</span>
                                 </div>
-                                <p className="text-gray-200 text-xs leading-relaxed">{eei.data_point}</p>
+                                <p className="text-foreground text-xs leading-relaxed">{eei.data_point}</p>
                                 {eei.answer && (
                                   <div className="mt-2 p-2 rounded bg-green-950/20 border border-green-800/30">
                                     <p className="text-green-300 text-xs font-medium">Answer: {eei.answer}</p>
@@ -528,11 +528,11 @@ export default function IntelCollectionPlan() {
 
                             {answeringEEI === eei.id && (
                               <div className="mt-2 flex gap-2">
-                                <input className="flex-1 bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs placeholder-gray-500" placeholder="Enter answer..." value={eeiAnswer} onChange={e => setEeiAnswer(e.target.value)} autoFocus />
+                                <input className="flex-1 bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs placeholder-gray-500" placeholder="Enter answer..." value={eeiAnswer} onChange={e => setEeiAnswer(e.target.value)} autoFocus />
                                 <Button size="sm" className="h-7 px-2 bg-green-700 hover:bg-green-600" onClick={() => answerEEI.mutate({ eei_id: eei.id, answer: eeiAnswer })} disabled={!eeiAnswer || answerEEI.isPending}>
                                   {answerEEI.isPending ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
                                 </Button>
-                                <Button size="sm" variant="ghost" className="h-7 px-2 text-gray-400" onClick={() => setAnsweringEEI(null)}><X size={12} /></Button>
+                                <Button size="sm" variant="ghost" className="h-7 px-2 text-muted-foreground" onClick={() => setAnsweringEEI(null)}><X size={12} /></Button>
                               </div>
                             )}
                           </div>
@@ -574,15 +574,15 @@ export default function IntelCollectionPlan() {
             <div className="bg-[#0d1321] border border-white/10 rounded-xl p-6 max-w-md w-full mx-4" onClick={e => e.stopPropagation()}>
               <div className="flex items-center gap-2 mb-4">
                 <Radio size={18} className="text-blue-400" />
-                <h3 className="text-white font-semibold">Task EEI to RAZOR Monitor</h3>
+                <h3 className="text-foreground font-semibold">Task EEI to RAZOR Monitor</h3>
               </div>
               {eei && (
                 <div className="bg-white/5 rounded-lg p-3 mb-4 border border-white/10">
                   <span className="text-green-400 text-xs font-mono">{eei.eei_ref}</span>
-                  <p className="text-gray-300 text-xs mt-1">{eei.data_point}</p>
+                  <p className="text-foreground text-xs mt-1">{eei.data_point}</p>
                 </div>
               )}
-              <p className="text-gray-400 text-xs mb-4">This will create a new RAZOR Intelligence monitor stream pre-configured with search terms derived from this EEI data point. The stream will appear in RAZOR Intelligence under your active monitors.</p>
+              <p className="text-muted-foreground text-xs mb-4">This will create a new RAZOR Intelligence monitor stream pre-configured with search terms derived from this EEI data point. The stream will appear in RAZOR Intelligence under your active monitors.</p>
               <div className="flex gap-3">
                 <Button className="flex-1 bg-blue-600 hover:bg-blue-700" onClick={() => {
                   setTaskingEEI(null);
@@ -590,7 +590,7 @@ export default function IntelCollectionPlan() {
                 }}>
                   <Radio size={14} className="mr-2" /> Open RAZOR & Create Stream
                 </Button>
-                <Button variant="ghost" className="text-gray-400" onClick={() => setTaskingEEI(null)}>Cancel</Button>
+                <Button variant="ghost" className="text-muted-foreground" onClick={() => setTaskingEEI(null)}>Cancel</Button>
               </div>
             </div>
           </div>
@@ -603,10 +603,10 @@ export default function IntelCollectionPlan() {
           <div className="flex items-center justify-between p-4 border-b border-white/10">
             <div className="flex items-center gap-3">
               <LayoutGrid size={18} className="text-blue-400" />
-              <h2 className="text-white font-semibold">ICP Kanban — {selectedPlan?.plan.title}</h2>
+              <h2 className="text-foreground font-semibold">ICP Kanban — {selectedPlan?.plan.title}</h2>
             </div>
             <div className="flex gap-2">
-              <Button variant="ghost" className="text-gray-400 gap-1" onClick={() => {
+              <Button variant="ghost" className="text-muted-foreground gap-1" onClick={() => {
                 setGeneratingReport(true);
                 setTimeout(() => {
                   setGeneratingReport(false);
@@ -617,7 +617,7 @@ export default function IntelCollectionPlan() {
                 {generatingReport ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
                 Generate Report
               </Button>
-              <Button variant="ghost" className="text-gray-400" onClick={() => setViewMode('hierarchy')}>
+              <Button variant="ghost" className="text-muted-foreground" onClick={() => setViewMode('hierarchy')}>
                 <X size={16} /> Close Kanban
               </Button>
             </div>
@@ -627,10 +627,10 @@ export default function IntelCollectionPlan() {
               {(['draft', 'active', 'completed', 'archived'] as const).map(status => (
                 <div key={status} className="w-72 flex flex-col">
                   <div className={`px-3 py-2 rounded-t-lg font-semibold text-xs uppercase tracking-wide border-b ${
-                    status === 'draft' ? 'bg-gray-800 text-gray-300 border-gray-700' :
+                    status === 'draft' ? 'bg-card text-foreground border-border' :
                     status === 'active' ? 'bg-green-900/40 text-green-300 border-green-700' :
                     status === 'completed' ? 'bg-blue-900/40 text-blue-300 border-blue-700' :
-                    'bg-gray-900 text-gray-500 border-gray-800'
+                    'bg-background text-gray-500 border-gray-800'
                   }`}>
                     {status}
                   </div>
@@ -641,7 +641,7 @@ export default function IntelCollectionPlan() {
                           <span className="text-red-400 text-xs font-mono font-bold">{ccir.ccir_ref}</span>
                           <span className="text-gray-500 text-xs">{ccir.pir_count}P · {ccir.eei_count}E</span>
                         </div>
-                        <p className="text-gray-300 text-xs line-clamp-3">{ccir.statement}</p>
+                        <p className="text-foreground text-xs line-clamp-3">{ccir.statement}</p>
                       </div>
                     ))}
                     {(selectedPlan?.ccirs as any[] || []).filter((c: any) => c.status === status).length === 0 && (

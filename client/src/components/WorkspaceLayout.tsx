@@ -118,6 +118,7 @@ export type WorkspaceId =
   | "investigations"
   | "compliance"
   | "operations"
+  | "knowledge"
   | "admin";
 
 interface WorkspaceNavItem {
@@ -146,7 +147,7 @@ const WORKSPACES: WorkspaceDef[] = [
     label: "Case Management",
     shortLabel: "Cases",
     icon: Briefcase,
-    color: "oklch(0.620 0.230 250)",
+    color: "oklch(0.480 0.200 250)",
     description: "Cases, queue, stream, review, service requests",
     roles: ["analyst", "manager", "admin"],
     items: [
@@ -170,7 +171,7 @@ const WORKSPACES: WorkspaceDef[] = [
     label: "RAZOR Intelligence",
     shortLabel: "RAZOR",
     icon: Shield,
-    color: "oklch(0.600 0.230 25)",
+    color: "oklch(0.500 0.200 25)",
     description: "OSINT monitors, alerts, escalations, watchlist",
     roles: ["analyst", "manager", "admin"],
     items: [
@@ -190,7 +191,7 @@ const WORKSPACES: WorkspaceDef[] = [
     label: "Executive Protection",
     shortLabel: "Exec Protection",
     icon: Crosshair,
-    color: "oklch(0.680 0.200 300)",
+    color: "oklch(0.500 0.180 300)",
     description: "Executive profiles, ORP, cadence, threat monitoring",
     roles: ["analyst", "manager", "admin"],
     items: [
@@ -207,7 +208,7 @@ const WORKSPACES: WorkspaceDef[] = [
     label: "Financial Intelligence",
     shortLabel: "Financial",
     icon: DollarSign,
-    color: "oklch(0.680 0.180 145)",
+    color: "oklch(0.480 0.160 145)",
     description: "FinCrime, crypto, KYC/AML, sanctions",
     roles: ["analyst", "manager", "admin"],
     items: [
@@ -224,7 +225,7 @@ const WORKSPACES: WorkspaceDef[] = [
     label: "Investigations",
     shortLabel: "Investigations",
     icon: FileSearch,
-    color: "oklch(0.620 0.180 60)",
+    color: "oklch(0.500 0.160 60)",
     description: "HR, supply chain, case files, entity analysis",
     roles: ["analyst", "manager", "admin"],
     items: [
@@ -245,7 +246,7 @@ const WORKSPACES: WorkspaceDef[] = [
     label: "Compliance & Governance",
     shortLabel: "Compliance",
     icon: ShieldCheck,
-    color: "oklch(0.620 0.200 170)",
+    color: "oklch(0.480 0.180 170)",
     description: "ISO, GDPR, MCA/RCSA, AI governance, audits",
     roles: ["manager", "admin"],
     items: [
@@ -271,7 +272,7 @@ const WORKSPACES: WorkspaceDef[] = [
     label: "Operations & Team",
     shortLabel: "Operations",
     icon: BarChart2,
-    color: "oklch(0.680 0.180 80)",
+    color: "oklch(0.500 0.160 80)",
     description: "T&D, workload, hours, PTO, reports, training",
     roles: ["manager", "admin"],
     items: [
@@ -289,12 +290,28 @@ const WORKSPACES: WorkspaceDef[] = [
       { icon: BarChart2,    label: "Scorecard",            path: "/scorecard" },
       { icon: DollarSign,   label: "Cost Scorecard",       path: "/cost-scorecard" },
       { icon: BookMarked,   label: "Saved Snapshots",      path: "/saved-snapshots" },
-      { icon: GraduationCap, label: "Training",            path: "/training" },
-      { icon: GraduationCap, label: "Training Portal",      path: "/training-portal" },
+
       { icon: Megaphone,    label: "Team Updates Hub",     path: "/team-updates" },
       { icon: Package,      label: "Product Catalogue",    path: "/product-catalogue" },
-      { icon: BookOpen,     label: "SOP Bot",              path: "/sop-bot" },
       { icon: Activity,     label: "Activity Log",         path: "/activity-log" },
+    ],
+  },
+  {
+    id: "knowledge",
+    label: "Knowledge Base",
+    shortLabel: "Knowledge",
+    icon: BookOpen,
+    color: "oklch(0.480 0.140 200)",
+    description: "SOPs, guides, training, documentation, videos",
+    roles: ["analyst", "manager", "admin"],
+    items: [
+      { icon: BookOpen,     label: "SOP Bot",              path: "/sop-bot" },
+      { icon: FileText,     label: "Platform Docs",        path: "/platform-docs" },
+      { icon: HelpCircle,   label: "Help Centre",          path: "/help" },
+      { icon: GraduationCap, label: "Training Portal",     path: "/training-portal" },
+      { icon: GraduationCap, label: "Training",            path: "/training" },
+      { icon: Video,        label: "Videos",               path: "/videos" },
+      { icon: Layers,       label: "System Presentation",  path: "/system-presentation" },
     ],
   },
   {
@@ -302,7 +319,7 @@ const WORKSPACES: WorkspaceDef[] = [
     label: "Administration",
     shortLabel: "Admin",
     icon: Settings,
-    color: "oklch(0.500 0.100 250)",
+    color: "oklch(0.400 0.080 250)",
     description: "System health, security, integrations, config",
     roles: ["admin"],
     items: [
@@ -323,9 +340,7 @@ const WORKSPACES: WorkspaceDef[] = [
       { icon: Cpu,          label: "AI Provider Settings",  path: "/ai-provider-settings" },
       { icon: BarChart3,    label: "Team Analytics",       path: "/team-analytics" },
       { icon: TrendingUp,   label: "Exec Summary",         path: "/exec-summary" },
-      { icon: HelpCircle,   label: "Help Centre",          path: "/help" },
-      { icon: Layers,       label: "System Presentation",  path: "/system-presentation" },
-      { icon: BookOpen,     label: "Platform Docs",         path: "/platform-docs" },
+
     ],
   },
 ];
@@ -387,8 +402,8 @@ export default function WorkspaceLayout({
             <div
               className="w-14 h-14 rounded-xl flex items-center justify-center"
               style={{
-                background: "oklch(0.620 0.230 250 / 12%)",
-                border: "1px solid oklch(0.620 0.230 250 / 30%)",
+                background: "oklch(0.520 0.200 250 / 8%)",
+                border: "1px solid oklch(0.520 0.200 250 / 20%)",
               }}
             >
               <Shield className="h-7 w-7 text-primary" />
@@ -525,10 +540,10 @@ function WorkspaceLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
   }, [isResizing, setSidebarWidth]);
 
   const roleBadge = navRole === "admin"
-    ? { label: "Admin", color: "oklch(0.680 0.200 300 / 20%)", text: "oklch(0.760 0.160 300)" }
+    ? { label: "Admin", color: "oklch(0.540 0.180 300 / 12%)", text: "oklch(0.480 0.160 300)" }
     : navRole === "manager"
-    ? { label: "Manager", color: "oklch(0.620 0.230 250 / 20%)", text: "oklch(0.720 0.180 250)" }
-    : { label: "Analyst", color: "oklch(0.680 0.180 145 / 20%)", text: "oklch(0.760 0.150 145)" };
+    ? { label: "Manager", color: "oklch(0.520 0.200 250 / 12%)", text: "oklch(0.460 0.180 250)" }
+    : { label: "Analyst", color: "oklch(0.520 0.160 145 / 12%)", text: "oklch(0.440 0.140 145)" };
 
   // Navigate to workspace
   const enterWorkspace = (ws: WorkspaceDef) => {
@@ -557,10 +572,11 @@ function WorkspaceLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
     <>
       <div className="relative" ref={sidebarRef}>
         <Sidebar collapsible="icon" disableTransition={isResizing}
-          style={{ borderRight: "1px solid oklch(1 0 0 / 6%)" }}>
+          className={activeWorkspace === "razor" ? "dark-workspace" : ""}
+          style={{ borderRight: "1px solid var(--border)" }}>
 
           {/* ── Sidebar header ─────────────────────────────────────────── */}
-          <SidebarHeader style={{ height: 56, borderBottom: "1px solid oklch(1 0 0 / 6%)" }}>
+          <SidebarHeader style={{ height: 56, borderBottom: "1px solid var(--border)" }}>
             <div className="flex items-center gap-2.5 px-2 h-full">
               <button
                 onClick={toggleSidebar}
@@ -598,13 +614,13 @@ function WorkspaceLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
                           tooltip={item.label}
                           className="h-8 gap-2.5 rounded-md transition-all font-normal text-sm"
                           style={isActive ? {
-                            background: "oklch(0.620 0.230 250 / 12%)",
-                            color: "oklch(0.780 0.160 250)",
+                            background: "oklch(0.520 0.200 250 / 10%)",
+                            color: "oklch(0.480 0.180 250)",
                           } : {}}
                         >
                           <item.icon
                             className="h-3.5 w-3.5 shrink-0"
-                            style={isActive ? { color: "oklch(0.780 0.160 250)" } : { color: "var(--muted-foreground)" }}
+                            style={isActive ? { color: "oklch(0.480 0.180 250)" } : { color: "var(--muted-foreground)" }}
                           />
                           <span className="truncate flex-1">{item.label}</span>
                         </SidebarMenuButton>
@@ -642,13 +658,13 @@ function WorkspaceLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
                           tooltip={item.label}
                           className="h-8 gap-2.5 rounded-md transition-all font-normal text-sm"
                           style={isActive ? {
-                            background: "oklch(0.620 0.230 250 / 12%)",
-                            color: "oklch(0.780 0.160 250)",
+                            background: "oklch(0.520 0.200 250 / 10%)",
+                            color: "oklch(0.480 0.180 250)",
                           } : {}}
                         >
                           <item.icon
                             className="h-3.5 w-3.5 shrink-0"
-                            style={isActive ? { color: "oklch(0.780 0.160 250)" } : { color: "var(--muted-foreground)" }}
+                            style={isActive ? { color: "oklch(0.480 0.180 250)" } : { color: "var(--muted-foreground)" }}
                           />
                           <span className="truncate flex-1">{item.label}</span>
                         </SidebarMenuButton>
@@ -660,7 +676,7 @@ function WorkspaceLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
             </SidebarGroup>
 
             {/* Divider */}
-            <div className="mx-3 my-2" style={{ borderTop: "1px solid oklch(1 0 0 / 6%)" }} />
+            <div className="mx-3 my-2" style={{ borderTop: "1px solid var(--border)" }} />
 
             {/* Workspace selector OR workspace sub-nav */}
             {!activeWorkspace || activeWorkspace === "cases" ? (
@@ -695,7 +711,7 @@ function WorkspaceLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
                               {ws.id === "razor" && razorEscalationCount > 0 && (
                                 <span
                                   className="shrink-0 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold flex items-center justify-center"
-                                  style={{ background: "oklch(0.600 0.230 25 / 90%)", color: "#fff" }}
+                                  style={{ background: "oklch(0.500 0.200 25 / 90%)", color: "#fff" }}
                                 >
                                   {razorEscalationCount > 99 ? "99+" : razorEscalationCount}
                                 </span>
@@ -766,7 +782,7 @@ function WorkspaceLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
                               {item.badge === "razor" && razorEscalationCount > 0 && (
                                 <span
                                   className="shrink-0 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold flex items-center justify-center"
-                                  style={{ background: "oklch(0.600 0.230 25 / 90%)", color: "#fff" }}
+                                  style={{ background: "oklch(0.500 0.200 25 / 90%)", color: "#fff" }}
                                 >
                                   {razorEscalationCount > 99 ? "99+" : razorEscalationCount}
                                 </span>
@@ -783,7 +799,7 @@ function WorkspaceLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
           </SidebarContent>
 
           {/* ── Sidebar footer — user profile ──────────────────────────── */}
-          <SidebarFooter style={{ borderTop: "1px solid oklch(1 0 0 / 6%)", padding: "10px 10px" }}>
+          <SidebarFooter style={{ borderTop: "1px solid var(--border)", padding: "10px 10px" }}>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
@@ -791,8 +807,8 @@ function WorkspaceLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
                   onMouseEnter={e => (e.currentTarget.style.background = "var(--accent)")}
                   onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
                 >
-                  <Avatar className="h-7 w-7 shrink-0" style={{ border: "1px solid oklch(1 0 0 / 12%)" }}>
-                    <AvatarFallback className="text-xs font-semibold" style={{ background: "oklch(0.620 0.230 250 / 20%)", color: "oklch(0.780 0.160 250)" }}>
+                  <Avatar className="h-7 w-7 shrink-0" style={{ border: "1px solid var(--border)" }}>
+                    <AvatarFallback className="text-xs font-semibold" style={{ background: "oklch(0.520 0.200 250 / 12%)", color: "oklch(0.480 0.180 250)" }}>
                       {user?.name?.charAt(0).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
@@ -835,19 +851,19 @@ function WorkspaceLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
           className={`absolute top-0 right-0 w-1 h-full cursor-col-resize transition-colors ${isCollapsed ? "hidden" : ""}`}
           onMouseDown={() => { if (!isCollapsed) setIsResizing(true); }}
           style={{ zIndex: 50 }}
-          onMouseEnter={e => (e.currentTarget.style.background = "oklch(0.620 0.230 250 / 30%)")}
+          onMouseEnter={e => (e.currentTarget.style.background = "oklch(0.520 0.200 250 / 15%)")}
           onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
         />
       </div>
 
       {/* ── Main content area ─────────────────────────────────────────────── */}
-      <SidebarInset>
+      <SidebarInset className={activeWorkspace === "razor" ? "dark-workspace" : ""}>
         {/* Top bar */}
         <div
           className="flex h-14 items-center justify-between px-4 sticky top-0 z-40"
           style={{
-            background: "oklch(0.095 0.010 250 / 95%)",
-            borderBottom: "1px solid oklch(1 0 0 / 6%)",
+            background: activeWorkspace === "razor" ? "oklch(0.13 0.015 250 / 95%)" : "oklch(0.985 0.002 250 / 95%)",
+            borderBottom: "1px solid var(--border)",
             backdropFilter: "blur(12px)",
           }}
         >

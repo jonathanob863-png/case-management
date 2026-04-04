@@ -26,14 +26,14 @@ const STATUS_COLORS: Record<string, string> = {
   pending: "bg-yellow-500/15 text-yellow-400 border-yellow-500/30",
   in_progress: "bg-blue-500/15 text-blue-400 border-blue-500/30",
   completed: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-  cancelled: "bg-slate-500/15 text-slate-400 border-slate-500/30",
+  cancelled: "bg-slate-500/15 text-muted-foreground border-slate-500/30",
   active: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
   draft: "bg-yellow-500/15 text-yellow-400 border-yellow-500/30",
   revoked: "bg-red-500/15 text-red-400 border-red-500/30",
 };
 
 const CHECKLIST_STATUS_COLORS: Record<string, string> = {
-  pending: "text-slate-400",
+  pending: "text-muted-foreground",
   in_progress: "text-blue-400",
   completed: "text-emerald-400",
   skipped: "text-slate-500",
@@ -41,7 +41,7 @@ const CHECKLIST_STATUS_COLORS: Record<string, string> = {
 };
 
 const CATEGORY_COLORS: Record<string, string> = {
-  core: "bg-slate-500/20 text-slate-300",
+  core: "bg-slate-500/20 text-foreground",
   intelligence: "bg-purple-500/20 text-purple-300",
   compliance: "bg-blue-500/20 text-blue-300",
   admin: "bg-red-500/20 text-red-300",
@@ -51,11 +51,11 @@ const CATEGORY_COLORS: Record<string, string> = {
 
 function StatCard({ icon, label, value, sub, color }: { icon: React.ReactNode; label: string; value: number; sub?: string; color: string }) {
   return (
-    <div className="bg-slate-800/60 border border-slate-700/50 rounded-lg p-4 flex items-center gap-4">
+    <div className="bg-card/60 border border-border/50 rounded-lg p-4 flex items-center gap-4">
       <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${color}`}>{icon}</div>
       <div>
-        <p className="text-2xl font-bold text-white">{value}</p>
-        <p className="text-xs text-slate-400">{label}</p>
+        <p className="text-2xl font-bold text-foreground">{value}</p>
+        <p className="text-xs text-muted-foreground">{label}</p>
         {sub && <p className="text-xs text-slate-500">{sub}</p>}
       </div>
     </div>
@@ -75,7 +75,7 @@ function RolesTab() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-base font-semibold text-white">Role Catalogue</h3>
+        <h3 className="text-base font-semibold text-foreground">Role Catalogue</h3>
         <Button size="sm" onClick={() => setShowCreate(true)} className="bg-blue-600 hover:bg-blue-700">
           <Plus size={14} className="mr-1" /> New Role
         </Button>
@@ -83,18 +83,18 @@ function RolesTab() {
 
       <div className="grid grid-cols-1 gap-3">
         {roles.map((role: any) => (
-          <div key={role.id} className="bg-slate-800/60 border border-slate-700/50 rounded-lg p-4">
+          <div key={role.id} className="bg-card/60 border border-border/50 rounded-lg p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-semibold text-white text-sm">{role.name}</span>
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${CATEGORY_COLORS[role.category] ?? "bg-slate-700 text-slate-300"}`}>{role.category}</span>
-                  {role.is_system ? <span className="text-xs px-2 py-0.5 rounded-full bg-slate-700/60 text-slate-400">System</span> : null}
+                  <span className="font-semibold text-foreground text-sm">{role.name}</span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full ${CATEGORY_COLORS[role.category] ?? "bg-slate-700 text-foreground"}`}>{role.category}</span>
+                  {role.is_system ? <span className="text-xs px-2 py-0.5 rounded-full bg-slate-700/60 text-muted-foreground">System</span> : null}
                 </div>
-                {role.description && <p className="text-xs text-slate-400 mt-1">{role.description}</p>}
+                {role.description && <p className="text-xs text-muted-foreground mt-1">{role.description}</p>}
                 <div className="flex flex-wrap gap-1 mt-2">
                   {(role.permissions ?? []).slice(0, 6).map((p: string) => (
-                    <span key={p} className="text-xs bg-slate-700/60 text-slate-300 px-1.5 py-0.5 rounded font-mono">{p}</span>
+                    <span key={p} className="text-xs bg-slate-700/60 text-foreground px-1.5 py-0.5 rounded font-mono">{p}</span>
                   ))}
                   {(role.permissions ?? []).length > 6 && (
                     <span className="text-xs text-slate-500">+{(role.permissions ?? []).length - 6} more</span>
@@ -113,29 +113,29 @@ function RolesTab() {
       </div>
 
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
-        <DialogContent className="bg-slate-900 border-slate-700 text-white max-w-lg">
+        <DialogContent className="bg-background border-border text-foreground max-w-lg">
           <DialogHeader><DialogTitle>Create New Role</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <Input placeholder="Role name" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-              className="bg-slate-800 border-slate-600 text-white" />
+              className="bg-card border-border text-foreground" />
             <Textarea placeholder="Description" value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-              className="bg-slate-800 border-slate-600 text-white" rows={2} />
+              className="bg-card border-border text-foreground" rows={2} />
             <Select value={form.category} onValueChange={v => setForm(f => ({ ...f, category: v as any }))}>
-              <SelectTrigger className="bg-slate-800 border-slate-600 text-white">
+              <SelectTrigger className="bg-card border-border text-foreground">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="bg-slate-800 border-slate-600">
+              <SelectContent className="bg-card border-border">
                 {["core", "intelligence", "compliance", "admin", "operations", "financial"].map(c => (
-                  <SelectItem key={c} value={c} className="text-white">{c}</SelectItem>
+                  <SelectItem key={c} value={c} className="text-foreground">{c}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
             <Textarea placeholder="Permissions (comma-separated, e.g. cases.read, reports.write)"
               value={form.permissions} onChange={e => setForm(f => ({ ...f, permissions: e.target.value }))}
-              className="bg-slate-800 border-slate-600 text-white font-mono text-xs" rows={3} />
+              className="bg-card border-border text-foreground font-mono text-xs" rows={3} />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowCreate(false)} className="border-slate-600 text-slate-300">Cancel</Button>
+            <Button variant="outline" onClick={() => setShowCreate(false)} className="border-border text-foreground">Cancel</Button>
             <Button className="bg-blue-600 hover:bg-blue-700" disabled={createRole.isPending}
               onClick={() => createRole.mutate({
                 name: form.name,
@@ -175,7 +175,7 @@ function AssignmentsTab() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-base font-semibold text-white">User Role Assignments</h3>
+        <h3 className="text-base font-semibold text-foreground">User Role Assignments</h3>
         <Button size="sm" onClick={() => setShowAssign(true)} className="bg-blue-600 hover:bg-blue-700">
           <Plus size={14} className="mr-1" /> Assign Role
         </Button>
@@ -190,21 +190,21 @@ function AssignmentsTab() {
 
       <div className="space-y-3">
         {Object.values(byUser).map((u: any) => (
-          <div key={u.user_id} className="bg-slate-800/60 border border-slate-700/50 rounded-lg p-4">
+          <div key={u.user_id} className="bg-card/60 border border-border/50 rounded-lg p-4">
             <div className="flex items-center gap-2 mb-3">
-              <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold">
+              <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-foreground text-xs font-bold">
                 {u.user_name?.[0]?.toUpperCase() ?? "?"}
               </div>
               <div>
-                <p className="text-sm font-semibold text-white">{u.user_name}</p>
-                <p className="text-xs text-slate-400">{u.user_email}</p>
+                <p className="text-sm font-semibold text-foreground">{u.user_name}</p>
+                <p className="text-xs text-muted-foreground">{u.user_email}</p>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
               {u.roles.map((r: any) => (
                 <div key={r.id} className="flex items-center gap-1.5 bg-slate-700/60 rounded-full px-3 py-1">
                   <span className={`text-xs px-1.5 py-0.5 rounded-full ${CATEGORY_COLORS[r.category] ?? ""}`}>{r.category}</span>
-                  <span className="text-xs text-white">{r.role_name}</span>
+                  <span className="text-xs text-foreground">{r.role_name}</span>
                   <button onClick={() => { if (confirm(`Revoke ${r.role_name} from ${u.user_name}?`)) revokeRole.mutate({ userId: u.user_id, roleId: r.role_id }); }}
                     className="text-slate-500 hover:text-red-400 ml-1">
                     <X size={12} />
@@ -217,34 +217,34 @@ function AssignmentsTab() {
       </div>
 
       <Dialog open={showAssign} onOpenChange={setShowAssign}>
-        <DialogContent className="bg-slate-900 border-slate-700 text-white max-w-md">
+        <DialogContent className="bg-background border-border text-foreground max-w-md">
           <DialogHeader><DialogTitle>Assign Role to User</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <Select value={form.userId} onValueChange={v => setForm(f => ({ ...f, userId: v }))}>
-              <SelectTrigger className="bg-slate-800 border-slate-600 text-white">
+              <SelectTrigger className="bg-card border-border text-foreground">
                 <SelectValue placeholder="Select user..." />
               </SelectTrigger>
-              <SelectContent className="bg-slate-800 border-slate-600">
+              <SelectContent className="bg-card border-border">
                 {(users as any[]).map((u: any) => (
-                  <SelectItem key={u.id} value={String(u.id)} className="text-white">{u.name} ({u.email})</SelectItem>
+                  <SelectItem key={u.id} value={String(u.id)} className="text-foreground">{u.name} ({u.email})</SelectItem>
                 ))}
               </SelectContent>
             </Select>
             <Select value={form.roleId} onValueChange={v => setForm(f => ({ ...f, roleId: v }))}>
-              <SelectTrigger className="bg-slate-800 border-slate-600 text-white">
+              <SelectTrigger className="bg-card border-border text-foreground">
                 <SelectValue placeholder="Select role..." />
               </SelectTrigger>
-              <SelectContent className="bg-slate-800 border-slate-600">
+              <SelectContent className="bg-card border-border">
                 {(roles as any[]).map((r: any) => (
-                  <SelectItem key={r.id} value={String(r.id)} className="text-white">{r.name} ({r.category})</SelectItem>
+                  <SelectItem key={r.id} value={String(r.id)} className="text-foreground">{r.name} ({r.category})</SelectItem>
                 ))}
               </SelectContent>
             </Select>
             <Textarea placeholder="Notes (optional)" value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
-              className="bg-slate-800 border-slate-600 text-white" rows={2} />
+              className="bg-card border-border text-foreground" rows={2} />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowAssign(false)} className="border-slate-600 text-slate-300">Cancel</Button>
+            <Button variant="outline" onClick={() => setShowAssign(false)} className="border-border text-foreground">Cancel</Button>
             <Button className="bg-blue-600 hover:bg-blue-700" disabled={!form.userId || !form.roleId || assignRole.isPending}
               onClick={() => assignRole.mutate({ userId: Number(form.userId), roleId: Number(form.roleId), notes: form.notes || undefined })}>
               {assignRole.isPending ? "Assigning..." : "Assign Role"}
@@ -277,7 +277,7 @@ function AccessReviewsTab() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-base font-semibold text-white">Access Review Campaigns</h3>
+        <h3 className="text-base font-semibold text-foreground">Access Review Campaigns</h3>
         <Button size="sm" onClick={() => setShowCreate(true)} className="bg-blue-600 hover:bg-blue-700">
           <Plus size={14} className="mr-1" /> New Review
         </Button>
@@ -292,15 +292,15 @@ function AccessReviewsTab() {
 
       <div className="space-y-3">
         {(reviews as any[]).map((r: any) => (
-          <div key={r.id} className="bg-slate-800/60 border border-slate-700/50 rounded-lg p-4">
+          <div key={r.id} className="bg-card/60 border border-border/50 rounded-lg p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-semibold text-white text-sm">{r.name}</span>
+                  <span className="font-semibold text-foreground text-sm">{r.name}</span>
                   <span className={`text-xs px-2 py-0.5 rounded-full border ${STATUS_COLORS[r.status] ?? ""}`}>{r.status}</span>
                 </div>
-                {r.description && <p className="text-xs text-slate-400 mt-1">{r.description}</p>}
-                <div className="flex items-center gap-4 mt-2 text-xs text-slate-400">
+                {r.description && <p className="text-xs text-muted-foreground mt-1">{r.description}</p>}
+                <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
                   <span>{r.total_decisions ?? 0} total decisions</span>
                   <span className="text-yellow-400">{r.pending_decisions ?? 0} pending</span>
                   {r.reviewer_name && <span>Reviewer: {r.reviewer_name}</span>}
@@ -313,7 +313,7 @@ function AccessReviewsTab() {
                 )}
                 {r.status === "active" && (
                   <>
-                    <Button size="sm" variant="outline" className="border-slate-600 text-slate-300"
+                    <Button size="sm" variant="outline" className="border-border text-foreground"
                       onClick={() => setSelectedReview(r.id === selectedReview ? null : r.id)}>
                       <Eye size={13} className="mr-1" /> Review
                     </Button>
@@ -325,14 +325,14 @@ function AccessReviewsTab() {
             </div>
 
             {selectedReview === r.id && (decisions as any[]).length > 0 && (
-              <div className="mt-4 border-t border-slate-700/50 pt-4 space-y-2">
-                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Decisions</p>
+              <div className="mt-4 border-t border-border/50 pt-4 space-y-2">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Decisions</p>
                 {(decisions as any[]).map((d: any) => (
-                  <div key={d.id} className="flex items-center gap-3 bg-slate-900/40 rounded p-2">
+                  <div key={d.id} className="flex items-center gap-3 bg-background/40 rounded p-2">
                     <div className="flex-1 min-w-0">
-                      <span className="text-sm text-white">{d.user_name}</span>
+                      <span className="text-sm text-foreground">{d.user_name}</span>
                       <span className="text-slate-500 mx-2">→</span>
-                      <span className="text-sm text-slate-300">{d.role_name}</span>
+                      <span className="text-sm text-foreground">{d.role_name}</span>
                     </div>
                     {d.decision === "pending" ? (
                       <div className="flex gap-2">
@@ -359,17 +359,17 @@ function AccessReviewsTab() {
       </div>
 
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
-        <DialogContent className="bg-slate-900 border-slate-700 text-white max-w-md">
+        <DialogContent className="bg-background border-border text-foreground max-w-md">
           <DialogHeader><DialogTitle>Create Access Review Campaign</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <Input placeholder="Campaign name (e.g. Q2 2026 Access Review)" value={form.name}
-              onChange={e => setForm(f => ({ ...f, name: e.target.value }))} className="bg-slate-800 border-slate-600 text-white" />
+              onChange={e => setForm(f => ({ ...f, name: e.target.value }))} className="bg-card border-border text-foreground" />
             <Textarea placeholder="Description" value={form.description}
-              onChange={e => setForm(f => ({ ...f, description: e.target.value }))} className="bg-slate-800 border-slate-600 text-white" rows={2} />
-            <p className="text-xs text-slate-400">All current user-role assignments will be auto-populated for review.</p>
+              onChange={e => setForm(f => ({ ...f, description: e.target.value }))} className="bg-card border-border text-foreground" rows={2} />
+            <p className="text-xs text-muted-foreground">All current user-role assignments will be auto-populated for review.</p>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowCreate(false)} className="border-slate-600 text-slate-300">Cancel</Button>
+            <Button variant="outline" onClick={() => setShowCreate(false)} className="border-border text-foreground">Cancel</Button>
             <Button className="bg-blue-600 hover:bg-blue-700" disabled={!form.name || createReview.isPending}
               onClick={() => createReview.mutate({ name: form.name, description: form.description })}>
               {createReview.isPending ? "Creating..." : "Create Review"}
@@ -428,7 +428,7 @@ function JmlTab() {
         <div className="flex gap-2">
           {["all", "joiner", "mover", "leaver"].map(t => (
             <button key={t} onClick={() => setFilterType(t)}
-              className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${filterType === t ? "bg-blue-600 border-blue-500 text-white" : "border-slate-600 text-slate-400 hover:border-slate-500"}`}>
+              className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${filterType === t ? "bg-blue-600 border-blue-500 text-foreground" : "border-border text-muted-foreground hover:border-slate-500"}`}>
               {t === "all" ? "All" : t.charAt(0).toUpperCase() + t.slice(1) + "s"}
             </button>
           ))}
@@ -447,7 +447,7 @@ function JmlTab() {
 
       <div className="space-y-3">
         {filtered.map((e: any) => (
-          <div key={e.id} className="bg-slate-800/60 border border-slate-700/50 rounded-lg overflow-hidden">
+          <div key={e.id} className="bg-card/60 border border-border/50 rounded-lg overflow-hidden">
             <div className="p-4 flex items-start gap-3">
               <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
                 e.event_type === "joiner" ? "bg-emerald-500/20" : e.event_type === "mover" ? "bg-blue-500/20" : "bg-red-500/20"
@@ -458,18 +458,18 @@ function JmlTab() {
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-semibold text-white text-sm">{e.user_name}</span>
+                  <span className="font-semibold text-foreground text-sm">{e.user_name}</span>
                   <span className={`text-xs px-2 py-0.5 rounded-full border ${EVENT_TYPE_COLORS[e.event_type] ?? ""}`}>{e.event_type}</span>
                   <span className={`text-xs px-2 py-0.5 rounded-full border ${STATUS_COLORS[e.status] ?? ""}`}>{e.status.replace("_", " ")}</span>
                 </div>
-                <div className="flex items-center gap-3 mt-1 text-xs text-slate-400 flex-wrap">
+                <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground flex-wrap">
                   {e.department && <span>{e.department}</span>}
                   {e.job_title && <span>{e.job_title}</span>}
                   <span>Effective: {new Date(e.effective_date).toLocaleDateString()}</span>
                 </div>
               </div>
               <div className="flex gap-2 shrink-0">
-                <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white"
+                <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground"
                   onClick={() => setExpandedId(expandedId === e.id ? null : e.id)}>
                   {expandedId === e.id ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                 </Button>
@@ -481,28 +481,28 @@ function JmlTab() {
             </div>
 
             {expandedId === e.id && eventDetail && (
-              <div className="border-t border-slate-700/50 p-4 bg-slate-900/40">
+              <div className="border-t border-border/50 p-4 bg-background/40">
                 <div className="flex items-center justify-between mb-3">
-                  <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Checklist ({eventDetail.checklist?.filter((i: any) => i.status === "completed").length ?? 0}/{eventDetail.checklist?.length ?? 0} complete)</p>
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Checklist ({eventDetail.checklist?.filter((i: any) => i.status === "completed").length ?? 0}/{eventDetail.checklist?.length ?? 0} complete)</p>
                   {e.status !== "completed" && (
                     <div className="flex gap-2">
                       {e.status === "pending" && (
                         <Button size="sm" variant="outline" className="border-blue-500/50 text-blue-400 h-7 text-xs"
                           onClick={() => updateStatus.mutate({ id: e.id, status: "in_progress" })}>Start</Button>
                       )}
-                      <Button size="sm" variant="outline" className="border-slate-600 text-slate-400 h-7 text-xs"
+                      <Button size="sm" variant="outline" className="border-border text-muted-foreground h-7 text-xs"
                         onClick={() => updateStatus.mutate({ id: e.id, status: "cancelled" })}>Cancel</Button>
                     </div>
                   )}
                 </div>
                 <div className="space-y-1.5">
                   {(eventDetail.checklist ?? []).map((item: any) => (
-                    <div key={item.id} className="flex items-center gap-3 py-1.5 px-2 rounded hover:bg-slate-800/40">
+                    <div key={item.id} className="flex items-center gap-3 py-1.5 px-2 rounded hover:bg-card/40">
                       <button onClick={() => updateItem.mutate({ itemId: item.id, status: item.status === "completed" ? "pending" : "completed" })}
-                        className={`shrink-0 ${CHECKLIST_STATUS_COLORS[item.status] ?? "text-slate-400"}`}>
+                        className={`shrink-0 ${CHECKLIST_STATUS_COLORS[item.status] ?? "text-muted-foreground"}`}>
                         <CheckCircle2 size={16} className={item.status === "completed" ? "fill-emerald-500/20" : ""} />
                       </button>
-                      <span className={`text-sm flex-1 ${item.status === "completed" ? "line-through text-slate-500" : "text-slate-200"}`}>
+                      <span className={`text-sm flex-1 ${item.status === "completed" ? "line-through text-slate-500" : "text-foreground"}`}>
                         {item.task_name}
                       </span>
                       <span className="text-xs text-slate-500 shrink-0">{item.task_category}</span>
@@ -516,42 +516,42 @@ function JmlTab() {
       </div>
 
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
-        <DialogContent className="bg-slate-900 border-slate-700 text-white max-w-lg">
+        <DialogContent className="bg-background border-border text-foreground max-w-lg">
           <DialogHeader><DialogTitle>Create JML Event</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div className="flex gap-2">
               {(["joiner", "mover", "leaver"] as const).map(t => (
                 <button key={t} onClick={() => setForm(f => ({ ...f, event_type: t }))}
                   className={`flex-1 py-2 rounded-lg text-sm font-medium border transition-colors ${form.event_type === t
-                    ? t === "joiner" ? "bg-emerald-600 border-emerald-500 text-white"
-                      : t === "mover" ? "bg-blue-600 border-blue-500 text-white"
-                      : "bg-red-600 border-red-500 text-white"
-                    : "border-slate-600 text-slate-400 hover:border-slate-500"}`}>
+                    ? t === "joiner" ? "bg-emerald-600 border-emerald-500 text-foreground"
+                      : t === "mover" ? "bg-blue-600 border-blue-500 text-foreground"
+                      : "bg-red-600 border-red-500 text-foreground"
+                    : "border-border text-muted-foreground hover:border-slate-500"}`}>
                   {t.charAt(0).toUpperCase() + t.slice(1)}
                 </button>
               ))}
             </div>
             <Input placeholder="Full name *" value={form.user_name} onChange={e => setForm(f => ({ ...f, user_name: e.target.value }))}
-              className="bg-slate-800 border-slate-600 text-white" />
+              className="bg-card border-border text-foreground" />
             <Input placeholder="Email address" value={form.user_email} onChange={e => setForm(f => ({ ...f, user_email: e.target.value }))}
-              className="bg-slate-800 border-slate-600 text-white" />
+              className="bg-card border-border text-foreground" />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Input placeholder="Department" value={form.department} onChange={e => setForm(f => ({ ...f, department: e.target.value }))}
-                className="bg-slate-800 border-slate-600 text-white" />
+                className="bg-card border-border text-foreground" />
               <Input placeholder="Job title" value={form.job_title} onChange={e => setForm(f => ({ ...f, job_title: e.target.value }))}
-                className="bg-slate-800 border-slate-600 text-white" />
+                className="bg-card border-border text-foreground" />
             </div>
             <div>
-              <label className="text-xs text-slate-400 mb-1 block">Effective Date *</label>
+              <label className="text-xs text-muted-foreground mb-1 block">Effective Date *</label>
               <Input type="date" value={form.effective_date} onChange={e => setForm(f => ({ ...f, effective_date: e.target.value }))}
-                className="bg-slate-800 border-slate-600 text-white" />
+                className="bg-card border-border text-foreground" />
             </div>
             <Textarea placeholder="Notes" value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
-              className="bg-slate-800 border-slate-600 text-white" rows={2} />
+              className="bg-card border-border text-foreground" rows={2} />
             <p className="text-xs text-slate-500">A standard checklist will be auto-generated based on the event type.</p>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowCreate(false)} className="border-slate-600 text-slate-300">Cancel</Button>
+            <Button variant="outline" onClick={() => setShowCreate(false)} className="border-border text-foreground">Cancel</Button>
             <Button className="bg-blue-600 hover:bg-blue-700" disabled={!form.user_name || !form.effective_date || createEvent.isPending}
               onClick={() => createEvent.mutate({
                 event_type: form.event_type,
@@ -585,15 +585,15 @@ export default function IdentityGovernance() {
   const { data: iamStats } = trpc.iam.getStats.useQuery();
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white p-6">
+    <div className="min-h-screen bg-slate-950 text-foreground p-6">
       <div className="max-w-6xl mx-auto space-y-6">
 
         {/* Header */}
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-2">
+          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
             <Shield size={24} className="text-blue-400" /> Identity & Access Governance
           </h1>
-          <p className="text-slate-400 text-sm mt-1">
+          <p className="text-muted-foreground text-sm mt-1">
             IAM role management, IGA access reviews, and JML lifecycle automation
           </p>
         </div>
@@ -608,11 +608,11 @@ export default function IdentityGovernance() {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1 bg-slate-800/60 p-1 rounded-lg border border-slate-700/50 w-fit">
+        <div className="flex gap-1 bg-card/60 p-1 rounded-lg border border-border/50 w-fit">
           {TABS.map(tab => (
             <button key={tab.id} onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                activeTab === tab.id ? "bg-blue-600 text-white" : "text-slate-400 hover:text-white hover:bg-slate-700/50"
+                activeTab === tab.id ? "bg-blue-600 text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-slate-700/50"
               }`}>
               {tab.icon} {tab.label}
             </button>

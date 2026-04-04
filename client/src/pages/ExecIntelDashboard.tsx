@@ -27,14 +27,14 @@ const riskColor: Record<string, string> = {
 };
 const sentimentColor: Record<string, string> = {
   negative: "bg-red-500/20 text-red-400",
-  neutral: "bg-slate-500/20 text-slate-400",
+  neutral: "bg-slate-500/20 text-muted-foreground",
   positive: "bg-green-500/20 text-green-400",
   nstr: "bg-blue-500/20 text-blue-400",
 };
 const statusColor: Record<string, string> = {
   active: "bg-green-500/20 text-green-400",
   paused: "bg-yellow-500/20 text-yellow-400",
-  archived: "bg-slate-500/20 text-slate-400",
+  archived: "bg-slate-500/20 text-muted-foreground",
   pending: "bg-yellow-500/20 text-yellow-400",
   approved: "bg-green-500/20 text-green-400",
   rejected: "bg-red-500/20 text-red-400",
@@ -63,21 +63,21 @@ export default function ExecIntelDashboard() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-white">Executive Intelligence</h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <h1 className="text-2xl font-bold text-foreground">Executive Intelligence</h1>
+          <p className="text-sm text-muted-foreground mt-1">
             Monitor executive digital footprint, sentiment, PII exposure, and threat landscape
           </p>
         </div>
       </div>
 
       {/* Tab navigation */}
-      <div className="flex gap-1 bg-slate-800/50 rounded-lg p-1 overflow-x-auto">
+      <div className="flex gap-1 bg-card/50 rounded-lg p-1 overflow-x-auto">
         {tabs.map(t => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
             className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors ${
-              tab === t.key ? "bg-blue-600 text-white" : "text-slate-400 hover:text-white hover:bg-slate-700/50"
+              tab === t.key ? "bg-blue-600 text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-slate-700/50"
             }`}
           >
             <t.icon size={16} />
@@ -102,8 +102,8 @@ export default function ExecIntelDashboard() {
 function OverviewTab() {
   const { data: stats, isLoading } = trpc.execIntel.getDashboard.useQuery();
 
-  if (isLoading) return <div className="text-slate-400 py-8 text-center">Loading dashboard...</div>;
-  if (!stats) return <div className="text-slate-400 py-8 text-center">No data available</div>;
+  if (isLoading) return <div className="text-muted-foreground py-8 text-center">Loading dashboard...</div>;
+  if (!stats) return <div className="text-muted-foreground py-8 text-center">No data available</div>;
 
   const kpis = [
     { label: "Active Companies", value: stats.activeCompanies, icon: Building2, color: "text-blue-400" },
@@ -120,20 +120,20 @@ function OverviewTab() {
     <div className="space-y-6">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {kpis.map(k => (
-          <div key={k.label} className="bg-slate-800/50 border border-slate-700/50 rounded-lg p-4">
+          <div key={k.label} className="bg-card/50 border border-border/50 rounded-lg p-4">
             <div className="flex items-center justify-between mb-2">
               <k.icon size={18} className={k.color} />
               <span className={`text-2xl font-bold ${k.color}`}>{k.value}</span>
             </div>
-            <p className="text-xs text-slate-400">{k.label}</p>
+            <p className="text-xs text-muted-foreground">{k.label}</p>
           </div>
         ))}
       </div>
 
       {/* Sentiment Trend */}
       {stats.sentimentTrend.length > 0 && (
-        <div className="bg-slate-800/50 border border-slate-700/50 rounded-lg p-4">
-          <h3 className="text-sm font-semibold text-white mb-3">30-Day Sentiment Trend</h3>
+        <div className="bg-card/50 border border-border/50 rounded-lg p-4">
+          <h3 className="text-sm font-semibold text-foreground mb-3">30-Day Sentiment Trend</h3>
           <div className="flex gap-1 items-end h-32">
             {stats.sentimentTrend.map((d: any, i: number) => {
               const total = Number(d.negative) + Number(d.neutral) + Number(d.positive) + Number(d.nstr);
@@ -154,7 +154,7 @@ function OverviewTab() {
             <span className="text-[10px] text-slate-500">{fmt(stats.sentimentTrend[0]?.date)}</span>
             <div className="flex gap-3">
               <span className="text-[10px] text-red-400 flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500 inline-block" /> Negative</span>
-              <span className="text-[10px] text-slate-400 flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-slate-500 inline-block" /> Other</span>
+              <span className="text-[10px] text-muted-foreground flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-slate-500 inline-block" /> Other</span>
             </div>
             <span className="text-[10px] text-slate-500">{fmt(stats.sentimentTrend[stats.sentimentTrend.length - 1]?.date)}</span>
           </div>
@@ -163,13 +163,13 @@ function OverviewTab() {
 
       {/* Top Negative Executives */}
       {stats.topNegative.length > 0 && (
-        <div className="bg-slate-800/50 border border-slate-700/50 rounded-lg p-4">
-          <h3 className="text-sm font-semibold text-white mb-3">Top Executives by Negative Findings (30d)</h3>
+        <div className="bg-card/50 border border-border/50 rounded-lg p-4">
+          <h3 className="text-sm font-semibold text-foreground mb-3">Top Executives by Negative Findings (30d)</h3>
           <div className="space-y-2">
             {stats.topNegative.map((e: any, i: number) => (
-              <div key={i} className="flex items-center justify-between bg-slate-900/50 rounded px-3 py-2">
+              <div key={i} className="flex items-center justify-between bg-background/50 rounded px-3 py-2">
                 <div>
-                  <span className="text-sm text-white font-medium">{e.fullName}</span>
+                  <span className="text-sm text-foreground font-medium">{e.fullName}</span>
                   <span className="text-xs text-slate-500 ml-2">{e.companyName}</span>
                 </div>
                 <Badge className="bg-red-500/20 text-red-400">{e.negCount} negative</Badge>
@@ -195,31 +195,31 @@ function CompaniesTab({ onSelectCompany }: { onSelectCompany: (id: number) => vo
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h2 className="text-lg font-semibold text-white">Companies Under Monitoring</h2>
+        <h2 className="text-lg font-semibold text-foreground">Companies Under Monitoring</h2>
         <Dialog open={showAdd} onOpenChange={setShowAdd}>
           <DialogTrigger asChild>
             <Button size="sm"><Plus size={14} className="mr-1" /> Add Company</Button>
           </DialogTrigger>
-          <DialogContent className="bg-slate-900 border-slate-700">
+          <DialogContent className="bg-background border-border">
             <DialogHeader><DialogTitle>Add Company</DialogTitle></DialogHeader>
             <div className="space-y-3">
-              <Input placeholder="Company Name *" value={form.companyName} onChange={e => setForm(p => ({ ...p, companyName: e.target.value }))} className="bg-slate-800 border-slate-700" />
-              <Input placeholder="Industry" value={form.industry} onChange={e => setForm(p => ({ ...p, industry: e.target.value }))} className="bg-slate-800 border-slate-700" />
+              <Input placeholder="Company Name *" value={form.companyName} onChange={e => setForm(p => ({ ...p, companyName: e.target.value }))} className="bg-card border-border" />
+              <Input placeholder="Industry" value={form.industry} onChange={e => setForm(p => ({ ...p, industry: e.target.value }))} className="bg-card border-border" />
               <div className="grid grid-cols-2 gap-3">
                 <Select value={form.region} onValueChange={v => setForm(p => ({ ...p, region: v }))}>
-                  <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="bg-card border-border"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {["Global", "EMEA", "APAC", "AMER", "LATAM"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                   </SelectContent>
                 </Select>
                 <Select value={form.riskLevel} onValueChange={v => setForm(p => ({ ...p, riskLevel: v as any }))}>
-                  <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="bg-card border-border"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {["low", "medium", "high", "critical"].map(r => <SelectItem key={r} value={r}>{r.charAt(0).toUpperCase() + r.slice(1)}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
-              <Textarea placeholder="Notes" value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} className="bg-slate-800 border-slate-700" />
+              <Textarea placeholder="Notes" value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} className="bg-card border-border" />
               <Button onClick={() => createMut.mutate(form)} disabled={!form.companyName || createMut.isPending} className="w-full">
                 {createMut.isPending ? "Adding..." : "Add Company"}
               </Button>
@@ -229,23 +229,23 @@ function CompaniesTab({ onSelectCompany }: { onSelectCompany: (id: number) => vo
       </div>
 
       {isLoading ? (
-        <div className="text-slate-400 py-8 text-center">Loading...</div>
+        <div className="text-muted-foreground py-8 text-center">Loading...</div>
       ) : (
         <div className="grid gap-3">
           {(companies || []).map((c: any) => (
-            <div key={c.id} className="bg-slate-800/50 border border-slate-700/50 rounded-lg p-4 hover:border-blue-500/30 transition-colors cursor-pointer" onClick={() => onSelectCompany(c.id)}>
+            <div key={c.id} className="bg-card/50 border border-border/50 rounded-lg p-4 hover:border-blue-500/30 transition-colors cursor-pointer" onClick={() => onSelectCompany(c.id)}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <Building2 size={20} className="text-blue-400" />
                   <div>
-                    <h3 className="text-sm font-semibold text-white">{c.companyName}</h3>
+                    <h3 className="text-sm font-semibold text-foreground">{c.companyName}</h3>
                     <p className="text-xs text-slate-500">{c.industry || "—"} · {c.region}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
                   <Badge className={riskColor[c.riskLevel]}>{c.riskLevel}</Badge>
                   <div className="text-right">
-                    <p className="text-xs text-slate-400">{c.execCount} exec{c.execCount !== 1 ? "s" : ""}</p>
+                    <p className="text-xs text-muted-foreground">{c.execCount} exec{c.execCount !== 1 ? "s" : ""}</p>
                     <p className="text-xs text-slate-500">{c.recentEntries} entries (7d)</p>
                   </div>
                   <ChevronRight size={16} className="text-slate-500" />
@@ -323,7 +323,7 @@ function ExecutivesTab({ companyId, onSelectExec }: { companyId?: number; onSele
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h2 className="text-lg font-semibold text-white">Executive Profiles</h2>
+        <h2 className="text-lg font-semibold text-foreground">Executive Profiles</h2>
         <div className="flex gap-2">
           {/* ORP Import Dialog */}
           <Dialog open={showOrpImport} onOpenChange={setShowOrpImport}>
@@ -332,23 +332,23 @@ function ExecutivesTab({ companyId, onSelectExec }: { companyId?: number; onSele
                 <RefreshCw size={14} className="mr-1" /> Import from ORP
               </Button>
             </DialogTrigger>
-            <DialogContent className="bg-slate-900 border-slate-700">
+            <DialogContent className="bg-background border-border">
               <DialogHeader><DialogTitle>Import Executive from Online Risk Profile</DialogTitle></DialogHeader>
               <div className="space-y-3">
-                <p className="text-xs text-slate-400">Select a completed ORP profile to import. This will auto-create the executive profile, PII gap analysis entries, cadence configuration, and automated search schedules.</p>
+                <p className="text-xs text-muted-foreground">Select a completed ORP profile to import. This will auto-create the executive profile, PII gap analysis entries, cadence configuration, and automated search schedules.</p>
                 <Select value={String(orpForm.orpProfileId || "")} onValueChange={v => setOrpForm(p => ({ ...p, orpProfileId: Number(v) }))}>
-                  <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue placeholder="Select ORP Profile *" /></SelectTrigger>
+                  <SelectTrigger className="bg-card border-border"><SelectValue placeholder="Select ORP Profile *" /></SelectTrigger>
                   <SelectContent>{(orpProfiles || []).map((o: any) => <SelectItem key={o.id} value={String(o.id)}>{o.subjectName} ({o.profileRef})</SelectItem>)}</SelectContent>
                 </Select>
                 <Select value={String(orpForm.companyId || "")} onValueChange={v => setOrpForm(p => ({ ...p, companyId: Number(v) }))}>
-                  <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue placeholder="Assign to Company *" /></SelectTrigger>
+                  <SelectTrigger className="bg-card border-border"><SelectValue placeholder="Assign to Company *" /></SelectTrigger>
                   <SelectContent>{(companies || []).map((c: any) => <SelectItem key={c.id} value={String(c.id)}>{c.companyName}</SelectItem>)}</SelectContent>
                 </Select>
                 <Select value={orpForm.cadenceType} onValueChange={v => setOrpForm(p => ({ ...p, cadenceType: v as any }))}>
-                  <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="bg-card border-border"><SelectValue /></SelectTrigger>
                   <SelectContent>{["daily", "weekly", "monthly", "quarterly"].map(c => <SelectItem key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)} Cadence</SelectItem>)}</SelectContent>
                 </Select>
-                <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+                <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
                   <input type="checkbox" checked={orpForm.autoSearch} onChange={e => setOrpForm(p => ({ ...p, autoSearch: e.target.checked }))} className="rounded" />
                   Auto-create search schedules (sentiment, PII exposure, threat monitoring, impersonation, dark web)
                 </label>
@@ -363,29 +363,29 @@ function ExecutivesTab({ companyId, onSelectExec }: { companyId?: number; onSele
             <DialogTrigger asChild>
               <Button size="sm"><Plus size={14} className="mr-1" /> Add Executive</Button>
             </DialogTrigger>
-            <DialogContent className="bg-slate-900 border-slate-700 max-w-lg">
+            <DialogContent className="bg-background border-border max-w-lg">
             <DialogHeader><DialogTitle>Add Executive</DialogTitle></DialogHeader>
             <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-2">
               <Select value={String(form.companyId || "")} onValueChange={v => setForm(p => ({ ...p, companyId: Number(v) }))}>
-                <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue placeholder="Select Company *" /></SelectTrigger>
+                <SelectTrigger className="bg-card border-border"><SelectValue placeholder="Select Company *" /></SelectTrigger>
                 <SelectContent>{(companies || []).map((c: any) => <SelectItem key={c.id} value={String(c.id)}>{c.companyName}</SelectItem>)}</SelectContent>
               </Select>
-              <Input placeholder="Full Name *" value={form.fullName} onChange={e => setForm(p => ({ ...p, fullName: e.target.value }))} className="bg-slate-800 border-slate-700" />
-              <Input placeholder="Title / Position" value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} className="bg-slate-800 border-slate-700" />
+              <Input placeholder="Full Name *" value={form.fullName} onChange={e => setForm(p => ({ ...p, fullName: e.target.value }))} className="bg-card border-border" />
+              <Input placeholder="Title / Position" value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} className="bg-card border-border" />
               <div className="grid grid-cols-2 gap-3">
                 <Select value={form.region} onValueChange={v => setForm(p => ({ ...p, region: v as any }))}>
-                  <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="bg-card border-border"><SelectValue /></SelectTrigger>
                   <SelectContent>{["EMEA", "APAC", "AMER", "LATAM", "Global"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
                 </Select>
                 <Select value={form.riskLevel} onValueChange={v => setForm(p => ({ ...p, riskLevel: v as any }))}>
-                  <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="bg-card border-border"><SelectValue /></SelectTrigger>
                   <SelectContent>{["low", "medium", "high", "critical"].map(r => <SelectItem key={r} value={r}>{r.charAt(0).toUpperCase() + r.slice(1)}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
-              <Input placeholder="Email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} className="bg-slate-800 border-slate-700" />
-              <Input placeholder="LinkedIn URL" value={form.linkedinUrl} onChange={e => setForm(p => ({ ...p, linkedinUrl: e.target.value }))} className="bg-slate-800 border-slate-700" />
-              <Input placeholder="Twitter/X Handle" value={form.twitterHandle} onChange={e => setForm(p => ({ ...p, twitterHandle: e.target.value }))} className="bg-slate-800 border-slate-700" />
-              <Textarea placeholder="Notes" value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} className="bg-slate-800 border-slate-700" />
+              <Input placeholder="Email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} className="bg-card border-border" />
+              <Input placeholder="LinkedIn URL" value={form.linkedinUrl} onChange={e => setForm(p => ({ ...p, linkedinUrl: e.target.value }))} className="bg-card border-border" />
+              <Input placeholder="Twitter/X Handle" value={form.twitterHandle} onChange={e => setForm(p => ({ ...p, twitterHandle: e.target.value }))} className="bg-card border-border" />
+              <Textarea placeholder="Notes" value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} className="bg-card border-border" />
               <Button onClick={() => createMut.mutate(form)} disabled={!form.fullName || !form.companyId || createMut.isPending} className="w-full">
                 {createMut.isPending ? "Adding..." : "Add Executive"}
               </Button>
@@ -397,19 +397,19 @@ function ExecutivesTab({ companyId, onSelectExec }: { companyId?: number; onSele
 
       {/* Cadence Config Dialog (opened programmatically) */}
       <Dialog open={showCadence} onOpenChange={setShowCadence}>
-        <DialogContent className="bg-slate-900 border-slate-700">
+        <DialogContent className="bg-background border-border">
           <DialogHeader><DialogTitle>Cadence Configuration</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <Select value={cadenceForm.cadenceType} onValueChange={v => setCadenceForm(p => ({ ...p, cadenceType: v as any }))}>
-              <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="bg-card border-border"><SelectValue /></SelectTrigger>
               <SelectContent>{["daily", "weekly", "monthly", "quarterly"].map(c => <SelectItem key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}</SelectItem>)}</SelectContent>
             </Select>
-            <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+            <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
               <input type="checkbox" checked={cadenceForm.isActive} onChange={e => setCadenceForm(p => ({ ...p, isActive: e.target.checked }))} className="rounded" />
               Active
             </label>
-            <div className="border border-slate-700 rounded p-3 space-y-2">
-              <p className="text-xs font-medium text-slate-400 uppercase">Monitoring Modules</p>
+            <div className="border border-border rounded p-3 space-y-2">
+              <p className="text-xs font-medium text-muted-foreground uppercase">Monitoring Modules</p>
               {([
                 { key: "enableSentiment", label: "Sentiment Analysis" },
                 { key: "enablePiiScan", label: "PII Exposure Scanning" },
@@ -418,7 +418,7 @@ function ExecutivesTab({ companyId, onSelectExec }: { companyId?: number; onSele
                 { key: "enableDarkWeb", label: "Dark Web Monitoring" },
                 { key: "enableCourtRecords", label: "Court Records Check" },
               ] as const).map(mod => (
-                <label key={mod.key} className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+                <label key={mod.key} className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
                   <input type="checkbox" checked={(cadenceForm as any)[mod.key]} onChange={e => setCadenceForm(p => ({ ...p, [mod.key]: e.target.checked }))} className="rounded" />
                   {mod.label}
                 </label>
@@ -432,16 +432,16 @@ function ExecutivesTab({ companyId, onSelectExec }: { companyId?: number; onSele
       </Dialog>
 
       {isLoading ? (
-        <div className="text-slate-400 py-8 text-center">Loading...</div>
+        <div className="text-muted-foreground py-8 text-center">Loading...</div>
       ) : (
         <div className="grid gap-3">
           {(execs || []).map((e: any) => (
-            <div key={e.id} className="bg-slate-800/50 border border-slate-700/50 rounded-lg p-4 hover:border-purple-500/30 transition-colors cursor-pointer" onClick={() => onSelectExec(e.id)}>
+            <div key={e.id} className="bg-card/50 border border-border/50 rounded-lg p-4 hover:border-purple-500/30 transition-colors cursor-pointer" onClick={() => onSelectExec(e.id)}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <UserCircle size={20} className="text-purple-400" />
                   <div>
-                    <h3 className="text-sm font-semibold text-white">{e.fullName}</h3>
+                    <h3 className="text-sm font-semibold text-foreground">{e.fullName}</h3>
                     <p className="text-xs text-slate-500">{e.title || "—"} · {e.companyName}</p>
                   </div>
                 </div>
@@ -449,7 +449,7 @@ function ExecutivesTab({ companyId, onSelectExec }: { companyId?: number; onSele
                   <Badge className={riskColor[e.riskLevel]}>{e.riskLevel}</Badge>
                   <Badge className={statusColor[e.approvalStatus]}>{e.approvalStatus}</Badge>
                   <div className="text-right">
-                    <p className="text-xs text-slate-400">{e.recentEntries} entries (7d)</p>
+                    <p className="text-xs text-muted-foreground">{e.recentEntries} entries (7d)</p>
                     {e.openPiiGaps > 0 && <p className="text-xs text-orange-400">{e.openPiiGaps} PII gaps</p>}
                   </div>
                   <Button size="sm" variant="ghost" className="text-xs text-cyan-400 hover:bg-cyan-500/10" onClick={(ev) => { ev.stopPropagation(); openCadenceDialog(e.id); }}>
@@ -496,29 +496,29 @@ function MonitoringTab({ execId }: { execId?: number }) {
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h2 className="text-lg font-semibold text-white">Monitoring Entries</h2>
+        <h2 className="text-lg font-semibold text-foreground">Monitoring Entries</h2>
         <Dialog open={showAdd} onOpenChange={setShowAdd}>
           <DialogTrigger asChild>
             <Button size="sm"><Plus size={14} className="mr-1" /> Log Entry</Button>
           </DialogTrigger>
-          <DialogContent className="bg-slate-900 border-slate-700 max-w-lg">
+          <DialogContent className="bg-background border-border max-w-lg">
             <DialogHeader><DialogTitle>Log Monitoring Entry</DialogTitle></DialogHeader>
             <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-2">
               <Select value={String(form.execId || "")} onValueChange={v => {
                 const exec = (execs || []).find((e: any) => e.id === Number(v));
                 setForm(p => ({ ...p, execId: Number(v), companyId: exec?.companyId || 0 }));
               }}>
-                <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue placeholder="Select Executive *" /></SelectTrigger>
+                <SelectTrigger className="bg-card border-border"><SelectValue placeholder="Select Executive *" /></SelectTrigger>
                 <SelectContent>{(execs || []).map((e: any) => <SelectItem key={e.id} value={String(e.id)}>{e.fullName} ({e.companyName})</SelectItem>)}</SelectContent>
               </Select>
               <div className="grid grid-cols-3 gap-3">
-                <Input type="date" value={form.monitoringDate} onChange={e => setForm(p => ({ ...p, monitoringDate: e.target.value }))} className="bg-slate-800 border-slate-700" />
+                <Input type="date" value={form.monitoringDate} onChange={e => setForm(p => ({ ...p, monitoringDate: e.target.value }))} className="bg-card border-border" />
                 <Select value={form.cadenceType} onValueChange={v => setForm(p => ({ ...p, cadenceType: v as any }))}>
-                  <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="bg-card border-border"><SelectValue /></SelectTrigger>
                   <SelectContent>{["daily", "weekly", "monthly", "quarterly"].map(c => <SelectItem key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}</SelectItem>)}</SelectContent>
                 </Select>
                 <Select value={form.sentiment} onValueChange={v => setForm(p => ({ ...p, sentiment: v as any }))}>
-                  <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="bg-card border-border"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="negative">Negative</SelectItem>
                     <SelectItem value="neutral">Neutral</SelectItem>
@@ -527,31 +527,31 @@ function MonitoringTab({ execId }: { execId?: number }) {
                   </SelectContent>
                 </Select>
               </div>
-              <Textarea placeholder="Summary of finding *" value={form.summary} onChange={e => setForm(p => ({ ...p, summary: e.target.value }))} className="bg-slate-800 border-slate-700" rows={3} />
+              <Textarea placeholder="Summary of finding *" value={form.summary} onChange={e => setForm(p => ({ ...p, summary: e.target.value }))} className="bg-card border-border" rows={3} />
               <div className="grid grid-cols-2 gap-3">
                 <Select value={form.severity} onValueChange={v => setForm(p => ({ ...p, severity: v as any }))}>
-                  <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="bg-card border-border"><SelectValue /></SelectTrigger>
                   <SelectContent>{["low", "medium", "high", "critical"].map(s => <SelectItem key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>)}</SelectContent>
                 </Select>
-                <Input placeholder="Source Type (e.g., Twitter, News)" value={form.sourceType} onChange={e => setForm(p => ({ ...p, sourceType: e.target.value }))} className="bg-slate-800 border-slate-700" />
+                <Input placeholder="Source Type (e.g., Twitter, News)" value={form.sourceType} onChange={e => setForm(p => ({ ...p, sourceType: e.target.value }))} className="bg-card border-border" />
               </div>
-              <Input placeholder="Source URL" value={form.sourceUrl} onChange={e => setForm(p => ({ ...p, sourceUrl: e.target.value }))} className="bg-slate-800 border-slate-700" />
+              <Input placeholder="Source URL" value={form.sourceUrl} onChange={e => setForm(p => ({ ...p, sourceUrl: e.target.value }))} className="bg-card border-border" />
               <div className="flex gap-4">
-                <label className="flex items-center gap-2 text-sm text-slate-300">
+                <label className="flex items-center gap-2 text-sm text-foreground">
                   <input type="checkbox" checked={form.potentialThreatActor} onChange={e => setForm(p => ({ ...p, potentialThreatActor: e.target.checked }))} className="rounded" />
                   Potential Threat Actor
                 </label>
-                <label className="flex items-center gap-2 text-sm text-slate-300">
+                <label className="flex items-center gap-2 text-sm text-foreground">
                   <input type="checkbox" checked={form.piiIdentified} onChange={e => setForm(p => ({ ...p, piiIdentified: e.target.checked }))} className="rounded" />
                   PII Identified
                 </label>
-                <label className="flex items-center gap-2 text-sm text-slate-300">
+                <label className="flex items-center gap-2 text-sm text-foreground">
                   <input type="checkbox" checked={form.actionRequired} onChange={e => setForm(p => ({ ...p, actionRequired: e.target.checked }))} className="rounded" />
                   Action Required
                 </label>
               </div>
               {form.piiIdentified && (
-                <Textarea placeholder="PII Details" value={form.piiDetails} onChange={e => setForm(p => ({ ...p, piiDetails: e.target.value }))} className="bg-slate-800 border-slate-700" rows={2} />
+                <Textarea placeholder="PII Details" value={form.piiDetails} onChange={e => setForm(p => ({ ...p, piiDetails: e.target.value }))} className="bg-card border-border" rows={2} />
               )}
               <Button onClick={() => createMut.mutate(form)} disabled={!form.summary || !form.execId || createMut.isPending} className="w-full">
                 {createMut.isPending ? "Logging..." : "Log Entry"}
@@ -564,14 +564,14 @@ function MonitoringTab({ execId }: { execId?: number }) {
       {/* Filters */}
       <div className="flex gap-3 flex-wrap">
         <Select value={filters.cadenceType} onValueChange={v => setFilters(p => ({ ...p, cadenceType: v === "all" ? "" : v }))}>
-          <SelectTrigger className="w-32 bg-slate-800 border-slate-700"><SelectValue placeholder="Cadence" /></SelectTrigger>
+          <SelectTrigger className="w-32 bg-card border-border"><SelectValue placeholder="Cadence" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All</SelectItem>
             {["daily", "weekly", "monthly", "quarterly"].map(c => <SelectItem key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={filters.sentiment} onValueChange={v => setFilters(p => ({ ...p, sentiment: v === "all" ? "" : v }))}>
-          <SelectTrigger className="w-32 bg-slate-800 border-slate-700"><SelectValue placeholder="Sentiment" /></SelectTrigger>
+          <SelectTrigger className="w-32 bg-card border-border"><SelectValue placeholder="Sentiment" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All</SelectItem>
             <SelectItem value="negative">Negative</SelectItem>
@@ -580,20 +580,20 @@ function MonitoringTab({ execId }: { execId?: number }) {
             <SelectItem value="nstr">NSTR</SelectItem>
           </SelectContent>
         </Select>
-        <Input type="date" value={filters.dateFrom} onChange={e => setFilters(p => ({ ...p, dateFrom: e.target.value }))} className="w-36 bg-slate-800 border-slate-700" placeholder="From" />
-        <Input type="date" value={filters.dateTo} onChange={e => setFilters(p => ({ ...p, dateTo: e.target.value }))} className="w-36 bg-slate-800 border-slate-700" placeholder="To" />
+        <Input type="date" value={filters.dateFrom} onChange={e => setFilters(p => ({ ...p, dateFrom: e.target.value }))} className="w-36 bg-card border-border" placeholder="From" />
+        <Input type="date" value={filters.dateTo} onChange={e => setFilters(p => ({ ...p, dateTo: e.target.value }))} className="w-36 bg-card border-border" placeholder="To" />
       </div>
 
       {isLoading ? (
-        <div className="text-slate-400 py-8 text-center">Loading...</div>
+        <div className="text-muted-foreground py-8 text-center">Loading...</div>
       ) : (
         <div className="space-y-2">
           {(entries || []).map((e: any) => (
-            <div key={e.id} className="bg-slate-800/50 border border-slate-700/50 rounded-lg p-4">
+            <div key={e.id} className="bg-card/50 border border-border/50 rounded-lg p-4">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                   <Badge className={sentimentColor[e.sentiment]}>{e.sentiment.toUpperCase()}</Badge>
-                  <Badge variant="outline" className="text-slate-400 border-slate-600">{e.cadenceType}</Badge>
+                  <Badge variant="outline" className="text-muted-foreground border-border">{e.cadenceType}</Badge>
                   <Badge className={riskColor[e.severity]}>{e.severity}</Badge>
                   {e.potentialThreatActor === 1 && <Badge className="bg-red-500/20 text-red-400">Threat Actor</Badge>}
                   {e.piiIdentified === 1 && <Badge className="bg-orange-500/20 text-orange-400">PII</Badge>}
@@ -601,10 +601,10 @@ function MonitoringTab({ execId }: { execId?: number }) {
                 <span className="text-xs text-slate-500">{fmt(e.monitoringDate)}</span>
               </div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-sm font-medium text-white">{e.execName}</span>
+                <span className="text-sm font-medium text-foreground">{e.execName}</span>
                 <span className="text-xs text-slate-500">({e.companyName})</span>
               </div>
-              <p className="text-sm text-slate-300">{e.summary}</p>
+              <p className="text-sm text-foreground">{e.summary}</p>
               {e.sourceUrl && (
                 <a href={e.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 hover:underline flex items-center gap-1 mt-1">
                   <ExternalLink size={12} /> {e.sourceType || "Source"}
@@ -654,34 +654,34 @@ function PiiTab({ execId }: { execId?: number }) {
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h2 className="text-lg font-semibold text-white">PII Gap Analysis</h2>
+        <h2 className="text-lg font-semibold text-foreground">PII Gap Analysis</h2>
         <Dialog open={showAdd} onOpenChange={setShowAdd}>
           <DialogTrigger asChild>
             <Button size="sm"><Plus size={14} className="mr-1" /> Log PII Gap</Button>
           </DialogTrigger>
-          <DialogContent className="bg-slate-900 border-slate-700">
+          <DialogContent className="bg-background border-border">
             <DialogHeader><DialogTitle>Log PII Gap</DialogTitle></DialogHeader>
             <div className="space-y-3">
               <Select value={String(form.execId || "")} onValueChange={v => {
                 const exec = (execs || []).find((e: any) => e.id === Number(v));
                 setForm(p => ({ ...p, execId: Number(v), companyId: exec?.companyId || 0 }));
               }}>
-                <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue placeholder="Select Executive *" /></SelectTrigger>
+                <SelectTrigger className="bg-card border-border"><SelectValue placeholder="Select Executive *" /></SelectTrigger>
                 <SelectContent>{(execs || []).map((e: any) => <SelectItem key={e.id} value={String(e.id)}>{e.fullName}</SelectItem>)}</SelectContent>
               </Select>
               <Select value={form.piiType} onValueChange={v => setForm(p => ({ ...p, piiType: v }))}>
-                <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue placeholder="PII Type *" /></SelectTrigger>
+                <SelectTrigger className="bg-card border-border"><SelectValue placeholder="PII Type *" /></SelectTrigger>
                 <SelectContent>{piiTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
               </Select>
-              <Input placeholder="Platform (e.g., Google, LinkedIn, Data Broker)" value={form.platform} onChange={e => setForm(p => ({ ...p, platform: e.target.value }))} className="bg-slate-800 border-slate-700" />
+              <Input placeholder="Platform (e.g., Google, LinkedIn, Data Broker)" value={form.platform} onChange={e => setForm(p => ({ ...p, platform: e.target.value }))} className="bg-card border-border" />
               <div className="grid grid-cols-2 gap-3">
-                <Input type="date" value={form.discoveredDate} onChange={e => setForm(p => ({ ...p, discoveredDate: e.target.value }))} className="bg-slate-800 border-slate-700" />
+                <Input type="date" value={form.discoveredDate} onChange={e => setForm(p => ({ ...p, discoveredDate: e.target.value }))} className="bg-card border-border" />
                 <Select value={form.priority} onValueChange={v => setForm(p => ({ ...p, priority: v as any }))}>
-                  <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="bg-card border-border"><SelectValue /></SelectTrigger>
                   <SelectContent>{["low", "medium", "high", "critical"].map(p => <SelectItem key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
-              <Textarea placeholder="Notes" value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} className="bg-slate-800 border-slate-700" />
+              <Textarea placeholder="Notes" value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} className="bg-card border-border" />
               <Button onClick={() => createMut.mutate(form)} disabled={!form.piiType || !form.execId || createMut.isPending} className="w-full">
                 {createMut.isPending ? "Logging..." : "Log PII Gap"}
               </Button>
@@ -691,21 +691,21 @@ function PiiTab({ execId }: { execId?: number }) {
       </div>
 
       {isLoading ? (
-        <div className="text-slate-400 py-8 text-center">Loading...</div>
+        <div className="text-muted-foreground py-8 text-center">Loading...</div>
       ) : (
         <div className="space-y-2">
           {(gaps || []).map((g: any) => (
-            <div key={g.id} className="bg-slate-800/50 border border-slate-700/50 rounded-lg p-4">
+            <div key={g.id} className="bg-card/50 border border-border/50 rounded-lg p-4">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                   <ShieldAlert size={16} className="text-orange-400" />
-                  <span className="text-sm font-medium text-white">{g.piiType}</span>
+                  <span className="text-sm font-medium text-foreground">{g.piiType}</span>
                   <Badge className={riskColor[g.priority]}>{g.priority}</Badge>
                 </div>
                 <Badge className={removalStatuses[g.removalStatus]?.color}>{removalStatuses[g.removalStatus]?.label}</Badge>
               </div>
-              <p className="text-xs text-slate-400">{g.execName} · {g.companyName} · {g.platform || "Unknown platform"} · Found: {fmt(g.discoveredDate)}</p>
-              {g.notes && <p className="text-sm text-slate-300 mt-1">{g.notes}</p>}
+              <p className="text-xs text-muted-foreground">{g.execName} · {g.companyName} · {g.platform || "Unknown platform"} · Found: {fmt(g.discoveredDate)}</p>
+              {g.notes && <p className="text-sm text-foreground mt-1">{g.notes}</p>}
               {g.removalStatus !== "removed" && (
                 <div className="flex gap-2 mt-2">
                   {g.removalStatus === "identified" && (
@@ -764,34 +764,34 @@ function SearchesTab({ execId }: { execId?: number }) {
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h2 className="text-lg font-semibold text-white">Automated Search Schedules</h2>
+        <h2 className="text-lg font-semibold text-foreground">Automated Search Schedules</h2>
         <Dialog open={showAdd} onOpenChange={setShowAdd}>
           <DialogTrigger asChild>
             <Button size="sm"><Plus size={14} className="mr-1" /> New Schedule</Button>
           </DialogTrigger>
-          <DialogContent className="bg-slate-900 border-slate-700">
+          <DialogContent className="bg-background border-border">
             <DialogHeader><DialogTitle>Create Search Schedule</DialogTitle></DialogHeader>
             <div className="space-y-3">
               <Select value={String(form.execId || "")} onValueChange={v => {
                 const exec = (execs || []).find((e: any) => e.id === Number(v));
                 setForm(p => ({ ...p, execId: Number(v), companyId: exec?.companyId || 0 }));
               }}>
-                <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue placeholder="Select Executive *" /></SelectTrigger>
+                <SelectTrigger className="bg-card border-border"><SelectValue placeholder="Select Executive *" /></SelectTrigger>
                 <SelectContent>{(execs || []).map((e: any) => <SelectItem key={e.id} value={String(e.id)}>{e.fullName}</SelectItem>)}</SelectContent>
               </Select>
               <div className="grid grid-cols-2 gap-3">
                 <Select value={form.searchType} onValueChange={v => setForm(p => ({ ...p, searchType: v }))}>
-                  <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="bg-card border-border"><SelectValue /></SelectTrigger>
                   <SelectContent>{searchTypes.map(t => <SelectItem key={t} value={t}>{t.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase())}</SelectItem>)}</SelectContent>
                 </Select>
                 <Select value={form.platform} onValueChange={v => setForm(p => ({ ...p, platform: v }))}>
-                  <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="bg-card border-border"><SelectValue /></SelectTrigger>
                   <SelectContent>{platforms.map(p => <SelectItem key={p} value={p}>{p.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase())}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
-              <Input placeholder="Search Query *" value={form.query} onChange={e => setForm(p => ({ ...p, query: e.target.value }))} className="bg-slate-800 border-slate-700" />
+              <Input placeholder="Search Query *" value={form.query} onChange={e => setForm(p => ({ ...p, query: e.target.value }))} className="bg-card border-border" />
               <Select value={form.frequency} onValueChange={v => setForm(p => ({ ...p, frequency: v as any }))}>
-                <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="bg-card border-border"><SelectValue /></SelectTrigger>
                 <SelectContent>{["daily", "weekly", "monthly", "quarterly"].map(f => <SelectItem key={f} value={f}>{f.charAt(0).toUpperCase() + f.slice(1)}</SelectItem>)}</SelectContent>
               </Select>
               <Button onClick={() => createMut.mutate(form)} disabled={!form.query || !form.execId || createMut.isPending} className="w-full">
@@ -803,21 +803,21 @@ function SearchesTab({ execId }: { execId?: number }) {
       </div>
 
       {isLoading ? (
-        <div className="text-slate-400 py-8 text-center">Loading...</div>
+        <div className="text-muted-foreground py-8 text-center">Loading...</div>
       ) : (
         <div className="space-y-2">
           {(schedules || []).map((s: any) => (
-            <div key={s.id} className="bg-slate-800/50 border border-slate-700/50 rounded-lg p-4">
+            <div key={s.id} className="bg-card/50 border border-border/50 rounded-lg p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Search size={16} className="text-indigo-400" />
-                  <span className="text-sm font-medium text-white">{s.execName}</span>
-                  <Badge variant="outline" className="text-slate-400 border-slate-600">{s.searchType.replace(/_/g, " ")}</Badge>
-                  <Badge variant="outline" className="text-slate-400 border-slate-600">{s.platform}</Badge>
-                  <Badge variant="outline" className="text-slate-400 border-slate-600">{s.frequency}</Badge>
+                  <span className="text-sm font-medium text-foreground">{s.execName}</span>
+                  <Badge variant="outline" className="text-muted-foreground border-border">{s.searchType.replace(/_/g, " ")}</Badge>
+                  <Badge variant="outline" className="text-muted-foreground border-border">{s.platform}</Badge>
+                  <Badge variant="outline" className="text-muted-foreground border-border">{s.frequency}</Badge>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge className={s.isActive ? "bg-green-500/20 text-green-400" : "bg-slate-500/20 text-slate-400"}>
+                  <Badge className={s.isActive ? "bg-green-500/20 text-green-400" : "bg-slate-500/20 text-muted-foreground"}>
                     {s.isActive ? "Active" : "Paused"}
                   </Badge>
                   <Button size="sm" variant="ghost" onClick={() => toggleMut.mutate({ id: s.id, isActive: !s.isActive })}>
@@ -825,7 +825,7 @@ function SearchesTab({ execId }: { execId?: number }) {
                   </Button>
                 </div>
               </div>
-              <p className="text-xs text-slate-400 mt-1">Query: {s.query}</p>
+              <p className="text-xs text-muted-foreground mt-1">Query: {s.query}</p>
               <p className="text-xs text-slate-500 mt-1">Last run: {fmt(s.lastRunAt)} · Results: {s.resultCount}</p>
             </div>
           ))}
@@ -869,10 +869,10 @@ function ApprovalsTab() {
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h2 className="text-lg font-semibold text-white">Approval Requests</h2>
+        <h2 className="text-lg font-semibold text-foreground">Approval Requests</h2>
         <div className="flex gap-2">
           <Select value={statusFilter} onValueChange={v => setStatusFilter(v === "all" ? "" : v)}>
-            <SelectTrigger className="w-32 bg-slate-800 border-slate-700"><SelectValue placeholder="All Status" /></SelectTrigger>
+            <SelectTrigger className="w-32 bg-card border-border"><SelectValue placeholder="All Status" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All</SelectItem>
               <SelectItem value="pending">Pending</SelectItem>
@@ -884,23 +884,23 @@ function ApprovalsTab() {
             <DialogTrigger asChild>
               <Button size="sm"><Send size={14} className="mr-1" /> Request Approval</Button>
             </DialogTrigger>
-            <DialogContent className="bg-slate-900 border-slate-700">
+            <DialogContent className="bg-background border-border">
               <DialogHeader><DialogTitle>Request Monitoring Approval</DialogTitle></DialogHeader>
               <div className="space-y-3">
                 <Select value={String(form.execId || "")} onValueChange={v => {
                   const exec = (execs || []).find((e: any) => e.id === Number(v));
                   setForm(p => ({ ...p, execId: Number(v), companyId: exec?.companyId || 0 }));
                 }}>
-                  <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue placeholder="Select Executive *" /></SelectTrigger>
+                  <SelectTrigger className="bg-card border-border"><SelectValue placeholder="Select Executive *" /></SelectTrigger>
                   <SelectContent>{(execs || []).map((e: any) => <SelectItem key={e.id} value={String(e.id)}>{e.fullName}</SelectItem>)}</SelectContent>
                 </Select>
                 <Select value={form.requestType} onValueChange={v => setForm(p => ({ ...p, requestType: v as any }))}>
-                  <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="bg-card border-border"><SelectValue /></SelectTrigger>
                   <SelectContent>{Object.entries(requestTypes).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
                 </Select>
-                <Textarea placeholder="Justification *" value={form.justification} onChange={e => setForm(p => ({ ...p, justification: e.target.value }))} className="bg-slate-800 border-slate-700" />
-                <Input placeholder="Approver Name" value={form.approverName} onChange={e => setForm(p => ({ ...p, approverName: e.target.value }))} className="bg-slate-800 border-slate-700" />
-                <Input placeholder="Approver Email" value={form.approverEmail} onChange={e => setForm(p => ({ ...p, approverEmail: e.target.value }))} className="bg-slate-800 border-slate-700" />
+                <Textarea placeholder="Justification *" value={form.justification} onChange={e => setForm(p => ({ ...p, justification: e.target.value }))} className="bg-card border-border" />
+                <Input placeholder="Approver Name" value={form.approverName} onChange={e => setForm(p => ({ ...p, approverName: e.target.value }))} className="bg-card border-border" />
+                <Input placeholder="Approver Email" value={form.approverEmail} onChange={e => setForm(p => ({ ...p, approverEmail: e.target.value }))} className="bg-card border-border" />
                 <Button onClick={() => createMut.mutate(form)} disabled={!form.execId || !form.justification || createMut.isPending} className="w-full">
                   {createMut.isPending ? "Sending..." : "Send Request"}
                 </Button>
@@ -911,20 +911,20 @@ function ApprovalsTab() {
       </div>
 
       {isLoading ? (
-        <div className="text-slate-400 py-8 text-center">Loading...</div>
+        <div className="text-muted-foreground py-8 text-center">Loading...</div>
       ) : (
         <div className="space-y-2">
           {(approvals || []).map((a: any) => (
-            <div key={a.id} className="bg-slate-800/50 border border-slate-700/50 rounded-lg p-4">
+            <div key={a.id} className="bg-card/50 border border-border/50 rounded-lg p-4">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-white">{a.execName}</span>
-                  <Badge variant="outline" className="text-slate-400 border-slate-600">{requestTypes[a.requestType] || a.requestType}</Badge>
+                  <span className="text-sm font-medium text-foreground">{a.execName}</span>
+                  <Badge variant="outline" className="text-muted-foreground border-border">{requestTypes[a.requestType] || a.requestType}</Badge>
                   <Badge className={statusColor[a.status]}>{a.status}</Badge>
                 </div>
                 <span className="text-xs text-slate-500">{fmt(a.createdAt)}</span>
               </div>
-              <p className="text-sm text-slate-300">{a.justification}</p>
+              <p className="text-sm text-foreground">{a.justification}</p>
               <p className="text-xs text-slate-500 mt-1">Requested by: {a.requestedBy} · Company: {a.companyName}</p>
               {a.status === "pending" && (
                 <div className="flex gap-2 mt-3">
@@ -976,27 +976,27 @@ function ReportsTab() {
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h2 className="text-lg font-semibold text-white">Sentiment Reports</h2>
+        <h2 className="text-lg font-semibold text-foreground">Sentiment Reports</h2>
         <Dialog open={showGen} onOpenChange={setShowGen}>
           <DialogTrigger asChild>
             <Button size="sm"><FileText size={14} className="mr-1" /> Generate Report</Button>
           </DialogTrigger>
-          <DialogContent className="bg-slate-900 border-slate-700">
+          <DialogContent className="bg-background border-border">
             <DialogHeader><DialogTitle>Generate Sentiment Report</DialogTitle></DialogHeader>
             <div className="space-y-3">
               <Select value={form.reportType} onValueChange={v => setForm(p => ({ ...p, reportType: v as any }))}>
-                <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="bg-card border-border"><SelectValue /></SelectTrigger>
                 <SelectContent>{["daily", "weekly", "monthly", "quarterly"].map(t => <SelectItem key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</SelectItem>)}</SelectContent>
               </Select>
               <Select value={String(form.companyId || "")} onValueChange={v => setForm(p => ({ ...p, companyId: v ? Number(v) : undefined }))}>
-                <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue placeholder="All Companies" /></SelectTrigger>
+                <SelectTrigger className="bg-card border-border"><SelectValue placeholder="All Companies" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="">All Companies</SelectItem>
                   {(companies || []).map((c: any) => <SelectItem key={c.id} value={String(c.id)}>{c.companyName}</SelectItem>)}
                 </SelectContent>
               </Select>
               <Select value={String(form.execId || "")} onValueChange={v => setForm(p => ({ ...p, execId: v ? Number(v) : undefined }))}>
-                <SelectTrigger className="bg-slate-800 border-slate-700"><SelectValue placeholder="All Executives" /></SelectTrigger>
+                <SelectTrigger className="bg-card border-border"><SelectValue placeholder="All Executives" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="">All Executives</SelectItem>
                   {(execs || []).map((e: any) => <SelectItem key={e.id} value={String(e.id)}>{e.fullName}</SelectItem>)}
@@ -1004,12 +1004,12 @@ function ReportsTab() {
               </Select>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs text-slate-400">Period Start</label>
-                  <Input type="date" value={form.periodStart} onChange={e => setForm(p => ({ ...p, periodStart: e.target.value }))} className="bg-slate-800 border-slate-700" />
+                  <label className="text-xs text-muted-foreground">Period Start</label>
+                  <Input type="date" value={form.periodStart} onChange={e => setForm(p => ({ ...p, periodStart: e.target.value }))} className="bg-card border-border" />
                 </div>
                 <div>
-                  <label className="text-xs text-slate-400">Period End</label>
-                  <Input type="date" value={form.periodEnd} onChange={e => setForm(p => ({ ...p, periodEnd: e.target.value }))} className="bg-slate-800 border-slate-700" />
+                  <label className="text-xs text-muted-foreground">Period End</label>
+                  <Input type="date" value={form.periodEnd} onChange={e => setForm(p => ({ ...p, periodEnd: e.target.value }))} className="bg-card border-border" />
                 </div>
               </div>
               <Button onClick={() => genMut.mutate(form)} disabled={genMut.isPending} className="w-full">
@@ -1021,22 +1021,22 @@ function ReportsTab() {
       </div>
 
       {isLoading ? (
-        <div className="text-slate-400 py-8 text-center">Loading...</div>
+        <div className="text-muted-foreground py-8 text-center">Loading...</div>
       ) : (
         <div className="space-y-2">
           {(reports || []).map((r: any) => (
-            <div key={r.id} className="bg-slate-800/50 border border-slate-700/50 rounded-lg p-4">
+            <div key={r.id} className="bg-card/50 border border-border/50 rounded-lg p-4">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                   <FileText size={16} className="text-cyan-400" />
-                  <Badge variant="outline" className="text-slate-400 border-slate-600">{r.reportType}</Badge>
-                  <span className="text-sm text-white">{fmt(r.periodStart)} — {fmt(r.periodEnd)}</span>
+                  <Badge variant="outline" className="text-muted-foreground border-border">{r.reportType}</Badge>
+                  <span className="text-sm text-foreground">{fmt(r.periodStart)} — {fmt(r.periodEnd)}</span>
                 </div>
                 <span className="text-xs text-slate-500">{fmt(r.createdAt)}</span>
               </div>
               <div className="grid grid-cols-5 gap-4 mt-2">
                 <div className="text-center">
-                  <p className="text-lg font-bold text-white">{r.totalEntries}</p>
+                  <p className="text-lg font-bold text-foreground">{r.totalEntries}</p>
                   <p className="text-[10px] text-slate-500">Total</p>
                 </div>
                 <div className="text-center">
@@ -1044,7 +1044,7 @@ function ReportsTab() {
                   <p className="text-[10px] text-slate-500">Negative</p>
                 </div>
                 <div className="text-center">
-                  <p className="text-lg font-bold text-slate-400">{r.neutralCount}</p>
+                  <p className="text-lg font-bold text-muted-foreground">{r.neutralCount}</p>
                   <p className="text-[10px] text-slate-500">Neutral</p>
                 </div>
                 <div className="text-center">

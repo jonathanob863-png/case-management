@@ -29,7 +29,7 @@ const COMPLAINT_TYPES = [
 ];
 
 const STATUSES = [
-  { value: "intake", label: "Intake", color: "bg-slate-500/15 text-slate-400" },
+  { value: "intake", label: "Intake", color: "bg-slate-500/15 text-muted-foreground" },
   { value: "preliminary_review", label: "Preliminary Review", color: "bg-blue-500/15 text-blue-400" },
   { value: "formal_investigation", label: "Formal Investigation", color: "bg-purple-500/15 text-purple-400" },
   { value: "findings_draft", label: "Findings Draft", color: "bg-amber-500/15 text-amber-400" },
@@ -120,22 +120,22 @@ function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () =
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1 flex-wrap">
               <Badge className={SEVERITY_COLORS[form.severity] || ""}>{form.severity}</Badge>
-              <Badge className={(STATUSES.find(s => s.value === form.status)?.color) || "bg-slate-500/15 text-slate-400"}>
+              <Badge className={(STATUSES.find(s => s.value === form.status)?.color) || "bg-slate-500/15 text-muted-foreground"}>
                 {STATUSES.find(s => s.value === form.status)?.label || form.status}
               </Badge>
-              <Badge className="bg-white/10 text-white/50 text-xs">{form.caseRef}</Badge>
+              <Badge className="bg-white/10 text-foreground/50 text-xs">{form.caseRef}</Badge>
               {form.isConfidential && <Badge className="bg-red-500/15 text-red-400 border-red-500/30 border text-xs flex items-center gap-1"><Lock size={10} /> CONFIDENTIAL</Badge>}
             </div>
-            <h2 className="text-lg font-bold text-white truncate">{form.title}</h2>
-            <p className="text-white/40 text-sm">{form.complaintType} · Respondent: {form.respondentName || "Unknown"}</p>
+            <h2 className="text-lg font-bold text-foreground truncate">{form.title}</h2>
+            <p className="text-foreground/40 text-sm">{form.complaintType} · Respondent: {form.respondentName || "Unknown"}</p>
           </div>
           <div className="flex gap-2 ml-3 flex-shrink-0">
             {hasChanges && (
-              <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white text-xs" onClick={() => { onSave(form); setHasChanges(false); }}>
+              <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-foreground text-xs" onClick={() => { onSave(form); setHasChanges(false); }}>
                 Save Changes
               </Button>
             )}
-            <Button size="sm" variant="outline" className="border-white/10 text-white/60 text-xs" onClick={handleClose}>Close</Button>
+            <Button size="sm" variant="outline" className="border-white/10 text-foreground/60 text-xs" onClick={handleClose}>Close</Button>
           </div>
         </div>
 
@@ -150,7 +150,7 @@ function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () =
               { value: "findings", label: "Findings & Outcome" },
             ].map(t => (
               <TabsTrigger key={t.value} value={t.value}
-                className="data-[state=active]:border-b-2 data-[state=active]:border-blue-500 data-[state=active]:text-blue-400 rounded-none text-white/50 text-xs px-3">
+                className="data-[state=active]:border-b-2 data-[state=active]:border-blue-500 data-[state=active]:text-blue-400 rounded-none text-foreground/50 text-xs px-3">
                 {t.label}
               </TabsTrigger>
             ))}
@@ -169,23 +169,23 @@ function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () =
                   { label: "GDPR Basis", value: form.gdprLawfulBasis || "Legal Obligation" },
                 ].map(f => (
                   <div key={f.label} className="bg-white/5 rounded-lg p-3">
-                    <div className="text-white/40 text-xs mb-1">{f.label}</div>
-                    <div className="text-white/80 text-sm">{f.value}</div>
+                    <div className="text-foreground/40 text-xs mb-1">{f.label}</div>
+                    <div className="text-foreground/80 text-sm">{f.value}</div>
                   </div>
                 ))}
               </div>
 
               <div className="mb-4">
-                <div className="text-white/50 text-xs font-medium uppercase mb-2">Parties Involved</div>
+                <div className="text-foreground/50 text-xs font-medium uppercase mb-2">Parties Involved</div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="bg-white/5 border border-white/10 rounded-lg p-3">
-                    <div className="text-white/40 text-xs mb-1 flex items-center gap-1"><User size={10} /> Complainant</div>
-                    <div className="text-white/80 text-sm">{form.complainantAnonymous ? "Anonymous" : (form.complainantName || "Not specified")}</div>
+                    <div className="text-foreground/40 text-xs mb-1 flex items-center gap-1"><User size={10} /> Complainant</div>
+                    <div className="text-foreground/80 text-sm">{form.complainantAnonymous ? "Anonymous" : (form.complainantName || "Not specified")}</div>
                   </div>
                   <div className="bg-white/5 border border-white/10 rounded-lg p-3">
-                    <div className="text-white/40 text-xs mb-1 flex items-center gap-1"><User size={10} /> Respondent</div>
-                    <div className="text-white/80 text-sm">{form.respondentName || "Not specified"}</div>
-                    {form.respondentDepartment && <div className="text-white/40 text-xs">{form.respondentDepartment} · {form.respondentJobTitle}</div>}
+                    <div className="text-foreground/40 text-xs mb-1 flex items-center gap-1"><User size={10} /> Respondent</div>
+                    <div className="text-foreground/80 text-sm">{form.respondentName || "Not specified"}</div>
+                    {form.respondentDepartment && <div className="text-foreground/40 text-xs">{form.respondentDepartment} · {form.respondentJobTitle}</div>}
                   </div>
                 </div>
               </div>
@@ -203,18 +203,18 @@ function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () =
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
                 <div>
-                  <label className="text-white/50 text-xs mb-1 block">Status</label>
+                  <label className="text-foreground/50 text-xs mb-1 block">Status</label>
                   <Select value={form.status} onValueChange={v => updateField("status", v)}>
-                    <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="bg-white/5 border-white/10 text-foreground text-sm"><SelectValue /></SelectTrigger>
                     <SelectContent className="bg-[#1a2035] border-white/10">
                       {STATUSES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
-                  <label className="text-white/50 text-xs mb-1 block">Severity</label>
+                  <label className="text-foreground/50 text-xs mb-1 block">Severity</label>
                   <Select value={form.severity} onValueChange={v => updateField("severity", v)}>
-                    <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="bg-white/5 border-white/10 text-foreground text-sm"><SelectValue /></SelectTrigger>
                     <SelectContent className="bg-[#1a2035] border-white/10">
                       {["Low", "Medium", "High", "Critical"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                     </SelectContent>
@@ -227,7 +227,7 @@ function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () =
             <TabsContent value="5ws" className="mt-0">
               <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4 mb-4">
                 <div className="text-blue-400 text-sm font-medium mb-1 flex items-center gap-2"><Info size={14} /> The 5 W's Framework</div>
-                <p className="text-white/50 text-xs">Every section has inline editing, AI writing assistance, archive, and undo. Click Edit to modify, use the AI button for grammar/spelling, and Archive to snapshot before major changes.</p>
+                <p className="text-foreground/50 text-xs">Every section has inline editing, AI writing assistance, archive, and undo. Click Edit to modify, use the AI button for grammar/spelling, and Archive to snapshot before major changes.</p>
               </div>
 
               <div className="space-y-4">
@@ -252,8 +252,8 @@ function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () =
             {/* ── Investigation Plan Tab ─────────────────────────────────────── */}
             <TabsContent value="plan" className="mt-0">
               <div className="flex items-center justify-between mb-3">
-                <div className="text-white/50 text-xs">Investigation plan and interview notes. Use AI to auto-generate a plan based on the complaint details.</div>
-                <Button size="sm" variant="outline" className="border-white/10 text-white/60 gap-1 text-xs"
+                <div className="text-foreground/50 text-xs">Investigation plan and interview notes. Use AI to auto-generate a plan based on the complaint details.</div>
+                <Button size="sm" variant="outline" className="border-white/10 text-foreground/60 gap-1 text-xs"
                   disabled={aiGenerating}
                   onClick={() => {
                     setAiGenerating(true);
@@ -296,7 +296,7 @@ function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () =
             {/* ── Evidence Log Tab ───────────────────────────────────────────── */}
             <TabsContent value="evidence" className="mt-0">
               <div className="mb-4 bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-500/20 rounded-xl p-4">
-                <p className="text-white/50 text-xs">Document all evidence collected. Each item has add/edit/delete controls, AI writing for descriptions, and archive functionality.</p>
+                <p className="text-foreground/50 text-xs">Document all evidence collected. Each item has add/edit/delete controls, AI writing for descriptions, and archive functionality.</p>
               </div>
               <EvidenceRegisterEditor
                 value={form.evidenceLog || ""}
@@ -308,8 +308,8 @@ function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () =
             {/* ── Findings & Outcome Tab ─────────────────────────────────────── */}
             <TabsContent value="findings" className="mt-0">
               <div className="flex items-center justify-between mb-3">
-                <div className="text-white/50 text-xs">Investigation findings, conclusion, and recommendations.</div>
-                <Button size="sm" variant="outline" className="border-white/10 text-white/60 gap-1 text-xs"
+                <div className="text-foreground/50 text-xs">Investigation findings, conclusion, and recommendations.</div>
+                <Button size="sm" variant="outline" className="border-white/10 text-foreground/60 gap-1 text-xs"
                   disabled={aiGenerating}
                   onClick={() => {
                     setAiGenerating(true);
@@ -362,18 +362,18 @@ function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () =
                 {/* Outcome & Disciplinary */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-white/50 text-xs mb-1 block">Outcome</label>
+                    <label className="text-foreground/50 text-xs mb-1 block">Outcome</label>
                     <Select value={form.outcome || ""} onValueChange={v => updateField("outcome", v)}>
-                      <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue placeholder="Select outcome" /></SelectTrigger>
+                      <SelectTrigger className="bg-white/5 border-white/10 text-foreground text-sm"><SelectValue placeholder="Select outcome" /></SelectTrigger>
                       <SelectContent className="bg-[#1a2035] border-white/10">
                         {["Substantiated", "Partially Substantiated", "Unsubstantiated", "Inconclusive", "Withdrawn", "Referred to Police"].map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>
                   <div>
-                    <label className="text-white/50 text-xs mb-1 block">Disciplinary Action</label>
+                    <label className="text-foreground/50 text-xs mb-1 block">Disciplinary Action</label>
                     <Input value={form.disciplinaryAction || ""} onChange={e => updateField("disciplinaryAction", e.target.value)}
-                      className="bg-white/5 border-white/10 text-white text-sm" placeholder="e.g. Written warning" />
+                      className="bg-white/5 border-white/10 text-foreground text-sm" placeholder="e.g. Written warning" />
                   </div>
                 </div>
 
@@ -381,8 +381,8 @@ function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () =
                   <div className="bg-white/5 border border-white/10 rounded-lg p-3 flex items-center gap-3">
                     <CheckCircle size={16} className="text-emerald-400" />
                     <div>
-                      <div className="text-white/80 text-sm font-medium">Outcome: {form.outcome}</div>
-                      {form.disciplinaryAction && <div className="text-white/40 text-xs">Action: {form.disciplinaryAction}</div>}
+                      <div className="text-foreground/80 text-sm font-medium">Outcome: {form.outcome}</div>
+                      {form.disciplinaryAction && <div className="text-foreground/40 text-xs">Action: {form.disciplinaryAction}</div>}
                     </div>
                   </div>
                 )}
@@ -434,7 +434,7 @@ export default function HrInvestigations() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0f1e] text-white p-6">
+    <div className="min-h-screen bg-[#0a0f1e] text-foreground p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
@@ -442,11 +442,11 @@ export default function HrInvestigations() {
             <Users size={20} className="text-blue-400" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white">HR Investigations</h1>
-            <p className="text-white/40 text-sm">Complaint intake · 5 W's · AI writing · Archive · Evidence log · Outcome tracking</p>
+            <h1 className="text-xl font-bold text-foreground">HR Investigations</h1>
+            <p className="text-foreground/40 text-sm">Complaint intake · 5 W's · AI writing · Archive · Evidence log · Outcome tracking</p>
           </div>
         </div>
-        <Button onClick={() => setShowNew(true)} className="bg-blue-600 hover:bg-blue-700 text-white gap-2">
+        <Button onClick={() => setShowNew(true)} className="bg-blue-600 hover:bg-blue-700 text-foreground gap-2">
           <Plus size={16} /> New Investigation
         </Button>
       </div>
@@ -461,9 +461,9 @@ export default function HrInvestigations() {
             { label: "By Status", value: (stats.byStatus as any[])?.length || 0, color: "text-purple-400", sub: "status types" },
           ].map(s => (
             <div key={s.label} className="bg-white/5 border border-white/10 rounded-xl p-3">
-              <div className={`text-xs text-white/50 mb-1 ${s.color}`}>{s.label}</div>
-              <div className="text-2xl font-bold text-white">{s.value}</div>
-              {s.sub && <div className="text-white/30 text-xs">{s.sub}</div>}
+              <div className={`text-xs text-foreground/50 mb-1 ${s.color}`}>{s.label}</div>
+              <div className="text-2xl font-bold text-foreground">{s.value}</div>
+              {s.sub && <div className="text-foreground/30 text-xs">{s.sub}</div>}
             </div>
           ))}
         </div>
@@ -472,11 +472,11 @@ export default function HrInvestigations() {
       {/* Filters */}
       <div className="flex gap-3 mb-4">
         <div className="relative flex-1">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
-          <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by title, reference, or respondent..." className="pl-9 bg-white/5 border-white/10 text-white placeholder:text-white/30" />
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/40" />
+          <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by title, reference, or respondent..." className="pl-9 bg-white/5 border-white/10 text-foreground placeholder:text-foreground/30" />
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-44 bg-white/5 border-white/10 text-white">
+          <SelectTrigger className="w-44 bg-white/5 border-white/10 text-foreground">
             <SelectValue placeholder="All statuses" />
           </SelectTrigger>
           <SelectContent className="bg-[#1a2035] border-white/10">
@@ -489,7 +489,7 @@ export default function HrInvestigations() {
       {/* Investigation List */}
       <div className="space-y-2">
         {(investigations as any[]).length === 0 ? (
-          <div className="text-center py-16 text-white/30">
+          <div className="text-center py-16 text-foreground/30">
             <Users size={40} className="mx-auto mb-3 opacity-30" />
             <p>No HR investigations yet. Create your first case to begin.</p>
           </div>
@@ -497,26 +497,26 @@ export default function HrInvestigations() {
           (investigations as any[]).map(inv => (
             <div key={inv.id} onClick={() => setSelectedInv(inv)}
               className="flex items-center gap-4 p-4 rounded-xl border bg-white/3 border-white/8 hover:bg-white/6 hover:border-white/15 cursor-pointer transition-all">
-              <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center text-white/60 flex-shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center text-foreground/60 flex-shrink-0">
                 <Users size={16} />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="font-medium text-white truncate">{inv.title}</span>
+                  <span className="font-medium text-foreground truncate">{inv.title}</span>
                   {inv.isConfidential && <Lock size={12} className="text-red-400 flex-shrink-0" />}
                 </div>
-                <div className="text-white/40 text-xs mt-0.5">{inv.caseRef} · {inv.complaintType} · {inv.respondentName || "Unknown respondent"}</div>
+                <div className="text-foreground/40 text-xs mt-0.5">{inv.caseRef} · {inv.complaintType} · {inv.respondentName || "Unknown respondent"}</div>
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
                 <Badge className={`${SEVERITY_COLORS[inv.severity] || ""} text-xs`}>{inv.severity}</Badge>
-                <Badge className={`${(STATUSES.find(s => s.value === inv.status)?.color) || "bg-slate-500/15 text-slate-400"} text-xs`}>
+                <Badge className={`${(STATUSES.find(s => s.value === inv.status)?.color) || "bg-slate-500/15 text-muted-foreground"} text-xs`}>
                   {STATUSES.find(s => s.value === inv.status)?.label || inv.status}
                 </Badge>
                 <button onClick={(e) => { e.stopPropagation(); if (confirm("Delete this investigation?")) deleteMutation.mutate({ id: inv.id }); }}
                   className="w-7 h-7 rounded-lg flex items-center justify-center text-red-400/40 hover:bg-red-500/15 hover:text-red-400 transition-all">
                   <Trash2 size={13} />
                 </button>
-                <ChevronRight size={14} className="text-white/30" />
+                <ChevronRight size={14} className="text-foreground/30" />
               </div>
             </div>
           ))
@@ -534,29 +534,29 @@ export default function HrInvestigations() {
 
       {/* New Investigation Dialog */}
       <Dialog open={showNew} onOpenChange={setShowNew}>
-        <DialogContent className="bg-[#0f1629] border-white/10 text-white max-w-2xl">
+        <DialogContent className="bg-[#0f1629] border-white/10 text-foreground max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="text-white flex items-center gap-2"><Users size={18} className="text-blue-400" /> New HR Investigation</DialogTitle>
+            <DialogTitle className="text-foreground flex items-center gap-2"><Users size={18} className="text-blue-400" /> New HR Investigation</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 max-h-[70vh] overflow-y-auto pr-1">
             <div>
-              <label className="text-white/50 text-xs mb-1 block">Investigation Title *</label>
-              <Input value={newForm.title} onChange={e => setNewForm(f => ({ ...f, title: e.target.value }))} className="bg-white/5 border-white/10 text-white" placeholder="Brief title for this investigation" />
+              <label className="text-foreground/50 text-xs mb-1 block">Investigation Title *</label>
+              <Input value={newForm.title} onChange={e => setNewForm(f => ({ ...f, title: e.target.value }))} className="bg-white/5 border-white/10 text-foreground" placeholder="Brief title for this investigation" />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-white/50 text-xs mb-1 block">Complaint Type *</label>
+                <label className="text-foreground/50 text-xs mb-1 block">Complaint Type *</label>
                 <Select value={newForm.complaintType} onValueChange={v => setNewForm(f => ({ ...f, complaintType: v }))}>
-                  <SelectTrigger className="bg-white/5 border-white/10 text-white"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="bg-white/5 border-white/10 text-foreground"><SelectValue /></SelectTrigger>
                   <SelectContent className="bg-[#1a2035] border-white/10">
                     {COMPLAINT_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <label className="text-white/50 text-xs mb-1 block">Severity</label>
+                <label className="text-foreground/50 text-xs mb-1 block">Severity</label>
                 <Select value={newForm.severity} onValueChange={v => setNewForm(f => ({ ...f, severity: v }))}>
-                  <SelectTrigger className="bg-white/5 border-white/10 text-white"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="bg-white/5 border-white/10 text-foreground"><SelectValue /></SelectTrigger>
                   <SelectContent className="bg-[#1a2035] border-white/10">
                     {["Low", "Medium", "High", "Critical"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                   </SelectContent>
@@ -565,49 +565,49 @@ export default function HrInvestigations() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-white/50 text-xs mb-1 block">Complainant Name</label>
-                <Input value={newForm.complainantName} onChange={e => setNewForm(f => ({ ...f, complainantName: e.target.value }))} className="bg-white/5 border-white/10 text-white" placeholder="Or leave blank for anonymous" />
+                <label className="text-foreground/50 text-xs mb-1 block">Complainant Name</label>
+                <Input value={newForm.complainantName} onChange={e => setNewForm(f => ({ ...f, complainantName: e.target.value }))} className="bg-white/5 border-white/10 text-foreground" placeholder="Or leave blank for anonymous" />
               </div>
               <div>
-                <label className="text-white/50 text-xs mb-1 block">Respondent Name</label>
-                <Input value={newForm.respondentName} onChange={e => setNewForm(f => ({ ...f, respondentName: e.target.value }))} className="bg-white/5 border-white/10 text-white" />
-              </div>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="text-white/50 text-xs mb-1 block">Respondent Department</label>
-                <Input value={newForm.respondentDepartment} onChange={e => setNewForm(f => ({ ...f, respondentDepartment: e.target.value }))} className="bg-white/5 border-white/10 text-white" />
-              </div>
-              <div>
-                <label className="text-white/50 text-xs mb-1 block">Respondent Job Title</label>
-                <Input value={newForm.respondentJobTitle} onChange={e => setNewForm(f => ({ ...f, respondentJobTitle: e.target.value }))} className="bg-white/5 border-white/10 text-white" />
+                <label className="text-foreground/50 text-xs mb-1 block">Respondent Name</label>
+                <Input value={newForm.respondentName} onChange={e => setNewForm(f => ({ ...f, respondentName: e.target.value }))} className="bg-white/5 border-white/10 text-foreground" />
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-white/50 text-xs mb-1 block">Incident Date</label>
-                <Input type="date" value={newForm.incidentDate} onChange={e => setNewForm(f => ({ ...f, incidentDate: e.target.value }))} className="bg-white/5 border-white/10 text-white" />
+                <label className="text-foreground/50 text-xs mb-1 block">Respondent Department</label>
+                <Input value={newForm.respondentDepartment} onChange={e => setNewForm(f => ({ ...f, respondentDepartment: e.target.value }))} className="bg-white/5 border-white/10 text-foreground" />
               </div>
               <div>
-                <label className="text-white/50 text-xs mb-1 block">Lead Investigator</label>
-                <Input value={newForm.investigatorName} onChange={e => setNewForm(f => ({ ...f, investigatorName: e.target.value }))} className="bg-white/5 border-white/10 text-white" />
+                <label className="text-foreground/50 text-xs mb-1 block">Respondent Job Title</label>
+                <Input value={newForm.respondentJobTitle} onChange={e => setNewForm(f => ({ ...f, respondentJobTitle: e.target.value }))} className="bg-white/5 border-white/10 text-foreground" />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-foreground/50 text-xs mb-1 block">Incident Date</label>
+                <Input type="date" value={newForm.incidentDate} onChange={e => setNewForm(f => ({ ...f, incidentDate: e.target.value }))} className="bg-white/5 border-white/10 text-foreground" />
+              </div>
+              <div>
+                <label className="text-foreground/50 text-xs mb-1 block">Lead Investigator</label>
+                <Input value={newForm.investigatorName} onChange={e => setNewForm(f => ({ ...f, investigatorName: e.target.value }))} className="bg-white/5 border-white/10 text-foreground" />
               </div>
             </div>
             <div>
-              <label className="text-white/50 text-xs mb-1 block">Initial Incident Description</label>
+              <label className="text-foreground/50 text-xs mb-1 block">Initial Incident Description</label>
               <Textarea value={newForm.incidentDescription} onChange={e => setNewForm(f => ({ ...f, incidentDescription: e.target.value }))}
-                className="bg-white/5 border-white/10 text-white resize-none" rows={3} placeholder="Brief description of the alleged incident..." />
+                className="bg-white/5 border-white/10 text-foreground resize-none" rows={3} placeholder="Brief description of the alleged incident..." />
             </div>
             <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-3 flex items-start gap-2">
               <Lock size={14} className="text-amber-400 flex-shrink-0 mt-0.5" />
-              <p className="text-white/60 text-xs">This investigation will be marked CONFIDENTIAL by default. Access is restricted to authorised investigators only.</p>
+              <p className="text-foreground/60 text-xs">This investigation will be marked CONFIDENTIAL by default. Access is restricted to authorised investigators only.</p>
             </div>
             <div className="flex gap-3">
               <Button onClick={() => saveMutation.mutate({ ...newForm as any })} disabled={!newForm.title || saveMutation.isPending}
-                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white">
+                className="flex-1 bg-blue-600 hover:bg-blue-700 text-foreground">
                 {saveMutation.isPending ? "Creating..." : "Create Investigation"}
               </Button>
-              <Button variant="outline" onClick={() => setShowNew(false)} className="border-white/10 text-white/60">Cancel</Button>
+              <Button variant="outline" onClick={() => setShowNew(false)} className="border-white/10 text-foreground/60">Cancel</Button>
             </div>
           </div>
         </DialogContent>

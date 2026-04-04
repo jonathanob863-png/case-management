@@ -227,7 +227,7 @@ export default function BuildYourOwn() {
   const selectedArray = Array.from(selectedModules);
 
   return (
-    <div className="flex flex-col h-full bg-slate-950 text-slate-100 overflow-hidden" style={{ fontFamily: "'Space Grotesk', 'Inter', sans-serif" }}>
+    <div className="flex flex-col h-full bg-slate-950 text-foreground overflow-hidden" style={{ fontFamily: "'Space Grotesk', 'Inter', sans-serif" }}>
 
       {/* ── Header ── */}
       <div className="flex items-center justify-between px-6 py-3 border-b border-slate-800 bg-slate-950/90 backdrop-blur-sm shrink-0">
@@ -236,12 +236,12 @@ export default function BuildYourOwn() {
             <Building2 className="w-4 h-4" style={{ color: accent.hex }} />
           </div>
           <div>
-            <h1 className="font-bold text-sm text-slate-100">Build Your Own Platform</h1>
+            <h1 className="font-bold text-sm text-foreground">Build Your Own Platform</h1>
             <p className="text-xs text-slate-500">Configure, brand, and deploy your custom TriveraCore instance</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={resetToDefaults} className="text-slate-400 hover:text-slate-200 text-xs gap-1.5">
+          <Button variant="ghost" size="sm" onClick={resetToDefaults} className="text-muted-foreground hover:text-foreground text-xs gap-1.5">
             <RotateCcw className="w-3.5 h-3.5" /> Reset
           </Button>
           {isAdmin && (
@@ -250,7 +250,7 @@ export default function BuildYourOwn() {
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium border transition-colors ${
                 isOrgSave
                   ? "bg-amber-500/20 border-amber-500/50 text-amber-300"
-                  : "bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200"
+                  : "bg-card border-border text-muted-foreground hover:text-foreground"
               }`}
               title="When enabled, saving will apply this config to all users in your organisation"
             >
@@ -266,15 +266,15 @@ export default function BuildYourOwn() {
       </div>
 
       {/* ── Tab bar ── */}
-      <div className="flex items-center gap-0 border-b border-slate-800 bg-slate-900/40 shrink-0">
+      <div className="flex items-center gap-0 border-b border-slate-800 bg-background/40 shrink-0">
         {(["modules", "branding", "preview"] as const).map(tab => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
             className={`flex items-center gap-1.5 px-5 py-2.5 text-xs font-mono uppercase tracking-wider border-b-2 transition-colors ${
               activeTab === tab
-                ? "border-current text-slate-100"
-                : "border-transparent text-slate-500 hover:text-slate-300"
+                ? "border-current text-foreground"
+                : "border-transparent text-slate-500 hover:text-foreground"
             }`}
             style={activeTab === tab ? { borderColor: accent.hex, color: accent.hex } : {}}
           >
@@ -319,8 +319,8 @@ export default function BuildYourOwn() {
                         onClick={() => setActiveCategory(cat as any)}
                         className={`w-full flex items-center justify-between px-2 py-1.5 rounded text-xs transition-all ${
                           activeCategory === cat
-                            ? "bg-slate-800 text-slate-100"
-                            : "text-slate-500 hover:text-slate-300 hover:bg-slate-900"
+                            ? "bg-card text-foreground"
+                            : "text-slate-500 hover:text-foreground hover:bg-background"
                         }`}
                       >
                         <span className="font-mono truncate">{cat}</span>
@@ -333,10 +333,10 @@ export default function BuildYourOwn() {
                 </div>
               </ScrollArea>
               <div className="border-t border-slate-800 p-2 space-y-1">
-                <button onClick={() => selectAll(activeCategory)} className="w-full text-xs font-mono text-slate-400 hover:text-slate-200 py-1 px-2 rounded hover:bg-slate-800 transition-colors text-left">
+                <button onClick={() => selectAll(activeCategory)} className="w-full text-xs font-mono text-muted-foreground hover:text-foreground py-1 px-2 rounded hover:bg-card transition-colors text-left">
                   + Select all
                 </button>
-                <button onClick={() => deselectAll(activeCategory)} className="w-full text-xs font-mono text-slate-500 hover:text-slate-300 py-1 px-2 rounded hover:bg-slate-800 transition-colors text-left">
+                <button onClick={() => deselectAll(activeCategory)} className="w-full text-xs font-mono text-slate-500 hover:text-foreground py-1 px-2 rounded hover:bg-card transition-colors text-left">
                   − Deselect all
                 </button>
               </div>
@@ -354,8 +354,8 @@ export default function BuildYourOwn() {
                       onClick={() => toggleModule(mod.id)}
                       className={`relative text-left p-4 rounded-lg border transition-all ${
                         selected
-                          ? "bg-slate-800/80 border-slate-600"
-                          : "bg-slate-900/40 border-slate-800 hover:border-slate-700 hover:bg-slate-900/60"
+                          ? "bg-card/80 border-border"
+                          : "bg-background/40 border-slate-800 hover:border-border hover:bg-background/60"
                       }`}
                       style={selected ? { borderColor: accent.hex + "66", boxShadow: `0 0 0 1px ${accent.hex}22` } : {}}
                     >
@@ -363,9 +363,9 @@ export default function BuildYourOwn() {
                       <div className="absolute top-3 right-3">
                         {selected
                           ? <div className="w-5 h-5 rounded-full flex items-center justify-center" style={{ background: accent.hex }}>
-                              <Check className="w-3 h-3 text-white" />
+                              <Check className="w-3 h-3 text-foreground" />
                             </div>
-                          : <div className="w-5 h-5 rounded-full border border-slate-700" />
+                          : <div className="w-5 h-5 rounded-full border border-border" />
                         }
                       </div>
 
@@ -376,7 +376,7 @@ export default function BuildYourOwn() {
                           </span>
                         </div>
                         <div className="min-w-0">
-                          <p className={`text-sm font-semibold leading-tight ${selected ? "text-slate-100" : "text-slate-400"}`}>
+                          <p className={`text-sm font-semibold leading-tight ${selected ? "text-foreground" : "text-muted-foreground"}`}>
                             {mod.title}
                           </p>
                           <Badge variant="outline" className={`text-xs mt-0.5 px-1.5 py-0 ${tier.bg} ${tier.border} ${tier.text} border`}>
@@ -391,7 +391,7 @@ export default function BuildYourOwn() {
 
                       <div className="flex flex-wrap gap-1">
                         {mod.tags.map(tag => (
-                          <span key={tag} className="text-xs px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 font-mono">
+                          <span key={tag} className="text-xs px-1.5 py-0.5 rounded bg-card text-slate-500 font-mono">
                             {tag}
                           </span>
                         ))}
@@ -411,26 +411,26 @@ export default function BuildYourOwn() {
 
               {/* Platform identity */}
               <div>
-                <h2 className="text-sm font-bold text-slate-200 mb-1">Platform Identity</h2>
+                <h2 className="text-sm font-bold text-foreground mb-1">Platform Identity</h2>
                 <p className="text-xs text-slate-500 mb-4">Set the name and tagline that appears throughout the platform.</p>
                 <div className="space-y-3">
                   <div>
-                    <label className="text-xs font-mono text-slate-400 mb-1 block uppercase tracking-wider">Platform Name</label>
+                    <label className="text-xs font-mono text-muted-foreground mb-1 block uppercase tracking-wider">Platform Name</label>
                     <input
                       value={platformName}
                       onChange={e => setPlatformName(e.target.value)}
                       maxLength={40}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-slate-500 font-mono"
+                      className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-slate-500 font-mono"
                       placeholder="TriveraCore"
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-mono text-slate-400 mb-1 block uppercase tracking-wider">Tagline</label>
+                    <label className="text-xs font-mono text-muted-foreground mb-1 block uppercase tracking-wider">Tagline</label>
                     <input
                       value={platformTagline}
                       onChange={e => setPlatformTagline(e.target.value)}
                       maxLength={80}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-slate-500 font-mono"
+                      className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-slate-500 font-mono"
                       placeholder="Intelligence. Operations. Control."
                     />
                   </div>
@@ -439,7 +439,7 @@ export default function BuildYourOwn() {
 
               {/* Accent colour */}
               <div>
-                <h2 className="text-sm font-bold text-slate-200 mb-1">Accent Colour</h2>
+                <h2 className="text-sm font-bold text-foreground mb-1">Accent Colour</h2>
                 <p className="text-xs text-slate-500 mb-4">Choose the primary accent colour used across buttons, highlights, and active states.</p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {ACCENT_COLORS.map(c => (
@@ -448,13 +448,13 @@ export default function BuildYourOwn() {
                       onClick={() => setAccentColor(c.id)}
                       className={`flex items-center gap-3 p-3 rounded-lg border transition-all ${
                         accentColor === c.id
-                          ? "border-slate-500 bg-slate-800"
-                          : "border-slate-800 bg-slate-900/40 hover:border-slate-700"
+                          ? "border-slate-500 bg-card"
+                          : "border-slate-800 bg-background/40 hover:border-border"
                       }`}
                     >
                       <div className={`w-6 h-6 rounded-full ${c.preview} shrink-0`} />
                       <div className="text-left min-w-0">
-                        <p className="text-xs font-semibold text-slate-200 truncate">{c.label}</p>
+                        <p className="text-xs font-semibold text-foreground truncate">{c.label}</p>
                         <p className="text-xs font-mono text-slate-500">{c.hex}</p>
                       </div>
                       {accentColor === c.id && <Check className="w-4 h-4 text-green-400 ml-auto shrink-0" />}
@@ -465,7 +465,7 @@ export default function BuildYourOwn() {
 
               {/* Default landing */}
               <div>
-                <h2 className="text-sm font-bold text-slate-200 mb-1">Default Landing Page</h2>
+                <h2 className="text-sm font-bold text-foreground mb-1">Default Landing Page</h2>
                 <p className="text-xs text-slate-500 mb-4">Where users land after logging in.</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {[
@@ -479,11 +479,11 @@ export default function BuildYourOwn() {
                       onClick={() => setDefaultLanding(opt.id)}
                       className={`text-left p-3 rounded-lg border transition-all ${
                         defaultLanding === opt.id
-                          ? "border-slate-500 bg-slate-800"
-                          : "border-slate-800 bg-slate-900/40 hover:border-slate-700"
+                          ? "border-slate-500 bg-card"
+                          : "border-slate-800 bg-background/40 hover:border-border"
                       }`}
                     >
-                      <p className="text-xs font-semibold text-slate-200">{opt.label}</p>
+                      <p className="text-xs font-semibold text-foreground">{opt.label}</p>
                       <p className="text-xs text-slate-500">{opt.desc}</p>
                       {defaultLanding === opt.id && (
                         <div className="mt-1.5 flex items-center gap-1 text-xs font-mono" style={{ color: accent.hex }}>
@@ -498,16 +498,16 @@ export default function BuildYourOwn() {
               {/* Saved configurations */}
               {savedConfigs.length > 0 && (
                 <div>
-                  <h2 className="text-sm font-bold text-slate-200 mb-1">Saved Configurations</h2>
+                  <h2 className="text-sm font-bold text-foreground mb-1">Saved Configurations</h2>
                   <p className="text-xs text-slate-500 mb-3">Load a previously saved platform configuration.</p>
                   <div className="space-y-2">
                     {savedConfigs.map((cfg, i) => (
-                      <div key={i} className="flex items-center justify-between p-3 rounded-lg border border-slate-800 bg-slate-900/40">
+                      <div key={i} className="flex items-center justify-between p-3 rounded-lg border border-slate-800 bg-background/40">
                         <div>
-                          <p className="text-xs font-semibold text-slate-200">{cfg.name}</p>
+                          <p className="text-xs font-semibold text-foreground">{cfg.name}</p>
                           <p className="text-xs text-slate-500">{cfg.selectedModules.length} modules · {cfg.tagline}</p>
                         </div>
-                        <Button variant="ghost" size="sm" onClick={() => loadConfig(cfg)} className="text-xs text-slate-400 hover:text-slate-200">
+                        <Button variant="ghost" size="sm" onClick={() => loadConfig(cfg)} className="text-xs text-muted-foreground hover:text-foreground">
                           Load <ChevronRight className="w-3 h-3 ml-1" />
                         </Button>
                       </div>
@@ -525,8 +525,8 @@ export default function BuildYourOwn() {
             <div className="p-6 max-w-4xl mx-auto space-y-6">
 
               {/* Platform header preview */}
-              <div className="rounded-xl border border-slate-700 overflow-hidden">
-                <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-700" style={{ background: "#0f172a" }}>
+              <div className="rounded-xl border border-border overflow-hidden">
+                <div className="flex items-center gap-3 px-4 py-3 border-b border-border" style={{ background: "var(--background)" }}>
                   <div className="w-7 h-7 rounded-md flex items-center justify-center" style={{ background: accent.hex + "33" }}>
                     <Shield className="w-4 h-4" style={{ color: accent.hex }} />
                   </div>
@@ -539,16 +539,16 @@ export default function BuildYourOwn() {
                     <span className="text-green-400 text-xs font-mono">LIVE</span>
                   </div>
                 </div>
-                <div className="p-4 bg-slate-900/60">
-                  <p className="text-xs text-slate-400 mb-3 font-mono">ACTIVE MODULES ({selectedCount})</p>
+                <div className="p-4 bg-background/60">
+                  <p className="text-xs text-muted-foreground mb-3 font-mono">ACTIVE MODULES ({selectedCount})</p>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {ALL_MODULES.filter(m => selectedModules.has(m.id)).map(mod => {
                       const tier = TIER_COLORS[mod.tier];
                       return (
-                        <div key={mod.id} className="flex items-center gap-2 p-2 rounded-lg bg-slate-800/60 border border-slate-700/50">
+                        <div key={mod.id} className="flex items-center gap-2 p-2 rounded-lg bg-card/60 border border-border/50">
                           <span style={{ color: accent.hex }} className="shrink-0">{mod.icon}</span>
                           <div className="min-w-0">
-                            <p className="text-xs font-semibold text-slate-200 truncate">{mod.title}</p>
+                            <p className="text-xs font-semibold text-foreground truncate">{mod.title}</p>
                             <p className={`text-xs ${tier.text} font-mono`}>{tier.label}</p>
                           </div>
                         </div>
@@ -566,9 +566,9 @@ export default function BuildYourOwn() {
                   { label: "Professional", value: ALL_MODULES.filter(m => m.tier === "professional" && selectedModules.has(m.id)).length, icon: <Award className="w-4 h-4" /> },
                   { label: "Enterprise", value: ALL_MODULES.filter(m => m.tier === "enterprise" && selectedModules.has(m.id)).length, icon: <Zap className="w-4 h-4" /> },
                 ].map(stat => (
-                  <div key={stat.label} className="p-3 rounded-lg border border-slate-800 bg-slate-900/40 text-center">
+                  <div key={stat.label} className="p-3 rounded-lg border border-slate-800 bg-background/40 text-center">
                     <div className="flex justify-center mb-1" style={{ color: accent.hex }}>{stat.icon}</div>
-                    <p className="text-xl font-bold text-slate-100">{stat.value}</p>
+                    <p className="text-xl font-bold text-foreground">{stat.value}</p>
                     <p className="text-xs text-slate-500 font-mono">{stat.label}</p>
                   </div>
                 ))}
@@ -577,8 +577,8 @@ export default function BuildYourOwn() {
               {/* Save CTA */}
               <div className="rounded-xl border p-6 text-center" style={{ borderColor: accent.hex + "44", background: accent.hex + "0a" }}>
                 <Sparkles className="w-8 h-8 mx-auto mb-3" style={{ color: accent.hex }} />
-                <h3 className="font-bold text-slate-100 mb-1">Ready to deploy {platformName}?</h3>
-                <p className="text-sm text-slate-400 mb-4">Save this configuration to lock in your module selection and branding. Your team will see the customised platform on next login.</p>
+                <h3 className="font-bold text-foreground mb-1">Ready to deploy {platformName}?</h3>
+                <p className="text-sm text-muted-foreground mb-4">Save this configuration to lock in your module selection and branding. Your team will see the customised platform on next login.</p>
                 <Button onClick={handleSave} disabled={saveMut.isPending} className="gap-2" style={{ background: accent.hex, color: "#fff" }}>
                   <Save className="w-4 h-4" />
                   {saveMut.isPending ? "Saving..." : "Save & Deploy Configuration"}

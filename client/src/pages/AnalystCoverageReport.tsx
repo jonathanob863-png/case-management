@@ -115,21 +115,21 @@ export default function AnalystCoverageReport() {
   };
 
   return (
-    <div className="min-h-screen p-6" style={{ background: "#0d1117", color: "#e2e8f0" }}>
+    <div className="min-h-screen p-6" style={{ background: "var(--background)", color: "var(--foreground)" }}>
       {/* Header */}
       <div className="flex items-start justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2" style={{ color: "#e2e8f0" }}>
+          <h1 className="text-2xl font-bold flex items-center gap-2" style={{ color: "var(--foreground)" }}>
             <BarChart2 className="w-6 h-6" style={{ color: "#60a5fa" }} />
             Analyst Coverage Report
           </h1>
-          <p className="text-sm mt-1" style={{ color: "#64748b" }}>
+          <p className="text-sm mt-1" style={{ color: "var(--muted-foreground)" }}>
             Weekly coverage derived from current analyst schedule assignments.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Link href="/analyst-schedules">
-            <Button size="sm" variant="outline" className="text-xs h-8" style={{ borderColor: "rgba(255,255,255,0.12)", color: "#94a3b8" }}>
+            <Button size="sm" variant="outline" className="text-xs h-8" style={{ borderColor: "rgba(255,255,255,0.12)", color: "var(--muted-foreground)" }}>
               Manage Schedules
             </Button>
           </Link>
@@ -172,7 +172,7 @@ export default function AnalystCoverageReport() {
               <div key={kpi.label} className="rounded-xl p-4" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
                 <div className="flex items-center gap-2 mb-1" style={{ color: kpi.color }}>
                   {kpi.icon}
-                  <span className="text-xs font-medium" style={{ color: "#94a3b8" }}>{kpi.label}</span>
+                  <span className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>{kpi.label}</span>
                 </div>
                 <p className="text-2xl font-bold" style={{ color: kpi.color }}>{kpi.value}</p>
               </div>
@@ -185,7 +185,7 @@ export default function AnalystCoverageReport() {
               <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: "#f87171" }} />
               <div>
                 <p className="text-sm font-semibold" style={{ color: "#f87171" }}>Coverage Gaps Detected</p>
-                <p className="text-xs mt-0.5" style={{ color: "#94a3b8" }}>
+                <p className="text-xs mt-0.5" style={{ color: "var(--muted-foreground)" }}>
                   No analysts are scheduled on: <strong>{gapDays.map(d => DAY_FULL[["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(d)]).join(", ")}</strong>.
                   Consider assigning analysts to cover these days.
                 </p>
@@ -195,7 +195,7 @@ export default function AnalystCoverageReport() {
 
           {/* ── 7-Day Coverage Grid ── */}
           <div className="rounded-xl p-5" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
-            <h2 className="text-sm font-semibold mb-4 flex items-center gap-2" style={{ color: "#e2e8f0" }}>
+            <h2 className="text-sm font-semibold mb-4 flex items-center gap-2" style={{ color: "var(--foreground)" }}>
               <CalendarDays className="w-4 h-4" style={{ color: "#60a5fa" }} />
               7-Day Coverage Grid
             </h2>
@@ -227,7 +227,7 @@ export default function AnalystCoverageReport() {
                     ) : (
                       <div className="space-y-0.5">
                         {d.analysts.slice(0, 4).map((name, i) => (
-                          <p key={i} className="text-[10px] truncate" style={{ color: "#94a3b8" }}>{name}</p>
+                          <p key={i} className="text-[10px] truncate" style={{ color: "var(--muted-foreground)" }}>{name}</p>
                         ))}
                         {d.analysts.length > 4 && (
                           <p className="text-[10px]" style={{ color: "#60a5fa" }}>+{d.analysts.length - 4} more</p>
@@ -242,7 +242,7 @@ export default function AnalystCoverageReport() {
 
           {/* ── Shift Heatmap ── */}
           <div className="rounded-xl p-5" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
-            <h2 className="text-sm font-semibold mb-4 flex items-center gap-2" style={{ color: "#e2e8f0" }}>
+            <h2 className="text-sm font-semibold mb-4 flex items-center gap-2" style={{ color: "var(--foreground)" }}>
               <Clock className="w-4 h-4" style={{ color: "#60a5fa" }} />
               Shift Window Coverage
             </h2>
@@ -250,9 +250,9 @@ export default function AnalystCoverageReport() {
               <table className="w-full text-xs">
                 <thead>
                   <tr>
-                    <th className="text-left pb-2 pr-4" style={{ color: "#64748b", fontWeight: 500 }}>Shift</th>
+                    <th className="text-left pb-2 pr-4" style={{ color: "var(--muted-foreground)", fontWeight: 500 }}>Shift</th>
                     {coverage?.map(d => (
-                      <th key={d.day} className="text-center pb-2 px-2" style={{ color: "#64748b", fontWeight: 500 }}>{d.day}</th>
+                      <th key={d.day} className="text-center pb-2 px-2" style={{ color: "var(--muted-foreground)", fontWeight: 500 }}>{d.day}</th>
                     ))}
                   </tr>
                 </thead>
@@ -284,7 +284,7 @@ export default function AnalystCoverageReport() {
           {/* ── Pattern Distribution ── */}
           {patternDist.length > 0 && (
             <div className="rounded-xl p-5" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
-              <h2 className="text-sm font-semibold mb-4 flex items-center gap-2" style={{ color: "#e2e8f0" }}>
+              <h2 className="text-sm font-semibold mb-4 flex items-center gap-2" style={{ color: "var(--foreground)" }}>
                 <BarChart2 className="w-4 h-4" style={{ color: "#60a5fa" }} />
                 Work Pattern Distribution
               </h2>
@@ -301,7 +301,7 @@ export default function AnalystCoverageReport() {
                   return (
                     <div key={pattern}>
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs" style={{ color: "#94a3b8" }}>{labels[pattern] ?? pattern}</span>
+                        <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>{labels[pattern] ?? pattern}</span>
                         <span className="text-xs font-semibold" style={{ color }}>{count} analyst{count !== 1 ? "s" : ""} ({pct}%)</span>
                       </div>
                       <div className="h-2 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.05)" }}>
@@ -335,7 +335,7 @@ export default function AnalystCoverageReport() {
                   </Badge>
                 ))}
               </div>
-              <p className="text-xs mt-3" style={{ color: "#64748b" }}>
+              <p className="text-xs mt-3" style={{ color: "var(--muted-foreground)" }}>
                 <Link href="/analyst-schedules" className="underline" style={{ color: "#60a5fa" }}>Assign schedules</Link> to these analysts to include them in coverage calculations.
               </p>
             </div>

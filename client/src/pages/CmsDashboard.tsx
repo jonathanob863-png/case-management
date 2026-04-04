@@ -363,7 +363,7 @@ export default function CmsDashboard() {
       {stats && (
         <div className="grid grid-cols-3 sm:grid-cols-6 gap-3 mb-6">
           {[
-            { label: "Total",       value: stats.total,       color: "oklch(0.540 0.012 250)", topColor: "oklch(0.540 0.012 250)" },
+            { label: "Total",       value: stats.total,       color: "var(--muted-foreground)", topColor: "oklch(0.540 0.012 250)" },
             { label: "New",         value: stats.new,         color: STATUS_COLORS.new,         topColor: STATUS_COLORS.new },
             { label: "In Progress", value: stats.in_progress, color: STATUS_COLORS.in_progress, topColor: STATUS_COLORS.in_progress },
             { label: "In Review",   value: stats.in_review,   color: STATUS_COLORS.in_review,   topColor: STATUS_COLORS.in_review },
@@ -425,13 +425,13 @@ export default function CmsDashboard() {
 
       {/* Cases List */}
       <div className="space-y-2">
-        {isLoading && <div className="text-center py-8 text-gray-400">Loading cases...</div>}
+        {isLoading && <div className="text-center py-8 text-muted-foreground">Loading cases...</div>}
         {!isLoading && cases.length === 0 && (
           <div className="text-center py-16 text-gray-500 border border-dashed border-[#30363d] rounded-xl bg-[#0d1117]">
             <div className="w-16 h-16 rounded-full bg-[#161b22] border border-[#30363d] flex items-center justify-center mx-auto mb-4">
               <FileText size={28} className="opacity-40" />
             </div>
-            <p className="text-white/70 font-medium mb-1">
+            <p className="text-foreground/70 font-medium mb-1">
               {search || statusFilter !== 'all' || regionFilter !== 'all' ? 'No cases match your filters' : 'No cases yet'}
             </p>
             <p className="text-xs text-gray-600 mb-4">
@@ -478,7 +478,7 @@ export default function CmsDashboard() {
                   <Badge className="text-xs h-5 px-1.5" style={{ background: "oklch(0.580 0.240 27 / 15%)", color: "oklch(0.700 0.200 27)", border: "1px solid oklch(0.580 0.240 27 / 30%)" }}>HI-PRI</Badge>
                 )}
                 {c.isMonitoring && (
-                  <Badge className="text-xs h-5 px-1.5 hidden sm:inline-flex" style={{ background: "oklch(0.620 0.230 250 / 15%)", color: "oklch(0.720 0.180 250)", border: "1px solid oklch(0.620 0.230 250 / 30%)" }}>MON</Badge>
+                  <Badge className="text-xs h-5 px-1.5 hidden sm:inline-flex" style={{ background: "oklch(0.620 0.230 250 / 15%)", color: "var(--primary)", border: "1px solid oklch(0.620 0.230 250 / 30%)" }}>MON</Badge>
                 )}
                 {c.isLis && (
                   <Badge className="text-xs h-5 px-1.5 hidden sm:inline-flex" style={{ background: "oklch(0.680 0.200 300 / 15%)", color: "oklch(0.760 0.160 300)", border: "1px solid oklch(0.680 0.200 300 / 30%)" }}>LIS</Badge>
@@ -501,7 +501,7 @@ export default function CmsDashboard() {
                 {c.phc != null && c.phc > 0 && <span className="text-xs text-muted-foreground w-16 text-right hidden sm:block">{c.phc}h PHC</span>}
               </div>
 
-              {expandedCase === c.id ? <ChevronUp size={14} className="text-gray-400" /> : <ChevronDown size={14} className="text-gray-400" />}
+              {expandedCase === c.id ? <ChevronUp size={14} className="text-muted-foreground" /> : <ChevronDown size={14} className="text-muted-foreground" />}
             </div>
 
             {/* Expanded detail */}
@@ -531,7 +531,7 @@ export default function CmsDashboard() {
                   <div>
                     <Label className="text-xs text-gray-500">Status</Label>
                     <Select value={c.status ?? "new"} onValueChange={v => updateMut.mutate({ id: c.id, status: v as any })}>
-                      <SelectTrigger className="mt-1 h-8 bg-[#161b22] border-[#30363d] text-gray-300 text-xs">
+                      <SelectTrigger className="mt-1 h-8 bg-[#161b22] border-[#30363d] text-foreground text-xs">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="bg-[#161b22] border-[#30363d]">
@@ -542,7 +542,7 @@ export default function CmsDashboard() {
                   <div>
                     <Label className="text-xs text-gray-500">Priority</Label>
                     <Select value={c.priority ?? "regular"} onValueChange={v => updateMut.mutate({ id: c.id, priority: v as any })}>
-                      <SelectTrigger className="mt-1 h-8 bg-[#161b22] border-[#30363d] text-gray-300 text-xs">
+                      <SelectTrigger className="mt-1 h-8 bg-[#161b22] border-[#30363d] text-foreground text-xs">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="bg-[#161b22] border-[#30363d]">
@@ -553,24 +553,24 @@ export default function CmsDashboard() {
                   </div>
                   <div>
                     <Label className="text-xs text-gray-500">Template</Label>
-                    <p className="text-sm text-gray-300 mt-1">{c.template ?? "—"}</p>
+                    <p className="text-sm text-foreground mt-1">{c.template ?? "—"}</p>
                   </div>
                   <div>
                     <Label className="text-xs text-gray-500">Analyst</Label>
-                    <p className="text-sm text-gray-300 mt-1">{c.analyst ?? "—"}</p>
+                    <p className="text-sm text-foreground mt-1">{c.analyst ?? "—"}</p>
                   </div>
                   <div>
                     <Label className="text-xs text-gray-500">Reviewer</Label>
-                    <p className="text-sm text-gray-300 mt-1">{c.reviewer ?? "—"}</p>
+                    <p className="text-sm text-foreground mt-1">{c.reviewer ?? "—"}</p>
                   </div>
                   <div>
                     <Label className="text-xs text-gray-500">PHC / AHC</Label>
-                    <p className="text-sm text-gray-300 mt-1">{c.phc ?? 0}h / {c.ahc ?? 0}h</p>
+                    <p className="text-sm text-foreground mt-1">{c.phc ?? 0}h / {c.ahc ?? 0}h</p>
                   </div>
                   {c.notes && (
                     <div className="col-span-1 sm:col-span-3">
                       <Label className="text-xs text-gray-500">Notes</Label>
-                      <p className="text-sm text-gray-300 mt-1 whitespace-pre-wrap">{c.notes}</p>
+                      <p className="text-sm text-foreground mt-1 whitespace-pre-wrap">{c.notes}</p>
                     </div>
                   )}
                 </div>
@@ -578,8 +578,8 @@ export default function CmsDashboard() {
                 {/* Notes */}
                 <div className="mb-3">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Activity Log</span>
-                    <Button size="sm" variant="outline" className="h-6 text-xs border-[#30363d] text-gray-400 hover:text-white bg-transparent" onClick={() => setNoteOpen(c.id)}>
+                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Activity Log</span>
+                    <Button size="sm" variant="outline" className="h-6 text-xs border-[#30363d] text-muted-foreground hover:text-foreground bg-transparent" onClick={() => setNoteOpen(c.id)}>
                       + Add Note
                     </Button>
                   </div>
@@ -589,11 +589,11 @@ export default function CmsDashboard() {
                       <div className="w-1 rounded-full bg-[#30363d] flex-shrink-0" />
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-medium text-gray-300">{n.authorName ?? "Unknown"}</span>
+                          <span className="text-xs font-medium text-foreground">{n.authorName ?? "Unknown"}</span>
                           {n.type && <Badge variant="outline" className="text-xs h-4 px-1">{n.type}</Badge>}
                           <span className="text-xs text-gray-600">{new Date(n.createdAt).toLocaleString()}</span>
                         </div>
-                        <p className="text-xs text-gray-400 mt-0.5">{n.content}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">{n.content}</p>
                       </div>
                     </div>
                   ))}
@@ -655,7 +655,7 @@ export default function CmsDashboard() {
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-xs text-purple-400 font-medium">Case Summary</span>
                         <div className="flex gap-1">
-                          <Button size="sm" variant="ghost" className="h-5 text-xs text-gray-500 hover:text-white px-1" onClick={() => copyToClipboard(aiSummary[c.id])}>
+                          <Button size="sm" variant="ghost" className="h-5 text-xs text-gray-500 hover:text-foreground px-1" onClick={() => copyToClipboard(aiSummary[c.id])}>
                             {aiCopied ? <CheckCheck size={10} /> : <Copy size={10} />}
                           </Button>
                           <Button size="sm" variant="ghost" className="h-5 text-xs text-purple-400 hover:text-purple-200 px-1" disabled={saveToNoteMut.isPending} onClick={() => saveToNoteMut.mutate({ caseId: c.id, content: aiSummary[c.id], aiSource: "summariser", noteType: "note" })}>
@@ -663,7 +663,7 @@ export default function CmsDashboard() {
                           </Button>
                         </div>
                       </div>
-                      <div className="text-xs text-gray-300 whitespace-pre-wrap leading-relaxed bg-[#0d1117] rounded p-2 max-h-40 overflow-y-auto">{aiSummary[c.id]}</div>
+                      <div className="text-xs text-foreground whitespace-pre-wrap leading-relaxed bg-[#0d1117] rounded p-2 max-h-40 overflow-y-auto">{aiSummary[c.id]}</div>
                     </div>
                   )}
                   {aiNextAction[c.id] && (
@@ -671,7 +671,7 @@ export default function CmsDashboard() {
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-xs text-blue-400 font-medium">Recommended Next Action</span>
                         <div className="flex gap-1">
-                          <Button size="sm" variant="ghost" className="h-5 text-xs text-gray-500 hover:text-white px-1" onClick={() => copyToClipboard(aiNextAction[c.id])}>
+                          <Button size="sm" variant="ghost" className="h-5 text-xs text-gray-500 hover:text-foreground px-1" onClick={() => copyToClipboard(aiNextAction[c.id])}>
                             {aiCopied ? <CheckCheck size={10} /> : <Copy size={10} />}
                           </Button>
                           <Button size="sm" variant="ghost" className="h-5 text-xs text-blue-400 hover:text-blue-200 px-1" disabled={saveToNoteMut.isPending} onClick={() => saveToNoteMut.mutate({ caseId: c.id, content: aiNextAction[c.id], aiSource: "next_action", noteType: "note" })}>
@@ -679,7 +679,7 @@ export default function CmsDashboard() {
                           </Button>
                         </div>
                       </div>
-                      <div className="text-xs text-gray-300 whitespace-pre-wrap leading-relaxed bg-[#0d1117] rounded p-2 max-h-32 overflow-y-auto">{aiNextAction[c.id]}</div>
+                      <div className="text-xs text-foreground whitespace-pre-wrap leading-relaxed bg-[#0d1117] rounded p-2 max-h-32 overflow-y-auto">{aiNextAction[c.id]}</div>
                     </div>
                   )}
                   {aiDraft[c.id] && (
@@ -687,7 +687,7 @@ export default function CmsDashboard() {
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-xs text-green-400 font-medium">Drafted Communication</span>
                         <div className="flex gap-1">
-                          <Button size="sm" variant="ghost" className="h-5 text-xs text-gray-500 hover:text-white px-1" onClick={() => copyToClipboard(aiDraft[c.id])}>
+                          <Button size="sm" variant="ghost" className="h-5 text-xs text-gray-500 hover:text-foreground px-1" onClick={() => copyToClipboard(aiDraft[c.id])}>
                             {aiCopied ? <CheckCheck size={10} /> : <Copy size={10} />}
                           </Button>
                           <Button size="sm" variant="ghost" className="h-5 text-xs text-green-400 hover:text-green-200 px-1" disabled={saveToNoteMut.isPending} onClick={() => saveToNoteMut.mutate({ caseId: c.id, content: aiDraft[c.id], aiSource: "comms_drafter", noteType: "update" })}>
@@ -695,7 +695,7 @@ export default function CmsDashboard() {
                           </Button>
                         </div>
                       </div>
-                      <div className="text-xs text-gray-300 whitespace-pre-wrap leading-relaxed bg-[#0d1117] rounded p-2 max-h-40 overflow-y-auto">{aiDraft[c.id]}</div>
+                      <div className="text-xs text-foreground whitespace-pre-wrap leading-relaxed bg-[#0d1117] rounded p-2 max-h-40 overflow-y-auto">{aiDraft[c.id]}</div>
                     </div>
                   )}
                 </div>
@@ -706,7 +706,7 @@ export default function CmsDashboard() {
                     <Pencil size={12} className="mr-1" /> Edit
                   </Button>
                   {c.status === "completed" && (
-                    <Button size="sm" variant="outline" className="h-7 text-xs border-[#30363d] text-gray-400 hover:text-white bg-transparent" onClick={() => archiveMut.mutate({ id: c.id })}>
+                    <Button size="sm" variant="outline" className="h-7 text-xs border-[#30363d] text-muted-foreground hover:text-foreground bg-transparent" onClick={() => archiveMut.mutate({ id: c.id })}>
                       <Archive size={12} className="mr-1" /> Archive
                     </Button>
                   )}
@@ -747,7 +747,7 @@ export default function CmsDashboard() {
                 </div>
                 {/* Cross-Module Quick Links */}
                 <div className="mt-3 pt-3 border-t border-[#30363d]">
-                  <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 flex items-center gap-1.5"><Link2 size={11} /> Quick Links</span>
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5"><Link2 size={11} /> Quick Links</span>
                   <div className="flex flex-wrap gap-2 mt-2">
                     <Button size="sm" variant="outline" className="h-7 text-xs border-cyan-700/40 text-cyan-400 hover:bg-cyan-900/20 bg-transparent" onClick={() => navigate(`/entity-graph?caseRef=${encodeURIComponent(c.caseRef)}`)}>
                       <Globe size={12} className="mr-1" /> Entity Graph
@@ -839,23 +839,23 @@ export default function CmsDashboard() {
 
       {/* Create Case Dialog */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="bg-[#161b22] border-[#30363d] text-white max-w-lg">
+        <DialogContent className="bg-[#161b22] border-[#30363d] text-foreground max-w-lg">
           <DialogHeader>
             <DialogTitle>New Case</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 mt-2">
             <div>
-              <Label className="text-xs text-gray-400">Title *</Label>
-              <Input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="Case title" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+              <Label className="text-xs text-muted-foreground">Title *</Label>
+              <Input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="Case title" className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs text-gray-400">Template</Label>
+                <Label className="text-xs text-muted-foreground">Template</Label>
                 <Select value={form.template} onValueChange={v => {
                   const tpl = templates.find(t => t.name === v);
                   setForm(f => ({ ...f, template: v, phc: tpl?.defaultPhc?.toString() ?? f.phc, ahc: f.ahc }));
                 }}>
-                  <SelectTrigger className="mt-1 bg-[#0d1117] border-[#30363d] text-gray-300">
+                  <SelectTrigger className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground">
                     <SelectValue placeholder="Select template" />
                   </SelectTrigger>
                   <SelectContent className="bg-[#161b22] border-[#30363d]">
@@ -864,9 +864,9 @@ export default function CmsDashboard() {
                 </Select>
               </div>
               <div>
-                <Label className="text-xs text-gray-400">Region *</Label>
+                <Label className="text-xs text-muted-foreground">Region *</Label>
                 <Select value={form.region} onValueChange={v => setForm(f => ({ ...f, region: v as any }))}>
-                  <SelectTrigger className="mt-1 bg-[#0d1117] border-[#30363d] text-gray-300">
+                  <SelectTrigger className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-[#161b22] border-[#30363d]">
@@ -877,9 +877,9 @@ export default function CmsDashboard() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs text-gray-400">Analyst</Label>
+                <Label className="text-xs text-muted-foreground">Analyst</Label>
                 <div className="flex gap-1.5 mt-1">
-                  <Input value={form.analyst} onChange={e => setForm(f => ({ ...f, analyst: e.target.value }))} placeholder="Name" className="bg-[#0d1117] border-[#30363d] text-white" />
+                  <Input value={form.analyst} onChange={e => setForm(f => ({ ...f, analyst: e.target.value }))} placeholder="Name" className="bg-[#0d1117] border-[#30363d] text-foreground" />
                   <Button
                     type="button"
                     size="sm"
@@ -901,7 +901,7 @@ export default function CmsDashboard() {
                       <div className="rounded border border-[#30363d] overflow-hidden">
                         <table className="w-full text-[10px]">
                           <thead>
-                            <tr className="bg-[#161b22] text-gray-400">
+                            <tr className="bg-[#161b22] text-muted-foreground">
                               <th className="text-left px-2 py-1 font-medium">Analyst</th>
                               <th className="text-center px-2 py-1 font-medium">Cases</th>
                               <th className="text-left px-2 py-1 font-medium">SME</th>
@@ -910,14 +910,14 @@ export default function CmsDashboard() {
                           <tbody>
                             {[...smartAssignResult.workload].sort((a, b) => a.activeCases - b.activeCases).map((m) => (
                               <tr key={m.name} className={`border-t border-[#30363d] ${m.name === smartAssignResult.analyst ? 'bg-purple-900/20' : ''}`}>
-                                <td className="px-2 py-1 text-white">
+                                <td className="px-2 py-1 text-foreground">
                                   {m.name === smartAssignResult.analyst && <span className="text-purple-400 mr-1">★</span>}
                                   {m.name}
                                 </td>
                                 <td className="px-2 py-1 text-center">
                                   <span className={`font-bold ${m.activeCases === 0 ? 'text-green-400' : m.activeCases <= 2 ? 'text-yellow-400' : 'text-red-400'}`}>{m.activeCases}</span>
                                 </td>
-                                <td className="px-2 py-1 text-gray-400 truncate max-w-[80px]">{m.sme}</td>
+                                <td className="px-2 py-1 text-muted-foreground truncate max-w-[80px]">{m.sme}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -928,15 +928,15 @@ export default function CmsDashboard() {
                 )}
               </div>
               <div>
-                <Label className="text-xs text-gray-400">Reviewer</Label>
-                <Input value={form.reviewer} onChange={e => setForm(f => ({ ...f, reviewer: e.target.value }))} placeholder="Name" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+                <Label className="text-xs text-muted-foreground">Reviewer</Label>
+                <Input value={form.reviewer} onChange={e => setForm(f => ({ ...f, reviewer: e.target.value }))} placeholder="Name" className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <Label className="text-xs text-gray-400">Priority</Label>
+                <Label className="text-xs text-muted-foreground">Priority</Label>
                 <Select value={form.priority} onValueChange={v => setForm(f => ({ ...f, priority: v as any }))}>
-                  <SelectTrigger className="mt-1 bg-[#0d1117] border-[#30363d] text-gray-300">
+                  <SelectTrigger className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-[#161b22] border-[#30363d]">
@@ -946,40 +946,40 @@ export default function CmsDashboard() {
                 </Select>
               </div>
               <div>
-                <Label className="text-xs text-gray-400">PHC (hrs)</Label>
-                <Input type="number" value={form.phc} onChange={e => setForm(f => ({ ...f, phc: e.target.value }))} placeholder="0" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+                <Label className="text-xs text-muted-foreground">PHC (hrs)</Label>
+                <Input type="number" value={form.phc} onChange={e => setForm(f => ({ ...f, phc: e.target.value }))} placeholder="0" className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
               </div>
               <div>
-                <Label className="text-xs text-gray-400">AHC (hrs)</Label>
-                <Input type="number" value={form.ahc} onChange={e => setForm(f => ({ ...f, ahc: e.target.value }))} placeholder="0" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+                <Label className="text-xs text-muted-foreground">AHC (hrs)</Label>
+                <Input type="number" value={form.ahc} onChange={e => setForm(f => ({ ...f, ahc: e.target.value }))} placeholder="0" className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
               </div>
             </div>
             <div>
-              <Label className="text-xs text-gray-400">Due Date <span className="text-gray-600 font-normal">(SLA tracking)</span></Label>
+              <Label className="text-xs text-muted-foreground">Due Date <span className="text-gray-600 font-normal">(SLA tracking)</span></Label>
               <Input
                 type="date"
                 value={form.dueDate}
                 onChange={e => setForm(f => ({ ...f, dueDate: e.target.value }))}
-                className="mt-1 bg-[#0d1117] border-[#30363d] text-white [color-scheme:dark]"
+                className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground [color-scheme:dark]"
               />
             </div>
             <div className="flex items-center gap-4">
-              <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
+              <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
                 <input type="checkbox" checked={form.isMonitoring} onChange={e => setForm(f => ({ ...f, isMonitoring: e.target.checked }))} className="rounded" />
                 Monitoring
               </label>
-              <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
+              <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
                 <input type="checkbox" checked={form.isLis} onChange={e => setForm(f => ({ ...f, isLis: e.target.checked }))} className="rounded" />
                 LIS
               </label>
             </div>
             <div>
-              <Label className="text-xs text-gray-400">Notes</Label>
-              <Textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="Initial notes..." rows={3} className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+              <Label className="text-xs text-muted-foreground">Notes</Label>
+              <Textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="Initial notes..." rows={3} className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" onClick={() => setCreateOpen(false)} className="border-[#30363d] text-gray-400 bg-transparent">Cancel</Button>
-              <Button onClick={handleCreate} disabled={createMut.isPending} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-white">
+              <Button variant="outline" onClick={() => setCreateOpen(false)} className="border-[#30363d] text-muted-foreground bg-transparent">Cancel</Button>
+              <Button onClick={handleCreate} disabled={createMut.isPending} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-foreground">
                 {createMut.isPending ? "Creating..." : "Create Case"}
               </Button>
             </div>
@@ -989,20 +989,20 @@ export default function CmsDashboard() {
 
       {/* Edit Case Dialog */}
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent className="bg-[#161b22] border-[#30363d] text-white max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="bg-[#161b22] border-[#30363d] text-foreground max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit Case — {editCase?.caseRef}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 mt-2">
             <div>
-              <Label className="text-xs text-gray-400">Title</Label>
-              <Input value={editForm.title} onChange={e => setEditForm(f => ({ ...f, title: e.target.value }))} placeholder="Case title" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+              <Label className="text-xs text-muted-foreground">Title</Label>
+              <Input value={editForm.title} onChange={e => setEditForm(f => ({ ...f, title: e.target.value }))} placeholder="Case title" className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs text-gray-400">Template</Label>
+                <Label className="text-xs text-muted-foreground">Template</Label>
                 <Select value={editForm.template} onValueChange={v => setEditForm(f => ({ ...f, template: v }))}>
-                  <SelectTrigger className="mt-1 bg-[#0d1117] border-[#30363d] text-gray-300">
+                  <SelectTrigger className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground">
                     <SelectValue placeholder="Select template" />
                   </SelectTrigger>
                   <SelectContent className="bg-[#161b22] border-[#30363d]">
@@ -1011,9 +1011,9 @@ export default function CmsDashboard() {
                 </Select>
               </div>
               <div>
-                <Label className="text-xs text-gray-400">Region</Label>
+                <Label className="text-xs text-muted-foreground">Region</Label>
                 <Select value={editForm.region} onValueChange={v => setEditForm(f => ({ ...f, region: v as any }))}>
-                  <SelectTrigger className="mt-1 bg-[#0d1117] border-[#30363d] text-gray-300">
+                  <SelectTrigger className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-[#161b22] border-[#30363d]">
@@ -1024,19 +1024,19 @@ export default function CmsDashboard() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs text-gray-400">Analyst</Label>
-                <Input value={editForm.analyst} onChange={e => setEditForm(f => ({ ...f, analyst: e.target.value }))} placeholder="Name" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+                <Label className="text-xs text-muted-foreground">Analyst</Label>
+                <Input value={editForm.analyst} onChange={e => setEditForm(f => ({ ...f, analyst: e.target.value }))} placeholder="Name" className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
               </div>
               <div>
-                <Label className="text-xs text-gray-400">Reviewer</Label>
-                <Input value={editForm.reviewer} onChange={e => setEditForm(f => ({ ...f, reviewer: e.target.value }))} placeholder="Name" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+                <Label className="text-xs text-muted-foreground">Reviewer</Label>
+                <Input value={editForm.reviewer} onChange={e => setEditForm(f => ({ ...f, reviewer: e.target.value }))} placeholder="Name" className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <Label className="text-xs text-gray-400">Priority</Label>
+                <Label className="text-xs text-muted-foreground">Priority</Label>
                 <Select value={editForm.priority} onValueChange={v => setEditForm(f => ({ ...f, priority: v as any }))}>
-                  <SelectTrigger className="mt-1 bg-[#0d1117] border-[#30363d] text-gray-300">
+                  <SelectTrigger className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-[#161b22] border-[#30363d]">
@@ -1046,35 +1046,35 @@ export default function CmsDashboard() {
                 </Select>
               </div>
               <div>
-                <Label className="text-xs text-gray-400">PHC (hrs)</Label>
-                <Input type="number" value={editForm.phc} onChange={e => setEditForm(f => ({ ...f, phc: e.target.value }))} placeholder="0" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+                <Label className="text-xs text-muted-foreground">PHC (hrs)</Label>
+                <Input type="number" value={editForm.phc} onChange={e => setEditForm(f => ({ ...f, phc: e.target.value }))} placeholder="0" className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
               </div>
               <div>
-                <Label className="text-xs text-gray-400">AHC (hrs)</Label>
-                <Input type="number" value={editForm.ahc} onChange={e => setEditForm(f => ({ ...f, ahc: e.target.value }))} placeholder="0" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+                <Label className="text-xs text-muted-foreground">AHC (hrs)</Label>
+                <Input type="number" value={editForm.ahc} onChange={e => setEditForm(f => ({ ...f, ahc: e.target.value }))} placeholder="0" className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
               </div>
             </div>
             <div>
-              <Label className="text-xs text-gray-400">Due Date <span className="text-gray-600 font-normal">(SLA tracking)</span></Label>
-              <Input type="date" value={editForm.dueDate} onChange={e => setEditForm(f => ({ ...f, dueDate: e.target.value }))} className="mt-1 bg-[#0d1117] border-[#30363d] text-white [color-scheme:dark]" />
+              <Label className="text-xs text-muted-foreground">Due Date <span className="text-gray-600 font-normal">(SLA tracking)</span></Label>
+              <Input type="date" value={editForm.dueDate} onChange={e => setEditForm(f => ({ ...f, dueDate: e.target.value }))} className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground [color-scheme:dark]" />
             </div>
             <div className="flex items-center gap-4">
-              <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
+              <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
                 <input type="checkbox" checked={editForm.isMonitoring} onChange={e => setEditForm(f => ({ ...f, isMonitoring: e.target.checked }))} className="rounded" />
                 Monitoring
               </label>
-              <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
+              <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
                 <input type="checkbox" checked={editForm.isLis} onChange={e => setEditForm(f => ({ ...f, isLis: e.target.checked }))} className="rounded" />
                 LIS
               </label>
             </div>
             <div>
-              <Label className="text-xs text-gray-400">Notes</Label>
-              <Textarea value={editForm.notes} onChange={e => setEditForm(f => ({ ...f, notes: e.target.value }))} placeholder="Notes..." rows={3} className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+              <Label className="text-xs text-muted-foreground">Notes</Label>
+              <Textarea value={editForm.notes} onChange={e => setEditForm(f => ({ ...f, notes: e.target.value }))} placeholder="Notes..." rows={3} className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" onClick={() => setEditOpen(false)} className="border-[#30363d] text-gray-400 bg-transparent">Cancel</Button>
-              <Button onClick={handleEdit} disabled={updateMut.isPending} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-white">
+              <Button variant="outline" onClick={() => setEditOpen(false)} className="border-[#30363d] text-muted-foreground bg-transparent">Cancel</Button>
+              <Button onClick={handleEdit} disabled={updateMut.isPending} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-foreground">
                 {updateMut.isPending ? "Saving..." : "Save Changes"}
               </Button>
             </div>
@@ -1084,15 +1084,15 @@ export default function CmsDashboard() {
 
       {/* Add Note Dialog */}
       <Dialog open={noteOpen !== null} onOpenChange={open => !open && setNoteOpen(null)}>
-        <DialogContent className="bg-[#161b22] border-[#30363d] text-white">
+        <DialogContent className="bg-[#161b22] border-[#30363d] text-foreground">
           <DialogHeader>
             <DialogTitle>Add Note</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 mt-2">
             <div>
-              <Label className="text-xs text-gray-400">Type</Label>
+              <Label className="text-xs text-muted-foreground">Type</Label>
               <Select value={noteType} onValueChange={v => setNoteType(v as any)}>
-                <SelectTrigger className="mt-1 bg-[#0d1117] border-[#30363d] text-gray-300">
+                <SelectTrigger className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="bg-[#161b22] border-[#30363d]">
@@ -1101,15 +1101,15 @@ export default function CmsDashboard() {
               </Select>
             </div>
             <div>
-              <Label className="text-xs text-gray-400">Content</Label>
-              <Textarea value={noteContent} onChange={e => setNoteContent(e.target.value)} placeholder="Note content..." rows={4} className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+              <Label className="text-xs text-muted-foreground">Content</Label>
+              <Textarea value={noteContent} onChange={e => setNoteContent(e.target.value)} placeholder="Note content..." rows={4} className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
             </div>
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setNoteOpen(null)} className="border-[#30363d] text-gray-400 bg-transparent">Cancel</Button>
+              <Button variant="outline" onClick={() => setNoteOpen(null)} className="border-[#30363d] text-muted-foreground bg-transparent">Cancel</Button>
               <Button onClick={() => {
                 if (!noteContent.trim() || noteOpen === null) return;
                 addNoteMut.mutate({ caseId: noteOpen, content: noteContent, type: noteType });
-              }} disabled={addNoteMut.isPending} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-white">
+              }} disabled={addNoteMut.isPending} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-foreground">
                 {addNoteMut.isPending ? "Adding..." : "Add Note"}
               </Button>
             </div>

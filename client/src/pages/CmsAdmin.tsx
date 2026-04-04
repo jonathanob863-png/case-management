@@ -52,18 +52,18 @@ export default function CmsAdmin() {
   const categories: string[] = Array.from(new Set(templates.map(t => t.category).filter(Boolean))) as string[];
 
   return (
-    <div className="min-h-screen bg-[#0d1117] text-white p-6">
+    <div className="min-h-screen bg-[#0d1117] text-foreground p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <Link href="/cms">
-            <Button variant="outline" size="sm" className="border-[#30363d] text-gray-400 hover:text-white bg-transparent h-8 w-8 p-0">
+            <Button variant="outline" size="sm" className="border-[#30363d] text-muted-foreground hover:text-foreground bg-transparent h-8 w-8 p-0">
               <ArrowLeft size={14} />
             </Button>
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-white">CMS Admin</h1>
-            <p className="text-sm text-gray-400 mt-0.5">Templates, configuration, and audit logs</p>
+            <h1 className="text-2xl font-bold text-foreground">CMS Admin</h1>
+            <p className="text-sm text-muted-foreground mt-0.5">Templates, configuration, and audit logs</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -78,7 +78,7 @@ export default function CmsAdmin() {
             {slaAlertMut.isPending ? "Checking..." : "Check SLA Alerts"}
           </Button>
           {activeTab === "templates" && (
-            <Button size="sm" onClick={() => setAddTemplateOpen(true)} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-white">
+            <Button size="sm" onClick={() => setAddTemplateOpen(true)} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-foreground">
               <Plus size={14} className="mr-1.5" /> New Template
             </Button>
           )}
@@ -97,7 +97,7 @@ export default function CmsAdmin() {
             className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
               activeTab === tab.id
                 ? "border-[#1e90ff] text-[#1e90ff]"
-                : "border-transparent text-gray-400 hover:text-white"
+                : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
             {tab.icon} {tab.label}
@@ -108,7 +108,7 @@ export default function CmsAdmin() {
       {/* Templates Tab */}
       {activeTab === "templates" && (
         <>
-          {tplLoading && <div className="text-center py-8 text-gray-400">Loading templates...</div>}
+          {tplLoading && <div className="text-center py-8 text-muted-foreground">Loading templates...</div>}
           {!tplLoading && templates.length === 0 && (
             <div className="text-center py-12 text-gray-500">
               <FileText size={32} className="mx-auto mb-3 opacity-40" />
@@ -129,13 +129,13 @@ export default function CmsAdmin() {
                     <div key={t.id} className="bg-[#161b22] border border-[#30363d] rounded-lg p-4 flex items-start justify-between">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1">
-                          <span className="font-medium text-white text-sm">{t.name}</span>
+                          <span className="font-medium text-foreground text-sm">{t.name}</span>
 
                           {t.isActive === false && (
                             <Badge variant="outline" className="text-xs h-4 px-1.5 text-gray-500">Inactive</Badge>
                           )}
                         </div>
-                        {t.description && <p className="text-xs text-gray-400 mb-1.5 line-clamp-2">{t.description}</p>}
+                        {t.description && <p className="text-xs text-muted-foreground mb-1.5 line-clamp-2">{t.description}</p>}
                         <div className="flex items-center gap-3 text-xs text-gray-500">
                           {t.defaultPhc != null && <span>PHC: {t.defaultPhc}h</span>}
                           {t.reviewPhc != null && <span>Review PHC: {t.reviewPhc}h</span>}
@@ -161,7 +161,7 @@ export default function CmsAdmin() {
       {/* Audit Log Tab */}
       {activeTab === "audit" && (
         <>
-          {auditLoading && <div className="text-center py-8 text-gray-400">Loading audit log...</div>}
+          {auditLoading && <div className="text-center py-8 text-muted-foreground">Loading audit log...</div>}
           {!auditLoading && auditLog.length === 0 && (
             <div className="text-center py-12 text-gray-500">
               <Clock size={32} className="mx-auto mb-3 opacity-40" />
@@ -173,8 +173,8 @@ export default function CmsAdmin() {
               <div key={entry.id} className="bg-[#161b22] border border-[#30363d] rounded-lg px-4 py-2.5 flex items-center gap-3">
                 <div className="w-2 h-2 rounded-full flex-shrink-0 bg-[#1e90ff]" />
                 <span className="text-xs text-gray-500 w-36 flex-shrink-0">{new Date(entry.createdAt).toLocaleString()}</span>
-                <span className="text-xs font-medium text-gray-300 w-24 flex-shrink-0">{entry.action}</span>
-                <span className="text-xs text-gray-400 flex-1 truncate">{entry.detail}</span>
+                <span className="text-xs font-medium text-foreground w-24 flex-shrink-0">{entry.action}</span>
+                <span className="text-xs text-muted-foreground flex-1 truncate">{entry.detail}</span>
                 <span className="text-xs text-gray-500 w-32 truncate text-right">{entry.userEmail ?? entry.userName ?? "system"}</span>
               </div>
             ))}
@@ -184,38 +184,38 @@ export default function CmsAdmin() {
 
       {/* Add Template Dialog */}
       <Dialog open={addTemplateOpen} onOpenChange={setAddTemplateOpen}>
-        <DialogContent className="bg-[#161b22] border-[#30363d] text-white">
+        <DialogContent className="bg-[#161b22] border-[#30363d] text-foreground">
           <DialogHeader>
             <DialogTitle>New Case Template</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 mt-2">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs text-gray-400">Template Name *</Label>
-                <Input value={tplForm.name} onChange={e => setTplForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. Due Diligence" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+                <Label className="text-xs text-muted-foreground">Template Name *</Label>
+                <Input value={tplForm.name} onChange={e => setTplForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. Due Diligence" className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
               </div>
               <div>
-                <Label className="text-xs text-gray-400">Category</Label>
-                <Input value={tplForm.category} onChange={e => setTplForm(f => ({ ...f, category: e.target.value }))} placeholder="e.g. Investigations" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+                <Label className="text-xs text-muted-foreground">Category</Label>
+                <Input value={tplForm.category} onChange={e => setTplForm(f => ({ ...f, category: e.target.value }))} placeholder="e.g. Investigations" className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <Label className="text-xs text-gray-400">Default PHC (hrs)</Label>
-                <Input type="number" value={tplForm.defaultPhc} onChange={e => setTplForm(f => ({ ...f, defaultPhc: e.target.value }))} placeholder="0" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+                <Label className="text-xs text-muted-foreground">Default PHC (hrs)</Label>
+                <Input type="number" value={tplForm.defaultPhc} onChange={e => setTplForm(f => ({ ...f, defaultPhc: e.target.value }))} placeholder="0" className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
               </div>
               <div>
-                <Label className="text-xs text-gray-400">Review PHC (hrs)</Label>
-                <Input type="number" value={tplForm.defaultAhc} onChange={e => setTplForm(f => ({ ...f, defaultAhc: e.target.value }))} placeholder="0" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+                <Label className="text-xs text-muted-foreground">Review PHC (hrs)</Label>
+                <Input type="number" value={tplForm.defaultAhc} onChange={e => setTplForm(f => ({ ...f, defaultAhc: e.target.value }))} placeholder="0" className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
               </div>
 
             </div>
             <div>
-              <Label className="text-xs text-gray-400">Description</Label>
-              <Textarea value={tplForm.description} onChange={e => setTplForm(f => ({ ...f, description: e.target.value }))} placeholder="Template description..." rows={2} className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+              <Label className="text-xs text-muted-foreground">Description</Label>
+              <Textarea value={tplForm.description} onChange={e => setTplForm(f => ({ ...f, description: e.target.value }))} placeholder="Template description..." rows={2} className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" onClick={() => setAddTemplateOpen(false)} className="border-[#30363d] text-gray-400 bg-transparent">Cancel</Button>
+              <Button variant="outline" onClick={() => setAddTemplateOpen(false)} className="border-[#30363d] text-muted-foreground bg-transparent">Cancel</Button>
               <Button onClick={() => {
                 if (!tplForm.name.trim()) return toast.error("Name required");
                 createTplMut.mutate({
@@ -226,7 +226,7 @@ export default function CmsAdmin() {
                   description: tplForm.description || undefined,
 
                 });
-              }} disabled={createTplMut.isPending} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-white">
+              }} disabled={createTplMut.isPending} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-foreground">
                 {createTplMut.isPending ? "Creating..." : "Create Template"}
               </Button>
             </div>

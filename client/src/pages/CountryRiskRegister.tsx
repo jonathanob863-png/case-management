@@ -18,7 +18,7 @@ const RISK_COLORS: Record<string, string> = {
 
 const TREND_ICON: Record<string, React.ReactElement> = {
   Improving: <TrendingUp size={14} className="text-emerald-400" />,
-  Stable: <Minus size={14} className="text-slate-400" />,
+  Stable: <Minus size={14} className="text-muted-foreground" />,
   Deteriorating: <TrendingDown size={14} className="text-red-400" />,
 };
 
@@ -26,11 +26,11 @@ function ScoreBar({ score, label }: { score: number; label: string }) {
   const color = score >= 70 ? "bg-red-500" : score >= 40 ? "bg-amber-500" : "bg-emerald-500";
   return (
     <div className="flex items-center gap-2 text-xs">
-      <span className="w-28 text-slate-400 shrink-0">{label}</span>
+      <span className="w-28 text-muted-foreground shrink-0">{label}</span>
       <div className="flex-1 bg-slate-700 rounded-full h-1.5">
         <div className={`h-1.5 rounded-full ${color}`} style={{ width: `${score}%` }} />
       </div>
-      <span className="w-6 text-right text-slate-300">{score}</span>
+      <span className="w-6 text-right text-foreground">{score}</span>
     </div>
   );
 }
@@ -72,7 +72,7 @@ export default function CountryRiskRegister() {
   countries.forEach((c: any) => { if (c.risk_rating in riskCounts) riskCounts[c.risk_rating as keyof typeof riskCounts]++; });
 
   return (
-    <div className="min-h-screen bg-[#0a0f1a] text-white p-6">
+    <div className="min-h-screen bg-[#0a0f1a] text-foreground p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
@@ -80,13 +80,13 @@ export default function CountryRiskRegister() {
             <Globe size={20} className="text-blue-400" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white">Country Risk Register</h1>
-            <p className="text-sm text-slate-400">Global risk ratings feeding ERA/TRA auto-population</p>
+            <h1 className="text-xl font-bold text-foreground">Country Risk Register</h1>
+            <p className="text-sm text-muted-foreground">Global risk ratings feeding ERA/TRA auto-population</p>
           </div>
         </div>
         <div className="flex gap-2">
           {countries.length === 0 && (
-            <Button size="sm" variant="outline" className="border-slate-600 text-slate-300 hover:bg-slate-700"
+            <Button size="sm" variant="outline" className="border-border text-foreground hover:bg-slate-700"
               onClick={() => seedMutation.mutate()} disabled={seedMutation.isPending}>
               {seedMutation.isPending ? <Loader2 size={14} className="animate-spin mr-1" /> : <RefreshCw size={14} className="mr-1" />}
               Load Defaults
@@ -108,7 +108,7 @@ export default function CountryRiskRegister() {
             style={{ background: "rgba(255,255,255,0.03)" }}
             onClick={() => setFilterRisk(filterRisk === r ? "all" : r)}>
             <div className="text-2xl font-bold">{riskCounts[r]}</div>
-            <div className="text-xs text-slate-400 mt-0.5">{r} Risk</div>
+            <div className="text-xs text-muted-foreground mt-0.5">{r} Risk</div>
           </div>
         ))}
       </div>
@@ -116,15 +116,15 @@ export default function CountryRiskRegister() {
       {/* Filters */}
       <div className="flex gap-3 mb-4">
         <div className="relative flex-1 max-w-xs">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search countries..."
-            className="pl-8 bg-slate-800/50 border-slate-700 text-white placeholder:text-slate-500 h-8 text-sm" />
+            className="pl-8 bg-card/50 border-border text-foreground placeholder:text-slate-500 h-8 text-sm" />
         </div>
         <Select value={filterRegion} onValueChange={setFilterRegion}>
-          <SelectTrigger className="w-36 h-8 text-sm bg-slate-800/50 border-slate-700 text-white">
+          <SelectTrigger className="w-36 h-8 text-sm bg-card/50 border-border text-foreground">
             <SelectValue placeholder="Region" />
           </SelectTrigger>
-          <SelectContent className="bg-slate-800 border-slate-700">
+          <SelectContent className="bg-card border-border">
             <SelectItem value="all">All Regions</SelectItem>
             {["EMEA", "APAC", "AMER", "LATAM", "Global"].map(r => (
               <SelectItem key={r} value={r}>{r}</SelectItem>
@@ -132,10 +132,10 @@ export default function CountryRiskRegister() {
           </SelectContent>
         </Select>
         <Select value={filterRisk} onValueChange={setFilterRisk}>
-          <SelectTrigger className="w-36 h-8 text-sm bg-slate-800/50 border-slate-700 text-white">
+          <SelectTrigger className="w-36 h-8 text-sm bg-card/50 border-border text-foreground">
             <SelectValue placeholder="Risk Level" />
           </SelectTrigger>
-          <SelectContent className="bg-slate-800 border-slate-700">
+          <SelectContent className="bg-card border-border">
             <SelectItem value="all">All Risk Levels</SelectItem>
             {["Low", "Medium", "High", "Critical"].map(r => (
               <SelectItem key={r} value={r}>{r}</SelectItem>
@@ -148,16 +148,16 @@ export default function CountryRiskRegister() {
       {isLoading ? (
         <div className="flex items-center justify-center py-20"><Loader2 className="animate-spin text-blue-400" /></div>
       ) : (
-        <div className="bg-slate-800/30 border border-slate-700/50 rounded-lg overflow-hidden">
+        <div className="bg-card/30 border border-border/50 rounded-lg overflow-hidden">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-slate-700/50 bg-slate-800/50">
-                <th className="text-left px-4 py-3 text-slate-400 font-medium">Country</th>
-                <th className="text-left px-4 py-3 text-slate-400 font-medium">Region</th>
-                <th className="text-left px-4 py-3 text-slate-400 font-medium">Risk Rating</th>
-                <th className="text-left px-4 py-3 text-slate-400 font-medium">Trend</th>
-                <th className="text-left px-4 py-3 text-slate-400 font-medium">Top Threat</th>
-                <th className="text-left px-4 py-3 text-slate-400 font-medium">Last Reviewed</th>
+              <tr className="border-b border-border/50 bg-card/50">
+                <th className="text-left px-4 py-3 text-muted-foreground font-medium">Country</th>
+                <th className="text-left px-4 py-3 text-muted-foreground font-medium">Region</th>
+                <th className="text-left px-4 py-3 text-muted-foreground font-medium">Risk Rating</th>
+                <th className="text-left px-4 py-3 text-muted-foreground font-medium">Trend</th>
+                <th className="text-left px-4 py-3 text-muted-foreground font-medium">Top Threat</th>
+                <th className="text-left px-4 py-3 text-muted-foreground font-medium">Last Reviewed</th>
               </tr>
             </thead>
             <tbody>
@@ -176,23 +176,23 @@ export default function CountryRiskRegister() {
                 ];
                 const topThreat = scores.reduce((a, b) => a.score > b.score ? a : b);
                 return (
-                  <tr key={c.id} className="border-b border-slate-700/30 hover:bg-slate-700/20 cursor-pointer transition-colors"
+                  <tr key={c.id} className="border-b border-border/30 hover:bg-slate-700/20 cursor-pointer transition-colors"
                     onClick={() => setSelectedCountry(c)}>
                     <td className="px-4 py-3">
-                      <div className="font-medium text-white">{c.country_name}</div>
+                      <div className="font-medium text-foreground">{c.country_name}</div>
                       <div className="text-xs text-slate-500">{c.country_code}</div>
                     </td>
-                    <td className="px-4 py-3 text-slate-300">{c.region}</td>
+                    <td className="px-4 py-3 text-foreground">{c.region}</td>
                     <td className="px-4 py-3">
                       <Badge className={`text-xs border ${RISK_COLORS[c.risk_rating] ?? ""}`}>{c.risk_rating}</Badge>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1">
                         {TREND_ICON[c.trend] ?? <Minus size={14} />}
-                        <span className="text-xs text-slate-400">{c.trend}</span>
+                        <span className="text-xs text-muted-foreground">{c.trend}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-slate-300 text-xs">{topThreat.label} ({topThreat.score})</td>
+                    <td className="px-4 py-3 text-foreground text-xs">{topThreat.label} ({topThreat.score})</td>
                     <td className="px-4 py-3 text-slate-500 text-xs">
                       {c.last_reviewed_at ? new Date(c.last_reviewed_at).toLocaleDateString() : "Not reviewed"}
                     </td>
@@ -207,7 +207,7 @@ export default function CountryRiskRegister() {
       {/* Country Detail Dialog */}
       {selectedCountry && (
         <Dialog open={!!selectedCountry} onOpenChange={() => setSelectedCountry(null)}>
-          <DialogContent className="bg-slate-900 border-slate-700 text-white max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogContent className="bg-background border-border text-foreground max-w-2xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <Shield size={18} className="text-blue-400" />
@@ -216,20 +216,20 @@ export default function CountryRiskRegister() {
               </DialogTitle>
             </DialogHeader>
             <div className="space-y-4 mt-2">
-              <div className="flex items-center gap-2 text-sm text-slate-400">
-                <span>Region: <span className="text-white">{selectedCountry.region}</span></span>
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <span>Region: <span className="text-foreground">{selectedCountry.region}</span></span>
                 <span className="mx-2">·</span>
                 <span>Trend:</span>
-                <div className="flex items-center gap-1">{TREND_ICON[selectedCountry.trend]}<span className="text-white">{selectedCountry.trend}</span></div>
+                <div className="flex items-center gap-1">{TREND_ICON[selectedCountry.trend]}<span className="text-foreground">{selectedCountry.trend}</span></div>
               </div>
               {selectedCountry.summary && (
                 <div>
-                  <div className="text-xs text-slate-400 uppercase tracking-wider mb-1">Summary</div>
-                  <p className="text-sm text-slate-200 leading-relaxed">{selectedCountry.summary}</p>
+                  <div className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Summary</div>
+                  <p className="text-sm text-foreground leading-relaxed">{selectedCountry.summary}</p>
                 </div>
               )}
               <div>
-                <div className="text-xs text-slate-400 uppercase tracking-wider mb-2">Threat Scores</div>
+                <div className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Threat Scores</div>
                 <div className="space-y-2">
                   <ScoreBar score={selectedCountry.terrorism_score ?? 0} label="Terrorism" />
                   <ScoreBar score={selectedCountry.crime_score ?? 0} label="Crime" />
@@ -241,14 +241,14 @@ export default function CountryRiskRegister() {
               </div>
               {selectedCountry.travel_advice && (
                 <div>
-                  <div className="text-xs text-slate-400 uppercase tracking-wider mb-1">Travel Advice</div>
-                  <p className="text-sm text-slate-200">{selectedCountry.travel_advice}</p>
+                  <div className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Travel Advice</div>
+                  <p className="text-sm text-foreground">{selectedCountry.travel_advice}</p>
                 </div>
               )}
               {selectedCountry.key_threats && (
                 <div>
-                  <div className="text-xs text-slate-400 uppercase tracking-wider mb-1">Key Threats</div>
-                  <p className="text-sm text-slate-200">{selectedCountry.key_threats}</p>
+                  <div className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Key Threats</div>
+                  <p className="text-sm text-foreground">{selectedCountry.key_threats}</p>
                 </div>
               )}
             </div>
@@ -258,24 +258,24 @@ export default function CountryRiskRegister() {
 
       {/* Add Country Dialog */}
       <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
-        <DialogContent className="bg-slate-900 border-slate-700 text-white">
+        <DialogContent className="bg-background border-border text-foreground">
           <DialogHeader><DialogTitle>Add Country</DialogTitle></DialogHeader>
           <div className="space-y-3 mt-2">
             <Input placeholder="Country Name" value={newCountry.countryName}
               onChange={e => setNewCountry(p => ({ ...p, countryName: e.target.value }))}
-              className="bg-slate-800 border-slate-600 text-white" />
+              className="bg-card border-border text-foreground" />
             <Input placeholder="Country Code (e.g. GB)" value={newCountry.countryCode}
               onChange={e => setNewCountry(p => ({ ...p, countryCode: e.target.value.toUpperCase() }))}
-              className="bg-slate-800 border-slate-600 text-white" />
+              className="bg-card border-border text-foreground" />
             <Select value={newCountry.region} onValueChange={v => setNewCountry(p => ({ ...p, region: v as any }))}>
-              <SelectTrigger className="bg-slate-800 border-slate-600 text-white"><SelectValue /></SelectTrigger>
-              <SelectContent className="bg-slate-800 border-slate-700">
+              <SelectTrigger className="bg-card border-border text-foreground"><SelectValue /></SelectTrigger>
+              <SelectContent className="bg-card border-border">
                 {["EMEA", "APAC", "AMER", "LATAM", "Global"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={newCountry.riskRating} onValueChange={v => setNewCountry(p => ({ ...p, riskRating: v as any }))}>
-              <SelectTrigger className="bg-slate-800 border-slate-600 text-white"><SelectValue /></SelectTrigger>
-              <SelectContent className="bg-slate-800 border-slate-700">
+              <SelectTrigger className="bg-card border-border text-foreground"><SelectValue /></SelectTrigger>
+              <SelectContent className="bg-card border-border">
                 {["Low", "Medium", "High", "Critical"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
               </SelectContent>
             </Select>

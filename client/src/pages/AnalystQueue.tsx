@@ -19,13 +19,13 @@ const STATUS_COLORS: Record<string, string> = {
   new: "bg-blue-500/20 text-blue-400 border-blue-500/30",
   in_progress: "bg-amber-500/20 text-amber-400 border-amber-500/30",
   in_review: "bg-purple-500/20 text-purple-400 border-purple-500/30",
-  on_hold: "bg-gray-500/20 text-gray-400 border-gray-500/30",
+  on_hold: "bg-gray-500/20 text-muted-foreground border-gray-500/30",
   completed: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
 };
 
 const PRIORITY_COLORS: Record<string, string> = {
   high: "bg-red-500/20 text-red-400 border-red-500/30",
-  regular: "bg-slate-500/20 text-slate-400 border-slate-500/30",
+  regular: "bg-slate-500/20 text-muted-foreground border-slate-500/30",
 };
 
 export default function AnalystQueue() {
@@ -460,7 +460,7 @@ function ReportViewer({ reportId, onClose }: { reportId: number | null; onClose:
                         key={n}
                         onClick={() => handleSectionUpdate(s.key, String(n), s.completed)}
                         className={`w-8 h-8 rounded text-sm font-bold transition-colors ${
-                          Number(s.value) >= n ? "bg-amber-500 text-white" : "bg-muted text-muted-foreground"
+                          Number(s.value) >= n ? "bg-amber-500 text-foreground" : "bg-muted text-muted-foreground"
                         }`}
                       >
                         {n}

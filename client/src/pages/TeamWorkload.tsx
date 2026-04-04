@@ -78,8 +78,8 @@ export default function TeamWorkload() {
 
   if (!isManager) {
     return (
-      <div style={{ minHeight: "100vh", background: "oklch(0.090 0.010 250)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div style={{ color: "oklch(0.540 0.012 250)", fontSize: 14 }}>Access restricted to managers and admins.</div>
+      <div style={{ minHeight: "100vh", background: "var(--background)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div style={{ color: "var(--muted-foreground)", fontSize: 14 }}>Access restricted to managers and admins.</div>
       </div>
     );
   }
@@ -90,7 +90,7 @@ export default function TeamWorkload() {
   const totalCompleted = analysts.reduce((s: number, a: any) => s + a.completedCases, 0);
 
   return (
-    <div style={{ minHeight: "100vh", background: "oklch(0.095 0.010 250)", color: "oklch(0.920 0.004 250)", fontFamily: "Inter, system-ui, sans-serif", padding: "28px" }}>
+    <div style={{ minHeight: "100vh", background: "var(--background)", color: "var(--foreground)", fontFamily: "Inter, system-ui, sans-serif", padding: "28px" }}>
       <div style={{ maxWidth: 1400, margin: "0 auto" }}>
         {/* Success toast */}
         {reassignSuccess && (
@@ -104,9 +104,9 @@ export default function TeamWorkload() {
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 6 }}>
               <Users size={20} color="oklch(0.720 0.180 250)" />
-              <div style={{ fontSize: 20, fontWeight: 800, color: "oklch(0.920 0.004 250)" }}>Team Workload</div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: "var(--foreground)" }}>Team Workload</div>
             </div>
-            <div style={{ fontSize: 12, color: "oklch(0.540 0.012 250)" }}>
+            <div style={{ fontSize: 12, color: "var(--muted-foreground)" }}>
               Live case load and capacity per analyst — sourced from Case Management System
             </div>
           </div>
@@ -119,7 +119,7 @@ export default function TeamWorkload() {
             </button>
             <button
               onClick={() => refetch()}
-              style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 600, background: "oklch(0.720 0.180 250 / 10%)", color: "oklch(0.720 0.180 250)", border: "1px solid oklch(0.720 0.180 250 / 25%)", borderRadius: 6, padding: "7px 14px", cursor: "pointer" }}
+              style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 600, background: "oklch(0.720 0.180 250 / 10%)", color: "var(--primary)", border: "1px solid oklch(0.720 0.180 250 / 25%)", borderRadius: 6, padding: "7px 14px", cursor: "pointer" }}
             >
               <RefreshCw size={12} /> Refresh
             </button>
@@ -128,7 +128,7 @@ export default function TeamWorkload() {
 
         {/* Reassignment History Panel */}
         {showHistory && (
-          <div style={{ background: "oklch(0.115 0.010 250)", border: "1px solid oklch(0.720 0.190 65 / 30%)", borderRadius: 10, padding: "18px 22px", marginBottom: 24 }}>
+          <div style={{ background: "var(--background)", border: "1px solid oklch(0.720 0.190 65 / 30%)", borderRadius: 10, padding: "18px 22px", marginBottom: 24 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
               <div style={{ fontSize: 14, fontWeight: 700, color: "oklch(0.720 0.190 65)" }}>
                 Case Reassignment History
@@ -143,7 +143,7 @@ export default function TeamWorkload() {
               )}
             </div>
             {reassignmentHistory.length === 0 ? (
-              <div style={{ textAlign: "center", padding: "20px", color: "oklch(0.540 0.012 250)", fontSize: 11 }}>
+              <div style={{ textAlign: "center", padding: "20px", color: "var(--muted-foreground)", fontSize: 11 }}>
                 No reassignments yet. Reassign a case to see the audit trail here.
               </div>
             ) : (
@@ -151,31 +151,31 @@ export default function TeamWorkload() {
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}>
                   <thead>
                     <tr style={{ borderBottom: "1px solid oklch(1 0 0 / 8%)", textAlign: "left" }}>
-                      <th style={{ padding: "8px 10px", fontSize: 9, fontWeight: 700, color: "oklch(0.540 0.012 250)", letterSpacing: "0.08em", textTransform: "uppercase" }}>Timestamp</th>
-                      <th style={{ padding: "8px 10px", fontSize: 9, fontWeight: 700, color: "oklch(0.540 0.012 250)", letterSpacing: "0.08em", textTransform: "uppercase" }}>Case</th>
-                      <th style={{ padding: "8px 10px", fontSize: 9, fontWeight: 700, color: "oklch(0.540 0.012 250)", letterSpacing: "0.08em", textTransform: "uppercase" }}>From</th>
-                      <th style={{ padding: "8px 10px", fontSize: 9, fontWeight: 700, color: "oklch(0.540 0.012 250)", letterSpacing: "0.08em", textTransform: "uppercase" }}>To</th>
-                      <th style={{ padding: "8px 10px", fontSize: 9, fontWeight: 700, color: "oklch(0.540 0.012 250)", letterSpacing: "0.08em", textTransform: "uppercase" }}>By</th>
+                      <th style={{ padding: "8px 10px", fontSize: 9, fontWeight: 700, color: "var(--muted-foreground)", letterSpacing: "0.08em", textTransform: "uppercase" }}>Timestamp</th>
+                      <th style={{ padding: "8px 10px", fontSize: 9, fontWeight: 700, color: "var(--muted-foreground)", letterSpacing: "0.08em", textTransform: "uppercase" }}>Case</th>
+                      <th style={{ padding: "8px 10px", fontSize: 9, fontWeight: 700, color: "var(--muted-foreground)", letterSpacing: "0.08em", textTransform: "uppercase" }}>From</th>
+                      <th style={{ padding: "8px 10px", fontSize: 9, fontWeight: 700, color: "var(--muted-foreground)", letterSpacing: "0.08em", textTransform: "uppercase" }}>To</th>
+                      <th style={{ padding: "8px 10px", fontSize: 9, fontWeight: 700, color: "var(--muted-foreground)", letterSpacing: "0.08em", textTransform: "uppercase" }}>By</th>
                     </tr>
                   </thead>
                   <tbody>
                     {reassignmentHistory.slice(0, 50).map((record: any) => (
                       <tr key={record.id} style={{ borderBottom: "1px solid oklch(1 0 0 / 5%)" }}>
-                        <td style={{ padding: "10px", color: "oklch(0.540 0.012 250)", fontSize: 10 }}>
+                        <td style={{ padding: "10px", color: "var(--muted-foreground)", fontSize: 10 }}>
                           {new Date(record.timestamp).toLocaleString()}
                         </td>
-                        <td style={{ padding: "10px", color: "oklch(0.920 0.004 250)", fontWeight: 600 }}>
+                        <td style={{ padding: "10px", color: "var(--foreground)", fontWeight: 600 }}>
                           #{record.caseId} — {record.caseTitle.length > 40 ? record.caseTitle.slice(0, 40) + "…" : record.caseTitle}
                         </td>
                         <td style={{ padding: "10px", color: "oklch(0.720 0.004 250)" }}>{record.fromAnalyst}</td>
                         <td style={{ padding: "10px", color: "oklch(0.720 0.190 65)", fontWeight: 600 }}>{record.toAnalyst}</td>
-                        <td style={{ padding: "10px", color: "oklch(0.540 0.012 250)" }}>{record.reassignedBy}</td>
+                        <td style={{ padding: "10px", color: "var(--muted-foreground)" }}>{record.reassignedBy}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
                 {reassignmentHistory.length > 50 && (
-                  <div style={{ textAlign: "center", padding: "10px", color: "oklch(0.540 0.012 250)", fontSize: 10 }}>
+                  <div style={{ textAlign: "center", padding: "10px", color: "var(--muted-foreground)", fontSize: 10 }}>
                     Showing latest 50 of {reassignmentHistory.length} records. Export CSV for full history.
                   </div>
                 )}
@@ -186,12 +186,12 @@ export default function TeamWorkload() {
 
         {/* Loading state */}
         {loadingAnalysts ? (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "80px 0", gap: 12, color: "oklch(0.540 0.012 250)" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "80px 0", gap: 12, color: "var(--muted-foreground)" }}>
             <Loader2 size={20} style={{ animation: "spin 1s linear infinite" }} />
             <span style={{ fontSize: 13 }}>Loading analyst workload from Case Management System...</span>
           </div>
         ) : analysts.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "80px 0", color: "oklch(0.540 0.012 250)" }}>
+          <div style={{ textAlign: "center", padding: "80px 0", color: "var(--muted-foreground)" }}>
             <Users size={40} style={{ marginBottom: 16, opacity: 0.3 }} />
             <div style={{ fontSize: 14, marginBottom: 8 }}>No analyst data found</div>
             <div style={{ fontSize: 11 }}>Cases need to have analyst names assigned to appear here.</div>
@@ -201,17 +201,17 @@ export default function TeamWorkload() {
             {/* Summary KPIs */}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14, marginBottom: 28 }}>
               {[
-                { label: "Total Active Cases", value: totalActive, icon: <CheckCircle2 size={14} />, color: "oklch(0.720 0.180 250)" },
+                { label: "Total Active Cases", value: totalActive, icon: <CheckCircle2 size={14} />, color: "var(--primary)" },
                 { label: "Completed Cases", value: totalCompleted, icon: <TrendingUp size={14} />, color: "oklch(0.680 0.180 145)" },
                 { label: "High Priority", value: totalHighPri, icon: <AlertCircle size={14} />, color: "oklch(0.580 0.240 27)" },
                 { label: "Overdue", value: totalOverdue, icon: <Clock size={14} />, color: totalOverdue > 0 ? "oklch(0.580 0.240 27)" : "oklch(0.680 0.180 145)" },
               ].map(kpi => (
-                <div key={kpi.label} style={{ background: "oklch(0.115 0.010 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10, padding: "14px 18px" }}>
+                <div key={kpi.label} style={{ background: "var(--background)", border: "1px solid var(--border)", borderRadius: 10, padding: "14px 18px" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8, color: kpi.color }}>
                     {kpi.icon}
                     <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>{kpi.label}</div>
                   </div>
-                  <div style={{ fontSize: 28, fontWeight: 800, color: "oklch(0.920 0.004 250)", lineHeight: 1 }}>{kpi.value}</div>
+                  <div style={{ fontSize: 28, fontWeight: 800, color: "var(--foreground)", lineHeight: 1 }}>{kpi.value}</div>
                 </div>
               ))}
             </div>
@@ -240,8 +240,8 @@ export default function TeamWorkload() {
                   >
                     <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 12 }}>
                       <div>
-                        <div style={{ fontSize: 14, fontWeight: 700, color: "oklch(0.920 0.004 250)", marginBottom: 2 }}>{analyst.name}</div>
-                        <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)" }}>
+                        <div style={{ fontSize: 14, fontWeight: 700, color: "var(--foreground)", marginBottom: 2 }}>{analyst.name}</div>
+                        <div style={{ fontSize: 10, color: "var(--muted-foreground)" }}>
                           {analyst.region}
                           {analyst.capacity ? ` · ${analyst.capacity.availableHours}h available this week` : ""}
                         </div>
@@ -254,29 +254,29 @@ export default function TeamWorkload() {
                     </div>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 12 }}>
                       <div>
-                        <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)", marginBottom: 2 }}>Active</div>
-                        <div style={{ fontSize: 18, fontWeight: 800, color: "oklch(0.720 0.180 250)", lineHeight: 1 }}>{analyst.activeCases}</div>
+                        <div style={{ fontSize: 9, color: "var(--muted-foreground)", marginBottom: 2 }}>Active</div>
+                        <div style={{ fontSize: 18, fontWeight: 800, color: "var(--primary)", lineHeight: 1 }}>{analyst.activeCases}</div>
                       </div>
                       <div>
-                        <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)", marginBottom: 2 }}>High Pri</div>
+                        <div style={{ fontSize: 9, color: "var(--muted-foreground)", marginBottom: 2 }}>High Pri</div>
                         <div style={{ fontSize: 18, fontWeight: 800, color: analyst.highPriority > 0 ? "oklch(0.580 0.240 27)" : "oklch(0.720 0.004 250)", lineHeight: 1 }}>{analyst.highPriority}</div>
                       </div>
                       <div>
-                        <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)", marginBottom: 2 }}>Overdue</div>
+                        <div style={{ fontSize: 9, color: "var(--muted-foreground)", marginBottom: 2 }}>Overdue</div>
                         <div style={{ fontSize: 18, fontWeight: 800, color: overdueColor, lineHeight: 1 }}>{analyst.overdue}</div>
                       </div>
                     </div>
                     {capacityPct != null && (
-                      <div style={{ background: "oklch(0.160 0.010 250)", borderRadius: 4, height: 6, overflow: "hidden", marginBottom: 8 }}>
+                      <div style={{ background: "var(--card)", borderRadius: 4, height: 6, overflow: "hidden", marginBottom: 8 }}>
                         <div style={{ background: capacityColor, height: "100%", width: `${Math.min(capacityPct, 100)}%` }} />
                       </div>
                     )}
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, color: "oklch(0.540 0.012 250)" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, color: "var(--muted-foreground)" }}>
                       <span>{analyst.completedCases} completed</span>
                       <span>{analyst.totalPhc > 0 ? `${analyst.totalPhc.toFixed(1)}h PHC` : ""}</span>
                     </div>
                     {isSelected && (
-                      <div style={{ fontSize: 10, color: "oklch(0.720 0.180 250)", fontWeight: 600, display: "flex", alignItems: "center", gap: 4, marginTop: 8 }}>
+                      <div style={{ fontSize: 10, color: "var(--primary)", fontWeight: 600, display: "flex", alignItems: "center", gap: 4, marginTop: 8 }}>
                         <ArrowRight size={10} /> View {activeCases.length} recent cases below
                       </div>
                     )}
@@ -287,33 +287,33 @@ export default function TeamWorkload() {
 
             {/* Selected analyst drill-down with reassign */}
             {selected && (
-              <div style={{ background: "oklch(0.115 0.010 250)", border: "1px solid oklch(0.720 0.180 250 / 30%)", borderRadius: 10, padding: "20px 24px" }}>
+              <div style={{ background: "var(--background)", border: "1px solid oklch(0.720 0.180 250 / 30%)", borderRadius: 10, padding: "20px 24px" }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: "oklch(0.720 0.180 250)" }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: "var(--primary)" }}>
                     {selected.name} — Recent Cases ({activeCases.length})
                   </div>
                   <button
                     onClick={() => navigate("/cms")}
-                    style={{ fontSize: 10, fontWeight: 600, color: "oklch(0.720 0.180 250)", background: "oklch(0.720 0.180 250 / 10%)", border: "1px solid oklch(0.720 0.180 250 / 25%)", borderRadius: 5, padding: "5px 12px", cursor: "pointer" }}
+                    style={{ fontSize: 10, fontWeight: 600, color: "var(--primary)", background: "oklch(0.720 0.180 250 / 10%)", border: "1px solid oklch(0.720 0.180 250 / 25%)", borderRadius: 5, padding: "5px 12px", cursor: "pointer" }}
                   >
                     View All in CMS →
                   </button>
                 </div>
 
                 {activeCases.length === 0 ? (
-                  <div style={{ textAlign: "center", padding: "24px", color: "oklch(0.540 0.012 250)", fontSize: 11 }}>
+                  <div style={{ textAlign: "center", padding: "24px", color: "var(--muted-foreground)", fontSize: 11 }}>
                     No cases found for this analyst.
                   </div>
                 ) : (
                   <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                     {activeCases.map((c: any) => (
-                      <div key={c.id} style={{ background: "oklch(0.130 0.010 250)", border: `1px solid ${reassigningCaseId === c.id ? "oklch(0.720 0.180 250 / 40%)" : "oklch(1 0 0 / 7%)"}`, borderRadius: 8, padding: "12px 16px" }}>
+                      <div key={c.id} style={{ background: "var(--card)", border: `1px solid ${reassigningCaseId === c.id ? "oklch(0.720 0.180 250 / 40%)" : "oklch(1 0 0 / 7%)"}`, borderRadius: 8, padding: "12px 16px" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
                           <div style={{ flex: 1 }}>
-                            <div style={{ fontSize: 12, fontWeight: 600, color: "oklch(0.920 0.004 250)", marginBottom: 4 }}>
+                            <div style={{ fontSize: 12, fontWeight: 600, color: "var(--foreground)", marginBottom: 4 }}>
                               {c.caseRef ? `[${c.caseRef}] ` : ""}{c.title}
                             </div>
-                            <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)" }}>
+                            <div style={{ fontSize: 10, color: "var(--muted-foreground)" }}>
                               {c.serviceType ?? ""}
                               {c.dueDate ? ` · Due: ${new Date(c.dueDate).toLocaleDateString("en-GB")}` : ""}
                             </div>
@@ -321,7 +321,7 @@ export default function TeamWorkload() {
                           <div style={{ fontSize: 9, fontWeight: 700, padding: "3px 8px", borderRadius: 4, background: c.priority === "high" ? "#d32f2f22" : "#38838322", color: c.priority === "high" ? "#d32f2f" : "#388e3c" }}>
                             {(c.priority ?? "regular").toUpperCase()}
                           </div>
-                          <div style={{ fontSize: 9, fontWeight: 700, padding: "3px 8px", borderRadius: 4, background: "oklch(0.720 0.180 250 / 10%)", color: "oklch(0.720 0.180 250)" }}>
+                          <div style={{ fontSize: 9, fontWeight: 700, padding: "3px 8px", borderRadius: 4, background: "oklch(0.720 0.180 250 / 10%)", color: "var(--primary)" }}>
                             {(c.status ?? "").replace(/_/g, " ").toUpperCase()}
                           </div>
                           {isManager && (
@@ -334,7 +334,7 @@ export default function TeamWorkload() {
                           )}
                           <button
                             onClick={(e) => { e.stopPropagation(); navigate(`/cms?case=${c.id}`); }}
-                            style={{ fontSize: 10, fontWeight: 600, color: "oklch(0.720 0.180 250)", background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}
+                            style={{ fontSize: 10, fontWeight: 600, color: "var(--primary)", background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}
                           >
                             Open <ArrowRight size={10} />
                           </button>
@@ -348,7 +348,7 @@ export default function TeamWorkload() {
                               value={reassignTarget}
                               onChange={e => setReassignTarget(e.target.value)}
                               onClick={e => e.stopPropagation()}
-                              style={{ flex: 1, fontSize: 11, background: "oklch(0.150 0.010 250)", color: "oklch(0.920 0.004 250)", border: "1px solid oklch(1 0 0 / 15%)", borderRadius: 6, padding: "6px 10px" }}
+                              style={{ flex: 1, fontSize: 11, background: "var(--card)", color: "var(--foreground)", border: "1px solid var(--border)", borderRadius: 6, padding: "6px 10px" }}
                             >
                               <option value="">— Select analyst —</option>
                               {analysts
@@ -372,7 +372,7 @@ export default function TeamWorkload() {
                             </button>
                             <button
                               onClick={(e) => { e.stopPropagation(); setReassigningCaseId(null); setReassignTarget(""); }}
-                              style={{ fontSize: 10, color: "oklch(0.540 0.012 250)", background: "none", border: "none", cursor: "pointer" }}
+                              style={{ fontSize: 10, color: "var(--muted-foreground)", background: "none", border: "none", cursor: "pointer" }}
                             >
                               Cancel
                             </button>

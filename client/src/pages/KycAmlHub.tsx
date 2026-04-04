@@ -33,11 +33,11 @@ const RISK_COLORS: Record<string, string> = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  draft: "bg-slate-500/15 text-slate-400",
+  draft: "bg-slate-500/15 text-muted-foreground",
   in_review: "bg-blue-500/15 text-blue-400",
   approved: "bg-emerald-500/15 text-emerald-400",
   escalated: "bg-red-500/15 text-red-400",
-  closed: "bg-slate-500/15 text-slate-300",
+  closed: "bg-slate-500/15 text-foreground",
 };
 
 // AML Social Media & Known Site Search Platforms
@@ -137,22 +137,22 @@ function ProfileDetail({ profile, onClose, onSave, onDelete, onGenerateSar }: {
     <div className="mt-4 bg-white/5 border border-white/10 rounded-xl p-5">
       <div className="flex items-start justify-between mb-4">
         <div>
-          <h3 className="text-lg font-bold text-white">{form.subjectName}</h3>
-          <p className="text-white/40 text-sm">{form.profileRef} · {form.subjectType}</p>
+          <h3 className="text-lg font-bold text-foreground">{form.subjectName}</h3>
+          <p className="text-foreground/40 text-sm">{form.profileRef} · {form.subjectType}</p>
         </div>
         <div className="flex gap-2">
           {hasChanges && (
-            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => { onSave(form); setHasChanges(false); }}>
+            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-foreground text-xs" onClick={() => { onSave(form); setHasChanges(false); }}>
               Save Changes
             </Button>
           )}
           <Button size="sm" variant="outline" className="border-amber-500/30 text-amber-300 hover:text-amber-200 gap-1" onClick={onGenerateSar}>
             <AlertTriangle size={14} /> Generate SAR
           </Button>
-          <Button size="sm" variant="outline" className="border-white/10 text-white/60 hover:text-white" onClick={onDelete}>
+          <Button size="sm" variant="outline" className="border-white/10 text-foreground/60 hover:text-foreground" onClick={onDelete}>
             <Trash2 size={14} />
           </Button>
-          <Button size="sm" variant="outline" className="border-white/10 text-white/60 hover:text-white" onClick={onClose}>
+          <Button size="sm" variant="outline" className="border-white/10 text-foreground/60 hover:text-foreground" onClick={onClose}>
             ✕
           </Button>
         </div>
@@ -167,11 +167,11 @@ function ProfileDetail({ profile, onClose, onSave, onDelete, onGenerateSar }: {
           { label: "Adverse Media", value: form.adverseMediaHit ? "YES" : "No" },
         ].map(f => (
           <div key={f.label} className="bg-white/5 rounded-lg p-3">
-            <div className="text-white/40 text-xs mb-1">{f.label}</div>
+            <div className="text-foreground/40 text-xs mb-1">{f.label}</div>
             {f.badge ? (
               <Badge className={`${RISK_COLORS[form.overallRisk] || ""} border text-sm`}>{f.value}</Badge>
             ) : (
-              <div className={`text-sm font-medium ${f.value === "YES" ? "text-red-400" : "text-white/80"}`}>{f.value}</div>
+              <div className={`text-sm font-medium ${f.value === "YES" ? "text-red-400" : "text-foreground/80"}`}>{f.value}</div>
             )}
           </div>
         ))}
@@ -187,7 +187,7 @@ function ProfileDetail({ profile, onClose, onSave, onDelete, onGenerateSar }: {
             { value: "notes", label: "Notes & Analysis" },
           ].map(t => (
             <TabsTrigger key={t.value} value={t.value}
-              className="data-[state=active]:border-b-2 data-[state=active]:border-emerald-500 data-[state=active]:text-emerald-400 rounded-none text-white/50 text-xs px-3">
+              className="data-[state=active]:border-b-2 data-[state=active]:border-emerald-500 data-[state=active]:text-emerald-400 rounded-none text-foreground/50 text-xs px-3">
               {t.label}
             </TabsTrigger>
           ))}
@@ -197,13 +197,13 @@ function ProfileDetail({ profile, onClose, onSave, onDelete, onGenerateSar }: {
         <TabsContent value="info" className="mt-0 space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-white/50 text-xs mb-1 block">Subject Name</label>
-              <Input value={form.subjectName} onChange={e => updateField("subjectName", e.target.value)} className="bg-white/5 border-white/10 text-white text-sm" />
+              <label className="text-foreground/50 text-xs mb-1 block">Subject Name</label>
+              <Input value={form.subjectName} onChange={e => updateField("subjectName", e.target.value)} className="bg-white/5 border-white/10 text-foreground text-sm" />
             </div>
             <div>
-              <label className="text-white/50 text-xs mb-1 block">Subject Type</label>
+              <label className="text-foreground/50 text-xs mb-1 block">Subject Type</label>
               <Select value={form.subjectType} onValueChange={v => updateField("subjectType", v)}>
-                <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="bg-white/5 border-white/10 text-foreground text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent className="bg-[#1a2035] border-white/10">
                   {["Individual", "Entity", "Trust", "Fund", "PEP", "Unknown"].map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                 </SelectContent>
@@ -212,50 +212,50 @@ function ProfileDetail({ profile, onClose, onSave, onDelete, onGenerateSar }: {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="text-white/50 text-xs mb-1 block">Date of Birth</label>
-              <Input type="date" value={form.dateOfBirth || ""} onChange={e => updateField("dateOfBirth", e.target.value)} className="bg-white/5 border-white/10 text-white text-sm" />
+              <label className="text-foreground/50 text-xs mb-1 block">Date of Birth</label>
+              <Input type="date" value={form.dateOfBirth || ""} onChange={e => updateField("dateOfBirth", e.target.value)} className="bg-white/5 border-white/10 text-foreground text-sm" />
             </div>
             <div>
-              <label className="text-white/50 text-xs mb-1 block">Nationality</label>
-              <Input value={form.nationality || ""} onChange={e => updateField("nationality", e.target.value)} className="bg-white/5 border-white/10 text-white text-sm" />
+              <label className="text-foreground/50 text-xs mb-1 block">Nationality</label>
+              <Input value={form.nationality || ""} onChange={e => updateField("nationality", e.target.value)} className="bg-white/5 border-white/10 text-foreground text-sm" />
             </div>
             <div>
-              <label className="text-white/50 text-xs mb-1 block">Residence Country</label>
-              <Input value={form.residenceCountry || ""} onChange={e => updateField("residenceCountry", e.target.value)} className="bg-white/5 border-white/10 text-white text-sm" />
+              <label className="text-foreground/50 text-xs mb-1 block">Residence Country</label>
+              <Input value={form.residenceCountry || ""} onChange={e => updateField("residenceCountry", e.target.value)} className="bg-white/5 border-white/10 text-foreground text-sm" />
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-white/50 text-xs mb-1 block">Occupation</label>
-              <Input value={form.occupation || ""} onChange={e => updateField("occupation", e.target.value)} className="bg-white/5 border-white/10 text-white text-sm" />
+              <label className="text-foreground/50 text-xs mb-1 block">Occupation</label>
+              <Input value={form.occupation || ""} onChange={e => updateField("occupation", e.target.value)} className="bg-white/5 border-white/10 text-foreground text-sm" />
             </div>
             <div>
-              <label className="text-white/50 text-xs mb-1 block">Employer</label>
-              <Input value={form.employer || ""} onChange={e => updateField("employer", e.target.value)} className="bg-white/5 border-white/10 text-white text-sm" />
+              <label className="text-foreground/50 text-xs mb-1 block">Employer</label>
+              <Input value={form.employer || ""} onChange={e => updateField("employer", e.target.value)} className="bg-white/5 border-white/10 text-foreground text-sm" />
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="text-white/50 text-xs mb-1 block">PEP Status</label>
+              <label className="text-foreground/50 text-xs mb-1 block">PEP Status</label>
               <Select value={form.pepStatus || "None"} onValueChange={v => updateField("pepStatus", v)}>
-                <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="bg-white/5 border-white/10 text-foreground text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent className="bg-[#1a2035] border-white/10">
                   {["None", "Domestic PEP", "Foreign PEP", "International Organisation", "PEP Associate", "PEP Family Member"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-white/50 text-xs">Sanctions Hit</label>
+              <label className="text-foreground/50 text-xs">Sanctions Hit</label>
               <button onClick={() => updateField("sanctionsHit", !form.sanctionsHit)}
-                className={`flex items-center gap-2 p-2 rounded-lg border text-sm transition-all ${form.sanctionsHit ? "bg-red-500/20 border-red-500/30 text-red-400" : "bg-white/5 border-white/10 text-white/50"}`}>
+                className={`flex items-center gap-2 p-2 rounded-lg border text-sm transition-all ${form.sanctionsHit ? "bg-red-500/20 border-red-500/30 text-red-400" : "bg-white/5 border-white/10 text-foreground/50"}`}>
                 {form.sanctionsHit ? <AlertOctagon size={14} /> : <CheckCircle size={14} />}
                 {form.sanctionsHit ? "YES" : "No"}
               </button>
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-white/50 text-xs">Adverse Media</label>
+              <label className="text-foreground/50 text-xs">Adverse Media</label>
               <button onClick={() => updateField("adverseMediaHit", !form.adverseMediaHit)}
-                className={`flex items-center gap-2 p-2 rounded-lg border text-sm transition-all ${form.adverseMediaHit ? "bg-orange-500/20 border-orange-500/30 text-orange-400" : "bg-white/5 border-white/10 text-white/50"}`}>
+                className={`flex items-center gap-2 p-2 rounded-lg border text-sm transition-all ${form.adverseMediaHit ? "bg-orange-500/20 border-orange-500/30 text-orange-400" : "bg-white/5 border-white/10 text-foreground/50"}`}>
                 {form.adverseMediaHit ? <AlertTriangle size={14} /> : <CheckCircle size={14} />}
                 {form.adverseMediaHit ? "YES" : "No"}
               </button>
@@ -263,18 +263,18 @@ function ProfileDetail({ profile, onClose, onSave, onDelete, onGenerateSar }: {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-white/50 text-xs mb-1 block">Workflow Status</label>
+              <label className="text-foreground/50 text-xs mb-1 block">Workflow Status</label>
               <Select value={form.workflowStatus || "draft"} onValueChange={v => updateField("workflowStatus", v)}>
-                <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="bg-white/5 border-white/10 text-foreground text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent className="bg-[#1a2035] border-white/10">
                   {["draft", "in_review", "approved", "escalated", "closed"].map(s => <SelectItem key={s} value={s}>{s.replace("_", " ")}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <label className="text-white/50 text-xs mb-1 block">Overall Risk</label>
+              <label className="text-foreground/50 text-xs mb-1 block">Overall Risk</label>
               <Select value={form.overallRisk || "Low"} onValueChange={v => updateField("overallRisk", v)}>
-                <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="bg-white/5 border-white/10 text-foreground text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent className="bg-[#1a2035] border-white/10">
                   {["Low", "Medium", "High", "Critical"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                 </SelectContent>
@@ -326,12 +326,12 @@ function ProfileDetail({ profile, onClose, onSave, onDelete, onGenerateSar }: {
               const flags = JSON.parse(form.amlRedFlags);
               return flags.length > 0 ? (
                 <div className="bg-white/5 border border-white/10 rounded-xl p-4">
-                  <div className="text-white/50 text-xs font-medium uppercase mb-2">AML Red Flags ({flags.length})</div>
+                  <div className="text-foreground/50 text-xs font-medium uppercase mb-2">AML Red Flags ({flags.length})</div>
                   <div className="space-y-1">
                     {flags.map((f: any, i: number) => (
                       <div key={i} className="flex items-center gap-2 text-sm">
                         <AlertTriangle size={12} className={f.severity === "High" || f.severity === "Critical" ? "text-red-400" : "text-amber-400"} />
-                        <span className="text-white/70 flex-1">{f.flag}</span>
+                        <span className="text-foreground/70 flex-1">{f.flag}</span>
                         <Badge className={`text-xs ${f.severity === "Critical" ? "bg-red-500/20 text-red-400" : f.severity === "High" ? "bg-orange-500/20 text-orange-400" : "bg-amber-500/20 text-amber-400"}`}>{f.severity}</Badge>
                       </div>
                     ))}
@@ -474,7 +474,7 @@ export default function KycAmlHub() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0f1e] text-white p-6">
+    <div className="min-h-screen bg-[#0a0f1e] text-foreground p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
@@ -482,11 +482,11 @@ export default function KycAmlHub() {
             <Shield size={20} className="text-emerald-400" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white">KYC / AML Intelligence Hub</h1>
-            <p className="text-white/40 text-sm">Subject profiling · AI risk scoring · AML search · Archive & audit trail</p>
+            <h1 className="text-xl font-bold text-foreground">KYC / AML Intelligence Hub</h1>
+            <p className="text-foreground/40 text-sm">Subject profiling · AI risk scoring · AML search · Archive & audit trail</p>
           </div>
         </div>
-        <Button onClick={() => setShowNewProfile(true)} className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
+        <Button onClick={() => setShowNewProfile(true)} className="bg-emerald-600 hover:bg-emerald-700 text-foreground gap-2">
           <Plus size={16} /> New KYC Profile
         </Button>
       </div>
@@ -502,8 +502,8 @@ export default function KycAmlHub() {
             { label: "Searches (30d)", value: stats.recentSearches, icon: <Search size={16} />, color: "text-emerald-400" },
           ].map(s => (
             <div key={s.label} className="bg-white/5 border border-white/10 rounded-xl p-3">
-              <div className={`flex items-center gap-2 ${s.color} mb-1`}>{s.icon}<span className="text-xs text-white/50">{s.label}</span></div>
-              <div className="text-2xl font-bold text-white">{s.value}</div>
+              <div className={`flex items-center gap-2 ${s.color} mb-1`}>{s.icon}<span className="text-xs text-foreground/50">{s.label}</span></div>
+              <div className="text-2xl font-bold text-foreground">{s.value}</div>
             </div>
           ))}
         </div>
@@ -521,11 +521,11 @@ export default function KycAmlHub() {
         <TabsContent value="profiles">
           <div className="flex gap-3 mb-4">
             <div className="relative flex-1">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
-              <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name or reference..." className="pl-9 bg-white/5 border-white/10 text-white placeholder:text-white/30" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/40" />
+              <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name or reference..." className="pl-9 bg-white/5 border-white/10 text-foreground placeholder:text-foreground/30" />
             </div>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-40 bg-white/5 border-white/10 text-white">
+              <SelectTrigger className="w-40 bg-white/5 border-white/10 text-foreground">
                 <SelectValue placeholder="All statuses" />
               </SelectTrigger>
               <SelectContent className="bg-[#1a2035] border-white/10">
@@ -539,7 +539,7 @@ export default function KycAmlHub() {
 
           <div className="grid grid-cols-1 gap-2">
             {(profiles as Profile[]).length === 0 ? (
-              <div className="text-center py-16 text-white/30">
+              <div className="text-center py-16 text-foreground/30">
                 <Shield size={40} className="mx-auto mb-3 opacity-30" />
                 <p>No KYC profiles yet. Create your first profile to begin.</p>
               </div>
@@ -547,21 +547,21 @@ export default function KycAmlHub() {
               (profiles as Profile[]).map(p => (
                 <div key={p.id} onClick={() => setSelectedProfile(p)}
                   className={`flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-all ${selectedProfile?.id === p.id ? "bg-emerald-500/10 border-emerald-500/30" : "bg-white/3 border-white/8 hover:bg-white/6 hover:border-white/15"}`}>
-                  <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center text-white/60 flex-shrink-0">
+                  <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center text-foreground/60 flex-shrink-0">
                     {p.subjectType === "Individual" ? <User size={16} /> : <Building2 size={16} />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="font-medium text-white truncate">{p.subjectName}</span>
+                      <span className="font-medium text-foreground truncate">{p.subjectName}</span>
                       {p.sanctionsHit && <Badge className="bg-red-500/20 text-red-400 border-red-500/30 text-xs px-1">SANCTIONS</Badge>}
                       {p.pepStatus && p.pepStatus !== "None" && <Badge className="bg-amber-500/20 text-amber-400 border-amber-500/30 text-xs px-1">PEP</Badge>}
                     </div>
-                    <div className="text-white/40 text-xs mt-0.5">{p.profileRef} · {p.subjectType} · {p.nationality || "Unknown nationality"}</div>
+                    <div className="text-foreground/40 text-xs mt-0.5">{p.profileRef} · {p.subjectType} · {p.nationality || "Unknown nationality"}</div>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <Badge className={`${RISK_COLORS[p.overallRisk] || ""} border text-xs`}>{p.overallRisk}</Badge>
                     <Badge className={`${STATUS_COLORS[p.workflowStatus] || ""} text-xs`}>{p.workflowStatus?.replace("_", " ")}</Badge>
-                    <ChevronRight size={14} className="text-white/30" />
+                    <ChevronRight size={14} className="text-foreground/30" />
                   </div>
                 </div>
               ))
@@ -589,20 +589,20 @@ export default function KycAmlHub() {
               <AlertTriangle size={18} className="text-amber-400 flex-shrink-0 mt-0.5" />
               <div>
                 <div className="text-amber-400 font-medium text-sm mb-1">GDPR / Data Protection Notice</div>
-                <p className="text-white/60 text-xs">All searches must have a documented lawful basis under GDPR Article 6. Searches are logged for audit purposes. Only conduct searches where you have a legitimate investigative purpose. Do not search for personal data without authorisation.</p>
+                <p className="text-foreground/60 text-xs">All searches must have a documented lawful basis under GDPR Article 6. Searches are logged for audit purposes. Only conduct searches where you have a legitimate investigative purpose. Do not search for personal data without authorisation.</p>
               </div>
             </div>
           </div>
 
           <div className="flex gap-3 mb-5">
             <div className="relative flex-1">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/40" />
               <Input value={amlSearch} onChange={e => setAmlSearch(e.target.value)}
                 placeholder="Enter name, company, wallet address, email, phone, domain..."
-                className="pl-9 bg-white/5 border-white/10 text-white placeholder:text-white/30 text-sm" />
+                className="pl-9 bg-white/5 border-white/10 text-foreground placeholder:text-foreground/30 text-sm" />
             </div>
             {amlSearch.trim() && (
-              <Button size="sm" variant="outline" className="border-white/10 text-white/60 gap-1 text-xs"
+              <Button size="sm" variant="outline" className="border-white/10 text-foreground/60 gap-1 text-xs"
                 onClick={() => {
                   // Launch all social media platforms at once
                   const socials = AML_PLATFORMS.filter(p => ["twitter", "linkedin", "facebook", "instagram", "youtube"].includes(p.id));
@@ -624,7 +624,7 @@ export default function KycAmlHub() {
             ].map(group => (
               <div key={group.section}>
                 <div className="flex items-center justify-between mb-2">
-                  <div className="text-white/50 text-xs font-medium uppercase tracking-wider">{group.section}</div>
+                  <div className="text-foreground/50 text-xs font-medium uppercase tracking-wider">{group.section}</div>
                   {amlSearch.trim() && (
                     <button onClick={() => {
                       group.platforms.forEach((p, i) => setTimeout(() => handlePlatformSearch(p), i * 300));
@@ -640,8 +640,8 @@ export default function KycAmlHub() {
                     <button key={platform.id} onClick={() => handlePlatformSearch(platform)}
                       className="flex items-center gap-2 p-3 bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/20 transition-all text-left group">
                       <span style={{ color: platform.color }}>{platform.icon}</span>
-                      <span className="text-white/70 text-sm group-hover:text-white transition-colors">{platform.label}</span>
-                      <ExternalLink size={10} className="ml-auto text-white/20 group-hover:text-white/50" />
+                      <span className="text-foreground/70 text-sm group-hover:text-foreground transition-colors">{platform.label}</span>
+                      <ExternalLink size={10} className="ml-auto text-foreground/20 group-hover:text-foreground/50" />
                     </button>
                   ))}
                 </div>
@@ -650,8 +650,8 @@ export default function KycAmlHub() {
           </div>
 
           <div className="mt-5 bg-white/5 border border-white/10 rounded-xl p-4">
-            <div className="text-white/50 text-xs font-medium uppercase tracking-wider mb-3">AML Typologies to Look For</div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm text-white/60">
+            <div className="text-foreground/50 text-xs font-medium uppercase tracking-wider mb-3">AML Typologies to Look For</div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm text-foreground/60">
               {[
                 "Unusual lifestyle inconsistent with known income",
                 "References to offshore accounts or tax havens",
@@ -673,22 +673,22 @@ export default function KycAmlHub() {
 
         {/* ─── AML Red Flags Reference Tab ──────────────────────────────────── */}
         <TabsContent value="red-flags">
-          <div className="mb-4 text-white/50 text-sm">
+          <div className="mb-4 text-foreground/50 text-sm">
             Reference checklist of AML red flags based on FATF guidance, JMLSG, and FinCEN advisories. Select flags to include in AI risk analysis.
           </div>
           {["Transaction", "Corporate", "Geographic", "Subject", "Crypto", "Behaviour"].map(category => {
             const flags = AML_RED_FLAGS.filter(f => f.category === category);
             return (
               <div key={category} className="mb-4">
-                <div className="text-white/50 text-xs font-medium uppercase tracking-wider mb-2">{category} Red Flags</div>
+                <div className="text-foreground/50 text-xs font-medium uppercase tracking-wider mb-2">{category} Red Flags</div>
                 <div className="space-y-1">
                   {flags.map((f, i) => (
                     <div key={i} onClick={() => setSelectedFlags(prev => prev.includes(f.flag) ? prev.filter(x => x !== f.flag) : [...prev, f.flag])}
                       className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all ${selectedFlags.includes(f.flag) ? "bg-red-500/15 border-red-500/30" : "bg-white/3 border-white/8 hover:bg-white/6"}`}>
                       <div className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 ${selectedFlags.includes(f.flag) ? "bg-red-500 border-red-500" : "border-white/30"}`}>
-                        {selectedFlags.includes(f.flag) && <CheckCircle size={12} className="text-white" />}
+                        {selectedFlags.includes(f.flag) && <CheckCircle size={12} className="text-foreground" />}
                       </div>
-                      <span className="text-white/80 text-sm flex-1">{f.flag}</span>
+                      <span className="text-foreground/80 text-sm flex-1">{f.flag}</span>
                       <Badge className={`text-xs flex-shrink-0 ${f.severity === "Critical" ? "bg-red-500/20 text-red-400" : f.severity === "High" ? "bg-orange-500/20 text-orange-400" : "bg-amber-500/20 text-amber-400"}`}>{f.severity}</Badge>
                     </div>
                   ))}
@@ -701,7 +701,7 @@ export default function KycAmlHub() {
               <span className="text-red-300 text-sm">{selectedFlags.length} red flag(s) selected</span>
               <div className="flex gap-2">
                 <Button size="sm" variant="outline" className="border-red-500/30 text-red-300" onClick={() => setSelectedFlags([])}>Clear</Button>
-                <Button size="sm" className="bg-red-600 hover:bg-red-700 text-white" onClick={() => { setActiveTab("ai-analysis"); handleAiAnalyse(); }}>
+                <Button size="sm" className="bg-red-600 hover:bg-red-700 text-foreground" onClick={() => { setActiveTab("ai-analysis"); handleAiAnalyse(); }}>
                   <Brain size={14} className="mr-1" /> Run AI Analysis
                 </Button>
               </div>
@@ -714,17 +714,17 @@ export default function KycAmlHub() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <div className="space-y-4">
               <div className="bg-white/5 border border-white/10 rounded-xl p-4">
-                <h3 className="text-white font-medium mb-3 flex items-center gap-2"><Brain size={16} className="text-emerald-400" /> Subject Details for AI Analysis</h3>
+                <h3 className="text-foreground font-medium mb-3 flex items-center gap-2"><Brain size={16} className="text-emerald-400" /> Subject Details for AI Analysis</h3>
                 <div className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-white/50 text-xs mb-1 block">Subject Name *</label>
-                      <Input value={form.subjectName} onChange={e => setForm(f => ({ ...f, subjectName: e.target.value }))} className="bg-white/5 border-white/10 text-white text-sm" placeholder="Full name or entity name" />
+                      <label className="text-foreground/50 text-xs mb-1 block">Subject Name *</label>
+                      <Input value={form.subjectName} onChange={e => setForm(f => ({ ...f, subjectName: e.target.value }))} className="bg-white/5 border-white/10 text-foreground text-sm" placeholder="Full name or entity name" />
                     </div>
                     <div>
-                      <label className="text-white/50 text-xs mb-1 block">Subject Type</label>
+                      <label className="text-foreground/50 text-xs mb-1 block">Subject Type</label>
                       <Select value={form.subjectType} onValueChange={v => setForm(f => ({ ...f, subjectType: v }))}>
-                        <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="bg-white/5 border-white/10 text-foreground text-sm"><SelectValue /></SelectTrigger>
                         <SelectContent className="bg-[#1a2035] border-white/10">
                           {["Individual", "Entity", "Trust", "Fund", "PEP", "Unknown"].map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                         </SelectContent>
@@ -733,12 +733,12 @@ export default function KycAmlHub() {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-white/50 text-xs mb-1 block">Nationality</label>
-                      <Input value={form.nationality} onChange={e => setForm(f => ({ ...f, nationality: e.target.value }))} className="bg-white/5 border-white/10 text-white text-sm" placeholder="e.g. British" />
+                      <label className="text-foreground/50 text-xs mb-1 block">Nationality</label>
+                      <Input value={form.nationality} onChange={e => setForm(f => ({ ...f, nationality: e.target.value }))} className="bg-white/5 border-white/10 text-foreground text-sm" placeholder="e.g. British" />
                     </div>
                     <div>
-                      <label className="text-white/50 text-xs mb-1 block">Occupation</label>
-                      <Input value={form.occupation} onChange={e => setForm(f => ({ ...f, occupation: e.target.value }))} className="bg-white/5 border-white/10 text-white text-sm" placeholder="e.g. Director" />
+                      <label className="text-foreground/50 text-xs mb-1 block">Occupation</label>
+                      <Input value={form.occupation} onChange={e => setForm(f => ({ ...f, occupation: e.target.value }))} className="bg-white/5 border-white/10 text-foreground text-sm" placeholder="e.g. Director" />
                     </div>
                   </div>
                   <SectionEditor
@@ -751,26 +751,26 @@ export default function KycAmlHub() {
                   />
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="text-white/50 text-xs mb-1 block">PEP Status</label>
+                      <label className="text-foreground/50 text-xs mb-1 block">PEP Status</label>
                       <Select value={form.pepStatus} onValueChange={v => setForm(f => ({ ...f, pepStatus: v }))}>
-                        <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="bg-white/5 border-white/10 text-foreground text-sm"><SelectValue /></SelectTrigger>
                         <SelectContent className="bg-[#1a2035] border-white/10">
                           {["None", "Domestic PEP", "Foreign PEP", "International Organisation", "PEP Associate", "PEP Family Member"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                         </SelectContent>
                       </Select>
                     </div>
                     <div className="flex flex-col gap-1">
-                      <label className="text-white/50 text-xs">Sanctions Hit</label>
+                      <label className="text-foreground/50 text-xs">Sanctions Hit</label>
                       <button onClick={() => setForm(f => ({ ...f, sanctionsHit: !f.sanctionsHit }))}
-                        className={`flex items-center gap-2 p-2 rounded-lg border text-sm transition-all ${form.sanctionsHit ? "bg-red-500/20 border-red-500/30 text-red-400" : "bg-white/5 border-white/10 text-white/50"}`}>
+                        className={`flex items-center gap-2 p-2 rounded-lg border text-sm transition-all ${form.sanctionsHit ? "bg-red-500/20 border-red-500/30 text-red-400" : "bg-white/5 border-white/10 text-foreground/50"}`}>
                         {form.sanctionsHit ? <AlertOctagon size={14} /> : <CheckCircle size={14} />}
                         {form.sanctionsHit ? "YES" : "No"}
                       </button>
                     </div>
                     <div className="flex flex-col gap-1">
-                      <label className="text-white/50 text-xs">Adverse Media</label>
+                      <label className="text-foreground/50 text-xs">Adverse Media</label>
                       <button onClick={() => setForm(f => ({ ...f, adverseMediaHit: !f.adverseMediaHit }))}
-                        className={`flex items-center gap-2 p-2 rounded-lg border text-sm transition-all ${form.adverseMediaHit ? "bg-orange-500/20 border-orange-500/30 text-orange-400" : "bg-white/5 border-white/10 text-white/50"}`}>
+                        className={`flex items-center gap-2 p-2 rounded-lg border text-sm transition-all ${form.adverseMediaHit ? "bg-orange-500/20 border-orange-500/30 text-orange-400" : "bg-white/5 border-white/10 text-foreground/50"}`}>
                         {form.adverseMediaHit ? <AlertTriangle size={14} /> : <CheckCircle size={14} />}
                         {form.adverseMediaHit ? "YES" : "No"}
                       </button>
@@ -779,7 +779,7 @@ export default function KycAmlHub() {
                   {selectedFlags.length > 0 && (
                     <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3">
                       <div className="text-red-400 text-xs font-medium mb-1">Selected Red Flags ({selectedFlags.length})</div>
-                      <div className="text-white/60 text-xs">{selectedFlags.slice(0, 3).join("; ")}{selectedFlags.length > 3 ? ` +${selectedFlags.length - 3} more` : ""}</div>
+                      <div className="text-foreground/60 text-xs">{selectedFlags.slice(0, 3).join("; ")}{selectedFlags.length > 3 ? ` +${selectedFlags.length - 3} more` : ""}</div>
                     </div>
                   )}
                   <SectionEditor
@@ -791,7 +791,7 @@ export default function KycAmlHub() {
                     placeholder="Any additional context for the AI analysis..."
                   />
                   <Button onClick={handleAiAnalyse} disabled={aiAnalysing || !form.subjectName}
-                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-foreground gap-2">
                     {aiAnalysing ? <><RefreshCw size={14} className="animate-spin" /> Analysing...</> : <><Brain size={14} /> Run AI Risk Analysis</>}
                   </Button>
                 </div>
@@ -801,7 +801,7 @@ export default function KycAmlHub() {
             {/* AI Results */}
             <div>
               {!aiResult && !aiAnalysing && (
-                <div className="h-full flex items-center justify-center text-white/20 text-sm text-center p-8">
+                <div className="h-full flex items-center justify-center text-foreground/20 text-sm text-center p-8">
                   <div>
                     <Brain size={40} className="mx-auto mb-3 opacity-30" />
                     <p>Enter subject details and click "Run AI Risk Analysis" to generate an AI-powered KYC risk assessment</p>
@@ -812,7 +812,7 @@ export default function KycAmlHub() {
                 <div className="h-full flex items-center justify-center">
                   <div className="text-center">
                     <RefreshCw size={32} className="animate-spin text-emerald-400 mx-auto mb-3" />
-                    <p className="text-white/50 text-sm">AI is analysing risk profile...</p>
+                    <p className="text-foreground/50 text-sm">AI is analysing risk profile...</p>
                   </div>
                 </div>
               )}
@@ -826,14 +826,14 @@ export default function KycAmlHub() {
 
                   {aiResult.redFlags?.length > 0 && (
                     <div className="bg-white/5 border border-white/10 rounded-xl p-4">
-                      <div className="text-white/50 text-xs font-medium uppercase mb-2">Red Flags Identified ({aiResult.redFlags.length})</div>
+                      <div className="text-foreground/50 text-xs font-medium uppercase mb-2">Red Flags Identified ({aiResult.redFlags.length})</div>
                       <div className="space-y-2">
                         {aiResult.redFlags.map((f: any, i: number) => (
                           <div key={i} className="flex items-start gap-2 text-sm">
                             <AlertTriangle size={12} className={`flex-shrink-0 mt-0.5 ${f.severity === "High" || f.severity === "Critical" ? "text-red-400" : "text-amber-400"}`} />
                             <div className="flex-1">
-                              <div className="text-white/80">{f.flag}</div>
-                              {f.notes && <div className="text-white/40 text-xs">{f.notes}</div>}
+                              <div className="text-foreground/80">{f.flag}</div>
+                              {f.notes && <div className="text-foreground/40 text-xs">{f.notes}</div>}
                             </div>
                             <Badge className={`ml-auto flex-shrink-0 text-xs ${f.severity === "Critical" ? "bg-red-500/20 text-red-400" : f.severity === "High" ? "bg-orange-500/15 text-orange-400" : "bg-amber-500/15 text-amber-400"}`}>{f.severity}</Badge>
                           </div>
@@ -844,10 +844,10 @@ export default function KycAmlHub() {
 
                   {aiResult.eddSteps?.length > 0 && (
                     <div className="bg-white/5 border border-white/10 rounded-xl p-4">
-                      <div className="text-white/50 text-xs font-medium uppercase mb-2">Recommended EDD Steps</div>
+                      <div className="text-foreground/50 text-xs font-medium uppercase mb-2">Recommended EDD Steps</div>
                       <div className="space-y-1">
                         {aiResult.eddSteps.map((s: string, i: number) => (
-                          <div key={i} className="flex items-start gap-2 text-sm text-white/70">
+                          <div key={i} className="flex items-start gap-2 text-sm text-foreground/70">
                             <span className="text-emerald-400 flex-shrink-0">{i + 1}.</span>{s}
                           </div>
                         ))}
@@ -857,7 +857,7 @@ export default function KycAmlHub() {
 
                   {aiResult.typologies?.length > 0 && (
                     <div className="bg-white/5 border border-white/10 rounded-xl p-4">
-                      <div className="text-white/50 text-xs font-medium uppercase mb-2">Applicable Typologies</div>
+                      <div className="text-foreground/50 text-xs font-medium uppercase mb-2">Applicable Typologies</div>
                       <div className="flex flex-wrap gap-2">
                         {aiResult.typologies.map((t: string, i: number) => (
                           <Badge key={i} className="bg-purple-500/15 text-purple-400 border-purple-500/30 border text-xs">{t}</Badge>
@@ -881,7 +881,7 @@ export default function KycAmlHub() {
                       amlRedFlags: JSON.stringify(aiResult.redFlags || []),
                       notes: form.notes,
                     });
-                  }} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
+                  }} className="w-full bg-emerald-600 hover:bg-emerald-700 text-foreground gap-2">
                     <Plus size={14} /> Save as KYC Profile
                   </Button>
                 </div>
@@ -893,29 +893,29 @@ export default function KycAmlHub() {
 
       {/* New Profile Dialog */}
       <Dialog open={showNewProfile} onOpenChange={setShowNewProfile}>
-        <DialogContent className="bg-[#0f1629] border-white/10 text-white max-w-lg">
+        <DialogContent className="bg-[#0f1629] border-white/10 text-foreground max-w-lg">
           <DialogHeader>
-            <DialogTitle className="text-white flex items-center gap-2"><Shield size={18} className="text-emerald-400" /> New KYC Profile</DialogTitle>
+            <DialogTitle className="text-foreground flex items-center gap-2"><Shield size={18} className="text-emerald-400" /> New KYC Profile</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <label className="text-white/50 text-xs mb-1 block">Subject Name *</label>
-              <Input value={form.subjectName} onChange={e => setForm(f => ({ ...f, subjectName: e.target.value }))} className="bg-white/5 border-white/10 text-white" placeholder="Full name or entity name" />
+              <label className="text-foreground/50 text-xs mb-1 block">Subject Name *</label>
+              <Input value={form.subjectName} onChange={e => setForm(f => ({ ...f, subjectName: e.target.value }))} className="bg-white/5 border-white/10 text-foreground" placeholder="Full name or entity name" />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-white/50 text-xs mb-1 block">Subject Type</label>
+                <label className="text-foreground/50 text-xs mb-1 block">Subject Type</label>
                 <Select value={form.subjectType} onValueChange={v => setForm(f => ({ ...f, subjectType: v }))}>
-                  <SelectTrigger className="bg-white/5 border-white/10 text-white"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="bg-white/5 border-white/10 text-foreground"><SelectValue /></SelectTrigger>
                   <SelectContent className="bg-[#1a2035] border-white/10">
                     {["Individual", "Entity", "Trust", "Fund", "PEP", "Unknown"].map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <label className="text-white/50 text-xs mb-1 block">Overall Risk</label>
+                <label className="text-foreground/50 text-xs mb-1 block">Overall Risk</label>
                 <Select value={form.overallRisk} onValueChange={v => setForm(f => ({ ...f, overallRisk: v }))}>
-                  <SelectTrigger className="bg-white/5 border-white/10 text-white"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="bg-white/5 border-white/10 text-foreground"><SelectValue /></SelectTrigger>
                   <SelectContent className="bg-[#1a2035] border-white/10">
                     {["Low", "Medium", "High", "Critical"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                   </SelectContent>
@@ -924,24 +924,24 @@ export default function KycAmlHub() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-white/50 text-xs mb-1 block">Nationality</label>
-                <Input value={form.nationality} onChange={e => setForm(f => ({ ...f, nationality: e.target.value }))} className="bg-white/5 border-white/10 text-white" />
+                <label className="text-foreground/50 text-xs mb-1 block">Nationality</label>
+                <Input value={form.nationality} onChange={e => setForm(f => ({ ...f, nationality: e.target.value }))} className="bg-white/5 border-white/10 text-foreground" />
               </div>
               <div>
-                <label className="text-white/50 text-xs mb-1 block">Occupation</label>
-                <Input value={form.occupation} onChange={e => setForm(f => ({ ...f, occupation: e.target.value }))} className="bg-white/5 border-white/10 text-white" />
+                <label className="text-foreground/50 text-xs mb-1 block">Occupation</label>
+                <Input value={form.occupation} onChange={e => setForm(f => ({ ...f, occupation: e.target.value }))} className="bg-white/5 border-white/10 text-foreground" />
               </div>
             </div>
             <div>
-              <label className="text-white/50 text-xs mb-1 block">Source of Wealth</label>
-              <Textarea value={form.sourceOfWealth} onChange={e => setForm(f => ({ ...f, sourceOfWealth: e.target.value }))} className="bg-white/5 border-white/10 text-white resize-none" rows={2} />
+              <label className="text-foreground/50 text-xs mb-1 block">Source of Wealth</label>
+              <Textarea value={form.sourceOfWealth} onChange={e => setForm(f => ({ ...f, sourceOfWealth: e.target.value }))} className="bg-white/5 border-white/10 text-foreground resize-none" rows={2} />
             </div>
             <div className="flex gap-3">
               <Button onClick={() => saveMutation.mutate({ subjectName: form.subjectName, subjectType: form.subjectType as any, nationality: form.nationality, occupation: form.occupation, sourceOfWealth: form.sourceOfWealth, overallRisk: form.overallRisk as any })}
-                disabled={!form.subjectName || saveMutation.isPending} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white">
+                disabled={!form.subjectName || saveMutation.isPending} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-foreground">
                 {saveMutation.isPending ? "Saving..." : "Create Profile"}
               </Button>
-              <Button variant="outline" onClick={() => setShowNewProfile(false)} className="border-white/10 text-white/60">Cancel</Button>
+              <Button variant="outline" onClick={() => setShowNewProfile(false)} className="border-white/10 text-foreground/60">Cancel</Button>
             </div>
           </div>
         </DialogContent>
@@ -949,7 +949,7 @@ export default function KycAmlHub() {
 
       {/* SAR Report Dialog */}
       <Dialog open={showSarDialog} onOpenChange={setShowSarDialog}>
-        <DialogContent className="bg-[#0f1629] border-white/10 text-white max-w-3xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="bg-[#0f1629] border-white/10 text-foreground max-w-3xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-amber-400">
               <AlertTriangle size={20} /> Suspicious Activity Report (SAR)
@@ -962,19 +962,19 @@ export default function KycAmlHub() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                 <div className="bg-white/5 rounded-lg p-3">
-                  <div className="text-white/40 text-xs mb-1">SAR Reference</div>
-                  <div className="font-mono text-white">{sarReport.sarReference}</div>
+                  <div className="text-foreground/40 text-xs mb-1">SAR Reference</div>
+                  <div className="font-mono text-foreground">{sarReport.sarReference}</div>
                 </div>
                 <div className="bg-white/5 rounded-lg p-3">
-                  <div className="text-white/40 text-xs mb-1">Generated</div>
-                  <div className="text-white">{new Date(sarReport.generatedAt).toLocaleString()}</div>
+                  <div className="text-foreground/40 text-xs mb-1">Generated</div>
+                  <div className="text-foreground">{new Date(sarReport.generatedAt).toLocaleString()}</div>
                 </div>
                 <div className="bg-white/5 rounded-lg p-3">
-                  <div className="text-white/40 text-xs mb-1">Subject</div>
-                  <div className="text-white">{sarReport.subjectName}</div>
+                  <div className="text-foreground/40 text-xs mb-1">Subject</div>
+                  <div className="text-foreground">{sarReport.subjectName}</div>
                 </div>
                 <div className="bg-white/5 rounded-lg p-3">
-                  <div className="text-white/40 text-xs mb-1">Risk Level</div>
+                  <div className="text-foreground/40 text-xs mb-1">Risk Level</div>
                   <Badge className={`${RISK_COLORS[sarReport.riskLevel] || ''} border text-xs`}>{sarReport.riskLevel}</Badge>
                 </div>
               </div>
@@ -989,13 +989,13 @@ export default function KycAmlHub() {
                 };
                 return sarReport[key] ? (
                   <div key={key} className="bg-white/5 rounded-lg p-4">
-                    <h4 className="text-sm font-semibold text-white mb-2">{titles[key]}</h4>
-                    <p className="text-white/70 text-sm whitespace-pre-wrap">{sarReport[key]}</p>
+                    <h4 className="text-sm font-semibold text-foreground mb-2">{titles[key]}</h4>
+                    <p className="text-foreground/70 text-sm whitespace-pre-wrap">{sarReport[key]}</p>
                   </div>
                 ) : null;
               })}
               <div className="flex gap-2 justify-end">
-                <Button variant="outline" className="border-white/10 text-white/60" onClick={() => {
+                <Button variant="outline" className="border-white/10 text-foreground/60" onClick={() => {
                   const text = `SAR REFERENCE: ${sarReport.sarReference}\n\nSUBJECT: ${sarReport.subjectName}\nRISK: ${sarReport.riskLevel}\n\nREASON FOR SUSPICION:\n${sarReport.suspicionNarrative || ''}\n\nSUBJECT DETAILS:\n${sarReport.subjectDetails || ''}\n\nTRANSACTION DETAILS:\n${sarReport.transactionDetails || ''}\n\nSUPPORTING EVIDENCE:\n${sarReport.supportingEvidence || ''}\n\nACTION TAKEN:\n${sarReport.actionTaken || ''}`;
                   navigator.clipboard.writeText(text);
                   toast.success("SAR copied to clipboard");
@@ -1007,7 +1007,7 @@ export default function KycAmlHub() {
           {sarMutation.isPending && (
             <div className="text-center py-10">
               <RefreshCw size={24} className="animate-spin mx-auto text-amber-400 mb-3" />
-              <p className="text-white/60">Generating SAR from KYC profile data...</p>
+              <p className="text-foreground/60">Generating SAR from KYC profile data...</p>
             </div>
           )}
         </DialogContent>

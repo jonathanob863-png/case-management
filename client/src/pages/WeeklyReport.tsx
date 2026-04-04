@@ -43,17 +43,17 @@ function wow(current: number, prev: number): { val: string; dir: "up" | "down" |
 }
 
 function variance(actual: number, planned: number): { val: string; color: string } {
-  if (!planned) return { val: "—", color: "text-slate-400" };
+  if (!planned) return { val: "—", color: "text-muted-foreground" };
   const diff = actual - planned;
   const pct = Math.round((diff / planned) * 100);
   const val = diff >= 0 ? `+${diff} (+${pct}%)` : `${diff} (${pct}%)`;
-  const color = diff > 0 ? "text-green-400" : diff < 0 ? "text-red-400" : "text-slate-400";
+  const color = diff > 0 ? "text-green-400" : diff < 0 ? "text-red-400" : "text-muted-foreground";
   return { val, color };
 }
 
 function WowBadge({ current, prev }: { current: number; prev: number }) {
   const w = wow(current, prev);
-  if (w.dir === "flat") return <span className="text-slate-400 text-xs">—</span>;
+  if (w.dir === "flat") return <span className="text-muted-foreground text-xs">—</span>;
   return (
     <span className={`text-xs font-mono ${w.dir === "up" ? "text-green-400" : "text-red-400"}`}>
       {w.dir === "up" ? <TrendingUp size={10} className="inline mr-0.5" /> : <TrendingDown size={10} className="inline mr-0.5" />}
@@ -158,15 +158,15 @@ export default function WeeklyReport() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 font-mono text-sm">
+    <div className="min-h-screen bg-slate-950 text-foreground p-4 font-mono text-sm">
       {/* ── Header ── */}
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h1 className="text-xl font-bold text-white flex items-center gap-2">
+          <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
             <Calendar size={20} className="text-blue-400" />
             Weekly Summary — {data?.weekKey ?? weekStart}
           </h1>
-          <p className="text-slate-400 text-xs mt-0.5">
+          <p className="text-muted-foreground text-xs mt-0.5">
             {formatDate(weekStart)} – {formatDate(weekEnd)} · Auto-generated from live operational data
           </p>
         </div>
@@ -175,12 +175,12 @@ export default function WeeklyReport() {
             type="date"
             value={weekStart}
             onChange={e => setWeekStart(getMondayOfWeek(new Date(e.target.value)))}
-            className="bg-slate-800 border border-slate-600 rounded px-2 py-1 text-xs text-white"
+            className="bg-card border border-border rounded px-2 py-1 text-xs text-foreground"
           />
-          <Button size="sm" variant="outline" onClick={() => refetch()} className="border-slate-600 text-slate-300 hover:bg-slate-800">
+          <Button size="sm" variant="outline" onClick={() => refetch()} className="border-border text-foreground hover:bg-card">
             <RefreshCw size={14} />
           </Button>
-          <Button size="sm" variant="outline" onClick={handleExport} disabled={exporting} className="border-slate-600 text-slate-300 hover:bg-slate-800">
+          <Button size="sm" variant="outline" onClick={handleExport} disabled={exporting} className="border-border text-foreground hover:bg-card">
             {exporting ? <Loader2 size={14} className="mr-1 animate-spin" /> : <Download size={14} className="mr-1" />}
             {exporting ? 'Generating...' : 'Export PDF'}
           </Button>
@@ -202,11 +202,11 @@ export default function WeeklyReport() {
               <span className="text-red-400">🚨</span>
               <span className="font-bold text-red-300 uppercase tracking-wide text-xs">Last Week</span>
             </div>
-            <div className="border border-slate-700 rounded-b overflow-hidden">
+            <div className="border border-border rounded-b overflow-hidden">
               {/* Core Metrics table */}
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="bg-slate-800 text-slate-300">
+                  <tr className="bg-card text-foreground">
                     <th className="text-left px-3 py-2 font-semibold">Metric</th>
                     {REGIONS.map(r => <th key={r} className="text-right px-3 py-2 font-semibold">{r}</th>)}
                     <th className="text-right px-3 py-2 font-semibold text-yellow-300">Global</th>
@@ -229,10 +229,10 @@ export default function WeeklyReport() {
                     const prevVal = Number((prevCore as any)[row.key] ?? 0);
                     const v = variance(globalVal, row.planned ?? 0);
                     return (
-                      <tr key={row.key} className={i % 2 === 0 ? "bg-slate-900" : "bg-slate-900/50"}>
-                        <td className="px-3 py-1.5 text-slate-200">{row.label}</td>
+                      <tr key={row.key} className={i % 2 === 0 ? "bg-background" : "bg-background/50"}>
+                        <td className="px-3 py-1.5 text-foreground">{row.label}</td>
                         {REGIONS.map(r => (
-                          <td key={r} className="text-right px-3 py-1.5 text-slate-300">
+                          <td key={r} className="text-right px-3 py-1.5 text-foreground">
                             {regionMap[r]?.[row.key === "totalCases" ? "cases" : row.key] ?? 0}
                           </td>
                         ))}
@@ -250,14 +250,14 @@ export default function WeeklyReport() {
 
           {/* ── REGIONAL DISTRIBUTION (Hours) ── */}
           <section>
-            <div className="bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-t">
-              <span className="font-bold text-slate-200 uppercase tracking-wide text-xs">🌍 Regional Distribution (Hours)</span>
+            <div className="bg-card border border-border px-3 py-1.5 rounded-t">
+              <span className="font-bold text-foreground uppercase tracking-wide text-xs">🌍 Regional Distribution (Hours)</span>
               <span className="text-slate-500 text-xs ml-2">All hours (analysts + reviewers)</span>
             </div>
-            <div className="border border-slate-700 rounded-b overflow-hidden">
+            <div className="border border-border rounded-b overflow-hidden">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="bg-slate-800/50 text-slate-400">
+                  <tr className="bg-card/50 text-muted-foreground">
                     <th className="text-left px-3 py-2">Region</th>
                     <th className="text-right px-3 py-2">Hours</th>
                     <th className="text-right px-3 py-2">% of Global</th>
@@ -268,14 +268,14 @@ export default function WeeklyReport() {
                     const hrs = hoursMap[r] ?? 0;
                     const pct = totalHours > 0 ? ((hrs / totalHours) * 100).toFixed(1) : "0.0";
                     return (
-                      <tr key={r} className={i % 2 === 0 ? "bg-slate-900" : "bg-slate-900/50"}>
-                        <td className="px-3 py-1.5 font-semibold text-slate-200">{r}</td>
-                        <td className="text-right px-3 py-1.5 text-slate-300">{hrs.toFixed(1)}</td>
-                        <td className="text-right px-3 py-1.5 text-slate-400">{pct}%</td>
+                      <tr key={r} className={i % 2 === 0 ? "bg-background" : "bg-background/50"}>
+                        <td className="px-3 py-1.5 font-semibold text-foreground">{r}</td>
+                        <td className="text-right px-3 py-1.5 text-foreground">{hrs.toFixed(1)}</td>
+                        <td className="text-right px-3 py-1.5 text-muted-foreground">{pct}%</td>
                       </tr>
                     );
                   })}
-                  <tr className="bg-slate-800 font-bold">
+                  <tr className="bg-card font-bold">
                     <td className="px-3 py-1.5 text-yellow-300">Global</td>
                     <td className="text-right px-3 py-1.5 text-yellow-300">{totalHours.toFixed(1)}</td>
                     <td className="text-right px-3 py-1.5 text-yellow-300">100%</td>
@@ -287,14 +287,14 @@ export default function WeeklyReport() {
 
           {/* ── HOURS SUMMARY ── */}
           <section>
-            <div className="bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-t">
-              <span className="font-bold text-slate-200 uppercase tracking-wide text-xs">⏱ Hours Summary</span>
+            <div className="bg-card border border-border px-3 py-1.5 rounded-t">
+              <span className="font-bold text-foreground uppercase tracking-wide text-xs">⏱ Hours Summary</span>
               <span className="text-slate-500 text-xs ml-2">Note: Review Hours are included in Production Hours</span>
             </div>
-            <div className="border border-slate-700 rounded-b overflow-hidden">
+            <div className="border border-border rounded-b overflow-hidden">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="bg-slate-800/50 text-slate-400">
+                  <tr className="bg-card/50 text-muted-foreground">
                     <th className="text-left px-3 py-2">Category</th>
                     {REGIONS.map(r => <th key={r} className="text-right px-3 py-2">{r}</th>)}
                     <th className="text-right px-3 py-2 text-yellow-300">Global</th>
@@ -308,10 +308,10 @@ export default function WeeklyReport() {
                   ].map((row, i) => {
                     const globalHrs = hoursTypeMap[row.type] ?? 0;
                     return (
-                      <tr key={row.type} className={i % 2 === 0 ? "bg-slate-900" : "bg-slate-900/50"}>
-                        <td className="px-3 py-1.5 text-slate-200">{row.label}</td>
+                      <tr key={row.type} className={i % 2 === 0 ? "bg-background" : "bg-background/50"}>
+                        <td className="px-3 py-1.5 text-foreground">{row.label}</td>
                         {REGIONS.map(r => (
-                          <td key={r} className="text-right px-3 py-1.5 text-slate-300">—</td>
+                          <td key={r} className="text-right px-3 py-1.5 text-foreground">—</td>
                         ))}
                         <td className="text-right px-3 py-1.5 font-bold text-yellow-300">{globalHrs.toFixed(1)}</td>
                       </tr>
@@ -324,14 +324,14 @@ export default function WeeklyReport() {
 
           {/* ── STAFFING COMPARISON ── */}
           <section>
-            <div className="bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-t">
-              <span className="font-bold text-slate-200 uppercase tracking-wide text-xs">👥 Staffing Comparison (Scheduled vs Actual)</span>
+            <div className="bg-card border border-border px-3 py-1.5 rounded-t">
+              <span className="font-bold text-foreground uppercase tracking-wide text-xs">👥 Staffing Comparison (Scheduled vs Actual)</span>
               <span className="text-slate-500 text-xs ml-2">SCHEDULED HOURS, ACTUAL HOURS (letter)</span>
             </div>
-            <div className="border border-slate-700 rounded-b overflow-hidden">
+            <div className="border border-border rounded-b overflow-hidden">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="bg-slate-800/50 text-slate-400">
+                  <tr className="bg-card/50 text-muted-foreground">
                     <th className="text-left px-3 py-2">Region</th>
                     <th className="text-right px-3 py-2">Scheduled</th>
                     <th className="text-right px-3 py-2">Actual</th>
@@ -345,10 +345,10 @@ export default function WeeklyReport() {
                     const actual = Number(cap?.loggedHours ?? 0);
                     const v = variance(actual, sched);
                     return (
-                      <tr key={r} className={i % 2 === 0 ? "bg-slate-900" : "bg-slate-900/50"}>
-                        <td className="px-3 py-1.5 font-semibold text-slate-200">{r}</td>
-                        <td className="text-right px-3 py-1.5 text-slate-300">{sched.toFixed(1)}</td>
-                        <td className="text-right px-3 py-1.5 text-slate-300">{actual.toFixed(1)}</td>
+                      <tr key={r} className={i % 2 === 0 ? "bg-background" : "bg-background/50"}>
+                        <td className="px-3 py-1.5 font-semibold text-foreground">{r}</td>
+                        <td className="text-right px-3 py-1.5 text-foreground">{sched.toFixed(1)}</td>
+                        <td className="text-right px-3 py-1.5 text-foreground">{actual.toFixed(1)}</td>
                         <td className={`text-right px-3 py-1.5 ${v.color}`}>{v.val}</td>
                       </tr>
                     );
@@ -358,7 +358,7 @@ export default function WeeklyReport() {
                     const totalActual = REGIONS.reduce((s, r) => s + Number(capacityMap[r]?.loggedHours ?? 0), 0);
                     const v = variance(totalActual, totalSched);
                     return (
-                      <tr className="bg-slate-800 font-bold">
+                      <tr className="bg-card font-bold">
                         <td className="px-3 py-1.5 text-yellow-300">Total</td>
                         <td className="text-right px-3 py-1.5 text-yellow-300">{totalSched.toFixed(1)}</td>
                         <td className="text-right px-3 py-1.5 text-yellow-300">{totalActual.toFixed(1)}</td>
@@ -374,14 +374,14 @@ export default function WeeklyReport() {
           {/* ── NON-CORE PRODUCTION HOURS ── */}
           {(data.nonCoreHours ?? []).length > 0 && (
             <section>
-              <div className="bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-t">
-                <span className="font-bold text-slate-200 uppercase tracking-wide text-xs">📋 Non-Core Production Hours (by Template)</span>
+              <div className="bg-card border border-border px-3 py-1.5 rounded-t">
+                <span className="font-bold text-foreground uppercase tracking-wide text-xs">📋 Non-Core Production Hours (by Template)</span>
                 <span className="text-slate-500 text-xs ml-2">Note: Includes hours from Templates and Meetings</span>
               </div>
-              <div className="border border-slate-700 rounded-b overflow-hidden">
+              <div className="border border-border rounded-b overflow-hidden">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="bg-slate-800/50 text-slate-400">
+                    <tr className="bg-card/50 text-muted-foreground">
                       <th className="text-left px-3 py-2">Template</th>
                       <th className="text-right px-3 py-2">Tasks</th>
                       <th className="text-right px-3 py-2">Global Hrs</th>
@@ -389,13 +389,13 @@ export default function WeeklyReport() {
                   </thead>
                   <tbody>
                     {(data.nonCoreHours ?? []).map((row: any, i: number) => (
-                      <tr key={row.areaOfFocus} className={i % 2 === 0 ? "bg-slate-900" : "bg-slate-900/50"}>
-                        <td className="px-3 py-1.5 text-slate-200">{row.areaOfFocus ?? "—"}</td>
-                        <td className="text-right px-3 py-1.5 text-slate-400">{row.tasks}</td>
-                        <td className="text-right px-3 py-1.5 text-slate-300">{Number(row.hours).toFixed(1)}</td>
+                      <tr key={row.areaOfFocus} className={i % 2 === 0 ? "bg-background" : "bg-background/50"}>
+                        <td className="px-3 py-1.5 text-foreground">{row.areaOfFocus ?? "—"}</td>
+                        <td className="text-right px-3 py-1.5 text-muted-foreground">{row.tasks}</td>
+                        <td className="text-right px-3 py-1.5 text-foreground">{Number(row.hours).toFixed(1)}</td>
                       </tr>
                     ))}
-                    <tr className="bg-slate-800 font-bold">
+                    <tr className="bg-card font-bold">
                       <td className="px-3 py-1.5 text-yellow-300">Total</td>
                       <td className="text-right px-3 py-1.5 text-yellow-300">
                         {(data.nonCoreHours ?? []).reduce((s: number, r: any) => s + Number(r.tasks), 0)}
@@ -418,10 +418,10 @@ export default function WeeklyReport() {
                 Coming Week ({data.comingWeek?.weekStart ?? "—"})
               </span>
             </div>
-            <div className="border border-slate-700 rounded-b overflow-hidden">
+            <div className="border border-border rounded-b overflow-hidden">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="bg-slate-800/50 text-slate-400">
+                  <tr className="bg-card/50 text-muted-foreground">
                     <th className="text-left px-3 py-2">Metric</th>
                     {REGIONS.map(r => <th key={r} className="text-right px-3 py-2">{r}</th>)}
                     <th className="text-right px-3 py-2 text-yellow-300">Global</th>
@@ -435,10 +435,10 @@ export default function WeeklyReport() {
                   ].map((row, i) => {
                     const global = REGIONS.reduce((s, r) => s + Number(nextCasesMap[r]?.[row.key] ?? 0), 0);
                     return (
-                      <tr key={row.key} className={i % 2 === 0 ? "bg-slate-900" : "bg-slate-900/50"}>
-                        <td className="px-3 py-1.5 text-slate-200">{row.label}</td>
+                      <tr key={row.key} className={i % 2 === 0 ? "bg-background" : "bg-background/50"}>
+                        <td className="px-3 py-1.5 text-foreground">{row.label}</td>
                         {REGIONS.map(r => (
-                          <td key={r} className="text-right px-3 py-1.5 text-slate-300">
+                          <td key={r} className="text-right px-3 py-1.5 text-foreground">
                             {nextCasesMap[r]?.[row.key] ?? 0}
                           </td>
                         ))}
@@ -450,8 +450,8 @@ export default function WeeklyReport() {
               </table>
 
               {/* Staffing & Capacity */}
-              <div className="border-t border-slate-700 bg-slate-900/30 px-3 py-2">
-                <p className="text-slate-400 text-xs font-semibold mb-1">Staffing &amp; Capacity</p>
+              <div className="border-t border-border bg-background/30 px-3 py-2">
+                <p className="text-muted-foreground text-xs font-semibold mb-1">Staffing &amp; Capacity</p>
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="text-slate-500">
@@ -467,10 +467,10 @@ export default function WeeklyReport() {
                       const sched = Number(cap?.scheduledHours ?? 0);
                       const logged = Number(cap?.loggedHours ?? 0);
                       return (
-                        <tr key={r} className={i % 2 === 0 ? "" : "bg-slate-900/20"}>
-                          <td className="py-1 text-slate-300">{r}</td>
-                          <td className="text-right py-1 text-slate-300">{sched.toFixed(1)}</td>
-                          <td className="text-right py-1 text-slate-300">{logged.toFixed(1)}</td>
+                        <tr key={r} className={i % 2 === 0 ? "" : "bg-background/20"}>
+                          <td className="py-1 text-foreground">{r}</td>
+                          <td className="text-right py-1 text-foreground">{sched.toFixed(1)}</td>
+                          <td className="text-right py-1 text-foreground">{logged.toFixed(1)}</td>
                           <td className="text-right py-1 text-green-400">{(sched - logged).toFixed(1)}</td>
                         </tr>
                       );
@@ -493,21 +493,21 @@ export default function WeeklyReport() {
               {showHighlights ? <ChevronUp size={14} className="text-orange-400" /> : <ChevronDown size={14} className="text-orange-400" />}
             </button>
             {showHighlights && (
-              <div className="border border-slate-700 rounded-b overflow-hidden">
+              <div className="border border-border rounded-b overflow-hidden">
                 {(data.highlights ?? []).length === 0 ? (
                   <p className="px-3 py-4 text-slate-500 text-xs text-center">No high-priority or high-variance cases this week.</p>
                 ) : (
                   <>
                     {/* Hi-Pris */}
                     {(data.highlights ?? []).filter((h: any) => h.priority === "high").length > 0 && (
-                      <div className="border-b border-slate-700">
-                        <div className="bg-slate-800/50 px-3 py-1 text-xs font-semibold text-red-400">High Pris</div>
+                      <div className="border-b border-border">
+                        <div className="bg-card/50 px-3 py-1 text-xs font-semibold text-red-400">High Pris</div>
                         {(data.highlights ?? []).filter((h: any) => h.priority === "high").map((h: any) => (
                           <div key={h.caseRef} className="px-3 py-1.5 border-b border-slate-800 last:border-0">
                             <div className="flex items-center gap-2">
                               <span className="text-blue-400 font-mono">{h.caseRef}</span>
-                              <span className="text-slate-200">{h.title}</span>
-                              <Badge variant="outline" className="text-xs border-slate-600 text-slate-400">{h.region}</Badge>
+                              <span className="text-foreground">{h.title}</span>
+                              <Badge variant="outline" className="text-xs border-border text-muted-foreground">{h.region}</Badge>
                               {h.isMonitoring ? <Badge variant="outline" className="text-xs border-blue-600 text-blue-400">Monitoring</Badge> : null}
                             </div>
                             {(h.variance !== 0) && (
@@ -524,13 +524,13 @@ export default function WeeklyReport() {
                     {/* Product Highlights (>2hr variance) */}
                     {(data.highlights ?? []).filter((h: any) => h.priority !== "high" && Math.abs(Number(h.variance)) > 2).length > 0 && (
                       <div>
-                        <div className="bg-slate-800/50 px-3 py-1 text-xs font-semibold text-orange-400">Product Highlights (&gt;2hr variance)</div>
+                        <div className="bg-card/50 px-3 py-1 text-xs font-semibold text-orange-400">Product Highlights (&gt;2hr variance)</div>
                         {(data.highlights ?? []).filter((h: any) => h.priority !== "high" && Math.abs(Number(h.variance)) > 2).map((h: any) => (
                           <div key={h.caseRef} className="px-3 py-1.5 border-b border-slate-800 last:border-0">
                             <div className="flex items-center gap-2">
                               <span className="text-blue-400 font-mono">{h.caseRef}</span>
-                              <span className="text-slate-200">{h.title}</span>
-                              <Badge variant="outline" className="text-xs border-slate-600 text-slate-400">{h.region}</Badge>
+                              <span className="text-foreground">{h.title}</span>
+                              <Badge variant="outline" className="text-xs border-border text-muted-foreground">{h.region}</Badge>
                             </div>
                             <div className={`text-xs mt-0.5 ${Number(h.variance) > 0 ? "text-red-400" : "text-green-400"}`}>
                               AHC: {h.ahc} vs PHC: {h.phc} · Variance: {Number(h.variance) > 0 ? "+" : ""}{h.variance}hrs
@@ -549,13 +549,13 @@ export default function WeeklyReport() {
           {/* ── CROSS-REGIONAL ── */}
           {(data.crossRegional ?? []).length > 0 && (
             <section>
-              <div className="bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-t">
-                <span className="font-bold text-slate-200 uppercase tracking-wide text-xs">🌐 Cross-Regional Support</span>
+              <div className="bg-card border border-border px-3 py-1.5 rounded-t">
+                <span className="font-bold text-foreground uppercase tracking-wide text-xs">🌐 Cross-Regional Support</span>
               </div>
-              <div className="border border-slate-700 rounded-b overflow-hidden">
+              <div className="border border-border rounded-b overflow-hidden">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="bg-slate-800/50 text-slate-400">
+                    <tr className="bg-card/50 text-muted-foreground">
                       <th className="text-left px-3 py-2">Route</th>
                       <th className="text-right px-3 py-2">Cases</th>
                       <th className="text-right px-3 py-2">Hours</th>
@@ -564,11 +564,11 @@ export default function WeeklyReport() {
                   </thead>
                   <tbody>
                     {(data.crossRegional ?? []).map((r: any, i: number) => (
-                      <tr key={i} className={i % 2 === 0 ? "bg-slate-900" : "bg-slate-900/50"}>
-                        <td className="px-3 py-1.5 text-slate-200">{r.analystRegion} → {r.caseRegion}</td>
-                        <td className="text-right px-3 py-1.5 text-slate-300">{r.cases}</td>
-                        <td className="text-right px-3 py-1.5 text-slate-300">{Number(r.hours).toFixed(1)} hrs</td>
-                        <td className="text-right px-3 py-1.5 text-slate-400">—</td>
+                      <tr key={i} className={i % 2 === 0 ? "bg-background" : "bg-background/50"}>
+                        <td className="px-3 py-1.5 text-foreground">{r.analystRegion} → {r.caseRegion}</td>
+                        <td className="text-right px-3 py-1.5 text-foreground">{r.cases}</td>
+                        <td className="text-right px-3 py-1.5 text-foreground">{Number(r.hours).toFixed(1)} hrs</td>
+                        <td className="text-right px-3 py-1.5 text-muted-foreground">—</td>
                       </tr>
                     ))}
                   </tbody>

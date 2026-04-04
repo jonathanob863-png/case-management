@@ -24,7 +24,7 @@ const RISK_COLORS: Record<string, string> = {
 
 const STATUS_COLORS: Record<string, string> = {
   Active: "bg-green-500/20 text-green-300",
-  Deprecated: "bg-gray-500/20 text-gray-300",
+  Deprecated: "bg-gray-500/20 text-foreground",
   "Under Review": "bg-yellow-500/20 text-yellow-300",
   Suspended: "bg-red-500/20 text-red-300",
   Open: "bg-red-500/20 text-red-300",
@@ -32,7 +32,7 @@ const STATUS_COLORS: Record<string, string> = {
   Scheduled: "bg-blue-500/20 text-blue-300",
   Completed: "bg-green-500/20 text-green-300",
   Compliant: "bg-green-500/20 text-green-300",
-  "Not Started": "bg-gray-500/20 text-gray-300",
+  "Not Started": "bg-gray-500/20 text-foreground",
   "In Progress": "bg-yellow-500/20 text-yellow-300",
   "Non-Compliant": "bg-red-500/20 text-red-300",
 };

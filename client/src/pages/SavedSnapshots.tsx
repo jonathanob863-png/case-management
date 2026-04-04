@@ -134,32 +134,32 @@ export default function SavedSnapshots() {
 
   if (!isManager) {
     return (
-      <div style={{ minHeight: "100vh", background: "oklch(0.090 0.010 250)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div style={{ color: "oklch(0.540 0.012 250)", fontSize: 14 }}>Access restricted to managers and admins.</div>
+      <div style={{ minHeight: "100vh", background: "var(--background)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div style={{ color: "var(--muted-foreground)", fontSize: 14 }}>Access restricted to managers and admins.</div>
       </div>
     );
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "oklch(0.090 0.010 250)", color: "oklch(0.920 0.004 250)", fontFamily: "Inter, system-ui, sans-serif" }}>
+    <div style={{ minHeight: "100vh", background: "var(--background)", color: "var(--foreground)", fontFamily: "Inter, system-ui, sans-serif" }}>
       {/* Header */}
       <div style={{ borderBottom: "1px solid oklch(1 0 0 / 8%)", padding: "14px 28px", display: "flex", alignItems: "center", gap: 14 }}>
-        <button onClick={() => navigate("/hub")} style={{ display: "flex", alignItems: "center", gap: 6, background: "none", border: "none", cursor: "pointer", color: "oklch(0.540 0.012 250)", fontSize: 12, padding: 0 }}>
+        <button onClick={() => navigate("/hub")} style={{ display: "flex", alignItems: "center", gap: 6, background: "none", border: "none", cursor: "pointer", color: "var(--muted-foreground)", fontSize: 12, padding: 0 }}>
           <ArrowLeft size={14} /> Back to Hub
         </button>
         <div style={{ width: 1, height: 16, background: "oklch(1 0 0 / 10%)" }} />
-        <div style={{ fontSize: 15, fontWeight: 700, color: "oklch(0.920 0.004 250)" }}>Saved Snapshots</div>
-        <div style={{ fontSize: 11, color: "oklch(0.540 0.012 250)" }}>— Historical Manager Portal Metrics</div>
+        <div style={{ fontSize: 15, fontWeight: 700, color: "var(--foreground)" }}>Saved Snapshots</div>
+        <div style={{ fontSize: 11, color: "var(--muted-foreground)" }}>— Historical Manager Portal Metrics</div>
         <div style={{ flex: 1 }} />
         {snapshots.length > 0 && (
           <button
             onClick={downloadAll}
-            style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 600, color: "oklch(0.720 0.180 250)", background: "oklch(0.720 0.180 250 / 10%)", border: "1px solid oklch(0.720 0.180 250 / 25%)", borderRadius: 6, padding: "5px 12px", cursor: "pointer" }}
+            style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 600, color: "var(--primary)", background: "oklch(0.720 0.180 250 / 10%)", border: "1px solid oklch(0.720 0.180 250 / 25%)", borderRadius: 6, padding: "5px 12px", cursor: "pointer" }}
           >
             <Archive size={11} /> Download All ({snapshots.length})
           </button>
         )}
-        <div style={{ fontSize: 10, color: "oklch(0.400 0.010 250)" }}>{snapshots.length} snapshot{snapshots.length !== 1 ? "s" : ""}</div>
+        <div style={{ fontSize: 10, color: "var(--muted-foreground)" }}>{snapshots.length} snapshot{snapshots.length !== 1 ? "s" : ""}</div>
       </div>
 
       <div style={{ maxWidth: 1100, margin: "0 auto", padding: "28px 28px" }}>
@@ -168,19 +168,19 @@ export default function SavedSnapshots() {
           <div style={{ background: "oklch(0.720 0.190 65 / 8%)", border: "1px solid oklch(0.720 0.190 65 / 25%)", borderRadius: 8, padding: "10px 16px", marginBottom: 20, display: "flex", alignItems: "center", gap: 10 }}>
             <Star size={12} color="oklch(0.720 0.190 65)" fill="oklch(0.720 0.190 65)" />
             <div style={{ fontSize: 11, color: "oklch(0.720 0.190 65)", fontWeight: 600 }}>Baseline: {baseline.label}</div>
-            <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)" }}>Saved {new Date(baseline.savedAt).toLocaleString("en-GB")}</div>
+            <div style={{ fontSize: 10, color: "var(--muted-foreground)" }}>Saved {new Date(baseline.savedAt).toLocaleString("en-GB")}</div>
           </div>
         )}
 
         {/* Compare panel */}
         {snapA && snapB && (
-          <div style={{ background: "oklch(0.115 0.010 250)", border: "1px solid oklch(0.720 0.180 250 / 20%)", borderRadius: 10, padding: 20, marginBottom: 24 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "oklch(0.720 0.180 250)", marginBottom: 14 }}>Snapshot Comparison</div>
+          <div style={{ background: "var(--background)", border: "1px solid oklch(0.720 0.180 250 / 20%)", borderRadius: 10, padding: 20, marginBottom: 24 }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--primary)", marginBottom: 14 }}>Snapshot Comparison</div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 80px 80px 80px", gap: 8, fontSize: 10 }}>
-              <div style={{ color: "oklch(0.540 0.012 250)", fontWeight: 600 }}>Metric</div>
+              <div style={{ color: "var(--muted-foreground)", fontWeight: 600 }}>Metric</div>
               <div style={{ color: "oklch(0.720 0.004 250)", fontWeight: 600, textAlign: "right" }}>{snapA.label}</div>
               <div style={{ color: "oklch(0.720 0.004 250)", fontWeight: 600, textAlign: "right" }}>{snapB.label}</div>
-              <div style={{ color: "oklch(0.540 0.012 250)", fontWeight: 600, textAlign: "right" }}>Δ</div>
+              <div style={{ color: "var(--muted-foreground)", fontWeight: 600, textAlign: "right" }}>Δ</div>
               {METRIC_KEYS.map(k => {
                 const a = snapA.metrics[k] as number | null;
                 const b = snapB.metrics[k] as number | null;
@@ -202,11 +202,11 @@ export default function SavedSnapshots() {
 
         {/* Snapshot grid */}
         {isLoading ? (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 200, color: "oklch(0.540 0.012 250)", gap: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 200, color: "var(--muted-foreground)", gap: 8 }}>
             <Loader2 size={16} className="animate-spin" /> Loading snapshots…
           </div>
         ) : snapshots.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "60px 20px", color: "oklch(0.540 0.012 250)" }}>
+          <div style={{ textAlign: "center", padding: "60px 20px", color: "var(--muted-foreground)" }}>
             <Archive size={32} style={{ margin: "0 auto 12px", opacity: 0.4 }} />
             <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>No snapshots saved yet</div>
             <div style={{ fontSize: 11 }}>Use the "Save Snapshot" button on the Hub dashboard to capture metrics.</div>
@@ -214,7 +214,7 @@ export default function SavedSnapshots() {
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 16 }}>
             {snapshots.map(snap => (
-              <div key={snap.id} style={{ background: "oklch(0.115 0.010 250)", border: `1px solid ${snap.isBaseline ? "oklch(0.720 0.190 65 / 35%)" : "oklch(1 0 0 / 8%)"}`, borderRadius: 10, padding: 16 }}>
+              <div key={snap.id} style={{ background: "var(--background)", border: `1px solid ${snap.isBaseline ? "oklch(0.720 0.190 65 / 35%)" : "oklch(1 0 0 / 8%)"}`, borderRadius: 10, padding: 16 }}>
                 {/* Card header */}
                 <div style={{ display: "flex", alignItems: "flex-start", gap: 8, marginBottom: 12 }}>
                   <div style={{ flex: 1 }}>
@@ -225,28 +225,28 @@ export default function SavedSnapshots() {
                         onChange={e => setEditLabel(e.target.value)}
                         onBlur={() => renameSnapshot(snap, editLabel)}
                         onKeyDown={e => { if (e.key === "Enter") renameSnapshot(snap, editLabel); if (e.key === "Escape") setEditingId(null); }}
-                        style={{ fontSize: 12, fontWeight: 700, background: "oklch(0.160 0.010 250)", color: "oklch(0.920 0.004 250)", border: "1px solid oklch(0.720 0.180 250 / 40%)", borderRadius: 4, padding: "3px 8px", width: "100%" }}
+                        style={{ fontSize: 12, fontWeight: 700, background: "var(--card)", color: "var(--foreground)", border: "1px solid oklch(0.720 0.180 250 / 40%)", borderRadius: 4, padding: "3px 8px", width: "100%" }}
                       />
                     ) : (
                       <div
                         onClick={() => { setEditingId(snap.id); setEditLabel(snap.label); }}
-                        style={{ fontSize: 12, fontWeight: 700, color: "oklch(0.920 0.004 250)", cursor: "pointer" }}
+                        style={{ fontSize: 12, fontWeight: 700, color: "var(--foreground)", cursor: "pointer" }}
                         title="Click to rename"
                       >
                         {snap.label}
                         {snap.isBaseline && <Star size={10} color="oklch(0.720 0.190 65)" fill="oklch(0.720 0.190 65)" style={{ marginLeft: 6, display: "inline" }} />}
                       </div>
                     )}
-                    <div style={{ fontSize: 10, color: "oklch(0.540 0.012 250)", marginTop: 2 }}>{new Date(snap.savedAt).toLocaleString("en-GB")}</div>
+                    <div style={{ fontSize: 10, color: "var(--muted-foreground)", marginTop: 2 }}>{new Date(snap.savedAt).toLocaleString("en-GB")}</div>
                   </div>
                   <div style={{ display: "flex", gap: 4 }}>
                     <button onClick={() => setBaseline(snap.id)} title={snap.isBaseline ? "Remove baseline" : "Set as baseline"} style={{ background: "none", border: "none", cursor: "pointer", padding: 4, color: snap.isBaseline ? "oklch(0.720 0.190 65)" : "oklch(0.540 0.012 250)" }}>
                       {snap.isBaseline ? <Star size={12} fill="oklch(0.720 0.190 65)" /> : <StarOff size={12} />}
                     </button>
-                    <button onClick={() => exportSnapshot(snap)} title="Export" style={{ background: "none", border: "none", cursor: "pointer", padding: 4, color: "oklch(0.540 0.012 250)" }}>
+                    <button onClick={() => exportSnapshot(snap)} title="Export" style={{ background: "none", border: "none", cursor: "pointer", padding: 4, color: "var(--muted-foreground)" }}>
                       <Download size={12} />
                     </button>
-                    <button onClick={() => deleteSnapshot(snap.id)} title="Delete" style={{ background: "none", border: "none", cursor: "pointer", padding: 4, color: "oklch(0.540 0.012 250)" }}>
+                    <button onClick={() => deleteSnapshot(snap.id)} title="Delete" style={{ background: "none", border: "none", cursor: "pointer", padding: 4, color: "var(--muted-foreground)" }}>
                       <Trash2 size={12} />
                     </button>
                   </div>
@@ -259,7 +259,7 @@ export default function SavedSnapshots() {
                     const baseVal = baseline && baseline.id !== snap.id ? baseline.metrics[k] as number | null : null;
                     return (
                       <div key={k} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)" }}>{METRIC_LABELS[k]}</div>
+                        <div style={{ fontSize: 9, color: "var(--muted-foreground)" }}>{METRIC_LABELS[k]}</div>
                         <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 700, color: baseVal !== null ? deltaColor(val, baseVal) : "oklch(0.720 0.004 250)" }}>
                           {baseVal !== null && deltaIcon(val, baseVal)}
                           {val ?? "—"}
@@ -273,7 +273,7 @@ export default function SavedSnapshots() {
                 <div style={{ marginTop: 12, display: "flex", gap: 6 }}>
                   <button
                     onClick={() => setCompareA(compareA === snap.id ? null : snap.id)}
-                    style={{ fontSize: 9, fontWeight: 600, padding: "3px 8px", borderRadius: 4, border: "1px solid oklch(0.720 0.180 250 / 30%)", background: compareA === snap.id ? "oklch(0.720 0.180 250 / 20%)" : "transparent", color: "oklch(0.720 0.180 250)", cursor: "pointer" }}
+                    style={{ fontSize: 9, fontWeight: 600, padding: "3px 8px", borderRadius: 4, border: "1px solid oklch(0.720 0.180 250 / 30%)", background: compareA === snap.id ? "oklch(0.720 0.180 250 / 20%)" : "transparent", color: "var(--primary)", cursor: "pointer" }}
                   >
                     {compareA === snap.id ? "✓ A" : "Set A"}
                   </button>

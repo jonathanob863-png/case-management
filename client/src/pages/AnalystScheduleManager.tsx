@@ -207,15 +207,15 @@ export default function AnalystScheduleManager() {
     options?.shiftTimes.find(x => x.value === s)?.label ?? s;
 
   return (
-    <div className="min-h-screen p-6" style={{ background: "#0d1117", color: "#e2e8f0" }}>
+    <div className="min-h-screen p-6" style={{ background: "var(--background)", color: "var(--foreground)" }}>
       {/* Header */}
       <div className="mb-6 flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2" style={{ color: "#e2e8f0" }}>
+          <h1 className="text-2xl font-bold flex items-center gap-2" style={{ color: "var(--foreground)" }}>
             <CalendarDays className="w-6 h-6" style={{ color: "#60a5fa" }} />
             Analyst Schedule Manager
           </h1>
-          <p className="text-sm mt-1" style={{ color: "#64748b" }}>
+          <p className="text-sm mt-1" style={{ color: "var(--muted-foreground)" }}>
             Assign working-week patterns and shift times to each analyst.
           </p>
         </div>
@@ -236,19 +236,19 @@ export default function AnalystScheduleManager() {
       {coverage && (
         <div className="mb-5 rounded-xl p-4" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.07)" }}>
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-xs font-semibold flex items-center gap-2" style={{ color: "#94a3b8" }}>
+            <h3 className="text-xs font-semibold flex items-center gap-2" style={{ color: "var(--muted-foreground)" }}>
               <Clock className="w-3.5 h-3.5" /> Weekly Coverage Overview
             </h3>
             <div className="flex items-center gap-2">
               {editingThreshold && canEdit ? (
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[10px]" style={{ color: "#64748b" }}>Min analysts/day:</span>
+                  <span className="text-[10px]" style={{ color: "var(--muted-foreground)" }}>Min analysts/day:</span>
                   <input
                     type="number"
                     min={1}
                     max={20}
                     className="w-14 px-2 py-0.5 rounded text-xs text-center"
-                    style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(96,165,250,0.4)", color: "#e2e8f0" }}
+                    style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(96,165,250,0.4)", color: "var(--foreground)" }}
                     value={thresholdInput}
                     onChange={e => setThresholdInput(e.target.value)}
                     onKeyDown={e => {
@@ -270,7 +270,7 @@ export default function AnalystScheduleManager() {
                     size="sm"
                     variant="ghost"
                     className="h-6 px-2 text-[10px]"
-                    style={{ color: "#64748b" }}
+                    style={{ color: "var(--muted-foreground)" }}
                     onClick={() => setEditingThreshold(false)}
                   >
                     Cancel
@@ -324,17 +324,17 @@ export default function AnalystScheduleManager() {
             <h3 className="text-sm font-semibold flex items-center gap-2" style={{ color: "#34d399" }}>
               <Upload className="w-4 h-4" /> Bulk Schedule Import
             </h3>
-            <Button size="sm" variant="ghost" className="h-7 w-7 p-0" style={{ color: "#64748b" }} onClick={downloadTemplate} title="Download CSV template">
+            <Button size="sm" variant="ghost" className="h-7 w-7 p-0" style={{ color: "var(--muted-foreground)" }} onClick={downloadTemplate} title="Download CSV template">
               <Download className="w-3.5 h-3.5" />
             </Button>
           </div>
-          <p className="text-xs mb-3" style={{ color: "#64748b" }}>
+          <p className="text-xs mb-3" style={{ color: "var(--muted-foreground)" }}>
             Upload a CSV with columns: <code className="px-1 py-0.5 rounded text-[10px]" style={{ background: "rgba(255,255,255,0.06)" }}>analystEmail, workPattern, shiftTime, effectiveFrom, notes</code>.
             Valid patterns: <code className="text-[10px]">mon_fri_5x8, wed_sat_4x10, sun_wed_4x10, split_a, split_b</code>.
             Valid shifts: <code className="text-[10px]">am_7_5, am_6_4, pm_12_10, pm_1_11</code>.
           </p>
           <div className="flex gap-3 mb-4">
-            <Button size="sm" className="text-xs h-8" style={{ background: "rgba(255,255,255,0.06)", color: "#94a3b8", border: "1px solid rgba(255,255,255,0.1)" }} onClick={downloadTemplate}>
+            <Button size="sm" className="text-xs h-8" style={{ background: "rgba(255,255,255,0.06)", color: "var(--muted-foreground)", border: "1px solid rgba(255,255,255,0.1)" }} onClick={downloadTemplate}>
               <Download className="w-3.5 h-3.5 mr-1" /> Download Template
             </Button>
             <Button size="sm" className="text-xs h-8" style={{ background: "rgba(52,211,153,0.12)", color: "#34d399", border: "1px solid rgba(52,211,153,0.3)" }} onClick={() => fileInputRef.current?.click()}>
@@ -344,7 +344,7 @@ export default function AnalystScheduleManager() {
           </div>
           <textarea
             className="w-full rounded-lg px-3 py-2 text-xs font-mono resize-none"
-            style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.1)", color: "#e2e8f0", minHeight: 80 }}
+            style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.1)", color: "var(--foreground)", minHeight: 80 }}
             placeholder={`Or paste CSV here:\n${CSV_TEMPLATE_HEADER}\n${CSV_TEMPLATE_EXAMPLE}`}
             value={csvText}
             onChange={e => { setCsvText(e.target.value); setCsvParsed(parseCsv(e.target.value)); setImportResults(null); }}
@@ -362,8 +362,8 @@ export default function AnalystScheduleManager() {
                   <p className="text-xs font-semibold mb-2" style={{ color: "#34d399" }}>{csvParsed.rows.length} valid row{csvParsed.rows.length !== 1 ? "s" : ""} ready to import</p>
                   <div className="space-y-1 max-h-32 overflow-y-auto">
                     {csvParsed.rows.map((r, i) => (
-                      <div key={i} className="flex items-center gap-2 text-[10px]" style={{ color: "#94a3b8" }}>
-                        <span className="font-medium" style={{ color: "#e2e8f0" }}>{r.analystEmail}</span>
+                      <div key={i} className="flex items-center gap-2 text-[10px]" style={{ color: "var(--muted-foreground)" }}>
+                        <span className="font-medium" style={{ color: "var(--foreground)" }}>{r.analystEmail}</span>
                         <span>→</span><span>{r.workPattern}</span>
                         <span>·</span><span>{r.shiftTime}</span>
                         <span>·</span><span>{r.effectiveFrom}</span>
@@ -385,13 +385,13 @@ export default function AnalystScheduleManager() {
           )}
           {importResults && (
             <div className="mt-3 rounded-lg p-3" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
-              <p className="text-xs font-semibold mb-2" style={{ color: "#94a3b8" }}>Import Results</p>
+              <p className="text-xs font-semibold mb-2" style={{ color: "var(--muted-foreground)" }}>Import Results</p>
               <div className="space-y-1 max-h-40 overflow-y-auto">
                 {importResults.map((r, i) => (
                   <div key={i} className="flex items-center gap-2 text-[10px]">
                     {r.success ? <CheckCircle className="w-3 h-3 flex-shrink-0" style={{ color: "#34d399" }} /> : <X className="w-3 h-3 flex-shrink-0" style={{ color: "#f87171" }} />}
                     <span style={{ color: r.success ? "#e2e8f0" : "#fca5a5" }}>{r.email}</span>
-                    <span style={{ color: "#64748b" }}>—</span>
+                    <span style={{ color: "var(--muted-foreground)" }}>—</span>
                     <span style={{ color: r.success ? "#34d399" : "#f87171" }}>{r.message}</span>
                   </div>
                 ))}
@@ -406,7 +406,7 @@ export default function AnalystScheduleManager() {
         <div className="lg:col-span-1 space-y-3">
           <div className="rounded-xl p-4" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-semibold flex items-center gap-2" style={{ color: "#e2e8f0" }}>
+              <h2 className="text-sm font-semibold flex items-center gap-2" style={{ color: "var(--foreground)" }}>
                 <Users className="w-4 h-4" style={{ color: "#60a5fa" }} />
                 Analysts
                 {analysts && (
@@ -418,10 +418,10 @@ export default function AnalystScheduleManager() {
             </div>
             {/* Search */}
             <div className="relative mb-3">
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "#64748b" }} />
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "var(--muted-foreground)" }} />
               <input
                 className="w-full pl-8 pr-3 py-1.5 rounded-lg text-xs"
-                style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "#e2e8f0" }}
+                style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "var(--foreground)" }}
                 placeholder="Search analysts…"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
@@ -431,7 +431,7 @@ export default function AnalystScheduleManager() {
             {!analysts ? (
               <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin" style={{ color: "#60a5fa" }} /></div>
             ) : filtered.length === 0 ? (
-              <div className="text-center py-6 text-xs" style={{ color: "#64748b" }}>No analysts found</div>
+              <div className="text-center py-6 text-xs" style={{ color: "var(--muted-foreground)" }}>No analysts found</div>
             ) : (
               <div className="space-y-1.5 max-h-[480px] overflow-y-auto pr-1">
                 {filtered.map(a => {
@@ -453,7 +453,7 @@ export default function AnalystScheduleManager() {
                       }}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-medium" style={{ color: "#e2e8f0" }}>{a.name ?? a.email ?? `User ${a.id}`}</span>
+                        <span className="text-xs font-medium" style={{ color: "var(--foreground)" }}>{a.name ?? a.email ?? `User ${a.id}`}</span>
                         {cs ? (
                           <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: colors!.bg, color: colors!.text, border: `1px solid ${colors!.border}` }}>
                             {shiftLabel(cs.shiftTime).split("—")[0].trim()}
@@ -463,7 +463,7 @@ export default function AnalystScheduleManager() {
                         )}
                       </div>
                       {cs && (
-                        <p className="text-[10px] mt-0.5" style={{ color: "#64748b" }}>{patternLabel(cs.workPattern)}</p>
+                        <p className="text-[10px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>{patternLabel(cs.workPattern)}</p>
                       )}
                     </button>
                   );
@@ -475,13 +475,13 @@ export default function AnalystScheduleManager() {
           {/* Coverage Summary mini-card */}
           {coverage && (
             <div className="rounded-xl p-4" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
-              <h3 className="text-xs font-semibold mb-3 flex items-center gap-1.5" style={{ color: "#94a3b8" }}>
+              <h3 className="text-xs font-semibold mb-3 flex items-center gap-1.5" style={{ color: "var(--muted-foreground)" }}>
                 <Calendar className="w-3.5 h-3.5" /> Weekly Coverage
               </h3>
               <div className="flex gap-1">
                 {coverage.map(d => (
                   <div key={d.day} className="flex-1 flex flex-col items-center gap-1">
-                    <span className="text-[9px]" style={{ color: "#64748b" }}>{d.day}</span>
+                    <span className="text-[9px]" style={{ color: "var(--muted-foreground)" }}>{d.day}</span>
                     <div
                       className="w-full rounded text-center text-[10px] font-bold py-1"
                       style={{
@@ -505,7 +505,7 @@ export default function AnalystScheduleManager() {
           {!selected ? (
             <div className="rounded-xl p-10 flex flex-col items-center justify-center" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}>
               <CalendarDays className="w-10 h-10 mb-3 opacity-20" />
-              <p className="text-sm" style={{ color: "#64748b" }}>Select an analyst to view or assign their schedule</p>
+              <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>Select an analyst to view or assign their schedule</p>
             </div>
           ) : (
             <>
@@ -513,10 +513,10 @@ export default function AnalystScheduleManager() {
               <div className="rounded-xl p-5" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
                 <div className="flex items-start justify-between">
                   <div>
-                    <h2 className="text-base font-semibold" style={{ color: "#e2e8f0" }}>
+                    <h2 className="text-base font-semibold" style={{ color: "var(--foreground)" }}>
                       {selected.name ?? selected.email ?? `User ${selected.id}`}
                     </h2>
-                    {selected.email && <p className="text-xs mt-0.5" style={{ color: "#64748b" }}>{selected.email}</p>}
+                    {selected.email && <p className="text-xs mt-0.5" style={{ color: "var(--muted-foreground)" }}>{selected.email}</p>}
                   </div>
                   {canEdit && (
                     <Button
@@ -545,16 +545,16 @@ export default function AnalystScheduleManager() {
                           Effective {cs.effectiveFrom}
                         </span>
                       </div>
-                      <p className="text-sm font-medium mt-1" style={{ color: "#e2e8f0" }}>{patternLabel(cs.workPattern)}</p>
+                      <p className="text-sm font-medium mt-1" style={{ color: "var(--foreground)" }}>{patternLabel(cs.workPattern)}</p>
                       <p className="text-xs mt-0.5" style={{ color: colors.text }}>{shiftLabel(cs.shiftTime)}</p>
-                      {cs.notes && <p className="text-xs mt-1.5 italic" style={{ color: "#64748b" }}>{cs.notes}</p>}
+                      {cs.notes && <p className="text-xs mt-1.5 italic" style={{ color: "var(--muted-foreground)" }}>{cs.notes}</p>}
                       <WeekPreview pattern={cs.workPattern} shift={cs.shiftTime} />
                     </div>
                   );
                 })() : (
                   <div className="mt-4 rounded-lg p-4 flex items-center gap-2" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}>
                     <Info className="w-4 h-4" style={{ color: "#475569" }} />
-                    <span className="text-xs" style={{ color: "#64748b" }}>No schedule assigned yet.</span>
+                    <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>No schedule assigned yet.</span>
                   </div>
                 )}
               </div>
@@ -568,7 +568,7 @@ export default function AnalystScheduleManager() {
 
                   {/* Conflict detection */}
                   {conflictChecking && (
-                    <div className="flex items-center gap-2 text-xs" style={{ color: "#64748b" }}>
+                    <div className="flex items-center gap-2 text-xs" style={{ color: "var(--muted-foreground)" }}>
                       <Loader2 className="w-3.5 h-3.5 animate-spin" /> Checking for PTO conflicts…
                     </div>
                   )}
@@ -580,7 +580,7 @@ export default function AnalystScheduleManager() {
                       {conflicts.map((c, i) => <p key={i} className="text-[10px] mt-0.5" style={{ color: "#fdba74" }}>{c}</p>)}
                       {suggestedDate ? (
                         <div className="mt-2.5 flex items-center gap-2 flex-wrap">
-                          <span className="text-[10px]" style={{ color: "#94a3b8" }}>
+                          <span className="text-[10px]" style={{ color: "var(--muted-foreground)" }}>
                             Suggested conflict-free start:
                           </span>
                           <span className="text-[10px] font-semibold px-2 py-0.5 rounded" style={{ background: "rgba(52,211,153,0.12)", color: "#34d399", border: "1px solid rgba(52,211,153,0.3)" }}>
@@ -596,7 +596,7 @@ export default function AnalystScheduleManager() {
                           </button>
                         </div>
                       ) : (
-                        <p className="text-[10px] mt-2" style={{ color: "#64748b" }}>You can still save — conflicts are advisory only.</p>
+                        <p className="text-[10px] mt-2" style={{ color: "var(--muted-foreground)" }}>You can still save — conflicts are advisory only.</p>
                       )}
                     </div>
                   )}
@@ -608,7 +608,7 @@ export default function AnalystScheduleManager() {
 
                   {/* Work Pattern */}
                   <div>
-                    <label className="text-xs font-medium block mb-2" style={{ color: "#94a3b8" }}>Work Pattern</label>
+                    <label className="text-xs font-medium block mb-2" style={{ color: "var(--muted-foreground)" }}>Work Pattern</label>
                     <div className="grid grid-cols-1 gap-2">
                       {options?.workPatterns.map(p => (
                         <button
@@ -622,7 +622,7 @@ export default function AnalystScheduleManager() {
                         >
                           <div className="flex items-center justify-between">
                             <span className="text-xs font-medium" style={{ color: formPattern === p.value ? "#60a5fa" : "#e2e8f0" }}>{p.label}</span>
-                            <span className="text-[10px]" style={{ color: "#64748b" }}>
+                            <span className="text-[10px]" style={{ color: "var(--muted-foreground)" }}>
                               {p.days.map(d => DAY_NAMES[d]).join(" · ")}
                             </span>
                           </div>
@@ -633,7 +633,7 @@ export default function AnalystScheduleManager() {
 
                   {/* Shift Time */}
                   <div>
-                    <label className="text-xs font-medium block mb-2" style={{ color: "#94a3b8" }}>Shift Time</label>
+                    <label className="text-xs font-medium block mb-2" style={{ color: "var(--muted-foreground)" }}>Shift Time</label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {options?.shiftTimes.map(s => {
                         const colors = SHIFT_COLORS[s.value];
@@ -650,7 +650,7 @@ export default function AnalystScheduleManager() {
                             <span className="text-xs font-medium block" style={{ color: formShift === s.value ? colors.text : "#e2e8f0" }}>
                               {s.label.split("—")[0].trim()}
                             </span>
-                            <span className="text-[10px]" style={{ color: "#64748b" }}>
+                            <span className="text-[10px]" style={{ color: "var(--muted-foreground)" }}>
                               {s.hours.start.toString().padStart(2,"0")}:00 – {s.hours.end.toString().padStart(2,"0")}:00
                             </span>
                           </button>
@@ -661,27 +661,27 @@ export default function AnalystScheduleManager() {
 
                   {/* Live preview */}
                   <div>
-                    <label className="text-xs font-medium block mb-1" style={{ color: "#94a3b8" }}>Preview</label>
+                    <label className="text-xs font-medium block mb-1" style={{ color: "var(--muted-foreground)" }}>Preview</label>
                     <WeekPreview pattern={formPattern} shift={formShift} />
                   </div>
 
                   {/* Effective from */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs font-medium block mb-1" style={{ color: "#94a3b8" }}>Effective From</label>
+                      <label className="text-xs font-medium block mb-1" style={{ color: "var(--muted-foreground)" }}>Effective From</label>
                       <input
                         type="date"
                         className="w-full px-3 py-1.5 rounded-lg text-xs"
-                        style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "#e2e8f0" }}
+                        style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "var(--foreground)" }}
                         value={formDate}
                         onChange={e => setFormDate(e.target.value)}
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-medium block mb-1" style={{ color: "#94a3b8" }}>Notes (optional)</label>
+                      <label className="text-xs font-medium block mb-1" style={{ color: "var(--muted-foreground)" }}>Notes (optional)</label>
                       <input
                         className="w-full px-3 py-1.5 rounded-lg text-xs"
-                        style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "#e2e8f0" }}
+                        style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "var(--foreground)" }}
                         placeholder="e.g. covering holiday period"
                         value={formNotes}
                         onChange={e => setFormNotes(e.target.value)}
@@ -714,7 +714,7 @@ export default function AnalystScheduleManager() {
                   style={{ background: "rgba(255,255,255,0.02)" }}
                   onClick={() => setShowHistory(v => !v)}
                 >
-                  <span className="text-xs font-semibold flex items-center gap-2" style={{ color: "#94a3b8" }}>
+                  <span className="text-xs font-semibold flex items-center gap-2" style={{ color: "var(--muted-foreground)" }}>
                     <History className="w-3.5 h-3.5" /> Schedule History
                   </span>
                   {showHistory ? <ChevronUp className="w-4 h-4" style={{ color: "#475569" }} /> : <ChevronDown className="w-4 h-4" style={{ color: "#475569" }} />}
@@ -731,7 +731,7 @@ export default function AnalystScheduleManager() {
                         return (
                           <div key={h.id} className="flex items-center justify-between rounded-lg px-3 py-2" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)" }}>
                             <div>
-                              <p className="text-xs font-medium" style={{ color: "#e2e8f0" }}>{patternLabel(h.workPattern)}</p>
+                              <p className="text-xs font-medium" style={{ color: "var(--foreground)" }}>{patternLabel(h.workPattern)}</p>
                               <p className="text-[10px] mt-0.5" style={{ color: colors.text }}>{shiftLabel(h.shiftTime)}</p>
                               <p className="text-[10px]" style={{ color: "#475569" }}>Effective {h.effectiveFrom}</p>
                               {h.notes && <p className="text-[10px] italic" style={{ color: "#475569" }}>{h.notes}</p>}

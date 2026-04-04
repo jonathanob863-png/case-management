@@ -108,18 +108,18 @@ function AiSuggestionOverlay({
         <div className="flex items-center gap-1">
           <button
             onClick={() => setView(v => v === "suggestion" ? "diff" : "suggestion")}
-            className="text-xs text-white/40 hover:text-white/70 px-2 py-0.5 rounded border border-white/10 hover:border-white/20 transition-all"
+            className="text-xs text-foreground/40 hover:text-foreground/70 px-2 py-0.5 rounded border border-white/10 hover:border-white/20 transition-all"
           >
             {view === "suggestion" ? "Show changes" : "Show result"}
           </button>
-          <button onClick={onClose} className="text-white/30 hover:text-white/60 ml-1">
+          <button onClick={onClose} className="text-foreground/30 hover:text-foreground/60 ml-1">
             <X size={14} />
           </button>
         </div>
       </div>
       <div className="p-4">
         {view === "suggestion" ? (
-          <div className="text-white/80 text-sm whitespace-pre-wrap leading-relaxed">{suggestion}</div>
+          <div className="text-foreground/80 text-sm whitespace-pre-wrap leading-relaxed">{suggestion}</div>
         ) : (
           <div className="text-sm leading-relaxed flex flex-wrap gap-x-1">
             {buildDiff().map((item, i) => (
@@ -130,7 +130,7 @@ function AiSuggestionOverlay({
                     ? "bg-emerald-500/20 text-emerald-300 px-0.5 rounded"
                     : item.type === "removed"
                     ? "bg-red-500/20 text-red-300 px-0.5 rounded line-through"
-                    : "text-white/70"
+                    : "text-foreground/70"
                 }
               >
                 {item.word}
@@ -140,15 +140,15 @@ function AiSuggestionOverlay({
         )}
       </div>
       <div className="flex gap-2 px-4 pb-3">
-        <Button size="sm" onClick={onAccept} className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 text-xs">
+        <Button size="sm" onClick={onAccept} className="bg-emerald-600 hover:bg-emerald-700 text-foreground gap-1.5 text-xs">
           <CheckCircle size={12} /> Accept
         </Button>
-        <Button size="sm" variant="outline" onClick={onReject} className="border-white/10 text-white/60 hover:text-white gap-1.5 text-xs">
+        <Button size="sm" variant="outline" onClick={onReject} className="border-white/10 text-foreground/60 hover:text-foreground gap-1.5 text-xs">
           <RotateCcw size={12} /> Reject
         </Button>
         <button
           onClick={() => { navigator.clipboard.writeText(suggestion); toast.success("Copied to clipboard"); }}
-          className="ml-auto text-white/30 hover:text-white/60 transition-all"
+          className="ml-auto text-foreground/30 hover:text-foreground/60 transition-all"
           title="Copy suggestion"
         >
           <Copy size={14} />
@@ -196,16 +196,16 @@ function ArchiveHistoryDrawer({
         <div className="flex items-center gap-2">
           <History size={14} className="text-amber-400" />
           <span className="text-amber-300 text-xs font-medium">Archive History</span>
-          <Badge className="bg-white/10 text-white/40 text-xs">{archives.length}</Badge>
+          <Badge className="bg-white/10 text-foreground/40 text-xs">{archives.length}</Badge>
         </div>
-        <button onClick={onClose} className="text-white/30 hover:text-white/60">
+        <button onClick={onClose} className="text-foreground/30 hover:text-foreground/60">
           <X size={14} />
         </button>
       </div>
 
       <div className="max-h-72 overflow-y-auto divide-y divide-white/5">
         {archives.length === 0 ? (
-          <div className="px-4 py-8 text-center text-white/20 text-sm italic">
+          <div className="px-4 py-8 text-center text-foreground/20 text-sm italic">
             No archived versions yet
           </div>
         ) : (
@@ -213,18 +213,18 @@ function ArchiveHistoryDrawer({
             <div key={a.id} className="px-4 py-3 hover:bg-white/3 transition-all">
               <div className="flex items-center justify-between mb-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-white/50 text-xs">
+                  <span className="text-foreground/50 text-xs">
                     {new Date(a.archivedAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
                     {" "}
                     {new Date(a.archivedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
                   </span>
-                  <span className="text-white/30 text-xs">by {a.archivedBy}</span>
+                  <span className="text-foreground/30 text-xs">by {a.archivedBy}</span>
                   {a.restoredAt && <Badge className="bg-emerald-500/15 text-emerald-400 text-xs">Restored</Badge>}
                 </div>
                 <div className="flex gap-1">
                   <button
                     onClick={() => setExpandedId(expandedId === a.id ? null : a.id)}
-                    className="text-xs text-white/40 hover:text-white/70 px-1.5 py-0.5 rounded hover:bg-white/10 transition-all"
+                    className="text-xs text-foreground/40 hover:text-foreground/70 px-1.5 py-0.5 rounded hover:bg-white/10 transition-all"
                   >
                     {expandedId === a.id ? "Hide" : "Preview"}
                   </button>
@@ -243,9 +243,9 @@ function ArchiveHistoryDrawer({
                   </button>
                 </div>
               </div>
-              {a.notes && <div className="text-white/30 text-xs mb-1">{a.notes}</div>}
+              {a.notes && <div className="text-foreground/30 text-xs mb-1">{a.notes}</div>}
               {expandedId === a.id && (
-                <div className="mt-2 bg-black/30 border border-white/10 rounded-lg p-3 text-white/60 text-xs whitespace-pre-wrap max-h-40 overflow-y-auto font-mono">
+                <div className="mt-2 bg-black/30 border border-white/10 rounded-lg p-3 text-foreground/60 text-xs whitespace-pre-wrap max-h-40 overflow-y-auto font-mono">
                   {a.content}
                 </div>
               )}
@@ -328,23 +328,23 @@ function ListItemEditor({
               <Textarea
                 value={editValue}
                 onChange={e => setEditValue(e.target.value)}
-                className={`flex-1 bg-black/30 border-blue-500/40 text-white text-sm resize-none ${mono ? "font-mono" : ""}`}
+                className={`flex-1 bg-black/30 border-blue-500/40 text-foreground text-sm resize-none ${mono ? "font-mono" : ""}`}
                 rows={2}
                 autoFocus
               />
               <div className="flex flex-col gap-1">
-                <Button size="sm" onClick={saveEdit} className="bg-emerald-600 hover:bg-emerald-700 text-white h-7 w-7 p-0">
+                <Button size="sm" onClick={saveEdit} className="bg-emerald-600 hover:bg-emerald-700 text-foreground h-7 w-7 p-0">
                   <Check size={12} />
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => setEditingIdx(null)} className="border-white/10 text-white/50 h-7 w-7 p-0">
+                <Button size="sm" variant="outline" onClick={() => setEditingIdx(null)} className="border-white/10 text-foreground/50 h-7 w-7 p-0">
                   <X size={12} />
                 </Button>
               </div>
             </div>
           ) : (
             <div className="group flex items-start gap-2 p-2.5 rounded-lg border border-transparent hover:bg-white/5 hover:border-white/10 transition-all">
-              <span className="text-white/30 text-xs mt-0.5 flex-shrink-0 w-5 text-right">{idx + 1}.</span>
-              <div className={`flex-1 text-sm text-white/80 ${mono ? "font-mono" : ""}`}>{item}</div>
+              <span className="text-foreground/30 text-xs mt-0.5 flex-shrink-0 w-5 text-right">{idx + 1}.</span>
+              <div className={`flex-1 text-sm text-foreground/80 ${mono ? "font-mono" : ""}`}>{item}</div>
               <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-all flex-shrink-0">
                 <button
                   onClick={() => runAi(idx, item)}
@@ -354,7 +354,7 @@ function ListItemEditor({
                 >
                   {aiLoading === idx ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
                 </button>
-                <button onClick={() => startEdit(idx)} className="w-6 h-6 rounded flex items-center justify-center text-white/40 hover:bg-white/10 transition-all" title="Edit">
+                <button onClick={() => startEdit(idx)} className="w-6 h-6 rounded flex items-center justify-center text-foreground/40 hover:bg-white/10 transition-all" title="Edit">
                   <Edit3 size={11} />
                 </button>
                 <button onClick={() => deleteItem(idx)} className="w-6 h-6 rounded flex items-center justify-center text-red-400/60 hover:bg-red-500/20 transition-all" title="Delete">
@@ -389,16 +389,16 @@ function ListItemEditor({
             value={addValue}
             onChange={e => setAddValue(e.target.value)}
             placeholder={placeholder || "Enter new item..."}
-            className={`flex-1 bg-black/30 border-white/20 text-white text-sm resize-none ${mono ? "font-mono" : ""}`}
+            className={`flex-1 bg-black/30 border-white/20 text-foreground text-sm resize-none ${mono ? "font-mono" : ""}`}
             rows={2}
             autoFocus
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); addItem(); } }}
           />
           <div className="flex flex-col gap-1">
-            <Button size="sm" onClick={addItem} className="bg-blue-600 hover:bg-blue-700 text-white h-7 w-7 p-0">
+            <Button size="sm" onClick={addItem} className="bg-blue-600 hover:bg-blue-700 text-foreground h-7 w-7 p-0">
               <Check size={12} />
             </Button>
-            <Button size="sm" variant="outline" onClick={() => { setShowAdd(false); setAddValue(""); }} className="border-white/10 text-white/50 h-7 w-7 p-0">
+            <Button size="sm" variant="outline" onClick={() => { setShowAdd(false); setAddValue(""); }} className="border-white/10 text-foreground/50 h-7 w-7 p-0">
               <X size={12} />
             </Button>
           </div>
@@ -406,7 +406,7 @@ function ListItemEditor({
       ) : (
         <button
           onClick={() => setShowAdd(true)}
-          className="flex items-center gap-1.5 text-xs text-white/30 hover:text-white/60 px-2 py-1.5 rounded-lg hover:bg-white/5 transition-all border border-dashed border-white/10 hover:border-white/20 w-full mt-1"
+          className="flex items-center gap-1.5 text-xs text-foreground/30 hover:text-foreground/60 px-2 py-1.5 rounded-lg hover:bg-white/5 transition-all border border-dashed border-white/10 hover:border-white/20 w-full mt-1"
         >
           <Plus size={12} /> Add item
         </button>
@@ -427,7 +427,7 @@ export function SectionEditor({
   collapsible = false,
   defaultCollapsed = false,
   guidance,
-  accentClass = "text-white/60",
+  accentClass = "text-foreground/60",
   allowAddItems = false,
   mono = false,
   readOnly = false,
@@ -552,7 +552,7 @@ export function SectionEditor({
       <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/8 bg-white/3">
         <div className="flex items-center gap-2 flex-1 min-w-0">
           {collapsible && (
-            <button onClick={() => setIsCollapsed(c => !c)} className="text-white/30 hover:text-white/60 transition-all">
+            <button onClick={() => setIsCollapsed(c => !c)} className="text-foreground/30 hover:text-foreground/60 transition-all">
               {isCollapsed ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
             </button>
           )}
@@ -571,7 +571,7 @@ export function SectionEditor({
                   <button
                     key={i}
                     onClick={() => window.open(sl.buildUrl(value.trim().split("\n")[0]), "_blank")}
-                    className="flex items-center gap-1 px-1.5 py-1 rounded text-xs text-white/40 hover:bg-white/10 hover:text-white/70 transition-all"
+                    className="flex items-center gap-1 px-1.5 py-1 rounded text-xs text-foreground/40 hover:bg-white/10 hover:text-foreground/70 transition-all"
                     title={`Search: ${sl.label}`}
                   >
                     {sl.icon || <ExternalLink size={10} />}
@@ -619,7 +619,7 @@ export function SectionEditor({
                 <button
                   onClick={() => setShowArchiveHistory(!showArchiveHistory)}
                   className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-all ${
-                    showArchiveHistory ? "text-amber-300 bg-amber-500/15" : "text-white/40 hover:bg-white/10 hover:text-white/70"
+                    showArchiveHistory ? "text-amber-300 bg-amber-500/15" : "text-foreground/40 hover:bg-white/10 hover:text-foreground/70"
                   }`}
                   title="View archive history"
                 >
@@ -633,13 +633,13 @@ export function SectionEditor({
                 <button onClick={saveEdit} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-emerald-400 hover:bg-emerald-500/15 transition-all">
                   <Check size={12} /> Save
                 </button>
-                <button onClick={cancelEdit} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-white/40 hover:bg-white/10 transition-all">
+                <button onClick={cancelEdit} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-foreground/40 hover:bg-white/10 transition-all">
                   <X size={12} /> Cancel
                 </button>
               </>
             ) : (
               <>
-                <button onClick={startEdit} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-white/50 hover:bg-white/10 hover:text-white/80 transition-all">
+                <button onClick={startEdit} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-foreground/50 hover:bg-white/10 hover:text-foreground/80 transition-all">
                   <Edit3 size={12} /> Edit
                 </button>
                 {value && (
@@ -660,7 +660,7 @@ export function SectionEditor({
       {/* Guidance */}
       {guidance && !isCollapsed && (
         <div className="px-4 py-2 bg-white/2 border-b border-white/5">
-          <p className="text-white/35 text-xs">{guidance}</p>
+          <p className="text-foreground/35 text-xs">{guidance}</p>
         </div>
       )}
 
@@ -681,17 +681,17 @@ export function SectionEditor({
               value={editBuffer}
               onChange={e => setEditBuffer(e.target.value)}
               placeholder={placeholder || `Enter ${label.toLowerCase()}...`}
-              className={`w-full bg-black/30 border-blue-500/30 text-white text-sm resize-none focus:border-blue-500/60 ${mono ? "font-mono" : ""}`}
+              className={`w-full bg-black/30 border-blue-500/30 text-foreground text-sm resize-none focus:border-blue-500/60 ${mono ? "font-mono" : ""}`}
               rows={rows}
             />
           ) : (
             <div
-              className={`text-sm text-white/75 whitespace-pre-wrap min-h-[60px] cursor-pointer rounded-lg p-1 -m-1 hover:bg-white/3 transition-all ${mono ? "font-mono" : ""}`}
+              className={`text-sm text-foreground/75 whitespace-pre-wrap min-h-[60px] cursor-pointer rounded-lg p-1 -m-1 hover:bg-white/3 transition-all ${mono ? "font-mono" : ""}`}
               onClick={readOnly ? undefined : startEdit}
               title={readOnly ? undefined : "Click to edit"}
             >
               {isEmpty ? (
-                <span className="text-white/20 italic">
+                <span className="text-foreground/20 italic">
                   {placeholder || `Click Edit to add ${label.toLowerCase()}...`}
                 </span>
               ) : value}
@@ -826,11 +826,11 @@ export function EvidenceRegisterEditor({
 
   const FieldInput = ({ label, value, onChange: onFieldChange, wide }: { label: string; value: string; onChange: (v: string) => void; wide?: boolean }) => (
     <div className={wide ? "col-span-2" : ""}>
-      <label className="text-white/30 text-xs mb-0.5 block">{label}</label>
+      <label className="text-foreground/30 text-xs mb-0.5 block">{label}</label>
       <input
         value={value}
         onChange={e => onFieldChange(e.target.value)}
-        className="w-full bg-black/30 border border-white/10 rounded-lg px-2 py-1.5 text-white text-xs focus:border-blue-500/40 focus:outline-none"
+        className="w-full bg-black/30 border border-white/10 rounded-lg px-2 py-1.5 text-foreground text-xs focus:border-blue-500/40 focus:outline-none"
       />
     </div>
   );
@@ -839,9 +839,9 @@ export function EvidenceRegisterEditor({
     <div className="bg-white/4 border border-white/8 rounded-xl overflow-hidden">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/8 bg-white/3">
-        <span className="text-xs font-semibold uppercase tracking-wide text-white/60">Evidence Register</span>
+        <span className="text-xs font-semibold uppercase tracking-wide text-foreground/60">Evidence Register</span>
         <div className="flex items-center gap-2">
-          <span className="text-white/30 text-xs">{items.length} item{items.length !== 1 ? "s" : ""}</span>
+          <span className="text-foreground/30 text-xs">{items.length} item{items.length !== 1 ? "s" : ""}</span>
           {archiveConfig && (
             <>
               <button
@@ -857,7 +857,7 @@ export function EvidenceRegisterEditor({
               </button>
               <button
                 onClick={() => setShowArchiveHistory(!showArchiveHistory)}
-                className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-xs transition-all ${showArchiveHistory ? "text-amber-300 bg-amber-500/15" : "text-white/40 hover:bg-white/10"}`}
+                className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-xs transition-all ${showArchiveHistory ? "text-amber-300 bg-amber-500/15" : "text-foreground/40 hover:bg-white/10"}`}
                 title="Archive history"
               >
                 <History size={11} />
@@ -888,7 +888,7 @@ export function EvidenceRegisterEditor({
       )}
 
       {/* Column Headers */}
-      <div className="grid grid-cols-12 gap-2 px-4 py-2 bg-white/2 border-b border-white/5 text-white/30 text-xs font-medium">
+      <div className="grid grid-cols-12 gap-2 px-4 py-2 bg-white/2 border-b border-white/5 text-foreground/30 text-xs font-medium">
         <div className="col-span-1">Ref</div>
         <div className="col-span-2">Type</div>
         <div className="col-span-4">Description</div>
@@ -899,7 +899,7 @@ export function EvidenceRegisterEditor({
       {/* Items */}
       <div className="divide-y divide-white/5">
         {items.length === 0 && (
-          <div className="px-4 py-6 text-center text-white/20 text-sm italic">
+          <div className="px-4 py-6 text-center text-foreground/20 text-sm italic">
             No evidence logged yet — click "Add Evidence" to begin
           </div>
         )}
@@ -910,11 +910,11 @@ export function EvidenceRegisterEditor({
                 <div className="grid grid-cols-2 gap-3 mb-3">
                   <FieldInput label="Reference" value={editItem.ref} onChange={v => setEditItem(e => ({ ...e!, ref: v }))} />
                   <div>
-                    <label className="text-white/30 text-xs mb-0.5 block">Type</label>
+                    <label className="text-foreground/30 text-xs mb-0.5 block">Type</label>
                     <select
                       value={editItem.type}
                       onChange={e => setEditItem(ei => ({ ...ei!, type: e.target.value }))}
-                      className="w-full bg-black/30 border border-white/10 rounded-lg px-2 py-1.5 text-white text-xs focus:border-blue-500/40 focus:outline-none"
+                      className="w-full bg-black/30 border border-white/10 rounded-lg px-2 py-1.5 text-foreground text-xs focus:border-blue-500/40 focus:outline-none"
                     >
                       {EVIDENCE_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                     </select>
@@ -924,17 +924,17 @@ export function EvidenceRegisterEditor({
                   <FieldInput label="Date Obtained" value={editItem.dateObtained} onChange={v => setEditItem(e => ({ ...e!, dateObtained: v }))} />
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" onClick={saveEdit} className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1"><Check size={11} /> Save</Button>
-                  <Button size="sm" variant="outline" onClick={() => { setEditingIdx(null); setEditItem(null); }} className="border-white/10 text-white/50 text-xs gap-1"><X size={11} /> Cancel</Button>
+                  <Button size="sm" onClick={saveEdit} className="bg-emerald-600 hover:bg-emerald-700 text-foreground text-xs gap-1"><Check size={11} /> Save</Button>
+                  <Button size="sm" variant="outline" onClick={() => { setEditingIdx(null); setEditItem(null); }} className="border-white/10 text-foreground/50 text-xs gap-1"><X size={11} /> Cancel</Button>
                 </div>
               </div>
             ) : (
               <div className="group grid grid-cols-12 gap-2 px-4 py-2.5 hover:bg-white/3 transition-all items-start">
-                <div className="col-span-1 text-white/50 text-xs font-mono">{item.ref}</div>
-                <div className="col-span-2 text-white/50 text-xs">{item.type}</div>
-                <div className="col-span-4 text-white/80 text-xs">{item.description}</div>
-                <div className="col-span-3 text-white/50 text-xs">{item.source}</div>
-                <div className="col-span-1 text-white/40 text-xs">{item.dateObtained}</div>
+                <div className="col-span-1 text-foreground/50 text-xs font-mono">{item.ref}</div>
+                <div className="col-span-2 text-foreground/50 text-xs">{item.type}</div>
+                <div className="col-span-4 text-foreground/80 text-xs">{item.description}</div>
+                <div className="col-span-3 text-foreground/50 text-xs">{item.source}</div>
+                <div className="col-span-1 text-foreground/40 text-xs">{item.dateObtained}</div>
                 {!readOnly && (
                   <div className="col-span-1 flex gap-1 opacity-0 group-hover:opacity-100 transition-all justify-end">
                     <button
@@ -945,7 +945,7 @@ export function EvidenceRegisterEditor({
                     >
                       {aiLoading === idx ? <Loader2 size={10} className="animate-spin" /> : <Sparkles size={10} />}
                     </button>
-                    <button onClick={() => startEdit(idx)} className="w-5 h-5 rounded flex items-center justify-center text-white/40 hover:bg-white/10 transition-all" title="Edit">
+                    <button onClick={() => startEdit(idx)} className="w-5 h-5 rounded flex items-center justify-center text-foreground/40 hover:bg-white/10 transition-all" title="Edit">
                       <Edit3 size={10} />
                     </button>
                     <button onClick={() => deleteItem(idx)} className="w-5 h-5 rounded flex items-center justify-center text-red-400/60 hover:bg-red-500/20 transition-all" title="Delete">
@@ -984,11 +984,11 @@ export function EvidenceRegisterEditor({
           <div className="grid grid-cols-2 gap-3 mb-3">
             <FieldInput label="Reference (auto if blank)" value={newItem.ref} onChange={v => setNewItem(n => ({ ...n, ref: v }))} />
             <div>
-              <label className="text-white/30 text-xs mb-0.5 block">Type</label>
+              <label className="text-foreground/30 text-xs mb-0.5 block">Type</label>
               <select
                 value={newItem.type}
                 onChange={e => setNewItem(n => ({ ...n, type: e.target.value }))}
-                className="w-full bg-black/30 border border-white/10 rounded-lg px-2 py-1.5 text-white text-xs focus:border-blue-500/40 focus:outline-none"
+                className="w-full bg-black/30 border border-white/10 rounded-lg px-2 py-1.5 text-foreground text-xs focus:border-blue-500/40 focus:outline-none"
               >
                 <option value="">Select type...</option>
                 {EVIDENCE_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
@@ -999,8 +999,8 @@ export function EvidenceRegisterEditor({
             <FieldInput label="Date Obtained" value={newItem.dateObtained} onChange={v => setNewItem(n => ({ ...n, dateObtained: v }))} />
           </div>
           <div className="flex gap-2">
-            <Button size="sm" onClick={addItem} disabled={!newItem.description.trim()} className="bg-blue-600 hover:bg-blue-700 text-white text-xs gap-1"><Plus size={11} /> Add</Button>
-            <Button size="sm" variant="outline" onClick={() => setShowAdd(false)} className="border-white/10 text-white/50 text-xs gap-1"><X size={11} /> Cancel</Button>
+            <Button size="sm" onClick={addItem} disabled={!newItem.description.trim()} className="bg-blue-600 hover:bg-blue-700 text-foreground text-xs gap-1"><Plus size={11} /> Add</Button>
+            <Button size="sm" variant="outline" onClick={() => setShowAdd(false)} className="border-white/10 text-foreground/50 text-xs gap-1"><X size={11} /> Cancel</Button>
           </div>
         </div>
       )}

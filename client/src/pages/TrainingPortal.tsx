@@ -307,8 +307,8 @@ export default function TrainingPortal() {
         onClick={() => setActiveTab("training")}
         className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
           activeTab === "training"
-            ? "bg-blue-600 text-white"
-            : "text-muted-foreground hover:text-white"
+            ? "bg-blue-600 text-foreground"
+            : "text-muted-foreground hover:text-foreground"
         }`}
       >
         <GraduationCap className="w-4 h-4" />
@@ -318,14 +318,14 @@ export default function TrainingPortal() {
         onClick={() => setActiveTab("practice")}
         className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
           activeTab === "practice"
-            ? "bg-purple-600 text-white"
-            : "text-muted-foreground hover:text-white"
+            ? "bg-purple-600 text-foreground"
+            : "text-muted-foreground hover:text-foreground"
         }`}
       >
         <FileText className="w-4 h-4" />
         Practice Assignments
         {pendingGrading && (pendingGrading as any[]).length > 0 && (
-          <span className="ml-1 w-4 h-4 rounded-full bg-amber-500 text-white text-xs flex items-center justify-center font-bold">
+          <span className="ml-1 w-4 h-4 rounded-full bg-amber-500 text-foreground text-xs flex items-center justify-center font-bold">
             {(pendingGrading as any[]).length}
           </span>
         )}
@@ -349,7 +349,7 @@ export default function TrainingPortal() {
             <div className="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center">
               <GraduationCap className="w-5 h-5 text-blue-400" />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-white">TriveraCore Training Academy</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">TriveraCore Training Academy</h1>
           </div>
           <p className="text-muted-foreground max-w-xl mx-auto text-sm sm:text-base">
             Intelligence operations training built from operational SOPs and working instructions.
@@ -377,7 +377,7 @@ export default function TrainingPortal() {
                   >
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-xs text-muted-foreground">{info.label}</span>
-                      <span className="text-xs font-medium text-white">{pct}%</span>
+                      <span className="text-xs font-medium text-foreground">{pct}%</span>
                     </div>
                     <Progress value={pct} className="h-1.5" />
                     <p className="text-xs text-muted-foreground mt-1">{p.completedModules}/{p.totalModules} modules</p>
@@ -400,7 +400,7 @@ export default function TrainingPortal() {
               <Card key={trackId} className="border border-white/10 bg-card/50 hover:border-white/20 transition-all">
                 <CardHeader className="pb-3">
                   <div className="text-3xl mb-2">{info.icon}</div>
-                  <CardTitle className="text-lg text-white">{info.label}</CardTitle>
+                  <CardTitle className="text-lg text-foreground">{info.label}</CardTitle>
                   <Badge variant="outline" className={`w-fit text-xs ${info.color}`}>
                     {info.weeks} weeks
                   </Badge>
@@ -428,7 +428,7 @@ export default function TrainingPortal() {
                       <Button
                         size="sm"
                         onClick={() => handleSelectTrack(trackId)}
-                        className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                        className="w-full bg-blue-600 hover:bg-blue-700 text-foreground"
                       >
                         <Play className="w-3.5 h-3.5 mr-1.5" />
                         Continue Training
@@ -439,7 +439,7 @@ export default function TrainingPortal() {
                           size="sm"
                           onClick={() => handleEnroll(trackId)}
                           disabled={enrollMutation.isPending}
-                          className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                          className="w-full bg-blue-600 hover:bg-blue-700 text-foreground"
                         >
                           <GraduationCap className="w-3.5 h-3.5 mr-1.5" />
                           Enrol & Start
@@ -499,7 +499,7 @@ export default function TrainingPortal() {
         {trackProgress && (
           <div className="mb-6 p-4 rounded-xl border border-white/10 bg-white/5">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium text-white">Overall Progress</span>
+              <span className="text-sm font-medium text-foreground">Overall Progress</span>
               <span className="text-sm text-muted-foreground">{completedModules}/{totalModules} modules</span>
             </div>
             <Progress value={progressPct} className="h-2" />
@@ -521,7 +521,7 @@ export default function TrainingPortal() {
                   <div className="w-7 h-7 rounded-full bg-blue-500/20 flex items-center justify-center text-xs font-bold text-blue-400">
                     {week.weekNumber}
                   </div>
-                  <h2 className="text-sm font-semibold text-white">{week.title}</h2>
+                  <h2 className="text-sm font-semibold text-foreground">{week.title}</h2>
                 </div>
 
                 {week.modules.length === 0 ? (
@@ -557,7 +557,7 @@ export default function TrainingPortal() {
                             </div>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-sm font-medium text-white group-hover:text-blue-300 transition-colors">
+                                <span className="text-sm font-medium text-foreground group-hover:text-blue-300 transition-colors">
                                   {mod.title}
                                 </span>
                                 {quizPassed && (
@@ -577,7 +577,7 @@ export default function TrainingPortal() {
                                 )}
                               </div>
                             </div>
-                            <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-white transition-colors shrink-0" />
+                            <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors shrink-0" />
                           </div>
                         </button>
                       );
@@ -616,7 +616,7 @@ export default function TrainingPortal() {
           <div className="space-y-6">
             {/* Module header */}
             <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-white mb-2">{selectedModule.title}</h1>
+              <h1 className="text-xl sm:text-2xl font-bold text-foreground mb-2">{selectedModule.title}</h1>
               <div className="flex items-center gap-3 flex-wrap">
                 <span className="text-xs text-muted-foreground flex items-center gap-1">
                   <Clock className="w-3 h-3" /> {selectedModule.estimatedMinutes} minutes
@@ -676,7 +676,7 @@ export default function TrainingPortal() {
               {selectedModule.hasQuiz && (
                 <Button
                   onClick={handleStartQuiz}
-                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-foreground"
                 >
                   <Target className="w-4 h-4 mr-2" />
                   Take Knowledge Check ({selectedModule.quizQuestionCount} questions)
@@ -719,7 +719,7 @@ export default function TrainingPortal() {
           <div className="space-y-6">
             <div className={`p-6 rounded-xl border text-center ${quizResult.passed ? "border-emerald-500/30 bg-emerald-500/10" : "border-red-500/30 bg-red-500/10"}`}>
               <div className="text-4xl mb-3">{quizResult.passed ? "🎉" : "📚"}</div>
-              <h2 className="text-2xl font-bold text-white mb-1">{quizResult.score}%</h2>
+              <h2 className="text-2xl font-bold text-foreground mb-1">{quizResult.score}%</h2>
               <p className={`text-sm font-medium ${quizResult.passed ? "text-emerald-400" : "text-red-400"}`}>
                 {quizResult.passed ? "Passed!" : "Not passed — review the module and try again"}
               </p>
@@ -739,7 +739,7 @@ export default function TrainingPortal() {
                         {result?.correct ? "✓" : "✗"}
                       </span>
                       <div>
-                        <p className="text-sm text-white">{i + 1}. {q.question}</p>
+                        <p className="text-sm text-foreground">{i + 1}. {q.question}</p>
                         {!result?.correct && result?.correctIndex !== undefined && (
                           <p className="text-xs text-emerald-400 mt-1">
                             Correct answer: {q.options[result.correctIndex]}
@@ -764,7 +764,7 @@ export default function TrainingPortal() {
               )}
               <Button
                 onClick={() => setTrainingView("module")}
-                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
+                className="flex-1 bg-blue-600 hover:bg-blue-700 text-foreground"
               >
                 {quizResult.passed ? <><Award className="w-4 h-4 mr-2" /> Continue</> : <><ChevronLeft className="w-4 h-4 mr-2" /> Review Module</>}
               </Button>
@@ -774,7 +774,7 @@ export default function TrainingPortal() {
           // Quiz questions
           <div className="space-y-6">
             <div>
-              <h2 className="text-xl font-bold text-white mb-1">Knowledge Check</h2>
+              <h2 className="text-xl font-bold text-foreground mb-1">Knowledge Check</h2>
               <p className="text-sm text-muted-foreground">
                 {quiz?.questions.length} questions · 70% to pass
               </p>
@@ -782,7 +782,7 @@ export default function TrainingPortal() {
 
             {quiz?.questions.map((q: any, i: number) => (
               <div key={q.id} className="p-5 rounded-xl border border-white/10 bg-white/5">
-                <p className="text-sm font-medium text-white mb-4">
+                <p className="text-sm font-medium text-foreground mb-4">
                   {i + 1}. {q.question}
                 </p>
                 <div className="space-y-2">
@@ -792,8 +792,8 @@ export default function TrainingPortal() {
                       onClick={() => setQuizAnswers(prev => ({ ...prev, [q.id]: option }))}
                       className={`w-full text-left p-3 rounded-lg border text-sm transition-all ${
                         quizAnswers[q.id] === option
-                          ? "border-blue-500 bg-blue-500/20 text-white"
-                          : "border-white/10 bg-white/5 text-muted-foreground hover:border-white/20 hover:text-white"
+                          ? "border-blue-500 bg-blue-500/20 text-foreground"
+                          : "border-white/10 bg-white/5 text-muted-foreground hover:border-white/20 hover:text-foreground"
                       }`}
                     >
                       <span className="font-medium mr-2">{String.fromCharCode(65 + oi)}.</span>
@@ -808,7 +808,7 @@ export default function TrainingPortal() {
               <Button
                 onClick={handleSubmitQuiz}
                 disabled={quizSubmitting || Object.keys(quizAnswers).length < (quiz?.questions?.length ?? 0)}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                className="w-full bg-blue-600 hover:bg-blue-700 text-foreground"
               >
                 {quizSubmitting ? "Submitting..." : `Submit Answers (${Object.keys(quizAnswers).length}/${quiz?.questions?.length ?? 0} answered)`}
               </Button>
@@ -835,7 +835,7 @@ export default function TrainingPortal() {
             <FileText className="w-5 h-5 text-purple-400" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white">Practice Assignments</h1>
+            <h1 className="text-xl font-bold text-foreground">Practice Assignments</h1>
             <p className="text-xs text-muted-foreground">Simulated intelligence cases for hands-on learning</p>
           </div>
         </div>
@@ -872,7 +872,7 @@ export default function TrainingPortal() {
               className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
                 practiceTrack === id
                   ? "border-purple-500 bg-purple-500/20 text-purple-300"
-                  : "border-white/10 bg-white/5 text-muted-foreground hover:border-white/20 hover:text-white"
+                  : "border-white/10 bg-white/5 text-muted-foreground hover:border-white/20 hover:text-foreground"
               }`}
             >
               {label}
@@ -895,7 +895,7 @@ export default function TrainingPortal() {
             ].map((stat, i) => (
               <div key={i} className="p-3 rounded-xl border border-white/10 bg-white/5">
                 <div className={`${stat.color} mb-1`}>{stat.icon}</div>
-                <div className="text-lg font-bold text-white">{stat.value}</div>
+                <div className="text-lg font-bold text-foreground">{stat.value}</div>
                 <div className="text-xs text-muted-foreground">{stat.label}</div>
               </div>
             ))}
@@ -930,7 +930,7 @@ export default function TrainingPortal() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between gap-2 flex-wrap">
                         <div>
-                          <p className="text-sm font-medium text-white group-hover:text-purple-300 transition-colors">
+                          <p className="text-sm font-medium text-foreground group-hover:text-purple-300 transition-colors">
                             {assignment.title}
                           </p>
                           <p className="text-xs text-muted-foreground mt-0.5">Week {assignment.weekNumber}</p>
@@ -949,7 +949,7 @@ export default function TrainingPortal() {
                       </div>
                       <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{assignment.brief}</p>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-white transition-colors shrink-0 mt-1" />
+                    <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors shrink-0 mt-1" />
                   </div>
                 </button>
               );
@@ -984,7 +984,7 @@ export default function TrainingPortal() {
 
         <div className="space-y-6">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-white mb-1">{selectedAssignment.title}</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-foreground mb-1">{selectedAssignment.title}</h1>
             <p className="text-xs text-muted-foreground">Week {selectedAssignment.weekNumber} · {practiceTrack}</p>
           </div>
 
@@ -1011,7 +1011,7 @@ export default function TrainingPortal() {
           {/* Score if graded */}
           {selectedAssignment.score != null && (
             <div className={`p-4 rounded-xl border text-center ${selectedAssignment.passed ? "border-emerald-500/30 bg-emerald-500/10" : "border-red-500/30 bg-red-500/10"}`}>
-              <div className="text-3xl font-bold text-white mb-1">{selectedAssignment.score}%</div>
+              <div className="text-3xl font-bold text-foreground mb-1">{selectedAssignment.score}%</div>
               <p className={`text-sm ${selectedAssignment.passed ? "text-emerald-400" : "text-red-400"}`}>
                 {selectedAssignment.passed ? "Passed" : "Not passed"}
               </p>
@@ -1023,7 +1023,7 @@ export default function TrainingPortal() {
             {(selectedAssignment.status === "pending" || selectedAssignment.status === "needs_revision") && (
               <Button
                 onClick={() => setPracticeView("submit")}
-                className="flex-1 bg-purple-600 hover:bg-purple-700 text-white"
+                className="flex-1 bg-purple-600 hover:bg-purple-700 text-foreground"
               >
                 <Send className="w-4 h-4 mr-2" />
                 {selectedAssignment.status === "needs_revision" ? "Revise & Resubmit" : "Write Submission"}
@@ -1059,7 +1059,7 @@ export default function TrainingPortal() {
 
         <div className="space-y-6">
           <div>
-            <h1 className="text-xl font-bold text-white mb-1">{selectedAssignment.title}</h1>
+            <h1 className="text-xl font-bold text-foreground mb-1">{selectedAssignment.title}</h1>
             <p className="text-xs text-muted-foreground">Write your intelligence report or analysis below</p>
           </div>
 
@@ -1090,7 +1090,7 @@ export default function TrainingPortal() {
               value={submissionText}
               onChange={(e) => setSubmissionText(e.target.value)}
               placeholder="Write your intelligence report here. Use markdown formatting for structure (## headings, **bold**, bullet points)..."
-              className="min-h-[400px] font-mono text-sm bg-white/5 border-white/10 text-white placeholder:text-muted-foreground resize-y"
+              className="min-h-[400px] font-mono text-sm bg-white/5 border-white/10 text-foreground placeholder:text-muted-foreground resize-y"
             />
             <p className="text-xs text-muted-foreground mt-1 text-right">
               {submissionText.length} characters · {submissionText.split(/\s+/).filter(Boolean).length} words
@@ -1100,7 +1100,7 @@ export default function TrainingPortal() {
           <Button
             onClick={handleSubmitAssignment}
             disabled={submitting || !submissionText.trim()}
-            className="w-full bg-purple-600 hover:bg-purple-700 text-white"
+            className="w-full bg-purple-600 hover:bg-purple-700 text-foreground"
           >
             {submitting ? (
               <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Submitting...</>
@@ -1130,14 +1130,14 @@ export default function TrainingPortal() {
 
         <div className="space-y-6">
           <div>
-            <h1 className="text-xl font-bold text-white mb-1">Feedback — {selectedAssignment.title}</h1>
+            <h1 className="text-xl font-bold text-foreground mb-1">Feedback — {selectedAssignment.title}</h1>
           </div>
 
           {/* Score */}
           {selectedAssignment.score != null && (
             <div className={`p-5 rounded-xl border text-center ${selectedAssignment.passed ? "border-emerald-500/30 bg-emerald-500/10" : "border-red-500/30 bg-red-500/10"}`}>
               <Award className={`w-8 h-8 mx-auto mb-2 ${selectedAssignment.passed ? "text-emerald-400" : "text-red-400"}`} />
-              <div className="text-3xl font-bold text-white mb-1">{selectedAssignment.score}%</div>
+              <div className="text-3xl font-bold text-foreground mb-1">{selectedAssignment.score}%</div>
               <p className={`text-sm font-medium ${selectedAssignment.passed ? "text-emerald-400" : "text-red-400"}`}>
                 {selectedAssignment.passed ? "Passed" : "Needs Revision"}
               </p>
@@ -1175,7 +1175,7 @@ export default function TrainingPortal() {
                   <h3 className="text-xs font-semibold text-blue-400 uppercase tracking-wider mb-3 flex items-center gap-2">
                     <Users className="w-3.5 h-3.5" /> Trainer Notes
                   </h3>
-                  <p className="text-sm text-white">{(assignmentFeedback as any).trainerNotes}</p>
+                  <p className="text-sm text-foreground">{(assignmentFeedback as any).trainerNotes}</p>
                 </div>
               )}
             </div>
@@ -1206,7 +1206,7 @@ export default function TrainingPortal() {
 
         <div className="space-y-6">
           <div>
-            <h1 className="text-xl font-bold text-white mb-1">Grade: {selectedAssignment.title}</h1>
+            <h1 className="text-xl font-bold text-foreground mb-1">Grade: {selectedAssignment.title}</h1>
             <p className="text-xs text-muted-foreground">Submitted by {selectedAssignment.userName ?? "Trainee"}</p>
           </div>
 
@@ -1230,7 +1230,7 @@ export default function TrainingPortal() {
 
           {/* Grading form */}
           <div className="p-5 rounded-xl border border-white/10 bg-white/5 space-y-4">
-            <h3 className="text-sm font-semibold text-white">Your Assessment</h3>
+            <h3 className="text-sm font-semibold text-foreground">Your Assessment</h3>
             <div>
               <label className="text-xs text-muted-foreground block mb-2">Score: {gradeScore}%</label>
               <input
@@ -1255,13 +1255,13 @@ export default function TrainingPortal() {
                 value={gradeNotes}
                 onChange={(e) => setGradeNotes(e.target.value)}
                 placeholder="Add specific feedback for the trainee..."
-                className="min-h-[120px] bg-white/5 border-white/10 text-white placeholder:text-muted-foreground text-sm"
+                className="min-h-[120px] bg-white/5 border-white/10 text-foreground placeholder:text-muted-foreground text-sm"
               />
             </div>
             <Button
               onClick={handleGrade}
               disabled={gradeMutation.isPending}
-              className="w-full bg-purple-600 hover:bg-purple-700 text-white"
+              className="w-full bg-purple-600 hover:bg-purple-700 text-foreground"
             >
               {gradeMutation.isPending ? (
                 <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Saving...</>
@@ -1292,8 +1292,8 @@ export default function TrainingPortal() {
             {/* Confetti-like top bar */}
             <div className="absolute top-0 left-0 right-0 h-1 rounded-t-2xl" style={{ background: 'linear-gradient(90deg,#1e90ff,#60a5fa,#1e90ff)' }} />
             <div className="text-5xl mb-4">🎓</div>
-            <h2 className="text-2xl font-bold text-white mb-2">Track Complete!</h2>
-            <p className="text-sm text-slate-400 mb-4">
+            <h2 className="text-2xl font-bold text-foreground mb-2">Track Complete!</h2>
+            <p className="text-sm text-muted-foreground mb-4">
               You've completed the <span className="text-blue-400 font-semibold">{certModal.trackTitle}</span>.
               Your certificate has been issued and emailed to you.
             </p>
@@ -1308,7 +1308,7 @@ export default function TrainingPortal() {
                 <input
                   readOnly
                   value={`${window.location.origin}/verify-certificate/${certModal.certId}`}
-                  className="flex-1 text-xs font-mono bg-transparent text-slate-400 border-0 outline-none truncate"
+                  className="flex-1 text-xs font-mono bg-transparent text-muted-foreground border-0 outline-none truncate"
                 />
                 <button
                   onClick={() => {

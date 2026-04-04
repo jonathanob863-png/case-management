@@ -38,17 +38,17 @@ export default function CmsAnalystPortal() {
 
   if (isLoading || (teamList.length > 0 && !portal)) {
     return (
-      <div className="min-h-screen bg-[#0d1117] text-white flex items-center justify-center">
-        <div className="text-gray-400">Loading portal...</div>
+      <div className="min-h-screen bg-[#0d1117] text-foreground flex items-center justify-center">
+        <div className="text-muted-foreground">Loading portal...</div>
       </div>
     );
   }
 
   if (teamList.length === 0) {
     return (
-      <div className="min-h-screen bg-[#0d1117] text-white flex items-center justify-center">
+      <div className="min-h-screen bg-[#0d1117] text-foreground flex items-center justify-center">
         <div className="text-center">
-          <p className="text-gray-400 mb-2">No team members in the roster yet.</p>
+          <p className="text-muted-foreground mb-2">No team members in the roster yet.</p>
           <p className="text-xs text-gray-600">Add analysts via Case Management → Team Roster.</p>
         </div>
       </div>
@@ -56,23 +56,23 @@ export default function CmsAnalystPortal() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0d1117] text-white p-6">
+    <div className="min-h-screen bg-[#0d1117] text-foreground p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <Link href="/cms">
-            <Button variant="outline" size="sm" className="border-[#30363d] text-gray-400 hover:text-white bg-transparent h-8 w-8 p-0">
+            <Button variant="outline" size="sm" className="border-[#30363d] text-muted-foreground hover:text-foreground bg-transparent h-8 w-8 p-0">
               <ArrowLeft size={14} />
             </Button>
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-white">Analyst Portal</h1>
-            <p className="text-sm text-gray-400 mt-0.5">Personal performance dashboard</p>
+            <h1 className="text-2xl font-bold text-foreground">Analyst Portal</h1>
+            <p className="text-sm text-muted-foreground mt-0.5">Personal performance dashboard</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <Select value={targetEmail || resolvedEmail || "__self__"} onValueChange={v => setTargetEmail(v === "__self__" ? "" : v)}>
-            <SelectTrigger className="w-52 bg-[#161b22] border-[#30363d] text-gray-300 h-9">
+            <SelectTrigger className="w-52 bg-[#161b22] border-[#30363d] text-foreground h-9">
               <SelectValue placeholder="View analyst..." />
             </SelectTrigger>
             <SelectContent className="bg-[#161b22] border-[#30363d]">
@@ -91,10 +91,10 @@ export default function CmsAnalystPortal() {
       {portal && "error" in portal && (
         <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-8 text-center">
           <User size={32} className="mx-auto mb-3 text-gray-500" />
-          <p className="text-gray-400">{portal.error}</p>
+          <p className="text-muted-foreground">{portal.error}</p>
           <p className="text-xs text-gray-600 mt-1">Add this analyst to the team roster first.</p>
           <Link href="/cms/team">
-            <Button className="mt-4 bg-[#1e90ff] hover:bg-[#1a7fd4] text-white">Go to Team Roster</Button>
+            <Button className="mt-4 bg-[#1e90ff] hover:bg-[#1a7fd4] text-foreground">Go to Team Roster</Button>
           </Link>
         </div>
       )}
@@ -108,16 +108,16 @@ export default function CmsAnalystPortal() {
             </div>
             <div className="flex-1">
               <div className="flex items-center gap-2">
-                <h2 className="text-xl font-bold text-white">{portal.member.name}</h2>
+                <h2 className="text-xl font-bold text-foreground">{portal.member.name}</h2>
                 <Badge className="capitalize" style={{ background: "#1e90ff22", color: "#1e90ff", borderColor: "#1e90ff44" }}>{portal.member.region}</Badge>
                 <Badge variant="outline" className="capitalize">{portal.member.role}</Badge>
               </div>
-              <p className="text-sm text-gray-400 mt-0.5">{portal.member.email}</p>
+              <p className="text-sm text-muted-foreground mt-0.5">{portal.member.email}</p>
               {portal.member.smeProducts && (
                 <div className="flex items-center gap-1 mt-1.5 flex-wrap">
                   <span className="text-xs text-gray-500">SME:</span>
                   {portal.member.smeProducts.split(",").map(p => (
-                    <Badge key={p} variant="outline" className="text-xs h-4 px-1.5 border-[#30363d] text-gray-400">{p.trim()}</Badge>
+                    <Badge key={p} variant="outline" className="text-xs h-4 px-1.5 border-[#30363d] text-muted-foreground">{p.trim()}</Badge>
                   ))}
                 </div>
               )}
@@ -143,8 +143,8 @@ export default function CmsAnalystPortal() {
               <div key={kpi.label} className="bg-[#161b22] border border-[#30363d] rounded-lg p-4 flex items-center gap-3">
                 <div className="p-2 rounded-lg" style={{ background: `${kpi.color}22`, color: kpi.color }}>{kpi.icon}</div>
                 <div>
-                  <div className="text-xl font-bold text-white">{kpi.value}</div>
-                  <div className="text-xs text-gray-400">{kpi.label}</div>
+                  <div className="text-xl font-bold text-foreground">{kpi.value}</div>
+                  <div className="text-xs text-muted-foreground">{kpi.label}</div>
                 </div>
               </div>
             ))}
@@ -153,7 +153,7 @@ export default function CmsAnalystPortal() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             {/* Current Week */}
             <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-4">
-              <h3 className="text-sm font-semibold text-gray-300 mb-3 flex items-center gap-2">
+              <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
                 <Calendar size={14} className="text-[#1e90ff]" /> This Week's Cases
               </h3>
               {portal.currentWeek.length === 0 && <p className="text-xs text-gray-600 italic">No cases updated this week.</p>}
@@ -162,7 +162,7 @@ export default function CmsAnalystPortal() {
                   <div key={c.id} className="flex items-center gap-2">
                     <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: STATUS_COLORS[c.status ?? "new"] }} />
                     <span className="text-xs font-mono text-gray-500 w-24 flex-shrink-0">{c.caseRef}</span>
-                    <span className="text-xs text-gray-300 flex-1 truncate">{c.title}</span>
+                    <span className="text-xs text-foreground flex-1 truncate">{c.title}</span>
                     <Badge className="text-xs h-4 px-1 flex-shrink-0" style={{ background: `${STATUS_COLORS[c.status ?? "new"]}22`, color: STATUS_COLORS[c.status ?? "new"], borderColor: `${STATUS_COLORS[c.status ?? "new"]}44` }}>
                       {STATUS_LABELS[c.status ?? "new"]}
                     </Badge>
@@ -173,7 +173,7 @@ export default function CmsAnalystPortal() {
 
             {/* Upcoming / Due Soon */}
             <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-4">
-              <h3 className="text-sm font-semibold text-gray-300 mb-3 flex items-center gap-2">
+              <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
                 <AlertCircle size={14} className="text-[#ffa502]" /> Upcoming Deadlines
               </h3>
               {portal.upcoming.length === 0 && <p className="text-xs text-gray-600 italic">No upcoming deadlines.</p>}
@@ -185,7 +185,7 @@ export default function CmsAnalystPortal() {
                     <div key={c.id} className="flex items-center gap-2">
                       <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: daysLeft !== null && daysLeft <= 2 ? "#ff4757" : "#ffa502" }} />
                       <span className="text-xs font-mono text-gray-500 w-24 flex-shrink-0">{c.caseRef}</span>
-                      <span className="text-xs text-gray-300 flex-1 truncate">{c.title}</span>
+                      <span className="text-xs text-foreground flex-1 truncate">{c.title}</span>
                       {daysLeft !== null && (
                         <span className="text-xs flex-shrink-0" style={{ color: daysLeft <= 2 ? "#ff4757" : daysLeft <= 5 ? "#ffa502" : "#8b949e" }}>
                           {daysLeft === 0 ? "Today" : daysLeft < 0 ? `${Math.abs(daysLeft)}d overdue` : `${daysLeft}d`}
@@ -199,7 +199,7 @@ export default function CmsAnalystPortal() {
 
             {/* Recently Completed */}
             <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-4 col-span-2">
-              <h3 className="text-sm font-semibold text-gray-300 mb-3 flex items-center gap-2">
+              <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
                 <CheckCircle2 size={14} className="text-[#2ed573]" /> Recently Completed
               </h3>
               {portal.completed.length === 0 && <p className="text-xs text-gray-600 italic">No completed cases yet.</p>}
@@ -208,7 +208,7 @@ export default function CmsAnalystPortal() {
                   <div key={c.id} className="flex items-center gap-2">
                     <CheckCircle2 size={12} className="text-[#2ed573] flex-shrink-0" />
                     <span className="text-xs font-mono text-gray-500 w-24 flex-shrink-0">{c.caseRef}</span>
-                    <span className="text-xs text-gray-300 truncate">{c.title}</span>
+                    <span className="text-xs text-foreground truncate">{c.title}</span>
                     <span className="text-xs text-gray-500 flex-shrink-0">{c.phc ?? 0}h</span>
                   </div>
                 ))}

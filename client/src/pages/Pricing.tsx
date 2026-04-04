@@ -31,9 +31,9 @@ const PLANS = [
     monthlyGBP: 660,
     annualGBP: 540,
     seats: "Up to 5 analysts",
-    color: "oklch(0.540 0.012 250)",
+    color: "var(--muted-foreground)",
     accentColor: "oklch(0.620 0.012 250)",
-    borderColor: "oklch(1 0 0 / 8%)",
+    borderColor: "var(--border)",
     popular: false,
     features: [
       "Case management (up to 200 active cases)",
@@ -53,7 +53,7 @@ const PLANS = [
     monthlyGBP: 3380,
     annualGBP: 2770,
     seats: "Up to 20 analysts",
-    color: "oklch(0.620 0.230 250)",
+    color: "var(--primary)",
     accentColor: "oklch(0.720 0.180 250)",
     borderColor: "oklch(0.620 0.230 250 / 35%)",
     popular: true,
@@ -165,18 +165,18 @@ export default function Pricing() {
   const sym = CURRENCY_SYMBOLS[currency];
 
   return (
-    <div style={{ minHeight: "100vh", background: "oklch(0.095 0.010 250)", color: "oklch(0.920 0.004 250)", fontFamily: "'Inter', -apple-system, sans-serif" }}>
+    <div style={{ minHeight: "100vh", background: "var(--background)", color: "var(--foreground)", fontFamily: "'Inter', -apple-system, sans-serif" }}>
 
       {/* ── Nav ─────────────────────────────────────────────────────────────── */}
       <nav style={{ borderBottom: "1px solid oklch(1 0 0 / 7%)", padding: "16px 40px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <a href="/" style={{ textDecoration: "none" }}>
-          <div style={{ fontSize: 18, fontWeight: 900, letterSpacing: "-0.04em", color: "oklch(0.920 0.004 250)" }}>
-            Trivera<span style={{ color: "oklch(0.620 0.230 250)" }}>Core</span>
+          <div style={{ fontSize: 18, fontWeight: 900, letterSpacing: "-0.04em", color: "var(--foreground)" }}>
+            Trivera<span style={{ color: "var(--primary)" }}>Core</span>
           </div>
         </a>
         <div style={{ display: "flex", gap: 24, alignItems: "center" }}>
           <a href="/" style={{ fontSize: 13, color: "oklch(0.620 0.012 250)", textDecoration: "none" }}>Platform</a>
-          <a href="/pricing" style={{ fontSize: 13, color: "oklch(0.920 0.004 250)", textDecoration: "none", fontWeight: 600 }}>Pricing</a>
+          <a href="/pricing" style={{ fontSize: 13, color: "var(--foreground)", textDecoration: "none", fontWeight: 600 }}>Pricing</a>
           <a href="/hub" style={{ fontSize: 13, color: "oklch(0.620 0.012 250)", textDecoration: "none" }}>Sign In</a>
         </div>
       </nav>
@@ -185,12 +185,12 @@ export default function Pricing() {
 
         {/* ── Hero ─────────────────────────────────────────────────────────── */}
         <div style={{ textAlign: "center", marginBottom: 48 }}>
-          <div style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 12px", borderRadius: 20, background: "oklch(0.620 0.230 250 / 12%)", border: "1px solid oklch(0.620 0.230 250 / 25%)", fontSize: 11, fontWeight: 700, color: "oklch(0.720 0.180 250)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 20 }}>
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 12px", borderRadius: 20, background: "oklch(0.620 0.230 250 / 12%)", border: "1px solid oklch(0.620 0.230 250 / 25%)", fontSize: 11, fontWeight: 700, color: "var(--primary)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 20 }}>
             <Star size={10} /> 12% Below Market Average — Verified Quarterly
           </div>
           <h1 style={{ fontSize: 44, fontWeight: 900, letterSpacing: "-0.03em", margin: "0 0 14px", lineHeight: 1.1 }}>
             Built for intelligence teams.<br />
-            <span style={{ color: "oklch(0.620 0.230 250)" }}>Priced for the work you do.</span>
+            <span style={{ color: "var(--primary)" }}>Priced for the work you do.</span>
           </h1>
           <p style={{ fontSize: 16, color: "oklch(0.580 0.012 250)", maxWidth: 540, margin: "0 auto 32px", lineHeight: 1.6 }}>
             A flat monthly seat fee for platform access, plus per-report charges only when you deliver intelligence. All prices set 12% below the market average.
@@ -199,7 +199,7 @@ export default function Pricing() {
           {/* Controls row */}
           <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
             {/* Currency selector */}
-            <div style={{ display: "inline-flex", background: "oklch(0.130 0.012 250)", borderRadius: 8, border: "1px solid oklch(1 0 0 / 8%)", overflow: "hidden" }}>
+            <div style={{ display: "inline-flex", background: "var(--card)", borderRadius: 8, border: "1px solid var(--border)", overflow: "hidden" }}>
               {(["GBP", "USD", "AUD", "EUR"] as Currency[]).map(c => (
                 <button
                   key={c}
@@ -211,7 +211,7 @@ export default function Pricing() {
               ))}
             </div>
             {/* Billing toggle */}
-            <div style={{ display: "inline-flex", background: "oklch(0.130 0.012 250)", borderRadius: 8, border: "1px solid oklch(1 0 0 / 8%)", overflow: "hidden" }}>
+            <div style={{ display: "inline-flex", background: "var(--card)", borderRadius: 8, border: "1px solid var(--border)", overflow: "hidden" }}>
               <button onClick={() => setAnnual(false)} style={{ fontSize: 12, fontWeight: !annual ? 700 : 400, padding: "6px 14px", border: "none", cursor: "pointer", background: !annual ? "oklch(0.620 0.230 250)" : "transparent", color: !annual ? "white" : "oklch(0.580 0.012 250)", fontFamily: "inherit" }}>Monthly</button>
               <button onClick={() => setAnnual(true)} style={{ fontSize: 12, fontWeight: annual ? 700 : 400, padding: "6px 14px", border: "none", cursor: "pointer", background: annual ? "oklch(0.620 0.230 250)" : "transparent", color: annual ? "white" : "oklch(0.580 0.012 250)", fontFamily: "inherit", display: "flex", alignItems: "center", gap: 5 }}>
                 Annual
@@ -225,7 +225,7 @@ export default function Pricing() {
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16, marginBottom: 16 }}>
           {PLANS.map(plan => (
             <div key={plan.id} style={{
-              background: "oklch(0.130 0.012 250)",
+              background: "var(--card)",
               border: `1px solid ${plan.borderColor}`,
               borderRadius: 14, padding: 28,
               position: "relative",
@@ -245,7 +245,7 @@ export default function Pricing() {
                       <span style={{ fontSize: 38, fontWeight: 900, color: plan.accentColor }}>
                         {fx(annual ? plan.annualGBP! : plan.monthlyGBP, currency)}
                       </span>
-                      <span style={{ fontSize: 12, color: "oklch(0.540 0.012 250)" }}>/mo</span>
+                      <span style={{ fontSize: 12, color: "var(--muted-foreground)" }}>/mo</span>
                     </div>
                     {annual && (
                       <div style={{ fontSize: 11, color: "oklch(0.680 0.180 145)", marginTop: 2 }}>
@@ -253,7 +253,7 @@ export default function Pricing() {
                       </div>
                     )}
                     {!annual && (
-                      <div style={{ fontSize: 11, color: "oklch(0.540 0.012 250)", marginTop: 2 }}>
+                      <div style={{ fontSize: 11, color: "var(--muted-foreground)", marginTop: 2 }}>
                         or {fx(plan.annualGBP!, currency)}/mo billed annually
                       </div>
                     )}
@@ -261,7 +261,7 @@ export default function Pricing() {
                 ) : (
                   <div style={{ fontSize: 28, fontWeight: 900, color: plan.accentColor }}>Custom</div>
                 )}
-                <div style={{ fontSize: 11, color: "oklch(0.540 0.012 250)", marginTop: 6 }}>
+                <div style={{ fontSize: 11, color: "var(--muted-foreground)", marginTop: 6 }}>
                   <Users size={10} style={{ display: "inline", marginRight: 4 }} />
                   {plan.seats}
                 </div>
@@ -277,7 +277,7 @@ export default function Pricing() {
               <Button
                 variant={plan.popular ? "default" : "outline"}
                 className="w-full gap-2"
-                style={plan.popular ? {} : { borderColor: "oklch(1 0 0 / 12%)", color: "oklch(0.720 0.008 250)" }}
+                style={plan.popular ? {} : { borderColor: "var(--border)", color: "oklch(0.720 0.008 250)" }}
                 onClick={() => window.location.href = plan.monthlyGBP ? "/hub" : "mailto:sales@triveracore.com"}
               >
                 {plan.monthlyGBP ? "Start Free Trial" : "Contact Sales"}
@@ -288,7 +288,7 @@ export default function Pricing() {
         </div>
 
         {/* ── Pricing note ─────────────────────────────────────────────────── */}
-        <div style={{ textAlign: "center", marginBottom: 64, fontSize: 11, color: "oklch(0.480 0.012 250)" }}>
+        <div style={{ textAlign: "center", marginBottom: 64, fontSize: 11, color: "var(--muted-foreground)" }}>
           All prices benchmarked at 12% below the market average across i2, Maltego, Thomson Reuters CLEAR, DigitalStakeout, Clue Software, Ontic, ZeroFox, and Babel Street. Prices reviewed quarterly.
         </div>
 
@@ -301,7 +301,7 @@ export default function Pricing() {
             </div>
             <button
               onClick={() => setShowAddons(!showAddons)}
-              style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, color: "oklch(0.720 0.180 250)", background: "oklch(0.620 0.230 250 / 10%)", border: "1px solid oklch(0.620 0.230 250 / 25%)", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontFamily: "inherit" }}
+              style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, color: "var(--primary)", background: "oklch(0.620 0.230 250 / 10%)", border: "1px solid oklch(0.620 0.230 250 / 25%)", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontFamily: "inherit" }}
             >
               {showAddons ? <Minus size={13} /> : <Plus size={13} />}
               {showAddons ? "Hide" : "Show all modules"}
@@ -311,14 +311,14 @@ export default function Pricing() {
           {showAddons && (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
               {MODULE_ADDONS.map(m => (
-                <div key={m.name} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", background: "oklch(0.130 0.012 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10 }}>
+                <div key={m.name} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: "oklch(0.880 0.006 250)", marginBottom: 3 }}>{m.name}</div>
-                    <div style={{ fontSize: 11, color: "oklch(0.540 0.012 250)", lineHeight: 1.4 }}>{m.desc}</div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: "var(--foreground)", marginBottom: 3 }}>{m.name}</div>
+                    <div style={{ fontSize: 11, color: "var(--muted-foreground)", lineHeight: 1.4 }}>{m.desc}</div>
                   </div>
                   <div style={{ flexShrink: 0, textAlign: "right" }}>
-                    <div style={{ fontSize: 16, fontWeight: 800, color: "oklch(0.720 0.180 250)" }}>{fx(m.monthlyGBP, currency)}</div>
-                    <div style={{ fontSize: 10, color: "oklch(0.480 0.012 250)" }}>/mo</div>
+                    <div style={{ fontSize: 16, fontWeight: 800, color: "var(--primary)" }}>{fx(m.monthlyGBP, currency)}</div>
+                    <div style={{ fontSize: 10, color: "var(--muted-foreground)" }}>/mo</div>
                   </div>
                 </div>
               ))}
@@ -327,9 +327,9 @@ export default function Pricing() {
           {!showAddons && (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 8 }}>
               {MODULE_ADDONS.slice(0, 5).map(m => (
-                <div key={m.name} style={{ padding: "12px 14px", background: "oklch(0.130 0.012 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10, textAlign: "center" }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: "oklch(0.880 0.006 250)", marginBottom: 4, lineHeight: 1.3 }}>{m.name}</div>
-                  <div style={{ fontSize: 15, fontWeight: 800, color: "oklch(0.720 0.180 250)" }}>{fx(m.monthlyGBP, currency)}<span style={{ fontSize: 10, fontWeight: 400, color: "oklch(0.480 0.012 250)" }}>/mo</span></div>
+                <div key={m.name} style={{ padding: "12px 14px", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10, textAlign: "center" }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: "var(--foreground)", marginBottom: 4, lineHeight: 1.3 }}>{m.name}</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: "var(--primary)" }}>{fx(m.monthlyGBP, currency)}<span style={{ fontSize: 10, fontWeight: 400, color: "var(--muted-foreground)" }}>/mo</span></div>
                 </div>
               ))}
             </div>
@@ -346,25 +346,25 @@ export default function Pricing() {
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             {REPORT_PRICES.map(r => (
-              <div key={r.type} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 18px", background: "oklch(0.130 0.012 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10 }}>
+              <div key={r.type} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 18px", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10 }}>
                 <div style={{ width: 40, height: 40, borderRadius: 8, background: "oklch(0.620 0.230 250 / 10%)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                  <FileText size={16} style={{ color: "oklch(0.720 0.180 250)" }} />
+                  <FileText size={16} style={{ color: "var(--primary)" }} />
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2 }}>
-                    <span style={{ fontSize: 10, fontWeight: 800, padding: "1px 6px", borderRadius: 4, background: "oklch(0.620 0.230 250 / 15%)", color: "oklch(0.720 0.180 250)", letterSpacing: "0.06em" }}>{r.type}</span>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: "oklch(0.880 0.006 250)" }}>{r.name}</span>
+                    <span style={{ fontSize: 10, fontWeight: 800, padding: "1px 6px", borderRadius: 4, background: "oklch(0.620 0.230 250 / 15%)", color: "var(--primary)", letterSpacing: "0.06em" }}>{r.type}</span>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: "var(--foreground)" }}>{r.name}</span>
                   </div>
-                  <div style={{ fontSize: 11, color: "oklch(0.540 0.012 250)", lineHeight: 1.4 }}>{r.desc}</div>
+                  <div style={{ fontSize: 11, color: "var(--muted-foreground)", lineHeight: 1.4 }}>{r.desc}</div>
                 </div>
                 <div style={{ flexShrink: 0, textAlign: "right" }}>
-                  <div style={{ fontSize: 18, fontWeight: 800, color: "oklch(0.720 0.180 250)" }}>{fx(r.gbp, currency)}</div>
-                  <div style={{ fontSize: 10, color: "oklch(0.480 0.012 250)" }}>per report</div>
+                  <div style={{ fontSize: 18, fontWeight: 800, color: "var(--primary)" }}>{fx(r.gbp, currency)}</div>
+                  <div style={{ fontSize: 10, color: "var(--muted-foreground)" }}>per report</div>
                 </div>
               </div>
             ))}
           </div>
-          <div style={{ marginTop: 12, fontSize: 11, color: "oklch(0.480 0.012 250)", textAlign: "center" }}>
+          <div style={{ marginTop: 12, fontSize: 11, color: "var(--muted-foreground)", textAlign: "center" }}>
             Prices shown in {currency}. Enterprise clients may negotiate volume discounts. Prices exclude VAT/GST where applicable.
           </div>
         </div>
@@ -377,10 +377,10 @@ export default function Pricing() {
             { icon: Globe, label: "GDPR Compliant", desc: "GDPR workflow gates on every intelligence product" },
             { icon: Zap, label: "30-Day Free Trial", desc: "No credit card required to get started" },
           ].map(t => (
-            <div key={t.label} style={{ textAlign: "center", padding: "20px 16px", background: "oklch(0.130 0.012 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10 }}>
-              <t.icon size={20} style={{ color: "oklch(0.720 0.180 250)", margin: "0 auto 10px" }} />
-              <div style={{ fontSize: 12, fontWeight: 700, color: "oklch(0.880 0.006 250)", marginBottom: 4 }}>{t.label}</div>
-              <div style={{ fontSize: 11, color: "oklch(0.540 0.012 250)", lineHeight: 1.4 }}>{t.desc}</div>
+            <div key={t.label} style={{ textAlign: "center", padding: "20px 16px", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10 }}>
+              <t.icon size={20} style={{ color: "var(--primary)", margin: "0 auto 10px" }} />
+              <div style={{ fontSize: 12, fontWeight: 700, color: "var(--foreground)", marginBottom: 4 }}>{t.label}</div>
+              <div style={{ fontSize: 11, color: "var(--muted-foreground)", lineHeight: 1.4 }}>{t.desc}</div>
             </div>
           ))}
         </div>
@@ -394,8 +394,8 @@ export default function Pricing() {
                 onClick={() => setOpenFaq(openFaq === i ? null : i)}
                 style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 0", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}
               >
-                <span style={{ fontSize: 14, fontWeight: 600, color: "oklch(0.880 0.006 250)" }}>{faq.q}</span>
-                <ChevronRight size={16} style={{ color: "oklch(0.540 0.012 250)", transform: openFaq === i ? "rotate(90deg)" : "none", transition: "transform 0.15s", flexShrink: 0 }} />
+                <span style={{ fontSize: 14, fontWeight: 600, color: "var(--foreground)" }}>{faq.q}</span>
+                <ChevronRight size={16} style={{ color: "var(--muted-foreground)", transform: openFaq === i ? "rotate(90deg)" : "none", transition: "transform 0.15s", flexShrink: 0 }} />
               </button>
               {openFaq === i && (
                 <div style={{ fontSize: 13, color: "oklch(0.620 0.012 250)", lineHeight: 1.6, paddingBottom: 16 }}>
@@ -407,7 +407,7 @@ export default function Pricing() {
         </div>
 
         {/* ── CTA ──────────────────────────────────────────────────────────── */}
-        <div style={{ textAlign: "center", padding: "48px 32px", background: "oklch(0.130 0.012 250)", border: "1px solid oklch(0.620 0.230 250 / 20%)", borderRadius: 16 }}>
+        <div style={{ textAlign: "center", padding: "48px 32px", background: "var(--card)", border: "1px solid oklch(0.620 0.230 250 / 20%)", borderRadius: 16 }}>
           <h2 style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-0.02em", margin: "0 0 10px" }}>Ready to see TriveraCore in action?</h2>
           <p style={{ fontSize: 14, color: "oklch(0.580 0.012 250)", margin: "0 0 24px" }}>Start your 30-day free trial. No credit card required.</p>
           <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
@@ -415,7 +415,7 @@ export default function Pricing() {
               <Button className="gap-2">Start Free Trial <ArrowRight size={13} /></Button>
             </a>
             <a href="mailto:sales@triveracore.com" style={{ textDecoration: "none" }}>
-              <Button variant="outline" style={{ borderColor: "oklch(1 0 0 / 15%)", color: "oklch(0.720 0.008 250)" }}>Talk to Sales</Button>
+              <Button variant="outline" style={{ borderColor: "var(--border)", color: "oklch(0.720 0.008 250)" }}>Talk to Sales</Button>
             </a>
           </div>
         </div>

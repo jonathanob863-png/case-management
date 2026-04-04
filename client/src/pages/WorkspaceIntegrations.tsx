@@ -21,7 +21,7 @@ const PLATFORM_CONFIG: Record<string, { label: string; color: string; icon: stri
 };
 
 const TEST_STATUS_ICONS: Record<string, any> = {
-  untested: <Clock className="h-4 w-4 text-slate-400" />,
+  untested: <Clock className="h-4 w-4 text-muted-foreground" />,
   ok: <CheckCircle className="h-4 w-4 text-green-400" />,
   failed: <XCircle className="h-4 w-4 text-red-400" />,
 };
@@ -93,8 +93,8 @@ export default function WorkspaceIntegrations() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-white">Workspace Integrations</h1>
-            <p className="text-slate-400 text-sm mt-1">Connect Slack, Teams, Google Chat, and Email for automated notifications</p>
+            <h1 className="text-2xl font-bold text-foreground">Workspace Integrations</h1>
+            <p className="text-muted-foreground text-sm mt-1">Connect Slack, Teams, Google Chat, and Email for automated notifications</p>
           </div>
           <Button onClick={() => setShowCreateDialog(true)}>
             <Plus className="h-4 w-4 mr-2" />Add Integration
@@ -107,13 +107,13 @@ export default function WorkspaceIntegrations() {
             const count = integrations.filter((i: any) => i.platform === key).length;
             const active = integrations.filter((i: any) => i.platform === key && i.isActive).length;
             return (
-              <Card key={key} className="bg-slate-800 border-slate-700">
+              <Card key={key} className="bg-card border-border">
                 <CardContent className="p-4">
                   <div className="flex items-center gap-2 mb-2">
                     <span className="text-2xl">{cfg.icon}</span>
-                    <p className="text-white font-medium text-sm">{cfg.label}</p>
+                    <p className="text-foreground font-medium text-sm">{cfg.label}</p>
                   </div>
-                  <p className="text-slate-400 text-xs">{count} configured · {active} active</p>
+                  <p className="text-muted-foreground text-xs">{count} configured · {active} active</p>
                 </CardContent>
               </Card>
             );
@@ -121,15 +121,15 @@ export default function WorkspaceIntegrations() {
         </div>
 
         {/* Integrations List */}
-        <Card className="bg-slate-800 border-slate-700">
+        <Card className="bg-card border-border">
           <CardHeader className="pb-3">
-            <CardTitle className="text-white text-base">Configured Integrations</CardTitle>
+            <CardTitle className="text-foreground text-base">Configured Integrations</CardTitle>
           </CardHeader>
           <CardContent>
             {integrations.length === 0 ? (
               <div className="text-center py-12">
                 <MessageSquare className="h-12 w-12 text-slate-600 mx-auto mb-3" />
-                <p className="text-slate-400">No integrations configured yet.</p>
+                <p className="text-muted-foreground">No integrations configured yet.</p>
                 <p className="text-slate-500 text-sm">Add a Slack, Teams, or Google Chat webhook to receive automated alerts.</p>
               </div>
             ) : (
@@ -137,18 +137,18 @@ export default function WorkspaceIntegrations() {
                 {integrations.map((integration: any) => {
                   const cfg = PLATFORM_CONFIG[integration.platform];
                   return (
-                    <div key={integration.id} className="flex items-center gap-4 p-4 rounded-lg bg-slate-700/50 border border-slate-600/50">
+                    <div key={integration.id} className="flex items-center gap-4 p-4 rounded-lg bg-slate-700/50 border border-border/50">
                       <span className="text-2xl">{cfg?.icon || "🔗"}</span>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <p className="text-white font-medium">{integration.name}</p>
+                          <p className="text-foreground font-medium">{integration.name}</p>
                           <Badge variant="outline" className="text-xs">{cfg?.label || integration.platform}</Badge>
-                          {integration.channelName && <span className="text-slate-400 text-xs">#{integration.channelName}</span>}
+                          {integration.channelName && <span className="text-muted-foreground text-xs">#{integration.channelName}</span>}
                         </div>
                         <div className="flex items-center gap-3 mt-1">
                           <div className="flex items-center gap-1">
                             {TEST_STATUS_ICONS[integration.testStatus]}
-                            <span className="text-xs text-slate-400">
+                            <span className="text-xs text-muted-foreground">
                               {integration.testStatus === "ok" ? "Connected" : integration.testStatus === "failed" ? "Failed" : "Untested"}
                             </span>
                           </div>
@@ -186,9 +186,9 @@ export default function WorkspaceIntegrations() {
 
         {/* Test Notification Panel */}
         {integrations.length > 0 && (
-          <Card className="bg-slate-800 border-slate-700">
+          <Card className="bg-card border-border">
             <CardHeader className="pb-3">
-              <CardTitle className="text-white text-base flex items-center gap-2">
+              <CardTitle className="text-foreground text-base flex items-center gap-2">
                 <Send className="h-4 w-4" />Send Test Notification
               </CardTitle>
             </CardHeader>
@@ -213,19 +213,19 @@ export default function WorkspaceIntegrations() {
 
         {/* Create Dialog */}
         <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-          <DialogContent className="bg-slate-800 border-slate-700 max-w-lg">
-            <DialogHeader><DialogTitle className="text-white">Add Integration</DialogTitle></DialogHeader>
+          <DialogContent className="bg-card border-border max-w-lg">
+            <DialogHeader><DialogTitle className="text-foreground">Add Integration</DialogTitle></DialogHeader>
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <Label className="text-slate-300">Name *</Label>
-                  <Input value={createForm.name} onChange={e => setCreateForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. Ops Team Slack" className="bg-slate-700 border-slate-600 text-white" />
+                  <Label className="text-foreground">Name *</Label>
+                  <Input value={createForm.name} onChange={e => setCreateForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. Ops Team Slack" className="bg-slate-700 border-border text-foreground" />
                 </div>
                 <div>
-                  <Label className="text-slate-300">Platform</Label>
+                  <Label className="text-foreground">Platform</Label>
                   <Select value={createForm.platform} onValueChange={v => setCreateForm(f => ({ ...f, platform: v as any }))}>
-                    <SelectTrigger className="bg-slate-700 border-slate-600 text-white"><SelectValue /></SelectTrigger>
-                    <SelectContent className="bg-slate-800 border-slate-700">
+                    <SelectTrigger className="bg-slate-700 border-border text-foreground"><SelectValue /></SelectTrigger>
+                    <SelectContent className="bg-card border-border">
                       {Object.entries(PLATFORM_CONFIG).map(([key, cfg]) => (
                         <SelectItem key={key} value={key}>{cfg.icon} {cfg.label}</SelectItem>
                       ))}
@@ -236,19 +236,19 @@ export default function WorkspaceIntegrations() {
 
               {createForm.platform !== "email" && (
                 <div>
-                  <Label className="text-slate-300">Webhook URL *</Label>
-                  <Input value={createForm.webhookUrl} onChange={e => setCreateForm(f => ({ ...f, webhookUrl: e.target.value }))} placeholder="https://hooks.slack.com/services/..." className="bg-slate-700 border-slate-600 text-white" />
+                  <Label className="text-foreground">Webhook URL *</Label>
+                  <Input value={createForm.webhookUrl} onChange={e => setCreateForm(f => ({ ...f, webhookUrl: e.target.value }))} placeholder="https://hooks.slack.com/services/..." className="bg-slate-700 border-border text-foreground" />
                   <p className="text-slate-500 text-xs mt-1">{PLATFORM_CONFIG[createForm.platform]?.webhookHelp}</p>
                 </div>
               )}
 
               <div>
-                <Label className="text-slate-300">Channel Name (optional)</Label>
-                <Input value={createForm.channelName} onChange={e => setCreateForm(f => ({ ...f, channelName: e.target.value }))} placeholder="e.g. ops-alerts" className="bg-slate-700 border-slate-600 text-white" />
+                <Label className="text-foreground">Channel Name (optional)</Label>
+                <Input value={createForm.channelName} onChange={e => setCreateForm(f => ({ ...f, channelName: e.target.value }))} placeholder="e.g. ops-alerts" className="bg-slate-700 border-border text-foreground" />
               </div>
 
               <div>
-                <Label className="text-slate-300 mb-2 block">Trigger Events (leave empty for all events)</Label>
+                <Label className="text-foreground mb-2 block">Trigger Events (leave empty for all events)</Label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto">
                   {eventTypes.map((et: any) => (
                     <div key={et.value} className="flex items-center gap-2">
@@ -257,7 +257,7 @@ export default function WorkspaceIntegrations() {
                         checked={createForm.triggerEvents.includes(et.value)}
                         onCheckedChange={() => toggleEvent(et.value, createForm, setCreateForm)}
                       />
-                      <label htmlFor={et.value} className="text-slate-300 text-xs cursor-pointer">{et.label}</label>
+                      <label htmlFor={et.value} className="text-foreground text-xs cursor-pointer">{et.label}</label>
                     </div>
                   ))}
                 </div>
@@ -273,18 +273,18 @@ export default function WorkspaceIntegrations() {
 
         {/* Event Log Dialog */}
         <Dialog open={!!viewLogs} onOpenChange={() => setViewLogs(null)}>
-          <DialogContent className="bg-slate-800 border-slate-700 max-w-2xl">
-            <DialogHeader><DialogTitle className="text-white">Event Log — {viewLogs?.name}</DialogTitle></DialogHeader>
+          <DialogContent className="bg-card border-border max-w-2xl">
+            <DialogHeader><DialogTitle className="text-foreground">Event Log — {viewLogs?.name}</DialogTitle></DialogHeader>
             <div className="space-y-2 max-h-96 overflow-y-auto">
               {eventLogs.length === 0 ? (
-                <p className="text-slate-400 text-center py-8">No events logged yet.</p>
+                <p className="text-muted-foreground text-center py-8">No events logged yet.</p>
               ) : (
                 eventLogs.map((log: any) => (
                   <div key={log.id} className="flex items-start gap-3 p-3 rounded bg-slate-700/50">
                     {log.status === "sent" ? <CheckCircle className="h-4 w-4 text-green-400 mt-0.5 shrink-0" /> : <XCircle className="h-4 w-4 text-red-400 mt-0.5 shrink-0" />}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-white text-sm font-medium">{log.eventType}</span>
+                        <span className="text-foreground text-sm font-medium">{log.eventType}</span>
                         <Badge variant="outline" className={`text-xs ${log.status === "sent" ? "text-green-400" : "text-red-400"}`}>{log.status}</Badge>
                       </div>
                       {log.errorMessage && <p className="text-red-400 text-xs mt-1">{log.errorMessage}</p>}

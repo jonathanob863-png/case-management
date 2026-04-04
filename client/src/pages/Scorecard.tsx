@@ -810,7 +810,7 @@ export default function Scorecard() {
               <div>
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-1">
                   <span className="text-xs font-medium text-purple-400">Weekly Narrative — {selectedWeek}</span>
-                  <button className="text-[10px] text-gray-500 hover:text-white flex items-center gap-1" onClick={() => copyAi(aiNarrative)}>
+                  <button className="text-[10px] text-gray-500 hover:text-foreground flex items-center gap-1" onClick={() => copyAi(aiNarrative)}>
                     {aiCopied ? <CheckCheck size={9} /> : <Copy size={9} />} Copy
                   </button>
                 </div>

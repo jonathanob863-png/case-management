@@ -1592,3 +1592,30 @@ Analysts and managers can register office locations and individual people (trave
 ### Post-Rebuild Audit
 - [x] Full audit — 0 TS errors, 0 unrouted pages, GROUP BY fix on execIntel.getDashboard, review_queue seeded, ITIL/NIST/SOC2/SOX/TrainingPortal routes added
 - [x] Fix all issues found in audit
+
+## UI Refinement Pass
+- [x] Redesign dashboard — KPI tiles with icons, remove 40 duplicate tool cards, one-screen layout
+- [ ] Tighten color palette and badge system (status badges, priority badges, consistent across pages)
+- [ ] Standardize spacing and component styles across pages
+- [ ] Wire Build Your Platform module gating to workspace sidebar
+
+## Knowledge Base Workspace
+- [x] Add Knowledge Base workspace (SOP Bot, Platform Docs, Help Centre, Training Portal, Videos, User Guides)
+
+## Light Theme Conversion
+- [x] Create professional light theme CSS variables as default
+- [x] Add .dark-workspace class for RAZOR/monitoring pages
+- [ ] Update sidebar/workspace layout for light theme
+- [ ] Update dashboard (Hub) for light theme
+- [ ] Batch convert all pages from dark/mixed to consistent light theme
+- [ ] Apply dark-workspace to RAZOR, Monitoring Escalation, and live-feed pages
+
+## Professional Landing Page (Dataminr-inspired)
+- [ ] Build landing page with hero section, service line cards, trust section, CTA
+- [ ] Route landing page as entry point, dashboard behind login
+- [ ] RAZOR dark workspace styling
+
+## Landing Page & Presentations Update — April 2026
+- [x] Screenshot landing page (log out first to view it)
+- [ ] Save checkpoint with landing page complete
+- [ ] Update presentations with landing page screenshots

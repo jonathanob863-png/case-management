@@ -491,12 +491,12 @@ function DashboardLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
                                   className="h-8 gap-2.5 rounded-md transition-all font-normal text-sm"
                                   style={isActive ? {
                                     background: "oklch(0.620 0.230 250 / 12%)",
-                                    color: "oklch(0.780 0.160 250)",
+                                    color: "var(--primary)",
                                   } : {}}
                                 >
                                   <item.icon
                                     className="h-3.5 w-3.5 shrink-0"
-                                    style={isActive ? { color: "oklch(0.780 0.160 250)" } : { color: "var(--muted-foreground)" }}
+                                    style={isActive ? { color: "var(--primary)" } : { color: "var(--muted-foreground)" }}
                                   />
                                   <span className="truncate flex-1">{item.label}</span>
                                   {isExternal && !isCollapsed && (
@@ -532,8 +532,8 @@ function DashboardLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
                   onMouseEnter={e => (e.currentTarget.style.background = "var(--accent)")}
                   onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
                 >
-                  <Avatar className="h-7 w-7 shrink-0" style={{ border: "1px solid oklch(1 0 0 / 12%)" }}>
-                    <AvatarFallback className="text-xs font-semibold" style={{ background: "oklch(0.620 0.230 250 / 20%)", color: "oklch(0.780 0.160 250)" }}>
+                  <Avatar className="h-7 w-7 shrink-0" style={{ border: "1px solid var(--border)" }}>
+                    <AvatarFallback className="text-xs font-semibold" style={{ background: "oklch(0.620 0.230 250 / 20%)", color: "var(--primary)" }}>
                       {user?.name?.charAt(0).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>

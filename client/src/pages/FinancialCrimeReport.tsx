@@ -90,7 +90,7 @@ const statusColor = (s: WorkflowStatus) =>
   s === "finalized" ? "bg-green-500/20 text-green-400" :
   s === "analyst_accept" ? "bg-blue-500/20 text-blue-400" :
   s === "sme_review" ? "bg-purple-500/20 text-purple-400" :
-  "bg-slate-500/20 text-slate-400";
+  "bg-slate-500/20 text-muted-foreground";
 
 const EMPTY: FincrimeLocal = {
   caseName: "", subjectName: "", subjectType: "Individual",
@@ -207,45 +207,45 @@ export default function FinancialCrimeReport() {
   // ─── LIST VIEW ───────────────────────────────────────────────────────────────
   if (view === "list") {
     return (
-      <div className="min-h-screen bg-[#0a0f1a] text-white p-6">
+      <div className="min-h-screen bg-[#0a0f1a] text-foreground p-6">
         <div className="max-w-7xl mx-auto">
           {/* Header */}
           <div className="flex items-center justify-between mb-8">
             <div>
               <div className="flex items-center gap-3 mb-1">
                 <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center">
-                  <Shield className="w-5 h-5 text-white" />
+                  <Shield className="w-5 h-5 text-foreground" />
                 </div>
-                <h1 className="text-2xl font-bold text-white">Financial Crime Investigations</h1>
+                <h1 className="text-2xl font-bold text-foreground">Financial Crime Investigations</h1>
               </div>
-              <p className="text-slate-400 text-sm ml-13">Money laundering, fraud, sanctions evasion & financial crime reports</p>
+              <p className="text-muted-foreground text-sm ml-13">Money laundering, fraud, sanctions evasion & financial crime reports</p>
             </div>
-            <Button onClick={openNew} className="bg-amber-600 hover:bg-amber-700 text-white gap-2">
+            <Button onClick={openNew} className="bg-amber-600 hover:bg-amber-700 text-foreground gap-2">
               <Plus className="w-4 h-4" /> New Investigation
             </Button>
           </div>
 
           {/* Search */}
           <div className="relative mb-6">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search by case name, subject, or reference..."
-              className="pl-10 bg-slate-800/50 border-slate-700 text-white placeholder:text-slate-500"
+              className="pl-10 bg-card/50 border-border text-foreground placeholder:text-slate-500"
             />
           </div>
 
           {/* Stats row */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
             {[
-              { label: "Total Cases", value: list.length, color: "text-white" },
+              { label: "Total Cases", value: list.length, color: "text-foreground" },
               { label: "High / Critical", value: list.filter((r: any) => r.riskRating === "High" || r.riskRating === "Critical").length, color: "text-red-400" },
               { label: "In Progress", value: list.filter((r: any) => r.workflowStatus === "analyst_draft" || r.workflowStatus === "sme_review").length, color: "text-amber-400" },
               { label: "Finalized", value: list.filter((r: any) => r.workflowStatus === "finalized").length, color: "text-green-400" },
             ].map(stat => (
-              <div key={stat.label} className="bg-slate-800/40 border border-slate-700/50 rounded-xl p-4">
-                <p className="text-slate-400 text-xs mb-1">{stat.label}</p>
+              <div key={stat.label} className="bg-card/40 border border-border/50 rounded-xl p-4">
+                <p className="text-muted-foreground text-xs mb-1">{stat.label}</p>
                 <p className={`text-2xl font-bold ${stat.color}`}>{stat.value}</p>
               </div>
             ))}
@@ -260,16 +260,16 @@ export default function FinancialCrimeReport() {
               <p>No investigations yet. Create your first financial crime report.</p>
             </div>
           ) : (
-            <div className="bg-slate-800/30 border border-slate-700/50 rounded-xl overflow-hidden">
+            <div className="bg-card/30 border border-border/50 rounded-xl overflow-hidden">
               <table className="w-full">
                 <thead>
-                  <tr className="border-b border-slate-700/50">
-                    <th className="text-left p-4 text-slate-400 text-xs font-medium uppercase tracking-wider">Reference</th>
-                    <th className="text-left p-4 text-slate-400 text-xs font-medium uppercase tracking-wider">Case / Subject</th>
-                    <th className="text-left p-4 text-slate-400 text-xs font-medium uppercase tracking-wider">Category</th>
-                    <th className="text-left p-4 text-slate-400 text-xs font-medium uppercase tracking-wider">Risk</th>
-                    <th className="text-left p-4 text-slate-400 text-xs font-medium uppercase tracking-wider">Status</th>
-                    <th className="text-left p-4 text-slate-400 text-xs font-medium uppercase tracking-wider">Analyst</th>
+                  <tr className="border-b border-border/50">
+                    <th className="text-left p-4 text-muted-foreground text-xs font-medium uppercase tracking-wider">Reference</th>
+                    <th className="text-left p-4 text-muted-foreground text-xs font-medium uppercase tracking-wider">Case / Subject</th>
+                    <th className="text-left p-4 text-muted-foreground text-xs font-medium uppercase tracking-wider">Category</th>
+                    <th className="text-left p-4 text-muted-foreground text-xs font-medium uppercase tracking-wider">Risk</th>
+                    <th className="text-left p-4 text-muted-foreground text-xs font-medium uppercase tracking-wider">Status</th>
+                    <th className="text-left p-4 text-muted-foreground text-xs font-medium uppercase tracking-wider">Analyst</th>
                     <th className="p-4"></th>
                   </tr>
                 </thead>
@@ -277,7 +277,7 @@ export default function FinancialCrimeReport() {
                   {list.map((row: any) => (
                     <tr
                       key={row.id}
-                      className="border-b border-slate-700/30 hover:bg-slate-700/20 cursor-pointer transition-colors"
+                      className="border-b border-border/30 hover:bg-slate-700/20 cursor-pointer transition-colors"
                       onClick={() => openExisting(row)}
                     >
                       <td className="p-4">
@@ -287,10 +287,10 @@ export default function FinancialCrimeReport() {
                         </div>
                       </td>
                       <td className="p-4">
-                        <p className="text-white font-medium text-sm">{row.caseName}</p>
-                        <p className="text-slate-400 text-xs">{row.subjectName} · {row.subjectType}</p>
+                        <p className="text-foreground font-medium text-sm">{row.caseName}</p>
+                        <p className="text-muted-foreground text-xs">{row.subjectName} · {row.subjectType}</p>
                       </td>
-                      <td className="p-4 text-slate-300 text-sm">{row.category}</td>
+                      <td className="p-4 text-foreground text-sm">{row.category}</td>
                       <td className="p-4">
                         <Badge className={`text-xs border ${riskColor(row.riskRating)}`}>{row.riskRating}</Badge>
                       </td>
@@ -299,7 +299,7 @@ export default function FinancialCrimeReport() {
                           {WORKFLOW_STAGES.find(s => s.id === row.workflowStatus)?.label ?? row.workflowStatus}
                         </Badge>
                       </td>
-                      <td className="p-4 text-slate-400 text-sm">{row.analyst ?? "—"}</td>
+                      <td className="p-4 text-muted-foreground text-sm">{row.analyst ?? "—"}</td>
                       <td className="p-4">
                         <Button
                           variant="ghost" size="sm"
@@ -325,16 +325,16 @@ export default function FinancialCrimeReport() {
   const sectionValue = (report as any)[currentSection.id] ?? "";
 
   return (
-    <div className="min-h-screen bg-[#0a0f1a] text-white flex flex-col">
+    <div className="min-h-screen bg-[#0a0f1a] text-foreground flex flex-col">
       {/* Top bar */}
-      <div className="border-b border-slate-700/50 bg-slate-900/80 px-6 py-3 flex items-center justify-between">
+      <div className="border-b border-border/50 bg-background/80 px-6 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => setView("list")} className="text-slate-400 hover:text-white gap-1">
+          <Button variant="ghost" size="sm" onClick={() => setView("list")} className="text-muted-foreground hover:text-foreground gap-1">
             <ChevronLeft className="w-4 h-4" /> Back
           </Button>
           <div className="w-px h-5 bg-slate-700" />
           <Shield className="w-4 h-4 text-amber-400" />
-          <span className="text-white font-medium text-sm">{report.caseName || "New Investigation"}</span>
+          <span className="text-foreground font-medium text-sm">{report.caseName || "New Investigation"}</span>
           {report.reportRef && <span className="text-amber-400 font-mono text-xs">{report.reportRef}</span>}
           {report.isHighPriority && <Badge className="bg-red-500/20 text-red-400 text-xs">HIGH PRIORITY</Badge>}
         </div>
@@ -344,7 +344,7 @@ export default function FinancialCrimeReport() {
             <div className="w-24 h-1.5 bg-slate-700 rounded-full overflow-hidden">
               <div className="h-full bg-amber-500 rounded-full transition-all" style={{ width: `${progress}%` }} />
             </div>
-            <span className="text-slate-400 text-xs">{progress}%</span>
+            <span className="text-muted-foreground text-xs">{progress}%</span>
           </div>
           <Button
             variant="outline" size="sm"
@@ -373,54 +373,54 @@ export default function FinancialCrimeReport() {
 
       <div className="flex flex-1 overflow-hidden">
         {/* Left sidebar — metadata */}
-        <div className="w-72 border-r border-slate-700/50 bg-slate-900/40 p-4 overflow-y-auto flex-shrink-0">
-          <h3 className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-3">Case Details</h3>
+        <div className="w-72 border-r border-border/50 bg-background/40 p-4 overflow-y-auto flex-shrink-0">
+          <h3 className="text-muted-foreground text-xs font-semibold uppercase tracking-wider mb-3">Case Details</h3>
           <div className="space-y-3">
             <div>
-              <label className="text-slate-400 text-xs mb-1 block">Case Name *</label>
+              <label className="text-muted-foreground text-xs mb-1 block">Case Name *</label>
               <Input value={report.caseName} onChange={e => setReport(r => ({ ...r, caseName: e.target.value }))}
-                className="bg-slate-800/60 border-slate-700 text-white text-sm h-8" placeholder="e.g. Operation Silvergate" />
+                className="bg-card/60 border-border text-foreground text-sm h-8" placeholder="e.g. Operation Silvergate" />
             </div>
             <div>
-              <label className="text-slate-400 text-xs mb-1 block">Subject Name *</label>
+              <label className="text-muted-foreground text-xs mb-1 block">Subject Name *</label>
               <Input value={report.subjectName} onChange={e => setReport(r => ({ ...r, subjectName: e.target.value }))}
-                className="bg-slate-800/60 border-slate-700 text-white text-sm h-8" placeholder="Individual or entity name" />
+                className="bg-card/60 border-border text-foreground text-sm h-8" placeholder="Individual or entity name" />
             </div>
             <div>
-              <label className="text-slate-400 text-xs mb-1 block">Subject Type</label>
+              <label className="text-muted-foreground text-xs mb-1 block">Subject Type</label>
               <select value={report.subjectType} onChange={e => setReport(r => ({ ...r, subjectType: e.target.value as any }))}
-                className="w-full bg-slate-800/60 border border-slate-700 text-white text-sm rounded-md px-2 py-1.5">
+                className="w-full bg-card/60 border border-border text-foreground text-sm rounded-md px-2 py-1.5">
                 {["Individual", "Entity", "Both"].map(t => <option key={t}>{t}</option>)}
               </select>
             </div>
             <div>
-              <label className="text-slate-400 text-xs mb-1 block">Category</label>
+              <label className="text-muted-foreground text-xs mb-1 block">Category</label>
               <select value={report.category} onChange={e => setReport(r => ({ ...r, category: e.target.value as Category }))}
-                className="w-full bg-slate-800/60 border border-slate-700 text-white text-sm rounded-md px-2 py-1.5">
+                className="w-full bg-card/60 border border-border text-foreground text-sm rounded-md px-2 py-1.5">
                 {CATEGORIES.map(c => <option key={c}>{c}</option>)}
               </select>
             </div>
             <div>
-              <label className="text-slate-400 text-xs mb-1 block">Risk Rating</label>
+              <label className="text-muted-foreground text-xs mb-1 block">Risk Rating</label>
               <select value={report.riskRating} onChange={e => setReport(r => ({ ...r, riskRating: e.target.value as RiskRating }))}
-                className="w-full bg-slate-800/60 border border-slate-700 text-white text-sm rounded-md px-2 py-1.5">
+                className="w-full bg-card/60 border border-border text-foreground text-sm rounded-md px-2 py-1.5">
                 {RISK_RATINGS.map(r => <option key={r}>{r}</option>)}
               </select>
             </div>
             <div>
-              <label className="text-slate-400 text-xs mb-1 block">Region</label>
+              <label className="text-muted-foreground text-xs mb-1 block">Region</label>
               <Input value={report.region ?? ""} onChange={e => setReport(r => ({ ...r, region: e.target.value }))}
-                className="bg-slate-800/60 border-slate-700 text-white text-sm h-8" placeholder="e.g. EMEA, UK, Global" />
+                className="bg-card/60 border-border text-foreground text-sm h-8" placeholder="e.g. EMEA, UK, Global" />
             </div>
             <div>
-              <label className="text-slate-400 text-xs mb-1 block">Investigator</label>
+              <label className="text-muted-foreground text-xs mb-1 block">Investigator</label>
               <Input value={report.investigator ?? ""} onChange={e => setReport(r => ({ ...r, investigator: e.target.value }))}
-                className="bg-slate-800/60 border-slate-700 text-white text-sm h-8" />
+                className="bg-card/60 border-border text-foreground text-sm h-8" />
             </div>
             <div>
-              <label className="text-slate-400 text-xs mb-1 block">Workflow Status</label>
+              <label className="text-muted-foreground text-xs mb-1 block">Workflow Status</label>
               <select value={report.workflowStatus} onChange={e => setReport(r => ({ ...r, workflowStatus: e.target.value as WorkflowStatus }))}
-                className="w-full bg-slate-800/60 border border-slate-700 text-white text-sm rounded-md px-2 py-1.5">
+                className="w-full bg-card/60 border border-border text-foreground text-sm rounded-md px-2 py-1.5">
                 {WORKFLOW_STAGES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
               </select>
             </div>
@@ -428,12 +428,12 @@ export default function FinancialCrimeReport() {
               <input type="checkbox" id="hp" checked={report.isHighPriority}
                 onChange={e => setReport(r => ({ ...r, isHighPriority: e.target.checked }))}
                 className="w-3.5 h-3.5 accent-red-500" />
-              <label htmlFor="hp" className="text-slate-300 text-xs">High Priority</label>
+              <label htmlFor="hp" className="text-foreground text-xs">High Priority</label>
             </div>
           </div>
 
           {/* Section nav */}
-          <h3 className="text-slate-400 text-xs font-semibold uppercase tracking-wider mt-6 mb-3">Sections</h3>
+          <h3 className="text-muted-foreground text-xs font-semibold uppercase tracking-wider mt-6 mb-3">Sections</h3>
           <div className="space-y-1">
             {SECTIONS.map((s, i) => {
               const done = (report as any)[s.doneKey];
@@ -442,10 +442,10 @@ export default function FinancialCrimeReport() {
                   key={s.id}
                   onClick={() => setActiveSection(i)}
                   className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-xs transition-colors ${
-                    i === activeSection ? "bg-amber-500/20 text-amber-300" : "text-slate-400 hover:bg-slate-700/40 hover:text-white"
+                    i === activeSection ? "bg-amber-500/20 text-amber-300" : "text-muted-foreground hover:bg-slate-700/40 hover:text-foreground"
                   }`}
                 >
-                  {done ? <CheckCircle className="w-3 h-3 text-green-400 flex-shrink-0" /> : <div className="w-3 h-3 rounded-full border border-slate-600 flex-shrink-0" />}
+                  {done ? <CheckCircle className="w-3 h-3 text-green-400 flex-shrink-0" /> : <div className="w-3 h-3 rounded-full border border-border flex-shrink-0" />}
                   <span className="truncate">{s.label}</span>
                 </button>
               );
@@ -460,7 +460,7 @@ export default function FinancialCrimeReport() {
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <currentSection.icon className="w-5 h-5 text-amber-400" />
-                <h2 className="text-lg font-semibold text-white">{currentSection.label}</h2>
+                <h2 className="text-lg font-semibold text-foreground">{currentSection.label}</h2>
                 {(report as any)[currentSection.doneKey] && (
                   <Badge className="bg-green-500/20 text-green-400 text-xs">Complete</Badge>
                 )}
@@ -478,7 +478,7 @@ export default function FinancialCrimeReport() {
                 <Button
                   variant="ghost" size="sm"
                   onClick={() => setReport(r => ({ ...r, [currentSection.doneKey]: !(r as any)[currentSection.doneKey] }))}
-                  className={`text-xs gap-1 ${(report as any)[currentSection.doneKey] ? "text-green-400" : "text-slate-400"}`}
+                  className={`text-xs gap-1 ${(report as any)[currentSection.doneKey] ? "text-green-400" : "text-muted-foreground"}`}
                 >
                   <CheckCircle className="w-3 h-3" />
                   {(report as any)[currentSection.doneKey] ? "Mark Incomplete" : "Mark Complete"}
@@ -503,10 +503,10 @@ export default function FinancialCrimeReport() {
 
             {/* Navigation */}
             <div className="flex justify-between mt-4">
-              <Button variant="ghost" size="sm" disabled={activeSection === 0} onClick={() => setActiveSection(i => i - 1)} className="text-slate-400 gap-1 text-xs">
+              <Button variant="ghost" size="sm" disabled={activeSection === 0} onClick={() => setActiveSection(i => i - 1)} className="text-muted-foreground gap-1 text-xs">
                 <ChevronLeft className="w-3 h-3" /> Previous
               </Button>
-              <Button variant="ghost" size="sm" disabled={activeSection === SECTIONS.length - 1} onClick={() => setActiveSection(i => i + 1)} className="text-slate-400 gap-1 text-xs">
+              <Button variant="ghost" size="sm" disabled={activeSection === SECTIONS.length - 1} onClick={() => setActiveSection(i => i + 1)} className="text-muted-foreground gap-1 text-xs">
                 Next <ChevronLeft className="w-3 h-3 rotate-180" />
               </Button>
             </div>
@@ -515,12 +515,12 @@ export default function FinancialCrimeReport() {
 
         {/* Right panel — search results */}
         {showSearchPanel && (
-          <div className="w-80 border-l border-slate-700/50 bg-slate-900/40 p-4 overflow-y-auto flex-shrink-0">
+          <div className="w-80 border-l border-border/50 bg-background/40 p-4 overflow-y-auto flex-shrink-0">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-white font-semibold text-sm flex items-center gap-2">
+              <h3 className="text-foreground font-semibold text-sm flex items-center gap-2">
                 <Search className="w-4 h-4 text-blue-400" /> Automated Searches
               </h3>
-              <Button variant="ghost" size="sm" onClick={() => setShowSearchPanel(false)} className="text-slate-400 h-6 w-6 p-0">
+              <Button variant="ghost" size="sm" onClick={() => setShowSearchPanel(false)} className="text-muted-foreground h-6 w-6 p-0">
                 <X className="w-3 h-3" />
               </Button>
             </div>
@@ -528,30 +528,30 @@ export default function FinancialCrimeReport() {
             {searchRunning ? (
               <div className="flex flex-col items-center py-10 gap-3">
                 <Loader2 className="w-8 h-8 animate-spin text-blue-400" />
-                <p className="text-slate-400 text-xs text-center">Running sanctions, adverse media, corporate registry, and PEP checks...</p>
+                <p className="text-muted-foreground text-xs text-center">Running sanctions, adverse media, corporate registry, and PEP checks...</p>
               </div>
             ) : searchResults ? (
               <div className="space-y-4">
                 {/* Summary */}
-                <div className="bg-slate-800/60 rounded-lg p-3">
-                  <p className="text-slate-300 text-xs leading-relaxed">{searchResults.searchSummary}</p>
+                <div className="bg-card/60 rounded-lg p-3">
+                  <p className="text-foreground text-xs leading-relaxed">{searchResults.searchSummary}</p>
                 </div>
 
                 {/* PEP Status */}
                 <div>
-                  <h4 className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">PEP Status</h4>
+                  <h4 className="text-muted-foreground text-xs font-semibold uppercase tracking-wider mb-2">PEP Status</h4>
                   <div className={`rounded-lg p-3 ${searchResults.pepStatus?.isPep ? "bg-red-500/10 border border-red-500/30" : "bg-green-500/10 border border-green-500/30"}`}>
                     <p className={`text-xs font-medium ${searchResults.pepStatus?.isPep ? "text-red-400" : "text-green-400"}`}>
                       {searchResults.pepStatus?.isPep ? "PEP IDENTIFIED" : "No PEP Match"}
                     </p>
-                    {searchResults.pepStatus?.details && <p className="text-slate-400 text-xs mt-1">{searchResults.pepStatus.details}</p>}
+                    {searchResults.pepStatus?.details && <p className="text-muted-foreground text-xs mt-1">{searchResults.pepStatus.details}</p>}
                   </div>
                 </div>
 
                 {/* Sanctions */}
                 {searchResults.sanctionsHits?.length > 0 && (
                   <div>
-                    <h4 className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">Sanctions Hits ({searchResults.sanctionsHits.length})</h4>
+                    <h4 className="text-muted-foreground text-xs font-semibold uppercase tracking-wider mb-2">Sanctions Hits ({searchResults.sanctionsHits.length})</h4>
                     <div className="space-y-2">
                       {searchResults.sanctionsHits.map((hit: any, i: number) => (
                         <div key={i} className="bg-red-500/10 border border-red-500/20 rounded-lg p-2">
@@ -559,7 +559,7 @@ export default function FinancialCrimeReport() {
                             <span className="text-red-400 text-xs font-medium">{hit.list}</span>
                             <span className="text-red-300 text-xs">{hit.confidence}%</span>
                           </div>
-                          <p className="text-slate-400 text-xs mt-1">{hit.details}</p>
+                          <p className="text-muted-foreground text-xs mt-1">{hit.details}</p>
                         </div>
                       ))}
                     </div>
@@ -569,11 +569,11 @@ export default function FinancialCrimeReport() {
                 {/* Adverse Media */}
                 {searchResults.adverseMedia?.length > 0 && (
                   <div>
-                    <h4 className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">Adverse Media ({searchResults.adverseMedia.length})</h4>
+                    <h4 className="text-muted-foreground text-xs font-semibold uppercase tracking-wider mb-2">Adverse Media ({searchResults.adverseMedia.length})</h4>
                     <div className="space-y-2">
                       {searchResults.adverseMedia.map((item: any, i: number) => (
-                        <div key={i} className="bg-slate-800/60 rounded-lg p-2">
-                          <p className="text-white text-xs font-medium">{item.headline}</p>
+                        <div key={i} className="bg-card/60 rounded-lg p-2">
+                          <p className="text-foreground text-xs font-medium">{item.headline}</p>
                           <p className="text-slate-500 text-xs">{item.source} · {item.date}</p>
                         </div>
                       ))}
@@ -584,12 +584,12 @@ export default function FinancialCrimeReport() {
                 {/* Corporate Filings */}
                 {searchResults.corporateFilings?.length > 0 && (
                   <div>
-                    <h4 className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">Corporate Filings ({searchResults.corporateFilings.length})</h4>
+                    <h4 className="text-muted-foreground text-xs font-semibold uppercase tracking-wider mb-2">Corporate Filings ({searchResults.corporateFilings.length})</h4>
                     <div className="space-y-2">
                       {searchResults.corporateFilings.map((f: any, i: number) => (
-                        <div key={i} className="bg-slate-800/60 rounded-lg p-2">
-                          <p className="text-white text-xs font-medium">{f.entityName}</p>
-                          <p className="text-slate-400 text-xs">{f.registry} · {f.role} · {f.status}</p>
+                        <div key={i} className="bg-card/60 rounded-lg p-2">
+                          <p className="text-foreground text-xs font-medium">{f.entityName}</p>
+                          <p className="text-muted-foreground text-xs">{f.registry} · {f.role} · {f.status}</p>
                         </div>
                       ))}
                     </div>

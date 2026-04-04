@@ -14,7 +14,7 @@ const ITEM_STATUS_COLOR: Record<string, string> = {
   requested: "bg-blue-900/20 text-blue-400 border-blue-900",
   removed: "bg-green-900/20 text-green-400 border-green-900",
   unremovable: "bg-red-900/20 text-red-400 border-red-900",
-  not_applicable: "bg-gray-900/20 text-gray-500 border-gray-700",
+  not_applicable: "bg-background/20 text-gray-500 border-border",
 };
 
 type ItemStatus = "pending" | "requested" | "removed" | "unremovable" | "not_applicable";
@@ -27,7 +27,7 @@ function AnalysisDetail({ analysisId, onClose }: { analysisId: number; onClose: 
 
   if (isLoading) return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-      <Loader2 size={24} className="animate-spin text-gray-400" />
+      <Loader2 size={24} className="animate-spin text-muted-foreground" />
     </div>
   );
 
@@ -39,10 +39,10 @@ function AnalysisDetail({ analysisId, onClose }: { analysisId: number; onClose: 
       <div className="bg-[#0d1117] border border-[#30363d] rounded-xl w-full max-w-3xl max-h-[80vh] overflow-hidden flex flex-col">
         <div className="flex items-center justify-between px-5 py-4 border-b border-[#21262d]">
           <div>
-            <h2 className="text-base font-semibold text-white">{analysis?.subject_name}</h2>
+            <h2 className="text-base font-semibold text-foreground">{analysis?.subject_name}</h2>
             <p className="text-xs text-gray-500 mt-0.5">{items.length} items identified · Created {new Date(analysis?.created_at).toLocaleDateString()}</p>
           </div>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-300 text-lg leading-none">×</button>
+          <button onClick={onClose} className="text-gray-500 hover:text-foreground text-lg leading-none">×</button>
         </div>
         <div className="overflow-y-auto flex-1 p-5 space-y-2">
           {items.length === 0 ? (
@@ -55,9 +55,9 @@ function AnalysisDetail({ analysisId, onClose }: { analysisId: number; onClose: 
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-xs font-semibold text-gray-200">{item.platform}</span>
+                    <span className="text-xs font-semibold text-foreground">{item.platform}</span>
                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-900/20 text-blue-400 border border-blue-900 capitalize">{item.pii_type}</span>
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full border capitalize ${ITEM_STATUS_COLOR[item.removal_status] ?? "bg-gray-900/20 text-gray-500 border-gray-700"}`}>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full border capitalize ${ITEM_STATUS_COLOR[item.removal_status] ?? "bg-background/20 text-gray-500 border-border"}`}>
                       {item.removal_status?.replace("_", " ")}
                     </span>
                   </div>
@@ -72,7 +72,7 @@ function AnalysisDetail({ analysisId, onClose }: { analysisId: number; onClose: 
                 <select
                   value={item.removal_status}
                   onChange={e => updateMut.mutate({ itemId: item.id, status: e.target.value as ItemStatus })}
-                  className="text-xs rounded-md bg-[#161b22] border border-[#30363d] text-gray-300 px-2 py-1 outline-none shrink-0"
+                  className="text-xs rounded-md bg-[#161b22] border border-[#30363d] text-foreground px-2 py-1 outline-none shrink-0"
                 >
                   <option value="pending">Pending</option>
                   <option value="requested">Requested</option>
@@ -95,7 +95,7 @@ function PlatformOptOuts() {
 
   return (
     <div>
-      <h2 className="text-base font-semibold text-white mb-3 flex items-center gap-2">
+      <h2 className="text-base font-semibold text-foreground mb-3 flex items-center gap-2">
         <Globe size={16} className="text-blue-400" />
         Platform Opt-Out Directory
       </h2>
@@ -106,7 +106,7 @@ function PlatformOptOuts() {
               onClick={() => setExpanded(expanded === p.platform ? null : p.platform)}
               className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-[#161b22] transition-colors"
             >
-              <span className="text-sm font-medium text-gray-200">{p.platform}</span>
+              <span className="text-sm font-medium text-foreground">{p.platform}</span>
               <div className="flex items-center gap-2">
                 <a href={p.url} target="_blank" rel="noopener noreferrer"
                   onClick={e => e.stopPropagation()}
@@ -117,7 +117,7 @@ function PlatformOptOuts() {
               </div>
             </button>
             {expanded === p.platform && (
-              <div className="px-4 pb-3 text-xs text-gray-400 border-t border-[#21262d] pt-2">
+              <div className="px-4 pb-3 text-xs text-muted-foreground border-t border-[#21262d] pt-2">
                 {p.instructions}
               </div>
             )}
@@ -165,11 +165,11 @@ export default function PiiRemoval() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-white flex items-center gap-2">
+          <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
             <Trash2 size={20} className="text-red-400" />
             PII Removal
           </h1>
-          <p className="text-sm text-gray-400 mt-0.5">AI-powered personal data exposure analysis and removal tracking</p>
+          <p className="text-sm text-muted-foreground mt-0.5">AI-powered personal data exposure analysis and removal tracking</p>
         </div>
         <Button size="sm" onClick={() => setShowCreate(v => !v)} className="gap-1.5">
           <Plus size={14} /> New Analysis
@@ -179,7 +179,7 @@ export default function PiiRemoval() {
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
-          { label: "Total Analyses", value: stats.total, color: "text-gray-300" },
+          { label: "Total Analyses", value: stats.total, color: "text-foreground" },
           { label: "With Pending Items", value: stats.pending, color: "text-yellow-400" },
           { label: "Fully Cleared", value: stats.completed, color: "text-green-400" },
           { label: "Total Items", value: stats.items, color: "text-blue-400" },
@@ -194,41 +194,41 @@ export default function PiiRemoval() {
       {/* Create form */}
       {showCreate && (
         <div className="bg-[#161b22] border border-[#30363d] rounded-xl p-5 space-y-4">
-          <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+          <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
             <Shield size={14} className="text-blue-400" />
             New PII Exposure Analysis
           </h3>
           <p className="text-xs text-gray-500">The AI will scan for likely data exposure across known data brokers and platforms based on the information provided.</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-xs text-gray-400 mb-1 block">Subject Name *</label>
+              <label className="text-xs text-muted-foreground mb-1 block">Subject Name *</label>
               <Input value={form.subjectName} onChange={e => setForm(f => ({ ...f, subjectName: e.target.value }))}
-                placeholder="Full name" className="bg-[#0d1117] border-[#30363d] text-white h-9 text-sm" />
+                placeholder="Full name" className="bg-[#0d1117] border-[#30363d] text-foreground h-9 text-sm" />
             </div>
             <div>
-              <label className="text-xs text-gray-400 mb-1 block">Email</label>
+              <label className="text-xs text-muted-foreground mb-1 block">Email</label>
               <Input value={form.subjectEmail} onChange={e => setForm(f => ({ ...f, subjectEmail: e.target.value }))}
-                placeholder="email@example.com" className="bg-[#0d1117] border-[#30363d] text-white h-9 text-sm" />
+                placeholder="email@example.com" className="bg-[#0d1117] border-[#30363d] text-foreground h-9 text-sm" />
             </div>
             <div>
-              <label className="text-xs text-gray-400 mb-1 block">Phone</label>
+              <label className="text-xs text-muted-foreground mb-1 block">Phone</label>
               <Input value={form.subjectPhone} onChange={e => setForm(f => ({ ...f, subjectPhone: e.target.value }))}
-                placeholder="+44 7700 000000" className="bg-[#0d1117] border-[#30363d] text-white h-9 text-sm" />
+                placeholder="+44 7700 000000" className="bg-[#0d1117] border-[#30363d] text-foreground h-9 text-sm" />
             </div>
             <div>
-              <label className="text-xs text-gray-400 mb-1 block">Employer</label>
+              <label className="text-xs text-muted-foreground mb-1 block">Employer</label>
               <Input value={form.subjectEmployer} onChange={e => setForm(f => ({ ...f, subjectEmployer: e.target.value }))}
-                placeholder="Company name" className="bg-[#0d1117] border-[#30363d] text-white h-9 text-sm" />
+                placeholder="Company name" className="bg-[#0d1117] border-[#30363d] text-foreground h-9 text-sm" />
             </div>
             <div>
-              <label className="text-xs text-gray-400 mb-1 block">Address</label>
+              <label className="text-xs text-muted-foreground mb-1 block">Address</label>
               <Input value={form.subjectAddress} onChange={e => setForm(f => ({ ...f, subjectAddress: e.target.value }))}
-                placeholder="City, Country" className="bg-[#0d1117] border-[#30363d] text-white h-9 text-sm" />
+                placeholder="City, Country" className="bg-[#0d1117] border-[#30363d] text-foreground h-9 text-sm" />
             </div>
             <div>
-              <label className="text-xs text-gray-400 mb-1 block">Date of Birth</label>
+              <label className="text-xs text-muted-foreground mb-1 block">Date of Birth</label>
               <Input type="date" value={form.subjectDob} onChange={e => setForm(f => ({ ...f, subjectDob: e.target.value }))}
-                className="bg-[#0d1117] border-[#30363d] text-white h-9 text-sm" />
+                className="bg-[#0d1117] border-[#30363d] text-foreground h-9 text-sm" />
             </div>
           </div>
           <div className="flex gap-2 justify-end">
@@ -254,7 +254,7 @@ export default function PiiRemoval() {
         {(["analyses", "platforms"] as const).map(tab => (
           <button key={tab} onClick={() => setActiveTab(tab)}
             className={`px-4 py-2 text-sm font-medium capitalize transition-colors border-b-2 -mb-px ${
-              activeTab === tab ? "border-blue-500 text-blue-400" : "border-transparent text-gray-500 hover:text-gray-300"
+              activeTab === tab ? "border-blue-500 text-blue-400" : "border-transparent text-gray-500 hover:text-foreground"
             }`}>
             {tab === "analyses" ? "Exposure Analyses" : "Platform Directory"}
           </button>
@@ -267,7 +267,7 @@ export default function PiiRemoval() {
             <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
             <input value={search} onChange={e => setSearch(e.target.value)}
               placeholder="Search by subject name..."
-              className="w-full h-9 pl-9 pr-4 rounded-lg bg-[#161b22] border border-[#30363d] text-gray-300 text-sm placeholder-gray-600 focus:outline-none focus:border-blue-500" />
+              className="w-full h-9 pl-9 pr-4 rounded-lg bg-[#161b22] border border-[#30363d] text-foreground text-sm placeholder-gray-600 focus:outline-none focus:border-blue-500" />
           </div>
 
           {isLoading ? (
@@ -294,7 +294,7 @@ export default function PiiRemoval() {
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
                           <User size={13} className="text-gray-500" />
-                          <span className="text-sm font-semibold text-gray-200">{analysis.subject_name}</span>
+                          <span className="text-sm font-semibold text-foreground">{analysis.subject_name}</span>
                           {pendingItems > 0 && (
                             <span className="text-[10px] px-2 py-0.5 rounded-full bg-yellow-900/20 text-yellow-400 border border-yellow-900">
                               {pendingItems} pending

@@ -146,31 +146,31 @@ export default function MonthlyReport() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 font-mono text-sm">
+    <div className="min-h-screen bg-slate-950 text-foreground p-4 font-mono text-sm">
       {/* ── Header ── */}
       <div className="flex items-center justify-between mb-4">
         <div>
-          <div className="bg-blue-600 text-white px-4 py-1.5 rounded inline-flex items-center gap-2 font-bold text-base mb-1">
+          <div className="bg-blue-600 text-foreground px-4 py-1.5 rounded inline-flex items-center gap-2 font-bold text-base mb-1">
             📊 PERFORMANCE REPORT — MONTHLY
           </div>
-          <p className="text-slate-400 text-xs">
+          <p className="text-muted-foreground text-xs">
             Period: {MONTH_NAMES[month - 1]} {year} · Generated: {new Date().toLocaleDateString("en-GB")}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button size="sm" variant="outline" onClick={prevMonth} className="border-slate-600 text-slate-300 hover:bg-slate-800 px-2">
+          <Button size="sm" variant="outline" onClick={prevMonth} className="border-border text-foreground hover:bg-card px-2">
             <ChevronLeft size={14} />
           </Button>
-          <span className="text-slate-300 text-xs font-semibold min-w-[120px] text-center">
+          <span className="text-foreground text-xs font-semibold min-w-[120px] text-center">
             {MONTH_NAMES[month - 1]} {year}
           </span>
-          <Button size="sm" variant="outline" onClick={nextMonth} className="border-slate-600 text-slate-300 hover:bg-slate-800 px-2">
+          <Button size="sm" variant="outline" onClick={nextMonth} className="border-border text-foreground hover:bg-card px-2">
             <ChevronRight size={14} />
           </Button>
-          <Button size="sm" variant="outline" onClick={() => refetch()} className="border-slate-600 text-slate-300 hover:bg-slate-800">
+          <Button size="sm" variant="outline" onClick={() => refetch()} className="border-border text-foreground hover:bg-card">
             <RefreshCw size={14} />
           </Button>
-          <Button size="sm" variant="outline" onClick={handleExport} disabled={exporting} className="border-slate-600 text-slate-300 hover:bg-slate-800">
+          <Button size="sm" variant="outline" onClick={handleExport} disabled={exporting} className="border-border text-foreground hover:bg-card">
             {exporting ? <Loader2 size={14} className="mr-1 animate-spin" /> : <Download size={14} className="mr-1" />}
             {exporting ? 'Generating...' : 'Export PDF'}
           </Button>
@@ -192,7 +192,7 @@ export default function MonthlyReport() {
               <span className="text-red-400">🎯</span>
               <span className="font-bold text-red-300 uppercase tracking-wide text-xs ml-2">Key Highlights</span>
             </div>
-            <div className="border border-slate-700 rounded-b bg-slate-900">
+            <div className="border border-border rounded-b bg-background">
               <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-slate-700">
                 {[
                   { emoji: "🛍️", label: "Products", val: Number(thisKpi.totalCases ?? 0), prev: Number(prevKpi.totalCases ?? 0) },
@@ -201,8 +201,8 @@ export default function MonthlyReport() {
                   { emoji: "⏱️", label: "Total Hours", val: Number(kpi.totalHours ?? 0), prev: Number(kpi.prevTotalHours ?? 0) },
                 ].map(item => (
                   <div key={item.label} className="px-4 py-3 text-center">
-                    <div className="text-2xl font-bold text-white">{item.val}</div>
-                    <div className="text-slate-400 text-xs">{item.emoji} {item.label}</div>
+                    <div className="text-2xl font-bold text-foreground">{item.val}</div>
+                    <div className="text-muted-foreground text-xs">{item.emoji} {item.label}</div>
                     <div className="mt-0.5"><MomBadge current={item.val} prev={item.prev} /></div>
                     <div className="text-slate-600 text-xs">— MoM</div>
                   </div>
@@ -213,14 +213,14 @@ export default function MonthlyReport() {
 
           {/* ── REGIONAL DISTRIBUTION ── */}
           <section>
-            <div className="bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-t flex items-center gap-2">
+            <div className="bg-card border border-border px-3 py-1.5 rounded-t flex items-center gap-2">
               <span>🌍</span>
-              <span className="font-bold text-slate-200 uppercase tracking-wide text-xs">Regional Distribution</span>
+              <span className="font-bold text-foreground uppercase tracking-wide text-xs">Regional Distribution</span>
             </div>
-            <div className="border border-slate-700 rounded-b overflow-hidden">
+            <div className="border border-border rounded-b overflow-hidden">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="bg-slate-800/50 text-slate-400">
+                  <tr className="bg-card/50 text-muted-foreground">
                     <th className="text-left px-3 py-2">Metric</th>
                     {REGIONS.map(r => <th key={r} className="text-right px-3 py-2">{r}</th>)}
                     <th className="text-right px-3 py-2 text-yellow-300">Global</th>
@@ -237,10 +237,10 @@ export default function MonthlyReport() {
                     const topR = REGIONS.reduce((a, b) =>
                       (regionMap[a]?.[row.key] ?? 0) >= (regionMap[b]?.[row.key] ?? 0) ? a : b, REGIONS[0]);
                     return (
-                      <tr key={row.key} className={i % 2 === 0 ? "bg-slate-900" : "bg-slate-900/50"}>
-                        <td className="px-3 py-1.5 text-slate-200">{row.label}</td>
+                      <tr key={row.key} className={i % 2 === 0 ? "bg-background" : "bg-background/50"}>
+                        <td className="px-3 py-1.5 text-foreground">{row.label}</td>
                         {REGIONS.map(r => (
-                          <td key={r} className="text-right px-3 py-1.5 text-slate-300">
+                          <td key={r} className="text-right px-3 py-1.5 text-foreground">
                             {regionMap[r]?.[row.key] ?? 0}
                           </td>
                         ))}
@@ -256,14 +256,14 @@ export default function MonthlyReport() {
 
           {/* ── TIME ALLOCATION ── */}
           <section>
-            <div className="bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-t flex items-center gap-2">
+            <div className="bg-card border border-border px-3 py-1.5 rounded-t flex items-center gap-2">
               <span>⚡</span>
-              <span className="font-bold text-slate-200 uppercase tracking-wide text-xs">Time Allocation</span>
+              <span className="font-bold text-foreground uppercase tracking-wide text-xs">Time Allocation</span>
             </div>
-            <div className="border border-slate-700 rounded-b overflow-hidden">
+            <div className="border border-border rounded-b overflow-hidden">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="bg-slate-800/50 text-slate-400">
+                  <tr className="bg-card/50 text-muted-foreground">
                     <th className="text-left px-3 py-2">Category</th>
                     <th className="text-right px-3 py-2">Total Hrs</th>
                     <th className="text-right px-3 py-2">Avg/Wk</th>
@@ -278,11 +278,11 @@ export default function MonthlyReport() {
                     const avgWk = (row.hours / 4.33).toFixed(1);
                     const isCore = ["production", "review"].includes(row.category?.toLowerCase() ?? "");
                     return (
-                      <tr key={row.category} className={i % 2 === 0 ? "bg-slate-900" : "bg-slate-900/50"}>
-                        <td className="px-3 py-1.5 text-slate-200 capitalize">{row.category ?? "—"}</td>
-                        <td className="text-right px-3 py-1.5 text-slate-300">{row.hours.toFixed(1)}</td>
-                        <td className="text-right px-3 py-1.5 text-slate-300">{avgWk}</td>
-                        <td className="text-right px-3 py-1.5 text-slate-300">{pct}%</td>
+                      <tr key={row.category} className={i % 2 === 0 ? "bg-background" : "bg-background/50"}>
+                        <td className="px-3 py-1.5 text-foreground capitalize">{row.category ?? "—"}</td>
+                        <td className="text-right px-3 py-1.5 text-foreground">{row.hours.toFixed(1)}</td>
+                        <td className="text-right px-3 py-1.5 text-foreground">{avgWk}</td>
+                        <td className="text-right px-3 py-1.5 text-foreground">{pct}%</td>
                         <td className="text-right px-3 py-1.5">
                           <span className={isCore ? "text-green-400" : "text-yellow-400"}>
                             {isCore ? "✅ Core" : "⚠️ Low"}
@@ -292,7 +292,7 @@ export default function MonthlyReport() {
                       </tr>
                     );
                   })}
-                  <tr className="bg-slate-800 font-bold">
+                  <tr className="bg-card font-bold">
                     <td className="px-3 py-1.5 text-yellow-300">TOTAL</td>
                     <td className="text-right px-3 py-1.5 text-yellow-300">{totalAllocHours.toFixed(1)}</td>
                     <td className="text-right px-3 py-1.5 text-yellow-300">{(totalAllocHours / 4.33).toFixed(1)}</td>
@@ -307,14 +307,14 @@ export default function MonthlyReport() {
 
           {/* ── QUALITY INDICATORS ── */}
           <section>
-            <div className="bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-t flex items-center gap-2">
+            <div className="bg-card border border-border px-3 py-1.5 rounded-t flex items-center gap-2">
               <span>📐</span>
-              <span className="font-bold text-slate-200 uppercase tracking-wide text-xs">Quality Indicators</span>
+              <span className="font-bold text-foreground uppercase tracking-wide text-xs">Quality Indicators</span>
             </div>
-            <div className="border border-slate-700 rounded-b overflow-hidden">
+            <div className="border border-border rounded-b overflow-hidden">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="bg-slate-800/50 text-slate-400">
+                  <tr className="bg-card/50 text-muted-foreground">
                     <th className="text-left px-3 py-2">Metric</th>
                     <th className="text-right px-3 py-2">This Period</th>
                     <th className="text-right px-3 py-2">Avg/Wk</th>
@@ -350,17 +350,17 @@ export default function MonthlyReport() {
                       notes: "Time logging accuracy",
                     },
                   ].map((row, i) => (
-                    <tr key={row.label} className={i % 2 === 0 ? "bg-slate-900" : "bg-slate-900/50"}>
-                      <td className="px-3 py-1.5 text-slate-200">{row.label}</td>
-                      <td className="text-right px-3 py-1.5 text-slate-300">
+                    <tr key={row.label} className={i % 2 === 0 ? "bg-background" : "bg-background/50"}>
+                      <td className="px-3 py-1.5 text-foreground">{row.label}</td>
+                      <td className="text-right px-3 py-1.5 text-foreground">
                         {row.total !== null ? `${row.val} of ${row.total}` : row.val}
                       </td>
-                      <td className="text-right px-3 py-1.5 text-slate-400">
+                      <td className="text-right px-3 py-1.5 text-muted-foreground">
                         {row.total !== null
                           ? `${(row.val / 4.33).toFixed(1)}/wk`
                           : `${(row.val / 4.33).toFixed(1)}/wk`}
                       </td>
-                      <td className="text-right px-3 py-1.5 text-slate-400">{row.target}</td>
+                      <td className="text-right px-3 py-1.5 text-muted-foreground">{row.target}</td>
                       <td className="text-right px-3 py-1.5">{row.status}</td>
                       <td className="px-3 py-1.5 text-slate-500">{row.notes}</td>
                     </tr>
@@ -373,14 +373,14 @@ export default function MonthlyReport() {
           {/* ── CROSS-REGIONAL COLLABORATION ── */}
           {(data.crossRegional ?? []).length > 0 && (
             <section>
-              <div className="bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-t flex items-center gap-2">
+              <div className="bg-card border border-border px-3 py-1.5 rounded-t flex items-center gap-2">
                 <span>🤝</span>
-                <span className="font-bold text-slate-200 uppercase tracking-wide text-xs">Cross-Regional Collaboration</span>
+                <span className="font-bold text-foreground uppercase tracking-wide text-xs">Cross-Regional Collaboration</span>
               </div>
-              <div className="border border-slate-700 rounded-b overflow-hidden">
+              <div className="border border-border rounded-b overflow-hidden">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="bg-slate-800/50 text-slate-400">
+                    <tr className="bg-card/50 text-muted-foreground">
                       <th className="text-left px-3 py-2">Route</th>
                       <th className="text-right px-3 py-2">Cases</th>
                       <th className="text-right px-3 py-2">Hours</th>
@@ -389,11 +389,11 @@ export default function MonthlyReport() {
                   </thead>
                   <tbody>
                     {(data.crossRegional ?? []).map((r, i) => (
-                      <tr key={i} className={i % 2 === 0 ? "bg-slate-900" : "bg-slate-900/50"}>
-                        <td className="px-3 py-1.5 text-slate-200">{r.route}</td>
-                        <td className="text-right px-3 py-1.5 text-slate-300">{r.cases}</td>
-                        <td className="text-right px-3 py-1.5 text-slate-300">{Number(r.hours).toFixed(1)} hrs</td>
-                        <td className="text-right px-3 py-1.5 text-slate-400">{r.pctOfTotal}%</td>
+                      <tr key={i} className={i % 2 === 0 ? "bg-background" : "bg-background/50"}>
+                        <td className="px-3 py-1.5 text-foreground">{r.route}</td>
+                        <td className="text-right px-3 py-1.5 text-foreground">{r.cases}</td>
+                        <td className="text-right px-3 py-1.5 text-foreground">{Number(r.hours).toFixed(1)} hrs</td>
+                        <td className="text-right px-3 py-1.5 text-muted-foreground">{r.pctOfTotal}%</td>
                       </tr>
                     ))}
                   </tbody>
@@ -404,14 +404,14 @@ export default function MonthlyReport() {
 
           {/* ── 6-WEEK TREND ── */}
           <section>
-            <div className="bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-t flex items-center gap-2">
+            <div className="bg-card border border-border px-3 py-1.5 rounded-t flex items-center gap-2">
               <span>📈</span>
-              <span className="font-bold text-slate-200 uppercase tracking-wide text-xs">Trend (Last 6 Weeks)</span>
+              <span className="font-bold text-foreground uppercase tracking-wide text-xs">Trend (Last 6 Weeks)</span>
             </div>
-            <div className="border border-slate-700 rounded-b overflow-hidden">
+            <div className="border border-border rounded-b overflow-hidden">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="bg-slate-800/50 text-slate-400">
+                  <tr className="bg-card/50 text-muted-foreground">
                     <th className="text-left px-3 py-2">Metric</th>
                     <th className="text-center px-3 py-2">Sparkline</th>
                     <th className="text-right px-3 py-2">Low</th>
@@ -436,15 +436,15 @@ export default function MonthlyReport() {
                     const current = vals[vals.length - 1];
                     const prev = vals[vals.length - 2] ?? current;
                     const dir = current > prev ? "↗ Up" : current < prev ? "↘ Down" : "→ Flat";
-                    const dirColor = current > prev ? "text-green-400" : current < prev ? "text-red-400" : "text-slate-400";
+                    const dirColor = current > prev ? "text-green-400" : current < prev ? "text-red-400" : "text-muted-foreground";
                     return (
-                      <tr key={row.label} className={i % 2 === 0 ? "bg-slate-900" : "bg-slate-900/50"}>
-                        <td className="px-3 py-1.5 text-slate-200">{row.label}</td>
+                      <tr key={row.label} className={i % 2 === 0 ? "bg-background" : "bg-background/50"}>
+                        <td className="px-3 py-1.5 text-foreground">{row.label}</td>
                         <td className="text-center px-3 py-1.5"><Sparkline values={vals} /></td>
-                        <td className="text-right px-3 py-1.5 text-slate-400">{low}</td>
-                        <td className="text-right px-3 py-1.5 text-slate-400">{high}</td>
-                        <td className="text-right px-3 py-1.5 text-slate-300">{avg}</td>
-                        <td className="text-right px-3 py-1.5 font-bold text-white">{current}</td>
+                        <td className="text-right px-3 py-1.5 text-muted-foreground">{low}</td>
+                        <td className="text-right px-3 py-1.5 text-muted-foreground">{high}</td>
+                        <td className="text-right px-3 py-1.5 text-foreground">{avg}</td>
+                        <td className="text-right px-3 py-1.5 font-bold text-foreground">{current}</td>
                         <td className={`text-right px-3 py-1.5 ${dirColor}`}>{dir}</td>
                       </tr>
                     );
@@ -460,13 +460,13 @@ export default function MonthlyReport() {
               <span>🔮</span>
               <span className="font-bold text-purple-300 uppercase tracking-wide text-xs">Next Month Forecast</span>
             </div>
-            <div className="border border-slate-700 rounded-b bg-slate-900">
+            <div className="border border-border rounded-b bg-background">
               <p className="px-3 py-1.5 text-slate-500 text-xs border-b border-slate-800">
                 Method: {data.forecast?.method ?? "Trend-based projection"}
               </p>
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="bg-slate-800/50 text-slate-400">
+                  <tr className="bg-card/50 text-muted-foreground">
                     <th className="text-left px-3 py-2">Metric</th>
                     <th className="text-right px-3 py-2">This Month</th>
                     <th className="text-right px-3 py-2">Forecast</th>
@@ -486,10 +486,10 @@ export default function MonthlyReport() {
                       : data.forecast?.confidence === "Medium" ? "text-yellow-400"
                       : "text-red-400";
                     return (
-                      <tr key={row.label} className={i % 2 === 0 ? "bg-slate-900" : "bg-slate-900/50"}>
-                        <td className="px-3 py-1.5 text-slate-200">{row.label}</td>
-                        <td className="text-right px-3 py-1.5 text-slate-300">{row.current}</td>
-                        <td className="text-right px-3 py-1.5 font-bold text-white">{row.forecast}</td>
+                      <tr key={row.label} className={i % 2 === 0 ? "bg-background" : "bg-background/50"}>
+                        <td className="px-3 py-1.5 text-foreground">{row.label}</td>
+                        <td className="text-right px-3 py-1.5 text-foreground">{row.current}</td>
+                        <td className="text-right px-3 py-1.5 font-bold text-foreground">{row.forecast}</td>
                         <td className={`text-right px-3 py-1.5 ${diff >= 0 ? "text-green-400" : "text-red-400"}`}>{diffStr}</td>
                         <td className={`text-right px-3 py-1.5 ${confColor}`}>
                           {data.forecast?.confidence === "High" ? "🟢" : data.forecast?.confidence === "Medium" ? "🟡" : "🔴"} {data.forecast?.confidence}
@@ -508,10 +508,10 @@ export default function MonthlyReport() {
               <span>🚨</span>
               <span className="font-bold text-red-300 uppercase tracking-wide text-xs">Live Incident Support (Reactive — Not Forecastable)</span>
             </div>
-            <div className="border border-slate-700 rounded-b overflow-hidden">
+            <div className="border border-border rounded-b overflow-hidden">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="bg-slate-800/50 text-slate-400">
+                  <tr className="bg-card/50 text-muted-foreground">
                     <th className="text-left px-3 py-2">Metric</th>
                     <th className="text-right px-3 py-2">This Month</th>
                     <th className="text-right px-3 py-2">Avg/Week</th>
@@ -520,18 +520,18 @@ export default function MonthlyReport() {
                   </tr>
                 </thead>
                 <tbody>
-                  <tr className="bg-slate-900">
-                    <td className="px-3 py-1.5 text-slate-200">🔍 LIS</td>
-                    <td className="text-right px-3 py-1.5 font-bold text-white">{data.lis?.total ?? 0}</td>
-                    <td className="text-right px-3 py-1.5 text-slate-300">{((data.lis?.total ?? 0) / 4.33).toFixed(1)}/week</td>
+                  <tr className="bg-background">
+                    <td className="px-3 py-1.5 text-foreground">🔍 LIS</td>
+                    <td className="text-right px-3 py-1.5 font-bold text-foreground">{data.lis?.total ?? 0}</td>
+                    <td className="text-right px-3 py-1.5 text-foreground">{((data.lis?.total ?? 0) / 4.33).toFixed(1)}/week</td>
                     <td className="text-right px-3 py-1.5 text-slate-500">—</td>
                     <td className="px-3 py-1.5 text-slate-500">Reactive work — incidents are unpredictable</td>
                   </tr>
                   {(data.lis?.byRegion ?? []).map((r: any, i: number) => (
-                    <tr key={r.region} className="bg-slate-900/50">
-                      <td className="px-3 py-1.5 text-slate-400 pl-6">↳ By Region: {r.region}</td>
-                      <td className="text-right px-3 py-1.5 text-slate-300">{r.cnt}</td>
-                      <td className="text-right px-3 py-1.5 text-slate-400">{(r.cnt / 4.33).toFixed(1)}/wk</td>
+                    <tr key={r.region} className="bg-background/50">
+                      <td className="px-3 py-1.5 text-muted-foreground pl-6">↳ By Region: {r.region}</td>
+                      <td className="text-right px-3 py-1.5 text-foreground">{r.cnt}</td>
+                      <td className="text-right px-3 py-1.5 text-muted-foreground">{(r.cnt / 4.33).toFixed(1)}/wk</td>
                       <td className="text-right px-3 py-1.5 text-slate-500">—</td>
                       <td className="px-3 py-1.5 text-slate-600">—</td>
                     </tr>

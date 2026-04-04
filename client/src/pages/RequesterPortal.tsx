@@ -64,7 +64,7 @@ export default function RequesterPortal() {
             className="w-10 h-10 rounded-xl flex items-center justify-center"
             style={{ background: "linear-gradient(135deg, #2563eb, #06b6d4)" }}
           >
-            <Shield className="w-5 h-5 text-white" />
+            <Shield className="w-5 h-5 text-foreground" />
           </div>
           <div className="text-sm" style={{ color: "#475569" }}>
             Loading…
@@ -88,15 +88,15 @@ export default function RequesterPortal() {
               boxShadow: "0 0 30px rgba(37,99,235,0.3)",
             }}
           >
-            <Shield className="w-7 h-7 text-white" />
+            <Shield className="w-7 h-7 text-foreground" />
           </div>
           <h1
             className="text-2xl font-bold mb-2 tracking-widest"
-            style={{ fontFamily: "'Sora', sans-serif", color: "#e2e8f0", letterSpacing: "0.15em" }}
+            style={{ fontFamily: "'Sora', sans-serif", color: "var(--foreground)", letterSpacing: "0.15em" }}
           >
             TriveraCore
           </h1>
-          <p className="text-sm mb-1" style={{ color: "#94a3b8" }}>
+          <p className="text-sm mb-1" style={{ color: "var(--muted-foreground)" }}>
             Request Portal
           </p>
           <p className="text-xs mb-8" style={{ color: "#475569" }}>
@@ -140,14 +140,14 @@ export default function RequesterPortal() {
             className="w-8 h-8 rounded-lg flex items-center justify-center"
             style={{ background: "linear-gradient(135deg, #2563eb, #06b6d4)" }}
           >
-            <Shield className="w-4 h-4 text-white" />
+            <Shield className="w-4 h-4 text-foreground" />
           </div>
           <div>
             <span
               className="text-sm font-bold tracking-widest"
               style={{
                 fontFamily: "'Sora', sans-serif",
-                color: "#e2e8f0",
+                color: "var(--foreground)",
                 letterSpacing: "0.15em",
               }}
             >
@@ -165,7 +165,7 @@ export default function RequesterPortal() {
           <button
             onClick={logout}
             className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg transition-colors"
-            style={{ color: "#64748b", background: "rgba(255,255,255,0.04)" }}
+            style={{ color: "var(--muted-foreground)", background: "rgba(255,255,255,0.04)" }}
           >
             <LogOut className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Sign out</span>
@@ -179,7 +179,7 @@ export default function RequesterPortal() {
         <div className="mb-6">
           <h1
             className="text-xl font-bold mb-1"
-            style={{ fontFamily: "'Sora', sans-serif", color: "#e2e8f0" }}
+            style={{ fontFamily: "'Sora', sans-serif", color: "var(--foreground)" }}
           >
             Welcome back, {user.name?.split(" ")[0]}
           </h1>
@@ -239,7 +239,7 @@ export default function RequesterPortal() {
               <Plus className="w-5 h-5" style={{ color: "#60a5fa" }} />
             </div>
             <div className="text-left">
-              <div className="text-sm font-semibold" style={{ color: "#e2e8f0" }}>
+              <div className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
                 New Intelligence Request
               </div>
               <div className="text-xs" style={{ color: "#475569" }}>
@@ -323,14 +323,14 @@ export default function RequesterPortal() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1 flex-wrap">
-                          <span className="text-sm font-semibold truncate" style={{ color: "#e2e8f0" }}>
+                          <span className="text-sm font-semibold truncate" style={{ color: "var(--foreground)" }}>
                             {req.subjectName}
                           </span>
                           <Badge
                             className="text-xs shrink-0"
                             style={{
                               background: "rgba(255,255,255,0.05)",
-                              color: "#64748b",
+                              color: "var(--muted-foreground)",
                               border: "none",
                             }}
                           >
@@ -357,7 +357,7 @@ export default function RequesterPortal() {
                         className="mt-3 text-xs p-2.5 rounded-lg"
                         style={{
                           background: "rgba(255,255,255,0.03)",
-                          color: "#64748b",
+                          color: "var(--muted-foreground)",
                           borderLeft: "2px solid rgba(255,255,255,0.1)",
                         }}
                       >
@@ -408,7 +408,7 @@ export default function RequesterPortal() {
                       <FileText className="w-4 h-4" style={{ color: "#8b5cf6" }} />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-sm font-medium truncate" style={{ color: "#e2e8f0" }}>
+                      <div className="text-sm font-medium truncate" style={{ color: "var(--foreground)" }}>
                         {SERVICE_TYPE_LABELS[req.requestType] ?? req.requestType} — {req.subjectName}
                       </div>
                       <div className="text-xs" style={{ color: "#475569" }}>

@@ -69,7 +69,7 @@ const RISK_COLORS: Record<RiskRating, { bg: string; text: string; border: string
   Low: { bg: "bg-green-100", text: "text-green-700", border: "border-green-400" },
   Medium: { bg: "bg-yellow-100", text: "text-yellow-700", border: "border-yellow-400" },
   High: { bg: "bg-red-100", text: "text-red-700", border: "border-red-400" },
-  Critical: { bg: "bg-red-600", text: "text-white", border: "border-red-700" },
+  Critical: { bg: "bg-red-600", text: "text-foreground", border: "border-red-700" },
 };
 
 const RA_SOURCES = [
@@ -117,7 +117,7 @@ function Section({ id, icon, title, done, children }: {
             ? <Badge className="bg-green-100 text-green-700 border-0 text-xs">Complete</Badge>
             : <Badge className="bg-orange-100 text-orange-700 border-0 text-xs">Pending</Badge>}
         </div>
-        {open ? <ChevronDown size={16} className="text-gray-400" /> : <ChevronRight size={16} className="text-gray-400" />}
+        {open ? <ChevronDown size={16} className="text-muted-foreground" /> : <ChevronRight size={16} className="text-muted-foreground" />}
       </div>
       {open && <div className="px-5 pb-5 pt-1 border-t border-gray-100">{children}</div>}
     </div>
@@ -127,7 +127,7 @@ function Section({ id, icon, title, done, children }: {
 function ComplianceItem({ done, label, desc }: { done: boolean; label: string; desc: string }) {
   return (
     <div className="flex items-start gap-2.5 py-2">
-      {done ? <CheckCircle size={18} className="text-green-500 mt-0.5 flex-shrink-0" /> : <Circle size={18} className="text-gray-300 mt-0.5 flex-shrink-0" />}
+      {done ? <CheckCircle size={18} className="text-green-500 mt-0.5 flex-shrink-0" /> : <Circle size={18} className="text-foreground mt-0.5 flex-shrink-0" />}
       <div>
         <div className="text-sm font-medium text-gray-800">{label}</div>
         <div className="text-xs text-gray-500">{desc}</div>
@@ -162,14 +162,14 @@ function ReportDashboard({ onOpen, onCreate }: { onOpen: (r: RaReport) => void; 
           </h1>
           <p className="text-gray-500 text-sm mt-1">Travel Risk Assessments (TRA) and Event Risk Assessments (ERA)</p>
         </div>
-        <Button onClick={onCreate} className="bg-orange-600 hover:bg-orange-700 text-white gap-2">
+        <Button onClick={onCreate} className="bg-orange-600 hover:bg-orange-700 text-foreground gap-2">
           <Plus size={16} /> New Assessment
         </Button>
       </div>
 
       <div className="flex gap-3 mb-5">
         <div className="relative flex-1">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input placeholder="Search by location, country, or event..." className="pl-9" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <Select value={typeFilter} onValueChange={v => setTypeFilter(v as "all" | "TRA" | "ERA")}>
@@ -186,7 +186,7 @@ function ReportDashboard({ onOpen, onCreate }: { onOpen: (r: RaReport) => void; 
       {isLoading ? (
         <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-orange-500" size={32} /></div>
       ) : reports.length === 0 ? (
-        <div className="text-center py-16 text-gray-400">
+        <div className="text-center py-16 text-muted-foreground">
           <Shield size={48} className="mx-auto mb-3 opacity-30" />
           <p className="font-medium">No risk assessments yet</p>
           <p className="text-sm mt-1">Click "New Assessment" to create a TRA or ERA</p>
@@ -307,7 +307,7 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <div className="bg-gradient-to-r from-orange-900 to-orange-700 text-white px-6 py-3 flex items-center justify-between sticky top-0 z-40 shadow-lg">
+      <div className="bg-gradient-to-r from-orange-900 to-orange-700 text-foreground px-6 py-3 flex items-center justify-between sticky top-0 z-40 shadow-lg">
         <div className="flex items-center gap-3">
           <button onClick={() => { save(); onBack(); }} className="flex items-center gap-1.5 text-sm opacity-80 hover:opacity-100">
             <ArrowLeft size={16} /> Back
@@ -332,7 +332,7 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
             </SelectContent>
           </Select>
           <Select value={local.workflowStatus} onValueChange={v => set("workflowStatus", v)}>
-            <SelectTrigger className="w-44 h-8 text-xs bg-white/10 border-white/30 text-white"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-44 h-8 text-xs bg-white/10 border-white/30 text-foreground"><SelectValue /></SelectTrigger>
             <SelectContent>
               {WF_STEPS.map(s => <SelectItem key={s.key} value={s.key}>{s.label}</SelectItem>)}
             </SelectContent>
@@ -347,7 +347,7 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
               exportDocsMut.mutate({ id: local.id });
             }}
             disabled={exportDocsMut.isPending}
-            className="bg-green-700 hover:bg-green-600 text-white gap-1.5 text-xs"
+            className="bg-green-700 hover:bg-green-600 text-foreground gap-1.5 text-xs"
           >
             📄 Export to Docs
           </Button>
@@ -358,8 +358,8 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
       <div className="bg-white border-b border-gray-200 px-6 py-2 flex items-center gap-2 overflow-x-auto">
         {WF_STEPS.map((s, i) => (
           <div key={s.key} className="flex items-center gap-2">
-            {i > 0 && <ChevronRight size={14} className="text-gray-300 flex-shrink-0" />}
-            <button onClick={() => set("workflowStatus", s.key)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${local.workflowStatus === s.key ? "bg-orange-600 text-white" : WF_STEPS.indexOf(WF_STEPS.find(x => x.key === local.workflowStatus)!) > i ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
+            {i > 0 && <ChevronRight size={14} className="text-foreground flex-shrink-0" />}
+            <button onClick={() => set("workflowStatus", s.key)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${local.workflowStatus === s.key ? "bg-orange-600 text-foreground" : WF_STEPS.indexOf(WF_STEPS.find(x => x.key === local.workflowStatus)!) > i ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
               {s.label}
             </button>
           </div>
@@ -428,7 +428,7 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
                   <div className="text-xs text-blue-600">Drafts all 9 sections using country risk data + recent RAZOR intel</div>
                 </div>
               </div>
-              <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white"
+              <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-foreground"
                 onClick={async () => {
                   const country = local.country || local.location || local.eventName || "";
                   if (!country) return;
@@ -556,7 +556,7 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
           <div className="flex items-center gap-2 font-bold text-sm text-orange-700 mb-3"><Globe size={15} /> Research Sources</div>
           {RA_SOURCES.map(cat => (
             <div key={cat.cat} className="mb-4">
-              <div className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">{cat.cat}</div>
+              <div className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1.5">{cat.cat}</div>
               {cat.items.map(item => (
                 <button key={item.label} onClick={() => openUrl(item.url)} className="flex items-center gap-2 w-full text-left px-2 py-1.5 text-xs text-gray-700 rounded hover:bg-orange-50 hover:text-orange-700 transition-colors">
                   <ExternalLink size={11} className="flex-shrink-0" /> {item.label}

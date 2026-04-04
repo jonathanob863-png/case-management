@@ -66,7 +66,7 @@ function StatusBadge({status}:{status:string}) {
     pending:"bg-yellow-500/20 text-yellow-400",
     reviewed:"bg-blue-500/20 text-blue-400",
     escalated:"bg-red-500/20 text-red-400",
-    closed:"bg-gray-500/20 text-gray-400",
+    closed:"bg-gray-500/20 text-muted-foreground",
   };
   return <span className={`px-2 py-0.5 rounded text-xs font-semibold ${m[status]??m.pending}`}>{status.charAt(0).toUpperCase()+status.slice(1)}</span>;
 }
@@ -96,17 +96,17 @@ function CategoryDetail({category,onBack}:{category:typeof CATEGORIES[0];onBack:
     <div className="flex flex-col h-full">
       <div className="flex items-center gap-3 px-6 py-4 border-b border-white/10 bg-[#0d1117]">
         <button onClick={onBack} className="p-1.5 rounded hover:bg-white/10 transition-colors">
-          <ChevronLeft size={18} className="text-gray-400"/>
+          <ChevronLeft size={18} className="text-muted-foreground"/>
         </button>
         <div className="w-9 h-9 rounded-lg flex items-center justify-center text-lg" style={{background:`${category.color}20`,border:`1px solid ${category.color}40`}}>
           {category.emoji}
         </div>
         <div>
-          <h2 className="text-white font-semibold text-base">{category.name}</h2>
-          <p className="text-gray-400 text-xs">{category.desc}</p>
+          <h2 className="text-foreground font-semibold text-base">{category.name}</h2>
+          <p className="text-muted-foreground text-xs">{category.desc}</p>
         </div>
         <div className="ml-auto flex gap-2">
-          <Badge variant="outline" className="text-xs border-white/20 text-gray-400">{alerts.length} alerts</Badge>
+          <Badge variant="outline" className="text-xs border-white/20 text-muted-foreground">{alerts.length} alerts</Badge>
           <Badge variant="outline" className="text-xs border-orange-500/30 text-orange-400">{alerts.filter(a=>a.status==="pending").length} pending</Badge>
         </div>
       </div>
@@ -115,7 +115,7 @@ function CategoryDetail({category,onBack}:{category:typeof CATEGORIES[0];onBack:
         <div className="w-[320px] flex-shrink-0 border-r border-white/10 flex flex-col">
           <div className="px-4 py-2 border-b border-white/10 flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse"/>
-            <span className="text-xs font-semibold text-gray-300 uppercase tracking-wide">Live Map</span>
+            <span className="text-xs font-semibold text-foreground uppercase tracking-wide">Live Map</span>
           </div>
           <div className="flex-1 relative min-h-[300px]">
             <MapView onMapReady={(map:google.maps.Map)=>{
@@ -127,7 +127,7 @@ function CategoryDetail({category,onBack}:{category:typeof CATEGORIES[0];onBack:
               });
             }}/>
           </div>
-          <div className="px-4 py-2 border-t border-white/10 flex gap-4 text-xs text-gray-400">
+          <div className="px-4 py-2 border-t border-white/10 flex gap-4 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#0668E1] border border-white/50"/>Offices</span>
             <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#2ed573] border border-white/50"/>Data Centers</span>
           </div>
@@ -137,7 +137,7 @@ function CategoryDetail({category,onBack}:{category:typeof CATEGORIES[0];onBack:
           <div className="flex border-b border-white/10">
             {(["feed","alerts","escalate"] as const).map(tab=>(
               <button key={tab} onClick={()=>setActiveTab(tab)}
-                className={`px-5 py-3 text-sm font-medium transition-colors ${activeTab===tab?"text-white border-b-2 border-blue-500":"text-gray-400 hover:text-gray-200"}`}>
+                className={`px-5 py-3 text-sm font-medium transition-colors ${activeTab===tab?"text-foreground border-b-2 border-blue-500":"text-muted-foreground hover:text-foreground"}`}>
                 {tab==="feed"?"Live Feed":tab==="alerts"?`Alerts (${alerts.length})`:"Escalate"}
               </button>
             ))}
@@ -153,7 +153,7 @@ function CategoryDetail({category,onBack}:{category:typeof CATEGORIES[0];onBack:
               ):catNews.map(item=>(
                 <div key={item.id} className="bg-white/5 rounded-lg p-3 border border-white/10 hover:border-white/20 transition-colors">
                   <div className="flex items-start justify-between gap-2 mb-1">
-                    <p className="text-sm text-white leading-snug">{item.title}</p>
+                    <p className="text-sm text-foreground leading-snug">{item.title}</p>
                     <SeverityBadge severity={item.severity}/>
                   </div>
                   <div className="flex items-center gap-3 text-xs text-gray-500">
@@ -170,7 +170,7 @@ function CategoryDetail({category,onBack}:{category:typeof CATEGORIES[0];onBack:
               {MOCK_NEWS.filter(n=>n.category!==category.key).slice(0,3).map(item=>(
                 <div key={`other-${item.id}`} className="bg-white/5 rounded-lg p-3 border border-white/5 opacity-50">
                   <div className="flex items-start justify-between gap-2 mb-1">
-                    <p className="text-xs text-gray-300 leading-snug">{item.title}</p>
+                    <p className="text-xs text-foreground leading-snug">{item.title}</p>
                     <SeverityBadge severity={item.severity}/>
                   </div>
                   <div className="flex items-center gap-3 text-xs text-gray-500">
@@ -193,10 +193,10 @@ function CategoryDetail({category,onBack}:{category:typeof CATEGORIES[0];onBack:
               ):alerts.map(alert=>(
                 <div key={alert.id} className="bg-white/5 rounded-lg p-3 border border-white/10">
                   <div className="flex items-start justify-between gap-2 mb-1">
-                    <p className="text-sm text-white leading-snug">{alert.title}</p>
+                    <p className="text-sm text-foreground leading-snug">{alert.title}</p>
                     <SeverityBadge severity={alert.severity}/>
                   </div>
-                  {alert.summary&&<p className="text-xs text-gray-400 mb-2 leading-relaxed">{alert.summary}</p>}
+                  {alert.summary&&<p className="text-xs text-muted-foreground mb-2 leading-relaxed">{alert.summary}</p>}
                   <div className="flex items-center gap-3 text-xs text-gray-500 mb-2">
                     {alert.region&&<span className="flex items-center gap-1"><MapPin size={10}/>{alert.region}</span>}
                     {alert.sourceLabel&&<span>{alert.sourceLabel}</span>}
@@ -208,7 +208,7 @@ function CategoryDetail({category,onBack}:{category:typeof CATEGORIES[0];onBack:
                       <button onClick={()=>updateStatus.mutate({id:alert.id,status:"reviewed"})} className="text-xs text-blue-400 hover:text-blue-300 transition-colors">Mark Reviewed</button>
                       <button onClick={()=>updateStatus.mutate({id:alert.id,status:"escalated"})} className="text-xs text-red-400 hover:text-red-300 transition-colors">Escalate</button>
                     </>}
-                    {alert.status==="reviewed"&&<button onClick={()=>updateStatus.mutate({id:alert.id,status:"closed"})} className="text-xs text-gray-400 hover:text-gray-300 transition-colors">Close</button>}
+                    {alert.status==="reviewed"&&<button onClick={()=>updateStatus.mutate({id:alert.id,status:"closed"})} className="text-xs text-muted-foreground hover:text-foreground transition-colors">Close</button>}
                   </div>
                 </div>
               ))}
@@ -218,21 +218,21 @@ function CategoryDetail({category,onBack}:{category:typeof CATEGORIES[0];onBack:
           {activeTab==="escalate" && (
             <div className="flex-1 overflow-y-auto p-4">
               <div className="max-w-lg">
-                <h3 className="text-sm font-semibold text-white mb-4">Log New Alert — {category.name}</h3>
+                <h3 className="text-sm font-semibold text-foreground mb-4">Log New Alert — {category.name}</h3>
                 <div className="space-y-3">
                   <div>
-                    <label className="text-xs text-gray-400 mb-1 block">Title *</label>
-                    <Input value={form.title} onChange={e=>setForm(f=>({...f,title:e.target.value}))} placeholder="Brief description of the incident" className="bg-white/5 border-white/20 text-white placeholder:text-gray-500 text-sm"/>
+                    <label className="text-xs text-muted-foreground mb-1 block">Title *</label>
+                    <Input value={form.title} onChange={e=>setForm(f=>({...f,title:e.target.value}))} placeholder="Brief description of the incident" className="bg-white/5 border-white/20 text-foreground placeholder:text-gray-500 text-sm"/>
                   </div>
                   <div>
-                    <label className="text-xs text-gray-400 mb-1 block">Summary</label>
-                    <Textarea value={form.summary} onChange={e=>setForm(f=>({...f,summary:e.target.value}))} placeholder="Detailed summary..." rows={3} className="bg-white/5 border-white/20 text-white placeholder:text-gray-500 text-sm resize-none"/>
+                    <label className="text-xs text-muted-foreground mb-1 block">Summary</label>
+                    <Textarea value={form.summary} onChange={e=>setForm(f=>({...f,summary:e.target.value}))} placeholder="Detailed summary..." rows={3} className="bg-white/5 border-white/20 text-foreground placeholder:text-gray-500 text-sm resize-none"/>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs text-gray-400 mb-1 block">Severity</label>
+                      <label className="text-xs text-muted-foreground mb-1 block">Severity</label>
                       <Select value={form.severity} onValueChange={v=>setForm(f=>({...f,severity:v as any}))}>
-                        <SelectTrigger className="bg-white/5 border-white/20 text-white text-sm"><SelectValue/></SelectTrigger>
+                        <SelectTrigger className="bg-white/5 border-white/20 text-foreground text-sm"><SelectValue/></SelectTrigger>
                         <SelectContent className="bg-[#1a1f2e] border-white/20">
                           <SelectItem value="low">Low</SelectItem>
                           <SelectItem value="medium">Medium</SelectItem>
@@ -242,9 +242,9 @@ function CategoryDetail({category,onBack}:{category:typeof CATEGORIES[0];onBack:
                       </Select>
                     </div>
                     <div>
-                      <label className="text-xs text-gray-400 mb-1 block">Region</label>
+                      <label className="text-xs text-muted-foreground mb-1 block">Region</label>
                       <Select value={form.region} onValueChange={v=>setForm(f=>({...f,region:v}))}>
-                        <SelectTrigger className="bg-white/5 border-white/20 text-white text-sm"><SelectValue placeholder="Select region"/></SelectTrigger>
+                        <SelectTrigger className="bg-white/5 border-white/20 text-foreground text-sm"><SelectValue placeholder="Select region"/></SelectTrigger>
                         <SelectContent className="bg-[#1a1f2e] border-white/20">
                           {category.regions.map(r=><SelectItem key={r} value={r}>{r}</SelectItem>)}
                         </SelectContent>
@@ -253,21 +253,21 @@ function CategoryDetail({category,onBack}:{category:typeof CATEGORIES[0];onBack:
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs text-gray-400 mb-1 block">Source</label>
-                      <Input value={form.sourceLabel} onChange={e=>setForm(f=>({...f,sourceLabel:e.target.value}))} placeholder="e.g. Reuters, BBC" className="bg-white/5 border-white/20 text-white placeholder:text-gray-500 text-sm"/>
+                      <label className="text-xs text-muted-foreground mb-1 block">Source</label>
+                      <Input value={form.sourceLabel} onChange={e=>setForm(f=>({...f,sourceLabel:e.target.value}))} placeholder="e.g. Reuters, BBC" className="bg-white/5 border-white/20 text-foreground placeholder:text-gray-500 text-sm"/>
                     </div>
                     <div>
-                      <label className="text-xs text-gray-400 mb-1 block">Assigned To</label>
-                      <Input value={form.assignedTo} onChange={e=>setForm(f=>({...f,assignedTo:e.target.value}))} placeholder="Analyst name" className="bg-white/5 border-white/20 text-white placeholder:text-gray-500 text-sm"/>
+                      <label className="text-xs text-muted-foreground mb-1 block">Assigned To</label>
+                      <Input value={form.assignedTo} onChange={e=>setForm(f=>({...f,assignedTo:e.target.value}))} placeholder="Analyst name" className="bg-white/5 border-white/20 text-foreground placeholder:text-gray-500 text-sm"/>
                     </div>
                   </div>
                   <div>
-                    <label className="text-xs text-gray-400 mb-1 block">Source URL</label>
-                    <Input value={form.sourceUrl} onChange={e=>setForm(f=>({...f,sourceUrl:e.target.value}))} placeholder="https://..." className="bg-white/5 border-white/20 text-white placeholder:text-gray-500 text-sm"/>
+                    <label className="text-xs text-muted-foreground mb-1 block">Source URL</label>
+                    <Input value={form.sourceUrl} onChange={e=>setForm(f=>({...f,sourceUrl:e.target.value}))} placeholder="https://..." className="bg-white/5 border-white/20 text-foreground placeholder:text-gray-500 text-sm"/>
                   </div>
                   <div>
-                    <label className="text-xs text-gray-400 mb-1 block">Escalation Reference</label>
-                    <Input value={form.escalationRef} onChange={e=>setForm(f=>({...f,escalationRef:e.target.value}))} placeholder="Ticket ID, case number..." className="bg-white/5 border-white/20 text-white placeholder:text-gray-500 text-sm"/>
+                    <label className="text-xs text-muted-foreground mb-1 block">Escalation Reference</label>
+                    <Input value={form.escalationRef} onChange={e=>setForm(f=>({...f,escalationRef:e.target.value}))} placeholder="Ticket ID, case number..." className="bg-white/5 border-white/20 text-foreground placeholder:text-gray-500 text-sm"/>
                   </div>
                   <Button onClick={()=>createAlert.mutate({categoryKey:category.key,...form})} disabled={!form.title||createAlert.isPending} className="w-full" style={{background:category.color}}>
                     {createAlert.isPending?"Logging...":"Log Alert"}
@@ -298,30 +298,30 @@ function QuickEscalateModal({category,open,onClose}:{category:typeof CATEGORIES[
   return (
     <Dialog open={open} onOpenChange={v=>!v&&onClose()}>
       <DialogContent className="max-w-md bg-[#1a1f2e] border-white/20">
-        <DialogHeader><DialogTitle className="text-white flex items-center gap-2"><Zap size={16} style={{color:category.color}}/> Quick Escalate — {category.name}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle className="text-foreground flex items-center gap-2"><Zap size={16} style={{color:category.color}}/> Quick Escalate — {category.name}</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div>
-            <label className="text-xs text-gray-400 mb-1 block">Title *</label>
-            <Input value={form.title} onChange={e=>setForm(f=>({...f,title:e.target.value}))} placeholder="Brief description" className="bg-white/5 border-white/20 text-white placeholder:text-gray-500"/>
+            <label className="text-xs text-muted-foreground mb-1 block">Title *</label>
+            <Input value={form.title} onChange={e=>setForm(f=>({...f,title:e.target.value}))} placeholder="Brief description" className="bg-white/5 border-white/20 text-foreground placeholder:text-gray-500"/>
           </div>
           <div>
-            <label className="text-xs text-gray-400 mb-1 block">Summary</label>
-            <Textarea value={form.summary} onChange={e=>setForm(f=>({...f,summary:e.target.value}))} placeholder="Details..." rows={2} className="bg-white/5 border-white/20 text-white placeholder:text-gray-500 resize-none"/>
+            <label className="text-xs text-muted-foreground mb-1 block">Summary</label>
+            <Textarea value={form.summary} onChange={e=>setForm(f=>({...f,summary:e.target.value}))} placeholder="Details..." rows={2} className="bg-white/5 border-white/20 text-foreground placeholder:text-gray-500 resize-none"/>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-xs text-gray-400 mb-1 block">Severity</label>
+              <label className="text-xs text-muted-foreground mb-1 block">Severity</label>
               <Select value={form.severity} onValueChange={v=>setForm(f=>({...f,severity:v as any}))}>
-                <SelectTrigger className="bg-white/5 border-white/20 text-white text-sm"><SelectValue/></SelectTrigger>
+                <SelectTrigger className="bg-white/5 border-white/20 text-foreground text-sm"><SelectValue/></SelectTrigger>
                 <SelectContent className="bg-[#1a1f2e] border-white/20">
                   <SelectItem value="low">Low</SelectItem><SelectItem value="medium">Medium</SelectItem><SelectItem value="high">High</SelectItem><SelectItem value="critical">Critical</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <label className="text-xs text-gray-400 mb-1 block">Region</label>
+              <label className="text-xs text-muted-foreground mb-1 block">Region</label>
               <Select value={form.region} onValueChange={v=>setForm(f=>({...f,region:v}))}>
-                <SelectTrigger className="bg-white/5 border-white/20 text-white text-sm"><SelectValue placeholder="Region"/></SelectTrigger>
+                <SelectTrigger className="bg-white/5 border-white/20 text-foreground text-sm"><SelectValue placeholder="Region"/></SelectTrigger>
                 <SelectContent className="bg-[#1a1f2e] border-white/20">
                   {(category.regions).map(r=><SelectItem key={r} value={r}>{r}</SelectItem>)}
                 </SelectContent>
@@ -330,12 +330,12 @@ function QuickEscalateModal({category,open,onClose}:{category:typeof CATEGORIES[
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-xs text-gray-400 mb-1 block">Source</label>
-              <Input value={form.sourceLabel} onChange={e=>setForm(f=>({...f,sourceLabel:e.target.value}))} placeholder="e.g. Reuters" className="bg-white/5 border-white/20 text-white placeholder:text-gray-500 text-sm"/>
+              <label className="text-xs text-muted-foreground mb-1 block">Source</label>
+              <Input value={form.sourceLabel} onChange={e=>setForm(f=>({...f,sourceLabel:e.target.value}))} placeholder="e.g. Reuters" className="bg-white/5 border-white/20 text-foreground placeholder:text-gray-500 text-sm"/>
             </div>
             <div>
-              <label className="text-xs text-gray-400 mb-1 block">Assigned To</label>
-              <Input value={form.assignedTo} onChange={e=>setForm(f=>({...f,assignedTo:e.target.value}))} placeholder="Analyst" className="bg-white/5 border-white/20 text-white placeholder:text-gray-500 text-sm"/>
+              <label className="text-xs text-muted-foreground mb-1 block">Assigned To</label>
+              <Input value={form.assignedTo} onChange={e=>setForm(f=>({...f,assignedTo:e.target.value}))} placeholder="Analyst" className="bg-white/5 border-white/20 text-foreground placeholder:text-gray-500 text-sm"/>
             </div>
           </div>
           <Button onClick={()=>category&&createAlert.mutate({categoryKey:category.key,...form,sourceUrl:"",escalationRef:""})} disabled={!form.title||createAlert.isPending} className="w-full" style={{background:category.color}}>
@@ -371,17 +371,17 @@ export default function MonitoringEscalation() {
       <div className="px-6 py-4 border-b border-white/10 bg-[#0d1117] sticky top-0 z-10">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-bold text-white flex items-center gap-2">
+            <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
               <Shield size={20} className="text-blue-400"/>
               Security Monitoring Dashboard
             </h1>
-            <p className="text-gray-400 text-sm mt-0.5">Select a monitoring category to view alerts and escalate incidents</p>
+            <p className="text-muted-foreground text-sm mt-0.5">Select a monitoring category to view alerts and escalate incidents</p>
           </div>
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse"/>
-            <span className="text-xs text-gray-400">Live</span>
+            <span className="text-xs text-muted-foreground">Live</span>
             <button onClick={()=>refetch()} className="p-1.5 rounded hover:bg-white/10 transition-colors ml-2">
-              <RefreshCw size={14} className="text-gray-400"/>
+              <RefreshCw size={14} className="text-muted-foreground"/>
             </button>
           </div>
         </div>
@@ -400,18 +400,18 @@ export default function MonitoringEscalation() {
 
       <div className="flex gap-6 px-6 py-3 border-b border-white/10 bg-[#111827]">
         <div className="flex items-center gap-2">
-          <AlertCircle size={14} className="text-gray-400"/>
-          <span className="text-xs text-gray-400">Total Alerts:</span>
-          <span className="text-sm font-bold text-white">{totalAlerts}</span>
+          <AlertCircle size={14} className="text-muted-foreground"/>
+          <span className="text-xs text-muted-foreground">Total Alerts:</span>
+          <span className="text-sm font-bold text-foreground">{totalAlerts}</span>
         </div>
         <div className="flex items-center gap-2">
           <Clock size={14} className="text-yellow-400"/>
-          <span className="text-xs text-gray-400">Pending:</span>
+          <span className="text-xs text-muted-foreground">Pending:</span>
           <span className="text-sm font-bold text-yellow-400">{totalPending}</span>
         </div>
         <div className="flex items-center gap-2">
           <AlertTriangle size={14} className="text-red-400"/>
-          <span className="text-xs text-gray-400">Escalated:</span>
+          <span className="text-xs text-muted-foreground">Escalated:</span>
           <span className="text-sm font-bold text-red-400">{totalEscalated}</span>
         </div>
         <div className="ml-auto flex items-center gap-2">
@@ -424,9 +424,9 @@ export default function MonitoringEscalation() {
         <div className="flex-1 flex flex-col">
           <div className="flex items-center gap-3 px-6 py-4 border-b border-white/10">
             <button onClick={()=>setView("dashboard")} className="p-1.5 rounded hover:bg-white/10 transition-colors">
-              <ChevronLeft size={18} className="text-gray-400"/>
+              <ChevronLeft size={18} className="text-muted-foreground"/>
             </button>
-            <h2 className="text-white font-semibold">
+            <h2 className="text-foreground font-semibold">
               {view==="global"?"\uD83C\uDF0D Global Monitor":view==="flights"?"\u2708\uFE0F Flight Tracker":"\uD83D\uDC64 Threat Actors"}
             </h2>
           </div>
@@ -478,17 +478,17 @@ export default function MonitoringEscalation() {
                     onMouseEnter={e=>(e.currentTarget.style.borderColor=cat.color)}
                     onMouseLeave={e=>(e.currentTarget.style.borderColor=`${cat.color}30`)}>
                     <div className="absolute top-0 left-0 right-0 h-1" style={{background:cat.color}}/>
-                    {escalated>0&&<div className="absolute top-3 right-3 px-2 py-0.5 rounded-full text-xs font-bold text-white" style={{background:cat.color}}>{escalated} ESC</div>}
+                    {escalated>0&&<div className="absolute top-3 right-3 px-2 py-0.5 rounded-full text-xs font-bold text-foreground" style={{background:cat.color}}>{escalated} ESC</div>}
                     <div className="flex items-center gap-3 mb-3">
                       <span className="text-3xl">{cat.emoji}</span>
-                      <h3 className="text-white font-semibold text-sm leading-tight">{cat.name}</h3>
+                      <h3 className="text-foreground font-semibold text-sm leading-tight">{cat.name}</h3>
                     </div>
-                    <p className="text-gray-400 text-xs mb-3 leading-relaxed cursor-pointer" onClick={()=>setSelectedCategory(cat)}>{cat.desc}</p>
+                    <p className="text-muted-foreground text-xs mb-3 leading-relaxed cursor-pointer" onClick={()=>setSelectedCategory(cat)}>{cat.desc}</p>
                     <div className="flex gap-2 mb-3">
-                      <button onClick={()=>setSelectedCategory(cat)} className="flex-1 py-1.5 rounded text-xs font-medium text-gray-300 hover:text-white transition-colors" style={{background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)"}}>
+                      <button onClick={()=>setSelectedCategory(cat)} className="flex-1 py-1.5 rounded text-xs font-medium text-foreground hover:text-foreground transition-colors" style={{background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)"}}>
                         View Alerts
                       </button>
-                      <button onClick={e=>{e.stopPropagation();setQuickEscalateCategory(cat);setQuickEscalateOpen(true);}} className="flex items-center gap-1 px-3 py-1.5 rounded text-xs font-semibold text-white transition-colors" style={{background:`${cat.color}33`,border:`1px solid ${cat.color}55`}}>
+                      <button onClick={e=>{e.stopPropagation();setQuickEscalateCategory(cat);setQuickEscalateOpen(true);}} className="flex items-center gap-1 px-3 py-1.5 rounded text-xs font-semibold text-foreground transition-colors" style={{background:`${cat.color}33`,border:`1px solid ${cat.color}55`}}>
                         <Zap size={10}/> Quick Log
                       </button>
                     </div>
@@ -514,7 +514,7 @@ export default function MonitoringEscalation() {
 
           <div className="mt-8">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wide flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse"/>
                 Recent Activity Feed
               </h2>
@@ -522,7 +522,7 @@ export default function MonitoringEscalation() {
                 const rows = MOCK_NEWS.map(n=>`"${n.title}","${n.source}","${n.region}","${n.severity}","${n.time}"`);
                 const csv = ["Title,Source,Region,Severity,Time",...rows].join("\n");
                 const a=document.createElement("a");a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(csv);a.download="monitoring_feed.csv";a.click();
-              }} className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium text-gray-300 hover:text-white transition-colors" style={{background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)"}}>
+              }} className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium text-foreground hover:text-foreground transition-colors" style={{background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)"}}>
                 <Download size={12}/> Export CSV
               </button>
             </div>
@@ -531,7 +531,7 @@ export default function MonitoringEscalation() {
                 <div key={item.id} className="bg-white/5 rounded-lg p-3 border border-white/10 hover:border-white/20 transition-colors cursor-pointer"
                   onClick={()=>{const cat=CATEGORIES.find(c=>c.key===item.category);if(cat)setSelectedCategory(cat);}}>
                   <div className="flex items-start justify-between gap-2 mb-1">
-                    <p className="text-sm text-white leading-snug">{item.title}</p>
+                    <p className="text-sm text-foreground leading-snug">{item.title}</p>
                     <SeverityBadge severity={item.severity}/>
                   </div>
                   <div className="flex items-center gap-3 text-xs text-gray-500">

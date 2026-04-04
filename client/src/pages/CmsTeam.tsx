@@ -55,23 +55,23 @@ export default function CmsTeam() {
     : 0;
 
   return (
-    <div className="min-h-screen bg-[#0d1117] text-white p-6">
+    <div className="min-h-screen bg-[#0d1117] text-foreground p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <Link href="/cms">
-            <Button variant="outline" size="sm" className="border-[#30363d] text-gray-400 hover:text-white bg-transparent h-8 w-8 p-0">
+            <Button variant="outline" size="sm" className="border-[#30363d] text-muted-foreground hover:text-foreground bg-transparent h-8 w-8 p-0">
               <ArrowLeft size={14} />
             </Button>
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-white">Team Workload</h1>
-            <p className="text-sm text-gray-400 mt-0.5">Analyst roster and case distribution</p>
+            <h1 className="text-2xl font-bold text-foreground">Team Workload</h1>
+            <p className="text-sm text-muted-foreground mt-0.5">Analyst roster and case distribution</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <Select value={regionFilter} onValueChange={setRegionFilter}>
-            <SelectTrigger className="w-28 bg-[#161b22] border-[#30363d] text-gray-300 h-9">
+            <SelectTrigger className="w-28 bg-[#161b22] border-[#30363d] text-foreground h-9">
               <SelectValue placeholder="Region" />
             </SelectTrigger>
             <SelectContent className="bg-[#161b22] border-[#30363d]">
@@ -79,7 +79,7 @@ export default function CmsTeam() {
               {["EMEA", "APAC", "AMER"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Button size="sm" onClick={() => setAddOpen(true)} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-white">
+          <Button size="sm" onClick={() => setAddOpen(true)} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-foreground">
             <Plus size={14} className="mr-1.5" /> Add Member
           </Button>
         </div>
@@ -96,19 +96,19 @@ export default function CmsTeam() {
           <div key={s.label} className="bg-[#161b22] border border-[#30363d] rounded-lg p-4 flex items-center gap-3">
             <div className="p-2 rounded-lg" style={{ background: `${s.color}22`, color: s.color }}>{s.icon}</div>
             <div>
-              <div className="text-xl font-bold text-white">{s.value}</div>
-              <div className="text-xs text-gray-400">{s.label}</div>
+              <div className="text-xl font-bold text-foreground">{s.value}</div>
+              <div className="text-xs text-muted-foreground">{s.label}</div>
             </div>
           </div>
         ))}
       </div>
 
       {/* Workload Cards */}
-      {isLoading && <div className="text-center py-8 text-gray-400">Loading team...</div>}
+      {isLoading && <div className="text-center py-8 text-muted-foreground">Loading team...</div>}
       {!isLoading && workload.length === 0 && (
         <div className="text-center py-12 text-gray-500 bg-[#161b22] border border-[#30363d] rounded-lg">
           <Users size={40} className="mx-auto mb-3 opacity-30" />
-          <p className="text-sm font-medium text-gray-400">No team members found</p>
+          <p className="text-sm font-medium text-muted-foreground">No team members found</p>
           <p className="text-xs mt-1">Add analysts using the button above to see workload data here.</p>
         </div>
       )}
@@ -124,18 +124,18 @@ export default function CmsTeam() {
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-white">{m.name}</span>
+                      <span className="font-semibold text-foreground">{m.name}</span>
                       <Badge className="text-xs h-4 px-1.5" style={{ background: `${REGION_COLORS[m.region]}22`, color: REGION_COLORS[m.region], borderColor: `${REGION_COLORS[m.region]}44` }}>{m.region}</Badge>
                       {m.role !== "analyst" && <Badge variant="outline" className="text-xs h-4 px-1.5 capitalize">{m.role}</Badge>}
                     </div>
-                    <div className="text-xs text-gray-400 mt-0.5">{m.email}</div>
+                    <div className="text-xs text-muted-foreground mt-0.5">{m.email}</div>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-7 text-xs border-[#30363d] text-gray-400 hover:text-white bg-transparent"
+                    className="h-7 text-xs border-[#30363d] text-muted-foreground hover:text-foreground bg-transparent"
                     onClick={() => updateMut.mutate({ id: m.id, isActive: false })}
                   >
                     Deactivate
@@ -182,7 +182,7 @@ export default function CmsTeam() {
                 <div className="flex items-center gap-1 flex-wrap">
                   <span className="text-xs text-gray-500">SME:</span>
                   {m.smeProducts.split(",").map(p => (
-                    <Badge key={p} variant="outline" className="text-xs h-4 px-1.5 border-[#30363d] text-gray-400">{p.trim()}</Badge>
+                    <Badge key={p} variant="outline" className="text-xs h-4 px-1.5 border-[#30363d] text-muted-foreground">{p.trim()}</Badge>
                   ))}
                 </div>
               )}
@@ -195,7 +195,7 @@ export default function CmsTeam() {
                     {m.activeCasesList.map(c => (
                       <div key={c.id} className="flex items-center gap-2 text-xs">
                         <span className="font-mono text-gray-500 w-28">{c.caseRef}</span>
-                        <span className="text-gray-300 truncate flex-1">{c.title}</span>
+                        <span className="text-foreground truncate flex-1">{c.title}</span>
                         <span className="text-gray-500">{c.phc ?? 0}h</span>
                       </div>
                     ))}
@@ -209,26 +209,26 @@ export default function CmsTeam() {
 
       {/* Add Member Dialog */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent className="bg-[#161b22] border-[#30363d] text-white">
+        <DialogContent className="bg-[#161b22] border-[#30363d] text-foreground">
           <DialogHeader>
             <DialogTitle>Add Team Member</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 mt-2">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs text-gray-400">Name *</Label>
-                <Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="Full name" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+                <Label className="text-xs text-muted-foreground">Name *</Label>
+                <Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="Full name" className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
               </div>
               <div>
-                <Label className="text-xs text-gray-400">Email *</Label>
-                <Input value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} placeholder="email@example.com" className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+                <Label className="text-xs text-muted-foreground">Email *</Label>
+                <Input value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} placeholder="email@example.com" className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs text-gray-400">Region</Label>
+                <Label className="text-xs text-muted-foreground">Region</Label>
                 <Select value={form.region} onValueChange={v => setForm(f => ({ ...f, region: v as any }))}>
-                  <SelectTrigger className="mt-1 bg-[#0d1117] border-[#30363d] text-gray-300">
+                  <SelectTrigger className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-[#161b22] border-[#30363d]">
@@ -237,9 +237,9 @@ export default function CmsTeam() {
                 </Select>
               </div>
               <div>
-                <Label className="text-xs text-gray-400">Role</Label>
+                <Label className="text-xs text-muted-foreground">Role</Label>
                 <Select value={form.role} onValueChange={v => setForm(f => ({ ...f, role: v as any }))}>
-                  <SelectTrigger className="mt-1 bg-[#0d1117] border-[#30363d] text-gray-300">
+                  <SelectTrigger className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-[#161b22] border-[#30363d]">
@@ -251,21 +251,21 @@ export default function CmsTeam() {
               </div>
             </div>
             <div>
-              <Label className="text-xs text-gray-400">SME Products (comma-separated)</Label>
-              <Input value={form.smeProducts} onChange={e => setForm(f => ({ ...f, smeProducts: e.target.value }))} placeholder="Monitoring, Due Diligence, ..." className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+              <Label className="text-xs text-muted-foreground">SME Products (comma-separated)</Label>
+              <Input value={form.smeProducts} onChange={e => setForm(f => ({ ...f, smeProducts: e.target.value }))} placeholder="Monitoring, Due Diligence, ..." className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs text-gray-400">PTO Allowance (days)</Label>
-                <Input type="number" value={form.ptoAllowance} onChange={e => setForm(f => ({ ...f, ptoAllowance: e.target.value }))} className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+                <Label className="text-xs text-muted-foreground">PTO Allowance (days)</Label>
+                <Input type="number" value={form.ptoAllowance} onChange={e => setForm(f => ({ ...f, ptoAllowance: e.target.value }))} className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
               </div>
               <div>
-                <Label className="text-xs text-gray-400">Weekly Capacity (hrs)</Label>
-                <Input type="number" value={form.weeklyCapacityHours} onChange={e => setForm(f => ({ ...f, weeklyCapacityHours: e.target.value }))} className="mt-1 bg-[#0d1117] border-[#30363d] text-white" />
+                <Label className="text-xs text-muted-foreground">Weekly Capacity (hrs)</Label>
+                <Input type="number" value={form.weeklyCapacityHours} onChange={e => setForm(f => ({ ...f, weeklyCapacityHours: e.target.value }))} className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
               </div>
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" onClick={() => setAddOpen(false)} className="border-[#30363d] text-gray-400 bg-transparent">Cancel</Button>
+              <Button variant="outline" onClick={() => setAddOpen(false)} className="border-[#30363d] text-muted-foreground bg-transparent">Cancel</Button>
               <Button onClick={() => {
                 if (!form.name.trim() || !form.email.trim()) return toast.error("Name and email required");
                 createMut.mutate({
@@ -274,7 +274,7 @@ export default function CmsTeam() {
                   ptoAllowance: parseFloat(form.ptoAllowance) || 25,
                   weeklyCapacityHours: parseFloat(form.weeklyCapacityHours) || 36,
                 });
-              }} disabled={createMut.isPending} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-white">
+              }} disabled={createMut.isPending} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-foreground">
                 {createMut.isPending ? "Adding..." : "Add Member"}
               </Button>
             </div>

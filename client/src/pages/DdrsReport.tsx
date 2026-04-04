@@ -290,7 +290,7 @@ function DdrsDashboard({ onOpen, onNew }: { onOpen: (r: any) => void; onNew: () 
       {isLoading ? (
         <div style={{ textAlign: "center", padding: 60, color: "#65676b" }}>Loading reports...</div>
       ) : !data || data.length === 0 ? (
-        <div style={{ textAlign: "center", padding: 60, color: "#65676b", background: "#fff", borderRadius: 12, border: "1px solid #e4e6eb" }}>
+        <div style={{ textAlign: "center", padding: 60, color: "#65676b", background: "var(--card)", borderRadius: 12, border: "1px solid #e4e6eb" }}>
           <div style={{ fontSize: 48, marginBottom: 12 }}>🛡️</div>
           <h3 style={{ margin: 0, marginBottom: 8 }}>No reports yet</h3>
           <p style={{ margin: 0, marginBottom: 20 }}>Create your first DDRS report to get started</p>
@@ -304,7 +304,7 @@ function DdrsDashboard({ onOpen, onNew }: { onOpen: (r: any) => void; onNew: () 
             <div
               key={r.id}
               onClick={() => onOpen(r)}
-              style={{ background: "#fff", border: "1px solid #e4e6eb", borderRadius: 12, padding: "16px 20px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", transition: "box-shadow 0.2s" }}
+              style={{ background: "var(--card)", border: "1px solid #e4e6eb", borderRadius: 12, padding: "16px 20px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", transition: "box-shadow 0.2s" }}
               onMouseEnter={e => (e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.1)")}
               onMouseLeave={e => (e.currentTarget.style.boxShadow = "none")}
             >
@@ -380,7 +380,7 @@ function ResearchSection({
   };
 
   return (
-    <div style={{ background: "#fff", border: "1px solid #e4e6eb", borderRadius: 12, marginBottom: 16, overflow: "hidden" }}>
+    <div style={{ background: "var(--card)", border: "1px solid #e4e6eb", borderRadius: 12, marginBottom: 16, overflow: "hidden" }}>
       {/* Section header */}
       <div
         onClick={() => setCollapsed(!collapsed)}
@@ -433,7 +433,7 @@ function ResearchSection({
               {promptsOpen && (
                 <div style={{ padding: "12px 15px", maxHeight: 360, overflowY: "auto" }}>
                   {prompts.map((p, i) => (
-                    <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "10px 12px", background: "#fff", border: "1px solid #e4e6eb", borderRadius: 8, marginBottom: 8 }}>
+                    <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "10px 12px", background: "var(--card)", border: "1px solid #e4e6eb", borderRadius: 8, marginBottom: 8 }}>
                       <div style={{ width: 24, height: 24, borderRadius: "50%", background: "#9b51e0", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 600, flexShrink: 0 }}>
                         {i + 1}
                       </div>
@@ -442,7 +442,7 @@ function ResearchSection({
                         <div style={{ display: "flex", gap: 6 }}>
                           <button
                             onClick={() => { navigator.clipboard.writeText(replacePrompt(p)); toast.success("Prompt copied!"); }}
-                            style={{ padding: "4px 10px", border: "1px solid #e4e6eb", borderRadius: 4, fontSize: 11, cursor: "pointer", background: "#fff", color: "#1a5fb4" }}
+                            style={{ padding: "4px 10px", border: "1px solid #e4e6eb", borderRadius: 4, fontSize: 11, cursor: "pointer", background: "var(--card)", color: "#1a5fb4" }}
                           >
                             📋 Copy
                           </button>
@@ -571,7 +571,7 @@ function DdrsBuilder({
     <div id="ddrs-report-content" style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px 40px" }}>
       {/* Top nav bar */}
       <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 0", borderBottom: "1px solid #e4e6eb", marginBottom: 20, flexWrap: "wrap" }}>
-        <button onClick={onBack} style={{ padding: "8px 14px", border: "1px solid #e4e6eb", borderRadius: 8, background: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 500 }}>
+        <button onClick={onBack} style={{ padding: "8px 14px", border: "1px solid #e4e6eb", borderRadius: 8, background: "var(--card)", cursor: "pointer", fontSize: 13, fontWeight: 500 }}>
           ← Back
         </button>
         <button onClick={save} disabled={saveMut.isPending} style={{ padding: "8px 14px", border: "none", borderRadius: 8, background: "#1a5fb4", color: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 600 }}>
@@ -606,7 +606,7 @@ function DdrsBuilder({
       </div>
 
       {/* Workflow bar */}
-      <div style={{ background: "#fff", border: "1px solid #e4e6eb", borderRadius: 12, padding: "14px 20px", marginBottom: 20, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+      <div style={{ background: "var(--card)", border: "1px solid #e4e6eb", borderRadius: 12, padding: "14px 20px", marginBottom: 20, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           {WORKFLOW_STAGES.map((s, i) => (
             <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -621,7 +621,7 @@ function DdrsBuilder({
           ))}
         </div>
         <div style={{ display: "flex", gap: 8 }}>
-          <button onClick={revertStage} disabled={workflowStage === "analyst_draft"} style={{ padding: "7px 14px", border: "1px solid #e4e6eb", borderRadius: 8, background: "#fff", cursor: "pointer", fontSize: 13, opacity: workflowStage === "analyst_draft" ? 0.4 : 1 }}>
+          <button onClick={revertStage} disabled={workflowStage === "analyst_draft"} style={{ padding: "7px 14px", border: "1px solid #e4e6eb", borderRadius: 8, background: "var(--card)", cursor: "pointer", fontSize: 13, opacity: workflowStage === "analyst_draft" ? 0.4 : 1 }}>
             ← Previous
           </button>
           <button onClick={advanceStage} disabled={workflowStage === "finalized"} style={{ padding: "7px 14px", border: "none", borderRadius: 8, background: "#1a5fb4", color: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 600, opacity: workflowStage === "finalized" ? 0.4 : 1 }}>
@@ -645,7 +645,7 @@ function DdrsBuilder({
       </div>
 
       {/* Subject bar */}
-      <div style={{ background: "#fff", border: "1px solid #e4e6eb", borderRadius: 12, padding: 20, marginBottom: 20, display: "grid", gridTemplateColumns: "2fr 2fr 1fr 1fr", gap: 16 }}>
+      <div style={{ background: "var(--card)", border: "1px solid #e4e6eb", borderRadius: 12, padding: 20, marginBottom: 20, display: "grid", gridTemplateColumns: "2fr 2fr 1fr 1fr", gap: 16 }}>
         <div>
           <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#65676b", marginBottom: 6 }}>Subject Name</label>
           <input type="text" value={subjectName} onChange={e => setSubjectName(e.target.value)} placeholder="Enter company or person name" style={{ width: "100%", padding: "10px 12px", border: "1px solid #e4e6eb", borderRadius: 8, fontSize: 14 }} />
@@ -665,7 +665,7 @@ function DdrsBuilder({
       </div>
 
       {/* View toggle */}
-      <div style={{ display: "flex", background: "#fff", border: "1px solid #e4e6eb", borderRadius: 12, overflow: "hidden", marginBottom: 20 }}>
+      <div style={{ display: "flex", background: "var(--card)", border: "1px solid #e4e6eb", borderRadius: 12, overflow: "hidden", marginBottom: 20 }}>
         <button
           onClick={() => setActiveView("research")}
           style={{ flex: 1, padding: 16, border: "none", background: activeView === "research" ? "#1a5fb4" : "transparent", color: activeView === "research" ? "#fff" : "#65676b", fontSize: 15, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}
@@ -701,7 +701,7 @@ function DdrsBuilder({
 
       {/* Template preview */}
       {activeView === "template" && (
-        <div style={{ background: "#fff", border: "1px solid #e4e6eb", borderRadius: 12, padding: 32 }}>
+        <div style={{ background: "var(--card)", border: "1px solid #e4e6eb", borderRadius: 12, padding: 32 }}>
           {/* Report header */}
           <div style={{ display: "flex", alignItems: "center", padding: "16px 0", borderBottom: "1px solid #e0e0e0", marginBottom: 24 }}>
             <div style={{ width: 40, height: 45, marginRight: 12, fontSize: 32 }}>🛡️</div>

@@ -59,14 +59,14 @@ const SAMPLE_AI_DECISIONS = [
 // ── Helpers ────────────────────────────────────────────────────────────────────
 function StatusBadge({ status }: { status: string }) {
   const config: Record<string, { label: string; color: string; bg: string }> = {
-    active:           { label: "Active",           color: "oklch(0.720 0.180 250)", bg: "oklch(0.620 0.230 250 / 12%)" },
+    active:           { label: "Active",           color: "var(--primary)", bg: "oklch(0.620 0.230 250 / 12%)" },
     review:           { label: "In Review",        color: "oklch(0.800 0.160 65)",  bg: "oklch(0.720 0.190 65 / 12%)" },
     closed:           { label: "Closed",           color: "oklch(0.760 0.150 145)", bg: "oklch(0.680 0.180 145 / 12%)" },
     pending_approval: { label: "Pending Approval", color: "oklch(0.800 0.160 65)",  bg: "oklch(0.720 0.190 65 / 12%)" },
     approved:         { label: "Approved",         color: "oklch(0.760 0.150 145)", bg: "oklch(0.680 0.180 145 / 12%)" },
-    in_progress:      { label: "In Progress",      color: "oklch(0.720 0.180 250)", bg: "oklch(0.620 0.230 250 / 12%)" },
+    in_progress:      { label: "In Progress",      color: "var(--primary)", bg: "oklch(0.620 0.230 250 / 12%)" },
   };
-  const c = config[status] ?? { label: status, color: "oklch(0.540 0.012 250)", bg: "oklch(0.200 0.010 250)" };
+  const c = config[status] ?? { label: status, color: "var(--muted-foreground)", bg: "oklch(0.200 0.010 250)" };
   return (
     <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", padding: "2px 8px", borderRadius: 4, background: c.bg, color: c.color }}>
       {c.label}
@@ -81,7 +81,7 @@ function SeverityBadge({ severity }: { severity: string }) {
     medium:   { color: "oklch(0.800 0.160 65)",  bg: "oklch(0.720 0.190 65 / 15%)" },
     low:      { color: "oklch(0.760 0.150 145)", bg: "oklch(0.680 0.180 145 / 15%)" },
   };
-  const c = config[severity] ?? { color: "oklch(0.540 0.012 250)", bg: "oklch(0.200 0.010 250)" };
+  const c = config[severity] ?? { color: "var(--muted-foreground)", bg: "oklch(0.200 0.010 250)" };
   return (
     <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", padding: "2px 8px", borderRadius: 4, background: c.bg, color: c.color }}>
       {severity}
@@ -98,10 +98,10 @@ function KpiCard({ label, value, status, icon: Icon }: { label: string; value: s
   };
   const c = colors[status];
   return (
-    <div style={{ background: "oklch(0.130 0.012 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 10, padding: "18px 20px", position: "relative", overflow: "hidden", flex: "1 1 130px", minWidth: 120 }}>
+    <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10, padding: "18px 20px", position: "relative", overflow: "hidden", flex: "1 1 130px", minWidth: 120 }}>
       <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: c.top, borderRadius: "10px 10px 0 0" }} />
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-        <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "oklch(0.540 0.012 250)" }}>{label}</div>
+        <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--muted-foreground)" }}>{label}</div>
         <Icon style={{ width: 13, height: 13, color: c.val, opacity: 0.7 }} />
       </div>
       <div style={{ fontSize: 28, fontWeight: 800, color: c.val, lineHeight: 1, letterSpacing: "-0.02em" }}>{value}</div>
@@ -115,8 +115,8 @@ function CasesTab() {
   return (
     <div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-        <h3 style={{ fontSize: 14, fontWeight: 700, color: "oklch(0.920 0.004 250)" }}>Active Cases</h3>
-        <span style={{ fontSize: 11, color: "oklch(0.540 0.012 250)" }}>Sample data — read only</span>
+        <h3 style={{ fontSize: 14, fontWeight: 700, color: "var(--foreground)" }}>Active Cases</h3>
+        <span style={{ fontSize: 11, color: "var(--muted-foreground)" }}>Sample data — read only</span>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {SAMPLE_CASES.map((c, i) => (
@@ -132,26 +132,26 @@ function CasesTab() {
               }}
             >
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: "oklch(0.920 0.004 250)", marginBottom: 3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.title}</div>
-                <div style={{ fontSize: 11, color: "oklch(0.540 0.012 250)" }}>{c.ref} · {c.analyst} · {c.region}</div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: "var(--foreground)", marginBottom: 3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.title}</div>
+                <div style={{ fontSize: 11, color: "var(--muted-foreground)" }}>{c.ref} · {c.analyst} · {c.region}</div>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
                 <StatusBadge status={c.status} />
-                <span style={{ fontSize: 10, color: "oklch(0.540 0.012 250)" }}>{c.stage}</span>
+                <span style={{ fontSize: 10, color: "var(--muted-foreground)" }}>{c.stage}</span>
               </div>
             </div>
             {selected === i && (
-              <div style={{ background: "oklch(0.115 0.010 250)", border: "1px solid oklch(1 0 0 / 7%)", borderTop: "none", borderRadius: "0 0 8px 8px", padding: "14px 16px" }}>
+              <div style={{ background: "var(--background)", border: "1px solid var(--border)", borderTop: "none", borderRadius: "0 0 8px 8px", padding: "14px 16px" }}>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginBottom: 12 }}>
                   {[["Case Ref", c.ref], ["Created", c.created], ["Priority", c.priority.toUpperCase()]].map(([k, v]) => (
                     <div key={k}>
-                      <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "oklch(0.540 0.012 250)", marginBottom: 3 }}>{k}</div>
-                      <div style={{ fontSize: 12, fontWeight: 600, color: "oklch(0.920 0.004 250)" }}>{v}</div>
+                      <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--muted-foreground)", marginBottom: 3 }}>{k}</div>
+                      <div style={{ fontSize: 12, fontWeight: 600, color: "var(--foreground)" }}>{v}</div>
                     </div>
                   ))}
                 </div>
                 <div style={{ background: "oklch(0.620 0.230 250 / 8%)", border: "1px solid oklch(0.620 0.230 250 / 20%)", borderRadius: 6, padding: "10px 12px" }}>
-                  <div style={{ fontSize: 10, fontWeight: 700, color: "oklch(0.720 0.180 250)", marginBottom: 4 }}>AI-L1 TRIAGE VERDICT</div>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: "var(--primary)", marginBottom: 4 }}>AI-L1 TRIAGE VERDICT</div>
                   <div style={{ fontSize: 12, color: "oklch(0.760 0.120 250)", lineHeight: 1.6 }}>
                     Escalation probability: <strong>82%</strong> · Confidence: <strong>High</strong><br />
                     Recommendation: Escalate to AI-L2 for deep investigation. 9 similar historical cases — 7 escalated.
@@ -170,7 +170,7 @@ function RazorTab() {
   return (
     <div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-        <h3 style={{ fontSize: 14, fontWeight: 700, color: "oklch(0.920 0.004 250)" }}>RAZOR Intelligence Feed</h3>
+        <h3 style={{ fontSize: 14, fontWeight: 700, color: "var(--foreground)" }}>RAZOR Intelligence Feed</h3>
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <div style={{ width: 6, height: 6, borderRadius: "50%", background: "oklch(0.680 0.180 145)", boxShadow: "0 0 6px oklch(0.680 0.180 145)" }} />
           <span style={{ fontSize: 10, fontWeight: 700, color: "oklch(0.760 0.150 145)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Live Monitoring</span>
@@ -179,15 +179,15 @@ function RazorTab() {
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {SAMPLE_RAZOR_ALERTS.map(alert => (
           <div key={alert.id} style={{
-            background: "oklch(0.130 0.012 250)",
+            background: "var(--card)",
             border: `1px solid ${alert.severity === "critical" ? "oklch(0.580 0.240 27 / 30%)" : "oklch(1 0 0 / 7%)"}`,
             borderLeft: `3px solid ${alert.severity === "critical" ? "oklch(0.580 0.240 27)" : alert.severity === "high" ? "oklch(0.680 0.200 40)" : alert.severity === "medium" ? "oklch(0.720 0.190 65)" : "oklch(0.680 0.180 145)"}`,
             borderRadius: 8, padding: "12px 16px",
             display: "flex", alignItems: "center", gap: 12,
           }}>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 600, color: "oklch(0.920 0.004 250)", marginBottom: 3 }}>{alert.title}</div>
-              <div style={{ fontSize: 11, color: "oklch(0.540 0.012 250)" }}>{alert.source} · {alert.time} · Confidence: {alert.confidence}%</div>
+              <div style={{ fontSize: 13, fontWeight: 600, color: "var(--foreground)", marginBottom: 3 }}>{alert.title}</div>
+              <div style={{ fontSize: 11, color: "var(--muted-foreground)" }}>{alert.source} · {alert.time} · Confidence: {alert.confidence}%</div>
             </div>
             <SeverityBadge severity={alert.severity} />
           </div>
@@ -201,20 +201,20 @@ function ServiceRequestsTab() {
   return (
     <div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-        <h3 style={{ fontSize: 14, fontWeight: 700, color: "oklch(0.920 0.004 250)" }}>Service Requests</h3>
-        <span style={{ fontSize: 11, color: "oklch(0.540 0.012 250)" }}>Sample data — read only</span>
+        <h3 style={{ fontSize: 14, fontWeight: 700, color: "var(--foreground)" }}>Service Requests</h3>
+        <span style={{ fontSize: 11, color: "var(--muted-foreground)" }}>Sample data — read only</span>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {SAMPLE_SERVICE_REQUESTS.map(sr => (
           <div key={sr.id} style={{
-            background: "oklch(0.130 0.012 250)",
-            border: "1px solid oklch(1 0 0 / 7%)",
+            background: "var(--card)",
+            border: "1px solid var(--border)",
             borderRadius: 8, padding: "14px 16px",
             display: "flex", alignItems: "center", gap: 12,
           }}>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 600, color: "oklch(0.920 0.004 250)", marginBottom: 3 }}>{sr.title}</div>
-              <div style={{ fontSize: 11, color: "oklch(0.540 0.012 250)" }}>{sr.type} · {sr.requester} · Submitted {sr.submitted} · SLA: {sr.sla}</div>
+              <div style={{ fontSize: 13, fontWeight: 600, color: "var(--foreground)", marginBottom: 3 }}>{sr.title}</div>
+              <div style={{ fontSize: 11, color: "var(--muted-foreground)" }}>{sr.type} · {sr.requester} · Submitted {sr.submitted} · SLA: {sr.sla}</div>
             </div>
             <StatusBadge status={sr.status} />
           </div>
@@ -228,28 +228,28 @@ function AiAnalystsTab() {
   return (
     <div>
       <div style={{ marginBottom: 16 }}>
-        <h3 style={{ fontSize: 14, fontWeight: 700, color: "oklch(0.920 0.004 250)", marginBottom: 4 }}>Virtual AI Analyst Suite</h3>
-        <p style={{ fontSize: 12, color: "oklch(0.540 0.012 250)", lineHeight: 1.6 }}>
+        <h3 style={{ fontSize: 14, fontWeight: 700, color: "var(--foreground)", marginBottom: 4 }}>Virtual AI Analyst Suite</h3>
+        <p style={{ fontSize: 12, color: "var(--muted-foreground)", lineHeight: 1.6 }}>
           Three AI analyst tiers work autonomously on every case — from initial triage to deep investigation and strategic advisory.
         </p>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginBottom: 24 }}>
         {[
           { tier: "AI-L1", name: "Triage Analyst", desc: "Processes every new case within seconds. Classifies severity, scores FP probability, and decides escalation.", color: "oklch(0.680 0.180 145)", decisions: 98, accuracy: "94%" },
-          { tier: "AI-L2", name: "Investigation Analyst", desc: "Deep-dives escalated cases. Runs entity resolution, network analysis, and drafts structured investigation reports.", color: "oklch(0.720 0.180 250)", decisions: 41, accuracy: "91%" },
+          { tier: "AI-L2", name: "Investigation Analyst", desc: "Deep-dives escalated cases. Runs entity resolution, network analysis, and drafts structured investigation reports.", color: "var(--primary)", decisions: 41, accuracy: "91%" },
           { tier: "AI-L3", name: "Strategic Advisor", desc: "Attaches MITRE ATT&CK mapping, threat hunting hypotheses, and executive-level advisory notes to critical cases.", color: "oklch(0.700 0.200 27)", decisions: 17, accuracy: "89%" },
         ].map(ai => (
-          <div key={ai.tier} style={{ background: "oklch(0.130 0.012 250)", border: `1px solid ${ai.color}30`, borderTop: `2px solid ${ai.color}`, borderRadius: 8, padding: "16px" }}>
+          <div key={ai.tier} style={{ background: "var(--card)", border: `1px solid ${ai.color}30`, borderTop: `2px solid ${ai.color}`, borderRadius: 8, padding: "16px" }}>
             <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: ai.color, marginBottom: 6 }}>{ai.tier}</div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: "oklch(0.920 0.004 250)", marginBottom: 6 }}>{ai.name}</div>
-            <div style={{ fontSize: 11, color: "oklch(0.540 0.012 250)", lineHeight: 1.55, marginBottom: 12 }}>{ai.desc}</div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: "var(--foreground)", marginBottom: 6 }}>{ai.name}</div>
+            <div style={{ fontSize: 11, color: "var(--muted-foreground)", lineHeight: 1.55, marginBottom: 12 }}>{ai.desc}</div>
             <div style={{ display: "flex", gap: 16 }}>
               <div>
-                <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 2 }}>Decisions</div>
+                <div style={{ fontSize: 9, color: "var(--muted-foreground)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 2 }}>Decisions</div>
                 <div style={{ fontSize: 18, fontWeight: 800, color: ai.color }}>{ai.decisions}</div>
               </div>
               <div>
-                <div style={{ fontSize: 9, color: "oklch(0.540 0.012 250)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 2 }}>Accuracy</div>
+                <div style={{ fontSize: 9, color: "var(--muted-foreground)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 2 }}>Accuracy</div>
                 <div style={{ fontSize: 18, fontWeight: 800, color: ai.color }}>{ai.accuracy}</div>
               </div>
             </div>
@@ -257,16 +257,16 @@ function AiAnalystsTab() {
         ))}
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "oklch(0.540 0.012 250)", marginBottom: 4 }}>Recent AI Decisions</div>
+        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--muted-foreground)", marginBottom: 4 }}>Recent AI Decisions</div>
         {SAMPLE_AI_DECISIONS.map((d, i) => (
-          <div key={i} style={{ background: "oklch(0.130 0.012 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 8, padding: "12px 16px" }}>
+          <div key={i} style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, padding: "12px 16px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-              <span style={{ fontSize: 10, fontWeight: 700, color: "oklch(0.720 0.180 250)", background: "oklch(0.620 0.230 250 / 10%)", padding: "2px 8px", borderRadius: 4 }}>{d.tier}</span>
-              <span style={{ fontSize: 12, fontWeight: 600, color: "oklch(0.920 0.004 250)" }}>{d.case}</span>
+              <span style={{ fontSize: 10, fontWeight: 700, color: "var(--primary)", background: "oklch(0.620 0.230 250 / 10%)", padding: "2px 8px", borderRadius: 4 }}>{d.tier}</span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: "var(--foreground)" }}>{d.case}</span>
               <span style={{ marginLeft: "auto", fontSize: 10, fontWeight: 700, color: d.verdict === "Escalate" ? "oklch(0.700 0.200 27)" : "oklch(0.760 0.150 145)", background: d.verdict === "Escalate" ? "oklch(0.580 0.240 27 / 12%)" : "oklch(0.680 0.180 145 / 12%)", padding: "2px 8px", borderRadius: 4 }}>{d.verdict}</span>
-              <span style={{ fontSize: 10, color: "oklch(0.540 0.012 250)" }}>{d.confidence}% confidence</span>
+              <span style={{ fontSize: 10, color: "var(--muted-foreground)" }}>{d.confidence}% confidence</span>
             </div>
-            <div style={{ fontSize: 11, color: "oklch(0.540 0.012 250)", lineHeight: 1.55 }}>{d.reasoning}</div>
+            <div style={{ fontSize: 11, color: "var(--muted-foreground)", lineHeight: 1.55 }}>{d.reasoning}</div>
           </div>
         ))}
       </div>
@@ -320,13 +320,13 @@ export default function DemoMode() {
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: "oklch(0.095 0.010 250)", color: "oklch(0.920 0.004 250)", fontFamily: "'Inter', -apple-system, sans-serif" }}>
+    <div style={{ minHeight: "100vh", background: "var(--background)", color: "var(--foreground)", fontFamily: "'Inter', -apple-system, sans-serif" }}>
 
       {/* ── Top bar ──────────────────────────────────────────────────────────── */}
-      <div style={{ background: "oklch(0.110 0.012 250)", borderBottom: "1px solid oklch(1 0 0 / 8%)", padding: "0 32px" }}>
+      <div style={{ background: "var(--background)", borderBottom: "1px solid oklch(1 0 0 / 8%)", padding: "0 32px" }}>
         <div style={{ maxWidth: 1280, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", height: 56 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-0.02em", color: "oklch(0.920 0.004 250)" }}>TriveraCore</span>
+            <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-0.02em", color: "var(--foreground)" }}>TriveraCore</span>
             <div style={{ height: 16, width: 1, background: "oklch(1 0 0 / 15%)" }} />
             <div style={{ display: "flex", alignItems: "center", gap: 6, background: "oklch(0.680 0.180 145 / 10%)", border: "1px solid oklch(0.680 0.180 145 / 25%)", borderRadius: 20, padding: "3px 10px" }}>
               <div style={{ width: 5, height: 5, borderRadius: "50%", background: "oklch(0.680 0.180 145)", boxShadow: "0 0 5px oklch(0.680 0.180 145)" }} />
@@ -336,7 +336,7 @@ export default function DemoMode() {
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <button
               onClick={() => navigate("/")}
-              style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, fontWeight: 600, color: "oklch(0.540 0.012 250)", background: "none", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 6, padding: "6px 12px", cursor: "pointer" }}
+              style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, fontWeight: 600, color: "var(--muted-foreground)", background: "none", border: "1px solid var(--border)", borderRadius: 6, padding: "6px 12px", cursor: "pointer" }}
               onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = "oklch(0.720 0.180 250)"; (e.currentTarget as HTMLElement).style.borderColor = "oklch(0.620 0.230 250 / 30%)"; }}
               onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = "oklch(0.540 0.012 250)"; (e.currentTarget as HTMLElement).style.borderColor = "oklch(1 0 0 / 10%)"; }}
             >
@@ -344,7 +344,7 @@ export default function DemoMode() {
             </button>
             <button
               onClick={() => navigate("/how-it-works")}
-              style={{ fontSize: 12, fontWeight: 600, color: "oklch(0.720 0.180 250)", background: "none", border: "1px solid oklch(0.620 0.230 250 / 30%)", borderRadius: 6, padding: "6px 14px", cursor: "pointer" }}
+              style={{ fontSize: 12, fontWeight: 600, color: "var(--primary)", background: "none", border: "1px solid oklch(0.620 0.230 250 / 30%)", borderRadius: 6, padding: "6px 14px", cursor: "pointer" }}
               onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = "oklch(0.620 0.230 250 / 10%)"; }}
               onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "none"; }}
             >
@@ -374,13 +374,13 @@ export default function DemoMode() {
         {/* ── Hero ─────────────────────────────────────────────────────────────── */}
         <div style={{ marginBottom: 40 }}>
           <div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "oklch(0.620 0.230 250 / 10%)", border: "1px solid oklch(0.620 0.230 250 / 25%)", borderRadius: 20, padding: "4px 12px", marginBottom: 16 }}>
-            <Play style={{ width: 10, height: 10, color: "oklch(0.720 0.180 250)" }} />
-            <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "oklch(0.720 0.180 250)" }}>Interactive Demo</span>
+            <Play style={{ width: 10, height: 10, color: "var(--primary)" }} />
+            <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "var(--primary)" }}>Interactive Demo</span>
           </div>
-          <h1 style={{ fontSize: 36, fontWeight: 800, letterSpacing: "-0.025em", color: "oklch(0.920 0.004 250)", marginBottom: 10, lineHeight: 1.1 }}>
+          <h1 style={{ fontSize: 36, fontWeight: 800, letterSpacing: "-0.025em", color: "var(--foreground)", marginBottom: 10, lineHeight: 1.1 }}>
             TriveraCore in action
           </h1>
-          <p style={{ fontSize: 14, color: "oklch(0.540 0.012 250)", lineHeight: 1.7, maxWidth: 600, marginBottom: 0 }}>
+          <p style={{ fontSize: 14, color: "var(--muted-foreground)", lineHeight: 1.7, maxWidth: 600, marginBottom: 0 }}>
             Explore a live preview of the TriveraCore Intelligence Operations Platform. All data shown is sample data. Navigate between modules to see how cases, intelligence feeds, service requests, and AI analysts work together.
           </p>
         </div>
@@ -398,7 +398,7 @@ export default function DemoMode() {
         </div>
 
         {/* ── Module tabs ──────────────────────────────────────────────────────── */}
-        <div style={{ display: "flex", gap: 2, marginBottom: 24, background: "oklch(0.110 0.012 250)", borderRadius: 10, padding: 4, width: "fit-content" }}>
+        <div style={{ display: "flex", gap: 2, marginBottom: 24, background: "var(--background)", borderRadius: 10, padding: 4, width: "fit-content" }}>
           {TABS.map(tab => (
             <button
               key={tab.id}
@@ -419,7 +419,7 @@ export default function DemoMode() {
         </div>
 
         {/* ── Tab content ──────────────────────────────────────────────────────── */}
-        <div style={{ background: "oklch(0.110 0.012 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 12, padding: "24px" }}>
+        <div style={{ background: "var(--background)", border: "1px solid var(--border)", borderRadius: 12, padding: "24px" }}>
           {activeTab === "cases"    && <CasesTab />}
           {activeTab === "razor"    && <RazorTab />}
           {activeTab === "requests" && <ServiceRequestsTab />}
@@ -428,7 +428,7 @@ export default function DemoMode() {
 
         {/* ── Feature highlights ───────────────────────────────────────────────── */}
         <div style={{ marginTop: 48 }}>
-          <h2 style={{ fontSize: 20, fontWeight: 700, color: "oklch(0.920 0.004 250)", marginBottom: 20, textAlign: "center" }}>Everything your intelligence operations team needs</h2>
+          <h2 style={{ fontSize: 20, fontWeight: 700, color: "var(--foreground)", marginBottom: 20, textAlign: "center" }}>Everything your intelligence operations team needs</h2>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 12 }}>
             {[
               { icon: Briefcase,   title: "Case Management",        desc: "End-to-end case tracking with Kanban view, audit trail, and SLA monitoring." },
@@ -440,12 +440,12 @@ export default function DemoMode() {
               { icon: Database,    title: "Intel Registers",         desc: "Entity graph, country risk register, and subject monitoring profiles." },
               { icon: GitBranch,   title: "Workspace Sharing",       desc: "Clone workspaces, share resources, and onboard new tenants in minutes." },
             ].map(f => (
-              <div key={f.title} style={{ background: "oklch(0.130 0.012 250)", border: "1px solid oklch(1 0 0 / 7%)", borderRadius: 8, padding: "16px" }}>
+              <div key={f.title} style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, padding: "16px" }}>
                 <div style={{ width: 32, height: 32, borderRadius: 7, background: "oklch(0.620 0.230 250 / 10%)", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 10 }}>
-                  <f.icon style={{ width: 15, height: 15, color: "oklch(0.720 0.180 250)" }} />
+                  <f.icon style={{ width: 15, height: 15, color: "var(--primary)" }} />
                 </div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: "oklch(0.920 0.004 250)", marginBottom: 5 }}>{f.title}</div>
-                <div style={{ fontSize: 11, color: "oklch(0.540 0.012 250)", lineHeight: 1.55 }}>{f.desc}</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: "var(--foreground)", marginBottom: 5 }}>{f.title}</div>
+                <div style={{ fontSize: 11, color: "var(--muted-foreground)", lineHeight: 1.55 }}>{f.desc}</div>
               </div>
             ))}
           </div>
@@ -453,8 +453,8 @@ export default function DemoMode() {
 
         {/* ── CTA ──────────────────────────────────────────────────────────────── */}
         <div style={{ marginTop: 48, textAlign: "center", background: "oklch(0.620 0.230 250 / 8%)", border: "1px solid oklch(0.620 0.230 250 / 20%)", borderRadius: 16, padding: "40px 32px" }}>
-          <h2 style={{ fontSize: 24, fontWeight: 800, color: "oklch(0.920 0.004 250)", marginBottom: 10 }}>Ready to deploy TriveraCore for your team?</h2>
-          <p style={{ fontSize: 14, color: "oklch(0.540 0.012 250)", marginBottom: 24, maxWidth: 480, margin: "0 auto 24px" }}>
+          <h2 style={{ fontSize: 24, fontWeight: 800, color: "var(--foreground)", marginBottom: 10 }}>Ready to deploy TriveraCore for your team?</h2>
+          <p style={{ fontSize: 14, color: "var(--muted-foreground)", marginBottom: 24, maxWidth: 480, margin: "0 auto 24px" }}>
             Get your team operational in under 24 hours. Full workspace setup, SOPs, and training included.
           </p>
           <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
@@ -466,7 +466,7 @@ export default function DemoMode() {
             </button>
             <button
               onClick={() => navigate("/how-it-works")}
-              style={{ fontSize: 13, fontWeight: 600, color: "oklch(0.720 0.180 250)", background: "none", border: "1px solid oklch(0.620 0.230 250 / 40%)", borderRadius: 8, padding: "11px 24px", cursor: "pointer" }}
+              style={{ fontSize: 13, fontWeight: 600, color: "var(--primary)", background: "none", border: "1px solid oklch(0.620 0.230 250 / 40%)", borderRadius: 8, padding: "11px 24px", cursor: "pointer" }}
             >
               See How It Works
             </button>
@@ -480,15 +480,15 @@ export default function DemoMode() {
           style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}
           onClick={(e) => { if (e.target === e.currentTarget) { setShowRequestForm(false); setFormSubmitted(false); setFormError(""); } }}
         >
-          <div style={{ background: "oklch(0.110 0.012 250)", border: "1px solid oklch(1 0 0 / 12%)", borderRadius: 16, padding: 36, width: "100%", maxWidth: 520, maxHeight: "90vh", overflowY: "auto" }}>
+          <div style={{ background: "var(--background)", border: "1px solid var(--border)", borderRadius: 16, padding: 36, width: "100%", maxWidth: 520, maxHeight: "90vh", overflowY: "auto" }}>
             {formSubmitted ? (
               <div style={{ textAlign: "center", padding: "24px 0" }}>
                 <div style={{ width: 56, height: 56, borderRadius: "50%", background: "oklch(0.680 0.180 145 / 15%)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px" }}>
                   <CheckCircle2 style={{ width: 28, height: 28, color: "oklch(0.760 0.150 145)" }} />
                 </div>
-                <h3 style={{ fontSize: 20, fontWeight: 800, color: "oklch(0.920 0.004 250)", marginBottom: 10 }}>Request Received!</h3>
-                <p style={{ fontSize: 14, color: "oklch(0.540 0.012 250)", lineHeight: 1.6, marginBottom: 24 }}>
-                  Thank you, {formData.name}. We'll be in touch at <strong style={{ color: "oklch(0.720 0.180 250)" }}>{formData.email}</strong> within 24 hours to arrange your personalised walkthrough.
+                <h3 style={{ fontSize: 20, fontWeight: 800, color: "var(--foreground)", marginBottom: 10 }}>Request Received!</h3>
+                <p style={{ fontSize: 14, color: "var(--muted-foreground)", lineHeight: 1.6, marginBottom: 24 }}>
+                  Thank you, {formData.name}. We'll be in touch at <strong style={{ color: "var(--primary)" }}>{formData.email}</strong> within 24 hours to arrange your personalised walkthrough.
                 </p>
                 <button
                   onClick={() => { setShowRequestForm(false); setFormSubmitted(false); setFormData({ name: "", email: "", organisation: "", teamSize: "", message: "", gdprConsent: false }); }}
@@ -501,51 +501,51 @@ export default function DemoMode() {
               <>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
                   <div>
-                    <h3 style={{ fontSize: 18, fontWeight: 800, color: "oklch(0.920 0.004 250)", marginBottom: 4 }}>Request Access</h3>
-                    <p style={{ fontSize: 12, color: "oklch(0.540 0.012 250)" }}>We'll set up your team workspace within 24 hours.</p>
+                    <h3 style={{ fontSize: 18, fontWeight: 800, color: "var(--foreground)", marginBottom: 4 }}>Request Access</h3>
+                    <p style={{ fontSize: 12, color: "var(--muted-foreground)" }}>We'll set up your team workspace within 24 hours.</p>
                   </div>
                   <button
                     onClick={() => { setShowRequestForm(false); setFormError(""); }}
-                    style={{ background: "none", border: "none", color: "oklch(0.540 0.012 250)", cursor: "pointer", fontSize: 20, lineHeight: 1, padding: 4 }}
+                    style={{ background: "none", border: "none", color: "var(--muted-foreground)", cursor: "pointer", fontSize: 20, lineHeight: 1, padding: 4 }}
                   >✕</button>
                 </div>
                 <form onSubmit={handleRequestSubmit}>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 14 }}>
                     <div>
-                      <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "oklch(0.540 0.012 250)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>Full Name *</label>
+                      <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "var(--muted-foreground)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>Full Name *</label>
                       <input
                         type="text" required value={formData.name}
                         onChange={e => setFormData(p => ({ ...p, name: e.target.value }))}
                         placeholder="Jonathan O'Brien"
-                        style={{ width: "100%", background: "oklch(0.140 0.012 250)", border: "1px solid oklch(1 0 0 / 12%)", borderRadius: 8, padding: "9px 12px", fontSize: 13, color: "oklch(0.920 0.004 250)", outline: "none", boxSizing: "border-box" }}
+                        style={{ width: "100%", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, padding: "9px 12px", fontSize: 13, color: "var(--foreground)", outline: "none", boxSizing: "border-box" }}
                       />
                     </div>
                     <div>
-                      <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "oklch(0.540 0.012 250)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>Work Email *</label>
+                      <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "var(--muted-foreground)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>Work Email *</label>
                       <input
                         type="email" required value={formData.email}
                         onChange={e => setFormData(p => ({ ...p, email: e.target.value }))}
                         placeholder="you@organisation.com"
-                        style={{ width: "100%", background: "oklch(0.140 0.012 250)", border: "1px solid oklch(1 0 0 / 12%)", borderRadius: 8, padding: "9px 12px", fontSize: 13, color: "oklch(0.920 0.004 250)", outline: "none", boxSizing: "border-box" }}
+                        style={{ width: "100%", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, padding: "9px 12px", fontSize: 13, color: "var(--foreground)", outline: "none", boxSizing: "border-box" }}
                       />
                     </div>
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 14 }}>
                     <div>
-                      <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "oklch(0.540 0.012 250)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>Organisation</label>
+                      <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "var(--muted-foreground)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>Organisation</label>
                       <input
                         type="text" value={formData.organisation}
                         onChange={e => setFormData(p => ({ ...p, organisation: e.target.value }))}
                         placeholder="Company or agency name"
-                        style={{ width: "100%", background: "oklch(0.140 0.012 250)", border: "1px solid oklch(1 0 0 / 12%)", borderRadius: 8, padding: "9px 12px", fontSize: 13, color: "oklch(0.920 0.004 250)", outline: "none", boxSizing: "border-box" }}
+                        style={{ width: "100%", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, padding: "9px 12px", fontSize: 13, color: "var(--foreground)", outline: "none", boxSizing: "border-box" }}
                       />
                     </div>
                     <div>
-                      <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "oklch(0.540 0.012 250)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>Team Size</label>
+                      <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "var(--muted-foreground)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>Team Size</label>
                       <select
                         value={formData.teamSize}
                         onChange={e => setFormData(p => ({ ...p, teamSize: e.target.value }))}
-                        style={{ width: "100%", background: "oklch(0.140 0.012 250)", border: "1px solid oklch(1 0 0 / 12%)", borderRadius: 8, padding: "9px 12px", fontSize: 13, color: formData.teamSize ? "oklch(0.920 0.004 250)" : "oklch(0.400 0.010 250)", outline: "none", boxSizing: "border-box" }}
+                        style={{ width: "100%", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, padding: "9px 12px", fontSize: 13, color: formData.teamSize ? "oklch(0.920 0.004 250)" : "oklch(0.400 0.010 250)", outline: "none", boxSizing: "border-box" }}
                       >
                         <option value="">Select team size</option>
                         <option value="1-5">1–5 analysts</option>
@@ -556,12 +556,12 @@ export default function DemoMode() {
                     </div>
                   </div>
                   <div style={{ marginBottom: 14 }}>
-                    <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "oklch(0.540 0.012 250)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>What are you looking to solve?</label>
+                    <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "var(--muted-foreground)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>What are you looking to solve?</label>
                     <textarea
                       value={formData.message} rows={3}
                       onChange={e => setFormData(p => ({ ...p, message: e.target.value }))}
                       placeholder="Describe your current challenges or what you'd like to see in the walkthrough..."
-                      style={{ width: "100%", background: "oklch(0.140 0.012 250)", border: "1px solid oklch(1 0 0 / 12%)", borderRadius: 8, padding: "9px 12px", fontSize: 13, color: "oklch(0.920 0.004 250)", outline: "none", resize: "vertical", boxSizing: "border-box", fontFamily: "inherit" }}
+                      style={{ width: "100%", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, padding: "9px 12px", fontSize: 13, color: "var(--foreground)", outline: "none", resize: "vertical", boxSizing: "border-box", fontFamily: "inherit" }}
                     />
                   </div>
                   <div style={{ marginBottom: 20 }}>
@@ -571,8 +571,8 @@ export default function DemoMode() {
                         onChange={e => setFormData(p => ({ ...p, gdprConsent: e.target.checked }))}
                         style={{ marginTop: 2, accentColor: "oklch(0.720 0.180 250)", flexShrink: 0 }}
                       />
-                      <span style={{ fontSize: 11, color: "oklch(0.540 0.012 250)", lineHeight: 1.55 }}>
-                        I agree that TriveraCore may store and use the information I've provided to contact me about this request. I understand I can withdraw consent at any time. <span style={{ color: "oklch(0.720 0.180 250)" }}>GDPR compliant.</span>
+                      <span style={{ fontSize: 11, color: "var(--muted-foreground)", lineHeight: 1.55 }}>
+                        I agree that TriveraCore may store and use the information I've provided to contact me about this request. I understand I can withdraw consent at any time. <span style={{ color: "var(--primary)" }}>GDPR compliant.</span>
                       </span>
                     </label>
                   </div>

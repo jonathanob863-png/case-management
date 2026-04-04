@@ -18,14 +18,14 @@ const RISK_COLORS: Record<string, string> = {
   critical: "bg-red-900/40 text-red-300 border-red-700",
 };
 const STATUS_COLORS: Record<string, string> = {
-  draft:       "bg-gray-700 text-gray-300",
+  draft:       "bg-gray-700 text-foreground",
   in_progress: "bg-blue-900/40 text-blue-300",
   completed:   "bg-green-900/40 text-green-300",
   flagged:     "bg-red-900/40 text-red-300",
-  archived:    "bg-gray-800 text-gray-500",
+  archived:    "bg-card text-gray-500",
 };
 const IMPL_COLORS: Record<string, string> = {
-  not_started:  "bg-gray-700 text-gray-400",
+  not_started:  "bg-gray-700 text-muted-foreground",
   in_progress:  "bg-blue-900/40 text-blue-300",
   implemented:  "bg-green-900/40 text-green-300",
   needs_review: "bg-orange-900/40 text-orange-300",
@@ -125,7 +125,7 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
         {stats && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-3 border-b border-white/10">
             <div className="bg-white/5 rounded p-2 text-center">
-              <div className="text-white text-lg font-bold">{stats.total_reports ?? 0}</div>
+              <div className="text-foreground text-lg font-bold">{stats.total_reports ?? 0}</div>
               <div className="text-gray-500 text-xs">Total Reports</div>
             </div>
             <div className="bg-red-950/30 rounded p-2 text-center">
@@ -148,19 +148,19 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
           <div className="flex items-center gap-2">
             <div className="flex-1 flex items-center gap-2 bg-white/5 border border-white/10 rounded px-2 py-1">
               <Search size={12} className="text-gray-500" />
-              <input className="flex-1 bg-transparent text-white text-xs placeholder-gray-500 outline-none" placeholder="Search reports..." value={search} onChange={e => setSearch(e.target.value)} />
+              <input className="flex-1 bg-transparent text-foreground text-xs placeholder-gray-500 outline-none" placeholder="Search reports..." value={search} onChange={e => setSearch(e.target.value)} />
             </div>
             <Button size="sm" variant="ghost" className="text-blue-400 h-7 px-2" onClick={() => setShowNew(true)}><Plus size={14} /></Button>
           </div>
           <div className="flex gap-1">
-            <select className="flex-1 bg-white/5 border border-white/10 rounded px-2 py-1 text-gray-300 text-xs" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+            <select className="flex-1 bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
               <option value="">All Status</option>
               <option value="draft">Draft</option>
               <option value="in_progress">In Progress</option>
               <option value="completed">Completed</option>
               <option value="flagged">Flagged</option>
             </select>
-            <select className="flex-1 bg-white/5 border border-white/10 rounded px-2 py-1 text-gray-300 text-xs" value={riskFilter} onChange={e => setRiskFilter(e.target.value)}>
+            <select className="flex-1 bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs" value={riskFilter} onChange={e => setRiskFilter(e.target.value)}>
               <option value="">All Risk</option>
               <option value="critical">Critical</option>
               <option value="high">High</option>
@@ -173,7 +173,7 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
             className={`w-full text-xs py-1 rounded border transition-colors ${
               mlroPendingOnly
                 ? 'bg-amber-500/20 border-amber-500/50 text-amber-300 font-semibold'
-                : 'bg-white/5 border-white/10 text-gray-400 hover:text-amber-300'
+                : 'bg-white/5 border-white/10 text-muted-foreground hover:text-amber-300'
             }`}
           >
             {mlroPendingOnly ? '✓ MLRO Pending Sign-off Only' : '⏳ Show MLRO Pending Sign-off'}
@@ -184,26 +184,26 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
         {showNew && (
           <div className="p-3 border-b border-white/10 bg-blue-950/10 space-y-2">
             <p className="text-blue-300 text-xs font-semibold">New Due Diligence Report</p>
-            <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs placeholder-gray-500" placeholder="Report Ref (e.g. DDR-2026-001)" value={form.report_ref} onChange={e => setForm(f => ({ ...f, report_ref: e.target.value }))} />
-            <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs placeholder-gray-500" placeholder="Subject Full Name" value={form.subject_name} onChange={e => setForm(f => ({ ...f, subject_name: e.target.value }))} />
+            <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs placeholder-gray-500" placeholder="Report Ref (e.g. DDR-2026-001)" value={form.report_ref} onChange={e => setForm(f => ({ ...f, report_ref: e.target.value }))} />
+            <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs placeholder-gray-500" placeholder="Subject Full Name" value={form.subject_name} onChange={e => setForm(f => ({ ...f, subject_name: e.target.value }))} />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
-              <select className="bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs" value={form.subject_type} onChange={e => setForm(f => ({ ...f, subject_type: e.target.value }))}>
+              <select className="bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs" value={form.subject_type} onChange={e => setForm(f => ({ ...f, subject_type: e.target.value }))}>
                 <option value="individual">Individual</option>
                 <option value="entity">Entity</option>
                 <option value="organisation">Organisation</option>
               </select>
-              <select className="bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs" value={form.report_type} onChange={e => setForm(f => ({ ...f, report_type: e.target.value }))}>
+              <select className="bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs" value={form.report_type} onChange={e => setForm(f => ({ ...f, report_type: e.target.value }))}>
                 <option value="standard">Standard DD</option>
                 <option value="enhanced">Enhanced DD</option>
                 <option value="simplified">Simplified DD</option>
                 <option value="adverse_media">Adverse Media</option>
               </select>
             </div>
-            <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs placeholder-gray-500" placeholder="Nationality / Country" value={form.subject_nationality} onChange={e => setForm(f => ({ ...f, subject_nationality: e.target.value }))} />
-            <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs placeholder-gray-500" placeholder="Date of Birth (DD/MM/YYYY)" value={form.subject_dob} onChange={e => setForm(f => ({ ...f, subject_dob: e.target.value }))} />
+            <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs placeholder-gray-500" placeholder="Nationality / Country" value={form.subject_nationality} onChange={e => setForm(f => ({ ...f, subject_nationality: e.target.value }))} />
+            <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs placeholder-gray-500" placeholder="Date of Birth (DD/MM/YYYY)" value={form.subject_dob} onChange={e => setForm(f => ({ ...f, subject_dob: e.target.value }))} />
             <div className="flex items-center gap-2">
-              <label className="text-gray-400 text-xs">Data Retention Region:</label>
-              <select className="flex-1 bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs" value={form.data_retention_region} onChange={e => setForm(f => ({ ...f, data_retention_region: e.target.value }))}>
+              <label className="text-muted-foreground text-xs">Data Retention Region:</label>
+              <select className="flex-1 bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs" value={form.data_retention_region} onChange={e => setForm(f => ({ ...f, data_retention_region: e.target.value }))}>
                 <option value="EU">EU (GDPR)</option>
                 <option value="UK">UK (UK GDPR)</option>
                 <option value="US">US</option>
@@ -212,22 +212,22 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
               </select>
             </div>
             <div className="flex items-center gap-2">
-              <label className="text-gray-400 text-xs">Next Review Date:</label>
-              <input type="date" className="flex-1 bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs" value={form.review_date} onChange={e => setForm(f => ({ ...f, review_date: e.target.value }))} />
+              <label className="text-muted-foreground text-xs">Next Review Date:</label>
+              <input type="date" className="flex-1 bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs" value={form.review_date} onChange={e => setForm(f => ({ ...f, review_date: e.target.value }))} />
             </div>
             <div className="flex items-center gap-2">
               <button onClick={() => setForm(f => ({ ...f, gdpr_consent: !f.gdpr_consent }))}
                 className={`w-8 h-4 rounded-full transition-colors ${form.gdpr_consent ? "bg-green-600" : "bg-gray-600"}`}>
                 <div className={`w-3 h-3 rounded-full bg-white mx-0.5 transition-transform ${form.gdpr_consent ? "translate-x-4" : ""}`} />
               </button>
-              <span className="text-gray-400 text-xs">GDPR Consent Obtained</span>
+              <span className="text-muted-foreground text-xs">GDPR Consent Obtained</span>
             </div>
             <div className="flex gap-2">
               <Button size="sm" className="flex-1 h-7 text-xs bg-blue-600 hover:bg-blue-700" disabled={!form.report_ref || !form.subject_name || createMut.isPending}
                 onClick={() => createMut.mutate({ ...form, subject_nationality: form.subject_nationality || undefined, subject_dob: form.subject_dob || undefined, assigned_to: form.assigned_to || undefined, summary: form.summary || undefined, data_retention_region: form.data_retention_region || undefined })}>
                 {createMut.isPending ? <Loader2 size={12} className="animate-spin" /> : "Create Report"}
               </Button>
-              <Button size="sm" variant="ghost" className="h-7 text-xs text-gray-400" onClick={() => setShowNew(false)}><X size={12} /></Button>
+              <Button size="sm" variant="ghost" className="h-7 text-xs text-muted-foreground" onClick={() => setShowNew(false)}><X size={12} /></Button>
             </div>
           </div>
         )}
@@ -243,7 +243,7 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
                   <span className="text-blue-300 text-xs font-mono">{r.report_ref}</span>
                   <span className={`text-xs px-1.5 py-0.5 rounded border ${RISK_COLORS[r.risk_rating] ?? ""}`}>{r.risk_rating?.toUpperCase()}</span>
                 </div>
-                <p className="text-white text-xs font-medium truncate">{r.subject_name}</p>
+                <p className="text-foreground text-xs font-medium truncate">{r.subject_name}</p>
                 <div className="flex items-center gap-2 mt-1">
                   <span className={`text-xs px-1.5 py-0.5 rounded ${STATUS_COLORS[r.status] ?? ""}`}>{r.status?.replace("_", " ")}</span>
                   {r.pep_match ? <span className="text-xs text-orange-400">⚠ PEP</span> : null}
@@ -266,8 +266,8 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
           <div className="flex items-center justify-center h-full">
             <div className="text-center">
               <FileText size={40} className="text-blue-400 mx-auto mb-4" />
-              <h3 className="text-white font-semibold text-lg mb-2">Due Diligence Reports</h3>
-              <p className="text-gray-400 text-sm max-w-md">Create and manage due diligence reports with automated PEP & sanctions screening, AI-generated narratives, and risk scoring.</p>
+              <h3 className="text-foreground font-semibold text-lg mb-2">Due Diligence Reports</h3>
+              <p className="text-muted-foreground text-sm max-w-md">Create and manage due diligence reports with automated PEP & sanctions screening, AI-generated narratives, and risk scoring.</p>
               <Button className="mt-4 bg-blue-600 hover:bg-blue-700" onClick={() => setShowNew(true)}><Plus size={16} className="mr-2" />New Report</Button>
             </div>
           </div>
@@ -283,8 +283,8 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
                   <span className={`text-xs px-2 py-0.5 rounded border ${RISK_COLORS[report.report.risk_rating] ?? ""}`}>{report.report.risk_rating?.toUpperCase()} RISK</span>
                   <span className={`text-xs px-2 py-0.5 rounded ${STATUS_COLORS[report.report.status] ?? ""}`}>{report.report.status?.replace("_", " ").toUpperCase()}</span>
                 </div>
-                <h2 className="text-white text-2xl font-bold">{report.report.subject_name}</h2>
-                <p className="text-gray-400 text-sm mt-1">{report.report.subject_type} · {report.report.report_type?.replace("_", " ")} due diligence · {report.report.subject_nationality ?? "Unknown nationality"}</p>
+                <h2 className="text-foreground text-2xl font-bold">{report.report.subject_name}</h2>
+                <p className="text-muted-foreground text-sm mt-1">{report.report.subject_type} · {report.report.report_type?.replace("_", " ")} due diligence · {report.report.subject_nationality ?? "Unknown nationality"}</p>
               </div>
               <div className="flex gap-2">
                 <Button size="sm" variant="ghost" className="text-red-400 h-8" onClick={() => { if (confirm("Delete this report?")) deleteMut.mutate({ reportId: selectedId }); }}>
@@ -296,8 +296,8 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
             {/* Risk Score Bar */}
             <div className="bg-white/5 rounded-lg p-4">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-gray-300 text-sm font-semibold">Risk Score</span>
-                <span className="text-white text-2xl font-bold">{report.report.risk_score}<span className="text-gray-500 text-sm">/100</span></span>
+                <span className="text-foreground text-sm font-semibold">Risk Score</span>
+                <span className="text-foreground text-2xl font-bold">{report.report.risk_score}<span className="text-gray-500 text-sm">/100</span></span>
               </div>
               <div className="w-full bg-white/10 rounded-full h-3">
                 <div className="h-3 rounded-full transition-all" style={{ width: `${report.report.risk_score}%`, background: report.report.risk_score >= 70 ? "#ef4444" : report.report.risk_score >= 45 ? "#f97316" : report.report.risk_score >= 20 ? "#eab308" : "#22c55e" }} />
@@ -354,15 +354,15 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
                 <Calendar size={16} className="text-yellow-400 flex-shrink-0" />
                 <div className="flex-1">
                   <p className="text-yellow-300 text-sm font-semibold mb-1">Set Next Review Date</p>
-                  <input type="date" className="bg-white/5 border border-white/10 rounded px-3 py-1.5 text-white text-sm w-full" value={reviewDateInput} onChange={e => setReviewDateInput(e.target.value)} />
+                  <input type="date" className="bg-white/5 border border-white/10 rounded px-3 py-1.5 text-foreground text-sm w-full" value={reviewDateInput} onChange={e => setReviewDateInput(e.target.value)} />
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" className="bg-yellow-700 hover:bg-yellow-600 text-white"
+                  <Button size="sm" className="bg-yellow-700 hover:bg-yellow-600 text-foreground"
                     disabled={updateReviewDateMut.isPending}
                     onClick={() => updateReviewDateMut.mutate({ reportId: selectedId!, review_date: reviewDateInput || undefined })}>
                     {updateReviewDateMut.isPending ? <Loader2 size={12} className="animate-spin" /> : "Save"}
                   </Button>
-                  <Button size="sm" variant="ghost" className="text-gray-400" onClick={() => setEditingReviewDate(false)}>Cancel</Button>
+                  <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => setEditingReviewDate(false)}>Cancel</Button>
                 </div>
               </div>
             )}
@@ -388,20 +388,20 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
                     <button key={d} onClick={() => setMlroDecision(d)}
                       className={`py-2 rounded text-xs font-semibold border transition-colors ${
                         mlroDecision === d
-                          ? d === 'approved' ? 'bg-green-700 border-green-600 text-white'
-                            : d === 'escalated' ? 'bg-orange-700 border-orange-600 text-white'
-                            : 'bg-red-700 border-red-600 text-white'
-                          : 'bg-white/5 border-white/10 text-gray-400 hover:bg-white/10'
+                          ? d === 'approved' ? 'bg-green-700 border-green-600 text-foreground'
+                            : d === 'escalated' ? 'bg-orange-700 border-orange-600 text-foreground'
+                            : 'bg-red-700 border-red-600 text-foreground'
+                          : 'bg-white/5 border-white/10 text-muted-foreground hover:bg-white/10'
                       }`}>
                       {d === 'approved' ? '✓ Approve' : d === 'escalated' ? '↑ Escalate' : '✗ Reject'}
                     </button>
                   ))}
                 </div>
                 {mlroDecision === 'escalated' && (
-                  <input className="w-full bg-white/5 border border-white/10 rounded px-3 py-1.5 text-white text-xs placeholder-gray-500"
+                  <input className="w-full bg-white/5 border border-white/10 rounded px-3 py-1.5 text-foreground text-xs placeholder-gray-500"
                     placeholder="Escalate to (name / role)" value={mlroEscalateTo} onChange={e => setMlroEscalateTo(e.target.value)} />
                 )}
-                <textarea className="w-full bg-white/5 border border-white/10 rounded px-3 py-2 text-white text-xs placeholder-gray-500 resize-none"
+                <textarea className="w-full bg-white/5 border border-white/10 rounded px-3 py-2 text-foreground text-xs placeholder-gray-500 resize-none"
                   rows={2} placeholder="MLRO notes (rationale, conditions, instructions)..."
                   value={mlroNotes} onChange={e => setMlroNotes(e.target.value)} />
                 <div className="flex gap-2">
@@ -409,12 +409,12 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
                     mlroDecision === 'approved' ? 'bg-green-700 hover:bg-green-600' :
                     mlroDecision === 'escalated' ? 'bg-orange-700 hover:bg-orange-600' :
                     'bg-red-700 hover:bg-red-600'
-                  } text-white`}
+                  } text-foreground`}
                     disabled={mlroMut.isPending}
                     onClick={() => mlroMut.mutate({ reportId: selectedId!, decision: mlroDecision, notes: mlroNotes || undefined, escalatedTo: mlroEscalateTo || undefined })}>
                     {mlroMut.isPending ? <Loader2 size={12} className="animate-spin" /> : `Confirm ${mlroDecision.charAt(0).toUpperCase() + mlroDecision.slice(1)}`}
                   </Button>
-                  <Button size="sm" variant="ghost" className="text-gray-400" onClick={() => setShowMlroPanel(false)}>Cancel</Button>
+                  <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => setShowMlroPanel(false)}>Cancel</Button>
                 </div>
               </div>
             )}
@@ -425,26 +425,26 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
                 <div className="flex items-center gap-2">
                   <Scale size={16} className="text-red-400" />
                   <h3 className="text-red-300 font-semibold text-sm">Sanctions Hit Drill-down</h3>
-                  <Button size="sm" variant="ghost" className="ml-auto text-gray-400 h-6 px-2" onClick={() => setShowSanctionsDrill(false)}>✕</Button>
+                  <Button size="sm" variant="ghost" className="ml-auto text-muted-foreground h-6 px-2" onClick={() => setShowSanctionsDrill(false)}>✕</Button>
                 </div>
                 {sanctionsDrillQ.isLoading ? (
-                  <div className="flex items-center gap-2 text-gray-400 text-xs"><Loader2 size={12} className="animate-spin" />Loading sanctions details...</div>
+                  <div className="flex items-center gap-2 text-muted-foreground text-xs"><Loader2 size={12} className="animate-spin" />Loading sanctions details...</div>
                 ) : (
                   <>
                     {(sanctionsDrillQ.data?.matchedEntries as any[] || []).length === 0 ? (
-                      <p className="text-gray-400 text-xs">No exact sanctions list matches found for this subject. Review screening results above for fuzzy matches.</p>
+                      <p className="text-muted-foreground text-xs">No exact sanctions list matches found for this subject. Review screening results above for fuzzy matches.</p>
                     ) : (
                       <div className="space-y-2">
                         {(sanctionsDrillQ.data?.matchedEntries as any[] || []).map((e: any, i: number) => (
                           <div key={i} className="bg-red-950/30 rounded p-3 text-xs space-y-1">
                             <div className="flex items-center gap-2">
-                              <span className="text-white font-semibold">{e.full_name}</span>
+                              <span className="text-foreground font-semibold">{e.full_name}</span>
                               <span className="bg-red-800/60 text-red-200 px-2 py-0.5 rounded-full text-xs font-semibold">{e.matched_list || e.list_source}</span>
-                              {e.list_name && <span className="text-gray-400">{e.list_name}</span>}
+                              {e.list_name && <span className="text-muted-foreground">{e.list_name}</span>}
                             </div>
-                            {e.aliases && <p className="text-gray-400">Aliases: {e.aliases}</p>}
-                            {e.nationality && <p className="text-gray-400">Nationality: {e.nationality}</p>}
-                            {e.date_of_birth && <p className="text-gray-400">DOB: {e.date_of_birth}</p>}
+                            {e.aliases && <p className="text-muted-foreground">Aliases: {e.aliases}</p>}
+                            {e.nationality && <p className="text-muted-foreground">Nationality: {e.nationality}</p>}
+                            {e.date_of_birth && <p className="text-muted-foreground">DOB: {e.date_of_birth}</p>}
                             {e.reason && <p className="text-orange-300">Reason: {e.reason}</p>}
                             {e.listed_on && <p className="text-gray-500">Listed: {new Date(e.listed_on).toLocaleDateString()}</p>}
                           </div>
@@ -464,15 +464,15 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
                   <span className={`font-semibold text-sm ${screeningResult.totalHits > 0 ? "text-red-300" : "text-green-300"}`}>
                     Screening Complete — {screeningResult.totalHits} hit{screeningResult.totalHits !== 1 ? "s" : ""} found
                   </span>
-                  <span className="ml-auto text-xs text-gray-400">Risk Score: {screeningResult.riskScore}/100 · {screeningResult.riskRating?.toUpperCase()}</span>
+                  <span className="ml-auto text-xs text-muted-foreground">Risk Score: {screeningResult.riskScore}/100 · {screeningResult.riskRating?.toUpperCase()}</span>
                 </div>
                 {screeningResult.pepHits.length > 0 && (
                   <div className="mb-3">
                     <p className="text-orange-400 text-xs font-semibold mb-1">PEP Matches ({screeningResult.pepHits.length})</p>
                     {screeningResult.pepHits.map((h: any, i: number) => (
                       <div key={i} className="bg-orange-950/20 rounded p-2 mb-1 text-xs">
-                        <span className="text-white font-medium">{h.name}</span>
-                        <span className="text-gray-400 ml-2">{h.score}% match · {h.matchType}</span>
+                        <span className="text-foreground font-medium">{h.name}</span>
+                        <span className="text-muted-foreground ml-2">{h.score}% match · {h.matchType}</span>
                         {h.entity?.position && <span className="text-orange-300 ml-2">{h.entity.position}</span>}
                       </div>
                     ))}
@@ -483,8 +483,8 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
                     <p className="text-red-400 text-xs font-semibold mb-1">Sanctions Matches ({screeningResult.sanctionsHits.length})</p>
                     {screeningResult.sanctionsHits.map((h: any, i: number) => (
                       <div key={i} className="bg-red-950/20 rounded p-2 mb-1 text-xs">
-                        <span className="text-white font-medium">{h.name}</span>
-                        <span className="text-gray-400 ml-2">{h.score}% match · {h.matchType}</span>
+                        <span className="text-foreground font-medium">{h.name}</span>
+                        <span className="text-muted-foreground ml-2">{h.score}% match · {h.matchType}</span>
                         {h.entity?.list_name && <span className="text-red-300 ml-2">List: {h.entity.list_name}</span>}
                       </div>
                     ))}
@@ -511,11 +511,11 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
                           hit.severity === 'critical' ? 'bg-red-900/60 text-red-300' :
                           hit.severity === 'high'     ? 'bg-orange-900/60 text-orange-300' :
                           hit.severity === 'medium'   ? 'bg-yellow-900/60 text-yellow-300' :
-                                                        'bg-gray-700 text-gray-300'
+                                                        'bg-gray-700 text-foreground'
                         }`}>{hit.severity?.toUpperCase()}</span>
                         <span className="text-gray-500 text-xs">{hit.category}</span>
                       </div>
-                      <p className="text-gray-300 text-xs">{hit.summary}</p>
+                      <p className="text-foreground text-xs">{hit.summary}</p>
                       {hit.source && <p className="text-gray-500 text-xs mt-1">Source: {hit.source}</p>}
                     </div>
                   ))}
@@ -526,7 +526,7 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
             {/* Screening History */}
             {(report.screenings as any[]).length > 0 && (
               <div>
-                <h3 className="text-white font-semibold text-sm mb-3">Screening History ({(report.screenings as any[]).length} results)</h3>
+                <h3 className="text-foreground font-semibold text-sm mb-3">Screening History ({(report.screenings as any[]).length} results)</h3>
                 <div className="space-y-2">
                   {(report.screenings as any[]).map((s: any) => (
                     <div key={s.id} className="bg-white/5 rounded-lg p-3 flex items-center justify-between gap-3">
@@ -535,7 +535,7 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
                           {s.screen_type.toUpperCase()}
                         </span>
                         <div>
-                          <p className="text-white text-xs font-medium">{s.match_name}</p>
+                          <p className="text-foreground text-xs font-medium">{s.match_name}</p>
                           <p className="text-gray-500 text-xs">{s.match_score}% match · {s.match_type} · {s.matched_list ?? "Internal"}</p>
                         </div>
                       </div>
@@ -559,9 +559,9 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
               <div className="bg-white/5 rounded-lg p-4">
                 <div className="flex items-center gap-2 mb-3">
                   <Sparkles size={14} className="text-blue-400" />
-                  <h3 className="text-white font-semibold text-sm">AI Due Diligence Narrative</h3>
+                  <h3 className="text-foreground font-semibold text-sm">AI Due Diligence Narrative</h3>
                 </div>
-                <pre className="text-gray-300 text-xs leading-relaxed whitespace-pre-wrap font-sans">{report.report.ai_narrative}</pre>
+                <pre className="text-foreground text-xs leading-relaxed whitespace-pre-wrap font-sans">{report.report.ai_narrative}</pre>
               </div>
             )}
           </div>
@@ -624,11 +624,11 @@ function PEPScreeningTab() {
       <div className="bg-white/5 rounded-xl p-5 border border-white/10">
         <div className="flex items-center gap-2 mb-4">
           <Shield size={16} className="text-purple-400" />
-          <h3 className="text-white font-semibold">Quick PEP Screen</h3>
+          <h3 className="text-foreground font-semibold">Quick PEP Screen</h3>
           <span className="text-gray-500 text-xs ml-2">Instant name check against the PEP register</span>
         </div>
         <div className="flex gap-3">
-          <input className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white placeholder-gray-500 text-sm" placeholder="Enter full name to screen..." value={screenName} onChange={e => setScreenName(e.target.value)} onKeyDown={e => e.key === "Enter" && handleQuickScreen()} />
+          <input className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-foreground placeholder-gray-500 text-sm" placeholder="Enter full name to screen..." value={screenName} onChange={e => setScreenName(e.target.value)} onKeyDown={e => e.key === "Enter" && handleQuickScreen()} />
           <Button className="bg-purple-700 hover:bg-purple-600" onClick={handleQuickScreen} disabled={screening || !screenName.trim()}>
             {screening ? <Loader2 size={14} className="animate-spin" /> : <><Search size={14} className="mr-2" />Screen</>}
           </Button>
@@ -643,8 +643,8 @@ function PEPScreeningTab() {
             </div>
             {screenResult.matches.map((p: any, i: number) => (
               <div key={i} className="bg-white/5 rounded p-2 mt-2 text-xs">
-                <span className="text-white font-medium">{p.full_name}</span>
-                <span className="text-gray-400 ml-2">{p.position}</span>
+                <span className="text-foreground font-medium">{p.full_name}</span>
+                <span className="text-muted-foreground ml-2">{p.position}</span>
                 <span className={`ml-2 px-1.5 py-0.5 rounded ${RISK_COLORS[p.risk_level] ?? ""}`}>{p.risk_level?.toUpperCase()}</span>
                 <span className="text-gray-500 ml-2">{p.country} · {p.category?.replace("_", " ")}</span>
               </div>
@@ -664,7 +664,7 @@ function PEPScreeningTab() {
               <p className={`text-sm font-semibold ${batchResult.errors > 0 ? 'text-yellow-300' : 'text-green-300'}`}>
                 Batch Screening Complete
               </p>
-              <p className="text-gray-400 text-xs">
+              <p className="text-muted-foreground text-xs">
                 {batchResult.screened} report{batchResult.screened !== 1 ? 's' : ''} screened
                 {batchResult.skipped > 0 ? ` · ${batchResult.skipped} skipped` : ''}
                 {batchResult.errors > 0 ? ` · ${batchResult.errors} error${batchResult.errors !== 1 ? 's' : ''}` : ''}
@@ -672,7 +672,7 @@ function PEPScreeningTab() {
               </p>
             </div>
           </div>
-          <button onClick={() => setBatchResult(null)} className="text-gray-500 hover:text-white text-xs">✕</button>
+          <button onClick={() => setBatchResult(null)} className="text-gray-500 hover:text-foreground text-xs">✕</button>
         </div>
       )}
 
@@ -688,9 +688,9 @@ function PEPScreeningTab() {
             {(adverseAlerts as any[]).map((a: any) => (
               <div key={a.id} className="bg-white/5 rounded-lg p-3 flex items-center justify-between">
                 <div>
-                  <span className="text-white text-sm font-medium">{a.subject_name}</span>
-                  <span className="text-gray-400 text-xs ml-2">{a.subject_type}</span>
-                  <p className="text-gray-400 text-xs mt-0.5">{a.adverse_media_summary ?? 'Adverse media identified'}</p>
+                  <span className="text-foreground text-sm font-medium">{a.subject_name}</span>
+                  <span className="text-muted-foreground text-xs ml-2">{a.subject_type}</span>
+                  <p className="text-muted-foreground text-xs mt-0.5">{a.adverse_media_summary ?? 'Adverse media identified'}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs px-2 py-0.5 rounded bg-red-900/50 text-red-300">{a.adverse_media_hits} hit{a.adverse_media_hits > 1 ? 's' : ''}</span>
@@ -716,13 +716,13 @@ function PEPScreeningTab() {
               return (
                 <div key={a.id} className="bg-white/5 rounded-lg p-3 flex items-center justify-between">
                   <div>
-                    <span className="text-white text-sm font-medium">{a.full_name ?? 'Unknown Subject'}</span>
-                    {a.position && <span className="text-gray-400 text-xs ml-2">{a.position}</span>}
+                    <span className="text-foreground text-sm font-medium">{a.full_name ?? 'Unknown Subject'}</span>
+                    {a.position && <span className="text-muted-foreground text-xs ml-2">{a.position}</span>}
                     <p className="text-orange-300 text-xs mt-0.5 font-medium">
                       {details.previousRiskLevel?.toUpperCase() ?? '?'} → {details.newRiskLevel?.toUpperCase() ?? a.risk_level?.toUpperCase() ?? '?'}
                       {details.previousTier && details.newTier ? ` (Tier ${details.previousTier} → Tier ${details.newTier})` : ''}
                     </p>
-                    {details.notes && <p className="text-gray-400 text-xs mt-0.5 truncate max-w-md">{details.notes}</p>}
+                    {details.notes && <p className="text-muted-foreground text-xs mt-0.5 truncate max-w-md">{details.notes}</p>}
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs px-2 py-0.5 rounded bg-orange-900/50 text-orange-300 font-semibold">TIER UPGRADE</span>
@@ -738,7 +738,7 @@ function PEPScreeningTab() {
       {/* PEP Register */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-white font-semibold">PEP Register ({peps.length})</h3>
+          <h3 className="text-foreground font-semibold">PEP Register ({peps.length})</h3>
           <div className="flex items-center gap-3">
             <Button size="sm" variant="outline"
               className="text-xs border-purple-500/40 text-purple-300 hover:bg-purple-950/40"
@@ -749,7 +749,7 @@ function PEPScreeningTab() {
             <PEPImportButton onRefresh={() => pepQ.refetch()} />
             <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5">
               <Search size={12} className="text-gray-500" />
-              <input className="bg-transparent text-white text-xs placeholder-gray-500 outline-none w-40" placeholder="Search PEPs..." value={search} onChange={e => setSearch(e.target.value)} />
+              <input className="bg-transparent text-foreground text-xs placeholder-gray-500 outline-none w-40" placeholder="Search PEPs..." value={search} onChange={e => setSearch(e.target.value)} />
             </div>
           </div>
         </div>
@@ -762,8 +762,8 @@ function PEPScreeningTab() {
                   <div className="flex items-center gap-3">
                     <div className={`w-2 h-2 rounded-full ${p.risk_level === "critical" ? "bg-red-500" : p.risk_level === "high" ? "bg-orange-500" : p.risk_level === "medium" ? "bg-yellow-500" : "bg-green-500"}`} />
                     <div>
-                      <p className="text-white text-sm font-medium">{p.full_name}</p>
-                      <p className="text-gray-400 text-xs">{p.position ?? "Unknown position"} · {p.country ?? "Unknown"}</p>
+                      <p className="text-foreground text-sm font-medium">{p.full_name}</p>
+                      <p className="text-muted-foreground text-xs">{p.position ?? "Unknown position"} · {p.country ?? "Unknown"}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -798,15 +798,15 @@ function SanctionsTab() {
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <h3 className="text-white font-semibold">Sanctions Register</h3>
+          <h3 className="text-foreground font-semibold">Sanctions Register</h3>
           <span className="text-gray-500 text-xs">{sanctions.length} active entries</span>
         </div>
         <div className="flex gap-2">
           <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5">
             <Search size={12} className="text-gray-500" />
-            <input className="bg-transparent text-white text-xs placeholder-gray-500 outline-none w-32" placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} />
+            <input className="bg-transparent text-foreground text-xs placeholder-gray-500 outline-none w-32" placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} />
           </div>
-          <select className="bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-gray-300 text-xs" value={listFilter} onChange={e => setListFilter(e.target.value)}>
+          <select className="bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-foreground text-xs" value={listFilter} onChange={e => setListFilter(e.target.value)}>
             <option value="">All Lists</option>
             {lists.map(l => <option key={l} value={l}>{l}</option>)}
           </select>
@@ -817,26 +817,26 @@ function SanctionsTab() {
 
       {showAdd && (
         <div className="bg-red-950/10 border border-red-900/30 rounded-xl p-4 grid grid-cols-3 gap-3">
-          <select className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-white text-xs" value={form.list_name} onChange={e => setForm(f => ({ ...f, list_name: e.target.value }))}>
+          <select className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-foreground text-xs" value={form.list_name} onChange={e => setForm(f => ({ ...f, list_name: e.target.value }))}>
             <option value="OFAC SDN">OFAC SDN</option>
             <option value="EU Consolidated">EU Consolidated</option>
             <option value="UK OFSI">UK OFSI</option>
             <option value="UN Sanctions">UN Sanctions</option>
             <option value="Internal">Internal</option>
           </select>
-          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-white text-xs placeholder-gray-500" placeholder="Entry Ref" value={form.entry_ref} onChange={e => setForm(f => ({ ...f, entry_ref: e.target.value }))} />
-          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-white text-xs placeholder-gray-500" placeholder="Full Name *" value={form.full_name} onChange={e => setForm(f => ({ ...f, full_name: e.target.value }))} />
-          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-white text-xs placeholder-gray-500" placeholder="Aliases (comma-separated)" value={form.aliases} onChange={e => setForm(f => ({ ...f, aliases: e.target.value }))} />
-          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-white text-xs placeholder-gray-500" placeholder="Nationality" value={form.nationality} onChange={e => setForm(f => ({ ...f, nationality: e.target.value }))} />
-          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-white text-xs placeholder-gray-500" placeholder="Country" value={form.country} onChange={e => setForm(f => ({ ...f, country: e.target.value }))} />
-          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-white text-xs placeholder-gray-500" placeholder="Sanction Type" value={form.sanction_type} onChange={e => setForm(f => ({ ...f, sanction_type: e.target.value }))} />
-          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-white text-xs placeholder-gray-500" placeholder="Listed Date" value={form.listed_date} onChange={e => setForm(f => ({ ...f, listed_date: e.target.value }))} />
-          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-white text-xs placeholder-gray-500" placeholder="Source" value={form.source} onChange={e => setForm(f => ({ ...f, source: e.target.value }))} />
+          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-foreground text-xs placeholder-gray-500" placeholder="Entry Ref" value={form.entry_ref} onChange={e => setForm(f => ({ ...f, entry_ref: e.target.value }))} />
+          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-foreground text-xs placeholder-gray-500" placeholder="Full Name *" value={form.full_name} onChange={e => setForm(f => ({ ...f, full_name: e.target.value }))} />
+          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-foreground text-xs placeholder-gray-500" placeholder="Aliases (comma-separated)" value={form.aliases} onChange={e => setForm(f => ({ ...f, aliases: e.target.value }))} />
+          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-foreground text-xs placeholder-gray-500" placeholder="Nationality" value={form.nationality} onChange={e => setForm(f => ({ ...f, nationality: e.target.value }))} />
+          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-foreground text-xs placeholder-gray-500" placeholder="Country" value={form.country} onChange={e => setForm(f => ({ ...f, country: e.target.value }))} />
+          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-foreground text-xs placeholder-gray-500" placeholder="Sanction Type" value={form.sanction_type} onChange={e => setForm(f => ({ ...f, sanction_type: e.target.value }))} />
+          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-foreground text-xs placeholder-gray-500" placeholder="Listed Date" value={form.listed_date} onChange={e => setForm(f => ({ ...f, listed_date: e.target.value }))} />
+          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-foreground text-xs placeholder-gray-500" placeholder="Source" value={form.source} onChange={e => setForm(f => ({ ...f, source: e.target.value }))} />
           <div className="col-span-3 flex gap-2">
             <Button size="sm" className="bg-red-700 hover:bg-red-600" disabled={!form.full_name || createMut.isPending} onClick={() => createMut.mutate({ ...form, entry_ref: form.entry_ref || undefined, aliases: form.aliases || undefined, nationality: form.nationality || undefined, country: form.country || undefined, sanction_type: form.sanction_type || undefined, listed_date: form.listed_date || undefined, source: form.source || undefined })}>
               {createMut.isPending ? <Loader2 size={12} className="animate-spin" /> : "Add to Sanctions List"}
             </Button>
-            <Button size="sm" variant="ghost" className="text-gray-400" onClick={() => setShowAdd(false)}><X size={12} /></Button>
+            <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => setShowAdd(false)}><X size={12} /></Button>
           </div>
         </div>
       )}
@@ -861,13 +861,13 @@ function SanctionsTab() {
                 {sanctions.map((s: any) => (
                   <tr key={s.id} className="border-b border-white/5 hover:bg-white/5">
                     <td className="py-2 px-3">
-                      <p className="text-white font-medium">{s.full_name}</p>
+                      <p className="text-foreground font-medium">{s.full_name}</p>
                       {s.aliases && <p className="text-gray-500 text-xs">aka: {s.aliases}</p>}
                     </td>
                     <td className="py-2 px-3"><span className="bg-red-900/30 text-red-300 px-2 py-0.5 rounded text-xs">{s.list_name}</span></td>
-                    <td className="py-2 px-3 text-gray-400">{s.entity_type}</td>
-                    <td className="py-2 px-3 text-gray-400">{s.country ?? "—"}</td>
-                    <td className="py-2 px-3 text-gray-400">{s.sanction_type ?? "—"}</td>
+                    <td className="py-2 px-3 text-muted-foreground">{s.entity_type}</td>
+                    <td className="py-2 px-3 text-muted-foreground">{s.country ?? "—"}</td>
+                    <td className="py-2 px-3 text-muted-foreground">{s.sanction_type ?? "—"}</td>
                     <td className="py-2 px-3 text-gray-500">{s.listed_date ?? "—"}</td>
                     <td className="py-2 px-3">
                       <button className="text-red-500 hover:text-red-400" onClick={() => { if (confirm("Remove this entry?")) deleteMut.mutate({ sanctionId: s.id }); }}><Trash2 size={12} /></button>
@@ -916,7 +916,7 @@ function RegulatoryFrameworksTab() {
       <div className="flex items-center justify-between">
         <div className="flex gap-4">
           <div className="text-center">
-            <div className="text-white text-xl font-bold">{stats.total}</div>
+            <div className="text-foreground text-xl font-bold">{stats.total}</div>
             <div className="text-gray-500 text-xs">Requirements</div>
           </div>
           <div className="text-center">
@@ -932,7 +932,7 @@ function RegulatoryFrameworksTab() {
               <div className="w-32 bg-white/10 rounded-full h-2">
                 <div className="h-2 rounded-full bg-green-500" style={{ width: `${Math.round((stats.implemented / stats.total) * 100)}%` }} />
               </div>
-              <span className="text-gray-400 text-xs">{Math.round((stats.implemented / stats.total) * 100)}%</span>
+              <span className="text-muted-foreground text-xs">{Math.round((stats.implemented / stats.total) * 100)}%</span>
             </div>
           )}
         </div>
@@ -948,17 +948,17 @@ function RegulatoryFrameworksTab() {
       <div className="bg-purple-950/20 border border-purple-900/30 rounded-xl p-4">
         <div className="flex items-center gap-2 mb-3">
           <Zap size={14} className="text-purple-400" />
-          <h3 className="text-white font-semibold text-sm">AI Regulatory Translator</h3>
+          <h3 className="text-foreground font-semibold text-sm">AI Regulatory Translator</h3>
           <span className="text-gray-500 text-xs">Translate any regulation into actionable, data-driven implementation steps</span>
         </div>
-        <textarea className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-xs placeholder-gray-500 resize-none mb-3" rows={3} placeholder="Paste a regulatory requirement, article, or rule here..." value={transInput} onChange={e => setTransInput(e.target.value)} />
+        <textarea className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-foreground text-xs placeholder-gray-500 resize-none mb-3" rows={3} placeholder="Paste a regulatory requirement, article, or rule here..." value={transInput} onChange={e => setTransInput(e.target.value)} />
         <Button className="bg-purple-700 hover:bg-purple-600" disabled={!transInput.trim() || translateMut.isPending}
           onClick={() => translateMut.mutate({ regulation: transInput })}>
           {translateMut.isPending ? <><Loader2 size={14} className="animate-spin mr-2" />Translating...</> : <><Sparkles size={14} className="mr-2" />Translate to Action Steps</>}
         </Button>
         {transResult && (
           <div className="mt-4 bg-white/5 rounded-lg p-4">
-            <pre className="text-gray-300 text-xs leading-relaxed whitespace-pre-wrap font-sans">{transResult}</pre>
+            <pre className="text-foreground text-xs leading-relaxed whitespace-pre-wrap font-sans">{transResult}</pre>
           </div>
         )}
       </div>
@@ -966,15 +966,15 @@ function RegulatoryFrameworksTab() {
       {/* Filters */}
       {frameworks.length > 0 && (
         <div className="flex gap-2 flex-wrap">
-          <select className="bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-gray-300 text-xs" value={catFilter} onChange={e => setCatFilter(e.target.value)}>
+          <select className="bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-foreground text-xs" value={catFilter} onChange={e => setCatFilter(e.target.value)}>
             <option value="">All Categories</option>
             {categories.map(c => <option key={c} value={c}>{c?.toUpperCase()}</option>)}
           </select>
-          <select className="bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-gray-300 text-xs" value={jurFilter} onChange={e => setJurFilter(e.target.value)}>
+          <select className="bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-foreground text-xs" value={jurFilter} onChange={e => setJurFilter(e.target.value)}>
             <option value="">All Jurisdictions</option>
             {jurisdictions.map(j => <option key={j} value={j}>{j}</option>)}
           </select>
-          <select className="bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-gray-300 text-xs" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+          <select className="bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-foreground text-xs" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
             <option value="">All Status</option>
             <option value="not_started">Not Started</option>
             <option value="in_progress">In Progress</option>
@@ -996,12 +996,12 @@ function RegulatoryFrameworksTab() {
                     <span className={`text-xs font-bold mt-0.5 ${PRIORITY_COLORS[fw.priority] ?? ""}`}>●</span>
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-white text-sm font-semibold">{fw.framework_name}</span>
+                        <span className="text-foreground text-sm font-semibold">{fw.framework_name}</span>
                         <span className="text-gray-500 text-xs">·</span>
-                        <span className="text-gray-400 text-xs">{fw.jurisdiction}</span>
+                        <span className="text-muted-foreground text-xs">{fw.jurisdiction}</span>
                         <span className="bg-blue-900/30 text-blue-300 text-xs px-1.5 py-0.5 rounded">{fw.category?.toUpperCase()}</span>
                       </div>
-                      <p className="text-gray-300 text-xs leading-relaxed line-clamp-2">{fw.requirement}</p>
+                      <p className="text-foreground text-xs leading-relaxed line-clamp-2">{fw.requirement}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
@@ -1011,11 +1011,11 @@ function RegulatoryFrameworksTab() {
                 </button>
                 {expandedId === fw.id && (
                   <div className="px-4 pb-4 border-t border-white/5 pt-3 space-y-3">
-                    <p className="text-gray-300 text-xs leading-relaxed">{fw.requirement}</p>
+                    <p className="text-foreground text-xs leading-relaxed">{fw.requirement}</p>
                     <div className="flex gap-3 flex-wrap">
                       <div>
                         <label className="text-gray-500 text-xs block mb-1">Status</label>
-                        <select className="bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs"
+                        <select className="bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs"
                           value={fw.implementation_status}
                           onChange={e => updateMut.mutate({ frameworkId: fw.id, implementation_status: e.target.value })}>
                           <option value="not_started">Not Started</option>
@@ -1026,16 +1026,16 @@ function RegulatoryFrameworksTab() {
                       </div>
                       <div>
                         <label className="text-gray-500 text-xs block mb-1">Owner</label>
-                        <input className="bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs w-32 placeholder-gray-600" placeholder="Assign owner..." defaultValue={fw.owner ?? ""} onBlur={e => updateMut.mutate({ frameworkId: fw.id, owner: e.target.value })} />
+                        <input className="bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs w-32 placeholder-gray-600" placeholder="Assign owner..." defaultValue={fw.owner ?? ""} onBlur={e => updateMut.mutate({ frameworkId: fw.id, owner: e.target.value })} />
                       </div>
                       <div>
                         <label className="text-gray-500 text-xs block mb-1">Deadline</label>
-                        <input className="bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs w-32 placeholder-gray-600" placeholder="DD/MM/YYYY" defaultValue={fw.deadline ?? ""} onBlur={e => updateMut.mutate({ frameworkId: fw.id, deadline: e.target.value })} />
+                        <input className="bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs w-32 placeholder-gray-600" placeholder="DD/MM/YYYY" defaultValue={fw.deadline ?? ""} onBlur={e => updateMut.mutate({ frameworkId: fw.id, deadline: e.target.value })} />
                       </div>
                     </div>
                     <div>
                       <label className="text-gray-500 text-xs block mb-1">Evidence / Notes</label>
-                      <textarea className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-white text-xs resize-none placeholder-gray-600" rows={2} placeholder="Add evidence or implementation notes..." defaultValue={fw.evidence ?? ""} onBlur={e => updateMut.mutate({ frameworkId: fw.id, evidence: e.target.value })} />
+                      <textarea className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs resize-none placeholder-gray-600" rows={2} placeholder="Add evidence or implementation notes..." defaultValue={fw.evidence ?? ""} onBlur={e => updateMut.mutate({ frameworkId: fw.id, evidence: e.target.value })} />
                     </div>
                     {fw.effective_date && <p className="text-gray-600 text-xs">Effective: {fw.effective_date}</p>}
                   </div>
@@ -1065,9 +1065,9 @@ function RegAlertsPanel() {
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <Zap size={16} className="text-yellow-400" />
-          <h3 className="text-white font-semibold">Regulatory Change Monitor</h3>
+          <h3 className="text-foreground font-semibold">Regulatory Change Monitor</h3>
           <span className="text-gray-500 text-xs">FATF · FCA · FinCEN · EBA — checked every 6 hours</span>
-          {highAlerts.length > 0 && <span className="bg-red-700 text-white text-xs px-2 py-0.5 rounded-full">{highAlerts.length} critical</span>}
+          {highAlerts.length > 0 && <span className="bg-red-700 text-foreground text-xs px-2 py-0.5 rounded-full">{highAlerts.length} critical</span>}
         </div>
         <Button size="sm" variant="ghost" className="text-yellow-400 border border-yellow-700/40 hover:bg-yellow-950/20 text-xs"
           onClick={() => runMut.mutate()} disabled={runMut.isPending}>
@@ -1094,13 +1094,13 @@ function RegAlertsPanel() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-xs font-bold text-blue-400">[{a.feed_name}]</span>
-                  <span className="text-white text-xs font-medium truncate">{a.item_title}</span>
+                  <span className="text-foreground text-xs font-medium truncate">{a.item_title}</span>
                   <span className={`text-xs px-1.5 py-0.5 rounded flex-shrink-0 ${
                     a.relevance_score >= 70 ? "bg-red-900/40 text-red-300" :
-                    a.relevance_score >= 40 ? "bg-yellow-900/40 text-yellow-300" : "bg-white/10 text-gray-400"
+                    a.relevance_score >= 40 ? "bg-yellow-900/40 text-yellow-300" : "bg-white/10 text-muted-foreground"
                   }`}>{a.relevance_score}/100</span>
                 </div>
-                {a.relevance_summary && <p className="text-gray-400 text-xs">{a.relevance_summary}</p>}
+                {a.relevance_summary && <p className="text-muted-foreground text-xs">{a.relevance_summary}</p>}
                 {a.frameworks_affected && <p className="text-blue-500 text-xs mt-1">Frameworks: {a.frameworks_affected}</p>}
                 {a.item_url && <a href={a.item_url} target="_blank" rel="noopener noreferrer" className="text-blue-400 text-xs hover:underline mt-1 inline-flex items-center gap-1"><ExternalLink size={10} />View source</a>}
               </div>
@@ -1144,19 +1144,19 @@ function PEPListTab() {
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
-          <h3 className="text-white font-semibold">PEP List Management</h3>
+          <h3 className="text-foreground font-semibold">PEP List Management</h3>
           <span className="text-gray-500 text-xs">{peps.length} entries · FATF-aligned PEP definitions</span>
         </div>
         <div className="flex gap-2 flex-wrap">
           <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5">
             <Search size={12} className="text-gray-500" />
-            <input className="bg-transparent text-white text-xs placeholder-gray-500 outline-none w-32" placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} />
+            <input className="bg-transparent text-foreground text-xs placeholder-gray-500 outline-none w-32" placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} />
           </div>
-          <select className="bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-gray-300 text-xs" value={catFilter} onChange={e => setCatFilter(e.target.value)}>
+          <select className="bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-foreground text-xs" value={catFilter} onChange={e => setCatFilter(e.target.value)}>
             <option value="">All Categories</option>
             {PEP_CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
-          <select className="bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-gray-300 text-xs" value={riskFilter} onChange={e => setRiskFilter(e.target.value)}>
+          <select className="bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-foreground text-xs" value={riskFilter} onChange={e => setRiskFilter(e.target.value)}>
             <option value="">All Risk</option>
             <option value="critical">Critical</option>
             <option value="high">High</option>
@@ -1174,28 +1174,28 @@ function PEPListTab() {
 
       {showAdd && (
         <div className="bg-orange-950/10 border border-orange-900/30 rounded-xl p-4 grid grid-cols-3 gap-3">
-          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-white text-xs placeholder-gray-500" placeholder="Full Name *" value={form.full_name} onChange={e => setForm(f => ({ ...f, full_name: e.target.value }))} />
-          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-white text-xs placeholder-gray-500" placeholder="Aliases (comma-separated)" value={form.aliases} onChange={e => setForm(f => ({ ...f, aliases: e.target.value }))} />
-          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-white text-xs placeholder-gray-500" placeholder="Position / Title" value={form.position} onChange={e => setForm(f => ({ ...f, position: e.target.value }))} />
-          <select className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-white text-xs" value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}>
+          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-foreground text-xs placeholder-gray-500" placeholder="Full Name *" value={form.full_name} onChange={e => setForm(f => ({ ...f, full_name: e.target.value }))} />
+          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-foreground text-xs placeholder-gray-500" placeholder="Aliases (comma-separated)" value={form.aliases} onChange={e => setForm(f => ({ ...f, aliases: e.target.value }))} />
+          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-foreground text-xs placeholder-gray-500" placeholder="Position / Title" value={form.position} onChange={e => setForm(f => ({ ...f, position: e.target.value }))} />
+          <select className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-foreground text-xs" value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}>
             {PEP_CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
-          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-white text-xs placeholder-gray-500" placeholder="Country" value={form.country} onChange={e => setForm(f => ({ ...f, country: e.target.value }))} />
-          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-white text-xs placeholder-gray-500" placeholder="Nationality" value={form.nationality} onChange={e => setForm(f => ({ ...f, nationality: e.target.value }))} />
-          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-white text-xs placeholder-gray-500" placeholder="Date of Birth" value={form.dob} onChange={e => setForm(f => ({ ...f, dob: e.target.value }))} />
-          <select className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-white text-xs" value={form.risk_level} onChange={e => setForm(f => ({ ...f, risk_level: e.target.value }))}>
+          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-foreground text-xs placeholder-gray-500" placeholder="Country" value={form.country} onChange={e => setForm(f => ({ ...f, country: e.target.value }))} />
+          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-foreground text-xs placeholder-gray-500" placeholder="Nationality" value={form.nationality} onChange={e => setForm(f => ({ ...f, nationality: e.target.value }))} />
+          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-foreground text-xs placeholder-gray-500" placeholder="Date of Birth" value={form.dob} onChange={e => setForm(f => ({ ...f, dob: e.target.value }))} />
+          <select className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-foreground text-xs" value={form.risk_level} onChange={e => setForm(f => ({ ...f, risk_level: e.target.value }))}>
             <option value="critical">Critical Risk</option>
             <option value="high">High Risk</option>
             <option value="medium">Medium Risk</option>
             <option value="low">Low Risk</option>
           </select>
-          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-white text-xs placeholder-gray-500" placeholder="Source (e.g. FATF, World-Check)" value={form.source} onChange={e => setForm(f => ({ ...f, source: e.target.value }))} />
+          <input className="bg-white/5 border border-white/10 rounded px-2 py-1.5 text-foreground text-xs placeholder-gray-500" placeholder="Source (e.g. FATF, World-Check)" value={form.source} onChange={e => setForm(f => ({ ...f, source: e.target.value }))} />
           <div className="col-span-3 flex gap-2">
             <Button size="sm" className="bg-orange-700 hover:bg-orange-600" disabled={!form.full_name || createMut.isPending}
               onClick={() => createMut.mutate({ ...form, aliases: form.aliases || undefined, nationality: form.nationality || undefined, dob: form.dob || undefined, position: form.position || undefined, country: form.country || undefined, region: form.region || undefined, source: form.source || undefined, source_url: form.source_url || undefined, notes: form.notes || undefined })}>
               {createMut.isPending ? <Loader2 size={12} className="animate-spin" /> : "Add to PEP List"}
             </Button>
-            <Button size="sm" variant="ghost" className="text-gray-400" onClick={() => setShowAdd(false)}><X size={12} /></Button>
+            <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => setShowAdd(false)}><X size={12} /></Button>
           </div>
         </div>
       )}
@@ -1221,19 +1221,19 @@ function PEPListTab() {
                 {peps.map((p: any) => (
                   <tr key={p.id} className="border-b border-white/5 hover:bg-white/5">
                     <td className="py-2 px-3">
-                      <p className="text-white font-medium">{p.full_name}</p>
+                      <p className="text-foreground font-medium">{p.full_name}</p>
                       {p.aliases && <p className="text-gray-500 text-xs">aka: {p.aliases}</p>}
                     </td>
-                    <td className="py-2 px-3 text-gray-300">{p.position ?? "—"}</td>
+                    <td className="py-2 px-3 text-foreground">{p.position ?? "—"}</td>
                     <td className="py-2 px-3">
                       <span className="bg-orange-900/30 text-orange-300 px-1.5 py-0.5 rounded">{p.category?.replace(/_/g, " ")}</span>
                     </td>
-                    <td className="py-2 px-3 text-gray-400">{p.country ?? "—"}</td>
+                    <td className="py-2 px-3 text-muted-foreground">{p.country ?? "—"}</td>
                     <td className="py-2 px-3">
                       <span className={`px-2 py-0.5 rounded border text-xs ${RISK_COLORS[p.risk_level] ?? ""}`}>{p.risk_level?.toUpperCase()}</span>
                     </td>
                     <td className="py-2 px-3">
-                      <select className="bg-white/5 border border-white/10 rounded px-1 py-0.5 text-gray-300 text-xs" value={p.status}
+                      <select className="bg-white/5 border border-white/10 rounded px-1 py-0.5 text-foreground text-xs" value={p.status}
                         onChange={e => updateMut.mutate({ pepId: p.id, status: e.target.value })}>
                         <option value="active">Active</option>
                         <option value="inactive">Inactive</option>
@@ -1324,7 +1324,7 @@ function AuditTrailTab() {
     deleted:        "bg-red-900/40 text-red-300",
     screened:       "bg-purple-900/40 text-purple-300",
     status_changed: "bg-yellow-900/40 text-yellow-300",
-    exported:       "bg-gray-700 text-gray-300",
+    exported:       "bg-gray-700 text-foreground",
     auto_rescreen:  "bg-indigo-900/40 text-indigo-300",
     tier_upgrade:   "bg-orange-900/40 text-orange-300",
     mlro_decision:  "bg-teal-900/40 text-teal-300",
@@ -1338,7 +1338,7 @@ function AuditTrailTab() {
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Database size={16} className="text-blue-400" />
-            <h2 className="text-white font-semibold text-sm">Sanctions List Auto-Refresh</h2>
+            <h2 className="text-foreground font-semibold text-sm">Sanctions List Auto-Refresh</h2>
             <span className="text-gray-500 text-xs">(OFAC / UN / HMT / EU — runs daily at 02:00 UTC)</span>
           </div>
           <Button size="sm" variant="outline" className="text-xs border-blue-500/40 text-blue-400 hover:bg-blue-950/40"
@@ -1365,12 +1365,12 @@ function AuditTrailTab() {
                   const delta = r.net_delta ?? (r.after_count != null && r.before_count != null ? r.after_count - r.before_count : null);
                   return (
                   <tr key={r.id} className="border-b border-white/5 hover:bg-white/5">
-                    <td className="py-2 pr-4 text-white font-medium">{r.list_name}</td>
+                    <td className="py-2 pr-4 text-foreground font-medium">{r.list_name}</td>
                     <td className="py-2 pr-4">
                       <span className={`px-2 py-0.5 rounded text-xs ${r.status === 'success' ? 'bg-green-900/40 text-green-300' : r.status === 'partial' ? 'bg-yellow-900/40 text-yellow-300' : 'bg-red-900/40 text-red-300'}`}>{r.status}</span>
                     </td>
-                    <td className="py-2 pr-3 text-right text-gray-400">{r.before_count ?? '—'}</td>
-                    <td className="py-2 pr-3 text-right text-gray-300">{r.after_count ?? '—'}</td>
+                    <td className="py-2 pr-3 text-right text-muted-foreground">{r.before_count ?? '—'}</td>
+                    <td className="py-2 pr-3 text-right text-foreground">{r.after_count ?? '—'}</td>
                     <td className="py-2 pr-3 text-right font-semibold">
                       {delta != null ? (
                         <span className={delta > 0 ? 'text-green-300' : delta < 0 ? 'text-red-300' : 'text-gray-500'}>
@@ -1380,7 +1380,7 @@ function AuditTrailTab() {
                     </td>
                     <td className="py-2 pr-3 text-right text-green-300">{r.records_added ?? 0}</td>
                     <td className="py-2 pr-3 text-right text-blue-300">{r.records_updated ?? 0}</td>
-                    <td className="py-2 text-gray-400">{r.refreshed_at ? new Date(r.refreshed_at).toLocaleString() : '—'}</td>
+                    <td className="py-2 text-muted-foreground">{r.refreshed_at ? new Date(r.refreshed_at).toLocaleString() : '—'}</td>
                   </tr>
                   );
                 })}
@@ -1398,7 +1398,7 @@ function AuditTrailTab() {
           <AlertTriangle size={18} className="text-red-400 shrink-0" />
           <div className="flex-1">
             <p className="text-red-300 font-semibold text-sm">{criticalAlerts.length} Critical Adverse Media Alert{criticalAlerts.length > 1 ? 's' : ''}</p>
-            <p className="text-gray-400 text-xs mt-0.5">
+            <p className="text-muted-foreground text-xs mt-0.5">
               {criticalAlerts.slice(0, 3).map((a: any) => a.subject_name).join(', ')}{criticalAlerts.length > 3 ? ` +${criticalAlerts.length - 3} more` : ''} — high adverse media hit count. MLRO review recommended.
             </p>
           </div>
@@ -1411,7 +1411,7 @@ function AuditTrailTab() {
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Activity size={16} className="text-blue-400" />
-            <h2 className="text-white font-semibold text-sm">Immutable Audit Log</h2>
+            <h2 className="text-foreground font-semibold text-sm">Immutable Audit Log</h2>
             <span className="text-gray-500 text-xs">(all actions logged for regulatory compliance)</span>
           </div>
           <div className="flex gap-2 items-center">
@@ -1420,9 +1420,9 @@ function AuditTrailTab() {
               <Download size={11} className="mr-1" />Export CSV
             </Button>
             <input value={reportId} onChange={e => setReportId(e.target.value)} placeholder="Filter by Report ID"
-              className="bg-white/5 border border-white/10 rounded px-2 py-1 text-xs text-white placeholder-gray-500 w-32" />
+              className="bg-white/5 border border-white/10 rounded px-2 py-1 text-xs text-foreground placeholder-gray-500 w-32" />
             <select value={entityFilter} onChange={e => setEntityFilter(e.target.value)}
-              className="bg-white/5 border border-white/10 rounded px-2 py-1 text-xs text-white">
+              className="bg-white/5 border border-white/10 rounded px-2 py-1 text-xs text-foreground">
               <option value="">All types</option>
               <option value="report">Reports</option>
               <option value="pep_entity">PEP Entities</option>
@@ -1452,14 +1452,14 @@ function AuditTrailTab() {
               <tbody>
                 {(data as any[])?.map((entry: any) => (
                   <tr key={entry.id} className="border-b border-white/5 hover:bg-white/5">
-                    <td className="py-2 pr-3 text-gray-400 whitespace-nowrap">{new Date(entry.created_at).toLocaleString()}</td>
+                    <td className="py-2 pr-3 text-muted-foreground whitespace-nowrap">{new Date(entry.created_at).toLocaleString()}</td>
                     <td className="py-2 pr-3">
-                      <span className={`px-2 py-0.5 rounded text-xs ${ACTION_COLORS[entry.action] ?? 'bg-gray-700 text-gray-300'}`}>{entry.action?.replace('_', ' ')}</span>
+                      <span className={`px-2 py-0.5 rounded text-xs ${ACTION_COLORS[entry.action] ?? 'bg-gray-700 text-foreground'}`}>{entry.action?.replace('_', ' ')}</span>
                     </td>
-                    <td className="py-2 pr-3 text-gray-300">{entry.entity_type?.replace('_', ' ')}</td>
-                    <td className="py-2 pr-3 text-gray-400">{entry.report_id ?? entry.entity_id ?? '—'}</td>
-                    <td className="py-2 pr-3 text-white">{entry.actor_name ?? 'System'}</td>
-                    <td className="py-2 text-gray-400 max-w-xs truncate">{entry.notes ?? '—'}</td>
+                    <td className="py-2 pr-3 text-foreground">{entry.entity_type?.replace('_', ' ')}</td>
+                    <td className="py-2 pr-3 text-muted-foreground">{entry.report_id ?? entry.entity_id ?? '—'}</td>
+                    <td className="py-2 pr-3 text-foreground">{entry.actor_name ?? 'System'}</td>
+                    <td className="py-2 text-muted-foreground max-w-xs truncate">{entry.notes ?? '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1499,7 +1499,7 @@ export default function FinancialInvestigations() {
           <div className="flex items-center justify-between gap-3 mb-1">
             <div className="flex items-center gap-3">
               <Building2 size={20} className="text-blue-400" />
-              <h1 className="text-white text-xl font-bold">Financial Investigations</h1>
+              <h1 className="text-foreground text-xl font-bold">Financial Investigations</h1>
             </div>
             <div className="flex items-center gap-2">
               <button onClick={() => navigate("/cms")} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-500/10 border border-blue-500/20 text-blue-400 hover:bg-blue-500/20 transition-colors">
@@ -1516,7 +1516,7 @@ export default function FinancialInvestigations() {
               </button>
             </div>
           </div>
-          <p className="text-gray-400 text-sm">Due diligence reports, PEP & sanctions screening, regulatory compliance, and financial crime intelligence.</p>
+          <p className="text-muted-foreground text-sm">Due diligence reports, PEP & sanctions screening, regulatory compliance, and financial crime intelligence.</p>
         </div>
 
         {/* Tab Bar */}
@@ -1525,7 +1525,7 @@ export default function FinancialInvestigations() {
             const Icon = tab.icon;
             return (
               <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-4 py-3 text-xs font-medium border-b-2 transition-colors -mb-px ${activeTab === tab.id ? "border-blue-500 text-blue-400" : "border-transparent text-gray-500 hover:text-gray-300"}`}>
+                className={`flex items-center gap-2 px-4 py-3 text-xs font-medium border-b-2 transition-colors -mb-px ${activeTab === tab.id ? "border-blue-500 text-blue-400" : "border-transparent text-gray-500 hover:text-foreground"}`}>
                 <Icon size={13} />
                 {tab.label}
               </button>

@@ -395,7 +395,7 @@ export default function GdprComplianceDashboard() {
                         <Badge className={
                           d.status === "completed" ? "bg-green-500/20 text-green-400 border-green-500/30 text-xs" :
                           d.status === "pending" ? "bg-amber-500/20 text-amber-400 border-amber-500/30 text-xs" :
-                          "bg-gray-500/20 text-gray-400 border-gray-500/30 text-xs"
+                          "bg-gray-500/20 text-muted-foreground border-gray-500/30 text-xs"
                         }>{d.status}</Badge>
                       </div>
                       <p className="text-xs text-muted-foreground mt-0.5">
