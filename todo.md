@@ -1657,3 +1657,10 @@ Analysts and managers can register office locations and individual people (trave
 ### Priority 2 — High
 - [x] Build Demo mode at /demo — already existed, fixed light theme colors, verified visually
 - [ ] Record fresh dashboard videos with light theme
+
+## Operational Audit (Apr 2026)
+- [x] Fix 6 empty SelectItem value="" crashes (HR Investigations, KYC/AML Hub, Investigation Case Files, Exec Intel Dashboard)
+- [x] Fix AI Governance DB column mismatch (model→modelName, latencyMs→responseTime, add estimatedCost)
+- [x] Systematic browser test of 69 pages across all 8 workspaces — all rendering correctly
+- [x] Verify all sidebar links resolve to valid routes (0 broken links)
+- [x] Compile comprehensive operational audit report

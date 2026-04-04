@@ -401,7 +401,7 @@ export default function KycAmlHub() {
     overallRisk: "Low", notes: "",
   });
 
-  const { data: profiles = [], refetch , isLoading: _mainLoading, error: _mainError } = trpc.kycAml.listProfiles.useQuery({ search, status: statusFilter || undefined });
+  const { data: profiles = [], refetch , isLoading: _mainLoading, error: _mainError } = trpc.kycAml.listProfiles.useQuery({ search, status: (statusFilter && statusFilter !== "all") ? statusFilter : undefined });
   const { data: stats } = trpc.kycAml.getStats.useQuery();
   const { data: profileDetail, refetch: refetchDetail } = trpc.kycAml.getProfile.useQuery(
     { id: selectedProfile?.id ?? 0 },
@@ -529,7 +529,7 @@ export default function KycAmlHub() {
                 <SelectValue placeholder="All statuses" />
               </SelectTrigger>
               <SelectContent className="bg-card border-white/10">
-                <SelectItem value="">All statuses</SelectItem>
+                <SelectItem value="all">All statuses</SelectItem>
                 {["draft", "in_review", "approved", "escalated", "closed"].map(s => (
                   <SelectItem key={s} value={s}>{s.replace("_", " ")}</SelectItem>
                 ))}

@@ -409,7 +409,7 @@ export default function HrInvestigations() {
     incidentDescription: "", isConfidential: true,
   });
 
-  const { data: investigations = [], refetch , isLoading: _mainLoading, error: _mainError } = trpc.hrInvestigations.list.useQuery({ search, status: statusFilter || undefined });
+  const { data: investigations = [], refetch , isLoading: _mainLoading, error: _mainError } = trpc.hrInvestigations.list.useQuery({ search, status: (statusFilter && statusFilter !== "all") ? statusFilter : undefined });
   const { data: stats } = trpc.hrInvestigations.getStats.useQuery();
   const { data: invDetail, refetch: refetchDetail } = trpc.hrInvestigations.get.useQuery(
     { id: selectedInv?.id ?? 0 },
@@ -480,7 +480,7 @@ export default function HrInvestigations() {
             <SelectValue placeholder="All statuses" />
           </SelectTrigger>
           <SelectContent className="bg-card border-white/10">
-            <SelectItem value="">All statuses</SelectItem>
+            <SelectItem value="all">All statuses</SelectItem>
             {STATUSES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
           </SelectContent>
         </Select>

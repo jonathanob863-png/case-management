@@ -988,17 +988,17 @@ function ReportsTab() {
                 <SelectTrigger className="bg-card border-border"><SelectValue /></SelectTrigger>
                 <SelectContent>{["daily", "weekly", "monthly", "quarterly"].map(t => <SelectItem key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</SelectItem>)}</SelectContent>
               </Select>
-              <Select value={String(form.companyId || "")} onValueChange={v => setForm(p => ({ ...p, companyId: v ? Number(v) : undefined }))}>
+              <Select value={String(form.companyId || "all")} onValueChange={v => setForm(p => ({ ...p, companyId: v === "all" ? undefined : Number(v) }))}>
                 <SelectTrigger className="bg-card border-border"><SelectValue placeholder="All Companies" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Companies</SelectItem>
+                  <SelectItem value="all">All Companies</SelectItem>
                   {(companies || []).map((c: any) => <SelectItem key={c.id} value={String(c.id)}>{c.companyName}</SelectItem>)}
                 </SelectContent>
               </Select>
-              <Select value={String(form.execId || "")} onValueChange={v => setForm(p => ({ ...p, execId: v ? Number(v) : undefined }))}>
+              <Select value={String(form.execId || "all")} onValueChange={v => setForm(p => ({ ...p, execId: v === "all" ? undefined : Number(v) }))}>
                 <SelectTrigger className="bg-card border-border"><SelectValue placeholder="All Executives" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Executives</SelectItem>
+                  <SelectItem value="all">All Executives</SelectItem>
                   {(execs || []).map((e: any) => <SelectItem key={e.id} value={String(e.id)}>{e.fullName}</SelectItem>)}
                 </SelectContent>
               </Select>

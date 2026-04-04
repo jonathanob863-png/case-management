@@ -552,7 +552,7 @@ export default function InvestigationCaseFiles() {
   });
 
   const { data: cases = [], refetch , isLoading: _mainLoading, error: _mainError } = trpc.investigationCaseFiles.list.useQuery({
-    search, status: statusFilter || undefined, caseType: caseTypeFilter || undefined
+    search, status: (statusFilter && statusFilter !== "all") ? statusFilter : undefined, caseType: (caseTypeFilter && caseTypeFilter !== "all") ? caseTypeFilter : undefined
   });
   const { data: stats } = trpc.investigationCaseFiles.getStats.useQuery();
   const { data: caseDetail, refetch: refetchDetail } = trpc.investigationCaseFiles.get.useQuery(
@@ -623,7 +623,7 @@ export default function InvestigationCaseFiles() {
             <SelectValue placeholder="All statuses" />
           </SelectTrigger>
           <SelectContent className="bg-card border-white/10">
-            <SelectItem value="">All statuses</SelectItem>
+            <SelectItem value="all">All statuses</SelectItem>
             {STATUSES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
           </SelectContent>
         </Select>
@@ -632,7 +632,7 @@ export default function InvestigationCaseFiles() {
             <SelectValue placeholder="All types" />
           </SelectTrigger>
           <SelectContent className="bg-card border-white/10">
-            <SelectItem value="">All types</SelectItem>
+            <SelectItem value="all">All types</SelectItem>
             {CASE_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
           </SelectContent>
         </Select>
