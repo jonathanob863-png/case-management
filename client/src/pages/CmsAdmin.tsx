@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,16 +8,34 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { ArrowLeft, Plus, Trash2, Settings, FileText, Clock, Shield, AlertTriangle } from "lucide-react";
+import {
+  ArrowLeft, Plus, Trash2, FileText, Clock, AlertTriangle,
+  PlayCircle, ChevronDown, ChevronRight, Search, Filter
+} from "lucide-react";
 import { Link } from "wouter";
 
 export default function CmsAdmin() {
   const utils = trpc.useUtils();
   const [activeTab, setActiveTab] = useState<"templates" | "audit">("templates");
   const [addTemplateOpen, setAddTemplateOpen] = useState(false);
+  const [createCaseOpen, setCreateCaseOpen] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState<any>(null);
+  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
+  const [filterCategory, setFilterCategory] = useState<string>("all");
+  const [searchTerm, setSearchTerm] = useState("");
+
+  // Create case from template form
+  const [caseForm, setCaseForm] = useState({
+    title: "", region: "EMEA" as "EMEA" | "APAC" | "AMER",
+    priority: "regular" as "regular" | "high", analyst: "", analystEmail: "",
+  });
+
   const [tplForm, setTplForm] = useState({
-    name: "", category: "", defaultPhc: "", defaultAhc: "",
-    description: "", region: "all" as "all" | "EMEA" | "APAC" | "AMER",
+    name: "", category: "", subCategory: "", serviceType: "",
+    defaultPhc: "", reviewPhc: "", slaNormalPri: "", slaHiPri: "",
+    priorityDefault: "regular" as "regular" | "high",
+    description: "", searchRequirements: "", reviewChecklist: "",
+    estimatedDays: "",
   });
 
   const { data: templates = [], isLoading: tplLoading } = trpc.cms.templates.list.useQuery();
@@ -27,14 +45,24 @@ export default function CmsAdmin() {
     onSuccess: () => {
       toast.success("Template created");
       setAddTemplateOpen(false);
-      setTplForm({ name: "", category: "", defaultPhc: "", defaultAhc: "", description: "", region: "all" });
+      setTplForm({ name: "", category: "", subCategory: "", serviceType: "", defaultPhc: "", reviewPhc: "", slaNormalPri: "", slaHiPri: "", priorityDefault: "regular", description: "", searchRequirements: "", reviewChecklist: "", estimatedDays: "" });
       utils.cms.templates.list.invalidate();
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message),
   });
 
   const deleteTplMut = trpc.cms.templates.update.useMutation({
     onSuccess: () => { toast.success("Template deactivated"); utils.cms.templates.list.invalidate(); },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const createFromTplMut = trpc.cms.templates.createFromTemplate.useMutation({
+    onSuccess: (data) => {
+      toast.success(`Case ${data.caseRef} created from ${data.templateName}`);
+      setCreateCaseOpen(false);
+      setCaseForm({ title: "", region: "EMEA", priority: "regular", analyst: "", analystEmail: "" });
+      utils.cms.admin.auditLog.invalidate();
+    },
     onError: (e: any) => toast.error(e.message),
   });
 
@@ -46,10 +74,58 @@ export default function CmsAdmin() {
         toast.info("No SLA breaches detected — all cases are on track.");
       }
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message),
   });
 
-  const categories: string[] = Array.from(new Set(templates.map(t => t.category).filter(Boolean))) as string[];
+  // Group templates by category → subCategory
+  const categories = useMemo(() => {
+    const cats: string[] = Array.from(new Set(templates.map(t => (t.category as string) || "Uncategorized")));
+    return cats.sort();
+  }, [templates]);
+
+  const filteredTemplates = useMemo(() => {
+    let filtered = templates;
+    if (filterCategory !== "all") filtered = filtered.filter(t => (t.category || "Uncategorized") === filterCategory);
+    if (searchTerm) {
+      const term = searchTerm.toLowerCase();
+      filtered = filtered.filter(t =>
+        t.name.toLowerCase().includes(term) ||
+        (t.description ?? "").toLowerCase().includes(term) ||
+        (t.category ?? "").toLowerCase().includes(term)
+      );
+    }
+    return filtered;
+  }, [templates, filterCategory, searchTerm]);
+
+  const groupedTemplates = useMemo(() => {
+    const groups: Record<string, Record<string, typeof filteredTemplates>> = {};
+    filteredTemplates.forEach(t => {
+      const cat = t.category || "Uncategorized";
+      const sub = (t as any).subCategory || "General";
+      if (!groups[cat]) groups[cat] = {};
+      if (!groups[cat][sub]) groups[cat][sub] = [];
+      groups[cat][sub].push(t);
+    });
+    return groups;
+  }, [filteredTemplates]);
+
+  const toggleCategory = (cat: string) => {
+    setExpandedCategories(prev => {
+      const next = new Set(prev);
+      if (next.has(cat)) next.delete(cat); else next.add(cat);
+      return next;
+    });
+  };
+
+  const openCreateCase = (tpl: any) => {
+    setSelectedTemplate(tpl);
+    setCaseForm(f => ({
+      ...f,
+      title: "",
+      priority: (tpl as any).priorityDefault ?? "regular",
+    }));
+    setCreateCaseOpen(true);
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground p-6">
@@ -63,17 +139,13 @@ export default function CmsAdmin() {
           </Link>
           <div>
             <h1 className="text-2xl font-bold text-foreground">CMS Admin</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">Templates, configuration, and audit logs</p>
+            <p className="text-sm text-muted-foreground mt-0.5">
+              {templates.length} templates across {categories.length} categories
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            className="border-yellow-700 text-yellow-400 hover:bg-yellow-900/20 bg-transparent"
-            disabled={slaAlertMut.isPending}
-            onClick={() => slaAlertMut.mutate()}
-          >
+          <Button size="sm" variant="outline" className="border-yellow-700 text-yellow-400 hover:bg-yellow-900/20 bg-transparent" disabled={slaAlertMut.isPending} onClick={() => slaAlertMut.mutate()}>
             <AlertTriangle size={14} className="mr-1.5" />
             {slaAlertMut.isPending ? "Checking..." : "Check SLA Alerts"}
           </Button>
@@ -108,50 +180,105 @@ export default function CmsAdmin() {
       {/* Templates Tab */}
       {activeTab === "templates" && (
         <>
+          {/* Filters */}
+          <div className="flex items-center gap-3 mb-4">
+            <div className="relative flex-1 max-w-sm">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                placeholder="Search templates..."
+                className="pl-9 bg-background border-border text-foreground h-8 text-sm"
+              />
+            </div>
+            <Select value={filterCategory} onValueChange={setFilterCategory}>
+              <SelectTrigger className="w-48 bg-background border-border text-foreground h-8 text-sm">
+                <Filter size={12} className="mr-1.5" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="bg-card border-border text-foreground">
+                <SelectItem value="all">All Categories</SelectItem>
+                {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Badge variant="outline" className="text-xs text-muted-foreground border-border">
+              {filteredTemplates.length} templates
+            </Badge>
+          </div>
+
           {tplLoading && <div className="text-center py-8 text-muted-foreground">Loading templates...</div>}
-          {!tplLoading && templates.length === 0 && (
+          {!tplLoading && filteredTemplates.length === 0 && (
             <div className="text-center py-12 text-muted-foreground">
               <FileText size={32} className="mx-auto mb-3 opacity-40" />
-              <p>No templates yet. Create one to get started.</p>
+              <p>No templates found.</p>
             </div>
           )}
-          {/* Group by category */}
-          {Array.from(new Set<string>(["", ...categories])).map((cat: string) => {
-            const group = templates.filter(t => (cat === "" ? !t.category : t.category === cat));
-            if (group.length === 0) return null;
-            return (
-              <div key={cat || "uncategorized"} className="mb-5">
-                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
-                  {cat || "Uncategorized"}
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {group.map(t => (
-                    <div key={t.id} className="bg-card border border-border rounded-lg p-4 flex items-start justify-between">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="font-medium text-foreground text-sm">{t.name}</span>
 
-                          {t.isActive === false && (
-                            <Badge variant="outline" className="text-xs h-4 px-1.5 text-muted-foreground">Inactive</Badge>
-                          )}
+          {/* Grouped by Category → SubCategory */}
+          {Object.entries(groupedTemplates).sort(([a], [b]) => a.localeCompare(b)).map(([cat, subGroups]) => {
+            const isExpanded = expandedCategories.has(cat) || searchTerm.length > 0;
+            const totalInCat = Object.values(subGroups).reduce((s, arr) => s + arr.length, 0);
+            return (
+              <div key={cat} className="mb-4">
+                <button
+                  onClick={() => toggleCategory(cat)}
+                  className="flex items-center gap-2 w-full text-left py-2 px-3 rounded-md hover:bg-muted/30 transition-colors"
+                >
+                  {isExpanded ? <ChevronDown size={14} className="text-muted-foreground" /> : <ChevronRight size={14} className="text-muted-foreground" />}
+                  <span className="text-sm font-semibold text-foreground">{cat}</span>
+                  <Badge variant="outline" className="text-xs h-4 px-1.5 text-muted-foreground border-border ml-1">{totalInCat}</Badge>
+                </button>
+
+                {isExpanded && Object.entries(subGroups).sort(([a], [b]) => a.localeCompare(b)).map(([sub, tpls]) => (
+                  <div key={sub} className="ml-6 mb-3">
+                    {sub !== "General" && (
+                      <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2 mt-2">{sub}</h4>
+                    )}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {tpls.map(t => (
+                        <div key={t.id} className="bg-card border border-border rounded-lg p-3 flex items-start justify-between group">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="font-medium text-foreground text-sm">{t.name}</span>
+                              {(t as any).serviceType && (
+                                <Badge variant="outline" className="text-[10px] h-4 px-1.5 text-blue-400 border-blue-800">{(t as any).serviceType}</Badge>
+                              )}
+                              {(t as any).priorityDefault === "high" && (
+                                <Badge variant="outline" className="text-[10px] h-4 px-1.5 text-red-400 border-red-800">High Priority</Badge>
+                              )}
+                            </div>
+                            {t.description && <p className="text-xs text-muted-foreground mb-1.5 line-clamp-2">{t.description}</p>}
+                            <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
+                              {t.defaultPhc != null && t.defaultPhc > 0 && <span>PHC: {t.defaultPhc}h</span>}
+                              {t.reviewPhc != null && t.reviewPhc > 0 && <span>Review: {t.reviewPhc}h</span>}
+                              {(t as any).estimatedDays && <span>Est: {(t as any).estimatedDays}d</span>}
+                              {t.slaNormalPri && <span>SLA: {t.slaNormalPri}</span>}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 ml-2 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => openCreateCase(t)}
+                              className="h-7 px-2 border-green-800 text-green-400 hover:bg-green-900/20 bg-transparent text-xs"
+                              title="Create case from this template"
+                            >
+                              <PlayCircle size={12} className="mr-1" /> Use
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => { if (confirm(`Deactivate template "${t.name}"?`)) deleteTplMut.mutate({ id: t.id, isActive: false }); }}
+                              className="h-7 w-7 p-0 border-border text-muted-foreground hover:text-red-400 hover:border-red-900/50 bg-transparent"
+                            >
+                              <Trash2 size={12} />
+                            </Button>
+                          </div>
                         </div>
-                        {t.description && <p className="text-xs text-muted-foreground mb-1.5 line-clamp-2">{t.description}</p>}
-                        <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                          {t.defaultPhc != null && <span>PHC: {t.defaultPhc}h</span>}
-                          {t.reviewPhc != null && <span>Review PHC: {t.reviewPhc}h</span>}
-                        </div>
-                      </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => { if (confirm(`Deactivate template "${t.name}"?`)) deleteTplMut.mutate({ id: t.id, isActive: false }); }}
-                        className="h-7 w-7 p-0 border-border text-muted-foreground hover:text-red-400 hover:border-red-900/50 bg-transparent ml-2 flex-shrink-0"
-                      >
-                        <Trash2 size={12} />
-                      </Button>
+                      ))}
                     </div>
-                  ))}
-                </div>
+                  </div>
+                ))}
               </div>
             );
           })}
@@ -169,7 +296,7 @@ export default function CmsAdmin() {
             </div>
           )}
           <div className="space-y-1.5">
-            {auditLog.map(entry => (
+            {auditLog.map((entry: any) => (
               <div key={entry.id} className="bg-card border border-border rounded-lg px-4 py-2.5 flex items-center gap-3">
                 <div className="w-2 h-2 rounded-full flex-shrink-0 bg-primary" />
                 <span className="text-xs text-muted-foreground w-36 flex-shrink-0">{new Date(entry.createdAt).toLocaleString()}</span>
@@ -182,37 +309,74 @@ export default function CmsAdmin() {
         </>
       )}
 
-      {/* Add Template Dialog */}
+      {/* Add Template Dialog — Enhanced */}
       <Dialog open={addTemplateOpen} onOpenChange={setAddTemplateOpen}>
-        <DialogContent className="bg-card border-border text-foreground">
+        <DialogContent className="bg-card border-border text-foreground max-w-2xl">
           <DialogHeader>
             <DialogTitle>New Case Template</DialogTitle>
           </DialogHeader>
-          <div className="space-y-3 mt-2">
+          <div className="space-y-3 mt-2 max-h-[60vh] overflow-y-auto pr-1">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-muted-foreground">Template Name *</Label>
-                <Input value={tplForm.name} onChange={e => setTplForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. Due Diligence" className="mt-1 bg-background border-border text-foreground" />
+                <Input value={tplForm.name} onChange={e => setTplForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. Enhanced Due Diligence" className="mt-1 bg-background border-border text-foreground" />
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground">Category</Label>
-                <Input value={tplForm.category} onChange={e => setTplForm(f => ({ ...f, category: e.target.value }))} placeholder="e.g. Investigations" className="mt-1 bg-background border-border text-foreground" />
+                <Input value={tplForm.category} onChange={e => setTplForm(f => ({ ...f, category: e.target.value }))} placeholder="e.g. Due Diligence" className="mt-1 bg-background border-border text-foreground" />
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <Label className="text-xs text-muted-foreground">Sub-Category</Label>
+                <Input value={tplForm.subCategory} onChange={e => setTplForm(f => ({ ...f, subCategory: e.target.value }))} placeholder="e.g. Corporate" className="mt-1 bg-background border-border text-foreground" />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground">Service Type</Label>
+                <Input value={tplForm.serviceType} onChange={e => setTplForm(f => ({ ...f, serviceType: e.target.value }))} placeholder="e.g. DDRS" className="mt-1 bg-background border-border text-foreground" />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground">Default Priority</Label>
+                <Select value={tplForm.priorityDefault} onValueChange={(v: "regular" | "high") => setTplForm(f => ({ ...f, priorityDefault: v }))}>
+                  <SelectTrigger className="mt-1 bg-background border-border text-foreground">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-card border-border text-foreground">
+                    <SelectItem value="regular">Regular</SelectItem>
+                    <SelectItem value="high">High</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <div>
                 <Label className="text-xs text-muted-foreground">Default PHC (hrs)</Label>
                 <Input type="number" value={tplForm.defaultPhc} onChange={e => setTplForm(f => ({ ...f, defaultPhc: e.target.value }))} placeholder="0" className="mt-1 bg-background border-border text-foreground" />
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground">Review PHC (hrs)</Label>
-                <Input type="number" value={tplForm.defaultAhc} onChange={e => setTplForm(f => ({ ...f, defaultAhc: e.target.value }))} placeholder="0" className="mt-1 bg-background border-border text-foreground" />
+                <Input type="number" value={tplForm.reviewPhc} onChange={e => setTplForm(f => ({ ...f, reviewPhc: e.target.value }))} placeholder="0" className="mt-1 bg-background border-border text-foreground" />
               </div>
-
+              <div>
+                <Label className="text-xs text-muted-foreground">Est. Days</Label>
+                <Input type="number" value={tplForm.estimatedDays} onChange={e => setTplForm(f => ({ ...f, estimatedDays: e.target.value }))} placeholder="5" className="mt-1 bg-background border-border text-foreground" />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground">SLA Normal</Label>
+                <Input value={tplForm.slaNormalPri} onChange={e => setTplForm(f => ({ ...f, slaNormalPri: e.target.value }))} placeholder="5 BD" className="mt-1 bg-background border-border text-foreground" />
+              </div>
             </div>
             <div>
               <Label className="text-xs text-muted-foreground">Description</Label>
               <Textarea value={tplForm.description} onChange={e => setTplForm(f => ({ ...f, description: e.target.value }))} placeholder="Template description..." rows={2} className="mt-1 bg-background border-border text-foreground" />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground">Search Requirements</Label>
+              <Textarea value={tplForm.searchRequirements} onChange={e => setTplForm(f => ({ ...f, searchRequirements: e.target.value }))} placeholder="List required searches (one per line)..." rows={3} className="mt-1 bg-background border-border text-foreground" />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground">Review Checklist</Label>
+              <Textarea value={tplForm.reviewChecklist} onChange={e => setTplForm(f => ({ ...f, reviewChecklist: e.target.value }))} placeholder="QC checklist items (one per line)..." rows={3} className="mt-1 bg-background border-border text-foreground" />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" onClick={() => setAddTemplateOpen(false)} className="border-border text-muted-foreground bg-transparent">Cancel</Button>
@@ -221,16 +385,123 @@ export default function CmsAdmin() {
                 createTplMut.mutate({
                   name: tplForm.name,
                   category: tplForm.category || undefined,
+                  subCategory: tplForm.subCategory || undefined,
+                  serviceType: tplForm.serviceType || undefined,
                   defaultPhc: tplForm.defaultPhc ? parseFloat(tplForm.defaultPhc) : undefined,
-                  reviewPhc: tplForm.defaultAhc ? parseFloat(tplForm.defaultAhc) : undefined,
+                  reviewPhc: tplForm.reviewPhc ? parseFloat(tplForm.reviewPhc) : undefined,
+                  slaNormalPri: tplForm.slaNormalPri || undefined,
+                  slaHiPri: tplForm.slaHiPri || undefined,
+                  priorityDefault: tplForm.priorityDefault,
                   description: tplForm.description || undefined,
-
+                  searchRequirements: tplForm.searchRequirements || undefined,
+                  reviewChecklist: tplForm.reviewChecklist || undefined,
+                  estimatedDays: tplForm.estimatedDays ? parseInt(tplForm.estimatedDays) : undefined,
                 });
               }} disabled={createTplMut.isPending} className="bg-primary hover:bg-[#1a7fd4] text-foreground">
                 {createTplMut.isPending ? "Creating..." : "Create Template"}
               </Button>
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Create Case from Template Dialog */}
+      <Dialog open={createCaseOpen} onOpenChange={setCreateCaseOpen}>
+        <DialogContent className="bg-card border-border text-foreground">
+          <DialogHeader>
+            <DialogTitle>Create Case from Template</DialogTitle>
+          </DialogHeader>
+          {selectedTemplate && (
+            <div className="space-y-3 mt-2">
+              <div className="bg-muted/30 border border-border rounded-md p-3">
+                <div className="flex items-center gap-2 mb-1">
+                  <FileText size={14} className="text-primary" />
+                  <span className="text-sm font-medium text-foreground">{selectedTemplate.name}</span>
+                </div>
+                <p className="text-xs text-muted-foreground">{selectedTemplate.description || "No description"}</p>
+                <div className="flex gap-3 mt-2 text-xs text-muted-foreground">
+                  {selectedTemplate.defaultPhc > 0 && <span>PHC: {selectedTemplate.defaultPhc}h</span>}
+                  {(selectedTemplate as any).estimatedDays && <span>Est: {(selectedTemplate as any).estimatedDays} days</span>}
+                  {selectedTemplate.slaNormalPri && <span>SLA: {selectedTemplate.slaNormalPri}</span>}
+                </div>
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground">Case Title *</Label>
+                <Input value={caseForm.title} onChange={e => setCaseForm(f => ({ ...f, title: e.target.value }))} placeholder="e.g. Subject Name — Due Diligence" className="mt-1 bg-background border-border text-foreground" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-xs text-muted-foreground">Region</Label>
+                  <Select value={caseForm.region} onValueChange={(v: "EMEA" | "APAC" | "AMER") => setCaseForm(f => ({ ...f, region: v }))}>
+                    <SelectTrigger className="mt-1 bg-background border-border text-foreground">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-card border-border text-foreground">
+                      <SelectItem value="EMEA">EMEA</SelectItem>
+                      <SelectItem value="APAC">APAC</SelectItem>
+                      <SelectItem value="AMER">AMER</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground">Priority</Label>
+                  <Select value={caseForm.priority} onValueChange={(v: "regular" | "high") => setCaseForm(f => ({ ...f, priority: v }))}>
+                    <SelectTrigger className="mt-1 bg-background border-border text-foreground">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-card border-border text-foreground">
+                      <SelectItem value="regular">Regular</SelectItem>
+                      <SelectItem value="high">High</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-xs text-muted-foreground">Assign Analyst (optional)</Label>
+                  <Input value={caseForm.analyst} onChange={e => setCaseForm(f => ({ ...f, analyst: e.target.value }))} placeholder="Analyst name" className="mt-1 bg-background border-border text-foreground" />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground">Analyst Email</Label>
+                  <Input value={caseForm.analystEmail} onChange={e => setCaseForm(f => ({ ...f, analystEmail: e.target.value }))} placeholder="analyst@company.com" className="mt-1 bg-background border-border text-foreground" />
+                </div>
+              </div>
+
+              {/* Show search requirements if template has them */}
+              {(selectedTemplate as any).searchRequirements && (
+                <div className="bg-blue-900/10 border border-blue-800/30 rounded-md p-3">
+                  <h4 className="text-xs font-semibold text-blue-400 mb-1">Required Searches</h4>
+                  <pre className="text-xs text-muted-foreground whitespace-pre-wrap">{(selectedTemplate as any).searchRequirements}</pre>
+                </div>
+              )}
+
+              {/* Show review checklist if template has one */}
+              {(selectedTemplate as any).reviewChecklist && (
+                <div className="bg-green-900/10 border border-green-800/30 rounded-md p-3">
+                  <h4 className="text-xs font-semibold text-green-400 mb-1">QC Review Checklist</h4>
+                  <pre className="text-xs text-muted-foreground whitespace-pre-wrap">{(selectedTemplate as any).reviewChecklist}</pre>
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button variant="outline" onClick={() => setCreateCaseOpen(false)} className="border-border text-muted-foreground bg-transparent">Cancel</Button>
+                <Button onClick={() => {
+                  if (!caseForm.title.trim()) return toast.error("Case title required");
+                  createFromTplMut.mutate({
+                    templateId: selectedTemplate.id,
+                    title: caseForm.title,
+                    region: caseForm.region,
+                    priority: caseForm.priority,
+                    analyst: caseForm.analyst || undefined,
+                    analystEmail: caseForm.analystEmail || undefined,
+                  });
+                }} disabled={createFromTplMut.isPending} className="bg-green-600 hover:bg-green-700 text-white">
+                  <PlayCircle size={14} className="mr-1.5" />
+                  {createFromTplMut.isPending ? "Creating..." : "Create Case"}
+                </Button>
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

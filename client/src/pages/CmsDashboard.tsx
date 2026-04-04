@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import SopDownloadButton from "@/components/SopDownloadButton";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -10,7 +10,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Plus, Search, RefreshCw, Archive, Trash2, ChevronDown, ChevronUp, ExternalLink, Users, BarChart2, Calendar, FileText, Shield, Settings, Zap, Sparkles, Pencil, Bot, Copy, CheckCheck, Recycle, RotateCcw, Globe, AlertTriangle, Link2 } from "lucide-react";
+import { Plus, Search, RefreshCw, Archive, Trash2, ChevronDown, ChevronUp, ExternalLink, Users, BarChart2, Calendar, FileText, Shield, Settings, Zap, Sparkles, Pencil, Bot, Copy, CheckCheck, Recycle, RotateCcw, Globe, AlertTriangle, Link2, Clock, Timer, History, UserCheck } from "lucide-react";
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { Link, useLocation } from "wouter";
 import { WorkflowProgressBar } from "@/components/WorkflowProgressBar";
 import { RagRecommendationPanel } from "@/components/RagRecommendationPanel";
@@ -286,6 +287,51 @@ export default function CmsDashboard() {
     { enabled: expandedCase !== null }
   );
 
+  // ─── Stage Transitions for expanded case ──────────────────────────────────
+  const { data: stageTransitions = [] } = trpc.cms.admin.getStageTransitions.useQuery(
+    { caseId: expandedCase! },
+    { enabled: expandedCase !== null }
+  );
+
+  // ─── On-shift analysts ────────────────────────────────────────────────────
+  const { data: onShiftAnalysts = [] } = trpc.cms.admin.getOnShiftAnalysts.useQuery(
+    { region: regionFilter !== "all" ? regionFilter as any : undefined },
+    { staleTime: 300_000 }
+  );
+  const onShiftNames = useMemo(() => new Set(onShiftAnalysts.map(a => a.name)), [onShiftAnalysts]);
+
+  // ─── Timer helpers ────────────────────────────────────────────────────────
+  function formatElapsed(ms: number): string {
+    const totalMins = Math.floor(ms / 60000);
+    if (totalMins < 60) return `${totalMins}m`;
+    const hours = Math.floor(totalMins / 60);
+    const mins = totalMins % 60;
+    if (hours < 24) return `${hours}h ${mins}m`;
+    const days = Math.floor(hours / 24);
+    const remHours = hours % 24;
+    return `${days}d ${remHours}h`;
+  }
+
+  function getSlaInfo(c: typeof cases[0]): { label: string; color: string; pct: number } | null {
+    if (!c.dueDate) return null;
+    const due = new Date(c.dueDate).getTime();
+    const now = Date.now();
+    const remaining = due - now;
+    const daysLeft = remaining / 86400000;
+    if (c.status === "completed") return { label: "Done", color: "oklch(0.680 0.180 145)", pct: 100 };
+    if (daysLeft < 0) return { label: `${Math.abs(Math.ceil(daysLeft))}d overdue`, color: "oklch(0.580 0.240 27)", pct: 100 };
+    if (daysLeft < 1) return { label: `<1d left`, color: "oklch(0.580 0.240 27)", pct: 90 };
+    if (daysLeft < 3) return { label: `${Math.ceil(daysLeft)}d left`, color: "oklch(0.720 0.190 65)", pct: 70 };
+    return { label: `${Math.ceil(daysLeft)}d left`, color: "oklch(0.680 0.180 145)", pct: Math.min(50, Math.round((1 - daysLeft / 30) * 100)) };
+  }
+
+  function getElapsedInfo(c: typeof cases[0]): string | null {
+    const start = (c as any).startedAt;
+    if (!start) return null;
+    const elapsed = Date.now() - new Date(start).getTime();
+    return formatElapsed(elapsed);
+  }
+
   function handleCreate() {
     if (!form.title.trim()) return toast.error("Title required");
     createMut.mutate({
@@ -499,6 +545,53 @@ export default function CmsDashboard() {
                 <span className="text-xs text-muted-foreground w-12 text-center hidden sm:block">{c.region}</span>
                 {c.analyst && <span className="text-xs text-muted-foreground w-24 truncate hidden sm:block">{c.analyst}</span>}
                 {c.phc != null && c.phc > 0 && <span className="text-xs text-muted-foreground w-16 text-right hidden sm:block">{c.phc}h PHC</span>}
+                {/* SLA Countdown */}
+                {(() => {
+                  const sla = getSlaInfo(c);
+                  if (!sla) return null;
+                  return (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="text-xs font-medium px-1.5 py-0.5 rounded hidden sm:inline-flex items-center gap-1" style={{ background: `${sla.color}1a`, color: sla.color, border: `1px solid ${sla.color}33` }}>
+                          <Timer size={10} />{sla.label}
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent side="top" className="text-xs">
+                        SLA Due: {c.dueDate ? new Date(c.dueDate).toLocaleDateString() : "—"}
+                      </TooltipContent>
+                    </Tooltip>
+                  );
+                })()}
+                {/* Elapsed Time */}
+                {(() => {
+                  const elapsed = getElapsedInfo(c);
+                  if (!elapsed) return null;
+                  return (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="text-xs text-muted-foreground hidden sm:inline-flex items-center gap-1">
+                          <Clock size={10} />{elapsed}
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent side="top" className="text-xs">
+                        Time since case started
+                      </TooltipContent>
+                    </Tooltip>
+                  );
+                })()}
+                {/* On-shift indicator */}
+                {c.analyst && onShiftNames.has(c.analyst) && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="hidden sm:inline-flex items-center">
+                        <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent side="top" className="text-xs">
+                      {c.analyst} is on shift
+                    </TooltipContent>
+                  </Tooltip>
+                )}
               </div>
 
               {expandedCase === c.id ? <ChevronUp size={14} className="text-muted-foreground" /> : <ChevronDown size={14} className="text-muted-foreground" />}
@@ -527,6 +620,102 @@ export default function CmsDashboard() {
                     />
                   </div>
                 )}
+                {/* SLA & Elapsed Time Bar */}
+                {((c as any).startedAt || c.dueDate) && (
+                  <div className="mb-4 p-3 rounded-lg" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
+                    <div className="flex items-center gap-1.5 mb-2">
+                      <Timer size={12} className="text-muted-foreground" />
+                      <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Timers</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      {/* Elapsed */}
+                      {(c as any).startedAt && (
+                        <div className="flex items-center gap-2">
+                          <Clock size={14} className="text-primary flex-shrink-0" />
+                          <div>
+                            <div className="text-xs text-muted-foreground">Elapsed</div>
+                            <div className="text-sm font-semibold text-foreground">{getElapsedInfo(c) ?? "—"}</div>
+                          </div>
+                        </div>
+                      )}
+                      {/* SLA Countdown */}
+                      {c.dueDate && (() => {
+                        const sla = getSlaInfo(c);
+                        return sla ? (
+                          <div className="flex items-center gap-2">
+                            <Timer size={14} style={{ color: sla.color }} className="flex-shrink-0" />
+                            <div>
+                              <div className="text-xs text-muted-foreground">SLA</div>
+                              <div className="text-sm font-semibold" style={{ color: sla.color }}>{sla.label}</div>
+                            </div>
+                          </div>
+                        ) : null;
+                      })()}
+                      {/* Due Date */}
+                      {c.dueDate && (
+                        <div className="flex items-center gap-2">
+                          <Calendar size={14} className="text-muted-foreground flex-shrink-0" />
+                          <div>
+                            <div className="text-xs text-muted-foreground">Due Date</div>
+                            <div className="text-sm font-semibold text-foreground">{new Date(c.dueDate).toLocaleDateString()}</div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Stage Timeline */}
+                {stageTransitions.length > 0 && (
+                  <div className="mb-4 p-3 rounded-lg" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
+                    <div className="flex items-center gap-1.5 mb-3">
+                      <History size={12} className="text-muted-foreground" />
+                      <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Stage Timeline</span>
+                    </div>
+                    <div className="flex items-center gap-0 overflow-x-auto pb-1">
+                      {stageTransitions.map((t, i) => (
+                        <div key={t.id} className="flex items-center">
+                          {/* Stage node */}
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <div className="flex flex-col items-center min-w-[70px]">
+                                <div
+                                  className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold"
+                                  style={{
+                                    background: `${STATUS_COLORS[t.toStage] ?? "var(--muted)"}25`,
+                                    color: STATUS_COLORS[t.toStage] ?? "var(--muted-foreground)",
+                                    border: `2px solid ${STATUS_COLORS[t.toStage] ?? "var(--border)"}`,
+                                  }}
+                                >
+                                  {i + 1}
+                                </div>
+                                <span className="text-[10px] text-muted-foreground mt-1 text-center leading-tight">
+                                  {STATUS_LABELS[t.toStage] ?? t.toStage}
+                                </span>
+                                {t.durationMinutes != null && (
+                                  <span className="text-[9px] font-mono mt-0.5" style={{ color: STATUS_COLORS[t.fromStage] ?? "var(--muted-foreground)" }}>
+                                    {t.durationMinutes < 60 ? `${t.durationMinutes}m` : `${Math.floor(t.durationMinutes / 60)}h ${t.durationMinutes % 60}m`}
+                                  </span>
+                                )}
+                              </div>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="text-xs max-w-[200px]">
+                              <div>{STATUS_LABELS[t.fromStage] ?? t.fromStage} → {STATUS_LABELS[t.toStage] ?? t.toStage}</div>
+                              {t.changedBy && <div className="text-muted-foreground">By: {t.changedBy}</div>}
+                              {t.transitionedAt && <div className="text-muted-foreground">{new Date(t.transitionedAt).toLocaleString()}</div>}
+                              {t.durationMinutes != null && <div className="text-muted-foreground">Time in prev stage: {t.durationMinutes < 60 ? `${t.durationMinutes}m` : `${Math.floor(t.durationMinutes / 60)}h ${t.durationMinutes % 60}m`}</div>}
+                            </TooltipContent>
+                          </Tooltip>
+                          {/* Connector line */}
+                          {i < stageTransitions.length - 1 && (
+                            <div className="w-6 h-0.5 mx-0.5" style={{ background: STATUS_COLORS[t.toStage] ?? "var(--border)" }} />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
                   <div>
                     <Label className="text-xs text-muted-foreground">Status</Label>
@@ -557,7 +746,15 @@ export default function CmsDashboard() {
                   </div>
                   <div>
                     <Label className="text-xs text-muted-foreground">Analyst</Label>
-                    <p className="text-sm text-foreground mt-1">{c.analyst ?? "—"}</p>
+                    <p className="text-sm text-foreground mt-1 flex items-center gap-1.5">
+                      {c.analyst ?? "—"}
+                      {c.analyst && onShiftNames.has(c.analyst) && (
+                        <span className="inline-flex items-center gap-1 text-[10px] text-green-500 bg-green-500/10 px-1.5 py-0.5 rounded-full">
+                          <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                          On Shift
+                        </span>
+                      )}
+                    </p>
                   </div>
                   <div>
                     <Label className="text-xs text-muted-foreground">Reviewer</Label>
@@ -892,6 +1089,33 @@ export default function CmsDashboard() {
                     {smartAssignMut.isPending ? <RefreshCw size={12} className="animate-spin" /> : <Sparkles size={12} />}
                   </Button>
                 </div>
+                {/* On-shift quick-pick */}
+                {onShiftAnalysts.length > 0 && (
+                  <div className="mt-2">
+                    <div className="flex items-center gap-1.5 mb-1">
+                      <UserCheck size={10} className="text-green-500" />
+                      <span className="text-[10px] text-green-500 font-medium uppercase tracking-wider">On Shift Today</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {onShiftAnalysts.map(a => (
+                        <button
+                          key={a.name}
+                          type="button"
+                          className={`text-[10px] px-2 py-0.5 rounded-full border transition-colors ${
+                            form.analyst === a.name
+                              ? "bg-green-500/20 border-green-500/50 text-green-400"
+                              : "border-border text-muted-foreground hover:border-green-500/30 hover:text-foreground"
+                          }`}
+                          onClick={() => setForm(f => ({ ...f, analyst: a.name, analystEmail: a.email }))}
+                          title={`${a.shiftType} shift · ${a.region} · ${a.smeProducts || "General"}`}
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block mr-1" />
+                          {a.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {smartAssignResult && (
                   <div className="mt-2 space-y-2">
                     <p className="text-xs text-purple-400 leading-tight">

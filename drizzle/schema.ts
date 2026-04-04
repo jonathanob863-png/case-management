@@ -262,6 +262,7 @@ export const cases = mysqlTable("cases", {
   phc: float("phc").default(0),                      // Projected Hours to Complete
   ahc: float("ahc").default(0),                      // Actual Hours to Complete
   dueDate: timestamp("dueDate"),
+  startedAt: timestamp("startedAt"),                  // Auto-set when status first changes to in_progress
   completedDate: timestamp("completedDate"),
   notes: text("notes"),
   isMonitoring: boolean("isMonitoring").default(false),

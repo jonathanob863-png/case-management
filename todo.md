@@ -1730,3 +1730,27 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add SOP for Detection Engine module
 - [x] Add SOP for OSINT Search Automation module
 - [x] Add SOP for Threat Intelligence Feed module
+
+## CMS Deep Dive & Enhancement (Apr 2026)
+- [x] Research best-in-class case management systems (WKS, ArkCase, Kanvas, Carton, Cortex XSIAM, CaseIQ)
+- [x] Audit end-to-end workflow: case creation → assignment → in-progress → closed
+- [x] Expand case templates with sub-categories, priority levels, and full product coverage (33 templates)
+- [x] Add "Create Case from Template" button on each template card
+- [x] Build automated case timers — auto-calculate time-to-complete (startedAt → completedDate)
+- [x] Add stage-level timestamps — track time spent in each workflow stage (case_stage_transitions table)
+- [x] Wire schedule into case assignment — show on-shift analysts in assignment dropdown + quick-pick buttons
+- [x] Add SLA countdown timers visible on case cards (color-coded badges with tooltips)
+- [ ] Add region-aware business hours for SLA calculations (EMEA/APAC/AMER)
+- [x] Build workflow auto-advance — auto-advance stage when QC approves
+- [x] Seed report templates for all products with sections, search requirements, review checklists (8 templates)
+- [ ] Test full end-to-end case lifecycle
+
+## CmsDashboard UI Enhancements (Apr 2026)
+- [x] Add SLA countdown badge on case cards (color-coded: green/amber/red based on days remaining)
+- [x] Add elapsed time indicator on case cards (time since startedAt)
+- [x] Add on-shift analyst green pulse indicator on case cards
+- [x] Add Timers section in expanded case detail (Elapsed, SLA, Due Date)
+- [x] Add Stage Timeline visualization in expanded case detail (connected nodes with duration)
+- [x] Add on-shift analyst badge next to analyst name in expanded detail
+- [x] Add on-shift analyst quick-pick buttons in Create Case dialog
+- [x] Fix aiGovernance.ts raw Error throw → TRPCError (test fix)

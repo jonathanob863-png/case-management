@@ -182,8 +182,48 @@ export const cmsRouter = router({
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const { id, ...rest } = input;
         const updateData: any = { ...rest };
-        if (rest.status === "completed") updateData.completedDate = new Date();
+
+        // ─── Automated Timer Logic ──────────────────────────────────
+        // Fetch current case state BEFORE update to detect transitions
+        const currentRows = await db.select().from(cases).where(and(eq(cases.id, id), isNull(cases.deletedAt))).limit(1);
+        const currentCase = currentRows[0];
+        if (!currentCase) throw new TRPCError({ code: "NOT_FOUND", message: "Case not found" });
+
+        // Auto-set startedAt when case moves to in_progress for the first time
+        if (rest.status === "in_progress" && !(currentCase as any).startedAt) {
+          updateData.startedAt = new Date();
+        }
+        // Auto-set completedDate when case moves to completed
+        if (rest.status === "completed") {
+          updateData.completedDate = new Date();
+        }
+
         await db.update(cases).set(updateData).where(and(eq(cases.id, id), isNull(cases.deletedAt)));
+
+        // ─── Stage Transition Tracking ──────────────────────────────
+        // Log status transitions for time-in-stage analysis
+        if (rest.status && rest.status !== currentCase.status) {
+          const fromStage = currentCase.status ?? "new";
+          const toStage = rest.status;
+          // Calculate duration in previous stage (minutes)
+          let durationMinutes: number | null = null;
+          try {
+            const prevTransitions = await rawQuery(`SELECT transitionedAt FROM case_stage_transitions WHERE caseId = ? ORDER BY id DESC LIMIT 1`, [id]);
+            const lastTransition = (prevTransitions as any)?.[0]?.[0];
+            if (lastTransition?.transitionedAt) {
+              durationMinutes = Math.round((Date.now() - new Date(lastTransition.transitionedAt).getTime()) / 60000);
+            } else if (currentCase.createdAt) {
+              durationMinutes = Math.round((Date.now() - new Date(currentCase.createdAt).getTime()) / 60000);
+            }
+          } catch (_) { /* ignore */ }
+          try {
+            await rawExecute(
+              `INSERT INTO case_stage_transitions (tenantId, caseId, caseRef, fromStage, toStage, changedBy, changedByEmail, durationMinutes, transitionedAt) VALUES (1, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+              [id, currentCase.caseRef ?? "", fromStage, toStage, ctx.user.name ?? "", ctx.user.email ?? "", durationMinutes]
+            );
+          } catch (_) { /* ignore */ }
+        }
+
         const rows = await db.select().from(cases).where(and(eq(cases.id, id), isNull(cases.deletedAt))).limit(1);
         if (rows[0]) {
           await logAudit(db, "CASE_UPDATED", ctx.user.email ?? "", ctx.user.name ?? "", rows[0].caseRef, `Updated fields: ${Object.keys(rest).join(", ")}`);
@@ -592,23 +632,38 @@ export const cmsRouter = router({
       }),
   }),
 
-  // ── Templates ──────────────────────────────────────────────────────────────
+   // ── Templates ──────────────────────────────────────────────────────────────────────────
   templates: router({
     list: protectedProcedure.query(async () => {
       const db = await getDb();
       if (!db) return [];
       return db.select().from(caseTemplates).where(eq(caseTemplates.isActive, true)).orderBy(caseTemplates.name);
     }),
-
+    listByCategory: protectedProcedure
+      .input(z.object({ category: z.string().max(256).optional(), serviceType: z.string().max(256).optional() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        const conditions: any[] = [eq(caseTemplates.isActive, true)];
+        if (input.category) conditions.push(eq(caseTemplates.category, input.category));
+        if (input.serviceType) conditions.push(eq((caseTemplates as any).serviceType, input.serviceType));
+        return db.select().from(caseTemplates).where(and(...conditions)).orderBy(caseTemplates.name);
+      }),
     create: protectedProcedure
       .input(z.object({
-        name: z.string().min(1),
+        name: z.string().min(1).max(512),
         category: z.string().max(1024).optional(),
+        subCategory: z.string().max(1024).optional(),
+        serviceType: z.string().max(256).optional(),
         description: z.string().max(100000).optional(),
         defaultPhc: z.number().optional(),
         reviewPhc: z.number().optional(),
         slaNormalPri: z.string().max(1024).optional(),
         slaHiPri: z.string().max(1024).optional(),
+        priorityDefault: z.enum(["regular", "high"]).optional(),
+        searchRequirements: z.string().max(100000).optional(),
+        reviewChecklist: z.string().max(100000).optional(),
+        estimatedDays: z.number().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
@@ -617,17 +672,22 @@ export const cmsRouter = router({
         await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       }),
-
     update: protectedProcedure
       .input(z.object({
         id: z.number(),
         name: z.string().max(512).optional(),
         category: z.string().max(1024).optional(),
+        subCategory: z.string().max(1024).optional(),
+        serviceType: z.string().max(256).optional(),
         description: z.string().max(100000).optional(),
         defaultPhc: z.number().optional(),
         reviewPhc: z.number().optional(),
         slaNormalPri: z.string().max(1024).optional(),
         slaHiPri: z.string().max(1024).optional(),
+        priorityDefault: z.enum(["regular", "high"]).optional(),
+        searchRequirements: z.string().max(100000).optional(),
+        reviewChecklist: z.string().max(100000).optional(),
+        estimatedDays: z.number().optional(),
         isActive: z.boolean().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
@@ -637,6 +697,56 @@ export const cmsRouter = router({
         await db.update(caseTemplates).set(rest).where(eq(caseTemplates.id, id));
         await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
+      }),
+    // ─── Create Case from Template (one-click) ───────────────────────
+    createFromTemplate: protectedProcedure
+      .input(z.object({
+        templateId: z.number(),
+        title: z.string().min(1).max(512),
+        region: z.enum(["EMEA", "APAC", "AMER"]),
+        priority: z.enum(["regular", "high"]).optional(),
+        analyst: z.string().max(1024).optional(),
+        analystEmail: z.string().max(320).optional(),
+        dueDate: z.date().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        // Fetch the template
+        const tplRows = await db.select().from(caseTemplates).where(eq(caseTemplates.id, input.templateId)).limit(1);
+        const tpl = tplRows[0];
+        if (!tpl) throw new TRPCError({ code: "NOT_FOUND", message: "Template not found" });
+        // Generate case ref
+        const countResult = await rawQuery(`SELECT COUNT(*) as cnt FROM cases`, []);
+        const count = ((countResult as any)?.[0]?.[0]?.cnt ?? 0) + 1;
+        const prefix = (tpl.category ?? "GEN").substring(0, 3).toUpperCase();
+        const caseRef = `${prefix}-${String(count).padStart(5, "0")}`;
+        // Calculate due date from template estimatedDays if not provided
+        let dueDate = input.dueDate;
+        if (!dueDate && (tpl as any).estimatedDays) {
+          dueDate = new Date();
+          dueDate.setDate(dueDate.getDate() + (tpl as any).estimatedDays);
+        }
+        // Create the case with template defaults
+        await db.insert(cases).values({
+          tenantId: 1,
+          caseRef,
+          title: input.title,
+          template: tpl.name,
+          type: (tpl as any).serviceType ?? tpl.category ?? "General",
+          status: "new",
+          priority: input.priority ?? (tpl as any).priorityDefault ?? "regular",
+          region: input.region,
+          analyst: input.analyst ?? null,
+          analystEmail: input.analystEmail ?? null,
+          phc: tpl.defaultPhc ?? 0,
+          dueDate: dueDate ?? null,
+          notes: tpl.description ?? null,
+        });
+        // Log audit
+        await logAudit(db, "CASE_CREATED_FROM_TEMPLATE", ctx.user.email ?? "", ctx.user.name ?? "", caseRef, `Created from template: ${tpl.name}`);
+        await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
+        return { success: true, caseRef, templateName: tpl.name };
       }),
   }),
 
@@ -1004,22 +1114,85 @@ export const cmsRouter = router({
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-         const members = await db.select().from(teamMembers).where(and(eq(teamMembers.region, input.region), eq(teamMembers.isActive, true)));
+        const members = await db.select().from(teamMembers).where(and(eq(teamMembers.region, input.region), eq(teamMembers.isActive, true)));
         const activeCases = await db.select().from(cases).where(and(eq(cases.region, input.region)));
+
+        // ─── Schedule-Aware: Check who's on shift today ──────────────
+        const today = new Date().toISOString().split("T")[0];
+        let onShiftNames: string[] = [];
+        try {
+          const scheduleRows = await rawQuery(
+            `SELECT analystName FROM analyst_schedules WHERE scheduleDate = ? AND shiftType != 'off' AND shiftType != 'pto'`,
+            [today]
+          );
+          onShiftNames = ((scheduleRows as any)?.[0] ?? []).map((r: any) => r.analystName);
+        } catch (_) { /* ignore if table doesn't exist */ }
+
         const workloadData = members.map(m => {
           const leadCount = activeCases.filter(c => c.analyst === m.name && c.status !== 'completed').length;
-          return { name: m.name, role: m.role ?? 'Analyst', activeCases: leadCount, sme: m.smeProducts ?? 'none' };
+          const isOnShift = onShiftNames.length === 0 || onShiftNames.includes(m.name);
+          return { name: m.name, role: m.role ?? 'Analyst', activeCases: leadCount, sme: m.smeProducts ?? 'none', onShift: isOnShift };
         });
-        const workloadSummary = workloadData.map(m => `${m.name} (${m.role}): ${m.activeCases} active cases, SME: ${m.sme}`).join("\n");
+        const workloadSummary = workloadData.map(m => `${m.name} (${m.role}): ${m.activeCases} active cases, SME: ${m.sme}, On Shift Today: ${m.onShift ? 'YES' : 'NO'}`).join("\n");
         const response = await invokeLLM({
           messages: [
-            { role: "system", content: "You are a case assignment assistant. Suggest the best analyst for a case based on workload and expertise. Reply with JSON: { analyst: string, reason: string }" },
-            { role: "user", content: `Case: "${input.title}" (Template: ${input.template ?? "Unknown"})\nRegion: ${input.region}\n\nTeam workload:\n${workloadSummary}` },
+            { role: "system", content: "You are a case assignment assistant. Suggest the best analyst for a case based on workload, expertise, and schedule availability. STRONGLY prefer analysts who are ON SHIFT today. Reply with JSON: { analyst: string, reason: string }" },
+            { role: "user", content: `Case: "${input.title}" (Template: ${input.template ?? "Unknown"})\nRegion: ${input.region}\n\nTeam workload & schedule:\n${workloadSummary}` },
           ],
           response_format: { type: "json_schema", json_schema: { name: "assignment", strict: true, schema: { type: "object", properties: { analyst: { type: "string" }, reason: { type: "string" } }, required: ["analyst", "reason"], additionalProperties: false } } },
         });
         const result = JSON.parse(response.choices[0].message.content as string);
         return { analyst: result.analyst as string, reason: result.reason as string, workload: workloadData };
+      }),
+
+    // ─── Get on-shift analysts for today ──────────────────────────────
+    getOnShiftAnalysts: protectedProcedure
+      .input(z.object({ region: z.enum(["EMEA", "APAC", "AMER"]).optional() }))
+      .query(async ({ input }) => {
+        const today = new Date().toISOString().split("T")[0];
+        let query = `SELECT DISTINCT s.analystName, s.shiftType, t.email, t.region, t.smeProducts
+                     FROM analyst_schedules s
+                     LEFT JOIN team_members t ON t.name = s.analystName AND t.isActive = 1
+                     WHERE s.scheduleDate = ? AND s.shiftType NOT IN ('off', 'pto')`;
+        const params: any[] = [today];
+        if (input.region) {
+          query += ` AND t.region = ?`;
+          params.push(input.region);
+        }
+        try {
+          const rows = await rawQuery(query, params);
+          return ((rows as any)?.[0] ?? []).map((r: any) => ({
+            name: r.analystName,
+            email: r.email ?? "",
+            region: r.region ?? "",
+            shiftType: r.shiftType,
+            smeProducts: r.smeProducts ?? "",
+          }));
+        } catch (_) {
+          return [];
+        }
+      }),
+
+    // ─── Get stage transitions for a case ────────────────────────────
+    getStageTransitions: protectedProcedure
+      .input(z.object({ caseId: z.number() }))
+      .query(async ({ input }) => {
+        try {
+          const rows = await rawQuery(
+            `SELECT id, fromStage, toStage, changedBy, changedByEmail, durationMinutes, transitionedAt FROM case_stage_transitions WHERE caseId = ? ORDER BY transitionedAt ASC`,
+            [input.caseId]
+          );
+          return ((rows as any)?.[0] ?? []).map((r: any) => ({
+            id: r.id,
+            fromStage: r.fromStage,
+            toStage: r.toStage,
+            changedBy: r.changedBy ?? "",
+            durationMinutes: r.durationMinutes,
+            transitionedAt: r.transitionedAt ? new Date(r.transitionedAt).toISOString() : "",
+          }));
+        } catch (_) {
+          return [];
+        }
       }),
   }),
 

@@ -482,8 +482,30 @@ export const caseWorkflowRouter = router({
             [reportStatusMap[input.decision], input.decisionNotes || null, rq.reportId]);
 
           if (input.decision === "approve") {
+            // Auto-advance: QC approval → case completed + report finalised
             await rawExecute(`UPDATE cases SET status = 'completed', completedDate = NOW(), updatedAt = NOW() WHERE id = ?`, [rq.caseId]);
             await rawExecute(`UPDATE case_reports SET status = 'finalised', finalisedAt = NOW() WHERE id = ?`, [rq.reportId]);
+            // Log stage transition: in_review → completed
+            try {
+              const caseRows = await rawQuery(`SELECT caseRef FROM cases WHERE id = ?`, [rq.caseId]);
+              const caseRef = (caseRows as any)?.[0]?.[0]?.caseRef ?? "";
+              await rawExecute(
+                `INSERT INTO case_stage_transitions (tenantId, caseId, caseRef, fromStage, toStage, changedBy, changedByEmail, transitionedAt) VALUES (1, ?, ?, 'in_review', 'completed', ?, ?, NOW())`,
+                [rq.caseId, caseRef, ctx.user.name ?? "", ctx.user.email ?? ""]
+              );
+            } catch (_) { /* ignore */ }
+          } else if (input.decision === "revise") {
+            // Auto-advance: Revision requested → case back to in_progress
+            await rawExecute(`UPDATE cases SET status = 'in_progress', updatedAt = NOW() WHERE id = ?`, [rq.caseId]);
+            // Log stage transition: in_review → in_progress
+            try {
+              const caseRows = await rawQuery(`SELECT caseRef FROM cases WHERE id = ?`, [rq.caseId]);
+              const caseRef = (caseRows as any)?.[0]?.[0]?.caseRef ?? "";
+              await rawExecute(
+                `INSERT INTO case_stage_transitions (tenantId, caseId, caseRef, fromStage, toStage, changedBy, changedByEmail, transitionedAt) VALUES (1, ?, ?, 'in_review', 'in_progress', ?, ?, NOW())`,
+                [rq.caseId, caseRef, ctx.user.name ?? "", ctx.user.email ?? ""]
+              );
+            } catch (_) { /* ignore */ }
           }
         }
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { protectedProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 
@@ -383,7 +384,7 @@ export const aiGovernanceRouter = router({
     .mutation(async ({ input, ctx }) => {
       const { invokeLLM } = await import("../_core/llm");
       const [scenario] = await rawQuery("SELECT * FROM ai_red_team_scenarios WHERE id = ?", [input.id]);
-      if (!scenario) throw new Error("Scenario not found");
+      if (!scenario) throw new TRPCError({ code: "NOT_FOUND", message: "Scenario not found" });
 
       const now = Date.now();
       try {
