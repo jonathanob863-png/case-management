@@ -153,7 +153,7 @@ export default function ReportTemplateManager() {
         </Card>
         <Card className="bg-card/50 border-border/50">
           <CardContent className="p-3 text-center">
-            <div className="text-2xl font-bold text-blue-400">
+            <div className="text-2xl font-bold text-primary">
               {((products.data || []) as any[]).length}
             </div>
             <div className="text-xs text-muted-foreground">Available Products</div>

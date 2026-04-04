@@ -103,14 +103,14 @@ function SortableCard({ widget, enabled, onToggle }: SortableCardProps) {
       className={`flex items-center gap-3 p-3 rounded-lg border transition-all ${
         enabled
           ? "bg-background/70 border-border hover:border-border"
-          : "bg-slate-950/40 border-slate-800/40 opacity-50"
+          : "bg-background/40 border-border/40 opacity-50"
       } ${isDragging ? "shadow-2xl shadow-blue-900/30 z-50" : ""}`}
     >
       {/* Drag handle */}
       <button
         {...attributes}
         {...listeners}
-        className="text-slate-600 hover:text-muted-foreground cursor-grab active:cursor-grabbing shrink-0"
+        className="text-muted-foreground hover:text-muted-foreground cursor-grab active:cursor-grabbing shrink-0"
       >
         <GripVertical className="w-4 h-4" />
       </button>
@@ -128,7 +128,7 @@ function SortableCard({ widget, enabled, onToggle }: SortableCardProps) {
             {widget.category}
           </Badge>
         </div>
-        <p className="text-xs text-slate-500 truncate mt-0.5">{widget.description}</p>
+        <p className="text-xs text-muted-foreground truncate mt-0.5">{widget.description}</p>
       </div>
 
       {/* Toggle */}
@@ -137,7 +137,7 @@ function SortableCard({ widget, enabled, onToggle }: SortableCardProps) {
         className={`shrink-0 flex items-center gap-1 text-xs font-mono px-2 py-1 rounded transition-colors ${
           enabled
             ? "text-green-400 hover:text-green-300 bg-green-900/20"
-            : "text-slate-600 hover:text-muted-foreground bg-background"
+            : "text-muted-foreground hover:text-muted-foreground bg-background"
         }`}
       >
         {enabled ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
@@ -147,7 +147,7 @@ function SortableCard({ widget, enabled, onToggle }: SortableCardProps) {
       {/* Navigate */}
       {enabled && (
         <Link href={widget.path}>
-          <button className="shrink-0 text-slate-600 hover:text-blue-400 transition-colors">
+          <button className="shrink-0 text-muted-foreground hover:text-primary transition-colors">
             <ChevronRight className="w-4 h-4" />
           </button>
         </Link>
@@ -160,14 +160,14 @@ function SortableCard({ widget, enabled, onToggle }: SortableCardProps) {
 function PreviewCard({ widget }: { widget: WidgetDef }) {
   return (
     <Link href={widget.path}>
-      <div className="flex flex-col gap-2 p-3 rounded-lg border border-slate-800 bg-background/50 hover:border-border hover:bg-background transition-all cursor-pointer group">
+      <div className="flex flex-col gap-2 p-3 rounded-lg border border-border bg-background/50 hover:border-border hover:bg-background transition-all cursor-pointer group">
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded flex items-center justify-center shrink-0" style={{ background: widget.color + "22", color: widget.color }}>
             {widget.icon}
           </div>
           <span className="text-sm font-semibold text-foreground group-hover:text-foreground truncate">{widget.title}</span>
         </div>
-        <p className="text-xs text-slate-500 line-clamp-2">{widget.description}</p>
+        <p className="text-xs text-muted-foreground line-clamp-2">{widget.description}</p>
       </div>
     </Link>
   );
@@ -263,19 +263,19 @@ export default function MyDashboard() {
   const enabledCount = sortedLayout.filter(l => l.enabled).length;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-foreground p-4 sm:p-6" style={{ fontFamily: "'Space Grotesk', 'Inter', sans-serif" }}>
+    <div className="min-h-screen bg-background text-foreground p-4 sm:p-6" style={{ fontFamily: "'Space Grotesk', 'Inter', sans-serif" }}>
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="flex items-start justify-between mb-6 gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <LayoutDashboard className="w-5 h-5 text-blue-400" />
+              <LayoutDashboard className="w-5 h-5 text-primary" />
               <h1 className="text-xl font-bold text-foreground tracking-tight">My Dashboard</h1>
-              <Badge className="bg-blue-900/40 text-blue-300 border-blue-800 text-xs font-mono ml-1">PERSONALISE</Badge>
+              <Badge className="bg-blue-900/40 text-primary border-blue-800 text-xs font-mono ml-1">PERSONALISE</Badge>
             </div>
-            <p className="text-slate-500 text-sm">
+            <p className="text-muted-foreground text-sm">
               Drag to reorder · toggle to show/hide · save to persist your layout.
-              <span className="text-blue-400 ml-2 font-mono">{enabledCount} active</span>
+              <span className="text-primary ml-2 font-mono">{enabledCount} active</span>
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -288,7 +288,7 @@ export default function MyDashboard() {
               variant="ghost"
               size="sm"
               onClick={handleReset}
-              className="text-slate-500 hover:text-foreground border border-slate-800 text-xs font-mono"
+              className="text-muted-foreground hover:text-foreground border border-border text-xs font-mono"
             >
               <RotateCcw className="w-3.5 h-3.5 mr-1" />
               Reset
@@ -326,7 +326,7 @@ export default function MyDashboard() {
             </div>
 
             {isLoading || !initialized ? (
-              <div className="text-center py-16 text-slate-500 text-sm font-mono">
+              <div className="text-center py-16 text-muted-foreground text-sm font-mono">
                 <RefreshCw className="w-6 h-6 mx-auto mb-3 animate-spin opacity-40" />
                 Loading your layout...
               </div>
@@ -363,12 +363,12 @@ export default function MyDashboard() {
           <div className="xl:col-span-1">
             <div className="sticky top-6">
               <div className="flex items-center gap-2 mb-3">
-                <Eye className="w-4 h-4 text-slate-500" />
+                <Eye className="w-4 h-4 text-muted-foreground" />
                 <h2 className="text-sm font-mono font-semibold text-muted-foreground uppercase tracking-widest">Live Preview</h2>
               </div>
-              <div className="bg-background/50 border border-slate-800 rounded-xl p-3">
+              <div className="bg-background/50 border border-border rounded-xl p-3">
                 {enabledWidgets.length === 0 ? (
-                  <div className="text-center py-10 text-slate-600 text-xs font-mono">
+                  <div className="text-center py-10 text-muted-foreground text-xs font-mono">
                     <EyeOff className="w-6 h-6 mx-auto mb-2 opacity-40" />
                     No widgets enabled yet.<br />Toggle widgets on the left.
                   </div>
@@ -380,7 +380,7 @@ export default function MyDashboard() {
                   </div>
                 )}
               </div>
-              <p className="text-xs text-slate-600 font-mono mt-2 text-center">
+              <p className="text-xs text-muted-foreground font-mono mt-2 text-center">
                 Click any card to navigate directly
               </p>
             </div>

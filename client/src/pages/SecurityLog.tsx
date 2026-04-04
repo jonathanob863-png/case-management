@@ -23,8 +23,8 @@ import {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const SEVERITY_COLORS: Record<string, string> = {
-  info:     "bg-gray-700/60 text-foreground",
-  low:      "bg-blue-900/40 text-blue-300",
+  info:     "bg-muted/60 text-foreground",
+  low:      "bg-blue-900/40 text-primary",
   medium:   "bg-yellow-900/40 text-yellow-300",
   high:     "bg-orange-900/40 text-orange-300",
   critical: "bg-red-900/40 text-red-300",
@@ -40,7 +40,7 @@ const EVENT_ICONS: Record<string, React.ReactNode> = {
   "auth.failure":             <XCircle size={13} className="text-red-400" />,
   "auth.session_expired":     <AlertOctagon size={13} className="text-orange-400" />,
   "auth.brute_force_blocked": <Ban size={13} className="text-red-500" />,
-  "data.export":              <FileDown size={13} className="text-blue-400" />,
+  "data.export":              <FileDown size={13} className="text-primary" />,
   "data.access":              <Database size={13} className="text-cyan-400" />,
   "mlro.decision":            <Gavel size={13} className="text-teal-400" />,
   "sanctions.refresh":        <Database size={13} className="text-indigo-400" />,
@@ -56,9 +56,9 @@ function Badge({ label, color }: { label: string; color: string }) {
 }
 function StatCard({ label, value, color }: { label: string; value: any; color: string }) {
   return (
-    <div className="bg-[#0d1321] border border-white/10 rounded-xl p-4 flex flex-col gap-1">
+    <div className="bg-background border border-white/10 rounded-xl p-4 flex flex-col gap-1">
       <span className={`text-2xl font-bold ${color}`}>{value ?? "—"}</span>
-      <span className="text-gray-500 text-xs">{label}</span>
+      <span className="text-muted-foreground text-xs">{label}</span>
     </div>
   );
 }
@@ -97,7 +97,7 @@ function EventLogTab() {
   return (
     <div className="space-y-4">
       {/* Filters */}
-      <div className="bg-[#0d1321] border border-white/10 rounded-xl p-4">
+      <div className="bg-background border border-white/10 rounded-xl p-4">
         <div className="flex flex-wrap items-center gap-3">
           <Filter size={14} className="text-muted-foreground" />
           <input
@@ -117,14 +117,14 @@ function EventLogTab() {
             {["success","failure","blocked"].map(o => <option key={o} value={o}>{o.charAt(0).toUpperCase()+o.slice(1)}</option>)}
           </select>
           {(eventTypeFilter || severityFilter || outcomeFilter) && (
-            <button className="text-xs text-blue-400 hover:text-blue-300" onClick={() => { setEventTypeFilter(""); setSeverityFilter(""); setOutcomeFilter(""); }}>
+            <button className="text-xs text-primary hover:text-primary" onClick={() => { setEventTypeFilter(""); setSeverityFilter(""); setOutcomeFilter(""); }}>
               Clear filters
             </button>
           )}
           <div className="ml-auto flex items-center gap-3">
             {exportMsg && <span className="text-green-400 text-xs">{exportMsg}</span>}
-            <span className="text-gray-500 text-xs">{events.length} of {total}</span>
-            <Button size="sm" variant="outline" className="text-xs border-blue-500/40 text-blue-400 hover:bg-blue-950/40"
+            <span className="text-muted-foreground text-xs">{events.length} of {total}</span>
+            <Button size="sm" variant="outline" className="text-xs border-blue-500/40 text-primary hover:bg-blue-950/40"
               onClick={() => eventsQ.refetch()} disabled={eventsQ.isFetching}>
               {eventsQ.isFetching ? <Loader2 size={12} className="animate-spin mr-1" /> : <RefreshCw size={12} className="mr-1" />}Refresh
             </Button>
@@ -136,20 +136,20 @@ function EventLogTab() {
       </div>
 
       {/* Table */}
-      <div className="bg-[#0d1321] border border-white/10 rounded-xl overflow-hidden">
+      <div className="bg-background border border-white/10 rounded-xl overflow-hidden">
         {eventsQ.isLoading ? (
-          <div className="flex justify-center py-12"><Loader2 size={24} className="animate-spin text-blue-400" /></div>
+          <div className="flex justify-center py-12"><Loader2 size={24} className="animate-spin text-primary" /></div>
         ) : events.length === 0 ? (
           <div className="text-center py-12">
-            <ShieldAlert size={32} className="text-gray-700 mx-auto mb-3" />
-            <p className="text-gray-500 text-sm">No security events recorded yet.</p>
-            <p className="text-gray-600 text-xs mt-1">Events are written automatically on login, logout, exports, MLRO decisions, and more.</p>
+            <ShieldAlert size={32} className="text-foreground mx-auto mb-3" />
+            <p className="text-muted-foreground text-sm">No security events recorded yet.</p>
+            <p className="text-muted-foreground text-xs mt-1">Events are written automatically on login, logout, exports, MLRO decisions, and more.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-gray-500 border-b border-white/10">
+                <tr className="text-muted-foreground border-b border-white/10">
                   <th className="text-left py-3 px-4">Event</th>
                   <th className="text-left py-3 px-3">Severity</th>
                   <th className="text-left py-3 px-3">Outcome</th>
@@ -164,12 +164,12 @@ function EventLogTab() {
                 {events.map((ev: any) => (
                   <tr key={ev.id} className="border-b border-white/5 hover:bg-white/3">
                     <td className="py-2.5 px-4"><div className="flex items-center gap-2">{getEventIcon(ev.event_type)}<span className="text-foreground font-mono">{ev.event_type}</span></div></td>
-                    <td className="py-2.5 px-3"><Badge label={ev.severity} color={SEVERITY_COLORS[ev.severity] ?? "bg-gray-700 text-foreground"} /></td>
-                    <td className="py-2.5 px-3"><Badge label={ev.outcome} color={OUTCOME_COLORS[ev.outcome] ?? "bg-gray-700 text-foreground"} /></td>
-                    <td className="py-2.5 px-3"><span className="text-foreground">{ev.actor_name ?? ev.actor_id ?? "—"}</span>{ev.actor_role && <span className="text-gray-500 ml-1">({ev.actor_role})</span>}</td>
+                    <td className="py-2.5 px-3"><Badge label={ev.severity} color={SEVERITY_COLORS[ev.severity] ?? "bg-muted text-foreground"} /></td>
+                    <td className="py-2.5 px-3"><Badge label={ev.outcome} color={OUTCOME_COLORS[ev.outcome] ?? "bg-muted text-foreground"} /></td>
+                    <td className="py-2.5 px-3"><span className="text-foreground">{ev.actor_name ?? ev.actor_id ?? "—"}</span>{ev.actor_role && <span className="text-muted-foreground ml-1">({ev.actor_role})</span>}</td>
                     <td className="py-2.5 px-3 text-muted-foreground font-mono max-w-[140px] truncate">{ev.resource ?? "—"}</td>
                     <td className="py-2.5 px-3 text-foreground max-w-[200px] truncate">{ev.action ?? "—"}</td>
-                    <td className="py-2.5 px-3 text-gray-500 font-mono">{ev.ip_address ?? "—"}</td>
+                    <td className="py-2.5 px-3 text-muted-foreground font-mono">{ev.ip_address ?? "—"}</td>
                     <td className="py-2.5 px-4 text-muted-foreground whitespace-nowrap">{ev.occurred_at ? new Date(ev.occurred_at).toLocaleString() : "—"}</td>
                   </tr>
                 ))}
@@ -181,7 +181,7 @@ function EventLogTab() {
 
       {/* SIEM integration note */}
       <div className="bg-blue-950/20 border border-blue-800/30 rounded-xl p-4 flex items-start gap-3">
-        <Info size={16} className="text-blue-400 shrink-0 mt-0.5" />
+        <Info size={16} className="text-primary shrink-0 mt-0.5" />
         <p className="text-muted-foreground text-xs">
           The exported CSV uses <strong className="text-foreground">CEF-compatible</strong> field names and can be ingested directly into{" "}
           <strong className="text-foreground">Splunk</strong>, <strong className="text-foreground">Microsoft Sentinel</strong>,{" "}
@@ -223,13 +223,13 @@ function WebhooksTab() {
     const deliveries = (deliveriesQ.data as any[]) ?? [];
     return (
       <div className="mt-3 space-y-1">
-        <p className="text-gray-500 text-xs font-medium mb-2">Recent Deliveries</p>
-        {deliveries.length === 0 ? <p className="text-gray-600 text-xs">No deliveries yet.</p> : deliveries.map((d: any) => (
+        <p className="text-muted-foreground text-xs font-medium mb-2">Recent Deliveries</p>
+        {deliveries.length === 0 ? <p className="text-muted-foreground text-xs">No deliveries yet.</p> : deliveries.map((d: any) => (
           <div key={d.id} className="flex items-center gap-3 text-xs">
             <Badge label={d.status} color={d.status === "delivered" ? "bg-green-900/40 text-green-300" : "bg-red-900/40 text-red-300"} />
             <span className="text-muted-foreground font-mono">{d.event_type ?? "—"}</span>
-            <span className="text-gray-500">{d.http_status ? `HTTP ${d.http_status}` : "—"}</span>
-            <span className="text-gray-600 ml-auto">{d.created_at ? new Date(d.created_at).toLocaleString() : "—"}</span>
+            <span className="text-muted-foreground">{d.http_status ? `HTTP ${d.http_status}` : "—"}</span>
+            <span className="text-muted-foreground ml-auto">{d.created_at ? new Date(d.created_at).toLocaleString() : "—"}</span>
           </div>
         ))}
       </div>
@@ -246,26 +246,26 @@ function WebhooksTab() {
       </div>
 
       {showForm && (
-        <div className="bg-[#0d1321] border border-blue-800/40 rounded-xl p-5 space-y-3">
+        <div className="bg-background border border-blue-800/40 rounded-xl p-5 space-y-3">
           <p className="text-foreground font-semibold text-sm">New Webhook Endpoint</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-gray-500 text-xs block mb-1">Name</label>
+              <label className="text-muted-foreground text-xs block mb-1">Name</label>
               <input className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-foreground text-sm outline-none"
                 placeholder="e.g. Splunk HEC" value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} />
             </div>
             <div>
-              <label className="text-gray-500 text-xs block mb-1">URL</label>
+              <label className="text-muted-foreground text-xs block mb-1">URL</label>
               <input className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-foreground text-sm outline-none"
                 placeholder="https://your-siem.example.com/ingest" value={form.url} onChange={e => setForm(p => ({ ...p, url: e.target.value }))} />
             </div>
             <div>
-              <label className="text-gray-500 text-xs block mb-1">Signing Secret (optional)</label>
+              <label className="text-muted-foreground text-xs block mb-1">Signing Secret (optional)</label>
               <input className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-foreground text-sm outline-none"
                 placeholder="HMAC-SHA256 secret" type="password" value={form.secret} onChange={e => setForm(p => ({ ...p, secret: e.target.value }))} />
             </div>
             <div>
-              <label className="text-gray-500 text-xs block mb-1">Minimum Severity</label>
+              <label className="text-muted-foreground text-xs block mb-1">Minimum Severity</label>
               <select className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-foreground text-sm outline-none"
                 value={form.min_severity} onChange={e => setForm(p => ({ ...p, min_severity: e.target.value }))}>
                 {["info","low","medium","high","critical"].map(s => <option key={s} value={s}>{s.charAt(0).toUpperCase()+s.slice(1)}</option>)}
@@ -281,28 +281,28 @@ function WebhooksTab() {
       )}
 
       {webhooksQ.isLoading ? (
-        <div className="flex justify-center py-8"><Loader2 size={20} className="animate-spin text-blue-400" /></div>
+        <div className="flex justify-center py-8"><Loader2 size={20} className="animate-spin text-primary" /></div>
       ) : webhooks.length === 0 ? (
-        <div className="text-center py-12 bg-[#0d1321] border border-white/10 rounded-xl">
-          <Webhook size={32} className="text-gray-700 mx-auto mb-3" />
-          <p className="text-gray-500 text-sm">No webhooks configured.</p>
-          <p className="text-gray-600 text-xs mt-1">Add an endpoint above to start forwarding events to your SIEM.</p>
+        <div className="text-center py-12 bg-background border border-white/10 rounded-xl">
+          <Webhook size={32} className="text-foreground mx-auto mb-3" />
+          <p className="text-muted-foreground text-sm">No webhooks configured.</p>
+          <p className="text-muted-foreground text-xs mt-1">Add an endpoint above to start forwarding events to your SIEM.</p>
         </div>
       ) : (
         <div className="space-y-3">
           {webhooks.map((wh: any) => (
-            <div key={wh.id} className="bg-[#0d1321] border border-white/10 rounded-xl p-4">
+            <div key={wh.id} className="bg-background border border-white/10 rounded-xl p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <Webhook size={16} className={wh.enabled ? "text-blue-400" : "text-gray-600"} />
+                  <Webhook size={16} className={wh.enabled ? "text-primary" : "text-muted-foreground"} />
                   <div className="min-w-0">
                     <p className="text-foreground font-medium text-sm">{wh.name}</p>
-                    <p className="text-gray-500 text-xs font-mono truncate max-w-xs">{wh.url}</p>
+                    <p className="text-muted-foreground text-xs font-mono truncate max-w-xs">{wh.url}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <Badge label={wh.min_severity} color={SEVERITY_COLORS[wh.min_severity] ?? "bg-gray-700 text-foreground"} />
-                  <Badge label={wh.enabled ? "enabled" : "disabled"} color={wh.enabled ? "bg-green-900/40 text-green-300" : "bg-gray-700 text-muted-foreground"} />
+                  <Badge label={wh.min_severity} color={SEVERITY_COLORS[wh.min_severity] ?? "bg-muted text-foreground"} />
+                  <Badge label={wh.enabled ? "enabled" : "disabled"} color={wh.enabled ? "bg-green-900/40 text-green-300" : "bg-muted text-muted-foreground"} />
                   {testResults[wh.id] && (
                     <span
                       className={`text-[10px] font-mono px-2 py-0.5 rounded cursor-default ${testResults[wh.id].success ? 'bg-green-900/40 text-green-300' : 'bg-red-900/40 text-red-300'}`}
@@ -323,7 +323,7 @@ function WebhooksTab() {
                     onClick={() => deleteMut.mutate({ id: wh.id })}>
                     <Trash2 size={11} />
                   </Button>
-                  <button className="text-gray-500 hover:text-foreground" onClick={() => setExpandedId(expandedId === wh.id ? null : wh.id)}>
+                  <button className="text-muted-foreground hover:text-foreground" onClick={() => setExpandedId(expandedId === wh.id ? null : wh.id)}>
                     {expandedId === wh.id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                   </button>
                 </div>
@@ -361,13 +361,13 @@ function AnomalyTab() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Top offending IPs */}
-        <div className="bg-[#0d1321] border border-white/10 rounded-xl p-4">
+        <div className="bg-background border border-white/10 rounded-xl p-4">
           <div className="flex items-center gap-2 mb-4">
             <Activity size={15} className="text-orange-400" />
             <p className="text-foreground font-semibold text-sm">Top IPs by Auth Failures (Last 24h)</p>
           </div>
-          {anomalyQ.isLoading ? <div className="flex justify-center py-6"><Loader2 size={18} className="animate-spin text-blue-400" /></div>
-            : (anomaly.topFailIps as any[])?.length === 0 ? <p className="text-gray-500 text-xs text-center py-4">No auth failures in the last 24 hours.</p>
+          {anomalyQ.isLoading ? <div className="flex justify-center py-6"><Loader2 size={18} className="animate-spin text-primary" /></div>
+            : (anomaly.topFailIps as any[])?.length === 0 ? <p className="text-muted-foreground text-xs text-center py-4">No auth failures in the last 24 hours.</p>
             : (anomaly.topFailIps as any[])?.map((row: any) => (
               <div key={row.ip_address} className="flex items-center justify-between py-2 border-b border-white/5 last:border-0">
                 <span className="text-foreground font-mono text-xs">{row.ip_address}</span>
@@ -382,13 +382,13 @@ function AnomalyTab() {
         </div>
 
         {/* Failures by hour */}
-        <div className="bg-[#0d1321] border border-white/10 rounded-xl p-4">
+        <div className="bg-background border border-white/10 rounded-xl p-4">
           <div className="flex items-center gap-2 mb-4">
             <Clock size={15} className="text-yellow-400" />
             <p className="text-foreground font-semibold text-sm">Auth Failures by Hour (Last 24h)</p>
           </div>
-          {anomalyQ.isLoading ? <div className="flex justify-center py-6"><Loader2 size={18} className="animate-spin text-blue-400" /></div>
-            : (anomaly.byHour as any[])?.length === 0 ? <p className="text-gray-500 text-xs text-center py-4">No failures recorded.</p>
+          {anomalyQ.isLoading ? <div className="flex justify-center py-6"><Loader2 size={18} className="animate-spin text-primary" /></div>
+            : (anomaly.byHour as any[])?.length === 0 ? <p className="text-muted-foreground text-xs text-center py-4">No failures recorded.</p>
             : (
               <div className="flex items-end gap-1 h-24">
                 {(anomaly.byHour as any[])?.map((row: any) => {
@@ -397,7 +397,7 @@ function AnomalyTab() {
                   return (
                     <div key={row.hour} className="flex flex-col items-center gap-1 flex-1 min-w-0" title={`${row.hour}: ${row.cnt} failures`}>
                       <div className="w-full rounded-t" style={{ height: `${pct}%`, minHeight: 2, background: pct > 60 ? "#ef4444" : "#f97316", opacity: 0.8 }} />
-                      <span className="text-gray-600 text-[9px] rotate-90 origin-center whitespace-nowrap">{row.hour}</span>
+                      <span className="text-muted-foreground text-[9px] rotate-90 origin-center whitespace-nowrap">{row.hour}</span>
                     </div>
                   );
                 })}
@@ -407,7 +407,7 @@ function AnomalyTab() {
       </div>
 
       {/* Blocked IPs */}
-      <div className="bg-[#0d1321] border border-white/10 rounded-xl overflow-hidden">
+      <div className="bg-background border border-white/10 rounded-xl overflow-hidden">
         <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
           <div className="flex items-center gap-2">
             <Ban size={15} className="text-red-400" />
@@ -419,16 +419,16 @@ function AnomalyTab() {
           </Button>
         </div>
         {blockedQ.isLoading ? (
-          <div className="flex justify-center py-8"><Loader2 size={18} className="animate-spin text-blue-400" /></div>
+          <div className="flex justify-center py-8"><Loader2 size={18} className="animate-spin text-primary" /></div>
         ) : blocked.length === 0 ? (
           <div className="text-center py-8">
             <CheckCircle size={28} className="text-green-700 mx-auto mb-2" />
-            <p className="text-gray-500 text-sm">No IPs are currently blocked.</p>
+            <p className="text-muted-foreground text-sm">No IPs are currently blocked.</p>
           </div>
         ) : (
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-gray-500 border-b border-white/10">
+              <tr className="text-muted-foreground border-b border-white/10">
                 <th className="text-left py-2.5 px-4">IP Address</th>
                 <th className="text-left py-2.5 px-3">Reason</th>
                 <th className="text-left py-2.5 px-3">Failures</th>
@@ -449,7 +449,7 @@ function AnomalyTab() {
                     <td className="py-2.5 px-3 text-muted-foreground">{b.blocked_at ? new Date(b.blocked_at).toLocaleString() : "—"}</td>
                     <td className="py-2.5 px-3 text-muted-foreground">{b.expires_at ? new Date(b.expires_at).toLocaleString() : "Permanent"}</td>
                     <td className="py-2.5 px-3">
-                      <Badge label={isActive ? "Blocked" : b.unblocked_at ? "Unblocked" : "Expired"} color={isActive ? "bg-red-900/40 text-red-300" : "bg-gray-700 text-muted-foreground"} />
+                      <Badge label={isActive ? "Blocked" : b.unblocked_at ? "Unblocked" : "Expired"} color={isActive ? "bg-red-900/40 text-red-300" : "bg-muted text-muted-foreground"} />
                     </td>
                     <td className="py-2.5 px-4">
                       {isActive && (
@@ -499,14 +499,14 @@ export default function SecurityLog() {
         <ShieldAlert size={22} className="text-orange-400" />
         <div>
           <h1 className="text-foreground font-bold text-xl">Security Event Log</h1>
-          <p className="text-gray-500 text-xs mt-0.5">SIEM-compatible audit trail — logins, exports, MLRO decisions, PEP tier upgrades, brute-force detection &amp; webhook forwarding</p>
+          <p className="text-muted-foreground text-xs mt-0.5">SIEM-compatible audit trail — logins, exports, MLRO decisions, PEP tier upgrades, brute-force detection &amp; webhook forwarding</p>
         </div>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
         <StatCard label="Total Events" value={stats.total} color="text-foreground" />
-        <StatCard label="Last 24h" value={stats.last_24h} color="text-blue-300" />
+        <StatCard label="Last 24h" value={stats.last_24h} color="text-primary" />
         <StatCard label="High / Critical" value={stats.high_severity} color="text-orange-300" />
         <StatCard label="Failures" value={stats.failures} color="text-red-300" />
         <StatCard label="Logins" value={stats.logins} color="text-green-300" />
@@ -522,7 +522,7 @@ export default function SecurityLog() {
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-colors ${
-              activeTab === tab.id ? "bg-white/10 text-foreground" : "text-gray-500 hover:text-foreground"
+              activeTab === tab.id ? "bg-white/10 text-foreground" : "text-muted-foreground hover:text-foreground"
             }`}
           >
             {tab.icon}{tab.label}

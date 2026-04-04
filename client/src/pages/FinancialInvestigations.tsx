@@ -18,15 +18,15 @@ const RISK_COLORS: Record<string, string> = {
   critical: "bg-red-900/40 text-red-300 border-red-700",
 };
 const STATUS_COLORS: Record<string, string> = {
-  draft:       "bg-gray-700 text-foreground",
-  in_progress: "bg-blue-900/40 text-blue-300",
+  draft:       "bg-muted text-foreground",
+  in_progress: "bg-blue-900/40 text-primary",
   completed:   "bg-green-900/40 text-green-300",
   flagged:     "bg-red-900/40 text-red-300",
-  archived:    "bg-card text-gray-500",
+  archived:    "bg-card text-muted-foreground",
 };
 const IMPL_COLORS: Record<string, string> = {
-  not_started:  "bg-gray-700 text-muted-foreground",
-  in_progress:  "bg-blue-900/40 text-blue-300",
+  not_started:  "bg-muted text-muted-foreground",
+  in_progress:  "bg-blue-900/40 text-primary",
   implemented:  "bg-green-900/40 text-green-300",
   needs_review: "bg-orange-900/40 text-orange-300",
 };
@@ -40,7 +40,7 @@ const SCREENING_STATUS_COLORS: Record<string, string> = {
   pending:          "bg-yellow-900/40 text-yellow-300",
   confirmed_match:  "bg-red-900/40 text-red-300",
   false_positive:   "bg-green-900/40 text-green-300",
-  under_review:     "bg-blue-900/40 text-blue-300",
+  under_review:     "bg-blue-900/40 text-primary",
 };
 
 const TABS = [
@@ -120,25 +120,25 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
   return (
     <div className="flex h-full">
       {/* Left: Report List */}
-      <div className="w-80 flex-shrink-0 border-r border-white/10 flex flex-col bg-[#0d1321]">
+      <div className="w-80 flex-shrink-0 border-r border-white/10 flex flex-col bg-background">
         {/* Stats bar */}
         {stats && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-3 border-b border-white/10">
             <div className="bg-white/5 rounded p-2 text-center">
               <div className="text-foreground text-lg font-bold">{stats.total_reports ?? 0}</div>
-              <div className="text-gray-500 text-xs">Total Reports</div>
+              <div className="text-muted-foreground text-xs">Total Reports</div>
             </div>
             <div className="bg-red-950/30 rounded p-2 text-center">
               <div className="text-red-400 text-lg font-bold">{(stats.critical_risk ?? 0) + (stats.high_risk ?? 0)}</div>
-              <div className="text-gray-500 text-xs">High/Critical</div>
+              <div className="text-muted-foreground text-xs">High/Critical</div>
             </div>
             <div className="bg-orange-950/20 rounded p-2 text-center">
               <div className="text-orange-400 text-lg font-bold">{stats.pep_matches ?? 0}</div>
-              <div className="text-gray-500 text-xs">PEP Matches</div>
+              <div className="text-muted-foreground text-xs">PEP Matches</div>
             </div>
             <div className="bg-red-950/20 rounded p-2 text-center">
               <div className="text-red-400 text-lg font-bold">{stats.sanctions_matches ?? 0}</div>
-              <div className="text-gray-500 text-xs">Sanctions Hits</div>
+              <div className="text-muted-foreground text-xs">Sanctions Hits</div>
             </div>
           </div>
         )}
@@ -147,10 +147,10 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
         <div className="p-3 border-b border-white/10 space-y-2">
           <div className="flex items-center gap-2">
             <div className="flex-1 flex items-center gap-2 bg-white/5 border border-white/10 rounded px-2 py-1">
-              <Search size={12} className="text-gray-500" />
+              <Search size={12} className="text-muted-foreground" />
               <input className="flex-1 bg-transparent text-foreground text-xs placeholder-gray-500 outline-none" placeholder="Search reports..." value={search} onChange={e => setSearch(e.target.value)} />
             </div>
-            <Button size="sm" variant="ghost" className="text-blue-400 h-7 px-2" onClick={() => setShowNew(true)}><Plus size={14} /></Button>
+            <Button size="sm" variant="ghost" className="text-primary h-7 px-2" onClick={() => setShowNew(true)}><Plus size={14} /></Button>
           </div>
           <div className="flex gap-1">
             <select className="flex-1 bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
@@ -183,7 +183,7 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
         {/* New report form */}
         {showNew && (
           <div className="p-3 border-b border-white/10 bg-blue-950/10 space-y-2">
-            <p className="text-blue-300 text-xs font-semibold">New Due Diligence Report</p>
+            <p className="text-primary text-xs font-semibold">New Due Diligence Report</p>
             <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs placeholder-gray-500" placeholder="Report Ref (e.g. DDR-2026-001)" value={form.report_ref} onChange={e => setForm(f => ({ ...f, report_ref: e.target.value }))} />
             <input className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs placeholder-gray-500" placeholder="Subject Full Name" value={form.subject_name} onChange={e => setForm(f => ({ ...f, subject_name: e.target.value }))} />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
@@ -217,7 +217,7 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
             </div>
             <div className="flex items-center gap-2">
               <button onClick={() => setForm(f => ({ ...f, gdpr_consent: !f.gdpr_consent }))}
-                className={`w-8 h-4 rounded-full transition-colors ${form.gdpr_consent ? "bg-green-600" : "bg-gray-600"}`}>
+                className={`w-8 h-4 rounded-full transition-colors ${form.gdpr_consent ? "bg-green-600" : "bg-muted"}`}>
                 <div className={`w-3 h-3 rounded-full bg-white mx-0.5 transition-transform ${form.gdpr_consent ? "translate-x-4" : ""}`} />
               </button>
               <span className="text-muted-foreground text-xs">GDPR Consent Obtained</span>
@@ -234,13 +234,13 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
 
         {/* Report list */}
         <div className="flex-1 overflow-y-auto">
-          {reportsQ.isLoading ? <div className="p-4 text-center text-gray-500 text-xs"><Loader2 size={14} className="animate-spin mx-auto" /></div>
-            : reports.length === 0 ? <div className="p-4 text-center text-gray-600 text-xs">No reports yet.<br />Create your first due diligence report.</div>
+          {reportsQ.isLoading ? <div className="p-4 text-center text-muted-foreground text-xs"><Loader2 size={14} className="animate-spin mx-auto" /></div>
+            : reports.length === 0 ? <div className="p-4 text-center text-muted-foreground text-xs">No reports yet.<br />Create your first due diligence report.</div>
             : reports.map((r: any) => (
               <button key={r.id} onClick={() => { setSelectedId(r.id); setScreeningResult(null); setShowNarrative(false); }}
                 className={`w-full text-left p-3 border-b border-white/5 hover:bg-white/5 transition-colors ${selectedId === r.id ? "bg-blue-950/20 border-l-2 border-l-blue-500" : ""}`}>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-blue-300 text-xs font-mono">{r.report_ref}</span>
+                  <span className="text-primary text-xs font-mono">{r.report_ref}</span>
                   <span className={`text-xs px-1.5 py-0.5 rounded border ${RISK_COLORS[r.risk_rating] ?? ""}`}>{r.risk_rating?.toUpperCase()}</span>
                 </div>
                 <p className="text-foreground text-xs font-medium truncate">{r.subject_name}</p>
@@ -253,7 +253,7 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
                   <div className="flex-1 bg-white/10 rounded-full h-1">
                     <div className="h-1 rounded-full" style={{ width: `${r.risk_score}%`, background: r.risk_score >= 70 ? "#ef4444" : r.risk_score >= 45 ? "#f97316" : r.risk_score >= 20 ? "#eab308" : "#22c55e" }} />
                   </div>
-                  <span className="text-gray-500 text-xs">{r.risk_score}</span>
+                  <span className="text-muted-foreground text-xs">{r.risk_score}</span>
                 </div>
               </button>
             ))}
@@ -265,21 +265,21 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
         {!selectedId ? (
           <div className="flex items-center justify-center h-full">
             <div className="text-center">
-              <FileText size={40} className="text-blue-400 mx-auto mb-4" />
+              <FileText size={40} className="text-primary mx-auto mb-4" />
               <h3 className="text-foreground font-semibold text-lg mb-2">Due Diligence Reports</h3>
               <p className="text-muted-foreground text-sm max-w-md">Create and manage due diligence reports with automated PEP & sanctions screening, AI-generated narratives, and risk scoring.</p>
               <Button className="mt-4 bg-blue-600 hover:bg-blue-700" onClick={() => setShowNew(true)}><Plus size={16} className="mr-2" />New Report</Button>
             </div>
           </div>
         ) : reportQ.isLoading ? (
-          <div className="flex items-center justify-center h-full"><Loader2 className="animate-spin text-blue-400" size={24} /></div>
+          <div className="flex items-center justify-center h-full"><Loader2 className="animate-spin text-primary" size={24} /></div>
         ) : report ? (
           <div className="max-w-4xl space-y-6">
             {/* Header */}
             <div className="flex items-start justify-between">
               <div>
                 <div className="flex items-center gap-3 mb-1">
-                  <span className="text-blue-300 font-mono text-sm">{report.report.report_ref}</span>
+                  <span className="text-primary font-mono text-sm">{report.report.report_ref}</span>
                   <span className={`text-xs px-2 py-0.5 rounded border ${RISK_COLORS[report.report.risk_rating] ?? ""}`}>{report.report.risk_rating?.toUpperCase()} RISK</span>
                   <span className={`text-xs px-2 py-0.5 rounded ${STATUS_COLORS[report.report.status] ?? ""}`}>{report.report.status?.replace("_", " ").toUpperCase()}</span>
                 </div>
@@ -297,22 +297,22 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
             <div className="bg-white/5 rounded-lg p-4">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-foreground text-sm font-semibold">Risk Score</span>
-                <span className="text-foreground text-2xl font-bold">{report.report.risk_score}<span className="text-gray-500 text-sm">/100</span></span>
+                <span className="text-foreground text-2xl font-bold">{report.report.risk_score}<span className="text-muted-foreground text-sm">/100</span></span>
               </div>
               <div className="w-full bg-white/10 rounded-full h-3">
                 <div className="h-3 rounded-full transition-all" style={{ width: `${report.report.risk_score}%`, background: report.report.risk_score >= 70 ? "#ef4444" : report.report.risk_score >= 45 ? "#f97316" : report.report.risk_score >= 20 ? "#eab308" : "#22c55e" }} />
               </div>
               <div className="flex gap-4 mt-3 text-xs">
-                <span className={`flex items-center gap-1 ${report.report.pep_match ? "text-orange-400" : "text-gray-600"}`}>
+                <span className={`flex items-center gap-1 ${report.report.pep_match ? "text-orange-400" : "text-muted-foreground"}`}>
                   {report.report.pep_match ? "⚠" : "✓"} PEP {report.report.pep_match ? "MATCH" : "Clear"}
                 </span>
-                <span className={`flex items-center gap-1 ${report.report.sanctions_match ? "text-red-400" : "text-gray-600"}`}>
+                <span className={`flex items-center gap-1 ${report.report.sanctions_match ? "text-red-400" : "text-muted-foreground"}`}>
                   {report.report.sanctions_match ? "⛔" : "✓"} Sanctions {report.report.sanctions_match ? "MATCH" : "Clear"}
                 </span>
                 <span className={`flex items-center gap-1 ${report.report.gdpr_consent ? "text-green-400" : "text-yellow-400"}`}>
                   {report.report.gdpr_consent ? "✓" : "⚠"} GDPR {report.report.gdpr_consent ? "Consent" : "No Consent"}
                 </span>
-                <span className="text-gray-500">Region: {report.report.data_retention_region ?? "EU"}</span>
+                <span className="text-muted-foreground">Region: {report.report.data_retention_region ?? "EU"}</span>
               </div>
             </div>
 
@@ -446,7 +446,7 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
                             {e.nationality && <p className="text-muted-foreground">Nationality: {e.nationality}</p>}
                             {e.date_of_birth && <p className="text-muted-foreground">DOB: {e.date_of_birth}</p>}
                             {e.reason && <p className="text-orange-300">Reason: {e.reason}</p>}
-                            {e.listed_on && <p className="text-gray-500">Listed: {new Date(e.listed_on).toLocaleDateString()}</p>}
+                            {e.listed_on && <p className="text-muted-foreground">Listed: {new Date(e.listed_on).toLocaleDateString()}</p>}
                           </div>
                         ))}
                       </div>
@@ -511,12 +511,12 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
                           hit.severity === 'critical' ? 'bg-red-900/60 text-red-300' :
                           hit.severity === 'high'     ? 'bg-orange-900/60 text-orange-300' :
                           hit.severity === 'medium'   ? 'bg-yellow-900/60 text-yellow-300' :
-                                                        'bg-gray-700 text-foreground'
+                                                        'bg-muted text-foreground'
                         }`}>{hit.severity?.toUpperCase()}</span>
-                        <span className="text-gray-500 text-xs">{hit.category}</span>
+                        <span className="text-muted-foreground text-xs">{hit.category}</span>
                       </div>
                       <p className="text-foreground text-xs">{hit.summary}</p>
-                      {hit.source && <p className="text-gray-500 text-xs mt-1">Source: {hit.source}</p>}
+                      {hit.source && <p className="text-muted-foreground text-xs mt-1">Source: {hit.source}</p>}
                     </div>
                   ))}
                 </div>
@@ -536,7 +536,7 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
                         </span>
                         <div>
                           <p className="text-foreground text-xs font-medium">{s.match_name}</p>
-                          <p className="text-gray-500 text-xs">{s.match_score}% match · {s.match_type} · {s.matched_list ?? "Internal"}</p>
+                          <p className="text-muted-foreground text-xs">{s.match_score}% match · {s.match_type} · {s.matched_list ?? "Internal"}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -558,7 +558,7 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
             {(report.report.ai_narrative || showNarrative) && (
               <div className="bg-white/5 rounded-lg p-4">
                 <div className="flex items-center gap-2 mb-3">
-                  <Sparkles size={14} className="text-blue-400" />
+                  <Sparkles size={14} className="text-primary" />
                   <h3 className="text-foreground font-semibold text-sm">AI Due Diligence Narrative</h3>
                 </div>
                 <pre className="text-foreground text-xs leading-relaxed whitespace-pre-wrap font-sans">{report.report.ai_narrative}</pre>
@@ -625,7 +625,7 @@ function PEPScreeningTab() {
         <div className="flex items-center gap-2 mb-4">
           <Shield size={16} className="text-purple-400" />
           <h3 className="text-foreground font-semibold">Quick PEP Screen</h3>
-          <span className="text-gray-500 text-xs ml-2">Instant name check against the PEP register</span>
+          <span className="text-muted-foreground text-xs ml-2">Instant name check against the PEP register</span>
         </div>
         <div className="flex gap-3">
           <input className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-foreground placeholder-gray-500 text-sm" placeholder="Enter full name to screen..." value={screenName} onChange={e => setScreenName(e.target.value)} onKeyDown={e => e.key === "Enter" && handleQuickScreen()} />
@@ -646,7 +646,7 @@ function PEPScreeningTab() {
                 <span className="text-foreground font-medium">{p.full_name}</span>
                 <span className="text-muted-foreground ml-2">{p.position}</span>
                 <span className={`ml-2 px-1.5 py-0.5 rounded ${RISK_COLORS[p.risk_level] ?? ""}`}>{p.risk_level?.toUpperCase()}</span>
-                <span className="text-gray-500 ml-2">{p.country} · {p.category?.replace("_", " ")}</span>
+                <span className="text-muted-foreground ml-2">{p.country} · {p.category?.replace("_", " ")}</span>
               </div>
             ))}
           </div>
@@ -672,7 +672,7 @@ function PEPScreeningTab() {
               </p>
             </div>
           </div>
-          <button onClick={() => setBatchResult(null)} className="text-gray-500 hover:text-foreground text-xs">✕</button>
+          <button onClick={() => setBatchResult(null)} className="text-muted-foreground hover:text-foreground text-xs">✕</button>
         </div>
       )}
 
@@ -682,7 +682,7 @@ function PEPScreeningTab() {
           <div className="flex items-center gap-2 mb-3">
             <AlertTriangle size={15} className="text-red-400" />
             <h3 className="text-red-300 font-semibold text-sm">Adverse Media Alerts ({(adverseAlerts as any[]).length})</h3>
-            <span className="text-gray-500 text-xs">Subjects with adverse media hits from recent screenings</span>
+            <span className="text-muted-foreground text-xs">Subjects with adverse media hits from recent screenings</span>
           </div>
           <div className="space-y-2">
             {(adverseAlerts as any[]).map((a: any) => (
@@ -694,7 +694,7 @@ function PEPScreeningTab() {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs px-2 py-0.5 rounded bg-red-900/50 text-red-300">{a.adverse_media_hits} hit{a.adverse_media_hits > 1 ? 's' : ''}</span>
-                  <span className="text-gray-500 text-xs">{a.screened_at ? new Date(a.screened_at).toLocaleDateString() : ''}</span>
+                  <span className="text-muted-foreground text-xs">{a.screened_at ? new Date(a.screened_at).toLocaleDateString() : ''}</span>
                 </div>
               </div>
             ))}
@@ -708,7 +708,7 @@ function PEPScreeningTab() {
           <div className="flex items-center gap-2 mb-3">
             <Flag size={15} className="text-orange-400" />
             <h3 className="text-orange-300 font-semibold text-sm">PEP Tier Upgrade Alerts ({(tierUpgradeAlerts as any[]).length})</h3>
-            <span className="text-gray-500 text-xs">Subjects promoted to higher risk tier during automated re-screening</span>
+            <span className="text-muted-foreground text-xs">Subjects promoted to higher risk tier during automated re-screening</span>
           </div>
           <div className="space-y-2">
             {(tierUpgradeAlerts as any[]).map((a: any) => {
@@ -726,7 +726,7 @@ function PEPScreeningTab() {
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs px-2 py-0.5 rounded bg-orange-900/50 text-orange-300 font-semibold">TIER UPGRADE</span>
-                    <span className="text-gray-500 text-xs">{a.created_at ? new Date(a.created_at).toLocaleDateString() : ''}</span>
+                    <span className="text-muted-foreground text-xs">{a.created_at ? new Date(a.created_at).toLocaleDateString() : ''}</span>
                   </div>
                 </div>
               );
@@ -748,13 +748,13 @@ function PEPScreeningTab() {
             </Button>
             <PEPImportButton onRefresh={() => pepQ.refetch()} />
             <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5">
-              <Search size={12} className="text-gray-500" />
+              <Search size={12} className="text-muted-foreground" />
               <input className="bg-transparent text-foreground text-xs placeholder-gray-500 outline-none w-40" placeholder="Search PEPs..." value={search} onChange={e => setSearch(e.target.value)} />
             </div>
           </div>
         </div>
-        {pepQ.isLoading ? <div className="text-center py-8"><Loader2 className="animate-spin text-blue-400 mx-auto" size={20} /></div>
-          : peps.length === 0 ? <div className="text-center py-8 text-gray-600 text-sm">No PEP entries. Add entries via the PEP List tab.</div>
+        {pepQ.isLoading ? <div className="text-center py-8"><Loader2 className="animate-spin text-primary mx-auto" size={20} /></div>
+          : peps.length === 0 ? <div className="text-center py-8 text-muted-foreground text-sm">No PEP entries. Add entries via the PEP List tab.</div>
           : (
             <div className="grid gap-2">
               {peps.map((p: any) => (
@@ -767,7 +767,7 @@ function PEPScreeningTab() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-gray-500">{p.category?.replace(/_/g, " ")}</span>
+                    <span className="text-xs text-muted-foreground">{p.category?.replace(/_/g, " ")}</span>
                     <span className={`text-xs px-2 py-0.5 rounded border ${RISK_COLORS[p.risk_level] ?? ""}`}>{p.risk_level?.toUpperCase()}</span>
                   </div>
                 </div>
@@ -799,11 +799,11 @@ function SanctionsTab() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <h3 className="text-foreground font-semibold">Sanctions Register</h3>
-          <span className="text-gray-500 text-xs">{sanctions.length} active entries</span>
+          <span className="text-muted-foreground text-xs">{sanctions.length} active entries</span>
         </div>
         <div className="flex gap-2">
           <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5">
-            <Search size={12} className="text-gray-500" />
+            <Search size={12} className="text-muted-foreground" />
             <input className="bg-transparent text-foreground text-xs placeholder-gray-500 outline-none w-32" placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} />
           </div>
           <select className="bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-foreground text-xs" value={listFilter} onChange={e => setListFilter(e.target.value)}>
@@ -841,20 +841,20 @@ function SanctionsTab() {
         </div>
       )}
 
-      {sanctionsQ.isLoading ? <div className="text-center py-8"><Loader2 className="animate-spin text-blue-400 mx-auto" size={20} /></div>
-        : sanctions.length === 0 ? <div className="text-center py-8 text-gray-600 text-sm">No sanctions entries. Add entries to build your internal sanctions register.</div>
+      {sanctionsQ.isLoading ? <div className="text-center py-8"><Loader2 className="animate-spin text-primary mx-auto" size={20} /></div>
+        : sanctions.length === 0 ? <div className="text-center py-8 text-muted-foreground text-sm">No sanctions entries. Add entries to build your internal sanctions register.</div>
         : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-white/10">
-                  <th className="text-left text-gray-500 py-2 px-3 font-semibold">Name</th>
-                  <th className="text-left text-gray-500 py-2 px-3 font-semibold">List</th>
-                  <th className="text-left text-gray-500 py-2 px-3 font-semibold">Type</th>
-                  <th className="text-left text-gray-500 py-2 px-3 font-semibold">Country</th>
-                  <th className="text-left text-gray-500 py-2 px-3 font-semibold">Sanction Type</th>
-                  <th className="text-left text-gray-500 py-2 px-3 font-semibold">Listed</th>
-                  <th className="text-left text-gray-500 py-2 px-3 font-semibold"></th>
+                  <th className="text-left text-muted-foreground py-2 px-3 font-semibold">Name</th>
+                  <th className="text-left text-muted-foreground py-2 px-3 font-semibold">List</th>
+                  <th className="text-left text-muted-foreground py-2 px-3 font-semibold">Type</th>
+                  <th className="text-left text-muted-foreground py-2 px-3 font-semibold">Country</th>
+                  <th className="text-left text-muted-foreground py-2 px-3 font-semibold">Sanction Type</th>
+                  <th className="text-left text-muted-foreground py-2 px-3 font-semibold">Listed</th>
+                  <th className="text-left text-muted-foreground py-2 px-3 font-semibold"></th>
                 </tr>
               </thead>
               <tbody>
@@ -862,13 +862,13 @@ function SanctionsTab() {
                   <tr key={s.id} className="border-b border-white/5 hover:bg-white/5">
                     <td className="py-2 px-3">
                       <p className="text-foreground font-medium">{s.full_name}</p>
-                      {s.aliases && <p className="text-gray-500 text-xs">aka: {s.aliases}</p>}
+                      {s.aliases && <p className="text-muted-foreground text-xs">aka: {s.aliases}</p>}
                     </td>
                     <td className="py-2 px-3"><span className="bg-red-900/30 text-red-300 px-2 py-0.5 rounded text-xs">{s.list_name}</span></td>
                     <td className="py-2 px-3 text-muted-foreground">{s.entity_type}</td>
                     <td className="py-2 px-3 text-muted-foreground">{s.country ?? "—"}</td>
                     <td className="py-2 px-3 text-muted-foreground">{s.sanction_type ?? "—"}</td>
-                    <td className="py-2 px-3 text-gray-500">{s.listed_date ?? "—"}</td>
+                    <td className="py-2 px-3 text-muted-foreground">{s.listed_date ?? "—"}</td>
                     <td className="py-2 px-3">
                       <button className="text-red-500 hover:text-red-400" onClick={() => { if (confirm("Remove this entry?")) deleteMut.mutate({ sanctionId: s.id }); }}><Trash2 size={12} /></button>
                     </td>
@@ -917,15 +917,15 @@ function RegulatoryFrameworksTab() {
         <div className="flex gap-4">
           <div className="text-center">
             <div className="text-foreground text-xl font-bold">{stats.total}</div>
-            <div className="text-gray-500 text-xs">Requirements</div>
+            <div className="text-muted-foreground text-xs">Requirements</div>
           </div>
           <div className="text-center">
             <div className="text-green-400 text-xl font-bold">{stats.implemented}</div>
-            <div className="text-gray-500 text-xs">Implemented</div>
+            <div className="text-muted-foreground text-xs">Implemented</div>
           </div>
           <div className="text-center">
             <div className="text-red-400 text-xl font-bold">{stats.critical}</div>
-            <div className="text-gray-500 text-xs">Critical Gaps</div>
+            <div className="text-muted-foreground text-xs">Critical Gaps</div>
           </div>
           {stats.total > 0 && (
             <div className="flex items-center gap-2">
@@ -949,7 +949,7 @@ function RegulatoryFrameworksTab() {
         <div className="flex items-center gap-2 mb-3">
           <Zap size={14} className="text-purple-400" />
           <h3 className="text-foreground font-semibold text-sm">AI Regulatory Translator</h3>
-          <span className="text-gray-500 text-xs">Translate any regulation into actionable, data-driven implementation steps</span>
+          <span className="text-muted-foreground text-xs">Translate any regulation into actionable, data-driven implementation steps</span>
         </div>
         <textarea className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-foreground text-xs placeholder-gray-500 resize-none mb-3" rows={3} placeholder="Paste a regulatory requirement, article, or rule here..." value={transInput} onChange={e => setTransInput(e.target.value)} />
         <Button className="bg-purple-700 hover:bg-purple-600" disabled={!transInput.trim() || translateMut.isPending}
@@ -985,8 +985,8 @@ function RegulatoryFrameworksTab() {
       )}
 
       {/* Framework list */}
-      {fwQ.isLoading ? <div className="text-center py-8"><Loader2 className="animate-spin text-blue-400 mx-auto" size={20} /></div>
-        : frameworks.length === 0 ? <div className="text-center py-8 text-gray-600 text-sm">Click "Load Regulatory Frameworks" to seed the register with AML/KYC/PEP/Sanctions requirements.</div>
+      {fwQ.isLoading ? <div className="text-center py-8"><Loader2 className="animate-spin text-primary mx-auto" size={20} /></div>
+        : frameworks.length === 0 ? <div className="text-center py-8 text-muted-foreground text-sm">Click "Load Regulatory Frameworks" to seed the register with AML/KYC/PEP/Sanctions requirements.</div>
         : (
           <div className="space-y-2">
             {frameworks.map((fw: any) => (
@@ -997,16 +997,16 @@ function RegulatoryFrameworksTab() {
                     <div>
                       <div className="flex items-center gap-2 mb-1">
                         <span className="text-foreground text-sm font-semibold">{fw.framework_name}</span>
-                        <span className="text-gray-500 text-xs">·</span>
+                        <span className="text-muted-foreground text-xs">·</span>
                         <span className="text-muted-foreground text-xs">{fw.jurisdiction}</span>
-                        <span className="bg-blue-900/30 text-blue-300 text-xs px-1.5 py-0.5 rounded">{fw.category?.toUpperCase()}</span>
+                        <span className="bg-blue-900/30 text-primary text-xs px-1.5 py-0.5 rounded">{fw.category?.toUpperCase()}</span>
                       </div>
                       <p className="text-foreground text-xs leading-relaxed line-clamp-2">{fw.requirement}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className={`text-xs px-2 py-0.5 rounded ${IMPL_COLORS[fw.implementation_status] ?? ""}`}>{fw.implementation_status?.replace("_", " ")}</span>
-                    {expandedId === fw.id ? <ChevronUp size={14} className="text-gray-500" /> : <ChevronDown size={14} className="text-gray-500" />}
+                    {expandedId === fw.id ? <ChevronUp size={14} className="text-muted-foreground" /> : <ChevronDown size={14} className="text-muted-foreground" />}
                   </div>
                 </button>
                 {expandedId === fw.id && (
@@ -1014,7 +1014,7 @@ function RegulatoryFrameworksTab() {
                     <p className="text-foreground text-xs leading-relaxed">{fw.requirement}</p>
                     <div className="flex gap-3 flex-wrap">
                       <div>
-                        <label className="text-gray-500 text-xs block mb-1">Status</label>
+                        <label className="text-muted-foreground text-xs block mb-1">Status</label>
                         <select className="bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs"
                           value={fw.implementation_status}
                           onChange={e => updateMut.mutate({ frameworkId: fw.id, implementation_status: e.target.value })}>
@@ -1025,19 +1025,19 @@ function RegulatoryFrameworksTab() {
                         </select>
                       </div>
                       <div>
-                        <label className="text-gray-500 text-xs block mb-1">Owner</label>
+                        <label className="text-muted-foreground text-xs block mb-1">Owner</label>
                         <input className="bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs w-32 placeholder-gray-600" placeholder="Assign owner..." defaultValue={fw.owner ?? ""} onBlur={e => updateMut.mutate({ frameworkId: fw.id, owner: e.target.value })} />
                       </div>
                       <div>
-                        <label className="text-gray-500 text-xs block mb-1">Deadline</label>
+                        <label className="text-muted-foreground text-xs block mb-1">Deadline</label>
                         <input className="bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs w-32 placeholder-gray-600" placeholder="DD/MM/YYYY" defaultValue={fw.deadline ?? ""} onBlur={e => updateMut.mutate({ frameworkId: fw.id, deadline: e.target.value })} />
                       </div>
                     </div>
                     <div>
-                      <label className="text-gray-500 text-xs block mb-1">Evidence / Notes</label>
+                      <label className="text-muted-foreground text-xs block mb-1">Evidence / Notes</label>
                       <textarea className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-foreground text-xs resize-none placeholder-gray-600" rows={2} placeholder="Add evidence or implementation notes..." defaultValue={fw.evidence ?? ""} onBlur={e => updateMut.mutate({ frameworkId: fw.id, evidence: e.target.value })} />
                     </div>
-                    {fw.effective_date && <p className="text-gray-600 text-xs">Effective: {fw.effective_date}</p>}
+                    {fw.effective_date && <p className="text-muted-foreground text-xs">Effective: {fw.effective_date}</p>}
                   </div>
                 )}
               </div>
@@ -1066,7 +1066,7 @@ function RegAlertsPanel() {
         <div className="flex items-center gap-2">
           <Zap size={16} className="text-yellow-400" />
           <h3 className="text-foreground font-semibold">Regulatory Change Monitor</h3>
-          <span className="text-gray-500 text-xs">FATF · FCA · FinCEN · EBA — checked every 6 hours</span>
+          <span className="text-muted-foreground text-xs">FATF · FCA · FinCEN · EBA — checked every 6 hours</span>
           {highAlerts.length > 0 && <span className="bg-red-700 text-foreground text-xs px-2 py-0.5 rounded-full">{highAlerts.length} critical</span>}
         </div>
         <Button size="sm" variant="ghost" className="text-yellow-400 border border-yellow-700/40 hover:bg-yellow-950/20 text-xs"
@@ -1078,7 +1078,7 @@ function RegAlertsPanel() {
       {alertsQ.isLoading ? (
         <div className="text-center py-6"><Loader2 className="animate-spin text-yellow-400 mx-auto" size={18} /></div>
       ) : alerts.length === 0 ? (
-        <div className="text-center py-6 text-gray-600 text-sm">No regulatory alerts yet. Click "Check Now" to run the first scan.</div>
+        <div className="text-center py-6 text-muted-foreground text-sm">No regulatory alerts yet. Click "Check Now" to run the first scan.</div>
       ) : (
         <div className="space-y-2">
           {alerts.map((a: any) => (
@@ -1089,11 +1089,11 @@ function RegAlertsPanel() {
             }`}>
               <div className={`mt-0.5 w-2 h-2 rounded-full flex-shrink-0 ${
                 a.relevance_score >= 70 ? "bg-red-500" :
-                a.relevance_score >= 40 ? "bg-yellow-500" : "bg-gray-600"
+                a.relevance_score >= 40 ? "bg-yellow-500" : "bg-muted"
               }`} />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-xs font-bold text-blue-400">[{a.feed_name}]</span>
+                  <span className="text-xs font-bold text-primary">[{a.feed_name}]</span>
                   <span className="text-foreground text-xs font-medium truncate">{a.item_title}</span>
                   <span className={`text-xs px-1.5 py-0.5 rounded flex-shrink-0 ${
                     a.relevance_score >= 70 ? "bg-red-900/40 text-red-300" :
@@ -1102,9 +1102,9 @@ function RegAlertsPanel() {
                 </div>
                 {a.relevance_summary && <p className="text-muted-foreground text-xs">{a.relevance_summary}</p>}
                 {a.frameworks_affected && <p className="text-blue-500 text-xs mt-1">Frameworks: {a.frameworks_affected}</p>}
-                {a.item_url && <a href={a.item_url} target="_blank" rel="noopener noreferrer" className="text-blue-400 text-xs hover:underline mt-1 inline-flex items-center gap-1"><ExternalLink size={10} />View source</a>}
+                {a.item_url && <a href={a.item_url} target="_blank" rel="noopener noreferrer" className="text-primary text-xs hover:underline mt-1 inline-flex items-center gap-1"><ExternalLink size={10} />View source</a>}
               </div>
-              <span className="text-gray-600 text-xs flex-shrink-0">{new Date(a.created_at).toLocaleDateString()}</span>
+              <span className="text-muted-foreground text-xs flex-shrink-0">{new Date(a.created_at).toLocaleDateString()}</span>
             </div>
           ))}
         </div>
@@ -1145,11 +1145,11 @@ function PEPListTab() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
           <h3 className="text-foreground font-semibold">PEP List Management</h3>
-          <span className="text-gray-500 text-xs">{peps.length} entries · FATF-aligned PEP definitions</span>
+          <span className="text-muted-foreground text-xs">{peps.length} entries · FATF-aligned PEP definitions</span>
         </div>
         <div className="flex gap-2 flex-wrap">
           <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5">
-            <Search size={12} className="text-gray-500" />
+            <Search size={12} className="text-muted-foreground" />
             <input className="bg-transparent text-foreground text-xs placeholder-gray-500 outline-none w-32" placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} />
           </div>
           <select className="bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-foreground text-xs" value={catFilter} onChange={e => setCatFilter(e.target.value)}>
@@ -1168,7 +1168,7 @@ function PEPListTab() {
       </div>
 
       {/* FATF PEP Definition Note */}
-      <div className="bg-blue-950/20 border border-blue-900/30 rounded-lg p-3 text-xs text-blue-300">
+      <div className="bg-blue-950/20 border border-blue-900/30 rounded-lg p-3 text-xs text-primary">
         <span className="font-semibold">FATF Recommendation 12:</span> PEPs include individuals entrusted with prominent public functions — heads of state, senior politicians, senior government/judicial/military officials, senior executives of state-owned corporations, and important political party officials — plus their family members and close associates.
       </div>
 
@@ -1200,21 +1200,21 @@ function PEPListTab() {
         </div>
       )}
 
-      {pepQ.isLoading ? <div className="text-center py-8"><Loader2 className="animate-spin text-blue-400 mx-auto" size={20} /></div>
-        : peps.length === 0 ? <div className="text-center py-8 text-gray-600 text-sm">No PEP entries. Add entries to build your PEP register in line with FATF Recommendation 12.</div>
+      {pepQ.isLoading ? <div className="text-center py-8"><Loader2 className="animate-spin text-primary mx-auto" size={20} /></div>
+        : peps.length === 0 ? <div className="text-center py-8 text-muted-foreground text-sm">No PEP entries. Add entries to build your PEP register in line with FATF Recommendation 12.</div>
         : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-white/10">
-                  <th className="text-left text-gray-500 py-2 px-3 font-semibold">Name</th>
-                  <th className="text-left text-gray-500 py-2 px-3 font-semibold">Position</th>
-                  <th className="text-left text-gray-500 py-2 px-3 font-semibold">Category</th>
-                  <th className="text-left text-gray-500 py-2 px-3 font-semibold">Country</th>
-                  <th className="text-left text-gray-500 py-2 px-3 font-semibold">Risk</th>
-                  <th className="text-left text-gray-500 py-2 px-3 font-semibold">Status</th>
-                  <th className="text-left text-gray-500 py-2 px-3 font-semibold">Source</th>
-                  <th className="text-left text-gray-500 py-2 px-3 font-semibold"></th>
+                  <th className="text-left text-muted-foreground py-2 px-3 font-semibold">Name</th>
+                  <th className="text-left text-muted-foreground py-2 px-3 font-semibold">Position</th>
+                  <th className="text-left text-muted-foreground py-2 px-3 font-semibold">Category</th>
+                  <th className="text-left text-muted-foreground py-2 px-3 font-semibold">Country</th>
+                  <th className="text-left text-muted-foreground py-2 px-3 font-semibold">Risk</th>
+                  <th className="text-left text-muted-foreground py-2 px-3 font-semibold">Status</th>
+                  <th className="text-left text-muted-foreground py-2 px-3 font-semibold">Source</th>
+                  <th className="text-left text-muted-foreground py-2 px-3 font-semibold"></th>
                 </tr>
               </thead>
               <tbody>
@@ -1222,7 +1222,7 @@ function PEPListTab() {
                   <tr key={p.id} className="border-b border-white/5 hover:bg-white/5">
                     <td className="py-2 px-3">
                       <p className="text-foreground font-medium">{p.full_name}</p>
-                      {p.aliases && <p className="text-gray-500 text-xs">aka: {p.aliases}</p>}
+                      {p.aliases && <p className="text-muted-foreground text-xs">aka: {p.aliases}</p>}
                     </td>
                     <td className="py-2 px-3 text-foreground">{p.position ?? "—"}</td>
                     <td className="py-2 px-3">
@@ -1241,7 +1241,7 @@ function PEPListTab() {
                         <option value="under_investigation">Under Investigation</option>
                       </select>
                     </td>
-                    <td className="py-2 px-3 text-gray-500">{p.source ?? "—"}</td>
+                    <td className="py-2 px-3 text-muted-foreground">{p.source ?? "—"}</td>
                     <td className="py-2 px-3">
                       <button className="text-red-500 hover:text-red-400" onClick={() => { if (confirm("Remove this PEP entry?")) deleteMut.mutate({ pepId: p.id }); }}><Trash2 size={12} /></button>
                     </td>
@@ -1320,11 +1320,11 @@ function AuditTrailTab() {
 
   const ACTION_COLORS: Record<string, string> = {
     created:        "bg-green-900/40 text-green-300",
-    updated:        "bg-blue-900/40 text-blue-300",
+    updated:        "bg-blue-900/40 text-primary",
     deleted:        "bg-red-900/40 text-red-300",
     screened:       "bg-purple-900/40 text-purple-300",
     status_changed: "bg-yellow-900/40 text-yellow-300",
-    exported:       "bg-gray-700 text-foreground",
+    exported:       "bg-muted text-foreground",
     auto_rescreen:  "bg-indigo-900/40 text-indigo-300",
     tier_upgrade:   "bg-orange-900/40 text-orange-300",
     mlro_decision:  "bg-teal-900/40 text-teal-300",
@@ -1334,14 +1334,14 @@ function AuditTrailTab() {
   return (
     <div className="p-6 space-y-6">
       {/* Sanctions Refresh Status */}
-      <div className="bg-[#0d1321] border border-white/10 rounded-xl p-5">
+      <div className="bg-background border border-white/10 rounded-xl p-5">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <Database size={16} className="text-blue-400" />
+            <Database size={16} className="text-primary" />
             <h2 className="text-foreground font-semibold text-sm">Sanctions List Auto-Refresh</h2>
-            <span className="text-gray-500 text-xs">(OFAC / UN / HMT / EU — runs daily at 02:00 UTC)</span>
+            <span className="text-muted-foreground text-xs">(OFAC / UN / HMT / EU — runs daily at 02:00 UTC)</span>
           </div>
-          <Button size="sm" variant="outline" className="text-xs border-blue-500/40 text-blue-400 hover:bg-blue-950/40"
+          <Button size="sm" variant="outline" className="text-xs border-blue-500/40 text-primary hover:bg-blue-950/40"
             onClick={() => runRefreshMut.mutate({})} disabled={runRefreshMut.isPending}>
             {runRefreshMut.isPending ? <Loader2 size={12} className="animate-spin mr-1" /> : <RefreshCw size={12} className="mr-1" />}
             Refresh Now
@@ -1350,7 +1350,7 @@ function AuditTrailTab() {
         {refreshLog && (refreshLog as any[]).length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead><tr className="text-gray-500 border-b border-white/10">
+              <thead><tr className="text-muted-foreground border-b border-white/10">
                 <th className="text-left py-2 pr-4">List</th>
                 <th className="text-left py-2 pr-4">Status</th>
                 <th className="text-right py-2 pr-3">Before</th>
@@ -1373,13 +1373,13 @@ function AuditTrailTab() {
                     <td className="py-2 pr-3 text-right text-foreground">{r.after_count ?? '—'}</td>
                     <td className="py-2 pr-3 text-right font-semibold">
                       {delta != null ? (
-                        <span className={delta > 0 ? 'text-green-300' : delta < 0 ? 'text-red-300' : 'text-gray-500'}>
+                        <span className={delta > 0 ? 'text-green-300' : delta < 0 ? 'text-red-300' : 'text-muted-foreground'}>
                           {delta > 0 ? '+' : ''}{delta}
                         </span>
                       ) : '—'}
                     </td>
                     <td className="py-2 pr-3 text-right text-green-300">{r.records_added ?? 0}</td>
-                    <td className="py-2 pr-3 text-right text-blue-300">{r.records_updated ?? 0}</td>
+                    <td className="py-2 pr-3 text-right text-primary">{r.records_updated ?? 0}</td>
                     <td className="py-2 text-muted-foreground">{r.refreshed_at ? new Date(r.refreshed_at).toLocaleString() : '—'}</td>
                   </tr>
                   );
@@ -1388,7 +1388,7 @@ function AuditTrailTab() {
             </table>
           </div>
         ) : (
-          <p className="text-gray-500 text-xs">No refresh runs yet. Click "Refresh Now" to pull the latest OFAC/UN/HMT/EU sanctions data.</p>
+          <p className="text-muted-foreground text-xs">No refresh runs yet. Click "Refresh Now" to pull the latest OFAC/UN/HMT/EU sanctions data.</p>
         )}
       </div>
 
@@ -1407,12 +1407,12 @@ function AuditTrailTab() {
       )}
 
       {/* Audit Log */}
-      <div className="bg-[#0d1321] border border-white/10 rounded-xl p-5">
+      <div className="bg-background border border-white/10 rounded-xl p-5">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <Activity size={16} className="text-blue-400" />
+            <Activity size={16} className="text-primary" />
             <h2 className="text-foreground font-semibold text-sm">Immutable Audit Log</h2>
-            <span className="text-gray-500 text-xs">(all actions logged for regulatory compliance)</span>
+            <span className="text-muted-foreground text-xs">(all actions logged for regulatory compliance)</span>
           </div>
           <div className="flex gap-2 items-center">
             {exportMsg && <span className="text-green-400 text-xs">{exportMsg}</span>}
@@ -1435,13 +1435,13 @@ function AuditTrailTab() {
           </div>
         </div>
         {isLoading ? (
-          <div className="flex justify-center py-8"><Loader2 size={20} className="animate-spin text-blue-400" /></div>
+          <div className="flex justify-center py-8"><Loader2 size={20} className="animate-spin text-primary" /></div>
         ) : (data as any[])?.length === 0 ? (
-          <p className="text-gray-500 text-xs text-center py-8">No audit entries yet. Actions on reports, PEP entities, and screening results will appear here.</p>
+          <p className="text-muted-foreground text-xs text-center py-8">No audit entries yet. Actions on reports, PEP entities, and screening results will appear here.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead><tr className="text-gray-500 border-b border-white/10">
+              <thead><tr className="text-muted-foreground border-b border-white/10">
                 <th className="text-left py-2 pr-3">Time</th>
                 <th className="text-left py-2 pr-3">Action</th>
                 <th className="text-left py-2 pr-3">Entity Type</th>
@@ -1454,7 +1454,7 @@ function AuditTrailTab() {
                   <tr key={entry.id} className="border-b border-white/5 hover:bg-white/5">
                     <td className="py-2 pr-3 text-muted-foreground whitespace-nowrap">{new Date(entry.created_at).toLocaleString()}</td>
                     <td className="py-2 pr-3">
-                      <span className={`px-2 py-0.5 rounded text-xs ${ACTION_COLORS[entry.action] ?? 'bg-gray-700 text-foreground'}`}>{entry.action?.replace('_', ' ')}</span>
+                      <span className={`px-2 py-0.5 rounded text-xs ${ACTION_COLORS[entry.action] ?? 'bg-muted text-foreground'}`}>{entry.action?.replace('_', ' ')}</span>
                     </td>
                     <td className="py-2 pr-3 text-foreground">{entry.entity_type?.replace('_', ' ')}</td>
                     <td className="py-2 pr-3 text-muted-foreground">{entry.report_id ?? entry.entity_id ?? '—'}</td>
@@ -1493,16 +1493,16 @@ export default function FinancialInvestigations() {
 
   return (
 
-      <div className="flex flex-col h-full min-h-screen bg-[#0a0f1a]">
+      <div className="flex flex-col h-full min-h-screen bg-background">
         {/* Page Header */}
-        <div className="border-b border-white/10 px-6 py-4 bg-[#0d1321]">
+        <div className="border-b border-white/10 px-6 py-4 bg-background">
           <div className="flex items-center justify-between gap-3 mb-1">
             <div className="flex items-center gap-3">
-              <Building2 size={20} className="text-blue-400" />
+              <Building2 size={20} className="text-primary" />
               <h1 className="text-foreground text-xl font-bold">Financial Investigations</h1>
             </div>
             <div className="flex items-center gap-2">
-              <button onClick={() => navigate("/cms")} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-500/10 border border-blue-500/20 text-blue-400 hover:bg-blue-500/20 transition-colors">
+              <button onClick={() => navigate("/cms")} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-500/10 border border-blue-500/20 text-primary hover:bg-blue-500/20 transition-colors">
                 <ExternalLink size={11} /> Case Management
               </button>
               <button onClick={() => navigate("/razor")} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-purple-500/10 border border-purple-500/20 text-purple-400 hover:bg-purple-500/20 transition-colors">
@@ -1520,12 +1520,12 @@ export default function FinancialInvestigations() {
         </div>
 
         {/* Tab Bar */}
-        <div className="flex border-b border-white/10 bg-[#0d1321] px-6">
+        <div className="flex border-b border-white/10 bg-background px-6">
           {TABS.map(tab => {
             const Icon = tab.icon;
             return (
               <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-4 py-3 text-xs font-medium border-b-2 transition-colors -mb-px ${activeTab === tab.id ? "border-blue-500 text-blue-400" : "border-transparent text-gray-500 hover:text-foreground"}`}>
+                className={`flex items-center gap-2 px-4 py-3 text-xs font-medium border-b-2 transition-colors -mb-px ${activeTab === tab.id ? "border-blue-500 text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
                 <Icon size={13} />
                 {tab.label}
               </button>

@@ -40,7 +40,7 @@ const SEVERITIES = ["Low", "Medium", "High", "Critical"];
 
 function getStatusBadge(status: string) {
   const s = STATUSES.find(st => st.value === status);
-  return <Badge className={s?.color || "bg-gray-100 text-gray-800"}>{s?.label || status}</Badge>;
+  return <Badge className={s?.color || "bg-secondary text-foreground"}>{s?.label || status}</Badge>;
 }
 
 function getSeverityBadge(severity: string) {
@@ -50,7 +50,7 @@ function getSeverityBadge(severity: string) {
     High: "bg-orange-100 text-orange-800",
     Critical: "bg-red-100 text-red-800",
   };
-  return <Badge className={colors[severity] || "bg-gray-100"}>{severity}</Badge>;
+  return <Badge className={colors[severity] || "bg-secondary"}>{severity}</Badge>;
 }
 
 export default function SupplyChainInvestigations() {

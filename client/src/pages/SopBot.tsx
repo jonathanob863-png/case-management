@@ -109,14 +109,14 @@ function VersionHistoryPanel({ sopId, onClose }: { sopId: number; onClose: () =>
             <History className="w-4 h-4" style={{ color: "#60a5fa" }} />
             <span className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>Version History</span>
           </div>
-          <button onClick={onClose} className="text-gray-500 hover:text-foreground">
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
             <X className="w-4 h-4" />
           </button>
         </div>
         <div className="p-5 space-y-3">
           {isLoading && (
             <div className="flex items-center justify-center py-8">
-              <Loader2 className="w-5 h-5 animate-spin text-gray-500" />
+              <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
             </div>
           )}
           {!isLoading && (!versions || versions.length === 0) && (
@@ -283,7 +283,7 @@ export default function SopBot() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "rgba(30,144,255,0.15)", border: "1px solid rgba(30,144,255,0.3)" }}>
-            <BookOpen className="w-5 h-5" style={{ color: "#1e90ff" }} />
+            <BookOpen className="w-5 h-5" style={{ color: "var(--primary)" }} />
           </div>
           <div>
             <h1 className="text-xl font-bold text-foreground">SOP & Working Instructions</h1>
@@ -364,20 +364,20 @@ export default function SopBot() {
       <div className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(30,144,255,0.2)" }}>
         <button
           className="w-full flex items-center justify-between px-4 py-3 text-sm font-semibold"
-          style={{ background: "rgba(30,144,255,0.08)", color: "#1e90ff" }}
+          style={{ background: "rgba(30,144,255,0.08)", color: "var(--primary)" }}
           onClick={() => setShowAdvancedAI(a => !a)}
         >
           <span>Advanced AI — Multi-Step Resolver & Gap Analyser</span>
-          <span style={{ fontSize: 12, color: "#8b949e" }}>{showAdvancedAI ? "Hide" : "Show"}</span>
+          <span style={{ fontSize: 12, color: "var(--muted-foreground)" }}>{showAdvancedAI ? "Hide" : "Show"}</span>
         </button>
         {showAdvancedAI && (
           <div className="p-4 space-y-4" style={{ background: "rgba(0,0,0,0.15)" }}>
             <div>
-              <div className="text-xs font-semibold text-blue-400 mb-2">Multi-Step SOP Resolver</div>
+              <div className="text-xs font-semibold text-primary mb-2">Multi-Step SOP Resolver</div>
               <p className="text-xs text-muted-foreground mb-3">Describe a complex operational scenario and the AI will search your SOP library, cross-reference procedures, and produce a step-by-step resolution plan.</p>
               <div className="flex gap-2">
-                <input value={resolveQuery} onChange={e => setResolveQuery(e.target.value)} placeholder="e.g. Suspicious login from foreign IP on executive account during off-hours" style={{ flex: 1, background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "8px 12px", color: "#e6edf3", fontSize: 13 }} />
-                <button onClick={handleResolve} disabled={resolveLoading} style={{ background: "rgba(30,144,255,0.2)", border: "1px solid rgba(30,144,255,0.3)", borderRadius: 8, padding: "8px 16px", color: "#1e90ff", fontWeight: 600, fontSize: 13, cursor: resolveLoading ? "not-allowed" : "pointer", opacity: resolveLoading ? 0.6 : 1 }}>
+                <input value={resolveQuery} onChange={e => setResolveQuery(e.target.value)} placeholder="e.g. Suspicious login from foreign IP on executive account during off-hours" style={{ flex: 1, background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "8px 12px", color: "var(--foreground)", fontSize: 13 }} />
+                <button onClick={handleResolve} disabled={resolveLoading} style={{ background: "rgba(30,144,255,0.2)", border: "1px solid rgba(30,144,255,0.3)", borderRadius: 8, padding: "8px 16px", color: "var(--primary)", fontWeight: 600, fontSize: 13, cursor: resolveLoading ? "not-allowed" : "pointer", opacity: resolveLoading ? 0.6 : 1 }}>
                   {resolveLoading ? "Resolving..." : "Resolve"}
                 </button>
               </div>
@@ -385,7 +385,7 @@ export default function SopBot() {
                 <div className="mt-3 rounded-lg p-3 text-sm space-y-2" style={{ background: "rgba(0,0,0,0.25)", border: "1px solid rgba(30,144,255,0.15)" }}>
                   {resolveResult.referencedSops?.length > 0 && (
                     <div>
-                      <div className="text-xs font-semibold text-blue-400 mb-1">SOPs Referenced ({resolveResult.referencedSops.length}):</div>
+                      <div className="text-xs font-semibold text-primary mb-1">SOPs Referenced ({resolveResult.referencedSops.length}):</div>
                       <div className="flex flex-wrap gap-1">
                         {resolveResult.referencedSops.map((s: {id:number;title:string;category:string|null}, i: number) => (
                           <span key={i} className="text-xs px-2 py-0.5 rounded" style={{ background: "rgba(30,144,255,0.15)", color: "#58a6ff" }}>{s.title}</span>
@@ -394,7 +394,7 @@ export default function SopBot() {
                     </div>
                   )}
                   <div>
-                    <div className="text-xs font-semibold text-blue-400 mb-1">Resolution Plan:</div>
+                    <div className="text-xs font-semibold text-primary mb-1">Resolution Plan:</div>
                     <div className="text-xs text-muted-foreground whitespace-pre-wrap">{resolveResult.answer}</div>
                   </div>
                 </div>
@@ -437,7 +437,7 @@ export default function SopBot() {
           <Tag className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
           {tagFilter && <button onClick={() => setTagFilter("")} className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground hover:text-foreground">✕ Clear</button>}
           {allTags.map(tag => (
-            <button key={tag} onClick={() => setTagFilter(tf => tf === tag ? "" : tag)} className="text-xs px-2 py-0.5 rounded-full transition-colors" style={{ background: tagFilter === tag ? "rgba(30,144,255,0.25)" : "rgba(30,144,255,0.08)", color: "#1e90ff", border: `1px solid ${tagFilter === tag ? "rgba(30,144,255,0.5)" : "transparent"}` }}>{tag}</button>
+            <button key={tag} onClick={() => setTagFilter(tf => tf === tag ? "" : tag)} className="text-xs px-2 py-0.5 rounded-full transition-colors" style={{ background: tagFilter === tag ? "rgba(30,144,255,0.25)" : "rgba(30,144,255,0.08)", color: "var(--primary)", border: `1px solid ${tagFilter === tag ? "rgba(30,144,255,0.5)" : "transparent"}` }}>{tag}</button>
           ))}
         </div>
       )}
@@ -499,7 +499,7 @@ export default function SopBot() {
                 {sop.tags && (
                   <div className="flex gap-1 flex-wrap">
                     {sop.tags.split(",").map(t => t.trim()).filter(Boolean).map(tag => (
-                      <button key={tag} onClick={() => setTagFilter(tf => tf === tag ? "" : tag)} className="text-xs px-2 py-0.5 rounded-full transition-colors" style={{ background: tagFilter === tag ? "rgba(30,144,255,0.25)" : "rgba(30,144,255,0.1)", color: "#1e90ff" }}>{tag}</button>
+                      <button key={tag} onClick={() => setTagFilter(tf => tf === tag ? "" : tag)} className="text-xs px-2 py-0.5 rounded-full transition-colors" style={{ background: tagFilter === tag ? "rgba(30,144,255,0.25)" : "rgba(30,144,255,0.1)", color: "var(--primary)" }}>{tag}</button>
                     ))}
                   </div>
                 )}

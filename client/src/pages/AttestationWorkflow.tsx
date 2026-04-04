@@ -47,12 +47,12 @@ const CONTROL_TEMPLATES: Record<string, Array<{ controlId: string; controlName: 
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  Draft: "bg-gray-500/20 text-foreground",
-  Active: "bg-blue-500/20 text-blue-300",
+  Draft: "bg-muted/20 text-foreground",
+  Active: "bg-blue-500/20 text-primary",
   "In Progress": "bg-yellow-500/20 text-yellow-300",
   Completed: "bg-green-500/20 text-green-300",
-  Pending: "bg-gray-500/20 text-foreground",
-  Submitted: "bg-blue-500/20 text-blue-300",
+  Pending: "bg-muted/20 text-foreground",
+  Submitted: "bg-blue-500/20 text-primary",
   Reviewed: "bg-green-500/20 text-green-300",
   "Revision Required": "bg-red-500/20 text-red-300",
   Attested: "bg-emerald-500/20 text-emerald-300",
@@ -118,7 +118,7 @@ export default function AttestationWorkflow() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><Shield className="text-blue-400" /> MCA/RCSA Attestation</h1>
+          <h1 className="text-2xl font-bold flex items-center gap-2"><Shield className="text-primary" /> MCA/RCSA Attestation</h1>
           <p className="text-sm text-muted-foreground mt-1">Manager Control Assessment & Risk Control Self-Assessment workflow</p>
         </div>
         <Button onClick={() => setShowNewCycle(true)}><Plus className="w-4 h-4 mr-1" /> New Cycle</Button>
@@ -183,7 +183,7 @@ export default function AttestationWorkflow() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   {(summary.riskBreakdown as any[]).map((r: any) => (
                     <div key={r.riskLevel} className="p-3 rounded-lg bg-muted/50">
-                      <Badge className={RISK_COLORS[r.riskLevel] || "bg-gray-500/20"}>{r.riskLevel}</Badge>
+                      <Badge className={RISK_COLORS[r.riskLevel] || "bg-muted/20"}>{r.riskLevel}</Badge>
                       <div className="mt-2 text-2xl font-bold">{r.total}</div>
                       <div className="text-xs text-muted-foreground">{r.pending} pending</div>
                     </div>

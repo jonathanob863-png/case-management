@@ -13,7 +13,7 @@ import { FileText, Calendar, BarChart2, TrendingUp, Plus, Eye, Archive, Loader2,
 import { Streamdown } from "streamdown";
 
 const REPORT_TYPES = [
-  { key: "daily_brief", label: "Daily Brief", icon: FileText, color: "text-blue-400", desc: "Daily operations summary with cases, alerts, and compliance status" },
+  { key: "daily_brief", label: "Daily Brief", icon: FileText, color: "text-primary", desc: "Daily operations summary with cases, alerts, and compliance status" },
   { key: "weekly_ops", label: "Weekly Ops", icon: Calendar, color: "text-green-400", desc: "Weekly performance report with case metrics and team capacity" },
   { key: "monthly_summary", label: "Monthly Summary", icon: BarChart2, color: "text-purple-400", desc: "Monthly executive summary with KPIs and trend analysis" },
   { key: "qbr_pack", label: "QBR Pack", icon: TrendingUp, color: "text-yellow-400", desc: "Quarterly Business Review pack for executive leadership" },
@@ -22,8 +22,8 @@ const REPORT_TYPES = [
 const STATUS_COLORS: Record<string, string> = {
   generating: "bg-yellow-500/20 text-yellow-400",
   ready: "bg-green-500/20 text-green-400",
-  sent: "bg-blue-500/20 text-blue-400",
-  archived: "bg-slate-500/20 text-muted-foreground",
+  sent: "bg-blue-500/20 text-primary",
+  archived: "bg-muted/20 text-muted-foreground",
 };
 
 export default function AutomatedReports() {
@@ -119,12 +119,12 @@ export default function AutomatedReports() {
         {/* Case context banner — shown when navigating from a case */}
         {caseRefParam && (
           <div className="flex items-center gap-3 bg-blue-900/20 border border-blue-700/40 rounded-lg px-4 py-3">
-            <FileText className="h-4 w-4 text-blue-400 flex-shrink-0" />
+            <FileText className="h-4 w-4 text-primary flex-shrink-0" />
             <div className="flex-1 min-w-0">
-              <p className="text-blue-300 text-sm font-medium">Generating report for case <span className="font-mono">{caseRefParam}</span></p>
-              {caseTitleParam && <p className="text-blue-400/70 text-xs truncate">{caseTitleParam}</p>}
+              <p className="text-primary text-sm font-medium">Generating report for case <span className="font-mono">{caseRefParam}</span></p>
+              {caseTitleParam && <p className="text-primary/70 text-xs truncate">{caseTitleParam}</p>}
             </div>
-            <p className="text-blue-400/60 text-xs">Report dialog opened automatically</p>
+            <p className="text-primary/60 text-xs">Report dialog opened automatically</p>
           </div>
         )}
 
@@ -133,12 +133,12 @@ export default function AutomatedReports() {
           {REPORT_TYPES.map(({ key, label, icon: Icon, color, desc }) => {
             const count = reports.filter((r: any) => r.reportType === key).length;
             return (
-              <Card key={key} className="bg-card border-border cursor-pointer hover:border-slate-500 transition-colors"
+              <Card key={key} className="bg-card border-border cursor-pointer hover:border-border transition-colors"
                 onClick={() => setActiveTab(key)}>
                 <CardContent className="p-4">
                   <Icon className={`h-8 w-8 ${color} mb-2`} />
                   <p className="text-foreground font-medium text-sm">{label}</p>
-                  <p className="text-slate-500 text-xs mt-1">{desc}</p>
+                  <p className="text-muted-foreground text-xs mt-1">{desc}</p>
                   <p className={`text-xs font-medium mt-2 ${color}`}>{count} report{count !== 1 ? "s" : ""}</p>
                 </CardContent>
               </Card>
@@ -150,7 +150,7 @@ export default function AutomatedReports() {
         <Card className="bg-card border-border">
           <CardHeader className="pb-3">
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="bg-slate-700">
+              <TabsList className="bg-muted">
                 <TabsTrigger value="all">All</TabsTrigger>
                 <TabsTrigger value="daily_brief">Daily</TabsTrigger>
                 <TabsTrigger value="weekly_ops">Weekly</TabsTrigger>
@@ -162,14 +162,14 @@ export default function AutomatedReports() {
           <CardContent>
             {reports.length === 0 ? (
               <div className="text-center py-12">
-                <FileText className="h-12 w-12 text-slate-600 mx-auto mb-3" />
+                <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
                 <p className="text-muted-foreground">No reports generated yet.</p>
-                <p className="text-slate-500 text-sm">Click "Generate Report" to create your first AI-powered report.</p>
+                <p className="text-muted-foreground text-sm">Click "Generate Report" to create your first AI-powered report.</p>
               </div>
             ) : (
               <div className="space-y-2">
                 {reports.map((report: any) => (
-                  <div key={report.id} className="flex items-center gap-4 p-3 rounded-lg bg-slate-700/50 hover:bg-slate-700 transition-colors">
+                  <div key={report.id} className="flex items-center gap-4 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors">
                     <div className="flex-1 min-w-0">
                       <p className="text-foreground font-medium text-sm truncate">{report.title}</p>
                       <p className="text-muted-foreground text-xs mt-0.5">
@@ -210,7 +210,7 @@ export default function AutomatedReports() {
               <div>
                 <Label className="text-foreground">Report Type</Label>
                 <Select value={generateType} onValueChange={setGenerateType}>
-                  <SelectTrigger className="bg-slate-700 border-border text-foreground"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="bg-muted border-border text-foreground"><SelectValue /></SelectTrigger>
                   <SelectContent className="bg-card border-border">
                     {REPORT_TYPES.map(t => <SelectItem key={t.key} value={t.key}>{t.label}</SelectItem>)}
                   </SelectContent>
@@ -220,14 +220,14 @@ export default function AutomatedReports() {
               {generateType === "daily_brief" && (
                 <div>
                   <Label className="text-foreground">Date</Label>
-                  <Input type="date" value={dailyDate} onChange={e => setDailyDate(e.target.value)} className="bg-slate-700 border-border text-foreground" />
+                  <Input type="date" value={dailyDate} onChange={e => setDailyDate(e.target.value)} className="bg-muted border-border text-foreground" />
                 </div>
               )}
 
               {generateType === "weekly_ops" && (
                 <div>
                   <Label className="text-foreground">Week Start (Monday)</Label>
-                  <Input type="date" value={weeklyWeekStart} onChange={e => setWeeklyWeekStart(e.target.value)} className="bg-slate-700 border-border text-foreground" />
+                  <Input type="date" value={weeklyWeekStart} onChange={e => setWeeklyWeekStart(e.target.value)} className="bg-muted border-border text-foreground" />
                 </div>
               )}
 
@@ -235,11 +235,11 @@ export default function AutomatedReports() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label className="text-foreground">Year</Label>
-                    <Input type="number" value={monthlyYear} onChange={e => setMonthlyYear(+e.target.value)} className="bg-slate-700 border-border text-foreground" />
+                    <Input type="number" value={monthlyYear} onChange={e => setMonthlyYear(+e.target.value)} className="bg-muted border-border text-foreground" />
                   </div>
                   <div>
                     <Label className="text-foreground">Month (1-12)</Label>
-                    <Input type="number" min={1} max={12} value={monthlyMonth} onChange={e => setMonthlyMonth(+e.target.value)} className="bg-slate-700 border-border text-foreground" />
+                    <Input type="number" min={1} max={12} value={monthlyMonth} onChange={e => setMonthlyMonth(+e.target.value)} className="bg-muted border-border text-foreground" />
                   </div>
                 </div>
               )}
@@ -248,21 +248,21 @@ export default function AutomatedReports() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label className="text-foreground">Year</Label>
-                    <Input type="number" value={qbrYear} onChange={e => setQbrYear(+e.target.value)} className="bg-slate-700 border-border text-foreground" />
+                    <Input type="number" value={qbrYear} onChange={e => setQbrYear(+e.target.value)} className="bg-muted border-border text-foreground" />
                   </div>
                   <div>
                     <Label className="text-foreground">Quarter (1-4)</Label>
-                    <Input type="number" min={1} max={4} value={qbrQuarter} onChange={e => setQbrQuarter(+e.target.value)} className="bg-slate-700 border-border text-foreground" />
+                    <Input type="number" min={1} max={4} value={qbrQuarter} onChange={e => setQbrQuarter(+e.target.value)} className="bg-muted border-border text-foreground" />
                   </div>
                 </div>
               )}
 
               <div>
                 <Label className="text-foreground">Recipient Emails (optional)</Label>
-                <Input value={recipientEmails} onChange={e => setRecipientEmails(e.target.value)} placeholder="email1@example.com, email2@example.com" className="bg-slate-700 border-border text-foreground" />
+                <Input value={recipientEmails} onChange={e => setRecipientEmails(e.target.value)} placeholder="email1@example.com, email2@example.com" className="bg-muted border-border text-foreground" />
               </div>
 
-              <div className="bg-slate-700/50 rounded-lg p-3">
+              <div className="bg-muted/50 rounded-lg p-3">
                 <p className="text-muted-foreground text-xs">
                   <span className="text-yellow-400 font-medium">AI-powered:</span> This report is generated using live data from Cases, RAZOR Intelligence, Scorecard, and Compliance modules. Generation may take 15-30 seconds.
                 </p>
@@ -285,7 +285,7 @@ export default function AutomatedReports() {
               <DialogTitle className="text-foreground">{viewReport?.title}</DialogTitle>
               <p className="text-muted-foreground text-sm">{viewReport?.periodStart} → {viewReport?.periodEnd}</p>
             </DialogHeader>
-            <div className="prose prose-invert max-w-none">
+            <div className="prose max-w-none">
               {fullReport?.content ? (
                 <Streamdown>{fullReport.content}</Streamdown>
               ) : (

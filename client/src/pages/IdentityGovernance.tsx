@@ -18,15 +18,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 
 const EVENT_TYPE_COLORS: Record<string, string> = {
   joiner: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-  mover: "bg-blue-500/15 text-blue-400 border-blue-500/30",
+  mover: "bg-blue-500/15 text-primary border-blue-500/30",
   leaver: "bg-red-500/15 text-red-400 border-red-500/30",
 };
 
 const STATUS_COLORS: Record<string, string> = {
   pending: "bg-yellow-500/15 text-yellow-400 border-yellow-500/30",
-  in_progress: "bg-blue-500/15 text-blue-400 border-blue-500/30",
+  in_progress: "bg-blue-500/15 text-primary border-blue-500/30",
   completed: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-  cancelled: "bg-slate-500/15 text-muted-foreground border-slate-500/30",
+  cancelled: "bg-muted/15 text-muted-foreground border-border/30",
   active: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
   draft: "bg-yellow-500/15 text-yellow-400 border-yellow-500/30",
   revoked: "bg-red-500/15 text-red-400 border-red-500/30",
@@ -34,16 +34,16 @@ const STATUS_COLORS: Record<string, string> = {
 
 const CHECKLIST_STATUS_COLORS: Record<string, string> = {
   pending: "text-muted-foreground",
-  in_progress: "text-blue-400",
+  in_progress: "text-primary",
   completed: "text-emerald-400",
-  skipped: "text-slate-500",
+  skipped: "text-muted-foreground",
   blocked: "text-red-400",
 };
 
 const CATEGORY_COLORS: Record<string, string> = {
-  core: "bg-slate-500/20 text-foreground",
+  core: "bg-muted/20 text-foreground",
   intelligence: "bg-purple-500/20 text-purple-300",
-  compliance: "bg-blue-500/20 text-blue-300",
+  compliance: "bg-blue-500/20 text-primary",
   admin: "bg-red-500/20 text-red-300",
   operations: "bg-orange-500/20 text-orange-300",
   financial: "bg-emerald-500/20 text-emerald-300",
@@ -56,7 +56,7 @@ function StatCard({ icon, label, value, sub, color }: { icon: React.ReactNode; l
       <div>
         <p className="text-2xl font-bold text-foreground">{value}</p>
         <p className="text-xs text-muted-foreground">{label}</p>
-        {sub && <p className="text-xs text-slate-500">{sub}</p>}
+        {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
       </div>
     </div>
   );
@@ -88,16 +88,16 @@ function RolesTab() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-semibold text-foreground text-sm">{role.name}</span>
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${CATEGORY_COLORS[role.category] ?? "bg-slate-700 text-foreground"}`}>{role.category}</span>
-                  {role.is_system ? <span className="text-xs px-2 py-0.5 rounded-full bg-slate-700/60 text-muted-foreground">System</span> : null}
+                  <span className={`text-xs px-2 py-0.5 rounded-full ${CATEGORY_COLORS[role.category] ?? "bg-muted text-foreground"}`}>{role.category}</span>
+                  {role.is_system ? <span className="text-xs px-2 py-0.5 rounded-full bg-muted/60 text-muted-foreground">System</span> : null}
                 </div>
                 {role.description && <p className="text-xs text-muted-foreground mt-1">{role.description}</p>}
                 <div className="flex flex-wrap gap-1 mt-2">
                   {(role.permissions ?? []).slice(0, 6).map((p: string) => (
-                    <span key={p} className="text-xs bg-slate-700/60 text-foreground px-1.5 py-0.5 rounded font-mono">{p}</span>
+                    <span key={p} className="text-xs bg-muted/60 text-foreground px-1.5 py-0.5 rounded font-mono">{p}</span>
                   ))}
                   {(role.permissions ?? []).length > 6 && (
-                    <span className="text-xs text-slate-500">+{(role.permissions ?? []).length - 6} more</span>
+                    <span className="text-xs text-muted-foreground">+{(role.permissions ?? []).length - 6} more</span>
                   )}
                 </div>
               </div>
@@ -182,7 +182,7 @@ function AssignmentsTab() {
       </div>
 
       {Object.values(byUser).length === 0 && (
-        <div className="text-center py-12 text-slate-500">
+        <div className="text-center py-12 text-muted-foreground">
           <Users size={32} className="mx-auto mb-3 opacity-40" />
           <p>No role assignments yet. Assign roles to users to get started.</p>
         </div>
@@ -202,11 +202,11 @@ function AssignmentsTab() {
             </div>
             <div className="flex flex-wrap gap-2">
               {u.roles.map((r: any) => (
-                <div key={r.id} className="flex items-center gap-1.5 bg-slate-700/60 rounded-full px-3 py-1">
+                <div key={r.id} className="flex items-center gap-1.5 bg-muted/60 rounded-full px-3 py-1">
                   <span className={`text-xs px-1.5 py-0.5 rounded-full ${CATEGORY_COLORS[r.category] ?? ""}`}>{r.category}</span>
                   <span className="text-xs text-foreground">{r.role_name}</span>
                   <button onClick={() => { if (confirm(`Revoke ${r.role_name} from ${u.user_name}?`)) revokeRole.mutate({ userId: u.user_id, roleId: r.role_id }); }}
-                    className="text-slate-500 hover:text-red-400 ml-1">
+                    className="text-muted-foreground hover:text-red-400 ml-1">
                     <X size={12} />
                   </button>
                 </div>
@@ -284,7 +284,7 @@ function AccessReviewsTab() {
       </div>
 
       {(reviews as any[]).length === 0 && (
-        <div className="text-center py-12 text-slate-500">
+        <div className="text-center py-12 text-muted-foreground">
           <ClipboardList size={32} className="mx-auto mb-3 opacity-40" />
           <p>No access reviews yet. Create a campaign to review all user-role assignments.</p>
         </div>
@@ -308,7 +308,7 @@ function AccessReviewsTab() {
               </div>
               <div className="flex gap-2 shrink-0">
                 {r.status === "draft" && (
-                  <Button size="sm" variant="outline" className="border-blue-500/50 text-blue-400 hover:bg-blue-900/20"
+                  <Button size="sm" variant="outline" className="border-blue-500/50 text-primary hover:bg-primary/10"
                     onClick={() => startReview.mutate({ reviewId: r.id })}>Start</Button>
                 )}
                 {r.status === "active" && (
@@ -331,7 +331,7 @@ function AccessReviewsTab() {
                   <div key={d.id} className="flex items-center gap-3 bg-background/40 rounded p-2">
                     <div className="flex-1 min-w-0">
                       <span className="text-sm text-foreground">{d.user_name}</span>
-                      <span className="text-slate-500 mx-2">→</span>
+                      <span className="text-muted-foreground mx-2">→</span>
                       <span className="text-sm text-foreground">{d.role_name}</span>
                     </div>
                     {d.decision === "pending" ? (
@@ -417,10 +417,10 @@ function JmlTab() {
     <div className="space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         <StatCard icon={<UserPlus size={18} />} label="Joiners" value={stats?.joiners ?? 0} color="bg-emerald-500/20 text-emerald-400" />
-        <StatCard icon={<ArrowRight size={18} />} label="Movers" value={stats?.movers ?? 0} color="bg-blue-500/20 text-blue-400" />
+        <StatCard icon={<ArrowRight size={18} />} label="Movers" value={stats?.movers ?? 0} color="bg-blue-500/20 text-primary" />
         <StatCard icon={<UserMinus size={18} />} label="Leavers" value={stats?.leavers ?? 0} color="bg-red-500/20 text-red-400" />
         <StatCard icon={<Clock size={18} />} label="Pending" value={stats?.pending ?? 0} color="bg-yellow-500/20 text-yellow-400" />
-        <StatCard icon={<RefreshCw size={18} />} label="In Progress" value={stats?.inProgress ?? 0} color="bg-blue-500/20 text-blue-400" />
+        <StatCard icon={<RefreshCw size={18} />} label="In Progress" value={stats?.inProgress ?? 0} color="bg-blue-500/20 text-primary" />
         <StatCard icon={<AlertTriangle size={18} />} label="Overdue" value={stats?.overdue ?? 0} color="bg-red-500/20 text-red-400" />
       </div>
 
@@ -428,7 +428,7 @@ function JmlTab() {
         <div className="flex gap-2">
           {["all", "joiner", "mover", "leaver"].map(t => (
             <button key={t} onClick={() => setFilterType(t)}
-              className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${filterType === t ? "bg-blue-600 border-blue-500 text-foreground" : "border-border text-muted-foreground hover:border-slate-500"}`}>
+              className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${filterType === t ? "bg-blue-600 border-blue-500 text-foreground" : "border-border text-muted-foreground hover:border-border"}`}>
               {t === "all" ? "All" : t.charAt(0).toUpperCase() + t.slice(1) + "s"}
             </button>
           ))}
@@ -439,7 +439,7 @@ function JmlTab() {
       </div>
 
       {filtered.length === 0 && (
-        <div className="text-center py-12 text-slate-500">
+        <div className="text-center py-12 text-muted-foreground">
           <UserCheck size={32} className="mx-auto mb-3 opacity-40" />
           <p>No JML events yet. Create a Joiner, Mover, or Leaver event to begin.</p>
         </div>
@@ -453,7 +453,7 @@ function JmlTab() {
                 e.event_type === "joiner" ? "bg-emerald-500/20" : e.event_type === "mover" ? "bg-blue-500/20" : "bg-red-500/20"
               }`}>
                 {e.event_type === "joiner" ? <UserPlus size={16} className="text-emerald-400" />
-                  : e.event_type === "mover" ? <ArrowRight size={16} className="text-blue-400" />
+                  : e.event_type === "mover" ? <ArrowRight size={16} className="text-primary" />
                   : <UserMinus size={16} className="text-red-400" />}
               </div>
               <div className="flex-1 min-w-0">
@@ -487,7 +487,7 @@ function JmlTab() {
                   {e.status !== "completed" && (
                     <div className="flex gap-2">
                       {e.status === "pending" && (
-                        <Button size="sm" variant="outline" className="border-blue-500/50 text-blue-400 h-7 text-xs"
+                        <Button size="sm" variant="outline" className="border-blue-500/50 text-primary h-7 text-xs"
                           onClick={() => updateStatus.mutate({ id: e.id, status: "in_progress" })}>Start</Button>
                       )}
                       <Button size="sm" variant="outline" className="border-border text-muted-foreground h-7 text-xs"
@@ -502,10 +502,10 @@ function JmlTab() {
                         className={`shrink-0 ${CHECKLIST_STATUS_COLORS[item.status] ?? "text-muted-foreground"}`}>
                         <CheckCircle2 size={16} className={item.status === "completed" ? "fill-emerald-500/20" : ""} />
                       </button>
-                      <span className={`text-sm flex-1 ${item.status === "completed" ? "line-through text-slate-500" : "text-foreground"}`}>
+                      <span className={`text-sm flex-1 ${item.status === "completed" ? "line-through text-muted-foreground" : "text-foreground"}`}>
                         {item.task_name}
                       </span>
-                      <span className="text-xs text-slate-500 shrink-0">{item.task_category}</span>
+                      <span className="text-xs text-muted-foreground shrink-0">{item.task_category}</span>
                     </div>
                   ))}
                 </div>
@@ -526,7 +526,7 @@ function JmlTab() {
                     ? t === "joiner" ? "bg-emerald-600 border-emerald-500 text-foreground"
                       : t === "mover" ? "bg-blue-600 border-blue-500 text-foreground"
                       : "bg-red-600 border-red-500 text-foreground"
-                    : "border-border text-muted-foreground hover:border-slate-500"}`}>
+                    : "border-border text-muted-foreground hover:border-border"}`}>
                   {t.charAt(0).toUpperCase() + t.slice(1)}
                 </button>
               ))}
@@ -548,7 +548,7 @@ function JmlTab() {
             </div>
             <Textarea placeholder="Notes" value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
               className="bg-card border-border text-foreground" rows={2} />
-            <p className="text-xs text-slate-500">A standard checklist will be auto-generated based on the event type.</p>
+            <p className="text-xs text-muted-foreground">A standard checklist will be auto-generated based on the event type.</p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreate(false)} className="border-border text-foreground">Cancel</Button>
@@ -585,13 +585,13 @@ export default function IdentityGovernance() {
   const { data: iamStats } = trpc.iam.getStats.useQuery();
 
   return (
-    <div className="min-h-screen bg-slate-950 text-foreground p-6">
+    <div className="min-h-screen bg-background text-foreground p-6">
       <div className="max-w-6xl mx-auto space-y-6">
 
         {/* Header */}
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Shield size={24} className="text-blue-400" /> Identity & Access Governance
+            <Shield size={24} className="text-primary" /> Identity & Access Governance
           </h1>
           <p className="text-muted-foreground text-sm mt-1">
             IAM role management, IGA access reviews, and JML lifecycle automation
@@ -600,7 +600,7 @@ export default function IdentityGovernance() {
 
         {/* Stats bar */}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-          <StatCard icon={<Shield size={18} />} label="Roles" value={iamStats?.totalRoles ?? 0} color="bg-blue-500/20 text-blue-400" />
+          <StatCard icon={<Shield size={18} />} label="Roles" value={iamStats?.totalRoles ?? 0} color="bg-blue-500/20 text-primary" />
           <StatCard icon={<Users size={18} />} label="Assignments" value={iamStats?.totalAssignments ?? 0} color="bg-purple-500/20 text-purple-400" />
           <StatCard icon={<ClipboardList size={18} />} label="Active Reviews" value={iamStats?.activeReviews ?? 0} color="bg-orange-500/20 text-orange-400" />
           <StatCard icon={<Clock size={18} />} label="Pending Decisions" value={iamStats?.pendingDecisions ?? 0} color="bg-yellow-500/20 text-yellow-400" />
@@ -612,7 +612,7 @@ export default function IdentityGovernance() {
           {TABS.map(tab => (
             <button key={tab.id} onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                activeTab === tab.id ? "bg-blue-600 text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-slate-700/50"
+                activeTab === tab.id ? "bg-blue-600 text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
               }`}>
               {tab.icon} {tab.label}
             </button>

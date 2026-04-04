@@ -21,7 +21,7 @@ import { PageLoadingState } from "@/components/PageLoadingState";
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 const LOCATION_TYPES = [
-  { value: "office", label: "Office", icon: Building2, color: "#1e90ff" },
+  { value: "office", label: "Office", icon: Building2, color: "var(--primary)" },
   { value: "data_centre", label: "Data Centre", icon: Server, color: "#9c5fff" },
   { value: "event_venue", label: "Event Venue", icon: MapPin, color: "#ffa502" },
   { value: "hotel", label: "Hotel", icon: Hotel, color: "#2ed573" },
@@ -503,7 +503,7 @@ export default function LocationMonitor() {
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Monitored Locations", value: stats?.locations ?? 0, icon: MapPin, color: "text-blue-400" },
+          { label: "Monitored Locations", value: stats?.locations ?? 0, icon: MapPin, color: "text-primary" },
           { label: "Monitored Personnel", value: stats?.personnel ?? 0, icon: Users, color: "text-purple-400" },
           { label: "Active Alerts", value: stats?.activeAlerts ?? 0, icon: AlertTriangle, color: unacknowledgedAlerts.length > 0 ? "text-red-400" : "text-green-400" },
           { label: "Acknowledged Today", value: stats?.acknowledgedToday ?? 0, icon: CheckCircle, color: "text-green-400" },
@@ -601,7 +601,7 @@ export default function LocationMonitor() {
                               {loc.is_ongoing ? (
                                 <Badge className="bg-green-500/20 text-green-400 border-green-500/30 text-xs">Ongoing</Badge>
                               ) : (
-                                <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/30 text-xs">Temporary</Badge>
+                                <Badge className="bg-blue-500/20 text-primary border-blue-500/30 text-xs">Temporary</Badge>
                               )}
                             </div>
                             <p className="text-sm text-muted-foreground mt-0.5">
@@ -659,7 +659,7 @@ export default function LocationMonitor() {
                             {person.is_ongoing ? (
                               <Badge className="bg-green-500/20 text-green-400 border-green-500/30 text-xs">Ongoing</Badge>
                             ) : (
-                              <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/30 text-xs">Travel</Badge>
+                              <Badge className="bg-blue-500/20 text-primary border-blue-500/30 text-xs">Travel</Badge>
                             )}
                           </div>
                           <p className="text-sm text-muted-foreground mt-0.5">

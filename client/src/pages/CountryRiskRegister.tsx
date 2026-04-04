@@ -27,7 +27,7 @@ function ScoreBar({ score, label }: { score: number; label: string }) {
   return (
     <div className="flex items-center gap-2 text-xs">
       <span className="w-28 text-muted-foreground shrink-0">{label}</span>
-      <div className="flex-1 bg-slate-700 rounded-full h-1.5">
+      <div className="flex-1 bg-muted rounded-full h-1.5">
         <div className={`h-1.5 rounded-full ${color}`} style={{ width: `${score}%` }} />
       </div>
       <span className="w-6 text-right text-foreground">{score}</span>
@@ -72,12 +72,12 @@ export default function CountryRiskRegister() {
   countries.forEach((c: any) => { if (c.risk_rating in riskCounts) riskCounts[c.risk_rating as keyof typeof riskCounts]++; });
 
   return (
-    <div className="min-h-screen bg-[#0a0f1a] text-foreground p-6">
+    <div className="min-h-screen bg-background text-foreground p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-blue-500/20 rounded-lg border border-blue-500/30">
-            <Globe size={20} className="text-blue-400" />
+            <Globe size={20} className="text-primary" />
           </div>
           <div>
             <h1 className="text-xl font-bold text-foreground">Country Risk Register</h1>
@@ -86,13 +86,13 @@ export default function CountryRiskRegister() {
         </div>
         <div className="flex gap-2">
           {countries.length === 0 && (
-            <Button size="sm" variant="outline" className="border-border text-foreground hover:bg-slate-700"
+            <Button size="sm" variant="outline" className="border-border text-foreground hover:bg-muted"
               onClick={() => seedMutation.mutate()} disabled={seedMutation.isPending}>
               {seedMutation.isPending ? <Loader2 size={14} className="animate-spin mr-1" /> : <RefreshCw size={14} className="mr-1" />}
               Load Defaults
             </Button>
           )}
-          <Button size="sm" variant="outline" className="gap-1 text-blue-400 border-blue-700/50 hover:bg-blue-950/30" onClick={() => setLocation("/intel-collection-plan")}>
+          <Button size="sm" variant="outline" className="gap-1 text-primary border-blue-700/50 hover:bg-blue-950/30" onClick={() => setLocation("/intel-collection-plan")}>
             <Target size={14} /> Collection Planning
           </Button>
           <Button size="sm" className="bg-blue-600 hover:bg-blue-700" onClick={() => setShowAddDialog(true)}>
@@ -118,7 +118,7 @@ export default function CountryRiskRegister() {
         <div className="relative flex-1 max-w-xs">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search countries..."
-            className="pl-8 bg-card/50 border-border text-foreground placeholder:text-slate-500 h-8 text-sm" />
+            className="pl-8 bg-card/50 border-border text-foreground placeholder:text-muted-foreground h-8 text-sm" />
         </div>
         <Select value={filterRegion} onValueChange={setFilterRegion}>
           <SelectTrigger className="w-36 h-8 text-sm bg-card/50 border-border text-foreground">
@@ -146,7 +146,7 @@ export default function CountryRiskRegister() {
 
       {/* Table */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-20"><Loader2 className="animate-spin text-blue-400" /></div>
+        <div className="flex items-center justify-center py-20"><Loader2 className="animate-spin text-primary" /></div>
       ) : (
         <div className="bg-card/30 border border-border/50 rounded-lg overflow-hidden">
           <table className="w-full text-sm">
@@ -162,7 +162,7 @@ export default function CountryRiskRegister() {
             </thead>
             <tbody>
               {filtered.length === 0 ? (
-                <tr><td colSpan={6} className="text-center py-12 text-slate-500">
+                <tr><td colSpan={6} className="text-center py-12 text-muted-foreground">
                   {countries.length === 0 ? "No countries in register. Click \"Load Defaults\" to populate." : "No countries match your filters."}
                 </td></tr>
               ) : filtered.map((c: any) => {
@@ -176,11 +176,11 @@ export default function CountryRiskRegister() {
                 ];
                 const topThreat = scores.reduce((a, b) => a.score > b.score ? a : b);
                 return (
-                  <tr key={c.id} className="border-b border-border/30 hover:bg-slate-700/20 cursor-pointer transition-colors"
+                  <tr key={c.id} className="border-b border-border/30 hover:bg-muted/20 cursor-pointer transition-colors"
                     onClick={() => setSelectedCountry(c)}>
                     <td className="px-4 py-3">
                       <div className="font-medium text-foreground">{c.country_name}</div>
-                      <div className="text-xs text-slate-500">{c.country_code}</div>
+                      <div className="text-xs text-muted-foreground">{c.country_code}</div>
                     </td>
                     <td className="px-4 py-3 text-foreground">{c.region}</td>
                     <td className="px-4 py-3">
@@ -193,7 +193,7 @@ export default function CountryRiskRegister() {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-foreground text-xs">{topThreat.label} ({topThreat.score})</td>
-                    <td className="px-4 py-3 text-slate-500 text-xs">
+                    <td className="px-4 py-3 text-muted-foreground text-xs">
                       {c.last_reviewed_at ? new Date(c.last_reviewed_at).toLocaleDateString() : "Not reviewed"}
                     </td>
                   </tr>
@@ -210,7 +210,7 @@ export default function CountryRiskRegister() {
           <DialogContent className="bg-background border-border text-foreground max-w-2xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <Shield size={18} className="text-blue-400" />
+                <Shield size={18} className="text-primary" />
                 {selectedCountry.country_name} ({selectedCountry.country_code})
                 <Badge className={`ml-2 text-xs border ${RISK_COLORS[selectedCountry.risk_rating] ?? ""}`}>{selectedCountry.risk_rating}</Badge>
               </DialogTitle>

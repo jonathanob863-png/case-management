@@ -10,7 +10,7 @@ import { Loader2, Users, Plus, Search, Sparkles, Link2, FileText, Shield, AlertT
 import { toast } from "sonner";
 
 const RISK_COLORS: Record<string, string> = {
-  UNASSESSED: "bg-slate-500/20 text-muted-foreground border-slate-500/30",
+  UNASSESSED: "bg-muted/20 text-muted-foreground border-border/30",
   LOW: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
   MEDIUM: "bg-amber-500/20 text-amber-400 border-amber-500/30",
   HIGH: "bg-orange-500/20 text-orange-400 border-orange-500/30",
@@ -68,7 +68,7 @@ export default function EntityRegister() {
   });
 
   return (
-    <div className="min-h-screen bg-[#0a0f1a] text-foreground p-6">
+    <div className="min-h-screen bg-background text-foreground p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
@@ -102,7 +102,7 @@ export default function EntityRegister() {
         <div className="relative flex-1 max-w-xs">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search entities..."
-            className="pl-8 bg-card/50 border-border text-foreground placeholder:text-slate-500 h-8 text-sm" />
+            className="pl-8 bg-card/50 border-border text-foreground placeholder:text-muted-foreground h-8 text-sm" />
         </div>
         <Select value={filterType} onValueChange={setFilterType}>
           <SelectTrigger className="w-40 h-8 text-sm bg-card/50 border-border text-foreground">
@@ -146,7 +146,7 @@ export default function EntityRegister() {
             </thead>
             <tbody>
               {entities.length === 0 ? (
-                <tr><td colSpan={6} className="text-center py-12 text-slate-500">
+                <tr><td colSpan={6} className="text-center py-12 text-muted-foreground">
                   No entities in register. Add the first entity to get started.
                 </td></tr>
               ) : (entities as any[]).map((e: any) => {
@@ -154,12 +154,12 @@ export default function EntityRegister() {
                 const orps = e.linked_orp_ids ? JSON.parse(e.linked_orp_ids).length : 0;
                 const razor = e.linked_razor_entry_ids ? JSON.parse(e.linked_razor_entry_ids).length : 0;
                 return (
-                  <tr key={e.id} className="border-b border-border/30 hover:bg-slate-700/20 cursor-pointer transition-colors"
+                  <tr key={e.id} className="border-b border-border/30 hover:bg-muted/20 cursor-pointer transition-colors"
                     onClick={() => setSelectedId(e.id)}>
                     <td className="px-4 py-3">
                       <div className="font-medium text-foreground">{e.name}</div>
-                      <div className="text-xs text-slate-500 font-mono">{e.entity_ref}</div>
-                      {e.aliases && <div className="text-xs text-slate-500 italic">aka {e.aliases.slice(0, 40)}</div>}
+                      <div className="text-xs text-muted-foreground font-mono">{e.entity_ref}</div>
+                      {e.aliases && <div className="text-xs text-muted-foreground italic">aka {e.aliases.slice(0, 40)}</div>}
                     </td>
                     <td className="px-4 py-3 text-foreground">
                       <span className="mr-1">{TYPE_ICONS[e.entity_type] ?? "🔷"}</span>{e.entity_type}
@@ -172,11 +172,11 @@ export default function EntityRegister() {
                         {cases > 0 && <span className="flex items-center gap-1"><FileText size={11} />{cases} cases</span>}
                         {orps > 0 && <span className="flex items-center gap-1"><Shield size={11} />{orps} ORPs</span>}
                         {razor > 0 && <span className="flex items-center gap-1"><AlertTriangle size={11} />{razor} RAZOR</span>}
-                        {cases === 0 && orps === 0 && razor === 0 && <span className="text-slate-600">No links</span>}
+                        {cases === 0 && orps === 0 && razor === 0 && <span className="text-muted-foreground">No links</span>}
                       </div>
                     </td>
                     <td className="px-4 py-3 text-muted-foreground text-xs">{e.analyst ?? "—"}</td>
-                    <td className="px-4 py-3 text-slate-500 text-xs">
+                    <td className="px-4 py-3 text-muted-foreground text-xs">
                       {e.updated_at ? new Date(e.updated_at).toLocaleDateString() : "—"}
                     </td>
                   </tr>
@@ -201,7 +201,7 @@ export default function EntityRegister() {
                   <Badge className={`ml-1 text-xs border ${RISK_COLORS[(selectedEntity as any).risk_rating] ?? ""}`}>
                     {(selectedEntity as any).risk_rating}
                   </Badge>
-                  <span className="text-xs text-slate-500 font-mono ml-1">{(selectedEntity as any).entity_ref}</span>
+                  <span className="text-xs text-muted-foreground font-mono ml-1">{(selectedEntity as any).entity_ref}</span>
                 </DialogTitle>
               </DialogHeader>
               <div className="space-y-4 mt-2">
@@ -227,7 +227,7 @@ export default function EntityRegister() {
                   <div className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Linked Records</div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div className="bg-card/50 rounded p-2 text-center">
-                      <div className="text-lg font-bold text-blue-400">{(selectedEntity as any).cases?.length ?? 0}</div>
+                      <div className="text-lg font-bold text-primary">{(selectedEntity as any).cases?.length ?? 0}</div>
                       <div className="text-xs text-muted-foreground">Cases</div>
                     </div>
                     <div className="bg-card/50 rounded p-2 text-center">
@@ -247,7 +247,7 @@ export default function EntityRegister() {
                     <div className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Linked Cases</div>
                     {(selectedEntity as any).cases.map((c: any) => (
                       <div key={c.id} className="flex items-center justify-between py-1.5 border-b border-border/30 text-sm">
-                        <span className="font-mono text-blue-400 text-xs">{c.case_ref}</span>
+                        <span className="font-mono text-primary text-xs">{c.case_ref}</span>
                         <span className="text-foreground flex-1 mx-3 truncate">{c.title}</span>
                         <Badge className="text-xs">{c.status}</Badge>
                       </div>

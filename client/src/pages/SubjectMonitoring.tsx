@@ -20,8 +20,8 @@ import { PageLoadingState } from "@/components/PageLoadingState";
 const SENTIMENT_COLORS: Record<string, string> = {
   positive: "bg-green-500/20 text-green-400 border-green-500/30",
   negative: "bg-red-500/20 text-red-400 border-red-500/30",
-  neutral: "bg-gray-500/20 text-muted-foreground border-gray-500/30",
-  unknown: "bg-gray-500/20 text-muted-foreground border-gray-500/30",
+  neutral: "bg-muted/20 text-muted-foreground border-border/30",
+  unknown: "bg-muted/20 text-muted-foreground border-border/30",
 };
 
 const SENTIMENT_ICONS: Record<string, React.ReactNode> = {
@@ -264,13 +264,13 @@ function ProfileCard({ profile, onRefresh }: { profile: any; onRefresh: () => vo
         <div className="flex items-start justify-between">
           <div className="flex items-start gap-3 flex-1">
             <div className="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center shrink-0">
-              <Eye size={18} className="text-blue-400" />
+              <Eye size={18} className="text-primary" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <p className="font-semibold">{profile.subject_name}</p>
                 <Badge variant="outline" className="text-xs">{profile.subject_type}</Badge>
-                <Badge className={profile.is_active ? "bg-green-500/20 text-green-400 border-green-500/30 text-xs" : "bg-gray-500/20 text-muted-foreground border-gray-500/30 text-xs"}>
+                <Badge className={profile.is_active ? "bg-green-500/20 text-green-400 border-green-500/30 text-xs" : "bg-muted/20 text-muted-foreground border-border/30 text-xs"}>
                   {profile.is_active ? "Active" : "Inactive"}
                 </Badge>
                 <Badge variant="outline" className="text-xs">{profile.schedule}</Badge>
@@ -289,7 +289,7 @@ function ProfileCard({ profile, onRefresh }: { profile: any; onRefresh: () => vo
                   <div className="flex h-2 rounded-full overflow-hidden gap-0.5">
                     {posPercent > 0 && <div className="bg-green-500" style={{ width: `${posPercent}%` }} />}
                     {negPercent > 0 && <div className="bg-red-500" style={{ width: `${negPercent}%` }} />}
-                    {(100 - posPercent - negPercent) > 0 && <div className="bg-gray-500" style={{ width: `${100 - posPercent - negPercent}%` }} />}
+                    {(100 - posPercent - negPercent) > 0 && <div className="bg-muted" style={{ width: `${100 - posPercent - negPercent}%` }} />}
                   </div>
                 </div>
               )}
@@ -338,7 +338,7 @@ function ProfileCard({ profile, onRefresh }: { profile: any; onRefresh: () => vo
                           <p className="text-sm font-medium truncate">{r.result_title ?? "Untitled result"}</p>
                           {r.result_snippet && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{r.result_snippet}</p>}
                           <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
-                            {r.result_url && <a href={r.result_url} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline truncate max-w-xs">{r.source_domain ?? r.result_url}</a>}
+                            {r.result_url && <a href={r.result_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline truncate max-w-xs">{r.source_domain ?? r.result_url}</a>}
                             <span>{new Date(r.found_at).toLocaleDateString()}</span>
                           </div>
                         </div>
@@ -397,7 +397,7 @@ export default function SubjectMonitoring() {
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Active Profiles", value: active.length, icon: Eye, color: "text-blue-400" },
+          { label: "Active Profiles", value: active.length, icon: Eye, color: "text-primary" },
           { label: "Total Results", value: totalResults, icon: Search, color: "text-purple-400" },
           { label: "Negative Results", value: totalNeg, icon: AlertTriangle, color: totalNeg > 0 ? "text-red-400" : "text-green-400" },
           { label: "Total Profiles", value: (profiles?.length ?? 0), icon: FileText, color: "text-green-400" },

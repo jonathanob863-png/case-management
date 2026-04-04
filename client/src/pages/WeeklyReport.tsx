@@ -158,12 +158,12 @@ export default function WeeklyReport() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-foreground p-4 font-mono text-sm">
+    <div className="min-h-screen bg-background text-foreground p-4 font-mono text-sm">
       {/* ── Header ── */}
       <div className="flex items-center justify-between mb-4">
         <div>
           <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
-            <Calendar size={20} className="text-blue-400" />
+            <Calendar size={20} className="text-primary" />
             Weekly Summary — {data?.weekKey ?? weekStart}
           </h1>
           <p className="text-muted-foreground text-xs mt-0.5">
@@ -189,7 +189,7 @@ export default function WeeklyReport() {
 
       {isLoading && (
         <div className="flex items-center justify-center h-64">
-          <Loader2 className="animate-spin text-blue-400" size={32} />
+          <Loader2 className="animate-spin text-primary" size={32} />
         </div>
       )}
 
@@ -210,7 +210,7 @@ export default function WeeklyReport() {
                     <th className="text-left px-3 py-2 font-semibold">Metric</th>
                     {REGIONS.map(r => <th key={r} className="text-right px-3 py-2 font-semibold">{r}</th>)}
                     <th className="text-right px-3 py-2 font-semibold text-yellow-300">Global</th>
-                    <th className="text-right px-3 py-2 font-semibold text-blue-300">WoW</th>
+                    <th className="text-right px-3 py-2 font-semibold text-primary">WoW</th>
                     <th className="text-right px-3 py-2 font-semibold text-purple-300">Planned</th>
                     <th className="text-right px-3 py-2 font-semibold text-orange-300">Variance</th>
                   </tr>
@@ -238,8 +238,8 @@ export default function WeeklyReport() {
                         ))}
                         <td className="text-right px-3 py-1.5 font-bold text-yellow-300">{globalVal}</td>
                         <td className="text-right px-3 py-1.5"><WowBadge current={globalVal} prev={prevVal} /></td>
-                        <td className="text-right px-3 py-1.5 text-slate-500">—</td>
-                        <td className="text-right px-3 py-1.5 text-slate-500">—</td>
+                        <td className="text-right px-3 py-1.5 text-muted-foreground">—</td>
+                        <td className="text-right px-3 py-1.5 text-muted-foreground">—</td>
                       </tr>
                     );
                   })}
@@ -252,7 +252,7 @@ export default function WeeklyReport() {
           <section>
             <div className="bg-card border border-border px-3 py-1.5 rounded-t">
               <span className="font-bold text-foreground uppercase tracking-wide text-xs">🌍 Regional Distribution (Hours)</span>
-              <span className="text-slate-500 text-xs ml-2">All hours (analysts + reviewers)</span>
+              <span className="text-muted-foreground text-xs ml-2">All hours (analysts + reviewers)</span>
             </div>
             <div className="border border-border rounded-b overflow-hidden">
               <table className="w-full text-xs">
@@ -289,7 +289,7 @@ export default function WeeklyReport() {
           <section>
             <div className="bg-card border border-border px-3 py-1.5 rounded-t">
               <span className="font-bold text-foreground uppercase tracking-wide text-xs">⏱ Hours Summary</span>
-              <span className="text-slate-500 text-xs ml-2">Note: Review Hours are included in Production Hours</span>
+              <span className="text-muted-foreground text-xs ml-2">Note: Review Hours are included in Production Hours</span>
             </div>
             <div className="border border-border rounded-b overflow-hidden">
               <table className="w-full text-xs">
@@ -326,7 +326,7 @@ export default function WeeklyReport() {
           <section>
             <div className="bg-card border border-border px-3 py-1.5 rounded-t">
               <span className="font-bold text-foreground uppercase tracking-wide text-xs">👥 Staffing Comparison (Scheduled vs Actual)</span>
-              <span className="text-slate-500 text-xs ml-2">SCHEDULED HOURS, ACTUAL HOURS (letter)</span>
+              <span className="text-muted-foreground text-xs ml-2">SCHEDULED HOURS, ACTUAL HOURS (letter)</span>
             </div>
             <div className="border border-border rounded-b overflow-hidden">
               <table className="w-full text-xs">
@@ -376,7 +376,7 @@ export default function WeeklyReport() {
             <section>
               <div className="bg-card border border-border px-3 py-1.5 rounded-t">
                 <span className="font-bold text-foreground uppercase tracking-wide text-xs">📋 Non-Core Production Hours (by Template)</span>
-                <span className="text-slate-500 text-xs ml-2">Note: Includes hours from Templates and Meetings</span>
+                <span className="text-muted-foreground text-xs ml-2">Note: Includes hours from Templates and Meetings</span>
               </div>
               <div className="border border-border rounded-b overflow-hidden">
                 <table className="w-full text-xs">
@@ -413,8 +413,8 @@ export default function WeeklyReport() {
           {/* ── COMING WEEK ── */}
           <section>
             <div className="bg-blue-900/40 border border-blue-700/50 px-3 py-1.5 rounded-t flex items-center gap-2">
-              <span className="text-blue-400">🔵</span>
-              <span className="font-bold text-blue-300 uppercase tracking-wide text-xs">
+              <span className="text-primary">🔵</span>
+              <span className="font-bold text-primary uppercase tracking-wide text-xs">
                 Coming Week ({data.comingWeek?.weekStart ?? "—"})
               </span>
             </div>
@@ -454,7 +454,7 @@ export default function WeeklyReport() {
                 <p className="text-muted-foreground text-xs font-semibold mb-1">Staffing &amp; Capacity</p>
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="text-slate-500">
+                    <tr className="text-muted-foreground">
                       <th className="text-left py-1">Region</th>
                       <th className="text-right py-1">Scheduled Hrs</th>
                       <th className="text-right py-1">Total PHC</th>
@@ -495,7 +495,7 @@ export default function WeeklyReport() {
             {showHighlights && (
               <div className="border border-border rounded-b overflow-hidden">
                 {(data.highlights ?? []).length === 0 ? (
-                  <p className="px-3 py-4 text-slate-500 text-xs text-center">No high-priority or high-variance cases this week.</p>
+                  <p className="px-3 py-4 text-muted-foreground text-xs text-center">No high-priority or high-variance cases this week.</p>
                 ) : (
                   <>
                     {/* Hi-Pris */}
@@ -503,12 +503,12 @@ export default function WeeklyReport() {
                       <div className="border-b border-border">
                         <div className="bg-card/50 px-3 py-1 text-xs font-semibold text-red-400">High Pris</div>
                         {(data.highlights ?? []).filter((h: any) => h.priority === "high").map((h: any) => (
-                          <div key={h.caseRef} className="px-3 py-1.5 border-b border-slate-800 last:border-0">
+                          <div key={h.caseRef} className="px-3 py-1.5 border-b border-border last:border-0">
                             <div className="flex items-center gap-2">
-                              <span className="text-blue-400 font-mono">{h.caseRef}</span>
+                              <span className="text-primary font-mono">{h.caseRef}</span>
                               <span className="text-foreground">{h.title}</span>
                               <Badge variant="outline" className="text-xs border-border text-muted-foreground">{h.region}</Badge>
-                              {h.isMonitoring ? <Badge variant="outline" className="text-xs border-blue-600 text-blue-400">Monitoring</Badge> : null}
+                              {h.isMonitoring ? <Badge variant="outline" className="text-xs border-blue-600 text-primary">Monitoring</Badge> : null}
                             </div>
                             {(h.variance !== 0) && (
                               <div className={`text-xs mt-0.5 ${Number(h.variance) > 0 ? "text-red-400" : "text-green-400"}`}>
@@ -526,9 +526,9 @@ export default function WeeklyReport() {
                       <div>
                         <div className="bg-card/50 px-3 py-1 text-xs font-semibold text-orange-400">Product Highlights (&gt;2hr variance)</div>
                         {(data.highlights ?? []).filter((h: any) => h.priority !== "high" && Math.abs(Number(h.variance)) > 2).map((h: any) => (
-                          <div key={h.caseRef} className="px-3 py-1.5 border-b border-slate-800 last:border-0">
+                          <div key={h.caseRef} className="px-3 py-1.5 border-b border-border last:border-0">
                             <div className="flex items-center gap-2">
-                              <span className="text-blue-400 font-mono">{h.caseRef}</span>
+                              <span className="text-primary font-mono">{h.caseRef}</span>
                               <span className="text-foreground">{h.title}</span>
                               <Badge variant="outline" className="text-xs border-border text-muted-foreground">{h.region}</Badge>
                             </div>
@@ -577,14 +577,14 @@ export default function WeeklyReport() {
             </section>
           )}
 
-          <p className="text-slate-600 text-xs text-center pt-2">
+          <p className="text-muted-foreground text-xs text-center pt-2">
             Generated by TriveraCore Metrics | Weekly | {new Date().toLocaleDateString("en-GB")}, {new Date().toLocaleTimeString("en-GB")}
           </p>
         </div>
       )}
 
       {!isLoading && !data && (
-        <div className="flex flex-col items-center justify-center h-64 text-slate-500">
+        <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
           <p>No data available for this week.</p>
           <p className="text-xs mt-1">Select a different week or check that case data has been logged.</p>
         </div>

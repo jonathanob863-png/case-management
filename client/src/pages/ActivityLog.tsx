@@ -53,13 +53,13 @@ export default function ActivityLog() {
             <Activity size={20} style={{ color: "#60a5fa" }} />
           </div>
           <div>
-            <h1 style={{ fontSize: 22, fontWeight: 700, color: "#e6edf3", margin: 0 }}>Activity Log</h1>
-            <p style={{ fontSize: 13, color: "#8b949e", margin: 0 }}>Portal-wide audit trail — who did what and when</p>
+            <h1 style={{ fontSize: 22, fontWeight: 700, color: "var(--foreground)", margin: 0 }}>Activity Log</h1>
+            <p style={{ fontSize: 13, color: "var(--muted-foreground)", margin: 0 }}>Portal-wide audit trail — who did what and when</p>
           </div>
         </div>
         <button
           onClick={() => refetch()}
-          style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", border: "1px solid #30363d", borderRadius: 8, background: "transparent", color: "#8b949e", cursor: "pointer", fontSize: 13 }}
+          style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", border: "1px solid var(--border)", borderRadius: 8, background: "transparent", color: "var(--muted-foreground)", cursor: "pointer", fontSize: 13 }}
         >
           <RefreshCw size={14} />
           Refresh
@@ -69,18 +69,18 @@ export default function ActivityLog() {
       {/* Filters */}
       <div style={{ display: "flex", gap: 10, marginBottom: 20, flexWrap: "wrap" }}>
         <div style={{ position: "relative", flex: 1, minWidth: 200 }}>
-          <Search size={14} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "#8b949e" }} />
+          <Search size={14} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "var(--muted-foreground)" }} />
           <input
             value={search}
             onChange={(e) => handleSearch(e.target.value)}
             placeholder="Search actions, details, users..."
-            style={{ width: "100%", padding: "8px 10px 8px 32px", background: "var(--card)", border: "1px solid #30363d", borderRadius: 8, color: "#e6edf3", fontSize: 13, boxSizing: "border-box" }}
+            style={{ width: "100%", padding: "8px 10px 8px 32px", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--foreground)", fontSize: 13, boxSizing: "border-box" }}
           />
         </div>
         <select
           value={levelFilter}
           onChange={(e) => handleLevel(e.target.value)}
-          style={{ padding: "8px 12px", background: "var(--card)", border: "1px solid #30363d", borderRadius: 8, color: "#e6edf3", fontSize: 13 }}
+          style={{ padding: "8px 12px", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--foreground)", fontSize: 13 }}
         >
           <option value="">All Levels</option>
           <option value="INFO">INFO</option>
@@ -92,13 +92,13 @@ export default function ActivityLog() {
           value={caseFilter}
           onChange={(e) => handleCase(e.target.value)}
           placeholder="Filter by case ref..."
-          style={{ padding: "8px 12px", background: "var(--card)", border: "1px solid #30363d", borderRadius: 8, color: "#e6edf3", fontSize: 13, width: 180 }}
+          style={{ padding: "8px 12px", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--foreground)", fontSize: 13, width: 180 }}
         />
         <input
           value={userFilter}
           onChange={(e) => handleUser(e.target.value)}
           placeholder="Filter by user email..."
-          style={{ padding: "8px 12px", background: "var(--card)", border: "1px solid #30363d", borderRadius: 8, color: "#e6edf3", fontSize: 13, width: 200 }}
+          style={{ padding: "8px 12px", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--foreground)", fontSize: 13, width: 200 }}
         />
       </div>
 
@@ -115,21 +115,21 @@ export default function ActivityLog() {
             >
               <span style={{ color: cfg.color }}>{cfg.icon}</span>
               <span style={{ fontSize: 13, color: cfg.color, fontWeight: 600 }}>{level}</span>
-              <span style={{ fontSize: 13, color: "#8b949e" }}>{count}</span>
+              <span style={{ fontSize: 13, color: "var(--muted-foreground)" }}>{count}</span>
             </div>
           );
         })}
-        <div style={{ marginLeft: "auto", padding: "10px 16px", borderRadius: 8, background: "var(--card)", border: "1px solid #30363d", fontSize: 13, color: "#8b949e" }}>
+        <div style={{ marginLeft: "auto", padding: "10px 16px", borderRadius: 8, background: "var(--card)", border: "1px solid var(--border)", fontSize: 13, color: "var(--muted-foreground)" }}>
           Showing {visibleCount} of {filtered.length} entries
         </div>
       </div>
 
       {/* Log table */}
-      <div style={{ background: "var(--card)", border: "1px solid #30363d", borderRadius: 10, overflow: "hidden" }}>
+      <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10, overflow: "hidden" }}>
         {isLoading ? (
-          <div style={{ padding: 40, textAlign: "center", color: "#8b949e" }}>Loading activity log...</div>
+          <div style={{ padding: 40, textAlign: "center", color: "var(--muted-foreground)" }}>Loading activity log...</div>
         ) : filtered.length === 0 ? (
-          <div style={{ padding: 40, textAlign: "center", color: "#8b949e" }}>
+          <div style={{ padding: 40, textAlign: "center", color: "var(--muted-foreground)" }}>
             <Activity size={32} style={{ marginBottom: 12, opacity: 0.4 }} />
             <div>No activity found matching your filters</div>
           </div>
@@ -138,7 +138,7 @@ export default function ActivityLog() {
             <thead>
               <tr style={{ borderBottom: "1px solid #30363d" }}>
                 {["Time", "Level", "User", "Action", "Case Ref", "Detail"].map((h) => (
-                  <th key={h} style={{ padding: "10px 14px", textAlign: "left", fontSize: 12, fontWeight: 600, color: "#8b949e", textTransform: "uppercase", letterSpacing: "0.05em" }}>{h}</th>
+                  <th key={h} style={{ padding: "10px 14px", textAlign: "left", fontSize: 12, fontWeight: 600, color: "var(--muted-foreground)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -147,7 +147,7 @@ export default function ActivityLog() {
                 const cfg = LEVEL_CONFIG[log.level ?? "INFO"] ?? LEVEL_CONFIG.INFO;
                 return (
                   <tr key={log.id} style={{ borderBottom: "1px solid #21262d", background: i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.01)" }}>
-                    <td style={{ padding: "10px 14px", fontSize: 12, color: "#8b949e", whiteSpace: "nowrap" }}>
+                    <td style={{ padding: "10px 14px", fontSize: 12, color: "var(--muted-foreground)", whiteSpace: "nowrap" }}>
                       {log.createdAt ? new Date(log.createdAt).toLocaleString() : "—"}
                     </td>
                     <td style={{ padding: "10px 14px" }}>
@@ -158,24 +158,24 @@ export default function ActivityLog() {
                     </td>
                     <td style={{ padding: "10px 14px" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                        <User size={13} style={{ color: "#8b949e" }} />
+                        <User size={13} style={{ color: "var(--muted-foreground)" }} />
                         <div>
-                          <div style={{ fontSize: 12, color: "#e6edf3" }}>{log.userName ?? "—"}</div>
-                          <div style={{ fontSize: 11, color: "#8b949e" }}>{log.userEmail ?? ""}</div>
+                          <div style={{ fontSize: 12, color: "var(--foreground)" }}>{log.userName ?? "—"}</div>
+                          <div style={{ fontSize: 11, color: "var(--muted-foreground)" }}>{log.userEmail ?? ""}</div>
                         </div>
                       </div>
                     </td>
-                    <td style={{ padding: "10px 14px", fontSize: 13, color: "#e6edf3", fontWeight: 500 }}>
+                    <td style={{ padding: "10px 14px", fontSize: 13, color: "var(--foreground)", fontWeight: 500 }}>
                       {log.action}
                     </td>
                     <td style={{ padding: "10px 14px" }}>
                       {log.caseRef ? (
-                        <span style={{ padding: "2px 8px", borderRadius: 4, background: "rgba(30,144,255,0.1)", color: "#1e90ff", fontSize: 12, fontFamily: "monospace" }}>
+                        <span style={{ padding: "2px 8px", borderRadius: 4, background: "rgba(30,144,255,0.1)", color: "var(--primary)", fontSize: 12, fontFamily: "monospace" }}>
                           {log.caseRef}
                         </span>
-                      ) : <span style={{ color: "#8b949e", fontSize: 12 }}>—</span>}
+                      ) : <span style={{ color: "var(--muted-foreground)", fontSize: 12 }}>—</span>}
                     </td>
-                    <td style={{ padding: "10px 14px", fontSize: 12, color: "#8b949e", maxWidth: 300 }}>
+                    <td style={{ padding: "10px 14px", fontSize: 12, color: "var(--muted-foreground)", maxWidth: 300 }}>
                       <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={log.detail ?? ""}>
                         {log.detail ?? "—"}
                       </div>
@@ -193,7 +193,7 @@ export default function ActivityLog() {
         <div style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>
           <button
             onClick={() => setPage(p => p + 1)}
-            style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 28px", background: "var(--card)", border: "1px solid #30363d", borderRadius: 8, color: "#60a5fa", cursor: "pointer", fontSize: 13, fontWeight: 600 }}
+            style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 28px", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, color: "#60a5fa", cursor: "pointer", fontSize: 13, fontWeight: 600 }}
           >
             <ChevronDown size={15} />
             Load more ({remaining} remaining)
@@ -201,7 +201,7 @@ export default function ActivityLog() {
         </div>
       )}
       {!hasMore && page > 1 && filtered.length > 0 && (
-        <div style={{ textAlign: "center", marginTop: 12, fontSize: 12, color: "#8b949e" }}>
+        <div style={{ textAlign: "center", marginTop: 12, fontSize: 12, color: "var(--muted-foreground)" }}>
           All {filtered.length} entries loaded
         </div>
       )}

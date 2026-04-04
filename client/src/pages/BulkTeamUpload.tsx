@@ -180,7 +180,7 @@ export default function BulkTeamUpload() {
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Users className="h-6 w-6 text-blue-400" />
+            <Users className="h-6 w-6 text-primary" />
             Team Management
           </h1>
           <p className="text-sm text-muted-foreground mt-1">Manage team members, regions, roles, and hourly rates for scorecard calculations</p>
@@ -269,7 +269,7 @@ export default function BulkTeamUpload() {
                   <td className="p-3 font-medium">{m.name}</td>
                   <td className="p-3 text-muted-foreground">{m.email}</td>
                   <td className="p-3"><Badge variant="outline">{m.role}</Badge></td>
-                  <td className="p-3"><Badge variant="outline" className="bg-blue-500/10 text-blue-400 border-blue-500/20">{m.region}</Badge></td>
+                  <td className="p-3"><Badge variant="outline" className="bg-blue-500/10 text-primary border-blue-500/20">{m.region}</Badge></td>
                   <td className="p-3">{m.team || "—"}</td>
                   <td className="p-3 text-right font-mono">${m.hourlyRate || 0}/hr</td>
                   <td className="p-3 text-right">

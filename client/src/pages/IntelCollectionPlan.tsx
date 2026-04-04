@@ -19,17 +19,17 @@ const CLASSIFICATION_COLORS: Record<Classification, string> = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  open: "bg-blue-900/40 text-blue-300",
+  open: "bg-blue-900/40 text-primary",
   active: "bg-green-900/40 text-green-300",
-  draft: "bg-gray-700 text-foreground",
+  draft: "bg-muted text-foreground",
   answered: "bg-purple-900/40 text-purple-300",
   completed: "bg-green-900/40 text-green-300",
   in_collection: "bg-yellow-900/40 text-yellow-300",
-  pending: "bg-gray-700 text-foreground",
-  collected: "bg-blue-900/40 text-blue-300",
+  pending: "bg-muted text-foreground",
+  collected: "bg-blue-900/40 text-primary",
   verified: "bg-green-900/40 text-green-300",
   cancelled: "bg-red-900/40 text-red-300",
-  archived: "bg-gray-700 text-foreground",
+  archived: "bg-muted text-foreground",
 };
 
 const ANSWER_TYPE_ICONS: Record<string, string> = {
@@ -110,17 +110,17 @@ export default function IntelCollectionPlan() {
 
   return (
     <>
-      <div className="flex h-full min-h-screen bg-[#0a0f1a]">
+      <div className="flex h-full min-h-screen bg-background">
         {/* ── Left: Plans List ── */}
-        <div className="w-72 border-r border-white/10 flex flex-col bg-[#0d1321]">
+        <div className="w-72 border-r border-white/10 flex flex-col bg-background">
           <div className="p-4 border-b border-white/10">
             <div className="flex items-center justify-between mb-1">
               <h2 className="text-foreground font-bold text-sm tracking-wide uppercase">ICP Plans</h2>
-              <Button size="sm" variant="ghost" className="text-blue-400 hover:text-blue-300 h-7 px-2" onClick={() => setShowNewPlan(true)}>
+              <Button size="sm" variant="ghost" className="text-primary hover:text-primary h-7 px-2" onClick={() => setShowNewPlan(true)}>
                 <Plus size={14} />
               </Button>
             </div>
-            <p className="text-gray-500 text-xs">Intelligence Collection Plans</p>
+            <p className="text-muted-foreground text-xs">Intelligence Collection Plans</p>
           </div>
 
           {/* New Plan Form */}
@@ -147,9 +147,9 @@ export default function IntelCollectionPlan() {
           {/* Plans list */}
           <div className="flex-1 overflow-y-auto">
             {plansQ.isLoading ? (
-              <div className="p-4 text-center text-gray-500 text-xs">Loading...</div>
+              <div className="p-4 text-center text-muted-foreground text-xs">Loading...</div>
             ) : plans.length === 0 ? (
-              <div className="p-4 text-center text-gray-500 text-xs">No plans yet. Create your first ICP.</div>
+              <div className="p-4 text-center text-muted-foreground text-xs">No plans yet. Create your first ICP.</div>
             ) : (
               plans.map((plan: any) => (
                 <button key={plan.id} onClick={() => { setSelectedPlanId(plan.id); setSelectedCCIRId(null); setSelectedPIRId(null); setSelectedSIRId(null); }}
@@ -161,7 +161,7 @@ export default function IntelCollectionPlan() {
                   <p className="text-foreground text-xs font-medium truncate">{plan.title}</p>
                   <div className="flex items-center gap-2 mt-1">
                     <span className={`text-xs px-1.5 py-0.5 rounded ${STATUS_COLORS[plan.status]}`}>{plan.status}</span>
-                    <span className="text-gray-500 text-xs">{plan.ccir_count} CCIR · {plan.pir_count} PIR</span>
+                    <span className="text-muted-foreground text-xs">{plan.ccir_count} CCIR · {plan.pir_count} PIR</span>
                   </div>
                 </button>
               ))
@@ -175,11 +175,11 @@ export default function IntelCollectionPlan() {
             <div className="flex-1 flex items-center justify-center">
               <div className="text-center">
                 <div className="w-16 h-16 rounded-full bg-blue-900/30 flex items-center justify-center mx-auto mb-4">
-                  <Target size={28} className="text-blue-400" />
+                  <Target size={28} className="text-primary" />
                 </div>
                 <h3 className="text-foreground font-semibold text-lg mb-2">Intelligence Collection Planning</h3>
                 <p className="text-muted-foreground text-sm max-w-md mb-6">Structure your intelligence requirements from Commander's Critical Information Requirements (CCIR) down to Essential Elements of Information (EEI) with AI-assisted breakdown.</p>
-                <div className="flex items-center justify-center gap-3 text-xs text-gray-500">
+                <div className="flex items-center justify-center gap-3 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500 inline-block" />CCIR</span>
                   <ArrowRight size={12} />
                   <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-orange-500 inline-block" />PIR</span>
@@ -196,10 +196,10 @@ export default function IntelCollectionPlan() {
           ) : (
             <div className="flex flex-1 overflow-hidden">
               {/* ── CCIR Column ── */}
-              <div className="w-80 border-r border-white/10 flex flex-col bg-[#0d1321]">
+              <div className="w-80 border-r border-white/10 flex flex-col bg-background">
                 <div className="p-4 border-b border-white/10">
                   {planQ.isLoading ? (
-                    <div className="text-gray-500 text-xs">Loading...</div>
+                    <div className="text-muted-foreground text-xs">Loading...</div>
                   ) : selectedPlan ? (
                     <>
                       <div className="flex items-center justify-between mb-1">
@@ -213,7 +213,7 @@ export default function IntelCollectionPlan() {
                   <div className="flex items-center justify-between mt-3">
                     <span className="text-red-400 text-xs font-bold uppercase tracking-wide">CCIRs</span>
                     <div className="flex gap-1">
-                      <Button size="sm" variant="ghost" className={`h-6 px-2 text-xs ${viewMode === 'kanban' ? 'text-blue-400' : 'text-gray-500'}`} onClick={() => setViewMode(v => v === 'kanban' ? 'hierarchy' : 'kanban')} title="Toggle Kanban view">
+                      <Button size="sm" variant="ghost" className={`h-6 px-2 text-xs ${viewMode === 'kanban' ? 'text-primary' : 'text-muted-foreground'}`} onClick={() => setViewMode(v => v === 'kanban' ? 'hierarchy' : 'kanban')} title="Toggle Kanban view">
                         {viewMode === 'kanban' ? <List size={12} /> : <LayoutGrid size={12} />}
                       </Button>
                       <Button size="sm" variant="ghost" className="text-purple-400 hover:text-purple-300 h-6 px-2 text-xs" onClick={() => setShowAutoPopulate(v => !v)} title="Auto-populate from RAZOR intel">
@@ -281,7 +281,7 @@ export default function IntelCollectionPlan() {
                         <span className={`text-xs px-1.5 py-0.5 rounded ${STATUS_COLORS[ccir.status]}`}>{ccir.status}</span>
                       </div>
                       <p className="text-foreground text-xs leading-relaxed line-clamp-3">{ccir.statement}</p>
-                      <div className="flex items-center gap-2 mt-2 text-gray-500 text-xs">
+                      <div className="flex items-center gap-2 mt-2 text-muted-foreground text-xs">
                         <span>{ccir.pir_count} PIR</span>
                         <span>·</span>
                         <span>{ccir.sir_count} SIR</span>
@@ -295,7 +295,7 @@ export default function IntelCollectionPlan() {
 
               {/* ── PIR Column ── */}
               {selectedCCIRId && (
-                <div className="w-80 border-r border-white/10 flex flex-col bg-[#0d1321]">
+                <div className="w-80 border-r border-white/10 flex flex-col bg-background">
                   <div className="p-4 border-b border-white/10">
                     {selectedCCIR && (
                       <div className="mb-3">
@@ -333,9 +333,9 @@ export default function IntelCollectionPlan() {
 
                   <div className="flex-1 overflow-y-auto">
                     {ccirQ.isLoading ? (
-                      <div className="p-4 text-center text-gray-500 text-xs">Loading PIRs...</div>
+                      <div className="p-4 text-center text-muted-foreground text-xs">Loading PIRs...</div>
                     ) : (selectedCCIR?.pirs as any[] || []).length === 0 ? (
-                      <div className="p-4 text-center text-gray-500 text-xs">
+                      <div className="p-4 text-center text-muted-foreground text-xs">
                         <p className="mb-2">No PIRs yet.</p>
                         <p className="text-purple-400">Click <Sparkles size={10} className="inline" /> AI to generate PIRs automatically.</p>
                       </div>
@@ -351,7 +351,7 @@ export default function IntelCollectionPlan() {
                             </div>
                           </div>
                           <p className="text-foreground text-xs leading-relaxed line-clamp-3">{pir.question}</p>
-                          <div className="flex items-center gap-2 mt-2 text-gray-500 text-xs">
+                          <div className="flex items-center gap-2 mt-2 text-muted-foreground text-xs">
                             <span>{pir.sir_count} SIR · {pir.eei_count} EEI</span>
                           </div>
                         </button>
@@ -363,7 +363,7 @@ export default function IntelCollectionPlan() {
 
               {/* ── SIR Column ── */}
               {selectedPIRId && (
-                <div className="w-80 border-r border-white/10 flex flex-col bg-[#0d1321]">
+                <div className="w-80 border-r border-white/10 flex flex-col bg-background">
                   <div className="p-4 border-b border-white/10">
                     {selectedPIR && (
                       <div className="mb-3">
@@ -402,9 +402,9 @@ export default function IntelCollectionPlan() {
 
                   <div className="flex-1 overflow-y-auto">
                     {pirQ.isLoading ? (
-                      <div className="p-4 text-center text-gray-500 text-xs">Loading SIRs...</div>
+                      <div className="p-4 text-center text-muted-foreground text-xs">Loading SIRs...</div>
                     ) : (selectedPIR?.sirs as any[] || []).length === 0 ? (
-                      <div className="p-4 text-center text-gray-500 text-xs">
+                      <div className="p-4 text-center text-muted-foreground text-xs">
                         <p className="mb-2">No SIRs yet.</p>
                         <p className="text-purple-400">Click <Sparkles size={10} className="inline" /> AI to generate SIRs automatically.</p>
                       </div>
@@ -422,11 +422,11 @@ export default function IntelCollectionPlan() {
                           <p className="text-foreground text-xs leading-relaxed line-clamp-3">{sir.question}</p>
                           {sir.collection_asset && (
                             <div className="flex items-center gap-1 mt-2">
-                              <Zap size={10} className="text-blue-400" />
-                              <span className="text-blue-400 text-xs">{sir.collection_asset}</span>
+                              <Zap size={10} className="text-primary" />
+                              <span className="text-primary text-xs">{sir.collection_asset}</span>
                             </div>
                           )}
-                          <div className="text-gray-500 text-xs mt-1">{sir.eei_count} EEI</div>
+                          <div className="text-muted-foreground text-xs mt-1">{sir.eei_count} EEI</div>
                         </button>
                       ))
                     )}
@@ -436,7 +436,7 @@ export default function IntelCollectionPlan() {
 
               {/* ── EEI Column ── */}
               {selectedSIRId && (
-                <div className="flex-1 flex flex-col bg-[#0d1321]">
+                <div className="flex-1 flex flex-col bg-background">
                   <div className="p-4 border-b border-white/10">
                     {selectedSIR && (
                       <div className="mb-3">
@@ -444,8 +444,8 @@ export default function IntelCollectionPlan() {
                         <p className="text-foreground text-xs mt-0.5 line-clamp-2">{selectedSIR.sir.question}</p>
                         {selectedSIR.sir.collection_asset && (
                           <div className="flex items-center gap-1 mt-1">
-                            <Zap size={10} className="text-blue-400" />
-                            <span className="text-blue-400 text-xs">{selectedSIR.sir.collection_asset}</span>
+                            <Zap size={10} className="text-primary" />
+                            <span className="text-primary text-xs">{selectedSIR.sir.collection_asset}</span>
                           </div>
                         )}
                       </div>
@@ -487,10 +487,10 @@ export default function IntelCollectionPlan() {
 
                   <div className="flex-1 overflow-y-auto p-4">
                     {sirQ.isLoading ? (
-                      <div className="text-center text-gray-500 text-xs py-8">Loading EEIs...</div>
+                      <div className="text-center text-muted-foreground text-xs py-8">Loading EEIs...</div>
                     ) : (selectedSIR?.eeis as any[] || []).length === 0 ? (
-                      <div className="text-center text-gray-500 text-xs py-8">
-                        <CheckCircle size={24} className="mx-auto mb-2 text-gray-600" />
+                      <div className="text-center text-muted-foreground text-xs py-8">
+                        <CheckCircle size={24} className="mx-auto mb-2 text-muted-foreground" />
                         <p className="mb-2">No EEIs yet.</p>
                         <p className="text-purple-400">Click <Sparkles size={10} className="inline" /> AI to generate EEIs automatically.</p>
                       </div>
@@ -502,7 +502,7 @@ export default function IntelCollectionPlan() {
                               <div className="flex-1">
                                 <div className="flex items-center gap-2 mb-1">
                                   <span className="text-green-400 text-xs font-mono font-bold">{eei.eei_ref}</span>
-                                  <span className="text-gray-500 text-xs">{ANSWER_TYPE_ICONS[eei.answer_type]} {eei.answer_type}</span>
+                                  <span className="text-muted-foreground text-xs">{ANSWER_TYPE_ICONS[eei.answer_type]} {eei.answer_type}</span>
                                   {eei.ai_generated ? <Sparkles size={10} className="text-purple-400" /> : null}
                                   <span className={`text-xs px-1.5 py-0.5 rounded ${STATUS_COLORS[eei.status]}`}>{eei.status}</span>
                                 </div>
@@ -510,12 +510,12 @@ export default function IntelCollectionPlan() {
                                 {eei.answer && (
                                   <div className="mt-2 p-2 rounded bg-green-950/20 border border-green-800/30">
                                     <p className="text-green-300 text-xs font-medium">Answer: {eei.answer}</p>
-                                    {eei.answered_by && <p className="text-gray-500 text-xs mt-0.5">by {eei.answered_by}</p>}
+                                    {eei.answered_by && <p className="text-muted-foreground text-xs mt-0.5">by {eei.answered_by}</p>}
                                   </div>
                                 )}
                               </div>
                               <div className="flex gap-1">
-                                <Button size="sm" variant="ghost" className="text-blue-400 hover:text-blue-300 h-6 px-2 text-xs shrink-0" title="Task to RAZOR monitor" onClick={() => setTaskingEEI(eei.id)}>
+                                <Button size="sm" variant="ghost" className="text-primary hover:text-primary h-6 px-2 text-xs shrink-0" title="Task to RAZOR monitor" onClick={() => setTaskingEEI(eei.id)}>
                                   <Radio size={10} className="mr-1" /> RAZOR
                                 </Button>
                                 {!eei.answer && (
@@ -547,8 +547,8 @@ export default function IntelCollectionPlan() {
               {selectedPIRId && !selectedSIRId && (
                 <div className="flex-1 flex items-center justify-center text-center">
                   <div>
-                    <Search size={24} className="mx-auto mb-2 text-gray-600" />
-                    <p className="text-gray-500 text-sm">Select a SIR to view its EEIs</p>
+                    <Search size={24} className="mx-auto mb-2 text-muted-foreground" />
+                    <p className="text-muted-foreground text-sm">Select a SIR to view its EEIs</p>
                   </div>
                 </div>
               )}
@@ -556,8 +556,8 @@ export default function IntelCollectionPlan() {
               {selectedCCIRId && !selectedPIRId && (
                 <div className="flex-1 flex items-center justify-center text-center">
                   <div>
-                    <FileText size={24} className="mx-auto mb-2 text-gray-600" />
-                    <p className="text-gray-500 text-sm">Select a PIR to view its SIRs and EEIs</p>
+                    <FileText size={24} className="mx-auto mb-2 text-muted-foreground" />
+                    <p className="text-muted-foreground text-sm">Select a PIR to view its SIRs and EEIs</p>
                   </div>
                 </div>
               )}
@@ -571,9 +571,9 @@ export default function IntelCollectionPlan() {
         const eei = (selectedSIR?.eeis as any[] || []).find((e: any) => e.id === taskingEEI);
         return (
           <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50" onClick={() => setTaskingEEI(null)}>
-            <div className="bg-[#0d1321] border border-white/10 rounded-xl p-6 max-w-md w-full mx-4" onClick={e => e.stopPropagation()}>
+            <div className="bg-background border border-white/10 rounded-xl p-6 max-w-md w-full mx-4" onClick={e => e.stopPropagation()}>
               <div className="flex items-center gap-2 mb-4">
-                <Radio size={18} className="text-blue-400" />
+                <Radio size={18} className="text-primary" />
                 <h3 className="text-foreground font-semibold">Task EEI to RAZOR Monitor</h3>
               </div>
               {eei && (
@@ -599,10 +599,10 @@ export default function IntelCollectionPlan() {
 
       {/* ── Kanban View Overlay ── */}
       {viewMode === 'kanban' && selectedPlanId && (
-        <div className="fixed inset-0 bg-[#0a0f1a] z-40 flex flex-col">
+        <div className="fixed inset-0 bg-background z-40 flex flex-col">
           <div className="flex items-center justify-between p-4 border-b border-white/10">
             <div className="flex items-center gap-3">
-              <LayoutGrid size={18} className="text-blue-400" />
+              <LayoutGrid size={18} className="text-primary" />
               <h2 className="text-foreground font-semibold">ICP Kanban — {selectedPlan?.plan.title}</h2>
             </div>
             <div className="flex gap-2">
@@ -629,23 +629,23 @@ export default function IntelCollectionPlan() {
                   <div className={`px-3 py-2 rounded-t-lg font-semibold text-xs uppercase tracking-wide border-b ${
                     status === 'draft' ? 'bg-card text-foreground border-border' :
                     status === 'active' ? 'bg-green-900/40 text-green-300 border-green-700' :
-                    status === 'completed' ? 'bg-blue-900/40 text-blue-300 border-blue-700' :
-                    'bg-background text-gray-500 border-gray-800'
+                    status === 'completed' ? 'bg-blue-900/40 text-primary border-blue-700' :
+                    'bg-background text-muted-foreground border-border'
                   }`}>
                     {status}
                   </div>
                   <div className="flex-1 bg-white/3 rounded-b-lg border border-white/10 border-t-0 p-3 space-y-2 overflow-y-auto">
                     {(selectedPlan?.ccirs as any[] || []).filter((c: any) => c.status === status).map((ccir: any) => (
-                      <div key={ccir.id} className="bg-[#0d1321] border border-white/10 rounded-lg p-3 cursor-pointer hover:border-white/20" onClick={() => { setViewMode('hierarchy'); setSelectedCCIRId(ccir.id); }}>
+                      <div key={ccir.id} className="bg-background border border-white/10 rounded-lg p-3 cursor-pointer hover:border-white/20" onClick={() => { setViewMode('hierarchy'); setSelectedCCIRId(ccir.id); }}>
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-red-400 text-xs font-mono font-bold">{ccir.ccir_ref}</span>
-                          <span className="text-gray-500 text-xs">{ccir.pir_count}P · {ccir.eei_count}E</span>
+                          <span className="text-muted-foreground text-xs">{ccir.pir_count}P · {ccir.eei_count}E</span>
                         </div>
                         <p className="text-foreground text-xs line-clamp-3">{ccir.statement}</p>
                       </div>
                     ))}
                     {(selectedPlan?.ccirs as any[] || []).filter((c: any) => c.status === status).length === 0 && (
-                      <p className="text-gray-600 text-xs text-center py-4">No CCIRs</p>
+                      <p className="text-muted-foreground text-xs text-center py-4">No CCIRs</p>
                     )}
                   </div>
                 </div>

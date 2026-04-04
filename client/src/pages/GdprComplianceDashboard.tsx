@@ -271,7 +271,7 @@ export default function GdprComplianceDashboard() {
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Total Records", value: dashboard?.stats?.total ?? 0, icon: FileText, color: "text-blue-400" },
+          { label: "Total Records", value: dashboard?.stats?.total ?? 0, icon: FileText, color: "text-primary" },
           { label: "Overdue Purge", value: dashboard?.stats?.purge_due ?? 0, icon: AlertTriangle, color: (dashboard?.stats?.purge_due ?? 0) > 0 ? "text-red-400" : "text-green-400" },
           { label: "Purge Due (30d)", value: dashboard?.upcoming?.length ?? 0, icon: Clock, color: "text-amber-400" },
           { label: "Open DSARs", value: dashboard?.dsarStats?.pending ?? 0, icon: Users, color: (dashboard?.dsarStats?.pending ?? 0) > 0 ? "text-amber-400" : "text-green-400" },
@@ -344,7 +344,7 @@ export default function GdprComplianceDashboard() {
                 return (
                   <div key={r.id} className={`flex items-center justify-between p-4 rounded-lg border ${isOverdue ? "border-red-500/30 bg-red-500/5" : isWarning ? "border-amber-500/30 bg-amber-500/5" : "border-border bg-card/50"}`}>
                     <div className="flex items-center gap-3">
-                      <Shield size={16} className={isOverdue ? "text-red-400" : isWarning ? "text-amber-400" : "text-blue-400"} />
+                      <Shield size={16} className={isOverdue ? "text-red-400" : isWarning ? "text-amber-400" : "text-primary"} />
                       <div>
                         <p className="font-medium text-sm">{r.subject_name}</p>
                         <div className="flex items-center gap-2 mt-0.5 text-xs text-muted-foreground">
@@ -395,7 +395,7 @@ export default function GdprComplianceDashboard() {
                         <Badge className={
                           d.status === "completed" ? "bg-green-500/20 text-green-400 border-green-500/30 text-xs" :
                           d.status === "pending" ? "bg-amber-500/20 text-amber-400 border-amber-500/30 text-xs" :
-                          "bg-gray-500/20 text-muted-foreground border-gray-500/30 text-xs"
+                          "bg-muted/20 text-muted-foreground border-border/30 text-xs"
                         }>{d.status}</Badge>
                       </div>
                       <p className="text-xs text-muted-foreground mt-0.5">
@@ -447,8 +447,8 @@ export default function GdprComplianceDashboard() {
         <TabsContent value="frameworks" className="mt-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {[
-              { name: "GDPR (EU/EEA)", desc: "General Data Protection Regulation — 6 lawful bases, 72h breach notification, 30-day DSAR response, right to erasure", status: "Active", color: "text-blue-400", icon: "🇪🇺" },
-              { name: "UK GDPR", desc: "Post-Brexit UK equivalent of GDPR — same principles, UK ICO oversight, separate adequacy decisions", status: "Active", color: "text-blue-400", icon: "🇬🇧" },
+              { name: "GDPR (EU/EEA)", desc: "General Data Protection Regulation — 6 lawful bases, 72h breach notification, 30-day DSAR response, right to erasure", status: "Active", color: "text-primary", icon: "🇪🇺" },
+              { name: "UK GDPR", desc: "Post-Brexit UK equivalent of GDPR — same principles, UK ICO oversight, separate adequacy decisions", status: "Active", color: "text-primary", icon: "🇬🇧" },
               { name: "LGPD (Brazil)", desc: "Lei Geral de Proteção de Dados — GDPR-equivalent, ANPD oversight, 15-day DSAR response", status: "Active", color: "text-green-400", icon: "🇧🇷" },
               { name: "PIPL (China)", desc: "Personal Information Protection Law — cross-border transfer restrictions, security assessment required, 15-day DSAR", status: "Active", color: "text-red-400", icon: "🇨🇳" },
               { name: "PDPA (Singapore)", desc: "Personal Data Protection Act — consent-based, 3-day breach notification, PDPC oversight", status: "Active", color: "text-amber-400", icon: "🇸🇬" },

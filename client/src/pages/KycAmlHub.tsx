@@ -33,11 +33,11 @@ const RISK_COLORS: Record<string, string> = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  draft: "bg-slate-500/15 text-muted-foreground",
-  in_review: "bg-blue-500/15 text-blue-400",
+  draft: "bg-muted/15 text-muted-foreground",
+  in_review: "bg-blue-500/15 text-primary",
   approved: "bg-emerald-500/15 text-emerald-400",
   escalated: "bg-red-500/15 text-red-400",
-  closed: "bg-slate-500/15 text-foreground",
+  closed: "bg-muted/15 text-foreground",
 };
 
 // AML Social Media & Known Site Search Platforms
@@ -204,7 +204,7 @@ function ProfileDetail({ profile, onClose, onSave, onDelete, onGenerateSar }: {
               <label className="text-foreground/50 text-xs mb-1 block">Subject Type</label>
               <Select value={form.subjectType} onValueChange={v => updateField("subjectType", v)}>
                 <SelectTrigger className="bg-white/5 border-white/10 text-foreground text-sm"><SelectValue /></SelectTrigger>
-                <SelectContent className="bg-[#1a2035] border-white/10">
+                <SelectContent className="bg-card border-white/10">
                   {["Individual", "Entity", "Trust", "Fund", "PEP", "Unknown"].map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                 </SelectContent>
               </Select>
@@ -239,7 +239,7 @@ function ProfileDetail({ profile, onClose, onSave, onDelete, onGenerateSar }: {
               <label className="text-foreground/50 text-xs mb-1 block">PEP Status</label>
               <Select value={form.pepStatus || "None"} onValueChange={v => updateField("pepStatus", v)}>
                 <SelectTrigger className="bg-white/5 border-white/10 text-foreground text-sm"><SelectValue /></SelectTrigger>
-                <SelectContent className="bg-[#1a2035] border-white/10">
+                <SelectContent className="bg-card border-white/10">
                   {["None", "Domestic PEP", "Foreign PEP", "International Organisation", "PEP Associate", "PEP Family Member"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                 </SelectContent>
               </Select>
@@ -266,7 +266,7 @@ function ProfileDetail({ profile, onClose, onSave, onDelete, onGenerateSar }: {
               <label className="text-foreground/50 text-xs mb-1 block">Workflow Status</label>
               <Select value={form.workflowStatus || "draft"} onValueChange={v => updateField("workflowStatus", v)}>
                 <SelectTrigger className="bg-white/5 border-white/10 text-foreground text-sm"><SelectValue /></SelectTrigger>
-                <SelectContent className="bg-[#1a2035] border-white/10">
+                <SelectContent className="bg-card border-white/10">
                   {["draft", "in_review", "approved", "escalated", "closed"].map(s => <SelectItem key={s} value={s}>{s.replace("_", " ")}</SelectItem>)}
                 </SelectContent>
               </Select>
@@ -275,7 +275,7 @@ function ProfileDetail({ profile, onClose, onSave, onDelete, onGenerateSar }: {
               <label className="text-foreground/50 text-xs mb-1 block">Overall Risk</label>
               <Select value={form.overallRisk || "Low"} onValueChange={v => updateField("overallRisk", v)}>
                 <SelectTrigger className="bg-white/5 border-white/10 text-foreground text-sm"><SelectValue /></SelectTrigger>
-                <SelectContent className="bg-[#1a2035] border-white/10">
+                <SelectContent className="bg-card border-white/10">
                   {["Low", "Medium", "High", "Critical"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                 </SelectContent>
               </Select>
@@ -474,7 +474,7 @@ export default function KycAmlHub() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0f1e] text-foreground p-6">
+    <div className="min-h-screen bg-background text-foreground p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
@@ -495,7 +495,7 @@ export default function KycAmlHub() {
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
           {[
-            { label: "Total Profiles", value: stats.total, icon: <User size={16} />, color: "text-blue-400" },
+            { label: "Total Profiles", value: stats.total, icon: <User size={16} />, color: "text-primary" },
             { label: "High / Critical Risk", value: stats.highRisk, icon: <AlertTriangle size={16} />, color: "text-red-400" },
             { label: "PEPs", value: stats.peps, icon: <Shield size={16} />, color: "text-amber-400" },
             { label: "Sanctions Hits", value: stats.sanctions, icon: <AlertOctagon size={16} />, color: "text-red-500" },
@@ -528,7 +528,7 @@ export default function KycAmlHub() {
               <SelectTrigger className="w-40 bg-white/5 border-white/10 text-foreground">
                 <SelectValue placeholder="All statuses" />
               </SelectTrigger>
-              <SelectContent className="bg-[#1a2035] border-white/10">
+              <SelectContent className="bg-card border-white/10">
                 <SelectItem value="">All statuses</SelectItem>
                 {["draft", "in_review", "approved", "escalated", "closed"].map(s => (
                   <SelectItem key={s} value={s}>{s.replace("_", " ")}</SelectItem>
@@ -725,7 +725,7 @@ export default function KycAmlHub() {
                       <label className="text-foreground/50 text-xs mb-1 block">Subject Type</label>
                       <Select value={form.subjectType} onValueChange={v => setForm(f => ({ ...f, subjectType: v }))}>
                         <SelectTrigger className="bg-white/5 border-white/10 text-foreground text-sm"><SelectValue /></SelectTrigger>
-                        <SelectContent className="bg-[#1a2035] border-white/10">
+                        <SelectContent className="bg-card border-white/10">
                           {["Individual", "Entity", "Trust", "Fund", "PEP", "Unknown"].map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                         </SelectContent>
                       </Select>
@@ -754,7 +754,7 @@ export default function KycAmlHub() {
                       <label className="text-foreground/50 text-xs mb-1 block">PEP Status</label>
                       <Select value={form.pepStatus} onValueChange={v => setForm(f => ({ ...f, pepStatus: v }))}>
                         <SelectTrigger className="bg-white/5 border-white/10 text-foreground text-sm"><SelectValue /></SelectTrigger>
-                        <SelectContent className="bg-[#1a2035] border-white/10">
+                        <SelectContent className="bg-card border-white/10">
                           {["None", "Domestic PEP", "Foreign PEP", "International Organisation", "PEP Associate", "PEP Family Member"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                         </SelectContent>
                       </Select>
@@ -893,7 +893,7 @@ export default function KycAmlHub() {
 
       {/* New Profile Dialog */}
       <Dialog open={showNewProfile} onOpenChange={setShowNewProfile}>
-        <DialogContent className="bg-[#0f1629] border-white/10 text-foreground max-w-lg">
+        <DialogContent className="bg-background border-white/10 text-foreground max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-foreground flex items-center gap-2"><Shield size={18} className="text-emerald-400" /> New KYC Profile</DialogTitle>
           </DialogHeader>
@@ -907,7 +907,7 @@ export default function KycAmlHub() {
                 <label className="text-foreground/50 text-xs mb-1 block">Subject Type</label>
                 <Select value={form.subjectType} onValueChange={v => setForm(f => ({ ...f, subjectType: v }))}>
                   <SelectTrigger className="bg-white/5 border-white/10 text-foreground"><SelectValue /></SelectTrigger>
-                  <SelectContent className="bg-[#1a2035] border-white/10">
+                  <SelectContent className="bg-card border-white/10">
                     {["Individual", "Entity", "Trust", "Fund", "PEP", "Unknown"].map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                   </SelectContent>
                 </Select>
@@ -916,7 +916,7 @@ export default function KycAmlHub() {
                 <label className="text-foreground/50 text-xs mb-1 block">Overall Risk</label>
                 <Select value={form.overallRisk} onValueChange={v => setForm(f => ({ ...f, overallRisk: v }))}>
                   <SelectTrigger className="bg-white/5 border-white/10 text-foreground"><SelectValue /></SelectTrigger>
-                  <SelectContent className="bg-[#1a2035] border-white/10">
+                  <SelectContent className="bg-card border-white/10">
                     {["Low", "Medium", "High", "Critical"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                   </SelectContent>
                 </Select>
@@ -949,7 +949,7 @@ export default function KycAmlHub() {
 
       {/* SAR Report Dialog */}
       <Dialog open={showSarDialog} onOpenChange={setShowSarDialog}>
-        <DialogContent className="bg-[#0f1629] border-white/10 text-foreground max-w-3xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="bg-background border-white/10 text-foreground max-w-3xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-amber-400">
               <AlertTriangle size={20} /> Suspicious Activity Report (SAR)

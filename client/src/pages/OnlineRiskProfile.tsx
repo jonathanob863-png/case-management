@@ -59,7 +59,7 @@ interface Profile {
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const RISK_COLORS: Record<RiskCategory, { bg: string; text: string; border: string }> = {
-  UNASSESSED: { bg: "bg-slate-100", text: "text-slate-600", border: "border-slate-300" },
+  UNASSESSED: { bg: "bg-secondary", text: "text-muted-foreground", border: "border-slate-300" },
   LOW:        { bg: "bg-green-100", text: "text-green-700", border: "border-green-400" },
   MEDIUM:     { bg: "bg-amber-100", text: "text-amber-700", border: "border-amber-400" },
   HIGH:       { bg: "bg-red-100",   text: "text-red-700",   border: "border-red-400" },
@@ -124,13 +124,13 @@ function formatTime(secs: number) {
 // ── Sub-components ────────────────────────────────────────────────────────────
 function ComplianceItem({ done, label, desc, onClick }: { done: boolean; label: string; desc: string; onClick: () => void }) {
   return (
-    <div className="flex items-start gap-2 p-2 rounded-lg cursor-pointer hover:bg-slate-50 transition-colors" onClick={onClick}>
+    <div className="flex items-start gap-2 p-2 rounded-lg cursor-pointer hover:bg-secondary transition-colors" onClick={onClick}>
       <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 mt-0.5 ${done ? "bg-green-500 border-green-500" : "border-red-400"}`}>
         {done && <CheckCircle size={12} className="text-foreground" />}
       </div>
       <div>
-        <div className="text-xs font-semibold text-slate-700">{label}</div>
-        <div className="text-[10px] text-slate-500">{desc}</div>
+        <div className="text-xs font-semibold text-foreground">{label}</div>
+        <div className="text-[10px] text-muted-foreground">{desc}</div>
       </div>
     </div>
   );
@@ -140,7 +140,7 @@ function SearchButton({ label, url, icon }: { label: string; url: string; icon?:
   return (
     <a
       href={url} target="_blank" rel="noreferrer"
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-blue-50 hover:border-blue-400 hover:text-blue-700 transition-all cursor-pointer no-underline"
+      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border border-border bg-white text-foreground hover:bg-blue-50 hover:border-blue-400 hover:text-blue-700 transition-all cursor-pointer no-underline"
     >
       {icon}
       {label}
@@ -158,12 +158,12 @@ function Section({
 }) {
   const [open, setOpen] = useState(defaultOpen ?? false);
   return (
-    <div className="bg-white rounded-xl border border-slate-200 mb-3 overflow-hidden shadow-sm" id={`s-${id}`}>
+    <div className="bg-white rounded-xl border border-border mb-3 overflow-hidden shadow-sm" id={`s-${id}`}>
       <div
-        className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-slate-50 transition-colors"
+        className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-secondary transition-colors"
         onClick={() => setOpen(o => !o)}
       >
-        <div className="flex items-center gap-2.5 text-sm font-semibold text-slate-800">
+        <div className="flex items-center gap-2.5 text-sm font-semibold text-foreground">
           <span className="text-blue-600">{icon}</span>
           {title}
           <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${done ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}`}>
@@ -172,7 +172,7 @@ function Section({
         </div>
         <div className="flex items-center gap-2">
           <button
-            className={`text-[10px] font-bold px-2 py-0.5 rounded border transition-colors ${done ? "border-green-400 text-green-700 hover:bg-green-50" : "border-slate-300 text-slate-500 hover:bg-slate-100"}`}
+            className={`text-[10px] font-bold px-2 py-0.5 rounded border transition-colors ${done ? "border-green-400 text-green-700 hover:bg-green-50" : "border-slate-300 text-muted-foreground hover:bg-secondary"}`}
             onClick={e => { e.stopPropagation(); onToggleDone(); }}
           >
             {done ? "✓ Done" : "Mark Done"}
@@ -213,10 +213,10 @@ function ProfileDashboard({ onOpen }: { onOpen: (p: Profile) => void }) {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
+          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
             <Shield size={24} className="text-blue-600" /> Online Risk Profile
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">Intelligence & Investigations</p>
+          <p className="text-sm text-muted-foreground mt-0.5">Intelligence & Investigations</p>
         </div>
         <Button onClick={() => setShowCreate(true)} className="bg-blue-600 hover:bg-blue-700 text-foreground gap-1.5">
           <Plus size={16} /> New Profile
@@ -227,7 +227,7 @@ function ProfileDashboard({ onOpen }: { onOpen: (p: Profile) => void }) {
       <div className="relative mb-4">
         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <Input
-          className="pl-9 bg-white border-slate-200"
+          className="pl-9 bg-white border-border"
           placeholder="Search by subject name or case reference..."
           value={search}
           onChange={e => setSearch(e.target.value)}
@@ -242,24 +242,24 @@ function ProfileDashboard({ onOpen }: { onOpen: (p: Profile) => void }) {
           { label: "In Review", value: profiles.filter(p => p.workflowStatus === "sme_review" || p.workflowStatus === "analyst_accept").length, color: "text-purple-600" },
           { label: "Ready", value: profiles.filter(p => p.workflowStatus === "ready").length, color: "text-green-600" },
         ].map(s => (
-          <div key={s.label} className="bg-white rounded-xl border border-slate-200 p-4 text-center shadow-sm">
+          <div key={s.label} className="bg-white rounded-xl border border-border p-4 text-center shadow-sm">
             <div className={`text-2xl font-bold ${s.color}`}>{s.value}</div>
-            <div className="text-xs text-slate-500 mt-0.5">{s.label}</div>
+            <div className="text-xs text-muted-foreground mt-0.5">{s.label}</div>
           </div>
         ))}
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-xl border border-border shadow-sm overflow-hidden">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-slate-100 bg-slate-50">
-              <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Subject</th>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Case Ref</th>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Risk</th>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Workflow</th>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Analyst</th>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Updated</th>
+            <tr className="border-b border-slate-100 bg-secondary">
+              <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Subject</th>
+              <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Case Ref</th>
+              <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Risk</th>
+              <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Workflow</th>
+              <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Analyst</th>
+              <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Updated</th>
               <th className="px-4 py-3"></th>
             </tr>
           </thead>
@@ -268,17 +268,17 @@ function ProfileDashboard({ onOpen }: { onOpen: (p: Profile) => void }) {
               <tr><td colSpan={7} className="text-center py-12 text-muted-foreground text-sm">No profiles yet — create one to get started</td></tr>
             )}
             {(profiles as Profile[]).map(p => (
-              <tr key={p.id} className="border-b border-slate-50 hover:bg-slate-50 transition-colors cursor-pointer" onClick={() => onOpen(p)}>
+              <tr key={p.id} className="border-b border-slate-50 hover:bg-secondary transition-colors cursor-pointer" onClick={() => onOpen(p)}>
                 <td className="px-4 py-3">
-                  <div className="font-semibold text-slate-800">{p.subjectName}</div>
-                  {p.titleCompany && <div className="text-xs text-slate-500">{p.titleCompany}</div>}
+                  <div className="font-semibold text-foreground">{p.subjectName}</div>
+                  {p.titleCompany && <div className="text-xs text-muted-foreground">{p.titleCompany}</div>}
                 </td>
-                <td className="px-4 py-3 text-xs text-slate-600 font-mono">{p.caseRef || "—"}</td>
+                <td className="px-4 py-3 text-xs text-muted-foreground font-mono">{p.caseRef || "—"}</td>
                 <td className="px-4 py-3">{riskBadge(p.riskCategory as RiskCategory)}</td>
                 <td className="px-4 py-3">
-                  <span className="text-xs text-slate-600 capitalize">{p.workflowStatus.replace(/_/g, " ")}</span>
+                  <span className="text-xs text-muted-foreground capitalize">{p.workflowStatus.replace(/_/g, " ")}</span>
                 </td>
-                <td className="px-4 py-3 text-xs text-slate-500">{p.analyst || "—"}</td>
+                <td className="px-4 py-3 text-xs text-muted-foreground">{p.analyst || "—"}</td>
                 <td className="px-4 py-3 text-xs text-muted-foreground">{new Date(p.updatedAt).toLocaleDateString()}</td>
                 <td className="px-4 py-3">
                   <button
@@ -299,11 +299,11 @@ function ProfileDashboard({ onOpen }: { onOpen: (p: Profile) => void }) {
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>New Risk Profile</DialogTitle></DialogHeader>
           <div className="space-y-3 py-2">
-            <div><Label className="text-xs font-semibold text-slate-600 uppercase">Subject Name *</Label>
+            <div><Label className="text-xs font-semibold text-muted-foreground uppercase">Subject Name *</Label>
               <Input className="mt-1" placeholder="Full name..." value={newName} onChange={e => setNewName(e.target.value)} /></div>
-            <div><Label className="text-xs font-semibold text-slate-600 uppercase">Title / Company</Label>
+            <div><Label className="text-xs font-semibold text-muted-foreground uppercase">Title / Company</Label>
               <Input className="mt-1" placeholder="VP Engineering | Meta" value={newTitle} onChange={e => setNewTitle(e.target.value)} /></div>
-            <div><Label className="text-xs font-semibold text-slate-600 uppercase">Case Reference</Label>
+            <div><Label className="text-xs font-semibold text-muted-foreground uppercase">Case Reference</Label>
               <Input className="mt-1" placeholder="CASE-2026-XXX" value={newCase} onChange={e => setNewCase(e.target.value)} /></div>
           </div>
           <DialogFooter>
@@ -440,7 +440,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
   }, {} as Record<string, typeof searchResults>);
 
   return (
-    <div className="flex flex-col h-screen bg-slate-100">
+    <div className="flex flex-col h-screen bg-secondary">
       {/* Top header */}
       <div className="bg-gradient-to-r from-indigo-900 to-blue-800 text-foreground px-4 py-3 flex items-center justify-between flex-shrink-0 shadow-lg">
         <div className="flex items-center gap-3">
@@ -504,18 +504,18 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
       </div>
 
       {/* Subject bar */}
-      <div className="bg-white border-b border-slate-200 px-4 py-3 flex-shrink-0">
+      <div className="bg-white border-b border-border px-4 py-3 flex-shrink-0">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-5xl">
           <div>
-            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Subject Name</label>
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">Subject Name</label>
             <Input className="mt-0.5 h-8 text-sm" value={profile.subjectName} onChange={e => update("subjectName", e.target.value)} />
           </div>
           <div>
-            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Title / Company</label>
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">Title / Company</label>
             <Input className="mt-0.5 h-8 text-sm" value={profile.titleCompany ?? ""} onChange={e => update("titleCompany", e.target.value)} />
           </div>
           <div>
-            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Case Reference</label>
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">Case Reference</label>
             <Input className="mt-0.5 h-8 text-sm" value={profile.caseRef ?? ""} onChange={e => update("caseRef", e.target.value)} />
           </div>
           <div className="flex items-end">
@@ -534,7 +534,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
       {/* 3-column layout */}
       <div className="flex flex-1 overflow-hidden">
         {/* LEFT SIDEBAR — Compliance Checklist */}
-        <aside className="w-52 bg-white border-r border-slate-200 flex-shrink-0 overflow-y-auto p-3">
+        <aside className="w-52 bg-white border-r border-border flex-shrink-0 overflow-y-auto p-3">
           <div className="flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-50 rounded-lg px-2.5 py-2 mb-3">
             <AlertTriangle size={13} /> Compliance Checklist
           </div>
@@ -547,10 +547,10 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
           <ComplianceItem done={!!profile.doneCyber} label="Cyber Risk" desc="Router, breaches" onClick={() => {}} />
           {/* Progress bar */}
           <div className="mt-4 px-1">
-            <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div className="h-1.5 bg-secondary rounded-full overflow-hidden">
               <div className="h-full bg-green-500 rounded-full transition-all" style={{ width: `${progress}%` }} />
             </div>
-            <div className="text-[10px] text-slate-500 text-center mt-1">{progress}% Complete</div>
+            <div className="text-[10px] text-muted-foreground text-center mt-1">{progress}% Complete</div>
           </div>
         </aside>
 
@@ -568,11 +568,11 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
                 <div className="p-4 space-y-3 max-h-64 overflow-y-auto">
                   {Object.entries(searchResultsByCategory).map(([cat, items]) => (
                     <div key={cat}>
-                      <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">{cat}</div>
+                      <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide mb-1.5">{cat}</div>
                       <div className="flex flex-wrap gap-1.5">
                         {items.map((item, i) => (
                           <a key={i} href={item.url} target="_blank" rel="noreferrer"
-                            className="text-xs px-2.5 py-1 rounded-full border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 transition-all cursor-pointer no-underline text-slate-700">
+                            className="text-xs px-2.5 py-1 rounded-full border border-border bg-secondary hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 transition-all cursor-pointer no-underline text-foreground">
                             {item.source} <ExternalLink size={9} className="inline ml-0.5 opacity-50" />
                           </a>
                         ))}
@@ -590,7 +590,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
                 <SearchButton label="Google News" url={buildSearchUrl("googlenews")} icon={<Newspaper size={11} />} />
                 <SearchButton label="Negative Mentions" url={buildSearchUrl("negative")} icon={<AlertTriangle size={11} />} />
               </div>
-              <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Research Findings / AI Response</label>
+              <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1 mb-1"><Bot size={11} /> Research Findings / AI Response</label>
               <Textarea
                 className="text-sm min-h-[140px] resize-y"
                 placeholder="Paste AI response or enter your executive summary findings here..."
@@ -619,12 +619,12 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
                   { label: "Children", field: "piiChildren" as keyof Profile, placeholder: "Names; source" },
                 ].map(({ label, field, placeholder }) => (
                   <div key={field}>
-                    <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">{label}</label>
+                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">{label}</label>
                     <Input className="mt-0.5 h-8 text-sm" placeholder={placeholder} value={(profile[field] as string) ?? ""} onChange={e => update(field, e.target.value)} />
                   </div>
                 ))}
               </div>
-              <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Additional Notes</label>
+              <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1 mb-1"><Bot size={11} /> Additional Notes</label>
               <SectionEditor label="" value={profile.subjectNotes ?? ""} onChange={(v) => update("subjectNotes", v)} placeholder="Additional profile notes..." rows={3} context="online risk profile subject notes" archiveConfig={profile.id ? { module: "online_risk_profile", recordId: profile.id, sectionKey: "subjectNotes" } : undefined} />
             </Section>
 
@@ -636,7 +636,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
                 <SearchButton label="Homemetry" url="https://homemetry.com" />
                 <SearchButton label="Trulia" url="https://www.trulia.com" />
               </div>
-              <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Address Details & Property Research</label>
+              <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1 mb-1"><Bot size={11} /> Address Details & Property Research</label>
               <SectionEditor label="" value={profile.addressNotes ?? ""} onChange={(v) => update("addressNotes", v)} placeholder="Property details, lot size, bed/bath, taxes, crime data..." rows={4} context="address and property research notes" archiveConfig={profile.id ? { module: "online_risk_profile", recordId: profile.id, sectionKey: "addressNotes" } : undefined} />
             </Section>
 
@@ -648,7 +648,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
                 <SearchButton label="LinkedIn" url={buildSearchUrl("linkedin")} />
                 <SearchButton label="Twitter/X" url={buildSearchUrl("twitter")} />
               </div>
-              <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Social Media Findings (Platform / Presence / Sentiment / Privacy)</label>
+              <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1 mb-1"><Bot size={11} /> Social Media Findings (Platform / Presence / Sentiment / Privacy)</label>
               <SectionEditor label="" value={profile.socialMediaNotes ?? ""} onChange={(v) => update("socialMediaNotes", v)} placeholder="Document each platform: handle, followers, sentiment, privacy settings..." rows={6} context="social media presence findings" archiveConfig={profile.id ? { module: "online_risk_profile", recordId: profile.id, sectionKey: "socialMediaNotes" } : undefined} />
             </Section>
 
@@ -660,9 +660,9 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
                 <SearchButton label="Factiva" url="https://www.factiva.com" />
                 <SearchButton label="LexisNexis" url="https://www.lexisnexis.com" />
               </div>
-              <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Negative Media Mentions</label>
+              <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1 mb-1"><Bot size={11} /> Negative Media Mentions</label>
               <SectionEditor label="" value={profile.mediaNegative ?? ""} onChange={(v) => update("mediaNegative", v)} placeholder="Document negative media mentions..." rows={4} context="negative media mentions" archiveConfig={profile.id ? { module: "online_risk_profile", recordId: profile.id, sectionKey: "mediaNegative" } : undefined} />
-              <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Affiliations (Business, Political, Licenses, Publications, Patents)</label>
+              <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1 mb-1"><Bot size={11} /> Affiliations (Business, Political, Licenses, Publications, Patents)</label>
               <SectionEditor label="" value={profile.mediaAffiliations ?? ""} onChange={(v) => update("mediaAffiliations", v)} placeholder="Document affiliations..." rows={4} context="affiliations and associations" archiveConfig={profile.id ? { module: "online_risk_profile", recordId: profile.id, sectionKey: "mediaAffiliations" } : undefined} />
             </Section>
 
@@ -672,7 +672,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
                 <SearchButton label="Family Dork" url={buildSearchUrl("family")} />
                 <SearchButton label="People Search" url={buildSearchUrl("people")} />
               </div>
-              <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Family Members (Name / Relationship / DOB / Address / Social Media)</label>
+              <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1 mb-1"><Bot size={11} /> Family Members (Name / Relationship / DOB / Address / Social Media)</label>
               <SectionEditor label="" value={profile.familyNotes ?? ""} onChange={(v) => update("familyNotes", v)} placeholder="Document family connections..." rows={6} context="family connections and relationships" archiveConfig={profile.id ? { module: "online_risk_profile", recordId: profile.id, sectionKey: "familyNotes" } : undefined} />
             </Section>
 
@@ -684,7 +684,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
                 <SearchButton label="Shodan" url="https://www.shodan.io" />
                 <SearchButton label="WHOIS" url="https://who.is" />
               </div>
-              <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1"><Bot size={11} /> Cyber Risk Findings (Router info, breaches, network analysis)</label>
+              <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1 mb-1"><Bot size={11} /> Cyber Risk Findings (Router info, breaches, network analysis)</label>
               <SectionEditor label="" value={profile.cyberNotes ?? ""} onChange={(v) => update("cyberNotes", v)} placeholder="Document router information (WiGLE), data breaches, exposed credentials..." rows={5} context="cyber risk findings" archiveConfig={profile.id ? { module: "online_risk_profile", recordId: profile.id, sectionKey: "cyberNotes" } : undefined} />
             </Section>
 
@@ -692,7 +692,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
         </main>
 
         {/* RIGHT SIDEBAR — OSINT Reference Library */}
-        <aside className="w-56 bg-white border-l border-slate-200 flex-shrink-0 overflow-y-auto p-3 hidden xl:block">
+        <aside className="w-56 bg-white border-l border-border flex-shrink-0 overflow-y-auto p-3 hidden xl:block">
           <div className="flex items-center gap-1.5 text-xs font-bold text-blue-700 mb-2">
             <BookOpen size={13} /> OSINT Reference Library
           </div>
@@ -707,7 +707,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
               <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1">{cat.cat}</div>
               {cat.items.map(item => (
                 <a key={item.label} href={item.url} target="_blank" rel="noreferrer"
-                  className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition-colors cursor-pointer no-underline">
+                  className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs text-foreground hover:bg-blue-50 hover:text-blue-700 transition-colors cursor-pointer no-underline">
                   <ExternalLink size={10} className="text-muted-foreground flex-shrink-0" />
                   {item.label}
                 </a>

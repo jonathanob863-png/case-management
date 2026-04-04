@@ -111,7 +111,7 @@ export default function IntelReportGenerator() {
             Generate structured intelligence reports on any topic. Pulls from your live RAZOR feed, country risk register, and entity database.
           </p>
         </div>
-        <Button variant="outline" size="sm" className="gap-2 text-blue-400 border-blue-700/50 hover:bg-blue-950/30" onClick={() => setLocation("/intel-collection-plan")}>
+        <Button variant="outline" size="sm" className="gap-2 text-primary border-blue-700/50 hover:bg-blue-950/30" onClick={() => setLocation("/intel-collection-plan")}>
           <Target size={14} /> Collection Planning
         </Button>
       </div>
@@ -223,7 +223,7 @@ export default function IntelReportGenerator() {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="prose prose-sm prose-invert max-w-none text-sm leading-relaxed">
+                <div className="prose prose-sm max-w-none text-sm leading-relaxed">
                   <Streamdown>{result.content}</Streamdown>
                 </div>
               </CardContent>
@@ -240,7 +240,7 @@ export default function IntelReportGenerator() {
             <CardContent className="space-y-3">
               {[
                 { icon: <AlertTriangle size={14} className="text-red-400" />, title: "RAZOR Feed", desc: "Searches your live intelligence entries from the last selected timeframe" },
-                { icon: <Globe size={14} className="text-blue-400" />, title: "Country Risk", desc: "Pulls current risk ratings, travel advisories, and threat assessments" },
+                { icon: <Globe size={14} className="text-primary" />, title: "Country Risk", desc: "Pulls current risk ratings, travel advisories, and threat assessments" },
                 { icon: <Users size={14} className="text-purple-400" />, title: "Entity Register", desc: "Matches relevant persons, organisations, and locations from your database" },
                 { icon: <Zap size={14} className="text-amber-400" />, title: "AI Analysis", desc: "Synthesises all sources into a structured professional intelligence report" },
               ].map(s => (

@@ -16,16 +16,16 @@ import {
 } from "lucide-react";
 
 const STATUS_COLORS: Record<string, string> = {
-  new: "bg-blue-500/20 text-blue-400 border-blue-500/30",
+  new: "bg-blue-500/20 text-primary border-blue-500/30",
   in_progress: "bg-amber-500/20 text-amber-400 border-amber-500/30",
   in_review: "bg-purple-500/20 text-purple-400 border-purple-500/30",
-  on_hold: "bg-gray-500/20 text-muted-foreground border-gray-500/30",
+  on_hold: "bg-muted/20 text-muted-foreground border-border/30",
   completed: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
 };
 
 const PRIORITY_COLORS: Record<string, string> = {
   high: "bg-red-500/20 text-red-400 border-red-500/30",
-  regular: "bg-slate-500/20 text-muted-foreground border-slate-500/30",
+  regular: "bg-muted/20 text-muted-foreground border-border/30",
 };
 
 export default function AnalystQueue() {
@@ -117,7 +117,7 @@ export default function AnalystQueue() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            <ClipboardList className="h-6 w-6 text-blue-400" />
+            <ClipboardList className="h-6 w-6 text-primary" />
             Analyst Queue
           </h1>
           <p className="text-sm text-muted-foreground mt-1">Your assigned cases with template launchers and search builders</p>
@@ -134,8 +134,8 @@ export default function AnalystQueue() {
         </Card>
         <Card className="bg-blue-500/10 border-blue-500/20">
           <CardContent className="p-3 text-center">
-            <div className="text-2xl font-bold text-blue-400">{stats.new}</div>
-            <div className="text-xs text-blue-400/70">New</div>
+            <div className="text-2xl font-bold text-primary">{stats.new}</div>
+            <div className="text-xs text-primary/70">New</div>
           </CardContent>
         </Card>
         <Card className="bg-amber-500/10 border-amber-500/20">
@@ -213,7 +213,7 @@ export default function AnalystQueue() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5 text-blue-400" />
+              <FileText className="h-5 w-5 text-primary" />
               Launch Report Template
             </DialogTitle>
           </DialogHeader>
@@ -377,7 +377,7 @@ function ReportViewer({ reportId, onClose }: { reportId: number | null; onClose:
       <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5 text-blue-400" />
+            <FileText className="h-5 w-5 text-primary" />
             {r.title || "Report"}
           </DialogTitle>
         </DialogHeader>

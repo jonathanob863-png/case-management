@@ -730,17 +730,17 @@ export default function IntelHub() {
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className="flex flex-col h-full bg-slate-950 text-foreground overflow-hidden" style={{ fontFamily: "'Space Grotesk', 'Inter', sans-serif" }}>
+    <div className="flex flex-col h-full bg-background text-foreground overflow-hidden" style={{ fontFamily: "'Space Grotesk', 'Inter', sans-serif" }}>
 
       {/* ── Top bar ── */}
-      <div className="flex items-center justify-between px-4 py-2 border-b border-slate-800 bg-slate-950/95 backdrop-blur-sm shrink-0 z-10">
+      <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-background/95 backdrop-blur-sm shrink-0 z-10">
         <div className="flex items-center gap-3">
           <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: "rgba(30,144,255,0.15)", border: "1px solid rgba(30,144,255,0.3)" }}>
-            <Globe className="w-4 h-4 text-blue-400" />
+            <Globe className="w-4 h-4 text-primary" />
           </div>
           <div>
             <span className="font-bold text-sm text-foreground tracking-wide">INTEL HUB</span>
-            <span className="ml-2 text-xs text-slate-500 font-mono">Unified Intelligence Operations Centre</span>
+            <span className="ml-2 text-xs text-muted-foreground font-mono">Unified Intelligence Operations Centre</span>
           </div>
         </div>
 
@@ -754,7 +754,7 @@ export default function IntelHub() {
           ].map(k => (
             <div key={k.label} className="flex items-center gap-1.5 px-2.5 py-1 rounded" style={{ background: k.color + "18", border: `1px solid ${k.color}33` }}>
               <span className="text-xs font-mono font-bold" style={{ color: k.color }}>{k.val}</span>
-              <span className="text-xs text-slate-500 font-mono">{k.label}</span>
+              <span className="text-xs text-muted-foreground font-mono">{k.label}</span>
             </div>
           ))}
         </div>
@@ -788,7 +788,7 @@ export default function IntelHub() {
           </button>
           <button
             onClick={() => { refetchRazor(); toast.success("Feed refreshed"); }}
-            className="p-1.5 rounded bg-card hover:bg-slate-700 text-muted-foreground hover:text-foreground transition-colors"
+            className="p-1.5 rounded bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
           >
             <RefreshCw className="w-3.5 h-3.5" />
           </button>
@@ -799,16 +799,16 @@ export default function IntelHub() {
       <div className="flex flex-1 overflow-hidden">
 
         {/* ── Left panel ── */}
-        <div className={`flex flex-col shrink-0 border-r border-slate-800 bg-slate-950/90 transition-all duration-200 ${feedOpen ? "w-72" : "w-10"}`}>
+        <div className={`flex flex-col shrink-0 border-r border-border bg-background/90 transition-all duration-200 ${feedOpen ? "w-72" : "w-10"}`}>
           {feedOpen ? (
             <>
               {/* Layer toggles */}
-              <div className="px-3 py-2 border-b border-slate-800">
+              <div className="px-3 py-2 border-b border-border">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-mono uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                  <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                     <Layers className="w-3 h-3" /> Layers
                   </span>
-                  <button onClick={() => setFeedOpen(false)} className="text-slate-600 hover:text-muted-foreground">
+                  <button onClick={() => setFeedOpen(false)} className="text-muted-foreground hover:text-muted-foreground">
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -820,12 +820,12 @@ export default function IntelHub() {
                       className="w-full flex items-center gap-2 px-2 py-1.5 rounded text-xs transition-colors hover:bg-card/60"
                     >
                       <span style={{ color: layers[l.key] ? l.color : "#475569" }}>{l.icon}</span>
-                      <span className={layers[l.key] ? "text-foreground" : "text-slate-600"}>{l.label}</span>
+                      <span className={layers[l.key] ? "text-foreground" : "text-muted-foreground"}>{l.label}</span>
                       {l.key === "uploaded" && uploadedLocations.length > 0 && (
                         <span className="text-xs font-mono text-cyan-500">({uploadedLocations.length})</span>
                       )}
                       <span className="ml-auto">
-                        {layers[l.key] ? <Eye className="w-3 h-3 text-muted-foreground" /> : <EyeOff className="w-3 h-3 text-slate-700" />}
+                        {layers[l.key] ? <Eye className="w-3 h-3 text-muted-foreground" /> : <EyeOff className="w-3 h-3 text-foreground" />}
                       </span>
                     </button>
                   ))}
@@ -833,7 +833,7 @@ export default function IntelHub() {
                 {uploadedLocations.length > 0 && (
                   <button
                     onClick={() => setUploadedLocations([])}
-                    className="mt-2 w-full text-xs text-slate-600 hover:text-red-400 transition-colors text-left px-2"
+                    className="mt-2 w-full text-xs text-muted-foreground hover:text-red-400 transition-colors text-left px-2"
                   >
                     × Clear uploaded locations
                   </button>
@@ -841,16 +841,16 @@ export default function IntelHub() {
               </div>
 
               {/* RAZOR feed search + filter */}
-              <div className="px-3 py-2 border-b border-slate-800 space-y-1.5">
-                <div className="flex items-center gap-1.5 px-2 py-1.5 rounded bg-background border border-slate-800">
-                  <Search className="w-3 h-3 text-slate-600" />
+              <div className="px-3 py-2 border-b border-border space-y-1.5">
+                <div className="flex items-center gap-1.5 px-2 py-1.5 rounded bg-background border border-border">
+                  <Search className="w-3 h-3 text-muted-foreground" />
                   <input
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
                     placeholder="Search incidents…"
                     className="flex-1 bg-transparent text-xs text-foreground placeholder-slate-600 outline-none"
                   />
-                  {searchQuery && <button onClick={() => setSearchQuery("")}><X className="w-3 h-3 text-slate-600" /></button>}
+                  {searchQuery && <button onClick={() => setSearchQuery("")}><X className="w-3 h-3 text-muted-foreground" /></button>}
                 </div>
                 <div className="flex gap-1 flex-wrap">
                   {["all", "critical", "high", "medium", "low"].map(s => (
@@ -870,17 +870,17 @@ export default function IntelHub() {
 
               {/* RAZOR feed list */}
               <div className="flex-1 overflow-y-auto">
-                <div className="px-3 py-1.5 border-b border-slate-800 flex items-center gap-1.5">
-                  <Zap className="w-3 h-3 text-blue-400" />
-                  <span className="text-xs font-mono text-slate-500 uppercase tracking-wider">RAZOR Feed</span>
-                  <span className="ml-auto text-xs text-slate-600">{filteredRazor.length}</span>
+                <div className="px-3 py-1.5 border-b border-border flex items-center gap-1.5">
+                  <Zap className="w-3 h-3 text-primary" />
+                  <span className="text-xs font-mono text-muted-foreground uppercase tracking-wider">RAZOR Feed</span>
+                  <span className="ml-auto text-xs text-muted-foreground">{filteredRazor.length}</span>
                 </div>
                 {razorLoading ? (
                   <div className="flex items-center justify-center py-8">
-                    <RefreshCw className="w-4 h-4 text-slate-600 animate-spin" />
+                    <RefreshCw className="w-4 h-4 text-muted-foreground animate-spin" />
                   </div>
                 ) : filteredRazor.length === 0 ? (
-                  <div className="text-center py-8 text-slate-600 text-xs">No incidents match filters</div>
+                  <div className="text-center py-8 text-muted-foreground text-xs">No incidents match filters</div>
                 ) : (
                   <div className="divide-y divide-slate-800/60">
                     {filteredRazor.slice(0, 100).map((e: any) => {
@@ -901,11 +901,11 @@ export default function IntelHub() {
                               <p className="text-xs text-foreground leading-snug line-clamp-2 group-hover:text-foreground">{e.title}</p>
                               <div className="flex items-center gap-2 mt-1">
                                 <span className="text-xs font-mono" style={{ color: sev.color }}>{sev.label}</span>
-                                <span className="text-xs text-slate-600">{e.region ?? e.layer ?? ""}</span>
-                                <span className="ml-auto text-xs text-slate-700">{timeAgo(e.createdAt)}</span>
+                                <span className="text-xs text-muted-foreground">{e.region ?? e.layer ?? ""}</span>
+                                <span className="ml-auto text-xs text-foreground">{timeAgo(e.createdAt)}</span>
                               </div>
                             </div>
-                            {hasCoords && <MapPin className="w-3 h-3 text-slate-700 group-hover:text-blue-400 shrink-0 mt-0.5" />}
+                            {hasCoords && <MapPin className="w-3 h-3 text-foreground group-hover:text-primary shrink-0 mt-0.5" />}
                           </div>
                         </button>
                       );
@@ -916,7 +916,7 @@ export default function IntelHub() {
             </>
           ) : (
             <div className="flex flex-col items-center py-3 gap-3">
-              <button onClick={() => setFeedOpen(true)} className="text-slate-600 hover:text-foreground">
+              <button onClick={() => setFeedOpen(true)} className="text-muted-foreground hover:text-foreground">
                 <Layers className="w-4 h-4" />
               </button>
               {LAYERS.map(l => (
@@ -933,7 +933,7 @@ export default function IntelHub() {
           <MapView onMapReady={handleMapReady} className="w-full h-full" />
 
           {/* Legend */}
-          <div className="absolute bottom-4 left-4 bg-slate-950/90 border border-border rounded-lg px-3 py-2 text-xs font-mono space-y-1 backdrop-blur-sm">
+          <div className="absolute bottom-4 left-4 bg-background/90 border border-border rounded-lg px-3 py-2 text-xs font-mono space-y-1 backdrop-blur-sm">
             {LAYERS.filter(l => layers[l.key]).map(l => (
               <div key={l.key} className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full" style={{ background: l.color }} />
@@ -965,12 +965,12 @@ export default function IntelHub() {
 
         {/* ── Right panel: Drill-down ── */}
         {selected && (
-          <div className="w-80 shrink-0 border-l border-slate-800 bg-slate-950/95 flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800">
+          <div className="w-80 shrink-0 border-l border-border bg-background/95 flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-border">
               <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                 <Info className="w-3.5 h-3.5" /> Detail
               </span>
-              <button onClick={() => { setSelected(null); clearProximityRing(); }} className="text-slate-600 hover:text-foreground">
+              <button onClick={() => { setSelected(null); clearProximityRing(); }} className="text-muted-foreground hover:text-foreground">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -990,12 +990,12 @@ export default function IntelHub() {
       {uploadOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
           <div className="bg-background border border-border rounded-2xl w-full max-w-lg mx-4 overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-border">
               <div className="flex items-center gap-2">
                 <Upload className="w-5 h-5 text-cyan-400" />
                 <span className="font-semibold text-foreground">Upload Locations</span>
               </div>
-              <button onClick={() => setUploadOpen(false)} className="text-slate-600 hover:text-foreground">
+              <button onClick={() => setUploadOpen(false)} className="text-muted-foreground hover:text-foreground">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1011,12 +1011,12 @@ export default function IntelHub() {
                 onDrop={handleFileDrop}
                 onClick={() => fileInputRef.current?.click()}
                 className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors ${
-                  uploadDragging ? "border-cyan-400 bg-cyan-400/10" : "border-border hover:border-slate-500 hover:bg-card/40"
+                  uploadDragging ? "border-cyan-400 bg-cyan-400/10" : "border-border hover:border-border hover:bg-card/40"
                 }`}
               >
-                <Upload className="w-8 h-8 text-slate-600 mx-auto mb-3" />
+                <Upload className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
                 <p className="text-sm text-muted-foreground">Drop CSV or Excel file here</p>
-                <p className="text-xs text-slate-600 mt-1">or click to browse</p>
+                <p className="text-xs text-muted-foreground mt-1">or click to browse</p>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -1028,7 +1028,7 @@ export default function IntelHub() {
 
               {/* Required columns */}
               <div className="bg-card/50 rounded-lg p-3 space-y-1">
-                <p className="text-xs font-mono text-slate-500 uppercase tracking-wider mb-2">Required columns</p>
+                <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">Required columns</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs font-mono">
                   {[
                     ["name", "Location name"],
@@ -1041,7 +1041,7 @@ export default function IntelHub() {
                   ].map(([col, desc]) => (
                     <div key={col} className="flex items-center gap-1.5">
                       <span className="text-cyan-400">{col}</span>
-                      <span className="text-slate-600">— {desc}</span>
+                      <span className="text-muted-foreground">— {desc}</span>
                     </div>
                   ))}
                 </div>
@@ -1050,7 +1050,7 @@ export default function IntelHub() {
               {/* Template download */}
               <button
                 onClick={downloadTemplate}
-                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-mono bg-card border border-border text-foreground hover:bg-slate-700 transition-colors"
+                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-mono bg-card border border-border text-foreground hover:bg-muted transition-colors"
               >
                 <Download className="w-4 h-4" /> Download CSV Template
               </button>
@@ -1143,7 +1143,7 @@ export default function IntelHub() {
             <FolderOpen className="w-3.5 h-3.5" />
             My Saved Sets
             {(savedSets as any[]).length > 0 && (
-              <span className="text-xs font-mono text-blue-400">({(savedSets as any[]).length})</span>
+              <span className="text-xs font-mono text-primary">({(savedSets as any[]).length})</span>
             )}
           </div>
           <ChevronDown className={`w-3.5 h-3.5 transition-transform ${savedSetsOpen ? 'rotate-180' : ''}`} />
@@ -1151,7 +1151,7 @@ export default function IntelHub() {
         {savedSetsOpen && (
           <div className="px-4 pb-4 space-y-2">
             {(savedSets as any[]).length === 0 ? (
-              <p className="text-xs text-slate-600 italic">No saved sets yet. Upload a CSV and save it as a named set.</p>
+              <p className="text-xs text-muted-foreground italic">No saved sets yet. Upload a CSV and save it as a named set.</p>
             ) : (
               (savedSets as any[]).map((set: any) => (
                 <div
@@ -1162,8 +1162,8 @@ export default function IntelHub() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-foreground truncate">{set.name}</p>
-                      {set.description && <p className="text-xs text-slate-500 truncate">{set.description}</p>}
-                      <p className="text-xs text-slate-600 font-mono">{set.location_count} locations</p>
+                      {set.description && <p className="text-xs text-muted-foreground truncate">{set.description}</p>}
+                      <p className="text-xs text-muted-foreground font-mono">{set.location_count} locations</p>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <button
@@ -1171,14 +1171,14 @@ export default function IntelHub() {
                         className={`text-xs px-2 py-0.5 rounded font-mono ${
                           set.is_active
                             ? 'text-emerald-400 bg-emerald-400/10 border border-emerald-400/20'
-                            : 'text-slate-600 bg-white/5 border border-white/10'
+                            : 'text-muted-foreground bg-white/5 border border-white/10'
                         }`}
                       >
                         {set.is_active ? 'ON' : 'OFF'}
                       </button>
                       <button
                         onClick={() => deleteLocationSetMutation.mutate({ id: set.id })}
-                        className="text-slate-600 hover:text-red-400 transition-colors p-1"
+                        className="text-muted-foreground hover:text-red-400 transition-colors p-1"
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
@@ -1202,7 +1202,7 @@ export default function IntelHub() {
                       className={`text-xs px-2 py-1.5 rounded-lg font-semibold flex items-center gap-1 ${
                         set.is_shared
                           ? 'text-purple-400 bg-purple-400/10 border border-purple-400/20'
-                          : 'text-slate-500 bg-white/5 border border-white/10'
+                          : 'text-muted-foreground bg-white/5 border border-white/10'
                       }`}
                       title={set.is_shared ? 'Unshare from team' : 'Share with team'}
                     >
@@ -1235,7 +1235,7 @@ export default function IntelHub() {
         {teamSetsOpen && (
           <div className="px-4 pb-4 space-y-2">
             {(teamSets as any[]).length === 0 ? (
-              <p className="text-xs text-slate-600 italic">No team-shared sets yet. Save a set and tick "Share with team".</p>
+              <p className="text-xs text-muted-foreground italic">No team-shared sets yet. Save a set and tick "Share with team".</p>
             ) : (
               (teamSets as any[]).map((set: any) => (
                 <div
@@ -1245,8 +1245,8 @@ export default function IntelHub() {
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-foreground truncate">{set.name}</p>
-                    {set.description && <p className="text-xs text-slate-500 truncate">{set.description}</p>}
-                    <p className="text-xs text-slate-600 font-mono">
+                    {set.description && <p className="text-xs text-muted-foreground truncate">{set.description}</p>}
+                    <p className="text-xs text-muted-foreground font-mono">
                       {set.location_count} locations
                       {set.shared_by_name && <span className="text-purple-500"> · by {set.shared_by_name}</span>}
                     </p>
@@ -1301,7 +1301,7 @@ export default function IntelHub() {
 function DetailRow({ label, value, color }: { label: string; value: React.ReactNode; color?: string }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-xs text-slate-600 font-mono uppercase tracking-wider">{label}</span>
+      <span className="text-xs text-muted-foreground font-mono uppercase tracking-wider">{label}</span>
       <span className="text-sm text-foreground" style={color ? { color } : {}}>{value ?? "—"}</span>
     </div>
   );
@@ -1311,15 +1311,15 @@ function ProximityControl({ km, onChange }: { km: number; onChange: (v: number) 
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <span className="text-xs text-slate-600 font-mono uppercase tracking-wider">Proximity Ring</span>
-        <span className="text-xs font-mono text-blue-400">{km} km</span>
+        <span className="text-xs text-muted-foreground font-mono uppercase tracking-wider">Proximity Ring</span>
+        <span className="text-xs font-mono text-primary">{km} km</span>
       </div>
       <input
         type="range" min={1} max={100} step={1} value={km}
         onChange={e => onChange(Number(e.target.value))}
         className="w-full accent-blue-500"
       />
-      <div className="flex justify-between text-xs text-slate-700 font-mono">
+      <div className="flex justify-between text-xs text-foreground font-mono">
         <span>1km</span><span>50km</span><span>100km</span>
       </div>
     </div>
@@ -1334,7 +1334,7 @@ function RazorDetail({ item, onFly }: { item: any; onFly: (lat: number, lng: num
       <div className="flex items-center gap-2">
         <Zap className="w-4 h-4" style={{ color: sev.color }} />
         <span className="text-xs font-mono font-bold" style={{ color: sev.color }}>{sev.label}</span>
-        <span className="text-xs text-slate-500 font-mono">{(item.layer ?? "").toUpperCase()}</span>
+        <span className="text-xs text-muted-foreground font-mono">{(item.layer ?? "").toUpperCase()}</span>
       </div>
       <p className="text-sm text-foreground leading-relaxed">{item.title}</p>
       {item.summary && <p className="text-xs text-muted-foreground leading-relaxed">{item.summary}</p>}
@@ -1347,7 +1347,7 @@ function RazorDetail({ item, onFly }: { item: any; onFly: (lat: number, lng: num
       {hasCoords && (
         <button
           onClick={() => onFly(Number(item.lat ?? item.latitude), Number(item.lng ?? item.longitude), 8)}
-          className="w-full flex items-center justify-center gap-2 py-2 rounded text-xs font-mono bg-blue-600/20 border border-blue-500/30 text-blue-400 hover:bg-blue-600/30 transition-colors"
+          className="w-full flex items-center justify-center gap-2 py-2 rounded text-xs font-mono bg-blue-600/20 border border-blue-500/30 text-primary hover:bg-blue-600/30 transition-colors"
         >
           <MapPin className="w-3.5 h-3.5" /> Fly to location
         </button>
@@ -1365,7 +1365,7 @@ function LocationDetail({ item, proximityKm, onProximityChange, onFly }: {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <MapPin className="w-4 h-4 text-blue-400" />
+        <MapPin className="w-4 h-4 text-primary" />
         <span className="text-sm font-semibold text-foreground">{item.name}</span>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1379,7 +1379,7 @@ function LocationDetail({ item, proximityKm, onProximityChange, onFly }: {
       {lat && lng && (
         <button
           onClick={() => onFly(lat, lng, 10)}
-          className="w-full flex items-center justify-center gap-2 py-2 rounded text-xs font-mono bg-blue-600/20 border border-blue-500/30 text-blue-400 hover:bg-blue-600/30 transition-colors"
+          className="w-full flex items-center justify-center gap-2 py-2 rounded text-xs font-mono bg-blue-600/20 border border-blue-500/30 text-primary hover:bg-blue-600/30 transition-colors"
         >
           <MapPin className="w-3.5 h-3.5" /> Fly to location
         </button>

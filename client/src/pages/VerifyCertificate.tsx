@@ -41,7 +41,7 @@ export default function VerifyCertificate() {
           <Shield className="w-6 h-6 text-foreground" />
         </div>
         <h1 className="text-lg font-bold text-foreground tracking-wide">TriveraCore</h1>
-        <p className="text-xs text-slate-500 font-mono">Certificate Verification Portal</p>
+        <p className="text-xs text-muted-foreground font-mono">Certificate Verification Portal</p>
       </div>
 
       {/* Card */}
@@ -59,7 +59,7 @@ export default function VerifyCertificate() {
           {/* Loading state */}
           {isLoading && (
             <div className="flex flex-col items-center gap-4 py-8">
-              <Loader2 className="w-10 h-10 animate-spin text-blue-400" />
+              <Loader2 className="w-10 h-10 animate-spin text-primary" />
               <p className="text-sm text-muted-foreground">Verifying certificate…</p>
             </div>
           )}
@@ -69,7 +69,7 @@ export default function VerifyCertificate() {
             <div className="flex flex-col items-center gap-4 py-8">
               <XCircle className="w-12 h-12 text-red-400" />
               <p className="text-sm text-red-400 font-semibold">Verification failed</p>
-              <p className="text-xs text-slate-500 text-center">Unable to reach the verification service. Please try again later.</p>
+              <p className="text-xs text-muted-foreground text-center">Unable to reach the verification service. Please try again later.</p>
             </div>
           )}
 
@@ -79,13 +79,13 @@ export default function VerifyCertificate() {
               <XCircle className="w-14 h-14 text-red-400" />
               <div className="text-center">
                 <p className="text-lg font-bold text-red-400 mb-1">Certificate Not Found</p>
-                <p className="text-sm text-slate-500">No certificate matching this ID exists in our records.</p>
+                <p className="text-sm text-muted-foreground">No certificate matching this ID exists in our records.</p>
               </div>
               <div
                 className="mt-4 rounded-lg px-5 py-3 text-center"
                 style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.2)" }}
               >
-                <p className="text-xs text-slate-500 mb-1 font-mono uppercase tracking-wider">Certificate ID</p>
+                <p className="text-xs text-muted-foreground mb-1 font-mono uppercase tracking-wider">Certificate ID</p>
                 <p className="text-sm font-mono text-red-400 font-bold break-all">{certId}</p>
               </div>
             </div>
@@ -97,7 +97,7 @@ export default function VerifyCertificate() {
               <XCircle className="w-14 h-14 text-orange-400" />
               <div className="text-center">
                 <p className="text-lg font-bold text-orange-400 mb-1">Certificate Revoked</p>
-                <p className="text-sm text-slate-500">This certificate has been revoked and is no longer valid.</p>
+                <p className="text-sm text-muted-foreground">This certificate has been revoked and is no longer valid.</p>
               </div>
             </div>
           )}
@@ -125,7 +125,7 @@ export default function VerifyCertificate() {
                 style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}
               >
                 <div className="flex items-center gap-2 mb-2">
-                  <Award className="w-4 h-4 text-blue-400" />
+                  <Award className="w-4 h-4 text-primary" />
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Certificate Details</span>
                 </div>
 
@@ -158,8 +158,8 @@ export default function VerifyCertificate() {
                 className="rounded-lg px-5 py-3 text-center"
                 style={{ background: "rgba(30,144,255,0.08)", border: "1px solid rgba(30,144,255,0.2)" }}
               >
-                <p className="text-xs text-slate-500 mb-1 font-mono uppercase tracking-wider">Certificate ID</p>
-                <p className="text-sm font-mono text-blue-400 font-bold break-all">{certId}</p>
+                <p className="text-xs text-muted-foreground mb-1 font-mono uppercase tracking-wider">Certificate ID</p>
+                <p className="text-sm font-mono text-primary font-bold break-all">{certId}</p>
               </div>
             </div>
           )}
@@ -167,7 +167,7 @@ export default function VerifyCertificate() {
       </div>
 
       {/* Footer */}
-      <p className="mt-6 text-xs text-slate-700 text-center">
+      <p className="mt-6 text-xs text-foreground text-center">
         Certificates are issued by TriveraCore and verified against our secure registry.
         <br />
         For queries, contact your TriveraCore administrator.
@@ -179,9 +179,9 @@ export default function VerifyCertificate() {
 function DetailRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
     <div className="flex items-start gap-3">
-      <div className="mt-0.5 text-slate-500">{icon}</div>
+      <div className="mt-0.5 text-muted-foreground">{icon}</div>
       <div className="min-w-0 flex-1">
-        <p className="text-xs text-slate-600 font-mono uppercase tracking-wider mb-0.5">{label}</p>
+        <p className="text-xs text-muted-foreground font-mono uppercase tracking-wider mb-0.5">{label}</p>
         <p className="text-sm text-foreground font-medium">{value}</p>
       </div>
     </div>

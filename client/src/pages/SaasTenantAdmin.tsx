@@ -15,8 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 const PLAN_COLORS: Record<string, string> = {
-  starter: "bg-gray-700 text-foreground",
-  professional: "bg-blue-900/50 text-blue-300 border-blue-700",
+  starter: "bg-muted text-foreground",
+  professional: "bg-blue-900/50 text-primary border-blue-700",
   enterprise: "bg-purple-900/50 text-purple-300 border-purple-700",
 };
 
@@ -24,7 +24,7 @@ const STATUS_COLORS: Record<string, string> = {
   trial: "bg-yellow-900/40 text-yellow-300 border-yellow-700",
   active: "bg-green-900/40 text-green-300 border-green-700",
   suspended: "bg-red-900/40 text-red-300 border-red-700",
-  cancelled: "bg-card text-gray-500",
+  cancelled: "bg-card text-muted-foreground",
 };
 
 const REPORT_PRICES: Record<string, number> = {

@@ -14,7 +14,7 @@ import { useLocation } from "wouter";
 import { toast } from "sonner";
 
 const SEVERITY_COLORS: Record<string, string> = {
-  low: "bg-blue-500/20 text-blue-400 border-blue-500/30",
+  low: "bg-blue-500/20 text-primary border-blue-500/30",
   medium: "bg-amber-500/20 text-amber-400 border-amber-500/30",
   high: "bg-orange-500/20 text-orange-400 border-orange-500/30",
   critical: "bg-red-500/20 text-red-400 border-red-500/30",
@@ -23,7 +23,7 @@ const SEVERITY_COLORS: Record<string, string> = {
 const STATUS_COLORS: Record<string, string> = {
   discovered: "bg-red-500/20 text-red-400",
   assessing: "bg-amber-500/20 text-amber-400",
-  notifying: "bg-blue-500/20 text-blue-400",
+  notifying: "bg-blue-500/20 text-primary",
   remediated: "bg-green-500/20 text-green-400",
   closed: "bg-muted text-muted-foreground",
 };
@@ -139,7 +139,7 @@ function ReportBreachDialog({ onSuccess }: { onSuccess: () => void }) {
             <div className="flex flex-wrap gap-2 mt-2">
               {REGIONS.map(r => (
                 <button key={r} onClick={() => toggleRegion(r)}
-                  className={`text-xs px-2 py-1 rounded border transition-colors ${selectedRegions.includes(r) ? "bg-blue-500/20 text-blue-400 border-blue-500/30" : "border-border text-muted-foreground hover:border-blue-500/30"}`}>
+                  className={`text-xs px-2 py-1 rounded border transition-colors ${selectedRegions.includes(r) ? "bg-blue-500/20 text-primary border-blue-500/30" : "border-border text-muted-foreground hover:border-blue-500/30"}`}>
                   {r}
                 </button>
               ))}
@@ -318,7 +318,7 @@ function BreachCard({ breach, onUpdate }: { breach: any; onUpdate: () => void })
           {/* Authority notification draft */}
           {breach.authority_notification_draft && (
             <div className="rounded-lg border border-blue-500/30 bg-blue-500/5 p-4">
-              <p className="text-xs font-medium text-blue-300 mb-2 flex items-center gap-1"><FileText size={12} /> Supervisory Authority Notification Draft</p>
+              <p className="text-xs font-medium text-primary mb-2 flex items-center gap-1"><FileText size={12} /> Supervisory Authority Notification Draft</p>
               <pre className="text-xs text-muted-foreground whitespace-pre-wrap font-sans leading-relaxed max-h-64 overflow-y-auto">{breach.authority_notification_draft}</pre>
               <Button size="sm" variant="outline" className="mt-2 text-xs" onClick={() => {
                 navigator.clipboard.writeText(breach.authority_notification_draft);
@@ -368,7 +368,7 @@ export default function GdprBreachRegister() {
           { label: "High/Critical", value: dashboard?.stats?.high_severity ?? 0, color: "text-orange-400" },
           { label: "72h Overdue", value: dashboard?.stats?.overdue ?? 0, color: "text-red-400" },
           { label: "Pending Authority", value: dashboard?.stats?.pending_authority ?? 0, color: "text-amber-400" },
-          { label: "Total Recorded", value: dashboard?.stats?.total ?? 0, color: "text-blue-400" },
+          { label: "Total Recorded", value: dashboard?.stats?.total ?? 0, color: "text-primary" },
         ].map(s => (
           <Card key={s.label}>
             <CardContent className="pt-4 pb-4 text-center">

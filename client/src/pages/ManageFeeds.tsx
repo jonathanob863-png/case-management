@@ -136,26 +136,26 @@ export default function ManageFeeds() {
   const activeCount = sorted.filter(t => t.active).length;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-foreground p-6" style={{ fontFamily: "'Space Grotesk', 'Inter', sans-serif" }}>
+    <div className="min-h-screen bg-background text-foreground p-6" style={{ fontFamily: "'Space Grotesk', 'Inter', sans-serif" }}>
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <Settings className="w-5 h-5 text-blue-400" />
+            <Settings className="w-5 h-5 text-primary" />
             <h1 className="text-xl font-bold text-foreground tracking-tight">Manage Feeds</h1>
-            <Badge className="bg-blue-900/40 text-blue-300 border-blue-800 text-xs font-mono ml-1">ADMIN</Badge>
+            <Badge className="bg-blue-900/40 text-primary border-blue-800 text-xs font-mono ml-1">ADMIN</Badge>
           </div>
-          <p className="text-slate-500 text-sm">Configure RAZOR intelligence monitoring tiles — create, rename, reorder, and toggle feeds.</p>
+          <p className="text-muted-foreground text-sm">Configure RAZOR intelligence monitoring tiles — create, rename, reorder, and toggle feeds.</p>
         </div>
         <div className="flex items-center gap-2">
-          <div className="text-xs font-mono text-slate-500 bg-background border border-slate-800 rounded px-3 py-1.5">
+          <div className="text-xs font-mono text-muted-foreground bg-background border border-border rounded px-3 py-1.5">
             <span className="text-green-400 font-bold">{activeCount}</span> active / <span className="text-muted-foreground">{sorted.length}</span> total
           </div>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => refetch()}
-            className="text-muted-foreground hover:text-foreground border border-slate-800"
+            className="text-muted-foreground hover:text-foreground border border-border"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
           </Button>
@@ -182,12 +182,12 @@ export default function ManageFeeds() {
 
       {/* Feed list */}
       {isLoading ? (
-        <div className="text-center py-16 text-slate-500 text-sm font-mono">
+        <div className="text-center py-16 text-muted-foreground text-sm font-mono">
           <RefreshCw className="w-6 h-6 mx-auto mb-3 animate-spin opacity-40" />
           Loading feeds...
         </div>
       ) : sorted.length === 0 ? (
-        <div className="text-center py-16 text-slate-600 text-sm font-mono border border-dashed border-slate-800 rounded-lg">
+        <div className="text-center py-16 text-muted-foreground text-sm font-mono border border-dashed border-border rounded-lg">
           <Radio className="w-8 h-8 mx-auto mb-3 opacity-30" />
           No feeds configured yet. Click "New Feed" to add one.
         </div>
@@ -199,7 +199,7 @@ export default function ManageFeeds() {
               className={`flex items-center gap-3 p-3 rounded-lg border transition-all ${
                 tile.active
                   ? "bg-background/60 border-border hover:border-border"
-                  : "bg-slate-950/40 border-slate-800/50 opacity-60"
+                  : "bg-background/40 border-border/50 opacity-60"
               }`}
             >
               {/* Drag handle / order */}
@@ -207,15 +207,15 @@ export default function ManageFeeds() {
                 <button
                   onClick={() => handleMove(tile.id, "up")}
                   disabled={idx === 0}
-                  className="text-slate-600 hover:text-muted-foreground disabled:opacity-20 disabled:cursor-not-allowed"
+                  className="text-muted-foreground hover:text-muted-foreground disabled:opacity-20 disabled:cursor-not-allowed"
                 >
                   <ChevronUp className="w-3.5 h-3.5" />
                 </button>
-                <span className="text-slate-700 text-xs font-mono w-5 text-center">{idx + 1}</span>
+                <span className="text-foreground text-xs font-mono w-5 text-center">{idx + 1}</span>
                 <button
                   onClick={() => handleMove(tile.id, "down")}
                   disabled={idx === sorted.length - 1}
-                  className="text-slate-600 hover:text-muted-foreground disabled:opacity-20 disabled:cursor-not-allowed"
+                  className="text-muted-foreground hover:text-muted-foreground disabled:opacity-20 disabled:cursor-not-allowed"
                 >
                   <ChevronDown className="w-3.5 h-3.5" />
                 </button>
@@ -228,17 +228,17 @@ export default function ManageFeeds() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-0.5">
                   <span className="text-sm font-semibold text-foreground truncate">{tile.label}</span>
-                  <span className="text-xs font-mono text-slate-600 shrink-0">#{tile.monitorId}</span>
+                  <span className="text-xs font-mono text-muted-foreground shrink-0">#{tile.monitorId}</span>
                   <span
                     className="text-xs font-mono px-1.5 py-0.5 rounded shrink-0"
                     style={{ background: layerColor(tile.layer) + "22", color: layerColor(tile.layer) }}
                   >
                     {layerLabel(tile.layer)}
                   </span>
-                  <span className="text-xs font-mono text-slate-600 shrink-0">{tile.region}</span>
+                  <span className="text-xs font-mono text-muted-foreground shrink-0">{tile.region}</span>
                 </div>
                 {tile.description && (
-                  <p className="text-xs text-slate-500 truncate">{tile.description}</p>
+                  <p className="text-xs text-muted-foreground truncate">{tile.description}</p>
                 )}
               </div>
 
@@ -249,7 +249,7 @@ export default function ManageFeeds() {
                   className={`flex items-center gap-1 text-xs font-mono px-2 py-1 rounded transition-colors ${
                     tile.active
                       ? "text-green-400 hover:text-green-300 bg-green-900/20"
-                      : "text-slate-600 hover:text-muted-foreground bg-background"
+                      : "text-muted-foreground hover:text-muted-foreground bg-background"
                   }`}
                   title={tile.active ? "Disable feed" : "Enable feed"}
                 >
@@ -261,7 +261,7 @@ export default function ManageFeeds() {
                   variant="ghost"
                   size="sm"
                   onClick={() => setEditTile({ ...tile })}
-                  className="text-slate-500 hover:text-foreground h-7 w-7 p-0"
+                  className="text-muted-foreground hover:text-foreground h-7 w-7 p-0"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                 </Button>
@@ -270,7 +270,7 @@ export default function ManageFeeds() {
                   variant="ghost"
                   size="sm"
                   onClick={() => setDeleteConfirm(tile)}
-                  className="text-slate-600 hover:text-red-400 h-7 w-7 p-0"
+                  className="text-muted-foreground hover:text-red-400 h-7 w-7 p-0"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </Button>
@@ -285,7 +285,7 @@ export default function ManageFeeds() {
         <DialogContent className="bg-background border-border text-foreground max-w-md">
           <DialogHeader>
             <DialogTitle className="text-foreground font-mono flex items-center gap-2">
-              <Plus className="w-4 h-4 text-blue-400" />
+              <Plus className="w-4 h-4 text-primary" />
               New Monitor Feed
             </DialogTitle>
           </DialogHeader>
@@ -298,7 +298,7 @@ export default function ManageFeeds() {
                 placeholder="e.g. cyber_apac"
                 className="bg-card border-border text-foreground font-mono text-sm"
               />
-              <p className="text-xs text-slate-600 mt-1">Lowercase, underscores only. Used to match RAZOR entries.</p>
+              <p className="text-xs text-muted-foreground mt-1">Lowercase, underscores only. Used to match RAZOR entries.</p>
             </div>
             <div>
               <label className="text-xs font-mono text-muted-foreground mb-1 block">Display Label *</label>
@@ -372,7 +372,7 @@ export default function ManageFeeds() {
         <DialogContent className="bg-background border-border text-foreground max-w-md">
           <DialogHeader>
             <DialogTitle className="text-foreground font-mono flex items-center gap-2">
-              <Pencil className="w-4 h-4 text-blue-400" />
+              <Pencil className="w-4 h-4 text-primary" />
               Edit Feed — <span className="text-muted-foreground">#{editTile?.monitorId}</span>
             </DialogTitle>
           </DialogHeader>

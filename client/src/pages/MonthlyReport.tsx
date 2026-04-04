@@ -42,7 +42,7 @@ function mom(current: number, prev: number): { val: string; dir: "up" | "down" |
 
 function MomBadge({ current, prev }: { current: number; prev: number }) {
   const m = mom(current, prev);
-  if (m.dir === "flat") return <span className="text-slate-500 text-xs">—</span>;
+  if (m.dir === "flat") return <span className="text-muted-foreground text-xs">—</span>;
   return (
     <span className={`text-xs font-mono ${m.dir === "up" ? "text-green-400" : "text-red-400"}`}>
       {m.dir === "up" ? <TrendingUp size={10} className="inline mr-0.5" /> : <TrendingDown size={10} className="inline mr-0.5" />}
@@ -53,11 +53,11 @@ function MomBadge({ current, prev }: { current: number; prev: number }) {
 
 /** Simple sparkline using unicode block characters */
 function Sparkline({ values }: { values: number[] }) {
-  if (!values.length) return <span className="text-slate-600">—</span>;
+  if (!values.length) return <span className="text-muted-foreground">—</span>;
   const max = Math.max(...values, 1);
   const blocks = ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"];
   return (
-    <span className="font-mono text-blue-400 text-xs tracking-tight">
+    <span className="font-mono text-primary text-xs tracking-tight">
       {values.map((v, i) => {
         const idx = Math.min(Math.floor((v / max) * (blocks.length - 1)), blocks.length - 1);
         return <span key={i}>{blocks[idx]}</span>;
@@ -146,7 +146,7 @@ export default function MonthlyReport() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-foreground p-4 font-mono text-sm">
+    <div className="min-h-screen bg-background text-foreground p-4 font-mono text-sm">
       {/* ── Header ── */}
       <div className="flex items-center justify-between mb-4">
         <div>
@@ -179,7 +179,7 @@ export default function MonthlyReport() {
 
       {isLoading && (
         <div className="flex items-center justify-center h-64">
-          <Loader2 className="animate-spin text-blue-400" size={32} />
+          <Loader2 className="animate-spin text-primary" size={32} />
         </div>
       )}
 
@@ -204,7 +204,7 @@ export default function MonthlyReport() {
                     <div className="text-2xl font-bold text-foreground">{item.val}</div>
                     <div className="text-muted-foreground text-xs">{item.emoji} {item.label}</div>
                     <div className="mt-0.5"><MomBadge current={item.val} prev={item.prev} /></div>
-                    <div className="text-slate-600 text-xs">— MoM</div>
+                    <div className="text-muted-foreground text-xs">— MoM</div>
                   </div>
                 ))}
               </div>
@@ -288,7 +288,7 @@ export default function MonthlyReport() {
                             {isCore ? "✅ Core" : "⚠️ Low"}
                           </span>
                         </td>
-                        <td className="text-right px-3 py-1.5 text-slate-500">—</td>
+                        <td className="text-right px-3 py-1.5 text-muted-foreground">—</td>
                       </tr>
                     );
                   })}
@@ -297,8 +297,8 @@ export default function MonthlyReport() {
                     <td className="text-right px-3 py-1.5 text-yellow-300">{totalAllocHours.toFixed(1)}</td>
                     <td className="text-right px-3 py-1.5 text-yellow-300">{(totalAllocHours / 4.33).toFixed(1)}</td>
                     <td className="text-right px-3 py-1.5 text-yellow-300">100%</td>
-                    <td className="text-right px-3 py-1.5 text-slate-500">—</td>
-                    <td className="text-right px-3 py-1.5 text-slate-500">—</td>
+                    <td className="text-right px-3 py-1.5 text-muted-foreground">—</td>
+                    <td className="text-right px-3 py-1.5 text-muted-foreground">—</td>
                   </tr>
                 </tbody>
               </table>
@@ -362,7 +362,7 @@ export default function MonthlyReport() {
                       </td>
                       <td className="text-right px-3 py-1.5 text-muted-foreground">{row.target}</td>
                       <td className="text-right px-3 py-1.5">{row.status}</td>
-                      <td className="px-3 py-1.5 text-slate-500">{row.notes}</td>
+                      <td className="px-3 py-1.5 text-muted-foreground">{row.notes}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -461,7 +461,7 @@ export default function MonthlyReport() {
               <span className="font-bold text-purple-300 uppercase tracking-wide text-xs">Next Month Forecast</span>
             </div>
             <div className="border border-border rounded-b bg-background">
-              <p className="px-3 py-1.5 text-slate-500 text-xs border-b border-slate-800">
+              <p className="px-3 py-1.5 text-muted-foreground text-xs border-b border-border">
                 Method: {data.forecast?.method ?? "Trend-based projection"}
               </p>
               <table className="w-full text-xs">
@@ -524,16 +524,16 @@ export default function MonthlyReport() {
                     <td className="px-3 py-1.5 text-foreground">🔍 LIS</td>
                     <td className="text-right px-3 py-1.5 font-bold text-foreground">{data.lis?.total ?? 0}</td>
                     <td className="text-right px-3 py-1.5 text-foreground">{((data.lis?.total ?? 0) / 4.33).toFixed(1)}/week</td>
-                    <td className="text-right px-3 py-1.5 text-slate-500">—</td>
-                    <td className="px-3 py-1.5 text-slate-500">Reactive work — incidents are unpredictable</td>
+                    <td className="text-right px-3 py-1.5 text-muted-foreground">—</td>
+                    <td className="px-3 py-1.5 text-muted-foreground">Reactive work — incidents are unpredictable</td>
                   </tr>
                   {(data.lis?.byRegion ?? []).map((r: any, i: number) => (
                     <tr key={r.region} className="bg-background/50">
                       <td className="px-3 py-1.5 text-muted-foreground pl-6">↳ By Region: {r.region}</td>
                       <td className="text-right px-3 py-1.5 text-foreground">{r.cnt}</td>
                       <td className="text-right px-3 py-1.5 text-muted-foreground">{(r.cnt / 4.33).toFixed(1)}/wk</td>
-                      <td className="text-right px-3 py-1.5 text-slate-500">—</td>
-                      <td className="px-3 py-1.5 text-slate-600">—</td>
+                      <td className="text-right px-3 py-1.5 text-muted-foreground">—</td>
+                      <td className="px-3 py-1.5 text-muted-foreground">—</td>
                     </tr>
                   ))}
                 </tbody>
@@ -541,14 +541,14 @@ export default function MonthlyReport() {
             </div>
           </section>
 
-          <p className="text-slate-600 text-xs text-center pt-2">
+          <p className="text-muted-foreground text-xs text-center pt-2">
             Generated by TriveraCore Metrics | Monthly | {new Date().toLocaleDateString("en-GB")}, {new Date().toLocaleTimeString("en-GB")}
           </p>
         </div>
       )}
 
       {!isLoading && !data && (
-        <div className="flex flex-col items-center justify-center h-64 text-slate-500">
+        <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
           <p>No data available for {MONTH_NAMES[month - 1]} {year}.</p>
           <p className="text-xs mt-1">Select a different month or check that case data has been logged.</p>
         </div>

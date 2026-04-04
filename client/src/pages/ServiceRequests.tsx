@@ -21,7 +21,7 @@ import {
 const SERVICE_CATEGORIES = [
   {
     category: "Monitoring",
-    color: "#1e90ff",
+    color: "var(--primary)",
     icon: <Eye className="h-5 w-5" />,
     types: [
       { value: "monitoring_individual", label: "Subject Monitoring — Individual", desc: "Continuous open-source monitoring of a named individual across social, news, and web sources." },
@@ -60,7 +60,7 @@ const SERVICE_CATEGORIES = [
   },
   {
     category: "Other",
-    color: "#8b949e",
+    color: "var(--muted-foreground)",
     icon: <Briefcase className="h-5 w-5" />,
     types: [
       { value: "other", label: "Other / Ad-hoc Request", desc: "Any other intelligence or operations support request not covered above." },
@@ -74,7 +74,7 @@ const SUBJECT_REGIONS = ["EU/EEA", "UK", "US", "APAC", "LATAM", "MENA", "Africa"
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: any }> = {
   pending_gdpr:     { label: "Pending GDPR",    color: "text-yellow-400 border-yellow-400/30 bg-yellow-400/10", icon: <Shield className="h-3 w-3" /> },
-  pending_approval: { label: "Pending Approval", color: "text-blue-400 border-blue-400/30 bg-blue-400/10",     icon: <Clock className="h-3 w-3" /> },
+  pending_approval: { label: "Pending Approval", color: "text-primary border-blue-400/30 bg-blue-400/10",     icon: <Clock className="h-3 w-3" /> },
   approved:         { label: "Approved",          color: "text-green-400 border-green-400/30 bg-green-400/10",  icon: <CheckCircle className="h-3 w-3" /> },
   active:           { label: "Active",            color: "text-teal-400 border-teal-400/30 bg-teal-400/10",     icon: <Activity className="h-3 w-3" /> },
   completed:        { label: "Completed",         color: "text-muted-foreground border-slate-400/30 bg-slate-400/10", icon: <CheckCircle className="h-3 w-3" /> },
@@ -94,7 +94,7 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 function ServiceTypeIcon({ type }: { type: string }) {
-  if (type.startsWith("monitoring")) return <Eye className="h-4 w-4 text-blue-400" />;
+  if (type.startsWith("monitoring")) return <Eye className="h-4 w-4 text-primary" />;
   if (["orp","ir","ddrs","ra","fincrime","crypto"].includes(type)) return <FileText className="h-4 w-4 text-purple-400" />;
   if (type === "location_monitor") return <MapPin className="h-4 w-4 text-green-400" />;
   if (type.startsWith("gdpr")) return <Shield className="h-4 w-4 text-yellow-400" />;
@@ -179,9 +179,9 @@ export default function ServiceRequests() {
         {/* Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {[
-            { label: "Total", value: stats?.total || 0, color: "#8b949e" },
+            { label: "Total", value: stats?.total || 0, color: "var(--muted-foreground)" },
             { label: "GDPR Pending", value: stats?.pendingGdpr || 0, color: "#ffa502" },
-            { label: "Awaiting Approval", value: stats?.pendingApproval || 0, color: "#1e90ff" },
+            { label: "Awaiting Approval", value: stats?.pendingApproval || 0, color: "var(--primary)" },
             { label: "Active", value: stats?.active || 0, color: "#2ed573" },
             { label: "Rejected", value: stats?.rejected || 0, color: "#f85149" },
           ].map(s => (
@@ -202,13 +202,13 @@ export default function ServiceRequests() {
               onClick={() => setActiveTab(tab.key)}
               className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === tab.key
-                  ? "border-blue-500 text-blue-400"
+                  ? "border-blue-500 text-primary"
                   : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
               {tab.label}
               {tab.count > 0 && (
-                <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-xs bg-slate-700 text-foreground">{tab.count}</span>
+                <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-xs bg-muted text-foreground">{tab.count}</span>
               )}
             </button>
           ))}
@@ -220,7 +220,7 @@ export default function ServiceRequests() {
           <div className="lg:col-span-2 space-y-2">
             {requests.length === 0 ? (
               <div className="text-center py-12">
-                <Briefcase className="h-10 w-10 text-slate-600 mx-auto mb-3" />
+                <Briefcase className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
                 <p className="text-muted-foreground">No requests in this category.</p>
               </div>
             ) : (
@@ -242,9 +242,9 @@ export default function ServiceRequests() {
                         <StatusBadge status={req.status} />
                       </div>
                       {req.subjectName && <p className="text-muted-foreground text-xs mt-0.5">Subject: {req.subjectName}</p>}
-                      <p className="text-slate-500 text-xs mt-0.5">{req.requesterName} · {new Date(req.createdAt).toLocaleDateString()}</p>
+                      <p className="text-muted-foreground text-xs mt-0.5">{req.requesterName} · {new Date(req.createdAt).toLocaleDateString()}</p>
                       {req.assignedAnalystName && (
-                        <p className="text-blue-400 text-xs mt-0.5 flex items-center gap-1">
+                        <p className="text-primary text-xs mt-0.5 flex items-center gap-1">
                           <User className="h-3 w-3" />{req.assignedAnalystName}
                         </p>
                       )}
@@ -271,7 +271,7 @@ export default function ServiceRequests() {
             ) : (
               <div className="flex items-center justify-center h-64 rounded-lg border border-border bg-card/50">
                 <div className="text-center">
-                  <Eye className="h-10 w-10 text-slate-600 mx-auto mb-2" />
+                  <Eye className="h-10 w-10 text-muted-foreground mx-auto mb-2" />
                   <p className="text-muted-foreground">Select a request to view details</p>
                 </div>
               </div>
@@ -296,7 +296,7 @@ export default function ServiceRequests() {
             <div>
               <Label className="text-foreground">Product Template (auto-detected, override if needed)</Label>
               <Select value={overrideTemplate} onValueChange={setOverrideTemplate}>
-                <SelectTrigger className="bg-slate-700 border-border text-foreground">
+                <SelectTrigger className="bg-muted border-border text-foreground">
                   <SelectValue placeholder="Auto-detect from request type" />
                 </SelectTrigger>
                 <SelectContent className="bg-card border-border max-h-60">
@@ -309,11 +309,11 @@ export default function ServiceRequests() {
             </div>
             <div>
               <Label className="text-foreground">Override Analyst Assignment (optional)</Label>
-              <Input value={overrideAnalyst} onChange={e => setOverrideAnalyst(e.target.value)} placeholder="Leave blank to keep auto-assigned analyst" className="bg-slate-700 border-border text-foreground" />
+              <Input value={overrideAnalyst} onChange={e => setOverrideAnalyst(e.target.value)} placeholder="Leave blank to keep auto-assigned analyst" className="bg-muted border-border text-foreground" />
             </div>
             <div>
               <Label className="text-foreground">Manager Notes (optional)</Label>
-              <Textarea value={approveNotes} onChange={e => setApproveNotes(e.target.value)} placeholder="Any notes for the analyst or requester..." className="bg-slate-700 border-border text-foreground" rows={3} />
+              <Textarea value={approveNotes} onChange={e => setApproveNotes(e.target.value)} placeholder="Any notes for the analyst or requester..." className="bg-muted border-border text-foreground" rows={3} />
             </div>
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setShowApproveDialog(null)}>Cancel</Button>
@@ -337,7 +337,7 @@ export default function ServiceRequests() {
           <div className="space-y-4">
             <div>
               <Label className="text-foreground">Reason for Rejection *</Label>
-              <Textarea value={rejectNotes} onChange={e => setRejectNotes(e.target.value)} placeholder="Provide a reason so the requester understands the decision..." className="bg-slate-700 border-border text-foreground" rows={4} />
+              <Textarea value={rejectNotes} onChange={e => setRejectNotes(e.target.value)} placeholder="Provide a reason so the requester understands the decision..." className="bg-muted border-border text-foreground" rows={4} />
             </div>
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setShowRejectDialog(null)}>Cancel</Button>
@@ -377,14 +377,14 @@ function RequestDetailPanel({ request, onApprove, onReject, newComment, setNewCo
         {/* Requester */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <p className="text-slate-500 text-xs mb-1">Requester</p>
+            <p className="text-muted-foreground text-xs mb-1">Requester</p>
             <p className="text-foreground text-sm">{request.requesterName}</p>
             <p className="text-muted-foreground text-xs">{request.requesterEmail}</p>
             {request.requesterTeam && <p className="text-muted-foreground text-xs">{request.requesterTeam}</p>}
           </div>
           {request.subjectName && (
             <div>
-              <p className="text-slate-500 text-xs mb-1">Subject</p>
+              <p className="text-muted-foreground text-xs mb-1">Subject</p>
               <p className="text-foreground text-sm">{request.subjectName}</p>
               {request.subjectType && <p className="text-muted-foreground text-xs">{request.subjectType}</p>}
               {request.subjectNationality && <p className="text-muted-foreground text-xs">{request.subjectNationality} · {request.subjectRegion}</p>}
@@ -405,11 +405,11 @@ function RequestDetailPanel({ request, onApprove, onReject, newComment, setNewCo
         ) : null}
 
         {/* Assignment */}
-        <div className="rounded-lg p-3 bg-slate-700/50 border border-border/50">
-          <p className="text-slate-500 text-xs mb-1">Assigned Analyst</p>
+        <div className="rounded-lg p-3 bg-muted/50 border border-border/50">
+          <p className="text-muted-foreground text-xs mb-1">Assigned Analyst</p>
           {request.assignedAnalystName ? (
             <>
-              <p className="text-foreground text-sm font-medium flex items-center gap-1"><User className="h-3 w-3 text-blue-400" />{request.assignedAnalystName}</p>
+              <p className="text-foreground text-sm font-medium flex items-center gap-1"><User className="h-3 w-3 text-primary" />{request.assignedAnalystName}</p>
               {request.assignedReason && <p className="text-muted-foreground text-xs mt-1">{request.assignedReason}</p>}
             </>
           ) : (
@@ -423,11 +423,11 @@ function RequestDetailPanel({ request, onApprove, onReject, newComment, setNewCo
         {/* Request details */}
         {Object.keys(details).length > 0 && (
           <div>
-            <p className="text-slate-500 text-xs mb-2">Request Details</p>
+            <p className="text-muted-foreground text-xs mb-2">Request Details</p>
             <div className="space-y-1">
               {Object.entries(details).map(([k, v]) => v ? (
                 <div key={k} className="flex gap-2 text-xs">
-                  <span className="text-slate-500 capitalize min-w-24">{k.replace(/_/g, " ")}:</span>
+                  <span className="text-muted-foreground capitalize min-w-24">{k.replace(/_/g, " ")}:</span>
                   <span className="text-foreground">{String(v)}</span>
                 </div>
               ) : null)}
@@ -437,11 +437,11 @@ function RequestDetailPanel({ request, onApprove, onReject, newComment, setNewCo
 
         {/* Manager notes */}
         {request.managerNotes && (
-          <div className="rounded-lg p-3 bg-slate-700/50 border border-border/50">
-            <p className="text-slate-500 text-xs mb-1">Manager Notes</p>
+          <div className="rounded-lg p-3 bg-muted/50 border border-border/50">
+            <p className="text-muted-foreground text-xs mb-1">Manager Notes</p>
             <p className="text-foreground text-sm">{request.managerNotes}</p>
-            {request.approvedBy && <p className="text-slate-500 text-xs mt-1">Approved by {request.approvedBy} · {new Date(request.approvedAt).toLocaleString()}</p>}
-            {request.rejectedBy && <p className="text-slate-500 text-xs mt-1">Rejected by {request.rejectedBy} · {new Date(request.rejectedAt).toLocaleString()}</p>}
+            {request.approvedBy && <p className="text-muted-foreground text-xs mt-1">Approved by {request.approvedBy} · {new Date(request.approvedAt).toLocaleString()}</p>}
+            {request.rejectedBy && <p className="text-muted-foreground text-xs mt-1">Rejected by {request.rejectedBy} · {new Date(request.rejectedAt).toLocaleString()}</p>}
           </div>
         )}
 
@@ -459,17 +459,17 @@ function RequestDetailPanel({ request, onApprove, onReject, newComment, setNewCo
 
         {/* Comments */}
         <div>
-          <p className="text-slate-500 text-xs mb-2 flex items-center gap-1"><MessageSquare className="h-3 w-3" />Comments ({request.comments?.length || 0})</p>
+          <p className="text-muted-foreground text-xs mb-2 flex items-center gap-1"><MessageSquare className="h-3 w-3" />Comments ({request.comments?.length || 0})</p>
           <div className="space-y-2 max-h-40 overflow-y-auto mb-2">
             {(request.comments || []).map((c: any) => (
-              <div key={c.id} className="p-2 rounded bg-slate-700/50 text-xs">
-                <p className="text-blue-400 font-medium">{c.authorName} <span className="text-slate-500 font-normal">· {new Date(c.createdAt).toLocaleString()}</span></p>
+              <div key={c.id} className="p-2 rounded bg-muted/50 text-xs">
+                <p className="text-primary font-medium">{c.authorName} <span className="text-muted-foreground font-normal">· {new Date(c.createdAt).toLocaleString()}</span></p>
                 <p className="text-foreground mt-0.5">{c.content}</p>
               </div>
             ))}
           </div>
           <div className="flex gap-2">
-            <Input value={newComment} onChange={e => setNewComment(e.target.value)} placeholder="Add a comment..." className="bg-slate-700 border-border text-foreground text-sm" onKeyDown={e => e.key === "Enter" && newComment.trim() && onAddComment()} />
+            <Input value={newComment} onChange={e => setNewComment(e.target.value)} placeholder="Add a comment..." className="bg-muted border-border text-foreground text-sm" onKeyDown={e => e.key === "Enter" && newComment.trim() && onAddComment()} />
             <Button size="sm" disabled={!newComment.trim() || commentPending} onClick={onAddComment}>
               {commentPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Send"}
             </Button>
@@ -555,11 +555,11 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
           <div className="flex items-center gap-2 mt-3">
             {["Service Type", "Subject & Requester", "GDPR Compliance", "Review & Submit"].map((label, i) => (
               <div key={i} className="flex items-center gap-1">
-                <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${step > i + 1 ? "bg-green-500 text-foreground" : step === i + 1 ? "bg-blue-500 text-foreground" : "bg-slate-700 text-muted-foreground"}`}>
+                <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${step > i + 1 ? "bg-green-500 text-foreground" : step === i + 1 ? "bg-blue-500 text-foreground" : "bg-muted text-muted-foreground"}`}>
                   {step > i + 1 ? "✓" : i + 1}
                 </div>
-                <span className={`text-xs hidden sm:block ${step === i + 1 ? "text-foreground" : "text-slate-500"}`}>{label}</span>
-                {i < 3 && <ChevronRight className="h-3 w-3 text-slate-600" />}
+                <span className={`text-xs hidden sm:block ${step === i + 1 ? "text-foreground" : "text-muted-foreground"}`}>{label}</span>
+                {i < 3 && <ChevronRight className="h-3 w-3 text-muted-foreground" />}
               </div>
             ))}
           </div>
@@ -583,11 +583,11 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
                         className={`p-3 rounded-lg border cursor-pointer transition-colors ${
                           selectedType === type.value
                             ? "border-blue-500 bg-blue-500/10"
-                            : "border-border bg-slate-700/30 hover:border-border"
+                            : "border-border bg-muted/30 hover:border-border"
                         }`}
                       >
                         <div className="flex items-center gap-2">
-                          <div className={`w-3 h-3 rounded-full border-2 ${selectedType === type.value ? "border-blue-500 bg-blue-500" : "border-slate-500"}`} />
+                          <div className={`w-3 h-3 rounded-full border-2 ${selectedType === type.value ? "border-blue-500 bg-blue-500" : "border-border"}`} />
                           <p className="text-foreground text-sm font-medium">{type.label}</p>
                         </div>
                         <p className="text-muted-foreground text-xs mt-1 ml-5">{type.desc}</p>
@@ -603,7 +603,7 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
           {step === 2 && (
             <div className="space-y-4">
               <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
-                <p className="text-blue-400 text-sm font-medium">{serviceType?.label}</p>
+                <p className="text-primary text-sm font-medium">{serviceType?.label}</p>
                 <p className="text-muted-foreground text-xs mt-0.5">{serviceType?.desc}</p>
               </div>
 
@@ -613,12 +613,12 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <Label className="text-muted-foreground text-xs">Subject Name *</Label>
-                      <Input value={form.subjectName} onChange={e => setForm(f => ({ ...f, subjectName: e.target.value }))} placeholder="Full name or organisation" className="bg-slate-700 border-border text-foreground" />
+                      <Input value={form.subjectName} onChange={e => setForm(f => ({ ...f, subjectName: e.target.value }))} placeholder="Full name or organisation" className="bg-muted border-border text-foreground" />
                     </div>
                     <div>
                       <Label className="text-muted-foreground text-xs">Subject Type</Label>
                       <Select value={form.subjectType} onValueChange={v => setForm(f => ({ ...f, subjectType: v }))}>
-                        <SelectTrigger className="bg-slate-700 border-border text-foreground"><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="bg-muted border-border text-foreground"><SelectValue /></SelectTrigger>
                         <SelectContent className="bg-card border-border">
                           {SUBJECT_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                         </SelectContent>
@@ -626,12 +626,12 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
                     </div>
                     <div>
                       <Label className="text-muted-foreground text-xs">Nationality / Country</Label>
-                      <Input value={form.subjectNationality} onChange={e => setForm(f => ({ ...f, subjectNationality: e.target.value }))} placeholder="e.g. British, German" className="bg-slate-700 border-border text-foreground" />
+                      <Input value={form.subjectNationality} onChange={e => setForm(f => ({ ...f, subjectNationality: e.target.value }))} placeholder="e.g. British, German" className="bg-muted border-border text-foreground" />
                     </div>
                     <div>
                       <Label className="text-muted-foreground text-xs">Subject Region (for GDPR)</Label>
                       <Select value={form.subjectRegion} onValueChange={v => setForm(f => ({ ...f, subjectRegion: v }))}>
-                        <SelectTrigger className="bg-slate-700 border-border text-foreground"><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="bg-muted border-border text-foreground"><SelectValue /></SelectTrigger>
                         <SelectContent className="bg-card border-border">
                           {SUBJECT_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                         </SelectContent>
@@ -646,20 +646,20 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label className="text-muted-foreground text-xs">Your Name *</Label>
-                    <Input value={form.requesterName} onChange={e => setForm(f => ({ ...f, requesterName: e.target.value }))} placeholder="Full name" className="bg-slate-700 border-border text-foreground" />
+                    <Input value={form.requesterName} onChange={e => setForm(f => ({ ...f, requesterName: e.target.value }))} placeholder="Full name" className="bg-muted border-border text-foreground" />
                   </div>
                   <div>
                     <Label className="text-muted-foreground text-xs">Your Email *</Label>
-                    <Input value={form.requesterEmail} onChange={e => setForm(f => ({ ...f, requesterEmail: e.target.value }))} placeholder="email@company.com" className="bg-slate-700 border-border text-foreground" />
+                    <Input value={form.requesterEmail} onChange={e => setForm(f => ({ ...f, requesterEmail: e.target.value }))} placeholder="email@company.com" className="bg-muted border-border text-foreground" />
                   </div>
                   <div>
                     <Label className="text-muted-foreground text-xs">Team / Department</Label>
-                    <Input value={form.requesterTeam} onChange={e => setForm(f => ({ ...f, requesterTeam: e.target.value }))} placeholder="e.g. Legal, HR, Security" className="bg-slate-700 border-border text-foreground" />
+                    <Input value={form.requesterTeam} onChange={e => setForm(f => ({ ...f, requesterTeam: e.target.value }))} placeholder="e.g. Legal, HR, Security" className="bg-muted border-border text-foreground" />
                   </div>
                   <div>
                     <Label className="text-muted-foreground text-xs">Priority</Label>
                     <Select value={form.priority} onValueChange={v => setForm(f => ({ ...f, priority: v }))}>
-                      <SelectTrigger className="bg-slate-700 border-border text-foreground"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="bg-muted border-border text-foreground"><SelectValue /></SelectTrigger>
                       <SelectContent className="bg-card border-border">
                         {Object.entries(PRIORITY_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
                       </SelectContent>
@@ -668,17 +668,17 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
                 </div>
                 <div>
                   <Label className="text-muted-foreground text-xs">Request Description / Context</Label>
-                  <Textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Provide context, background, and what you need from this request..." className="bg-slate-700 border-border text-foreground" rows={3} />
+                  <Textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Provide context, background, and what you need from this request..." className="bg-muted border-border text-foreground" rows={3} />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label className="text-muted-foreground text-xs">Deadline (if applicable)</Label>
-                    <Input type="date" value={form.deadline} onChange={e => setForm(f => ({ ...f, deadline: e.target.value }))} className="bg-slate-700 border-border text-foreground" />
+                    <Input type="date" value={form.deadline} onChange={e => setForm(f => ({ ...f, deadline: e.target.value }))} className="bg-muted border-border text-foreground" />
                   </div>
                   {selectedType === "location_monitor" && (
                     <div>
                       <Label className="text-muted-foreground text-xs">Location / Address</Label>
-                      <Input value={form.location} onChange={e => setForm(f => ({ ...f, location: e.target.value }))} placeholder="Address or coordinates" className="bg-slate-700 border-border text-foreground" />
+                      <Input value={form.location} onChange={e => setForm(f => ({ ...f, location: e.target.value }))} placeholder="Address or coordinates" className="bg-muted border-border text-foreground" />
                     </div>
                   )}
                 </div>
@@ -707,7 +707,7 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
                   <div>
                     <Label className="text-foreground">Lawful Basis for Processing *</Label>
                     <Select value={form.gdprLawfulBasis} onValueChange={v => setForm(f => ({ ...f, gdprLawfulBasis: v }))}>
-                      <SelectTrigger className="bg-slate-700 border-border text-foreground"><SelectValue placeholder="Select lawful basis..." /></SelectTrigger>
+                      <SelectTrigger className="bg-muted border-border text-foreground"><SelectValue placeholder="Select lawful basis..." /></SelectTrigger>
                       <SelectContent className="bg-card border-border">
                         {(gdprOptions?.lawfulBases || []).map((b: any) => <SelectItem key={b.value} value={b.value}>{b.label}</SelectItem>)}
                       </SelectContent>
@@ -716,15 +716,15 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
 
                   <div>
                     <Label className="text-foreground">Purpose of Processing *</Label>
-                    <Textarea value={form.gdprPurpose} onChange={e => setForm(f => ({ ...f, gdprPurpose: e.target.value }))} placeholder="Describe the specific purpose for processing this individual's personal data..." className="bg-slate-700 border-border text-foreground" rows={3} />
+                    <Textarea value={form.gdprPurpose} onChange={e => setForm(f => ({ ...f, gdprPurpose: e.target.value }))} placeholder="Describe the specific purpose for processing this individual's personal data..." className="bg-muted border-border text-foreground" rows={3} />
                   </div>
 
                   <div>
                     <Label className="text-foreground">Retention Period (days)</Label>
-                    <Input type="number" value={form.gdprRetentionDays} onChange={e => setForm(f => ({ ...f, gdprRetentionDays: Number(e.target.value) }))} className="bg-slate-700 border-border text-foreground" />
+                    <Input type="number" value={form.gdprRetentionDays} onChange={e => setForm(f => ({ ...f, gdprRetentionDays: Number(e.target.value) }))} className="bg-muted border-border text-foreground" />
                   </div>
 
-                  <div className="flex items-start gap-3 p-3 rounded-lg bg-slate-700/50 border border-border/50">
+                  <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50 border border-border/50">
                     <Checkbox
                       id="gdpr-confirm"
                       checked={form.gdprConfirmed}
@@ -750,20 +750,20 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
           {/* Step 4: Review & Auto-Assign */}
           {step === 4 && (
             <div className="space-y-4">
-              <div className="p-3 rounded-lg bg-slate-700/50 border border-border/50">
+              <div className="p-3 rounded-lg bg-muted/50 border border-border/50">
                 <p className="text-muted-foreground text-xs mb-2 font-medium uppercase tracking-wide">Request Summary</p>
                 <div className="space-y-1 text-sm">
-                  <div className="flex gap-2"><span className="text-slate-500 w-32">Service Type:</span><span className="text-foreground">{serviceType?.label}</span></div>
-                  {form.subjectName && <div className="flex gap-2"><span className="text-slate-500 w-32">Subject:</span><span className="text-foreground">{form.subjectName} ({form.subjectType})</span></div>}
-                  <div className="flex gap-2"><span className="text-slate-500 w-32">Requester:</span><span className="text-foreground">{form.requesterName}</span></div>
-                  <div className="flex gap-2"><span className="text-slate-500 w-32">Priority:</span><span className="text-foreground capitalize">{form.priority}</span></div>
-                  {form.deadline && <div className="flex gap-2"><span className="text-slate-500 w-32">Deadline:</span><span className="text-foreground">{form.deadline}</span></div>}
-                  {form.gdprConfirmed && <div className="flex gap-2"><span className="text-slate-500 w-32">GDPR:</span><span className="text-green-400">Confirmed — {form.gdprLawfulBasis?.replace(/_/g, " ")}</span></div>}
+                  <div className="flex gap-2"><span className="text-muted-foreground w-32">Service Type:</span><span className="text-foreground">{serviceType?.label}</span></div>
+                  {form.subjectName && <div className="flex gap-2"><span className="text-muted-foreground w-32">Subject:</span><span className="text-foreground">{form.subjectName} ({form.subjectType})</span></div>}
+                  <div className="flex gap-2"><span className="text-muted-foreground w-32">Requester:</span><span className="text-foreground">{form.requesterName}</span></div>
+                  <div className="flex gap-2"><span className="text-muted-foreground w-32">Priority:</span><span className="text-foreground capitalize">{form.priority}</span></div>
+                  {form.deadline && <div className="flex gap-2"><span className="text-muted-foreground w-32">Deadline:</span><span className="text-foreground">{form.deadline}</span></div>}
+                  {form.gdprConfirmed && <div className="flex gap-2"><span className="text-muted-foreground w-32">GDPR:</span><span className="text-green-400">Confirmed — {form.gdprLawfulBasis?.replace(/_/g, " ")}</span></div>}
                 </div>
               </div>
 
               <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
-                <p className="text-blue-400 text-xs font-medium mb-2 flex items-center gap-1"><Zap className="h-3 w-3" />Auto-Assignment Suggestion</p>
+                <p className="text-primary text-xs font-medium mb-2 flex items-center gap-1"><Zap className="h-3 w-3" />Auto-Assignment Suggestion</p>
                 {assignLoading ? (
                   <div className="flex items-center gap-2 text-muted-foreground text-sm"><Loader2 className="h-4 w-4 animate-spin" />Calculating best analyst...</div>
                 ) : assignSuggestion?.analyst ? (
@@ -772,7 +772,7 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
                     <p className="text-muted-foreground text-xs mt-0.5">{assignSuggestion.reason}</p>
                     {assignSuggestion.allCandidates && assignSuggestion.allCandidates.length > 1 && (
                       <div className="mt-2">
-                        <p className="text-slate-500 text-xs mb-1">Other available analysts:</p>
+                        <p className="text-muted-foreground text-xs mb-1">Other available analysts:</p>
                         {assignSuggestion.allCandidates.slice(1).map((c: any) => (
                           <p key={c.name} className="text-muted-foreground text-xs">{c.name} — {c.utilizationPct}% utilised ({c.availableHours}h available)</p>
                         ))}
@@ -784,7 +784,7 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
                 )}
               </div>
 
-              <div className="p-3 rounded-lg bg-slate-700/50 border border-border/50">
+              <div className="p-3 rounded-lg bg-muted/50 border border-border/50">
                 <p className="text-muted-foreground text-xs">
                   <strong className="text-foreground">What happens next:</strong> Your request will be sent to a manager/SOM for final approval.
                   Once approved, a case will be automatically created and assigned to {assignSuggestion?.analyst?.name || "the designated analyst"}.

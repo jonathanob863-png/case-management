@@ -128,16 +128,16 @@ export default function WorkspaceIntegrations() {
           <CardContent>
             {integrations.length === 0 ? (
               <div className="text-center py-12">
-                <MessageSquare className="h-12 w-12 text-slate-600 mx-auto mb-3" />
+                <MessageSquare className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
                 <p className="text-muted-foreground">No integrations configured yet.</p>
-                <p className="text-slate-500 text-sm">Add a Slack, Teams, or Google Chat webhook to receive automated alerts.</p>
+                <p className="text-muted-foreground text-sm">Add a Slack, Teams, or Google Chat webhook to receive automated alerts.</p>
               </div>
             ) : (
               <div className="space-y-3">
                 {integrations.map((integration: any) => {
                   const cfg = PLATFORM_CONFIG[integration.platform];
                   return (
-                    <div key={integration.id} className="flex items-center gap-4 p-4 rounded-lg bg-slate-700/50 border border-border/50">
+                    <div key={integration.id} className="flex items-center gap-4 p-4 rounded-lg bg-muted/50 border border-border/50">
                       <span className="text-2xl">{cfg?.icon || "🔗"}</span>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
@@ -152,9 +152,9 @@ export default function WorkspaceIntegrations() {
                               {integration.testStatus === "ok" ? "Connected" : integration.testStatus === "failed" ? "Failed" : "Untested"}
                             </span>
                           </div>
-                          <span className="text-slate-500 text-xs">{integration.messagesSent || 0} messages sent</span>
+                          <span className="text-muted-foreground text-xs">{integration.messagesSent || 0} messages sent</span>
                           {integration.triggerEvents?.length > 0 && (
-                            <span className="text-slate-500 text-xs">{integration.triggerEvents.length} event triggers</span>
+                            <span className="text-muted-foreground text-xs">{integration.triggerEvents.length} event triggers</span>
                           )}
                         </div>
                       </div>
@@ -219,12 +219,12 @@ export default function WorkspaceIntegrations() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <Label className="text-foreground">Name *</Label>
-                  <Input value={createForm.name} onChange={e => setCreateForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. Ops Team Slack" className="bg-slate-700 border-border text-foreground" />
+                  <Input value={createForm.name} onChange={e => setCreateForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. Ops Team Slack" className="bg-muted border-border text-foreground" />
                 </div>
                 <div>
                   <Label className="text-foreground">Platform</Label>
                   <Select value={createForm.platform} onValueChange={v => setCreateForm(f => ({ ...f, platform: v as any }))}>
-                    <SelectTrigger className="bg-slate-700 border-border text-foreground"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="bg-muted border-border text-foreground"><SelectValue /></SelectTrigger>
                     <SelectContent className="bg-card border-border">
                       {Object.entries(PLATFORM_CONFIG).map(([key, cfg]) => (
                         <SelectItem key={key} value={key}>{cfg.icon} {cfg.label}</SelectItem>
@@ -237,14 +237,14 @@ export default function WorkspaceIntegrations() {
               {createForm.platform !== "email" && (
                 <div>
                   <Label className="text-foreground">Webhook URL *</Label>
-                  <Input value={createForm.webhookUrl} onChange={e => setCreateForm(f => ({ ...f, webhookUrl: e.target.value }))} placeholder="https://hooks.slack.com/services/..." className="bg-slate-700 border-border text-foreground" />
-                  <p className="text-slate-500 text-xs mt-1">{PLATFORM_CONFIG[createForm.platform]?.webhookHelp}</p>
+                  <Input value={createForm.webhookUrl} onChange={e => setCreateForm(f => ({ ...f, webhookUrl: e.target.value }))} placeholder="https://hooks.slack.com/services/..." className="bg-muted border-border text-foreground" />
+                  <p className="text-muted-foreground text-xs mt-1">{PLATFORM_CONFIG[createForm.platform]?.webhookHelp}</p>
                 </div>
               )}
 
               <div>
                 <Label className="text-foreground">Channel Name (optional)</Label>
-                <Input value={createForm.channelName} onChange={e => setCreateForm(f => ({ ...f, channelName: e.target.value }))} placeholder="e.g. ops-alerts" className="bg-slate-700 border-border text-foreground" />
+                <Input value={createForm.channelName} onChange={e => setCreateForm(f => ({ ...f, channelName: e.target.value }))} placeholder="e.g. ops-alerts" className="bg-muted border-border text-foreground" />
               </div>
 
               <div>
@@ -280,7 +280,7 @@ export default function WorkspaceIntegrations() {
                 <p className="text-muted-foreground text-center py-8">No events logged yet.</p>
               ) : (
                 eventLogs.map((log: any) => (
-                  <div key={log.id} className="flex items-start gap-3 p-3 rounded bg-slate-700/50">
+                  <div key={log.id} className="flex items-start gap-3 p-3 rounded bg-muted/50">
                     {log.status === "sent" ? <CheckCircle className="h-4 w-4 text-green-400 mt-0.5 shrink-0" /> : <XCircle className="h-4 w-4 text-red-400 mt-0.5 shrink-0" />}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
@@ -288,7 +288,7 @@ export default function WorkspaceIntegrations() {
                         <Badge variant="outline" className={`text-xs ${log.status === "sent" ? "text-green-400" : "text-red-400"}`}>{log.status}</Badge>
                       </div>
                       {log.errorMessage && <p className="text-red-400 text-xs mt-1">{log.errorMessage}</p>}
-                      <p className="text-slate-500 text-xs">{new Date(log.createdAt).toLocaleString()}</p>
+                      <p className="text-muted-foreground text-xs">{new Date(log.createdAt).toLocaleString()}</p>
                     </div>
                   </div>
                 ))

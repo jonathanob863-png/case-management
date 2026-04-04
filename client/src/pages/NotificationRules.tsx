@@ -52,7 +52,7 @@ export default function NotificationRules() {
   const selectedTrigger = (triggerTypes as any[]).find((t: any) => t.key === form.triggerType);
 
   return (
-    <div className="min-h-screen bg-[#0a0f1a] text-foreground p-6">
+    <div className="min-h-screen bg-background text-foreground p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
@@ -73,7 +73,7 @@ export default function NotificationRules() {
       <div className="flex gap-1 mb-4 bg-card/30 rounded-lg p-1 w-fit">
         {[["rules", "Rules"], ["log", "Activity Log"]].map(([tab, label]) => (
           <button key={tab} onClick={() => setActiveTab(tab as any)}
-            className={`px-4 py-1.5 rounded text-sm font-medium transition-colors ${activeTab === tab ? "bg-slate-700 text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+            className={`px-4 py-1.5 rounded text-sm font-medium transition-colors ${activeTab === tab ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
             {label}
           </button>
         ))}
@@ -86,7 +86,7 @@ export default function NotificationRules() {
           ) : (
             <div className="space-y-2">
               {(rules as any[]).length === 0 ? (
-                <div className="text-center py-16 text-slate-500">
+                <div className="text-center py-16 text-muted-foreground">
                   <Bell size={40} className="mx-auto mb-3 opacity-30" />
                   <p>No notification rules yet. Create one to start receiving automated alerts.</p>
                 </div>
@@ -104,9 +104,9 @@ export default function NotificationRules() {
                           {rule.trigger_value && <span className="text-orange-400 ml-1">→ {rule.trigger_value}</span>}
                         </div>
                         <div className="flex items-center gap-2 mt-1">
-                          {rule.notify_via_in_app && <Badge className="text-xs bg-blue-500/20 text-blue-400 border-blue-500/30">In-App</Badge>}
+                          {rule.notify_via_in_app && <Badge className="text-xs bg-blue-500/20 text-primary border-blue-500/30">In-App</Badge>}
                           {rule.notify_via_owner && <Badge className="text-xs bg-purple-500/20 text-purple-400 border-purple-500/30">Owner Alert</Badge>}
-                          {rule.is_global && <Badge className="text-xs bg-slate-500/20 text-muted-foreground border-slate-500/30">Global</Badge>}
+                          {rule.is_global && <Badge className="text-xs bg-muted/20 text-muted-foreground border-border/30">Global</Badge>}
                         </div>
                       </div>
                     </div>
@@ -130,7 +130,7 @@ export default function NotificationRules() {
               <Button
                 size="sm"
                 variant="outline"
-                className="border-border text-foreground hover:bg-slate-700 gap-1.5"
+                className="border-border text-foreground hover:bg-muted gap-1.5"
                 onClick={() => {
                   const rows = (logs as any[]).map((l: any) => [
                     l.id, l.rule_name ?? '', l.event_type ?? '', new Date(l.fired_at).toISOString()
@@ -152,7 +152,7 @@ export default function NotificationRules() {
           ) : (
             <div className="space-y-2">
               {(logs as any[]).length === 0 ? (
-                <div className="text-center py-16 text-slate-500">
+                <div className="text-center py-16 text-muted-foreground">
                   <Activity size={40} className="mx-auto mb-3 opacity-30" />
                   <p>No rule firings yet. Rules will appear here when triggered.</p>
                 </div>
@@ -189,7 +189,7 @@ export default function NotificationRules() {
                   ))}
                 </SelectContent>
               </Select>
-              {selectedTrigger && <p className="text-xs text-slate-500 mt-1">{selectedTrigger.description}</p>}
+              {selectedTrigger && <p className="text-xs text-muted-foreground mt-1">{selectedTrigger.description}</p>}
             </div>
 
             {TRIGGER_NEEDS_VALUE.has(form.triggerType) && (

@@ -26,7 +26,7 @@ function UserSecurityHistory({ openId, name }: { openId: string; name: string })
     "auth.login": <LogIn size={11} className="text-green-400" />,
     "auth.logout": <LogOut size={11} className="text-muted-foreground" />,
     "auth.failure": <XCircle size={11} className="text-red-400" />,
-    "data.export": <FileDown size={11} className="text-blue-400" />,
+    "data.export": <FileDown size={11} className="text-primary" />,
     "mlro.decision": <Gavel size={11} className="text-teal-400" />,
   };
 

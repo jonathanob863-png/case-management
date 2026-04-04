@@ -36,7 +36,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.
   },
   pending_approval: {
     label: "Pending Manager Review",
-    color: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+    color: "bg-blue-500/10 text-primary border-blue-500/20",
     icon: <Clock size={16} />,
     description: "Your request has been received and is in the queue for manager review.",
   },
@@ -66,7 +66,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.
   },
   cancelled: {
     label: "Cancelled",
-    color: "bg-gray-500/10 text-muted-foreground border-gray-500/20",
+    color: "bg-muted/10 text-muted-foreground border-border/20",
     icon: <XCircle size={16} />,
     description: "This request has been cancelled.",
   },
@@ -76,7 +76,7 @@ const PRIORITY_COLORS: Record<string, string> = {
   critical: "bg-red-600 text-foreground",
   high: "bg-orange-500 text-foreground",
   medium: "bg-yellow-500 text-black",
-  low: "bg-gray-600 text-foreground",
+  low: "bg-muted text-foreground",
 };
 
 const TIMELINE_STEPS = [
@@ -112,14 +112,14 @@ export default function RequestStatus() {
 
   if (!token) {
     return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center p-6">
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
         <div className="text-center max-w-md">
           <AlertCircle size={48} className="mx-auto mb-4 text-yellow-400" />
           <h1 className="text-xl font-semibold text-foreground mb-2">No Status Token</h1>
           <p className="text-muted-foreground text-sm mb-6">
             This page requires a status token in the URL. Check the link in your confirmation email.
           </p>
-          <a href="/" className="text-blue-400 hover:text-blue-300 text-sm flex items-center justify-center gap-1">
+          <a href="/" className="text-primary hover:text-primary text-sm flex items-center justify-center gap-1">
             <Home size={14} /> Return to TriveraCore
           </a>
         </div>
@@ -129,7 +129,7 @@ export default function RequestStatus() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
           <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
           <p className="text-muted-foreground text-sm">Loading request status...</p>
@@ -140,14 +140,14 @@ export default function RequestStatus() {
 
   if (!request) {
     return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center p-6">
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
         <div className="text-center max-w-md">
           <XCircle size={48} className="mx-auto mb-4 text-red-400" />
           <h1 className="text-xl font-semibold text-foreground mb-2">Request Not Found</h1>
           <p className="text-muted-foreground text-sm mb-6">
             The status token in this link is invalid or has expired. Please check your confirmation email for the correct link.
           </p>
-          <a href="/" className="text-blue-400 hover:text-blue-300 text-sm flex items-center justify-center gap-1">
+          <a href="/" className="text-primary hover:text-primary text-sm flex items-center justify-center gap-1">
             <Home size={14} /> Return to TriveraCore
           </a>
         </div>
@@ -157,7 +157,7 @@ export default function RequestStatus() {
 
   const statusCfg = STATUS_CONFIG[request.status] ?? {
     label: request.status,
-    color: "bg-gray-700 text-foreground border-border",
+    color: "bg-muted text-foreground border-border",
     icon: <Clock size={16} />,
     description: "",
   };
@@ -166,9 +166,9 @@ export default function RequestStatus() {
   const isRejected = request.status === "rejected" || request.status === "cancelled";
 
   return (
-    <div className="min-h-screen bg-gray-950 text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       {/* Top bar */}
-      <div className="bg-background border-b border-gray-800 px-6 py-4">
+      <div className="bg-background border-b border-border px-6 py-4">
         <div className="max-w-3xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
@@ -176,10 +176,10 @@ export default function RequestStatus() {
             </div>
             <div>
               <span className="text-foreground font-bold text-sm tracking-widest">TriveraCore</span>
-              <div className="text-[10px] text-gray-500">Intelligence Operations</div>
+              <div className="text-[10px] text-muted-foreground">Intelligence Operations</div>
             </div>
           </div>
-          <a href="/" className="text-xs text-gray-500 hover:text-foreground flex items-center gap-1">
+          <a href="/" className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1">
             <Home size={12} /> Portal
           </a>
         </div>
@@ -188,7 +188,7 @@ export default function RequestStatus() {
       <div className="max-w-3xl mx-auto px-6 py-10 space-y-8">
         {/* Header */}
         <div>
-          <div className="flex items-center gap-2 text-xs text-gray-500 mb-3">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
             <FileText size={12} />
             <span>Service Request</span>
             <ChevronRight size={10} />
@@ -203,7 +203,7 @@ export default function RequestStatus() {
               {statusCfg.label}
             </span>
             {request.priority && (
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${PRIORITY_COLORS[request.priority] ?? "bg-gray-700 text-foreground"}`}>
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${PRIORITY_COLORS[request.priority] ?? "bg-muted text-foreground"}`}>
                 {request.priority}
               </span>
             )}
@@ -212,17 +212,17 @@ export default function RequestStatus() {
 
         {/* Status description */}
         {statusCfg.description && (
-          <div className="bg-background border border-gray-800 rounded-xl p-4 text-sm text-foreground">
+          <div className="bg-background border border-border rounded-xl p-4 text-sm text-foreground">
             {statusCfg.description}
             {request.status === "rejected" && request.managerNotes && (
-              <div className="mt-3 pt-3 border-t border-gray-800">
-                <div className="text-xs text-gray-500 mb-1">Manager notes:</div>
+              <div className="mt-3 pt-3 border-t border-border">
+                <div className="text-xs text-muted-foreground mb-1">Manager notes:</div>
                 <div className="text-foreground">{request.managerNotes}</div>
               </div>
             )}
             {request.status === "approved" && request.managerNotes && (
-              <div className="mt-3 pt-3 border-t border-gray-800">
-                <div className="text-xs text-gray-500 mb-1">Notes from manager:</div>
+              <div className="mt-3 pt-3 border-t border-border">
+                <div className="text-xs text-muted-foreground mb-1">Notes from manager:</div>
                 <div className="text-foreground">{request.managerNotes}</div>
               </div>
             )}
@@ -230,7 +230,7 @@ export default function RequestStatus() {
         )}
 
         {/* Progress timeline */}
-        <div className="bg-background border border-gray-800 rounded-xl p-6">
+        <div className="bg-background border border-border rounded-xl p-6">
           <h2 className="text-sm font-semibold text-foreground mb-5">Request Progress</h2>
           <div className="flex items-center gap-0">
             {TIMELINE_STEPS.map((step, i) => {
@@ -246,13 +246,13 @@ export default function RequestStatus() {
                         : isComplete
                         ? "bg-blue-600 border-blue-500 text-foreground"
                         : isCurrent
-                        ? "bg-blue-600/20 border-blue-500 text-blue-400"
-                        : "bg-card border-border text-gray-600"
+                        ? "bg-blue-600/20 border-blue-500 text-primary"
+                        : "bg-card border-border text-muted-foreground"
                     }`}>
                       {isFailed ? <XCircle size={14} /> : isComplete ? <CheckCircle2 size={14} /> : i + 1}
                     </div>
                     <div className={`text-[10px] mt-1.5 text-center whitespace-nowrap ${
-                      isFailed ? "text-red-400" : isComplete || isCurrent ? "text-foreground" : "text-gray-600"
+                      isFailed ? "text-red-400" : isComplete || isCurrent ? "text-foreground" : "text-muted-foreground"
                     }`}>
                       {isFailed ? "Not Approved" : step.label}
                     </div>
@@ -267,44 +267,44 @@ export default function RequestStatus() {
         </div>
 
         {/* Request details */}
-        <div className="bg-background border border-gray-800 rounded-xl p-6 space-y-4">
+        <div className="bg-background border border-border rounded-xl p-6 space-y-4">
           <h2 className="text-sm font-semibold text-foreground">Request Details</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {request.requesterName && (
               <div className="flex items-start gap-2">
-                <User size={14} className="text-gray-500 mt-0.5 shrink-0" />
+                <User size={14} className="text-muted-foreground mt-0.5 shrink-0" />
                 <div>
-                  <div className="text-[10px] text-gray-500 uppercase tracking-wide">Submitted by</div>
+                  <div className="text-[10px] text-muted-foreground uppercase tracking-wide">Submitted by</div>
                   <div className="text-sm text-foreground">{request.requesterName}</div>
                   {request.requesterDepartment && (
-                    <div className="text-xs text-gray-500">{request.requesterDepartment}</div>
+                    <div className="text-xs text-muted-foreground">{request.requesterDepartment}</div>
                   )}
                 </div>
               </div>
             )}
             {request.region && (
               <div className="flex items-start gap-2">
-                <Globe size={14} className="text-gray-500 mt-0.5 shrink-0" />
+                <Globe size={14} className="text-muted-foreground mt-0.5 shrink-0" />
                 <div>
-                  <div className="text-[10px] text-gray-500 uppercase tracking-wide">Region</div>
+                  <div className="text-[10px] text-muted-foreground uppercase tracking-wide">Region</div>
                   <div className="text-sm text-foreground">{request.region}</div>
                 </div>
               </div>
             )}
             {request.subjectName && (
               <div className="flex items-start gap-2">
-                <User size={14} className="text-gray-500 mt-0.5 shrink-0" />
+                <User size={14} className="text-muted-foreground mt-0.5 shrink-0" />
                 <div>
-                  <div className="text-[10px] text-gray-500 uppercase tracking-wide">Subject</div>
+                  <div className="text-[10px] text-muted-foreground uppercase tracking-wide">Subject</div>
                   <div className="text-sm text-foreground">{request.subjectName}</div>
                 </div>
               </div>
             )}
             {request.assignedAnalystName && (
               <div className="flex items-start gap-2">
-                <Building2 size={14} className="text-gray-500 mt-0.5 shrink-0" />
+                <Building2 size={14} className="text-muted-foreground mt-0.5 shrink-0" />
                 <div>
-                  <div className="text-[10px] text-gray-500 uppercase tracking-wide">Assigned to</div>
+                  <div className="text-[10px] text-muted-foreground uppercase tracking-wide">Assigned to</div>
                   <div className="text-sm text-foreground">{request.assignedAnalystName}</div>
                 </div>
               </div>
@@ -313,7 +313,7 @@ export default function RequestStatus() {
 
           {request.businessJustification && (
             <div>
-              <div className="text-[10px] text-gray-500 uppercase tracking-wide mb-1">Business Justification</div>
+              <div className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1">Business Justification</div>
               <p className="text-sm text-foreground leading-relaxed">{request.businessJustification}</p>
             </div>
           )}
@@ -326,20 +326,20 @@ export default function RequestStatus() {
             { label: "Last Updated", value: request.updatedAt ? new Date(Number(request.updatedAt)).toLocaleDateString() : null },
             { label: "Reviewed", value: request.reviewedAt ? new Date(Number(request.reviewedAt)).toLocaleDateString() : null },
           ].filter(t => t.value).map(t => (
-            <div key={t.label} className="bg-background border border-gray-800 rounded-lg p-3">
-              <div className="text-[10px] text-gray-500 uppercase tracking-wide mb-1">{t.label}</div>
+            <div key={t.label} className="bg-background border border-border rounded-lg p-3">
+              <div className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1">{t.label}</div>
               <div className="text-sm text-foreground">{t.value}</div>
             </div>
           ))}
         </div>
 
         {/* Footer */}
-        <div className="text-center pt-4 border-t border-gray-800">
-          <p className="text-xs text-gray-600">
-            This is a secure status page for request <span className="font-mono text-gray-500">{request.requestRef}</span>.
+        <div className="text-center pt-4 border-t border-border">
+          <p className="text-xs text-muted-foreground">
+            This is a secure status page for request <span className="font-mono text-muted-foreground">{request.requestRef}</span>.
             For queries, contact your intelligence team directly.
           </p>
-          <p className="text-[10px] text-gray-700 mt-1">TriveraCore Intelligence Operations Platform</p>
+          <p className="text-[10px] text-foreground mt-1">TriveraCore Intelligence Operations Platform</p>
         </div>
       </div>
     </div>

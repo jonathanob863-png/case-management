@@ -25,18 +25,18 @@ const SEVERITY_COLORS: Record<string, string> = {
   critical: "bg-red-600 text-foreground",
   high: "bg-orange-500 text-foreground",
   medium: "bg-yellow-500 text-black",
-  low: "bg-gray-600 text-foreground",
+  low: "bg-muted text-foreground",
 };
 
 const SEVERITY_DOT: Record<string, string> = {
   critical: "bg-red-500",
   high: "bg-orange-500",
   medium: "bg-yellow-500",
-  low: "bg-gray-500",
+  low: "bg-muted",
 };
 
 const REGION_COLORS: Record<string, string> = {
-  GLOBAL: "text-blue-400",
+  GLOBAL: "text-primary",
   APAC: "text-cyan-400",
   EMEA: "text-green-400",
   AMER: "text-purple-400",
@@ -87,14 +87,14 @@ function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
       {/* Stats bar */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         {[
-          { label: "Total Entries", value: stats?.totalEntries ?? 0, icon: <List size={14} />, color: "text-blue-400" },
+          { label: "Total Entries", value: stats?.totalEntries ?? 0, icon: <List size={14} />, color: "text-primary" },
           { label: "Last 24h", value: stats?.entries24h ?? 0, icon: <Clock size={14} />, color: "text-cyan-400" },
           { label: "Active Escalations", value: stats?.activeEscalations ?? 0, icon: <AlertTriangle size={14} />, color: "text-red-400" },
           { label: "Critical", value: stats?.criticalCount ?? 0, icon: <Zap size={14} />, color: "text-red-500" },
           { label: "High", value: stats?.highCount ?? 0, icon: <TrendingUp size={14} />, color: "text-orange-400" },
           { label: "Watchlist Active", value: stats?.activeWatchlist ?? 0, icon: <Target size={14} />, color: "text-purple-400" },
         ].map((s, i) => (
-          <div key={i} className="bg-background border border-gray-800 rounded-lg p-3">
+          <div key={i} className="bg-background border border-border rounded-lg p-3">
             <div className={`flex items-center gap-1.5 text-xs mb-1 ${s.color}`}>{s.icon}{s.label}</div>
             <div className="text-2xl font-bold text-foreground">{s.value}</div>
           </div>
@@ -102,8 +102,8 @@ function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
       </div>
 
       {/* Live OSINT feed */}
-      <div className="bg-background border border-gray-800 rounded-lg overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-800">
+      <div className="bg-background border border-border rounded-lg overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
           <div className="flex items-center gap-2">
             <Radio size={14} className="text-green-400 animate-pulse" />
             <span className="text-sm font-semibold text-foreground">Live Intelligence Feed</span>
@@ -115,12 +115,12 @@ function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
         </div>
         <div className="divide-y divide-gray-800 max-h-[500px] overflow-y-auto">
           {feed.length === 0 ? (
-            <div className="text-center py-10 text-gray-500">No intelligence entries yet.</div>
+            <div className="text-center py-10 text-muted-foreground">No intelligence entries yet.</div>
           ) : feed.map((entry: any) => (
             <div key={entry.id} className={`px-4 py-3 hover:bg-card/50 ${entry.dismissed ? 'opacity-40' : ''}`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-2.5 min-w-0">
-                  <div className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 ${SEVERITY_DOT[entry.severity] ?? 'bg-gray-500'}`} />
+                  <div className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 ${SEVERITY_DOT[entry.severity] ?? 'bg-muted'}`} />
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-sm font-medium text-foreground">{entry.title}</span>
@@ -131,10 +131,10 @@ function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
                       <span className={`text-[10px] font-semibold uppercase ${SEVERITY_COLORS[entry.severity]?.split(' ')[1] ?? 'text-muted-foreground'} ${SEVERITY_COLORS[entry.severity]?.split(' ')[0] ?? ''} px-1.5 py-0.5 rounded`}>
                         {entry.severity}
                       </span>
-                      <span className="text-[10px] text-gray-500 bg-card px-1.5 py-0.5 rounded">{entry.monitor_id}</span>
+                      <span className="text-[10px] text-muted-foreground bg-card px-1.5 py-0.5 rounded">{entry.monitor_id}</span>
                       {entry.region && <span className={`text-[10px] ${REGION_COLORS[entry.region] ?? 'text-muted-foreground'}`}>{entry.region}</span>}
-                      {entry.location && <span className="text-[10px] text-gray-500 flex items-center gap-0.5"><MapPin size={9} />{entry.location}</span>}
-                      <span className="text-[10px] text-gray-600">{timeAgo(Number(entry.created_at))}</span>
+                      {entry.location && <span className="text-[10px] text-muted-foreground flex items-center gap-0.5"><MapPin size={9} />{entry.location}</span>}
+                      <span className="text-[10px] text-muted-foreground">{timeAgo(Number(entry.created_at))}</span>
                     </div>
                   </div>
                 </div>
@@ -143,7 +143,7 @@ function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-6 text-[10px] text-blue-400 hover:bg-blue-900/20 px-1.5"
+                      className="h-6 text-[10px] text-primary hover:bg-primary/10 px-1.5"
                       onClick={() => onEscalateToCase(entry)}
                     >
                       <FolderOpen size={9} className="mr-1" /> Case
@@ -167,13 +167,13 @@ function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
                 <div className="mt-2 ml-4 rounded bg-purple-950/30 border border-purple-900/30 p-2">
                   <div className="flex items-center gap-2 flex-wrap text-[10px]">
                     <span className="text-purple-300 font-semibold">{classifyResults[entry.id].threatType}</span>
-                    <span className={`px-1.5 py-0.5 rounded font-semibold ${SEVERITY_COLORS[classifyResults[entry.id].severity] ?? 'bg-gray-700 text-foreground'}`}>{classifyResults[entry.id].severity}</span>
+                    <span className={`px-1.5 py-0.5 rounded font-semibold ${SEVERITY_COLORS[classifyResults[entry.id].severity] ?? 'bg-muted text-foreground'}`}>{classifyResults[entry.id].severity}</span>
                     <span className="text-muted-foreground">Confidence: {classifyResults[entry.id].confidence}</span>
                     {classifyResults[entry.id].immediateRisk && <span className="text-red-400 font-semibold">⚠ IMMEDIATE RISK</span>}
                     {classifyResults[entry.id].escalateToSom && <span className="text-orange-400">↑ Escalate to SOM</span>}
                   </div>
                   <p className="text-[10px] text-muted-foreground mt-1">{classifyResults[entry.id].rationale}</p>
-                  <p className="text-[10px] text-blue-300 mt-0.5">Action: {classifyResults[entry.id].recommendedAction}</p>
+                  <p className="text-[10px] text-primary mt-0.5">Action: {classifyResults[entry.id].recommendedAction}</p>
                 </div>
               )}
             </div>
@@ -181,17 +181,17 @@ function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
         </div>
       </div>
       {/* AI Pattern Analysis Panel */}
-      <div className="bg-background border border-gray-800 rounded-lg p-4">
+      <div className="bg-background border border-border rounded-lg p-4">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <BrainCircuit size={14} className="text-blue-400" />
+            <BrainCircuit size={14} className="text-primary" />
             <span className="text-sm font-semibold text-foreground">AI Pattern Analysis</span>
-            <span className="text-[10px] text-gray-500">Last 72 hours</span>
+            <span className="text-[10px] text-muted-foreground">Last 72 hours</span>
           </div>
           <Button
             size="sm"
             variant="outline"
-            className="h-7 text-xs border-blue-700/50 text-blue-300 hover:bg-blue-900/30 bg-transparent"
+            className="h-7 text-xs border-blue-700/50 text-primary hover:bg-primary/10 bg-transparent"
             disabled={patternLoading}
             onClick={handlePatternAnalysis}
           >
@@ -205,15 +205,15 @@ function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
               <span className="text-xs text-muted-foreground">Risk Score:</span>
               <span className={`text-sm font-bold ${patternAnalysis.riskScore >= 70 ? 'text-red-400' : patternAnalysis.riskScore >= 40 ? 'text-orange-400' : 'text-green-400'}`}>{patternAnalysis.riskScore}/100</span>
             </div>
-            <div className="text-xs text-foreground bg-[#0d1117] rounded p-2 max-h-32 overflow-y-auto">{patternAnalysis.analysis}</div>
+            <div className="text-xs text-foreground bg-background rounded p-2 max-h-32 overflow-y-auto">{patternAnalysis.analysis}</div>
             {patternAnalysis.emergingThreats && <div className="text-xs text-orange-300 bg-orange-950/20 rounded p-2">⚠ {patternAnalysis.emergingThreats}</div>}
-            {patternAnalysis.recommendedFocus && <div className="text-xs text-blue-300">Focus: {patternAnalysis.recommendedFocus}</div>}
-            <Button size="sm" variant="ghost" className="h-5 text-[10px] text-gray-500 hover:text-foreground px-1" onClick={() => copyText(patternAnalysis.analysis)}>
+            {patternAnalysis.recommendedFocus && <div className="text-xs text-primary">Focus: {patternAnalysis.recommendedFocus}</div>}
+            <Button size="sm" variant="ghost" className="h-5 text-[10px] text-muted-foreground hover:text-foreground px-1" onClick={() => copyText(patternAnalysis.analysis)}>
               {copied ? <CheckCheck size={9} className="mr-1" /> : <Copy size={9} className="mr-1" />} Copy
             </Button>
           </div>
         ) : (
-          <p className="text-xs text-gray-500">Click "Analyse Patterns" to run AI pattern detection across the last 72 hours of intelligence data.</p>
+          <p className="text-xs text-muted-foreground">Click "Analyse Patterns" to run AI pattern detection across the last 72 hours of intelligence data.</p>
         )}
       </div>
     </div>
@@ -244,7 +244,7 @@ function MonitorGrid({ configs, feed, onSelectMonitor }: {
           <button
             key={cfg.id}
             onClick={() => onSelectMonitor(cfg.id)}
-            className={`text-left bg-background border rounded-lg p-4 hover:border-blue-600 transition-colors ${hasAlert ? 'border-red-700' : 'border-gray-800'}`}
+            className={`text-left bg-background border rounded-lg p-4 hover:border-blue-600 transition-colors ${hasAlert ? 'border-red-700' : 'border-border'}`}
           >
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
@@ -262,7 +262,7 @@ function MonitorGrid({ configs, feed, onSelectMonitor }: {
               {c.high > 0 && <span className="text-orange-400">{c.high} high</span>}
               {c.escalated > 0 && <span className="text-red-300">🚨 {c.escalated} escalated</span>}
             </div>
-            <div className="mt-2 flex items-center gap-1 text-xs text-blue-400">
+            <div className="mt-2 flex items-center gap-1 text-xs text-primary">
               <span>View feed</span><ChevronRight size={12} />
             </div>
           </button>
@@ -333,7 +333,7 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
       {/* Escalate to Case dialog */}
       <Dialog open={escalateToCaseEntry !== null} onOpenChange={(o) => { if (!o) setEscalateToCaseEntry(null); }}>
         <DialogContent className="bg-background border-border text-foreground max-w-md">
-          <DialogHeader><DialogTitle className="text-foreground text-sm flex items-center gap-2"><FileText size={14} className="text-blue-400" /> Escalate to Case</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="text-foreground text-sm flex items-center gap-2"><FileText size={14} className="text-primary" /> Escalate to Case</DialogTitle></DialogHeader>
           <p className="text-xs text-muted-foreground mb-3">A new case will be created in Case Management and this RAZOR entry will be marked as escalated.</p>
           <div className="space-y-3">
             <div>
@@ -385,7 +385,7 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
             {DISMISS_REASONS.map(r => (
               <button key={r} onClick={() => setDismissReason(r)}
                 className={`text-xs px-2 py-1.5 rounded border text-left transition-colors ${
-                  dismissReason === r ? "border-blue-500 bg-blue-900/30 text-blue-300" : "border-border text-muted-foreground hover:border-gray-500"
+                  dismissReason === r ? "border-blue-500 bg-blue-900/30 text-primary" : "border-border text-muted-foreground hover:border-border"
                 }`}>{r}</button>
             ))}
           </div>
@@ -413,9 +413,9 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
       </div>
       <div className="space-y-2">
         {entries.length === 0 ? (
-          <div className="text-center py-10 text-gray-500">No entries for this monitor.</div>
+          <div className="text-center py-10 text-muted-foreground">No entries for this monitor.</div>
         ) : entries.map((e: any) => (
-          <div key={e.id} className={`bg-background border border-gray-800 rounded-lg p-3 ${e.dismissed ? 'opacity-40' : ''}`}>
+          <div key={e.id} className={`bg-background border border-border rounded-lg p-3 ${e.dismissed ? 'opacity-40' : ''}`}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -424,7 +424,7 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
                   {e.escalated && <Badge className="bg-red-900 text-red-300 text-[10px]">ESCALATED</Badge>}
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">{e.summary}</p>
-                <div className="flex items-center gap-3 mt-1.5 text-[10px] text-gray-500 flex-wrap">
+                <div className="flex items-center gap-3 mt-1.5 text-[10px] text-muted-foreground flex-wrap">
                   {e.source && <span>Source: {e.source}</span>}
                   {e.location && <span className="flex items-center gap-0.5"><MapPin size={9} />{e.location}</span>}
                   <span>{timeAgo(Number(e.created_at))}</span>
@@ -436,7 +436,7 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
                   {!e.escalated && (
                     <>
                       <Button size="sm" variant="outline" onClick={() => openEscalateToCase(e)}
-                        className="h-7 text-xs border-blue-700 text-blue-400 hover:bg-blue-900/20" title="Create case from this entry">
+                        className="h-7 text-xs border-blue-700 text-primary hover:bg-primary/10" title="Create case from this entry">
                         <FileText size={11} className="mr-1" /> Case
                       </Button>
                       <Button size="sm" variant="outline" onClick={() => handleEscalate(e.id)}
@@ -446,7 +446,7 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
                     </>
                   )}
                   <Button size="sm" variant="ghost" onClick={() => { setDismissTarget(e.id); setDismissReason(""); }}
-                    className="h-7 text-xs text-gray-500 hover:text-foreground" title="Dismiss with reason">
+                    className="h-7 text-xs text-muted-foreground hover:text-foreground" title="Dismiss with reason">
                     <X size={12} />
                   </Button>
                 </div>
@@ -538,7 +538,7 @@ function SearchBuilder() {
   return (
     <div className="space-y-4">
       {/* Sub-tabs */}
-      <div className="flex gap-1 bg-background border border-gray-800 rounded-lg p-1">
+      <div className="flex gap-1 bg-background border border-border rounded-lg p-1">
         {(["search", "saved", "history"] as const).map(t => (
           <button key={t} onClick={() => setSearchTab(t)}
             className={`flex-1 px-3 py-1.5 rounded text-xs font-medium flex items-center justify-center gap-1.5 ${searchTab === t ? "bg-blue-600 text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
@@ -552,9 +552,9 @@ function SearchBuilder() {
       {/* Search Tab */}
       {searchTab === "search" && (
         <>
-          <div className="bg-background border border-gray-800 rounded-lg p-4">
+          <div className="bg-background border border-border rounded-lg p-4">
             <h2 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
-              <Search size={14} className="text-blue-400" /> RAZOR Search Builder
+              <Search size={14} className="text-primary" /> RAZOR Search Builder
               <span className="text-[10px] text-green-400 ml-auto">Results stored in database</span>
             </h2>
             <div className="flex gap-3 flex-wrap">
@@ -613,7 +613,7 @@ function SearchBuilder() {
                       <SelectItem value="weekly" className="text-foreground">Weekly</SelectItem>
                     </SelectContent>
                   </Select></div>
-                <div className="text-[10px] text-gray-500">Query: "{query}" | Region: {region} | Severity: {severity}</div>
+                <div className="text-[10px] text-muted-foreground">Query: "{query}" | Region: {region} | Severity: {severity}</div>
                 <Button onClick={handleSave} disabled={!saveName.trim()} className="w-full bg-blue-600 hover:bg-blue-700">
                   <Save size={14} className="mr-1" /> Save Search
                 </Button>
@@ -626,15 +626,15 @@ function SearchBuilder() {
             <div className="space-y-2">
               <p className="text-xs text-muted-foreground">{searchResults.length} results (stored in database)</p>
               {searchResults.map((e: any) => (
-                <div key={e.id} className="bg-background border border-gray-800 rounded-lg p-3">
+                <div key={e.id} className="bg-background border border-border rounded-lg p-3">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${SEVERITY_COLORS[e.severity] ?? ''}`}>{e.severity}</span>
                     <span className="text-sm font-medium text-foreground">{e.title}</span>
-                    <span className="text-[10px] text-gray-500 bg-card px-1.5 py-0.5 rounded">{e.monitor_id}</span>
+                    <span className="text-[10px] text-muted-foreground bg-card px-1.5 py-0.5 rounded">{e.monitor_id}</span>
                     {e.region && <span className={`text-[10px] ${REGION_COLORS[e.region] ?? 'text-muted-foreground'}`}>{e.region}</span>}
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">{e.summary}</p>
-                  <div className="text-[10px] text-gray-600 mt-1">{timeAgo(Number(e.created_at))}</div>
+                  <div className="text-[10px] text-muted-foreground mt-1">{timeAgo(Number(e.created_at))}</div>
                 </div>
               ))}
             </div>
@@ -646,19 +646,19 @@ function SearchBuilder() {
       {searchTab === "saved" && (
         <div className="space-y-2">
           {savedSearches.length === 0 ? (
-            <div className="text-center py-10 text-gray-500">No saved searches yet. Run a search and click Save.</div>
+            <div className="text-center py-10 text-muted-foreground">No saved searches yet. Run a search and click Save.</div>
           ) : savedSearches.map((s: any) => (
-            <div key={s.id} className="bg-background border border-gray-800 rounded-lg p-3">
+            <div key={s.id} className="bg-background border border-border rounded-lg p-3">
               <div className="flex items-center gap-2">
-                <Bookmark size={14} className="text-blue-400" />
+                <Bookmark size={14} className="text-primary" />
                 <span className="text-sm font-medium text-foreground flex-1">{s.name}</span>
-                <Badge className={`text-[10px] ${s.cadence === 'manual' ? 'bg-gray-700 text-foreground' : 'bg-green-900 text-green-300'}`}>
+                <Badge className={`text-[10px] ${s.cadence === 'manual' ? 'bg-muted text-foreground' : 'bg-green-900 text-green-300'}`}>
                   {s.cadence === 'manual' ? 'Manual' : s.cadence}
                 </Badge>
                 {s.isActive && <span className="w-2 h-2 rounded-full bg-green-500" />}
               </div>
               {s.description && <p className="text-xs text-muted-foreground mt-1">{s.description}</p>}
-              <div className="text-[10px] text-gray-500 mt-1">
+              <div className="text-[10px] text-muted-foreground mt-1">
                 Query: "{s.query}" | Region: {s.region || 'ALL'} | Severity: {s.severity || 'ALL'}
                 {s.lastRunAt && <> | Last run: {timeAgo(Number(s.lastRunAt))}</>}
               </div>
@@ -689,15 +689,15 @@ function SearchBuilder() {
       {searchTab === "history" && (
         <div className="space-y-2">
           {searchHistory.length === 0 ? (
-            <div className="text-center py-10 text-gray-500">No search history yet. Execute a search to see results here.</div>
+            <div className="text-center py-10 text-muted-foreground">No search history yet. Execute a search to see results here.</div>
           ) : searchHistory.map((h: any) => (
-            <div key={h.id} className="bg-background border border-gray-800 rounded-lg p-3">
+            <div key={h.id} className="bg-background border border-border rounded-lg p-3">
               <div className="flex items-center gap-2">
                 <History size={14} className="text-muted-foreground" />
                 <span className="text-sm text-foreground flex-1">"{h.query}"</span>
-                <Badge className="bg-blue-900 text-blue-300 text-[10px]">{h.resultCount} results</Badge>
+                <Badge className="bg-blue-900 text-primary text-[10px]">{h.resultCount} results</Badge>
               </div>
-              <div className="text-[10px] text-gray-500 mt-1">
+              <div className="text-[10px] text-muted-foreground mt-1">
                 {h.region && <>Region: {h.region} | </>}
                 {h.severity && <>Severity: {h.severity} | </>}
                 By: {h.executedBy} | {timeAgo(Number(h.executedAt))}
@@ -740,17 +740,17 @@ function RazorAI() {
   };
 
   return (
-    <div className="bg-background border border-gray-800 rounded-lg flex flex-col" style={{ minHeight: 500 }}>
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-800">
-        <Bot size={16} className="text-blue-400" />
+    <div className="bg-background border border-border rounded-lg flex flex-col" style={{ minHeight: 500 }}>
+      <div className="flex items-center gap-2 px-4 py-3 border-b border-border">
+        <Bot size={16} className="text-primary" />
         <span className="text-sm font-semibold text-foreground">RAZOR Sentinel — AI Intelligence Analyst</span>
-        <Badge className="bg-blue-900 text-blue-300 text-[10px] ml-auto">ONLINE</Badge>
+        <Badge className="bg-blue-900 text-primary text-[10px] ml-auto">ONLINE</Badge>
       </div>
       <div className="flex-1 overflow-y-auto p-4 space-y-3" style={{ maxHeight: 420 }}>
         {messages.map((m, i) => (
           <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
             <div className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${m.role === "user" ? "bg-blue-600 text-foreground" : "bg-card text-foreground"}`}>
-              {m.role === "assistant" && <div className="text-[10px] text-blue-400 font-semibold mb-1">SENTINEL</div>}
+              {m.role === "assistant" && <div className="text-[10px] text-primary font-semibold mb-1">SENTINEL</div>}
               <p className="whitespace-pre-wrap">{m.content}</p>
             </div>
           </div>
@@ -758,14 +758,14 @@ function RazorAI() {
         {isLoading && (
           <div className="flex justify-start">
             <div className="bg-card rounded-lg px-3 py-2 text-sm text-muted-foreground">
-              <div className="text-[10px] text-blue-400 font-semibold mb-1">SENTINEL</div>
+              <div className="text-[10px] text-primary font-semibold mb-1">SENTINEL</div>
               Analysing…
             </div>
           </div>
         )}
         <div ref={bottomRef} />
       </div>
-      <div className="p-3 border-t border-gray-800 flex gap-2">
+      <div className="p-3 border-t border-border flex gap-2">
         <Input
           value={input}
           onChange={e => setInput(e.target.value)}
@@ -806,7 +806,7 @@ function EscalationsView({ feed, onRefresh }: { feed: any[]; onRefresh: () => vo
         </Button>
       </div>
       {escalated.length === 0 ? (
-        <div className="text-center py-16 text-gray-500">
+        <div className="text-center py-16 text-muted-foreground">
           <AlertTriangle size={32} className="mx-auto mb-2 opacity-30" />
           No active escalations.
         </div>
@@ -819,7 +819,7 @@ function EscalationsView({ feed, onRefresh }: { feed: any[]; onRefresh: () => vo
                 <span className="text-sm font-bold text-foreground">{e.title}</span>
               </div>
               <p className="text-xs text-foreground">{e.summary}</p>
-              <div className="flex items-center gap-3 mt-2 text-[10px] text-gray-500 flex-wrap">
+              <div className="flex items-center gap-3 mt-2 text-[10px] text-muted-foreground flex-wrap">
                 <span className="bg-card px-1.5 py-0.5 rounded">{e.monitor_id}</span>
                 {e.region && <span className={REGION_COLORS[e.region] ?? 'text-muted-foreground'}>{e.region}</span>}
                 {e.location && <span className="flex items-center gap-0.5"><MapPin size={9} />{e.location}</span>}
@@ -873,7 +873,7 @@ function ShiftBriefView() {
 
   return (
     <div className="space-y-4">
-      <div className="bg-background border border-gray-800 rounded-lg p-4">
+      <div className="bg-background border border-border rounded-lg p-4">
         <div className="flex items-center gap-3 flex-wrap">
           <Select value={shiftType} onValueChange={setShiftType}>
             <SelectTrigger className="w-40 bg-card border-border text-foreground">
@@ -891,15 +891,15 @@ function ShiftBriefView() {
         </div>
       </div>
       {briefs.length === 0 ? (
-        <div className="text-center py-16 text-gray-500">No shift briefs generated yet. Click "Generate Shift Brief" to create one.</div>
+        <div className="text-center py-16 text-muted-foreground">No shift briefs generated yet. Click "Generate Shift Brief" to create one.</div>
       ) : briefs.map((b: any) => (
-        <div key={b.id} className="bg-background border border-gray-800 rounded-lg p-4">
+        <div key={b.id} className="bg-background border border-border rounded-lg p-4">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
-              <FileText size={14} className="text-blue-400" />
+              <FileText size={14} className="text-primary" />
               <span className="text-sm font-semibold text-foreground">{b.shift_type}</span>
             </div>
-            <div className="text-xs text-gray-500">{timeAgo(Number(b.created_at))} · by {b.generated_by}</div>
+            <div className="text-xs text-muted-foreground">{timeAgo(Number(b.created_at))} · by {b.generated_by}</div>
           </div>
           <pre className="text-xs text-foreground whitespace-pre-wrap font-mono bg-card/50 rounded p-3 max-h-80 overflow-y-auto">{b.content}</pre>
           <div className="flex justify-end mt-3">
@@ -995,24 +995,24 @@ function WatchlistView() {
 
       <div className="space-y-2">
         {watchlist.length === 0 ? (
-          <div className="text-center py-16 text-gray-500">No watchlist entries.</div>
+          <div className="text-center py-16 text-muted-foreground">No watchlist entries.</div>
         ) : watchlist.map((w: any) => (
-          <div key={w.id} className={`bg-background border border-gray-800 rounded-lg p-3 ${w.status !== 'active' ? 'opacity-50' : ''}`}>
+          <div key={w.id} className={`bg-background border border-border rounded-lg p-3 ${w.status !== 'active' ? 'opacity-50' : ''}`}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-base">{CATEGORY_ICONS[w.category] ?? '📌'}</span>
                   <span className="text-sm font-semibold text-foreground">{w.subject}</span>
                   <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${SEVERITY_COLORS[w.priority] ?? ''}`}>{w.priority}</span>
-                  <span className="text-[10px] text-gray-500 capitalize">{w.category}</span>
+                  <span className="text-[10px] text-muted-foreground capitalize">{w.category}</span>
                   {w.region && <span className={`text-[10px] ${REGION_COLORS[w.region] ?? 'text-muted-foreground'}`}>{w.region}</span>}
                 </div>
                 {w.description && <p className="text-xs text-muted-foreground mt-1">{w.description}</p>}
-                {w.linked_monitors && <p className="text-[10px] text-blue-400 mt-1">Monitors: {w.linked_monitors}</p>}
-                <div className="text-[10px] text-gray-600 mt-1">Added by {w.created_by} · {timeAgo(Number(w.created_at))}</div>
+                {w.linked_monitors && <p className="text-[10px] text-primary mt-1">Monitors: {w.linked_monitors}</p>}
+                <div className="text-[10px] text-muted-foreground mt-1">Added by {w.created_by} · {timeAgo(Number(w.created_at))}</div>
               </div>
               {w.status === 'active' && (
-                <Button size="sm" variant="ghost" onClick={() => handleArchive(w.id)} className="h-7 text-xs text-gray-500 hover:text-foreground flex-shrink-0">
+                <Button size="sm" variant="ghost" onClick={() => handleArchive(w.id)} className="h-7 text-xs text-muted-foreground hover:text-foreground flex-shrink-0">
                   Archive
                 </Button>
               )}
@@ -1132,16 +1132,16 @@ function GeoMapView({ feed }: { feed: any[] }) {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
-            <MapPin size={16} className="text-blue-400" /> Geo-Intelligence Map
+            <MapPin size={16} className="text-primary" /> Geo-Intelligence Map
           </h2>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             {filteredEntries.length} of {geoEntries.length} geo-tagged entries plotted
-            {noGeoCount > 0 && <span className="ml-1 text-gray-600">({noGeoCount} without coordinates)</span>}
+            {noGeoCount > 0 && <span className="ml-1 text-muted-foreground">({noGeoCount} without coordinates)</span>}
           </p>
         </div>
         {/* Filters */}
         <div className="flex items-center gap-2 flex-wrap">
-          <Filter size={12} className="text-gray-500" />
+          <Filter size={12} className="text-muted-foreground" />
           <select
             value={filterSeverity}
             onChange={e => setFilterSeverity(e.target.value)}
@@ -1173,7 +1173,7 @@ function GeoMapView({ feed }: { feed: any[] }) {
           <div key={sev} className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <div className="w-3 h-3 rounded-full" style={{ background: SEVERITY_MARKER_COLORS[sev] }} />
             <span className="capitalize">{sev}</span>
-            <span className="text-gray-600">({count})</span>
+            <span className="text-muted-foreground">({count})</span>
           </div>
         ))}
       </div>
@@ -1181,7 +1181,7 @@ function GeoMapView({ feed }: { feed: any[] }) {
       {/* Map + side panel */}
       <div className="flex gap-4">
         {/* Map */}
-        <div className="flex-1 rounded-xl overflow-hidden border border-gray-800" style={{ minHeight: 520 }}>
+        <div className="flex-1 rounded-xl overflow-hidden border border-border" style={{ minHeight: 520 }}>
           <MapView
             className="w-full h-[520px]"
             initialCenter={{ lat: 20, lng: 0 }}
@@ -1192,19 +1192,19 @@ function GeoMapView({ feed }: { feed: any[] }) {
 
         {/* Selected entry detail panel */}
         {selectedEntry && (
-          <div className="w-72 shrink-0 bg-background border border-gray-800 rounded-xl p-4 space-y-3">
+          <div className="w-72 shrink-0 bg-background border border-border rounded-xl p-4 space-y-3">
             <div className="flex items-start justify-between">
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${SEVERITY_COLORS[selectedEntry.severity] ?? "bg-gray-700 text-foreground"}`}>
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${SEVERITY_COLORS[selectedEntry.severity] ?? "bg-muted text-foreground"}`}>
                 {selectedEntry.severity?.toUpperCase()}
               </span>
-              <button onClick={() => setSelectedEntry(null)} className="text-gray-600 hover:text-foreground">
+              <button onClick={() => setSelectedEntry(null)} className="text-muted-foreground hover:text-foreground">
                 <X size={14} />
               </button>
             </div>
             <div>
               <div className="text-sm font-semibold text-foreground leading-snug">{selectedEntry.title}</div>
               {selectedEntry.location && (
-                <div className="flex items-center gap-1 text-xs text-blue-400 mt-1">
+                <div className="flex items-center gap-1 text-xs text-primary mt-1">
                   <MapPin size={10} /> {selectedEntry.location}
                 </div>
               )}
@@ -1212,7 +1212,7 @@ function GeoMapView({ feed }: { feed: any[] }) {
             {selectedEntry.summary && (
               <p className="text-xs text-muted-foreground leading-relaxed">{selectedEntry.summary}</p>
             )}
-            <div className="space-y-1 text-[10px] text-gray-600">
+            <div className="space-y-1 text-[10px] text-muted-foreground">
               {selectedEntry.region && <div>Region: <span className={REGION_COLORS[selectedEntry.region] ?? "text-muted-foreground"}>{selectedEntry.region}</span></div>}
               {selectedEntry.monitor_id && <div>Monitor: <span className="text-muted-foreground">{selectedEntry.monitor_id}</span></div>}
               {selectedEntry.source && <div>Source: <span className="text-muted-foreground">{selectedEntry.source}</span></div>}
@@ -1220,7 +1220,7 @@ function GeoMapView({ feed }: { feed: any[] }) {
             </div>
             {selectedEntry.source_url && (
               <a href={selectedEntry.source_url} target="_blank" rel="noopener noreferrer"
-                className="flex items-center gap-1 text-xs text-blue-400 hover:text-blue-300">
+                className="flex items-center gap-1 text-xs text-primary hover:text-primary">
                 <ExternalLink size={10} /> View source
               </a>
             )}
@@ -1235,7 +1235,7 @@ function GeoMapView({ feed }: { feed: any[] }) {
 
       {/* No geo data notice */}
       {geoEntries.length === 0 && (
-        <div className="text-center py-12 text-gray-600">
+        <div className="text-center py-12 text-muted-foreground">
           <MapPin size={32} className="mx-auto mb-3 opacity-30" />
           <p className="text-sm">No geo-tagged entries yet.</p>
           <p className="text-xs mt-1">Add entries with a location field — coordinates are auto-resolved.</p>
@@ -1353,7 +1353,7 @@ function FeedSourcesView() {
           <Button size="sm" variant="outline" className="h-8 text-xs bg-transparent border-border text-foreground" onClick={() => refetch()} disabled={isLoading}>
             <RefreshCw size={12} className={`mr-1 ${isLoading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
-          <Button size="sm" variant="outline" className="h-8 text-xs bg-transparent border-blue-700/50 text-blue-300" onClick={() => pollMut.mutate()} disabled={pollMut.isPending}>
+          <Button size="sm" variant="outline" className="h-8 text-xs bg-transparent border-blue-700/50 text-primary" onClick={() => pollMut.mutate()} disabled={pollMut.isPending}>
             {pollMut.isPending ? <RefreshCw size={12} className="animate-spin mr-1" /> : <Rss size={12} className="mr-1" />}
             Poll All Now
           </Button>
@@ -1399,17 +1399,17 @@ function FeedSourcesView() {
         </div>
       )}
 
-      <div className="bg-background border border-gray-800 rounded-lg overflow-hidden">
+      <div className="bg-background border border-border rounded-lg overflow-hidden">
         {isLoading ? (
-          <div className="py-10 text-center text-gray-500">Loading feed sources...</div>
+          <div className="py-10 text-center text-muted-foreground">Loading feed sources...</div>
         ) : feeds.length === 0 ? (
-          <div className="py-10 text-center text-gray-500"><Rss size={28} className="mx-auto mb-2 opacity-30" /><div>No feed sources configured</div></div>
+          <div className="py-10 text-center text-muted-foreground"><Rss size={28} className="mx-auto mb-2 opacity-30" /><div>No feed sources configured</div></div>
         ) : (
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-gray-800">
+              <tr className="border-b border-border">
                 {["Status", "Name", "Monitor", "Region", "Last Polled", "Entries", "Errors", "Actions"].map(h => (
-                  <th key={h} className="px-4 py-2.5 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-wide">{h}</th>
+                  <th key={h} className="px-4 py-2.5 text-left text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">{h}</th>
                 ))}
               </tr>
             </thead>
@@ -1423,7 +1423,7 @@ function FeedSourcesView() {
                   </td>
                   <td className="px-4 py-2.5">
                     <div className="text-xs font-medium text-foreground">{feed.name}</div>
-                    <div className="text-[10px] text-gray-500 truncate max-w-[200px]">{feed.feed_url}</div>
+                    <div className="text-[10px] text-muted-foreground truncate max-w-[200px]">{feed.feed_url}</div>
                   </td>
                   <td className="px-4 py-2.5"><span className="text-[10px] bg-card text-foreground px-2 py-0.5 rounded">{feed.monitor_id}</span></td>
                   <td className="px-4 py-2.5"><span className={`text-[10px] font-medium ${REGION_COLORS[feed.region] ?? 'text-muted-foreground'}`}>{feed.region}</span></td>
@@ -1438,7 +1438,7 @@ function FeedSourcesView() {
                     ) : <span className="text-[10px] text-green-400">OK</span>}
                   </td>
                   <td className="px-4 py-2.5">
-                    <button onClick={() => { if (confirm(`Remove "${feed.name}"?`)) deleteMut.mutate({ id: feed.id }); }} className="text-gray-600 hover:text-red-400">
+                    <button onClick={() => { if (confirm(`Remove "${feed.name}"?`)) deleteMut.mutate({ id: feed.id }); }} className="text-muted-foreground hover:text-red-400">
                       <Trash2 size={13} />
                     </button>
                   </td>
@@ -1533,12 +1533,12 @@ export default function Razor() {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-950 text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       {/* Header */}
-      <div className="bg-background border-b border-gray-800 px-6 py-3">
+      <div className="bg-background border-b border-border px-6 py-3">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-3">
-            <Shield className="text-blue-400" size={22} />
+            <Shield className="text-primary" size={22} />
             <div>
               <h1 className="text-xl font-bold text-foreground tracking-wide">RAZOR Intelligence</h1>
             <SopDownloadButton sopKey="razor-intelligence" label="SOP & Working Instructions" variant="compact" />
@@ -1561,7 +1561,7 @@ export default function Razor() {
                 ))}
               </select>
             </div>
-            <span className="text-[10px] text-gray-600 hidden sm:inline">
+            <span className="text-[10px] text-muted-foreground hidden sm:inline">
               Updated {lastRefreshed.toLocaleTimeString()}
             </span>
             <Button variant="ghost" size="sm" onClick={handleRefresh} className="text-muted-foreground hover:text-foreground h-7 text-xs">
@@ -1581,7 +1581,7 @@ export default function Razor() {
               {item.icon}
               {item.label}
               {item.badge !== undefined && item.badge > 0 && (
-                <span className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${item.id === 'escalations' ? 'bg-red-600 text-foreground' : 'bg-gray-700 text-foreground'}`}>
+                <span className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${item.id === 'escalations' ? 'bg-red-600 text-foreground' : 'bg-muted text-foreground'}`}>
                   {item.badge}
                 </span>
               )}
@@ -1621,7 +1621,7 @@ export default function Razor() {
         <DialogContent className="bg-background border-border text-foreground max-w-md">
           <DialogHeader>
             <DialogTitle className="text-foreground flex items-center gap-2">
-              <FolderOpen size={16} className="text-blue-400" /> Escalate to Case
+              <FolderOpen size={16} className="text-primary" /> Escalate to Case
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3 pt-1">

@@ -16,7 +16,7 @@ const SHIFT_COLORS: Record<string, string> = {
   "8am-6pm":   "bg-indigo-600 text-foreground",
   "9am-7pm":   "bg-teal-600 text-foreground",
   "10am-8pm":  "bg-sky-600 text-foreground",
-  "OFF":       "bg-gray-700 text-muted-foreground",
+  "OFF":       "bg-muted text-muted-foreground",
   "PTO":       "bg-amber-600 text-foreground",
   "LOA":       "bg-orange-700 text-foreground",
   "Sick":      "bg-red-700 text-foreground",
@@ -28,7 +28,7 @@ function shiftColor(shift: string): string {
   for (const [key, cls] of Object.entries(SHIFT_COLORS)) {
     if (shift.toLowerCase().includes(key.toLowerCase())) return cls;
   }
-  if (shift === "OFF") return "bg-gray-700 text-muted-foreground";
+  if (shift === "OFF") return "bg-muted text-muted-foreground";
   return "bg-blue-600 text-foreground";
 }
 
@@ -153,7 +153,7 @@ export default function CmsSchedule() {
   }, [analysts, regionMap]);
 
   const regionColors: Record<string, string> = {
-    APAC: "text-blue-400",
+    APAC: "text-primary",
     EMEA: "text-green-400",
     AMER: "text-purple-400",
     SOM: "text-amber-400",
@@ -161,15 +161,15 @@ export default function CmsSchedule() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-950 text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       {/* Header */}
-      <div className="bg-background border-b border-gray-800 px-6 py-4">
+      <div className="bg-background border-b border-border px-6 py-4">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-3">
             <button onClick={() => navigate("/cms")} className="text-muted-foreground hover:text-foreground">
               <ChevronLeft size={20} />
             </button>
-            <Calendar className="text-blue-400" size={22} />
+            <Calendar className="text-primary" size={22} />
             <div>
               <h1 className="text-xl font-bold text-foreground">Team Schedule 2026</h1>
               <p className="text-xs text-muted-foreground">Shift assignments across all regions</p>
@@ -198,7 +198,7 @@ export default function CmsSchedule() {
                 </SelectTrigger>
                 <SelectContent className="bg-card border-border">
                   {months.map(m => (
-                    <SelectItem key={m} value={m} className="text-foreground hover:bg-gray-700">{m}</SelectItem>
+                    <SelectItem key={m} value={m} className="text-foreground hover:bg-muted">{m}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -213,7 +213,7 @@ export default function CmsSchedule() {
               </SelectTrigger>
               <SelectContent className="bg-card border-border">
                 {REGIONS.map(r => (
-                  <SelectItem key={r} value={r} className="text-foreground hover:bg-gray-700">{r}</SelectItem>
+                  <SelectItem key={r} value={r} className="text-foreground hover:bg-muted">{r}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -246,8 +246,8 @@ export default function CmsSchedule() {
         {todayShift.length > 0 && (
           <div className="bg-background border border-blue-800/40 rounded-lg p-4">
             <div className="flex items-center gap-2 mb-3">
-              <Clock size={16} className="text-blue-400" />
-              <h2 className="text-sm font-semibold text-blue-300">Today's On-Shift Analysts</h2>
+              <Clock size={16} className="text-primary" />
+              <h2 className="text-sm font-semibold text-primary">Today's On-Shift Analysts</h2>
               <Badge className="bg-blue-600 text-foreground text-xs">{todayShift.length}</Badge>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -268,7 +268,7 @@ export default function CmsSchedule() {
         ) : analysts.length === 0 ? (
           <div className="text-center py-20 text-muted-foreground">No schedule data for this month.</div>
         ) : (
-          <div className="bg-background border border-gray-800 rounded-lg overflow-hidden">
+          <div className="bg-background border border-border rounded-lg overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-xs border-collapse" style={{ minWidth: `${Math.max(800, dates.length * 38 + 200)}px` }}>
                 <thead>
@@ -285,8 +285,8 @@ export default function CmsSchedule() {
                       const isHoliday = !!holidayMap[d];
                       return (
                         <th key={d} className={`px-1 py-2 text-center border-r border-border/50 min-w-[36px] ${isToday ? 'bg-blue-900/40' : isHoliday ? 'bg-pink-900/20' : isWeekend ? 'bg-gray-750' : ''}`}>
-                          <div className={`font-bold ${isToday ? 'text-blue-300' : isHoliday ? 'text-pink-400' : 'text-foreground'}`}>{dayNum}</div>
-                          <div className={`text-gray-500 text-[10px] ${isToday ? 'text-blue-400' : ''}`}>{dayOfWeek}</div>
+                          <div className={`font-bold ${isToday ? 'text-primary' : isHoliday ? 'text-pink-400' : 'text-foreground'}`}>{dayNum}</div>
+                          <div className={`text-muted-foreground text-[10px] ${isToday ? 'text-primary' : ''}`}>{dayOfWeek}</div>
                         </th>
                       );
                     })}
@@ -304,7 +304,7 @@ export default function CmsSchedule() {
                         </td>
                       </tr>
                       {regionAnalysts.map((analyst, ai) => (
-                        <tr key={analyst} className={`border-b border-gray-800/50 hover:bg-card/30 ${ai % 2 === 0 ? 'bg-background' : 'bg-background/60'}`}>
+                        <tr key={analyst} className={`border-b border-border/50 hover:bg-card/30 ${ai % 2 === 0 ? 'bg-background' : 'bg-background/60'}`}>
                           <td className="sticky left-0 z-10 bg-inherit px-3 py-1 border-r border-border font-medium text-foreground whitespace-nowrap">
                             {analyst}
                           </td>
@@ -313,13 +313,13 @@ export default function CmsSchedule() {
                             const isToday = d === today;
                             const isHoliday = !!holidayMap[d];
                             return (
-                              <td key={d} className={`px-0.5 py-0.5 text-center border-r border-gray-800/30 ${isToday ? 'bg-blue-900/20' : isHoliday ? 'bg-pink-900/10' : ''}`}>
+                              <td key={d} className={`px-0.5 py-0.5 text-center border-r border-border/30 ${isToday ? 'bg-blue-900/20' : isHoliday ? 'bg-pink-900/10' : ''}`}>
                                 {shift ? (
                                   <span className={`inline-block rounded px-1 py-0.5 text-[10px] font-medium leading-tight ${shiftColor(shift)}`} title={shift}>
                                     {shiftLabel(shift)}
                                   </span>
                                 ) : (
-                                  <span className="text-gray-700">—</span>
+                                  <span className="text-foreground">—</span>
                                 )}
                               </td>
                             );
@@ -336,7 +336,7 @@ export default function CmsSchedule() {
 
         {/* Coverage Summary */}
         {coverageStats.length > 0 && (
-          <div className="bg-background border border-gray-800 rounded-lg p-4">
+          <div className="bg-background border border-border rounded-lg p-4">
             <h2 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
               <Users size={14} className="text-green-400" />
               Coverage Summary — {selectedMonth}
@@ -362,7 +362,7 @@ export default function CmsSchedule() {
         )}
 
         {/* Legend */}
-        <div className="bg-background border border-gray-800 rounded-lg p-4">
+        <div className="bg-background border border-border rounded-lg p-4">
           <h3 className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wider">Shift Legend</h3>
           <div className="flex flex-wrap gap-2">
             {Object.entries(SHIFT_COLORS).map(([shift, cls]) => (

@@ -15,7 +15,7 @@ import {
 
 const STATUS_COLORS: Record<string, string> = {
   pending: "text-amber-400 bg-amber-400/10",
-  in_review: "text-blue-400 bg-blue-400/10",
+  in_review: "text-primary bg-blue-400/10",
   approved: "text-emerald-400 bg-emerald-400/10",
   rejected: "text-red-400 bg-red-400/10",
   revision_requested: "text-orange-400 bg-orange-400/10",
@@ -81,7 +81,7 @@ export default function ReviewWorkflow() {
         {[
           { label: "Total Reviews", value: stats.total, color: "text-foreground" },
           { label: "Pending", value: stats.pending, color: "text-amber-400" },
-          { label: "In Review", value: stats.inReview, color: "text-blue-400" },
+          { label: "In Review", value: stats.inReview, color: "text-primary" },
           { label: "Approved", value: stats.approved, color: "text-emerald-400" },
           { label: "Rejected", value: stats.rejected, color: "text-red-400" },
         ].map(s => (

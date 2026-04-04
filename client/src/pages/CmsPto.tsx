@@ -70,12 +70,12 @@ export default function CmsPto() {
   const totalDays = approved.reduce((s, r) => s + (r.days ?? 0), 0);
 
   return (
-    <div className="min-h-screen bg-[#0d1117] text-foreground p-6">
+    <div className="min-h-screen bg-background text-foreground p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <Link href="/cms">
-            <Button variant="outline" size="sm" className="border-[#30363d] text-muted-foreground hover:text-foreground bg-transparent h-8 w-8 p-0">
+            <Button variant="outline" size="sm" className="border-border text-muted-foreground hover:text-foreground bg-transparent h-8 w-8 p-0">
               <ArrowLeft size={14} />
             </Button>
           </Link>
@@ -86,26 +86,26 @@ export default function CmsPto() {
         </div>
         <div className="flex items-center gap-2">
           <Select value={regionFilter} onValueChange={setRegionFilter}>
-            <SelectTrigger className="w-28 bg-[#161b22] border-[#30363d] text-foreground h-9">
+            <SelectTrigger className="w-28 bg-card border-border text-foreground h-9">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="bg-[#161b22] border-[#30363d]">
+            <SelectContent className="bg-card border-border">
               <SelectItem value="all">All Regions</SelectItem>
               {["EMEA", "APAC", "AMER"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-28 bg-[#161b22] border-[#30363d] text-foreground h-9">
+            <SelectTrigger className="w-28 bg-card border-border text-foreground h-9">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="bg-[#161b22] border-[#30363d]">
+            <SelectContent className="bg-card border-border">
               <SelectItem value="all">All Status</SelectItem>
               <SelectItem value="pending">Pending</SelectItem>
               <SelectItem value="approved">Approved</SelectItem>
               <SelectItem value="rejected">Rejected</SelectItem>
             </SelectContent>
           </Select>
-          <Button size="sm" onClick={() => setAddOpen(true)} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-foreground">
+          <Button size="sm" onClick={() => setAddOpen(true)} className="bg-primary hover:bg-[#1a7fd4] text-foreground">
             <Plus size={14} className="mr-1.5" /> Request PTO
           </Button>
         </div>
@@ -116,9 +116,9 @@ export default function CmsPto() {
         {[
           { label: "Pending Approval", value: pending.length, icon: <Clock size={16} />, color: "#ffa502" },
           { label: "Approved Requests", value: approved.length, icon: <CheckCircle2 size={16} />, color: "#2ed573" },
-          { label: "Total Days Approved", value: `${totalDays}d`, icon: <Calendar size={16} />, color: "#1e90ff" },
+          { label: "Total Days Approved", value: `${totalDays}d`, icon: <Calendar size={16} />, color: "var(--primary)" },
         ].map(s => (
-          <div key={s.label} className="bg-[#161b22] border border-[#30363d] rounded-lg p-4 flex items-center gap-3">
+          <div key={s.label} className="bg-card border border-border rounded-lg p-4 flex items-center gap-3">
             <div className="p-2 rounded-lg" style={{ background: `${s.color}22`, color: s.color }}>{s.icon}</div>
             <div>
               <div className="text-xl font-bold text-foreground">{s.value}</div>
@@ -136,7 +136,7 @@ export default function CmsPto() {
           </h3>
           <div className="space-y-2">
             {pending.map(r => (
-              <div key={r.id} className="bg-[#161b22] border border-[#ffa502]/30 rounded-lg px-4 py-3 flex items-center gap-3">
+              <div key={r.id} className="bg-card border border-[#ffa502]/30 rounded-lg px-4 py-3 flex items-center gap-3">
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-foreground text-sm">{r.memberName ?? r.memberEmail}</span>
@@ -145,7 +145,7 @@ export default function CmsPto() {
                   </div>
                   <div className="text-xs text-muted-foreground mt-0.5">
                     {r.startDate ? new Date(r.startDate).toLocaleDateString() : "?"} → {r.endDate ? new Date(r.endDate).toLocaleDateString() : "?"} ({r.days ?? 1} day{(r.days ?? 1) !== 1 ? "s" : ""})
-                    {r.notes && <span className="ml-2 text-gray-500">· {r.notes}</span>}
+                    {r.notes && <span className="ml-2 text-muted-foreground">· {r.notes}</span>}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -167,14 +167,14 @@ export default function CmsPto() {
         <h3 className="text-sm font-semibold text-foreground mb-2">All Requests</h3>
         {isLoading && <div className="text-center py-8 text-muted-foreground">Loading...</div>}
         {!isLoading && requests.length === 0 && (
-          <div className="text-center py-10 text-gray-500">
+          <div className="text-center py-10 text-muted-foreground">
             <Calendar size={28} className="mx-auto mb-2 opacity-40" />
             <p>No PTO requests found.</p>
           </div>
         )}
         <div className="space-y-1.5">
           {requests.map(r => (
-            <div key={r.id} className="bg-[#161b22] border border-[#30363d] rounded-lg px-4 py-2.5 flex items-center gap-3">
+            <div key={r.id} className="bg-card border border-border rounded-lg px-4 py-2.5 flex items-center gap-3">
               <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: STATUS_COLORS[r.status ?? "pending"] }} />
               <span className="text-sm text-foreground w-36 flex-shrink-0 truncate">{r.memberName ?? r.memberEmail}</span>
               <Badge className="text-xs h-4 px-1.5 flex-shrink-0" style={{ background: `${REGION_COLORS[r.region ?? "EMEA"]}22`, color: REGION_COLORS[r.region ?? "EMEA"], borderColor: `${REGION_COLORS[r.region ?? "EMEA"]}44` }}>{r.region}</Badge>
@@ -184,7 +184,7 @@ export default function CmsPto() {
               </span>
               <span className="text-xs text-muted-foreground w-12 text-center">{r.days ?? 1}d</span>
               <Badge className="text-xs h-4 px-1.5 flex-shrink-0 capitalize" style={{ background: `${STATUS_COLORS[r.status ?? "pending"]}22`, color: STATUS_COLORS[r.status ?? "pending"], borderColor: `${STATUS_COLORS[r.status ?? "pending"]}44` }}>{r.status}</Badge>
-              {r.approvedBy && <span className="text-xs text-gray-500 w-24 truncate">by {r.approvedBy}</span>}
+              {r.approvedBy && <span className="text-xs text-muted-foreground w-24 truncate">by {r.approvedBy}</span>}
             </div>
           ))}
         </div>
@@ -192,7 +192,7 @@ export default function CmsPto() {
 
       {/* Add PTO Dialog */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent className="bg-[#161b22] border-[#30363d] text-foreground">
+        <DialogContent className="bg-card border-border text-foreground">
           <DialogHeader>
             <DialogTitle>Request PTO</DialogTitle>
           </DialogHeader>
@@ -203,10 +203,10 @@ export default function CmsPto() {
                 const m = teamList.find(t => t.email === v);
                 setForm(f => ({ ...f, memberEmail: v, memberName: m?.name ?? f.memberName, region: (m?.region ?? f.region) as any }));
               }}>
-                <SelectTrigger className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground">
+                <SelectTrigger className="mt-1 bg-background border-border text-foreground">
                   <SelectValue placeholder="Select member..." />
                 </SelectTrigger>
-                <SelectContent className="bg-[#161b22] border-[#30363d]">
+                <SelectContent className="bg-card border-border">
                   {teamList.map(m => <SelectItem key={m.email} value={m.email}>{m.name} ({m.region})</SelectItem>)}
                 </SelectContent>
               </Select>
@@ -214,25 +214,25 @@ export default function CmsPto() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-muted-foreground">Start Date</Label>
-                <Input type="date" value={form.startDate} onChange={e => setForm(f => ({ ...f, startDate: e.target.value }))} className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
+                <Input type="date" value={form.startDate} onChange={e => setForm(f => ({ ...f, startDate: e.target.value }))} className="mt-1 bg-background border-border text-foreground" />
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground">End Date</Label>
-                <Input type="date" value={form.endDate} onChange={e => setForm(f => ({ ...f, endDate: e.target.value }))} className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
+                <Input type="date" value={form.endDate} onChange={e => setForm(f => ({ ...f, endDate: e.target.value }))} className="mt-1 bg-background border-border text-foreground" />
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-muted-foreground">Days</Label>
-                <Input type="number" min="0.5" step="0.5" value={form.days} onChange={e => setForm(f => ({ ...f, days: e.target.value }))} className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
+                <Input type="number" min="0.5" step="0.5" value={form.days} onChange={e => setForm(f => ({ ...f, days: e.target.value }))} className="mt-1 bg-background border-border text-foreground" />
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground">Type</Label>
                 <Select value={form.type} onValueChange={v => setForm(f => ({ ...f, type: v as any }))}>
-                  <SelectTrigger className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground">
+                  <SelectTrigger className="mt-1 bg-background border-border text-foreground">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="bg-[#161b22] border-[#30363d]">
+                  <SelectContent className="bg-card border-border">
                     {Object.entries(TYPE_LABELS).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
                   </SelectContent>
                 </Select>
@@ -240,10 +240,10 @@ export default function CmsPto() {
             </div>
             <div>
               <Label className="text-xs text-muted-foreground">Notes</Label>
-              <Textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="Optional notes..." rows={2} className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground" />
+              <Textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="Optional notes..." rows={2} className="mt-1 bg-background border-border text-foreground" />
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" onClick={() => setAddOpen(false)} className="border-[#30363d] text-muted-foreground bg-transparent">Cancel</Button>
+              <Button variant="outline" onClick={() => setAddOpen(false)} className="border-border text-muted-foreground bg-transparent">Cancel</Button>
               <Button onClick={() => {
                 if (!form.memberEmail || !form.startDate || !form.endDate) return toast.error("Member, start and end dates required");
                 createMut.mutate({
@@ -256,7 +256,7 @@ export default function CmsPto() {
                   type: form.type,
                   notes: form.notes || undefined,
                 });
-              }} disabled={createMut.isPending} className="bg-[#1e90ff] hover:bg-[#1a7fd4] text-foreground">
+              }} disabled={createMut.isPending} className="bg-primary hover:bg-[#1a7fd4] text-foreground">
                 {createMut.isPending ? "Submitting..." : "Submit Request"}
               </Button>
             </div>

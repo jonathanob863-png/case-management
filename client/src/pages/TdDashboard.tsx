@@ -122,8 +122,8 @@ export default function TdDashboard() {
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          { label: "Total Tasks", value: stats.total, color: "#8b949e" },
-          { label: "In Progress", value: stats.inProgress, color: "#1e90ff" },
+          { label: "Total Tasks", value: stats.total, color: "var(--muted-foreground)" },
+          { label: "In Progress", value: stats.inProgress, color: "var(--primary)" },
           { label: "Completed", value: stats.completed, color: "#2ed573" },
           { label: "Overdue", value: stats.overdue, color: "#ff4757" },
         ].map(s => (

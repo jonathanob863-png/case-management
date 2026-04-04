@@ -34,7 +34,7 @@ const CORE_VIDEOS: VideoEntry[] = [
     thumbnail: `${CDN}/hub_thumb_f2b17254.jpg`,
     duration: "~25 sec",
     tag: "CORE",
-    tagColor: "bg-blue-500/20 text-blue-400 border-blue-500/30",
+    tagColor: "bg-blue-500/20 text-primary border-blue-500/30",
   },
   {
     id: "cms",
@@ -44,7 +44,7 @@ const CORE_VIDEOS: VideoEntry[] = [
     thumbnail: `${CDN}/cms_thumb_2b8f8339.jpg`,
     duration: "~18 sec",
     tag: "CORE",
-    tagColor: "bg-blue-500/20 text-blue-400 border-blue-500/30",
+    tagColor: "bg-blue-500/20 text-primary border-blue-500/30",
   },
   {
     id: "schedule",
@@ -54,7 +54,7 @@ const CORE_VIDEOS: VideoEntry[] = [
     thumbnail: `${CDN}/schedule_thumb_ab39ac1a.jpg`,
     duration: "~25 sec",
     tag: "CORE",
-    tagColor: "bg-blue-500/20 text-blue-400 border-blue-500/30",
+    tagColor: "bg-blue-500/20 text-primary border-blue-500/30",
   },
   {
     id: "razor",
@@ -299,7 +299,7 @@ const PLATFORM_VIDEOS: VideoEntry[] = [
     thumbnail: `${CDN}/identity_governance_thumb_2a468f2b.jpg`,
     duration: "~18 sec",
     tag: "PLATFORM",
-    tagColor: "bg-slate-500/20 text-muted-foreground border-slate-500/30",
+    tagColor: "bg-muted/20 text-muted-foreground border-border/30",
   },
   {
     id: "notification-rules",
@@ -309,7 +309,7 @@ const PLATFORM_VIDEOS: VideoEntry[] = [
     thumbnail: `${CDN}/notification_rules_thumb_34490ef4.jpg`,
     duration: "~18 sec",
     tag: "PLATFORM",
-    tagColor: "bg-slate-500/20 text-muted-foreground border-slate-500/30",
+    tagColor: "bg-muted/20 text-muted-foreground border-border/30",
   },
   {
     id: "workspace-integrations",
@@ -319,7 +319,7 @@ const PLATFORM_VIDEOS: VideoEntry[] = [
     thumbnail: `${CDN}/workspace_integrations_thumb_bfaa8085.jpg`,
     duration: "~18 sec",
     tag: "PLATFORM",
-    tagColor: "bg-slate-500/20 text-muted-foreground border-slate-500/30",
+    tagColor: "bg-muted/20 text-muted-foreground border-border/30",
   },
   {
     id: "service-requests",
@@ -329,7 +329,7 @@ const PLATFORM_VIDEOS: VideoEntry[] = [
     thumbnail: `${CDN}/service_requests_thumb_ede5fec0.jpg`,
     duration: "~18 sec",
     tag: "PLATFORM",
-    tagColor: "bg-slate-500/20 text-muted-foreground border-slate-500/30",
+    tagColor: "bg-muted/20 text-muted-foreground border-border/30",
   },
 ];
 
@@ -349,7 +349,7 @@ function VideoCard({ video }: { video: VideoEntry }) {
   const [playing, setPlaying] = useState(false);
 
   return (
-    <div className="rounded-xl overflow-hidden border border-white/10 bg-[#111827] flex flex-col">
+    <div className="rounded-xl overflow-hidden border border-white/10 bg-background flex flex-col">
       {/* Video player */}
       <div className="relative aspect-video bg-black">
         {playing ? (
@@ -414,7 +414,7 @@ export default function Videos() {
   const totalVideos = SECTIONS.reduce((sum, s) => sum + s.videos.length, 0) + 1;
 
   return (
-    <div className="min-h-screen bg-[#0a0f1e] text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="max-w-7xl mx-auto px-6 py-10">
         {/* Header */}
         <div className="mb-8">
@@ -438,7 +438,7 @@ export default function Videos() {
         </div>
 
         {/* Overview video */}
-        <div className="mb-12 rounded-2xl overflow-hidden border border-white/10 bg-[#111827]">
+        <div className="mb-12 rounded-2xl overflow-hidden border border-white/10 bg-background">
           <div className="relative aspect-video bg-black max-h-[480px]">
             {overviewPlaying ? (
               <video
@@ -474,7 +474,7 @@ export default function Videos() {
           <div className="p-5">
             <div className="flex items-center gap-3 mb-2">
               <h2 className="text-lg font-bold text-foreground">{OVERVIEW_VIDEO.title}</h2>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-blue-500/20 text-blue-400 border-blue-500/30">OVERVIEW</span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-blue-500/20 text-primary border-blue-500/30">OVERVIEW</span>
             </div>
             <p className="text-foreground/50 text-sm">{OVERVIEW_VIDEO.description}</p>
           </div>

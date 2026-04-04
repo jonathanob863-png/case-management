@@ -181,7 +181,7 @@ export default function Soc2Audit() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "#3b82f620", border: "1px solid #3b82f640" }}>
-            <Shield className="w-5 h-5 text-blue-400" />
+            <Shield className="w-5 h-5 text-primary" />
           </div>
           <div>
             <h2 className="text-xl font-bold text-foreground">SOC 2 Type II Readiness</h2>
@@ -218,7 +218,7 @@ export default function Soc2Audit() {
       <div className="rounded-xl p-4" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}>
         <div className="flex justify-between items-center mb-2">
           <span className="text-sm font-medium text-foreground">Overall Readiness</span>
-          <span className="text-sm font-bold text-blue-400">{stats.readinessPercent}%</span>
+          <span className="text-sm font-bold text-primary">{stats.readinessPercent}%</span>
         </div>
         <Progress value={stats.readinessPercent} className="h-2" />
         <p className="text-xs text-muted-foreground mt-2">
@@ -231,7 +231,7 @@ export default function Soc2Audit() {
         {/* SIEM stats */}
         <div className="rounded-xl p-4" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}>
           <div className="flex items-center gap-2 mb-3">
-            <Activity className="w-4 h-4 text-blue-400" />
+            <Activity className="w-4 h-4 text-primary" />
             <span className="text-sm font-semibold text-foreground">Audit Log (CC7.2)</span>
           </div>
           {siemStats.isLoading ? (

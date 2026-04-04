@@ -40,7 +40,7 @@ export default function IntelRegisters() {
           className="w-10 h-10 rounded-xl flex items-center justify-center"
           style={{ background: "rgba(30,144,255,0.15)", border: "1px solid rgba(30,144,255,0.3)" }}
         >
-          <Database className="w-5 h-5" style={{ color: "#1e90ff" }} />
+          <Database className="w-5 h-5" style={{ color: "var(--primary)" }} />
         </div>
         <div>
           <h1 className="text-xl font-bold text-foreground">Intelligence Registers</h1>

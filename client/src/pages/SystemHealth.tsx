@@ -108,7 +108,7 @@ export default function SystemHealth() {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
-          <Lock className="mx-auto mb-3 text-gray-600" size={40} />
+          <Lock className="mx-auto mb-3 text-muted-foreground" size={40} />
           <p className="text-muted-foreground">Admin access required</p>
         </div>
       </div>
@@ -137,7 +137,7 @@ export default function SystemHealth() {
             className={`text-xs px-3 py-1.5 rounded-md border transition-colors ${
               autoRefresh
                 ? "bg-green-900/30 border-green-700 text-green-400"
-                : "bg-[#161b22] border-[#30363d] text-gray-500 hover:text-foreground"
+                : "bg-card border-border text-muted-foreground hover:text-foreground"
             }`}
           >
             Auto-refresh {autoRefresh ? "ON (30s)" : "OFF"}
@@ -147,7 +147,7 @@ export default function SystemHealth() {
             onClick={() => runCheck()}
             disabled={loading}
             className="h-8 text-xs"
-            style={{ background: "rgba(30,144,255,0.2)", color: "#1e90ff", border: "1px solid rgba(30,144,255,0.3)" }}
+            style={{ background: "rgba(30,144,255,0.2)", color: "var(--primary)", border: "1px solid rgba(30,144,255,0.3)" }}
           >
             <RefreshCw size={12} className={`mr-1.5 ${loading ? "animate-spin" : ""}`} />
             {loading ? "Checking…" : "Run Checks"}
@@ -197,7 +197,7 @@ export default function SystemHealth() {
               </div>
             )}
             {lastChecked && (
-              <p className="text-xs text-gray-600">
+              <p className="text-xs text-muted-foreground">
                 Last checked: {lastChecked.toLocaleTimeString()}
               </p>
             )}
@@ -209,7 +209,7 @@ export default function SystemHealth() {
       <div className="space-y-2">
         <h2 className="text-sm font-semibold text-muted-foreground mb-3">Database Query Checks</h2>
         {loading && !health && (
-          <div className="text-xs text-gray-600 py-8 text-center">Running health checks…</div>
+          <div className="text-xs text-muted-foreground py-8 text-center">Running health checks…</div>
         )}
         {health?.checks.map((check) => {
           const meta = CHECK_LABELS[check.name] ?? { label: check.name, description: "", icon: <Database size={13} /> };
@@ -218,11 +218,11 @@ export default function SystemHealth() {
           return (
             <div
               key={check.name}
-              className="rounded-lg border bg-[#0d1117] overflow-hidden"
+              className="rounded-lg border bg-background overflow-hidden"
               style={{ borderColor: check.status === "ok" ? "#21262d" : "rgba(255,71,87,0.4)" }}
             >
               <button
-                className="w-full flex items-center justify-between p-3.5 text-left hover:bg-[#161b22] transition-colors"
+                className="w-full flex items-center justify-between p-3.5 text-left hover:bg-card transition-colors"
                 onClick={() => setExpandedCheck(isExpanded ? null : check.name)}
               >
                 <div className="flex items-center gap-3">
@@ -238,7 +238,7 @@ export default function SystemHealth() {
                 </div>
                 <div className="flex items-center gap-3">
                   {check.duration_ms !== undefined && (
-                    <span className="text-xs text-gray-600">{check.duration_ms}ms</span>
+                    <span className="text-xs text-muted-foreground">{check.duration_ms}ms</span>
                   )}
                   <Badge
                     className="text-[10px] px-2 py-0"
@@ -250,12 +250,12 @@ export default function SystemHealth() {
                   >
                     {check.status === "ok" ? "PASS" : "FAIL"}
                   </Badge>
-                  <Info size={12} className="text-gray-700" />
+                  <Info size={12} className="text-foreground" />
                 </div>
               </button>
               {isExpanded && (
-                <div className="px-4 pb-4 border-t border-[#21262d] pt-3 space-y-2">
-                  <p className="text-xs text-gray-500">{meta.description}</p>
+                <div className="px-4 pb-4 border-t border-border pt-3 space-y-2">
+                  <p className="text-xs text-muted-foreground">{meta.description}</p>
                   {check.status === "error" && check.message && (
                     <div className="rounded-md bg-red-950/30 border border-red-900/40 p-3">
                       <p className="text-xs font-semibold text-red-400 mb-1">Error</p>
@@ -282,12 +282,12 @@ export default function SystemHealth() {
       </div>
 
       {/* Auto-Retry & Alerting Info */}
-      <div className="rounded-xl border border-[#30363d] bg-[#0d1117] p-5">
+      <div className="rounded-xl border border-border bg-background p-5">
         <h2 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
           <Zap size={14} className="text-yellow-400" />
           Self-Diagnosis & Auto-Alerting
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-gray-500">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-muted-foreground">
           <div>
             <p className="font-semibold text-foreground mb-1">What it does</p>
             <p>Each check runs the exact SQL query used by the live platform. If a query fails, the error message and a suggested fix are shown inline — no need to dig through logs.</p>

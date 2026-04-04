@@ -35,7 +35,7 @@ const TRACK_INFO: Record<TrackId, { label: string; color: string; icon: string; 
   },
   "8-week": {
     label: "8-Week Standard",
-    color: "text-blue-400 border-blue-400/30 bg-blue-400/10",
+    color: "text-primary border-blue-400/30 bg-blue-400/10",
     icon: "📘",
     audience: "New analysts with basic research skills",
     weeks: 8,
@@ -347,7 +347,7 @@ export default function TrainingPortal() {
         <div className="mb-8 text-center">
           <div className="flex items-center justify-center gap-3 mb-3">
             <div className="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center">
-              <GraduationCap className="w-5 h-5 text-blue-400" />
+              <GraduationCap className="w-5 h-5 text-primary" />
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-foreground">TriveraCore Training Academy</h1>
           </div>
@@ -361,8 +361,8 @@ export default function TrainingPortal() {
         {progressData && progressData.length > 0 && (
           <div className="mb-6 p-4 rounded-xl border border-blue-500/20 bg-blue-500/5">
             <div className="flex items-center gap-2 mb-3">
-              <BarChart2 className="w-4 h-4 text-blue-400" />
-              <span className="text-sm font-medium text-blue-400">Your Progress</span>
+              <BarChart2 className="w-4 h-4 text-primary" />
+              <span className="text-sm font-medium text-primary">Your Progress</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {progressData.map((p: any) => {
@@ -471,7 +471,7 @@ export default function TrainingPortal() {
             { icon: <Award className="w-4 h-4" />, label: "Quality Assurance" },
           ].map((item, i) => (
             <div key={i} className="flex items-center gap-2 p-3 rounded-lg border border-white/10 bg-white/5">
-              <div className="text-blue-400">{item.icon}</div>
+              <div className="text-primary">{item.icon}</div>
               <span className="text-xs text-muted-foreground">{item.label}</span>
             </div>
           ))}
@@ -518,7 +518,7 @@ export default function TrainingPortal() {
             {curriculum.weeks.map((week: any) => (
               <div key={week.weekNumber}>
                 <div className="flex items-center gap-2 mb-3">
-                  <div className="w-7 h-7 rounded-full bg-blue-500/20 flex items-center justify-center text-xs font-bold text-blue-400">
+                  <div className="w-7 h-7 rounded-full bg-blue-500/20 flex items-center justify-center text-xs font-bold text-primary">
                     {week.weekNumber}
                   </div>
                   <h2 className="text-sm font-semibold text-foreground">{week.title}</h2>
@@ -557,7 +557,7 @@ export default function TrainingPortal() {
                             </div>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-sm font-medium text-foreground group-hover:text-blue-300 transition-colors">
+                                <span className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">
                                   {mod.title}
                                 </span>
                                 {quizPassed && (
@@ -640,8 +640,8 @@ export default function TrainingPortal() {
               return (
                 <div className="rounded-xl overflow-hidden border border-white/10 bg-black">
                   <div className="flex items-center gap-2 px-4 py-2 bg-white/5 border-b border-white/10">
-                    <Play className="w-4 h-4 text-blue-400" />
-                    <span className="text-sm font-medium text-blue-400">Module Video</span>
+                    <Play className="w-4 h-4 text-primary" />
+                    <span className="text-sm font-medium text-primary">Module Video</span>
                   </div>
                   {embedUrl ? (
                     <div className="relative w-full" style={{ paddingTop: '56.25%' }}>
@@ -667,7 +667,7 @@ export default function TrainingPortal() {
               );
             })()}
             {/* Module content */}
-            <div className="prose prose-invert prose-sm max-w-none p-5 rounded-xl border border-white/10 bg-white/5">
+            <div className="prose prose-sm max-w-none p-5 rounded-xl border border-white/10 bg-white/5">
               <Streamdown>{selectedModule.content}</Streamdown>
             </div>
 
@@ -884,7 +884,7 @@ export default function TrainingPortal() {
         {assignments && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
             {[
-              { label: "Total", value: (assignments as any[]).length, icon: <BookOpen className="w-4 h-4" />, color: "text-blue-400" },
+              { label: "Total", value: (assignments as any[]).length, icon: <BookOpen className="w-4 h-4" />, color: "text-primary" },
               { label: "Submitted", value: (assignments as any[]).filter((a: any) => a.status === "submitted").length, icon: <Send className="w-4 h-4" />, color: "text-amber-400" },
               { label: "Graded", value: (assignments as any[]).filter((a: any) => a.status === "graded").length, icon: <CheckCircle className="w-4 h-4" />, color: "text-emerald-400" },
               { label: "Avg Score", value: (() => {
@@ -991,7 +991,7 @@ export default function TrainingPortal() {
           {/* Brief */}
           <div className="p-5 rounded-xl border border-white/10 bg-white/5">
             <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Assignment Brief</h3>
-            <div className="prose prose-invert prose-sm max-w-none">
+            <div className="prose prose-sm max-w-none">
               <Streamdown>{selectedAssignment.brief}</Streamdown>
             </div>
           </div>
@@ -1002,7 +1002,7 @@ export default function TrainingPortal() {
               <h3 className="text-xs font-semibold text-purple-400 uppercase tracking-wider mb-3 flex items-center gap-2">
                 <Target className="w-3.5 h-3.5" /> Grading Rubric
               </h3>
-              <div className="prose prose-invert prose-sm max-w-none">
+              <div className="prose prose-sm max-w-none">
                 <Streamdown>{selectedAssignment.gradingRubric}</Streamdown>
               </div>
             </div>
@@ -1147,7 +1147,7 @@ export default function TrainingPortal() {
           {/* Your submission */}
           <div className="p-5 rounded-xl border border-white/10 bg-white/5">
             <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Your Submission</h3>
-            <div className="prose prose-invert prose-sm max-w-none">
+            <div className="prose prose-sm max-w-none">
               <Streamdown>{selectedAssignment.submissionText ?? "No submission found."}</Streamdown>
             </div>
           </div>
@@ -1165,14 +1165,14 @@ export default function TrainingPortal() {
                   <h3 className="text-xs font-semibold text-purple-400 uppercase tracking-wider mb-3 flex items-center gap-2">
                     <Target className="w-3.5 h-3.5" /> AI Assessment
                   </h3>
-                  <div className="prose prose-invert prose-sm max-w-none">
+                  <div className="prose prose-sm max-w-none">
                     <Streamdown>{(assignmentFeedback as any).aiFeedback}</Streamdown>
                   </div>
                 </div>
               )}
               {(assignmentFeedback as any).trainerNotes && (
                 <div className="p-5 rounded-xl border border-blue-500/20 bg-blue-500/5">
-                  <h3 className="text-xs font-semibold text-blue-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                  <h3 className="text-xs font-semibold text-primary uppercase tracking-wider mb-3 flex items-center gap-2">
                     <Users className="w-3.5 h-3.5" /> Trainer Notes
                   </h3>
                   <p className="text-sm text-foreground">{(assignmentFeedback as any).trainerNotes}</p>
@@ -1213,7 +1213,7 @@ export default function TrainingPortal() {
           {/* Submission */}
           <div className="p-5 rounded-xl border border-white/10 bg-white/5">
             <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Submission</h3>
-            <div className="prose prose-invert prose-sm max-w-none">
+            <div className="prose prose-sm max-w-none">
               <Streamdown>{selectedAssignment.submissionText ?? "No submission."}</Streamdown>
             </div>
           </div>
@@ -1222,7 +1222,7 @@ export default function TrainingPortal() {
           {selectedAssignment.gradingRubric && (
             <div className="p-4 rounded-xl border border-purple-500/20 bg-purple-500/5">
               <h3 className="text-xs font-semibold text-purple-400 uppercase tracking-wider mb-2">Rubric</h3>
-              <div className="prose prose-invert prose-sm max-w-none">
+              <div className="prose prose-sm max-w-none">
                 <Streamdown>{selectedAssignment.gradingRubric}</Streamdown>
               </div>
             </div>
@@ -1294,16 +1294,16 @@ export default function TrainingPortal() {
             <div className="text-5xl mb-4">🎓</div>
             <h2 className="text-2xl font-bold text-foreground mb-2">Track Complete!</h2>
             <p className="text-sm text-muted-foreground mb-4">
-              You've completed the <span className="text-blue-400 font-semibold">{certModal.trackTitle}</span>.
+              You've completed the <span className="text-primary font-semibold">{certModal.trackTitle}</span>.
               Your certificate has been issued and emailed to you.
             </p>
             <div className="rounded-lg px-4 py-3 mb-4" style={{ background: 'rgba(30,144,255,0.1)', border: '1px solid rgba(30,144,255,0.2)' }}>
-              <p className="text-xs text-slate-500 mb-1">Certificate ID</p>
-              <p className="text-sm font-mono text-blue-400 font-bold">{certModal.certId}</p>
+              <p className="text-xs text-muted-foreground mb-1">Certificate ID</p>
+              <p className="text-sm font-mono text-primary font-bold">{certModal.certId}</p>
             </div>
             {/* Shareable verification link */}
             <div className="rounded-lg px-4 py-3 mb-6" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
-              <p className="text-xs text-slate-500 mb-2">Share verification link</p>
+              <p className="text-xs text-muted-foreground mb-2">Share verification link</p>
               <div className="flex items-center gap-2">
                 <input
                   readOnly
@@ -1315,7 +1315,7 @@ export default function TrainingPortal() {
                     navigator.clipboard.writeText(`${window.location.origin}/verify-certificate/${certModal.certId}`);
                     toast.success('Verification link copied!');
                   }}
-                  className="shrink-0 text-xs px-2 py-1 rounded text-blue-400 hover:text-blue-300 transition-colors"
+                  className="shrink-0 text-xs px-2 py-1 rounded text-primary hover:text-primary transition-colors"
                   style={{ background: 'rgba(30,144,255,0.15)', border: '1px solid rgba(30,144,255,0.3)' }}
                 >
                   Copy

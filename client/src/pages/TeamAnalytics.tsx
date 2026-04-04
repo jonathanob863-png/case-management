@@ -79,7 +79,7 @@ export default function TeamAnalytics() {
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <KpiCard icon={<Users className="w-5 h-5" />} label="Total Headcount" value={s?.totalEmployees ?? 0} color="text-blue-400" />
+            <KpiCard icon={<Users className="w-5 h-5" />} label="Total Headcount" value={s?.totalEmployees ?? 0} color="text-primary" />
             <KpiCard icon={<UserCheck className="w-5 h-5" />} label="Active" value={s?.activeEmployees ?? 0} color="text-green-400" />
             <KpiCard icon={<UserX className="w-5 h-5" />} label="Exited" value={s?.exitedEmployees ?? 0} color="text-red-400" />
             <KpiCard icon={<TrendingDown className="w-5 h-5" />} label="Attrition Rate" value={`${s?.retentionRate ? (100 - s.retentionRate).toFixed(1) : 0}%`} color="text-orange-400" />

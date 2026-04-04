@@ -24,7 +24,7 @@ function statusColour(val: number | null, good: "high" | "low", warn: number, da
 }
 
 function Trend({ val, good }: { val: number | null; good: "high" | "low" }) {
-  if (val === null) return <Minus className="w-4 h-4 text-slate-500 inline" />;
+  if (val === null) return <Minus className="w-4 h-4 text-muted-foreground inline" />;
   const isGood = good === "high" ? val >= 80 : val <= 5;
   return isGood ? (
     <TrendingUp className="w-4 h-4 text-emerald-400 inline" />
@@ -48,14 +48,14 @@ function KpiCard({ icon, label, value, unit, sub, colour, border }: KpiCardProps
   return (
     <div className={`relative bg-card/60 rounded-xl p-5 border ${border} backdrop-blur-sm`}>
       <div className="flex items-start justify-between mb-3">
-        <div className="p-2 rounded-lg bg-slate-700/50">{icon}</div>
-        <span className="text-xs font-medium text-slate-500 uppercase tracking-widest">{label}</span>
+        <div className="p-2 rounded-lg bg-muted/50">{icon}</div>
+        <span className="text-xs font-medium text-muted-foreground uppercase tracking-widest">{label}</span>
       </div>
       <div className={`text-4xl font-black tabular-nums ${colour}`}>
         {value === null ? "—" : value}
         {unit && <span className="text-xl font-semibold ml-1 text-muted-foreground">{unit}</span>}
       </div>
-      {sub && <p className="text-xs text-slate-500 mt-1">{sub}</p>}
+      {sub && <p className="text-xs text-muted-foreground mt-1">{sub}</p>}
     </div>
   );
 }
@@ -161,7 +161,7 @@ export default function ExecSummary() {
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
-        <Shield className="w-12 h-12 text-slate-500" />
+        <Shield className="w-12 h-12 text-muted-foreground" />
         <p className="text-muted-foreground">Authentication required to view the Executive Summary.</p>
         <Button onClick={() => { window.location.href = "/login"; }}>Sign In</Button>
       </div>
@@ -185,7 +185,7 @@ export default function ExecSummary() {
               <h1 className="text-xl font-bold tracking-tight text-foreground">Executive Summary</h1>
               <Badge variant="outline" className="text-xs border-border text-muted-foreground">LIVE</Badge>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">Operations Intelligence Platform · {timestamp}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Operations Intelligence Platform · {timestamp}</p>
           </div>
           <div className="flex items-center gap-2 flex-wrap justify-end">
             <Button variant="ghost" size="sm" onClick={() => navigate("/cms")} className="text-muted-foreground hover:text-foreground text-xs">
@@ -247,7 +247,7 @@ export default function ExecSummary() {
           {/* ── KPI Grid ── */}
           <section className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
             <KpiCard
-              icon={<FileText className="w-5 h-5 text-blue-400" />}
+              icon={<FileText className="w-5 h-5 text-primary" />}
               label="Open Cases"
               value={data.openCases}
               sub={`${data.highPriorityCases} high priority`}
@@ -322,7 +322,7 @@ export default function ExecSummary() {
               {data.weeklyTrend.length > 0 ? (
                 <TrendChart data={data.weeklyTrend} />
               ) : (
-                <p className="text-slate-500 text-sm text-center py-12">No trend data available</p>
+                <p className="text-muted-foreground text-sm text-center py-12">No trend data available</p>
               )}
             </div>
             <div className="bg-card/60 rounded-xl p-5 border border-border/40">
@@ -334,7 +334,7 @@ export default function ExecSummary() {
                   title=""
                 />
               ) : (
-                <p className="text-slate-500 text-sm text-center py-12">No region data</p>
+                <p className="text-muted-foreground text-sm text-center py-12">No region data</p>
               )}
             </div>
             <div className="bg-card/60 rounded-xl p-5 border border-border/40">
@@ -346,7 +346,7 @@ export default function ExecSummary() {
                   title=""
                 />
               ) : (
-                <p className="text-slate-500 text-sm text-center py-12">No priority data</p>
+                <p className="text-muted-foreground text-sm text-center py-12">No priority data</p>
               )}
             </div>
           </section>
@@ -401,7 +401,7 @@ export default function ExecSummary() {
                   note: "Countries rated HIGH or CRITICAL in risk register",
                 },
               ].map((row) => (
-                <div key={row.metric} className="flex items-center justify-between px-5 py-3 hover:bg-slate-700/20 transition-colors">
+                <div key={row.metric} className="flex items-center justify-between px-5 py-3 hover:bg-muted/20 transition-colors">
                   <div className="flex items-center gap-3">
                     <div
                       className={`w-2 h-2 rounded-full shrink-0 ${
@@ -411,7 +411,7 @@ export default function ExecSummary() {
                     <span className="text-sm font-medium text-foreground">{row.metric}</span>
                   </div>
                   <div className="flex items-center gap-6">
-                    <span className="text-xs text-slate-500 hidden sm:block">{row.note}</span>
+                    <span className="text-xs text-muted-foreground hidden sm:block">{row.note}</span>
                     <span
                       className={`text-base font-bold tabular-nums w-16 text-right ${
                         row.status === "green" ? "text-emerald-400" : row.status === "amber" ? "text-amber-400" : "text-red-400"
@@ -426,7 +426,7 @@ export default function ExecSummary() {
           </section>
 
           {/* ── Footer ── */}
-          <footer className="mt-8 text-center text-xs text-slate-600">
+          <footer className="mt-8 text-center text-xs text-muted-foreground">
             Data refreshes automatically every 60 seconds · Last updated {timestamp} · For internal use only
           </footer>
         </main>

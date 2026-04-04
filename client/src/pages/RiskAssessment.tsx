@@ -108,9 +108,9 @@ function Section({ id, icon, title, done, children }: {
 }) {
   const [open, setOpen] = useState(id === "exec");
   return (
-    <div className="bg-white rounded-lg border border-gray-200 mb-4 overflow-hidden shadow-sm">
+    <div className="bg-white rounded-lg border border-border mb-4 overflow-hidden shadow-sm">
       <div className="flex items-center justify-between px-5 py-4 cursor-pointer hover:bg-gray-50 transition-colors" onClick={() => setOpen(o => !o)}>
-        <div className="flex items-center gap-3 font-semibold text-gray-800">
+        <div className="flex items-center gap-3 font-semibold text-foreground">
           <span className="text-orange-600">{icon}</span>
           {title}
           {done
@@ -129,8 +129,8 @@ function ComplianceItem({ done, label, desc }: { done: boolean; label: string; d
     <div className="flex items-start gap-2.5 py-2">
       {done ? <CheckCircle size={18} className="text-green-500 mt-0.5 flex-shrink-0" /> : <Circle size={18} className="text-foreground mt-0.5 flex-shrink-0" />}
       <div>
-        <div className="text-sm font-medium text-gray-800">{label}</div>
-        <div className="text-xs text-gray-500">{desc}</div>
+        <div className="text-sm font-medium text-foreground">{label}</div>
+        <div className="text-xs text-muted-foreground">{desc}</div>
       </div>
     </div>
   );
@@ -157,10 +157,10 @@ function ReportDashboard({ onOpen, onCreate }: { onOpen: (r: RaReport) => void; 
     <div className="p-6 max-w-5xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
             <Shield size={24} className="text-orange-600" /> Risk Assessment Builder
           </h1>
-          <p className="text-gray-500 text-sm mt-1">Travel Risk Assessments (TRA) and Event Risk Assessments (ERA)</p>
+          <p className="text-muted-foreground text-sm mt-1">Travel Risk Assessments (TRA) and Event Risk Assessments (ERA)</p>
         </div>
         <Button onClick={onCreate} className="bg-orange-600 hover:bg-orange-700 text-foreground gap-2">
           <Plus size={16} /> New Assessment
@@ -194,17 +194,17 @@ function ReportDashboard({ onOpen, onCreate }: { onOpen: (r: RaReport) => void; 
       ) : (
         <div className="space-y-3">
           {reports.map(r => (
-            <div key={r.id} className="bg-white border border-gray-200 rounded-lg p-4 flex items-center justify-between hover:border-orange-300 transition-colors shadow-sm">
+            <div key={r.id} className="bg-white border border-border rounded-lg p-4 flex items-center justify-between hover:border-orange-300 transition-colors shadow-sm">
               <div className="flex-1 min-w-0 cursor-pointer" onClick={() => onOpen(r as RaReport)}>
                 <div className="flex items-center gap-3 mb-1">
-                  <span className="font-semibold text-gray-900">
+                  <span className="font-semibold text-foreground">
                     {r.reportType === "ERA" ? r.eventName || "Untitled Event" : r.location || r.country || "Untitled Location"}
                   </span>
                   <Badge className={`text-xs border-0 ${r.reportType === "TRA" ? "bg-blue-100 text-blue-700" : "bg-purple-100 text-purple-700"}`}>{r.reportType}</Badge>
                   <Badge className={`text-xs border-0 ${wfColor[r.workflowStatus as WorkflowStatus]}`}>{wfLabel[r.workflowStatus as WorkflowStatus]}</Badge>
                   <Badge className={`text-xs border-0 ${RISK_COLORS[r.riskRating as RiskRating]?.bg} ${RISK_COLORS[r.riskRating as RiskRating]?.text}`}>{r.riskRating}</Badge>
                 </div>
-                <div className="flex items-center gap-4 text-xs text-gray-500">
+                <div className="flex items-center gap-4 text-xs text-muted-foreground">
                   <span className="font-mono text-orange-600">{r.reportRef}</span>
                   {r.country && <span>{r.country}</span>}
                   {r.eventDate && <span>Event: {r.eventDate}</span>}
@@ -355,16 +355,16 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
       </div>
 
       {/* Workflow bar */}
-      <div className="bg-white border-b border-gray-200 px-6 py-2 flex items-center gap-2 overflow-x-auto">
+      <div className="bg-white border-b border-border px-6 py-2 flex items-center gap-2 overflow-x-auto">
         {WF_STEPS.map((s, i) => (
           <div key={s.key} className="flex items-center gap-2">
             {i > 0 && <ChevronRight size={14} className="text-foreground flex-shrink-0" />}
-            <button onClick={() => set("workflowStatus", s.key)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${local.workflowStatus === s.key ? "bg-orange-600 text-foreground" : WF_STEPS.indexOf(WF_STEPS.find(x => x.key === local.workflowStatus)!) > i ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
+            <button onClick={() => set("workflowStatus", s.key)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${local.workflowStatus === s.key ? "bg-orange-600 text-foreground" : WF_STEPS.indexOf(WF_STEPS.find(x => x.key === local.workflowStatus)!) > i ? "bg-green-100 text-green-700" : "bg-secondary text-muted-foreground"}`}>
               {s.label}
             </button>
           </div>
         ))}
-        <div className="ml-auto flex items-center gap-2 text-xs text-gray-500">
+        <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
           <span className="font-medium text-orange-600">{pct}% complete</span>
           <div className="w-24 h-1.5 bg-gray-200 rounded-full overflow-hidden">
             <div className="h-full bg-green-500 rounded-full transition-all" style={{ width: `${pct}%` }} />
@@ -374,7 +374,7 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
 
       <div className="flex">
         {/* Left sidebar */}
-        <aside className="w-52 bg-white border-r border-gray-200 p-4 sticky top-24 h-[calc(100vh-6rem)] overflow-y-auto flex-shrink-0">
+        <aside className="w-52 bg-white border-r border-border p-4 sticky top-24 h-[calc(100vh-6rem)] overflow-y-auto flex-shrink-0">
           <div className="text-xs font-bold text-orange-600 mb-3 flex items-center gap-1.5 bg-orange-50 px-2 py-1.5 rounded">✓ Compliance Checklist</div>
           <ComplianceItem done={!!local.doneExec} label="Executive Summary" desc="Overall risk summary" />
           <ComplianceItem done={!!local.doneCountry} label="Country Overview" desc="Political, economic context" />
@@ -391,9 +391,9 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
         {/* Main content */}
         <main className="flex-1 p-6 max-w-3xl">
           {/* Subject bar */}
-          <div className="bg-white rounded-lg border border-gray-200 p-4 mb-5 grid grid-cols-2 gap-4 shadow-sm">
+          <div className="bg-white rounded-lg border border-border p-4 mb-5 grid grid-cols-2 gap-4 shadow-sm">
             <div>
-              <Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Report Type</Label>
+              <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Report Type</Label>
               <Select value={local.reportType} onValueChange={v => set("reportType", v)}>
                 <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -404,18 +404,18 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
             </div>
             {isTRA ? (
               <>
-                <div><Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Location</Label><Input value={local.location ?? ""} onChange={e => set("location", e.target.value)} placeholder="City, Region" className="mt-1" /></div>
-                <div><Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Country</Label><Input value={local.country ?? ""} onChange={e => set("country", e.target.value)} placeholder="Country name" className="mt-1" /></div>
+                <div><Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Location</Label><Input value={local.location ?? ""} onChange={e => set("location", e.target.value)} placeholder="City, Region" className="mt-1" /></div>
+                <div><Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Country</Label><Input value={local.country ?? ""} onChange={e => set("country", e.target.value)} placeholder="Country name" className="mt-1" /></div>
               </>
             ) : (
               <>
-                <div><Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Event Name</Label><Input value={local.eventName ?? ""} onChange={e => set("eventName", e.target.value)} placeholder="Event title" className="mt-1" /></div>
-                <div><Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Venue</Label><Input value={local.venue ?? ""} onChange={e => set("venue", e.target.value)} placeholder="Venue name and address" className="mt-1" /></div>
-                <div><Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Event Date</Label><Input type="date" value={local.eventDate ?? ""} onChange={e => set("eventDate", e.target.value)} className="mt-1" /></div>
+                <div><Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Event Name</Label><Input value={local.eventName ?? ""} onChange={e => set("eventName", e.target.value)} placeholder="Event title" className="mt-1" /></div>
+                <div><Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Venue</Label><Input value={local.venue ?? ""} onChange={e => set("venue", e.target.value)} placeholder="Venue name and address" className="mt-1" /></div>
+                <div><Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Event Date</Label><Input type="date" value={local.eventDate ?? ""} onChange={e => set("eventDate", e.target.value)} className="mt-1" /></div>
               </>
             )}
-            <div><Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Published Date</Label><Input type="date" value={local.pubDate ?? ""} onChange={e => set("pubDate", e.target.value)} className="mt-1" /></div>
-            <div><Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">As-Of Date</Label><Input type="date" value={local.asOfDate ?? ""} onChange={e => set("asOfDate", e.target.value)} className="mt-1" /></div>
+            <div><Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Published Date</Label><Input type="date" value={local.pubDate ?? ""} onChange={e => set("pubDate", e.target.value)} className="mt-1" /></div>
+            <div><Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">As-Of Date</Label><Input type="date" value={local.asOfDate ?? ""} onChange={e => set("asOfDate", e.target.value)} className="mt-1" /></div>
           </div>
 
           {/* Auto-Populate Banner */}
@@ -468,97 +468,97 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
           {/* Executive Summary */}
           <Section id="exec" icon={<FileText size={16} />} title="Executive Summary" done={!!local.doneExec}>
             <SectionEditor label="" value={local.execSummary ?? ""} onChange={(v) => set("execSummary", v)} placeholder="Overall risk rating justification and key findings..." rows={5} context="risk assessment executive summary" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "execSummary" } : undefined} />
-            <div className="flex items-center gap-2"><input type="checkbox" id="doneExec" checked={!!local.doneExec} onChange={e => set("doneExec", e.target.checked)} /><label htmlFor="doneExec" className="text-sm text-gray-600">Mark as complete</label></div>
+            <div className="flex items-center gap-2"><input type="checkbox" id="doneExec" checked={!!local.doneExec} onChange={e => set("doneExec", e.target.checked)} /><label htmlFor="doneExec" className="text-sm text-muted-foreground">Mark as complete</label></div>
           </Section>
 
           {/* Country Overview */}
           <Section id="country" icon={<Globe size={16} />} title="Country / Location Overview" done={!!local.doneCountry}>
             <div className="flex flex-wrap gap-2 mb-3">
               {[["OSAC","https://www.osac.gov"],["FCO Travel","https://www.gov.uk/foreign-travel-advice"],["US State Dept","https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories.html"]].map(([l,u]) => (
-                <button key={l} onClick={() => openUrl(u)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-full bg-white hover:bg-orange-50 hover:border-orange-400 hover:text-orange-700 transition-colors"><ExternalLink size={11} /> {l}</button>
+                <button key={l} onClick={() => openUrl(u)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-border rounded-full bg-white hover:bg-orange-50 hover:border-orange-400 hover:text-orange-700 transition-colors"><ExternalLink size={11} /> {l}</button>
               ))}
             </div>
             <SectionEditor label="" value={local.countryOverview ?? ""} onChange={(v) => set("countryOverview", v)} placeholder="Political stability, government type, economic situation, cultural context..." rows={4} context="country overview for risk assessment" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "countryOverview" } : undefined} />
-            <div className="flex items-center gap-2"><input type="checkbox" id="doneCountry" checked={!!local.doneCountry} onChange={e => set("doneCountry", e.target.checked)} /><label htmlFor="doneCountry" className="text-sm text-gray-600">Mark as complete</label></div>
+            <div className="flex items-center gap-2"><input type="checkbox" id="doneCountry" checked={!!local.doneCountry} onChange={e => set("doneCountry", e.target.checked)} /><label htmlFor="doneCountry" className="text-sm text-muted-foreground">Mark as complete</label></div>
           </Section>
 
           {/* Security Environment */}
           <Section id="security" icon={<Shield size={16} />} title="Security Environment" done={!!local.doneSecurity}>
             <SectionEditor label="" value={local.securityEnvironment ?? ""} onChange={(v) => set("securityEnvironment", v)} placeholder="Armed forces capability, police effectiveness, private security, conflict zones..." rows={4} context="security environment assessment" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "securityEnvironment" } : undefined} />
-            <div className="flex items-center gap-2"><input type="checkbox" id="doneSecurity" checked={!!local.doneSecurity} onChange={e => set("doneSecurity", e.target.checked)} /><label htmlFor="doneSecurity" className="text-sm text-gray-600">Mark as complete</label></div>
+            <div className="flex items-center gap-2"><input type="checkbox" id="doneSecurity" checked={!!local.doneSecurity} onChange={e => set("doneSecurity", e.target.checked)} /><label htmlFor="doneSecurity" className="text-sm text-muted-foreground">Mark as complete</label></div>
           </Section>
 
           {/* Terrorism */}
           <Section id="terrorism" icon={<Zap size={16} />} title="Terrorism" done={!!local.doneTerrorism}>
             <div className="flex flex-wrap gap-2 mb-3">
               {[["GTD","https://www.start.umd.edu/gtd"],["RAND","https://www.rand.org/nsrd/projects/terrorism-incidents.html"],["ACLED","https://acleddata.com"]].map(([l,u]) => (
-                <button key={l} onClick={() => openUrl(u)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-full bg-white hover:bg-orange-50 hover:border-orange-400 hover:text-orange-700 transition-colors"><ExternalLink size={11} /> {l}</button>
+                <button key={l} onClick={() => openUrl(u)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-border rounded-full bg-white hover:bg-orange-50 hover:border-orange-400 hover:text-orange-700 transition-colors"><ExternalLink size={11} /> {l}</button>
               ))}
             </div>
             <SectionEditor label="" value={local.terrorismNotes ?? ""} onChange={(v) => set("terrorismNotes", v)} placeholder="Active groups, recent incidents, threat level, target types..." rows={4} context="terrorism threat assessment" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "terrorismNotes" } : undefined} />
-            <div className="flex items-center gap-2"><input type="checkbox" id="doneTerrorism" checked={!!local.doneTerrorism} onChange={e => set("doneTerrorism", e.target.checked)} /><label htmlFor="doneTerrorism" className="text-sm text-gray-600">Mark as complete</label></div>
+            <div className="flex items-center gap-2"><input type="checkbox" id="doneTerrorism" checked={!!local.doneTerrorism} onChange={e => set("doneTerrorism", e.target.checked)} /><label htmlFor="doneTerrorism" className="text-sm text-muted-foreground">Mark as complete</label></div>
           </Section>
 
           {/* Crime */}
           <Section id="crime" icon={<AlertTriangle size={16} />} title="Crime" done={!!local.doneCrime}>
             <div className="flex flex-wrap gap-2 mb-3">
               {[["Numbeo Crime","https://www.numbeo.com/crime"],["UNODC","https://www.unodc.org"]].map(([l,u]) => (
-                <button key={l} onClick={() => openUrl(u)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-full bg-white hover:bg-orange-50 hover:border-orange-400 hover:text-orange-700 transition-colors"><ExternalLink size={11} /> {l}</button>
+                <button key={l} onClick={() => openUrl(u)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-border rounded-full bg-white hover:bg-orange-50 hover:border-orange-400 hover:text-orange-700 transition-colors"><ExternalLink size={11} /> {l}</button>
               ))}
             </div>
             <SectionEditor label="" value={local.crimeNotes ?? ""} onChange={(v) => set("crimeNotes", v)} placeholder="Violent crime rates, petty crime, kidnapping, cybercrime, organised crime..." rows={4} context="crime assessment" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "crimeNotes" } : undefined} />
-            <div className="flex items-center gap-2"><input type="checkbox" id="doneCrime" checked={!!local.doneCrime} onChange={e => set("doneCrime", e.target.checked)} /><label htmlFor="doneCrime" className="text-sm text-gray-600">Mark as complete</label></div>
+            <div className="flex items-center gap-2"><input type="checkbox" id="doneCrime" checked={!!local.doneCrime} onChange={e => set("doneCrime", e.target.checked)} /><label htmlFor="doneCrime" className="text-sm text-muted-foreground">Mark as complete</label></div>
           </Section>
 
           {/* Civil Unrest */}
           <Section id="civilUnrest" icon={<Activity size={16} />} title="Civil Unrest" done={!!local.doneCivilUnrest}>
             <SectionEditor label="" value={local.civilUnrestNotes ?? ""} onChange={(v) => set("civilUnrestNotes", v)} placeholder="Protest activity, political demonstrations, labour strikes, riot history..." rows={4} context="civil unrest assessment" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "civilUnrestNotes" } : undefined} />
-            <div className="flex items-center gap-2"><input type="checkbox" id="doneCivilUnrest" checked={!!local.doneCivilUnrest} onChange={e => set("doneCivilUnrest", e.target.checked)} /><label htmlFor="doneCivilUnrest" className="text-sm text-gray-600">Mark as complete</label></div>
+            <div className="flex items-center gap-2"><input type="checkbox" id="doneCivilUnrest" checked={!!local.doneCivilUnrest} onChange={e => set("doneCivilUnrest", e.target.checked)} /><label htmlFor="doneCivilUnrest" className="text-sm text-muted-foreground">Mark as complete</label></div>
           </Section>
 
           {/* Health Risks */}
           <Section id="health" icon={<Heart size={16} />} title="Health Risks" done={!!local.doneHealth}>
             <div className="flex flex-wrap gap-2 mb-3">
               {[["WHO Alerts","https://www.who.int/emergencies/disease-outbreak-news"],["CDC Travel","https://wwwnc.cdc.gov/travel"],["ECDC","https://www.ecdc.europa.eu"]].map(([l,u]) => (
-                <button key={l} onClick={() => openUrl(u)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-full bg-white hover:bg-orange-50 hover:border-orange-400 hover:text-orange-700 transition-colors"><ExternalLink size={11} /> {l}</button>
+                <button key={l} onClick={() => openUrl(u)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-border rounded-full bg-white hover:bg-orange-50 hover:border-orange-400 hover:text-orange-700 transition-colors"><ExternalLink size={11} /> {l}</button>
               ))}
             </div>
             <SectionEditor label="" value={local.healthNotes ?? ""} onChange={(v) => set("healthNotes", v)} placeholder="Disease outbreaks, vaccination requirements, medical facility quality, air quality..." rows={4} context="health risk assessment" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "healthNotes" } : undefined} />
-            <div className="flex items-center gap-2"><input type="checkbox" id="doneHealth" checked={!!local.doneHealth} onChange={e => set("doneHealth", e.target.checked)} /><label htmlFor="doneHealth" className="text-sm text-gray-600">Mark as complete</label></div>
+            <div className="flex items-center gap-2"><input type="checkbox" id="doneHealth" checked={!!local.doneHealth} onChange={e => set("doneHealth", e.target.checked)} /><label htmlFor="doneHealth" className="text-sm text-muted-foreground">Mark as complete</label></div>
           </Section>
 
           {/* Natural Disasters */}
           <Section id="naturalDisaster" icon={<Cloud size={16} />} title="Natural Disasters" done={!!local.doneNaturalDisaster}>
             <div className="flex flex-wrap gap-2 mb-3">
               {[["USGS Earthquakes","https://earthquake.usgs.gov"],["GDACS","https://www.gdacs.org"],["ReliefWeb","https://reliefweb.int"]].map(([l,u]) => (
-                <button key={l} onClick={() => openUrl(u)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-full bg-white hover:bg-orange-50 hover:border-orange-400 hover:text-orange-700 transition-colors"><ExternalLink size={11} /> {l}</button>
+                <button key={l} onClick={() => openUrl(u)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-border rounded-full bg-white hover:bg-orange-50 hover:border-orange-400 hover:text-orange-700 transition-colors"><ExternalLink size={11} /> {l}</button>
               ))}
             </div>
             <SectionEditor label="" value={local.naturalDisasterNotes ?? ""} onChange={(v) => set("naturalDisasterNotes", v)} placeholder="Earthquake zones, flood risk, hurricane season, wildfire risk, tsunami risk..." rows={4} context="natural disaster risk assessment" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "naturalDisasterNotes" } : undefined} />
-            <div className="flex items-center gap-2"><input type="checkbox" id="doneNaturalDisaster" checked={!!local.doneNaturalDisaster} onChange={e => set("doneNaturalDisaster", e.target.checked)} /><label htmlFor="doneNaturalDisaster" className="text-sm text-gray-600">Mark as complete</label></div>
+            <div className="flex items-center gap-2"><input type="checkbox" id="doneNaturalDisaster" checked={!!local.doneNaturalDisaster} onChange={e => set("doneNaturalDisaster", e.target.checked)} /><label htmlFor="doneNaturalDisaster" className="text-sm text-muted-foreground">Mark as complete</label></div>
           </Section>
 
           {/* Transport */}
           <Section id="transport" icon={<Truck size={16} />} title="Transport" done={!!local.doneTransport}>
             <SectionEditor label="" value={local.transportNotes ?? ""} onChange={(v) => set("transportNotes", v)} placeholder="Road safety, public transport reliability, airport security, border crossing procedures..." rows={4} context="transport risk assessment" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "transportNotes" } : undefined} />
-            <div className="flex items-center gap-2"><input type="checkbox" id="doneTransport" checked={!!local.doneTransport} onChange={e => set("doneTransport", e.target.checked)} /><label htmlFor="doneTransport" className="text-sm text-gray-600">Mark as complete</label></div>
+            <div className="flex items-center gap-2"><input type="checkbox" id="doneTransport" checked={!!local.doneTransport} onChange={e => set("doneTransport", e.target.checked)} /><label htmlFor="doneTransport" className="text-sm text-muted-foreground">Mark as complete</label></div>
           </Section>
 
           {/* Recommendations */}
           <Section id="recommendations" icon={<MapPin size={16} />} title="Recommendations" done={!!local.doneRecommendations}>
             <SectionEditor label="" value={local.recommendations ?? ""} onChange={(v) => set("recommendations", v)} placeholder="Mitigation measures, pre-travel briefing requirements, emergency contacts, evacuation routes..." rows={6} context="risk assessment recommendations" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "recommendations" } : undefined} />
-            <div className="flex items-center gap-2"><input type="checkbox" id="doneRecommendations" checked={!!local.doneRecommendations} onChange={e => set("doneRecommendations", e.target.checked)} /><label htmlFor="doneRecommendations" className="text-sm text-gray-600">Mark as complete</label></div>
+            <div className="flex items-center gap-2"><input type="checkbox" id="doneRecommendations" checked={!!local.doneRecommendations} onChange={e => set("doneRecommendations", e.target.checked)} /><label htmlFor="doneRecommendations" className="text-sm text-muted-foreground">Mark as complete</label></div>
           </Section>
         </main>
 
         {/* Right sidebar - sources */}
-        <aside className="w-56 bg-white border-l border-gray-200 p-4 sticky top-24 h-[calc(100vh-6rem)] overflow-y-auto flex-shrink-0">
+        <aside className="w-56 bg-white border-l border-border p-4 sticky top-24 h-[calc(100vh-6rem)] overflow-y-auto flex-shrink-0">
           <div className="flex items-center gap-2 font-bold text-sm text-orange-700 mb-3"><Globe size={15} /> Research Sources</div>
           {RA_SOURCES.map(cat => (
             <div key={cat.cat} className="mb-4">
               <div className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1.5">{cat.cat}</div>
               {cat.items.map(item => (
-                <button key={item.label} onClick={() => openUrl(item.url)} className="flex items-center gap-2 w-full text-left px-2 py-1.5 text-xs text-gray-700 rounded hover:bg-orange-50 hover:text-orange-700 transition-colors">
+                <button key={item.label} onClick={() => openUrl(item.url)} className="flex items-center gap-2 w-full text-left px-2 py-1.5 text-xs text-foreground rounded hover:bg-orange-50 hover:text-orange-700 transition-colors">
                   <ExternalLink size={11} className="flex-shrink-0" /> {item.label}
                 </button>
               ))}

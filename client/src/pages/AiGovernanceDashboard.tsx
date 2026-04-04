@@ -24,15 +24,15 @@ const RISK_COLORS: Record<string, string> = {
 
 const STATUS_COLORS: Record<string, string> = {
   Active: "bg-green-500/20 text-green-300",
-  Deprecated: "bg-gray-500/20 text-foreground",
+  Deprecated: "bg-muted/20 text-foreground",
   "Under Review": "bg-yellow-500/20 text-yellow-300",
   Suspended: "bg-red-500/20 text-red-300",
   Open: "bg-red-500/20 text-red-300",
   Resolved: "bg-green-500/20 text-green-300",
-  Scheduled: "bg-blue-500/20 text-blue-300",
+  Scheduled: "bg-blue-500/20 text-primary",
   Completed: "bg-green-500/20 text-green-300",
   Compliant: "bg-green-500/20 text-green-300",
-  "Not Started": "bg-gray-500/20 text-foreground",
+  "Not Started": "bg-muted/20 text-foreground",
   "In Progress": "bg-yellow-500/20 text-yellow-300",
   "Non-Compliant": "bg-red-500/20 text-red-300",
 };
@@ -144,7 +144,7 @@ export default function AiGovernanceDashboard() {
             </CardContent></Card>
             <Card><CardContent className="pt-4">
               <div className="text-sm text-muted-foreground">Pending Audits</div>
-              <div className="text-3xl font-bold text-blue-400">{summary?.pendingAudits || 0}</div>
+              <div className="text-3xl font-bold text-primary">{summary?.pendingAudits || 0}</div>
             </CardContent></Card>
           </div>
 
@@ -156,7 +156,7 @@ export default function AiGovernanceDashboard() {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   {(summary.riskDistribution as any[]).map((r: any) => (
                     <div key={r.riskTier} className="p-3 rounded-lg bg-muted/50 text-center">
-                      <Badge className={RISK_COLORS[r.riskTier] || "bg-gray-500/20"}>{r.riskTier}</Badge>
+                      <Badge className={RISK_COLORS[r.riskTier] || "bg-muted/20"}>{r.riskTier}</Badge>
                       <div className="mt-2 text-2xl font-bold">{r.cnt}</div>
                     </div>
                   ))}

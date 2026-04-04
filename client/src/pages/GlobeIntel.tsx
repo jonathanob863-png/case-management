@@ -284,9 +284,9 @@ function GlobeVisualization({
   return (
     <div ref={containerRef} className="w-full h-full relative" style={{ background: "#020617" }}>
       {!ready && (
-        <div className="absolute inset-0 flex items-center justify-center bg-slate-950">
+        <div className="absolute inset-0 flex items-center justify-center bg-background">
           <div className="text-center">
-            <Globe className="w-12 h-12 text-blue-400 mx-auto mb-3 animate-pulse" />
+            <Globe className="w-12 h-12 text-primary mx-auto mb-3 animate-pulse" />
             <p className="text-muted-foreground text-sm font-mono">Initialising GlobalCore...</p>
           </div>
         </div>
@@ -352,15 +352,15 @@ export default function GlobeIntel() {
   }, []);
 
   return (
-    <div className="flex flex-col bg-slate-950 text-foreground overflow-hidden" style={{ height: "calc(100vh - 0px)", fontFamily: "'Space Grotesk', 'Inter', sans-serif" }}>
+    <div className="flex flex-col bg-background text-foreground overflow-hidden" style={{ height: "calc(100vh - 0px)", fontFamily: "'Space Grotesk', 'Inter', sans-serif" }}>
 
       {/* ── Top bar ── */}
-      <div className="flex items-center justify-between px-4 py-2 border-b border-slate-800 bg-slate-950/90 backdrop-blur-sm z-20 shrink-0">
+      <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-background/90 backdrop-blur-sm z-20 shrink-0">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
-            <Globe className="w-5 h-5 text-blue-400" />
-            <span className="font-bold text-sm tracking-widest text-blue-300 uppercase">MonitorCore</span>
-            <span className="text-slate-600 text-xs">|</span>
+            <Globe className="w-5 h-5 text-primary" />
+            <span className="font-bold text-sm tracking-widest text-primary uppercase">MonitorCore</span>
+            <span className="text-muted-foreground text-xs">|</span>
             <span className="text-muted-foreground text-xs font-mono">GlobalCore Monitoring</span>
           </div>
           <div className="flex items-center gap-1 ml-2">
@@ -370,7 +370,7 @@ export default function GlobeIntel() {
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex gap-1 bg-background rounded-md p-0.5 border border-slate-800">
+          <div className="flex gap-1 bg-background rounded-md p-0.5 border border-border">
             {TIME_RANGES.map(tr => (
               <button
                 key={tr.value}
@@ -393,7 +393,7 @@ export default function GlobeIntel() {
             className={`flex items-center gap-1 text-xs font-mono px-2 py-1 rounded border transition-colors ${
               showChoropleth
                 ? "border-purple-700 text-purple-400 bg-purple-900/20"
-                : "border-border text-slate-600 hover:text-muted-foreground"
+                : "border-border text-muted-foreground hover:text-muted-foreground"
             }`}
           >
             <MapPin className="w-3.5 h-3.5" />
@@ -407,7 +407,7 @@ export default function GlobeIntel() {
             className={`flex items-center gap-1 text-xs font-mono px-2 py-1 rounded border transition-colors ${
               showArcs
                 ? "border-orange-700 text-orange-400 bg-orange-900/20"
-                : "border-border text-slate-600 hover:text-muted-foreground"
+                : "border-border text-muted-foreground hover:text-muted-foreground"
             }`}
           >
             <GitMerge className="w-3.5 h-3.5" />
@@ -419,7 +419,7 @@ export default function GlobeIntel() {
             onClick={() => geocodeMut.mutate()}
             disabled={geocodeMut.isPending}
             title="Geocode unresolved RAZOR entries (50 at a time)"
-            className="flex items-center gap-1 text-xs font-mono px-2 py-1 rounded border border-border text-slate-500 hover:text-foreground hover:border-slate-500 transition-colors disabled:opacity-40"
+            className="flex items-center gap-1 text-xs font-mono px-2 py-1 rounded border border-border text-muted-foreground hover:text-foreground hover:border-border transition-colors disabled:opacity-40"
           >
             {geocodeMut.isPending
               ? <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -436,20 +436,20 @@ export default function GlobeIntel() {
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
           </Button>
 
-          <span className="text-slate-600 text-xs font-mono hidden sm:block">
+          <span className="text-muted-foreground text-xs font-mono hidden sm:block">
             {timeAgo(lastRefresh)}
           </span>
         </div>
       </div>
 
       {/* ── Severity KPI strip ── */}
-      <div className="flex items-center gap-3 px-4 py-1.5 border-b border-slate-800/60 bg-background/40 shrink-0 overflow-x-auto">
+      <div className="flex items-center gap-3 px-4 py-1.5 border-b border-border/60 bg-background/40 shrink-0 overflow-x-auto">
         <div className="flex items-center gap-1.5 shrink-0">
-          <Activity className="w-3.5 h-3.5 text-slate-500" />
-          <span className="text-slate-500 text-xs font-mono">EVENTS:</span>
+          <Activity className="w-3.5 h-3.5 text-muted-foreground" />
+          <span className="text-muted-foreground text-xs font-mono">EVENTS:</span>
           <span className="text-foreground text-xs font-mono font-bold">{counts.total}</span>
         </div>
-        <span className="text-slate-700">|</span>
+        <span className="text-foreground">|</span>
         {[
           { label: "CRITICAL", val: counts.critical, color: "#ef4444" },
           { label: "HIGH",     val: (counts.high ?? 0) + (counts.severe ?? 0), color: "#f97316" },
@@ -462,8 +462,8 @@ export default function GlobeIntel() {
             <span className="text-xs font-mono text-foreground font-bold">{item.val}</span>
           </div>
         ))}
-        <span className="text-slate-700 hidden sm:block">|</span>
-        <Link href="/razor" className="hidden sm:flex items-center gap-1 text-blue-400 hover:text-blue-300 text-xs font-mono shrink-0">
+        <span className="text-foreground hidden sm:block">|</span>
+        <Link href="/razor" className="hidden sm:flex items-center gap-1 text-primary hover:text-primary text-xs font-mono shrink-0">
           <ExternalLink className="w-3 h-3" />
           RAZOR Dashboard
         </Link>
@@ -473,10 +473,10 @@ export default function GlobeIntel() {
       <div className="flex flex-1 overflow-hidden">
 
         {/* ── Left panel: Layer controls ── */}
-        <div className="w-44 shrink-0 border-r border-slate-800 bg-slate-950/80 flex flex-col overflow-hidden">
-          <div className="px-3 py-2 border-b border-slate-800">
+        <div className="w-44 shrink-0 border-r border-border bg-background/80 flex flex-col overflow-hidden">
+          <div className="px-3 py-2 border-b border-border">
             <div className="flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-slate-500" />
+              <Layers className="w-3.5 h-3.5 text-muted-foreground" />
               <span className="text-muted-foreground text-xs font-mono uppercase tracking-wider">Layers</span>
             </div>
           </div>
@@ -492,7 +492,7 @@ export default function GlobeIntel() {
                   className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-xs transition-all ${
                     active
                       ? "bg-card text-foreground"
-                      : "text-slate-600 hover:text-muted-foreground hover:bg-background"
+                      : "text-muted-foreground hover:text-muted-foreground hover:bg-background"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: active ? layer.color : undefined }} />
@@ -506,8 +506,8 @@ export default function GlobeIntel() {
                     </span>
                   )}
                   {active
-                    ? <Eye className="w-3 h-3 text-slate-500 shrink-0" />
-                    : <EyeOff className="w-3 h-3 text-slate-700 shrink-0" />
+                    ? <Eye className="w-3 h-3 text-muted-foreground shrink-0" />
+                    : <EyeOff className="w-3 h-3 text-foreground shrink-0" />
                   }
                 </button>
               );
@@ -515,8 +515,8 @@ export default function GlobeIntel() {
           </div>
 
           {/* Legend */}
-          <div className="border-t border-slate-800 px-3 py-2">
-            <p className="text-slate-600 text-xs font-mono mb-1.5 uppercase tracking-wider">Severity</p>
+          <div className="border-t border-border px-3 py-2">
+            <p className="text-muted-foreground text-xs font-mono mb-1.5 uppercase tracking-wider">Severity</p>
             {[
               { label: "Critical", color: "#ef4444" },
               { label: "High",     color: "#f97316" },
@@ -525,7 +525,7 @@ export default function GlobeIntel() {
             ].map(s => (
               <div key={s.label} className="flex items-center gap-1.5 mb-1">
                 <span className="w-2 h-2 rounded-full shrink-0" style={{ background: s.color }} />
-                <span className="text-xs font-mono text-slate-500">{s.label}</span>
+                <span className="text-xs font-mono text-muted-foreground">{s.label}</span>
               </div>
             ))}
           </div>
@@ -552,12 +552,12 @@ export default function GlobeIntel() {
                   <GitMerge className="w-4 h-4 text-orange-400" />
                   <span className="text-xs font-mono font-bold text-orange-400 uppercase">Threat Vector Arc</span>
                 </div>
-                <button onClick={() => setSelectedArc(null)} className="text-slate-500 hover:text-foreground">
+                <button onClick={() => setSelectedArc(null)} className="text-muted-foreground hover:text-foreground">
                   <X className="w-4 h-4" />
                 </button>
               </div>
               <p className="text-xs text-foreground font-semibold leading-snug mb-2 line-clamp-3">{selectedArc.arc.label}</p>
-              <div className="flex items-center gap-3 text-xs text-slate-500 font-mono">
+              <div className="flex items-center gap-3 text-xs text-muted-foreground font-mono">
                 <span>Origin: {selectedArc.arc.startLat.toFixed(2)}°, {selectedArc.arc.startLng.toFixed(2)}°</span>
                 <span>→</span>
                 <span>Target: {selectedArc.arc.endLat.toFixed(2)}°, {selectedArc.arc.endLng.toFixed(2)}°</span>
@@ -578,13 +578,13 @@ export default function GlobeIntel() {
                     {selectedEvent.severity} — {selectedEvent.layer}
                   </span>
                 </div>
-                <button onClick={() => setSelectedEvent(null)} className="text-slate-500 hover:text-foreground">
+                <button onClick={() => setSelectedEvent(null)} className="text-muted-foreground hover:text-foreground">
                   <X className="w-4 h-4" />
                 </button>
               </div>
               <p className="text-sm font-semibold text-foreground mb-1">{selectedEvent.title}</p>
               <p className="text-xs text-muted-foreground mb-2 line-clamp-3">{selectedEvent.summary}</p>
-              <div className="flex items-center gap-3 text-xs text-slate-500 font-mono">
+              <div className="flex items-center gap-3 text-xs text-muted-foreground font-mono">
                 <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{selectedEvent.region ?? "—"}</span>
                 <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{timeAgo(selectedEvent.createdAt)}</span>
               </div>
@@ -598,23 +598,23 @@ export default function GlobeIntel() {
             </div>
           )}
 
-          <div className="absolute top-3 left-3 flex items-center gap-1.5 text-xs font-mono text-slate-600">
+          <div className="absolute top-3 left-3 flex items-center gap-1.5 text-xs font-mono text-muted-foreground">
             <Crosshair className="w-3.5 h-3.5" />
             <span>Click a point to inspect</span>
           </div>
         </div>
 
         {/* ── Right panel: Feed + Watchlist ── */}
-        <div className="w-72 shrink-0 border-l border-slate-800 bg-slate-950/80 flex flex-col overflow-hidden">
+        <div className="w-72 shrink-0 border-l border-border bg-background/80 flex flex-col overflow-hidden">
 
           {/* Tab switcher */}
-          <div className="flex border-b border-slate-800 shrink-0">
+          <div className="flex border-b border-border shrink-0">
             <button
               onClick={() => setActiveTab("feed")}
               className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-mono transition-colors ${
                 activeTab === "feed"
-                  ? "text-blue-400 border-b-2 border-blue-500 bg-background/40"
-                  : "text-slate-500 hover:text-foreground"
+                  ? "text-primary border-b-2 border-blue-500 bg-background/40"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               <Radio className="w-3.5 h-3.5" />
@@ -625,7 +625,7 @@ export default function GlobeIntel() {
               className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-mono transition-colors ${
                 activeTab === "watchlist"
                   ? "text-red-400 border-b-2 border-red-500 bg-background/40"
-                  : "text-slate-500 hover:text-foreground"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               <AlertTriangle className="w-3.5 h-3.5" />
@@ -638,7 +638,7 @@ export default function GlobeIntel() {
             <ScrollArea className="flex-1">
               <div className="p-2 space-y-1.5">
                 {feed.length === 0 && (
-                  <div className="text-center py-8 text-slate-600 text-xs font-mono">
+                  <div className="text-center py-8 text-muted-foreground text-xs font-mono">
                     <Wifi className="w-6 h-6 mx-auto mb-2 opacity-30" />
                     No recent intelligence
                   </div>
@@ -648,7 +648,7 @@ export default function GlobeIntel() {
                   return (
                     <div
                       key={entry.id}
-                      className="bg-background/60 border border-slate-800 rounded-md p-2.5 hover:border-border transition-colors cursor-default"
+                      className="bg-background/60 border border-border rounded-md p-2.5 hover:border-border transition-colors cursor-default"
                     >
                       <div className="flex items-start justify-between gap-1 mb-1">
                         <span
@@ -657,14 +657,14 @@ export default function GlobeIntel() {
                         >
                           {entry.severity}
                         </span>
-                        <span className="text-xs font-mono text-slate-600 shrink-0">
+                        <span className="text-xs font-mono text-muted-foreground shrink-0">
                           {timeAgo(entry.created_at)}
                         </span>
                       </div>
                       <p className="text-xs text-foreground font-semibold leading-snug mb-1 line-clamp-2">
                         {entry.title}
                       </p>
-                      <div className="flex items-center gap-2 text-xs text-slate-600 font-mono">
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono">
                         <span>{entry.region ?? "GLOBAL"}</span>
                         {layerCfg && (
                           <span style={{ color: layerCfg.color + "aa" }}>{layerCfg.label}</span>
@@ -676,7 +676,7 @@ export default function GlobeIntel() {
               </div>
               <div className="px-3 pb-3">
                 <Link href="/razor">
-                  <Button variant="outline" size="sm" className="w-full text-xs font-mono border-border text-muted-foreground hover:text-foreground hover:border-slate-500">
+                  <Button variant="outline" size="sm" className="w-full text-xs font-mono border-border text-muted-foreground hover:text-foreground hover:border-border">
                     Open RAZOR Dashboard <ChevronRight className="w-3 h-3 ml-1" />
                   </Button>
                 </Link>
@@ -693,7 +693,7 @@ export default function GlobeIntel() {
                   <span className="text-xs font-mono text-muted-foreground uppercase tracking-wider">Critical Risk Countries</span>
                 </div>
                 {watchlist.length === 0 && (
-                  <div className="text-center py-8 text-slate-600 text-xs font-mono">
+                  <div className="text-center py-8 text-muted-foreground text-xs font-mono">
                     <WifiOff className="w-6 h-6 mx-auto mb-2 opacity-30" />
                     No high-risk entries
                   </div>
@@ -705,7 +705,7 @@ export default function GlobeIntel() {
                   return (
                     <div
                       key={entry.country + i}
-                      className="bg-background/60 border border-slate-800 rounded-md p-2.5 hover:border-border transition-colors"
+                      className="bg-background/60 border border-border rounded-md p-2.5 hover:border-border transition-colors"
                     >
                       <div className="flex items-center justify-between mb-1.5">
                         <span className="text-xs font-semibold text-foreground">{entry.country}</span>
@@ -726,7 +726,7 @@ export default function GlobeIntel() {
               </div>
               <div className="px-3 pb-3">
                 <Link href="/country-risk">
-                  <Button variant="outline" size="sm" className="w-full text-xs font-mono border-border text-muted-foreground hover:text-foreground hover:border-slate-500">
+                  <Button variant="outline" size="sm" className="w-full text-xs font-mono border-border text-muted-foreground hover:text-foreground hover:border-border">
                     Country Risk Register <ChevronRight className="w-3 h-3 ml-1" />
                   </Button>
                 </Link>
@@ -735,8 +735,8 @@ export default function GlobeIntel() {
           )}
 
           {/* Bottom status bar */}
-          <div className="border-t border-slate-800 px-3 py-2 shrink-0">
-            <div className="flex items-center justify-between text-xs font-mono text-slate-600">
+          <div className="border-t border-border px-3 py-2 shrink-0">
+            <div className="flex items-center justify-between text-xs font-mono text-muted-foreground">
               <span className="flex items-center gap-1">
                 <BarChart2 className="w-3 h-3" />
                 {events.length} plotted

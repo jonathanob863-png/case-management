@@ -483,6 +483,11 @@ function WorkspaceLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
     if (detected && detected !== activeWorkspace) {
       setActiveWorkspace(detected);
       localStorage.setItem(ACTIVE_WORKSPACE_KEY, detected);
+    } else if (!detected && location !== "/hub" && activeWorkspace !== null) {
+      // If the current page doesn't belong to any workspace, reset to home view
+      // (but keep workspace if on /hub since that's the home page)
+      setActiveWorkspace(null);
+      localStorage.removeItem(ACTIVE_WORKSPACE_KEY);
     }
   }, [location]);
 
@@ -561,6 +566,15 @@ function WorkspaceLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
     setLocation("/hub");
   };
 
+  // Determine if current page should use dark workspace theme
+  // Only RAZOR-related pages get the dark treatment
+  const DARK_WORKSPACE_PATHS = [
+    "/razor", "/monitoring-searches", "/monitoring-escalation",
+    "/intel-hub", "/manage-feeds", "/intel-collection-plan",
+    "/globe-intel", "/intel-report",
+  ];
+  const isDarkWorkspace = DARK_WORKSPACE_PATHS.some(p => location === p || location.startsWith(p + "/"));
+
   // Breadcrumb
   const activeNavItem = currentItems.find(item =>
     item.path === "/cms"
@@ -572,7 +586,7 @@ function WorkspaceLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
     <>
       <div className="relative" ref={sidebarRef}>
         <Sidebar collapsible="icon" disableTransition={isResizing}
-          className={activeWorkspace === "razor" ? "dark-workspace" : ""}
+          className={isDarkWorkspace ? "dark-workspace" : ""}
           style={{ borderRight: "1px solid var(--border)" }}>
 
           {/* ── Sidebar header ─────────────────────────────────────────── */}
@@ -857,12 +871,12 @@ function WorkspaceLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
       </div>
 
       {/* ── Main content area ─────────────────────────────────────────────── */}
-      <SidebarInset className={activeWorkspace === "razor" ? "dark-workspace" : ""}>
+      <SidebarInset className={isDarkWorkspace ? "dark-workspace" : ""}>
         {/* Top bar */}
         <div
           className="flex h-14 items-center justify-between px-4 sticky top-0 z-40"
           style={{
-            background: activeWorkspace === "razor" ? "oklch(0.13 0.015 250 / 95%)" : "oklch(0.985 0.002 250 / 95%)",
+            background: isDarkWorkspace ? "oklch(0.13 0.015 250 / 95%)" : "oklch(0.985 0.002 250 / 95%)",
             borderBottom: "1px solid var(--border)",
             backdropFilter: "blur(12px)",
           }}

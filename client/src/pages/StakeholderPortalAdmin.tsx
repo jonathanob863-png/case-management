@@ -41,7 +41,7 @@ export default function StakeholderPortalAdmin() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0a0f1a] text-foreground p-6">
+    <div className="min-h-screen bg-background text-foreground p-6">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-teal-500/20 rounded-lg border border-teal-500/30">
@@ -63,7 +63,7 @@ export default function StakeholderPortalAdmin() {
       ) : (
         <div className="space-y-3">
           {(portals as any[]).length === 0 ? (
-            <div className="text-center py-16 text-slate-500">
+            <div className="text-center py-16 text-muted-foreground">
               <Share2 size={40} className="mx-auto mb-3 opacity-30" />
               <p>No stakeholder portals yet. Create one to share intelligence with external parties.</p>
             </div>
@@ -84,9 +84,9 @@ export default function StakeholderPortalAdmin() {
                       {p.recipient_org && <span>· {p.recipient_org}</span>}
                       {p.recipient_email && <span>· {p.recipient_email}</span>}
                     </div>
-                    <div className="flex items-center gap-3 mt-1.5 text-xs text-slate-500">
+                    <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
                       {p.expose_razor && <span className="text-amber-400">RAZOR</span>}
-                      {p.expose_country_risk && <span className="text-blue-400">Country Risk</span>}
+                      {p.expose_country_risk && <span className="text-primary">Country Risk</span>}
                       {p.expose_periodic_reviews && <span className="text-indigo-400">Reviews</span>}
                       {p.access_count > 0 && <span className="flex items-center gap-1"><CheckCircle size={10} /> {p.access_count} accesses</span>}
                       {p.last_accessed_at && <span className="flex items-center gap-1"><Clock size={10} /> Last: {new Date(p.last_accessed_at).toLocaleDateString()}</span>}
@@ -201,7 +201,7 @@ export default function StakeholderPortalAdmin() {
                 <ExternalLink size={14} className="mr-1" /> Preview
               </Button>
             </div>
-            <p className="text-xs text-slate-500">⚠️ This token will not be shown again. Save it now.</p>
+            <p className="text-xs text-muted-foreground">⚠️ This token will not be shown again. Save it now.</p>
           </div>
         </DialogContent>
       </Dialog>

@@ -24,7 +24,7 @@ export default function GdprCaseGating() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold flex items-center gap-2">
-          <Shield className="w-6 h-6 text-blue-400" /> GDPR Case Gating
+          <Shield className="w-6 h-6 text-primary" /> GDPR Case Gating
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
           Self-reporting tool, approved analyst registry, and case-level GDPR approval workflow
@@ -55,7 +55,7 @@ function DashboardTab() {
   const stats = [
     { label: "Self-Reports", value: data?.selfReports ?? 0, icon: AlertTriangle, color: "text-amber-400" },
     { label: "Approved Analysts", value: data?.approvedAnalysts ?? 0, icon: UserCheck, color: "text-green-400" },
-    { label: "Case Approvals", value: data?.approvals ?? 0, icon: FileCheck, color: "text-blue-400" },
+    { label: "Case Approvals", value: data?.approvals ?? 0, icon: FileCheck, color: "text-primary" },
     { label: "GDPR-Restricted Cases", value: data?.gdprRestrictedCases ?? 0, icon: Shield, color: "text-orange-400" },
   ];
 
@@ -95,7 +95,7 @@ function SelfReportsTab() {
     low: "bg-green-600", medium: "bg-amber-600", high: "bg-orange-600", critical: "bg-red-600",
   };
   const statusColor: Record<string, string> = {
-    pending: "bg-yellow-600", acknowledged: "bg-blue-600", investigating: "bg-purple-600", resolved: "bg-green-600", dismissed: "bg-gray-600",
+    pending: "bg-yellow-600", acknowledged: "bg-blue-600", investigating: "bg-purple-600", resolved: "bg-green-600", dismissed: "bg-muted",
   };
 
   return (
@@ -147,8 +147,8 @@ function SelfReportsTab() {
                   <div>
                     <div className="font-semibold flex items-center gap-2">
                       {r.title}
-                      <Badge className={severityColor[r.severity] || "bg-gray-600"}>{r.severity}</Badge>
-                      <Badge className={statusColor[r.status] || "bg-gray-600"}>{r.status}</Badge>
+                      <Badge className={severityColor[r.severity] || "bg-muted"}>{r.severity}</Badge>
+                      <Badge className={statusColor[r.status] || "bg-muted"}>{r.status}</Badge>
                     </div>
                     <p className="text-sm text-muted-foreground mt-1">{r.description}</p>
                     {r.notes && <p className="text-xs text-muted-foreground mt-1 italic">Notes: {r.notes}</p>}
@@ -295,7 +295,7 @@ function CaseApprovalsTab() {
                   <div>
                     <div className="font-semibold flex items-center gap-2">
                       Case #{a.caseId}
-                      <Badge className={statusColor[a.status] || "bg-gray-600"}>{a.status}</Badge>
+                      <Badge className={statusColor[a.status] || "bg-muted"}>{a.status}</Badge>
                     </div>
                     <p className="text-sm text-muted-foreground mt-1">
                       Requested by {a.requestedBy || "Unknown"} · {a.createdAt ? new Date(a.createdAt).toLocaleDateString() : ""}

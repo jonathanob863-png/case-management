@@ -1605,15 +1605,15 @@ Analysts and managers can register office locations and individual people (trave
 ## Light Theme Conversion
 - [x] Create professional light theme CSS variables as default
 - [x] Add .dark-workspace class for RAZOR/monitoring pages
-- [ ] Update sidebar/workspace layout for light theme
-- [ ] Update dashboard (Hub) for light theme
-- [ ] Batch convert all pages from dark/mixed to consistent light theme
-- [ ] Apply dark-workspace to RAZOR, Monitoring Escalation, and live-feed pages
+- [x] Update sidebar/workspace layout for light theme
+- [x] Update dashboard (Hub) for light theme
+- [x] Batch convert all pages from dark/mixed to consistent light theme
+- [x] Apply dark-workspace to RAZOR, Monitoring Escalation, and live-feed pages
 
 ## Professional Landing Page (Dataminr-inspired)
-- [ ] Build landing page with hero section, service line cards, trust section, CTA
-- [ ] Route landing page as entry point, dashboard behind login
-- [ ] RAZOR dark workspace styling
+- [x] Build landing page with hero section, service line cards, trust section, CTA
+- [x] Route landing page as entry point, dashboard behind login
+- [x] RAZOR dark workspace styling — isDarkWorkspace path-based logic
 
 ## Landing Page & Presentations Update — April 2026
 - [x] Screenshot landing page (log out first to view it)
@@ -1622,3 +1622,20 @@ Analysts and managers can register office locations and individual people (trave
 
 ## Bug Fix — Landing Page Not Showing (Apr 2026)
 - [x] Fix: unauthenticated visitors go straight to dashboard instead of landing page — landing page now always shows at /, auth users see 'Go to Dashboard' button
+
+## Light Theme Conversion — Fix Hardcoded Dark Styles (Apr 2026)
+- [x] CmsDashboard.tsx — replace hardcoded dark backgrounds in dialogs and AI panels with theme tokens
+- [x] CmsAdmin.tsx — convert all hardcoded dark styles to theme tokens
+- [x] AutomatedReports.tsx — convert hardcoded dark classes to theme tokens
+- [x] RAZOR.tsx — standardise on .dark-workspace tokens, remove hardcoded dark utility classes
+- [x] Scan all other pages for remaining hardcoded dark styles and convert (39 files, 400+ replacements)
+- [x] Verify all pages render correctly in light theme — Hub, CMS, Service Requests, Compliance, Help Centre verified
+
+## Known Bug — Pre-existing
+- [ ] Fix "Incorrect arguments to LIMIT" tRPC error (database query issue, not theme-related)
+
+## Theme Conversion Complete (Apr 2026)
+- [x] Light theme conversion — 39 files, 400+ hardcoded dark color replacements
+- [x] RAZOR dark workspace — path-based isDarkWorkspace logic (only RAZOR pages get dark theme)
+- [x] Sidebar workspace auto-detection — resets to home view when not in a workspace
+- [x] Landing page always visible — no more auto-redirect for authenticated users

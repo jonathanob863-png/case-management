@@ -55,7 +55,7 @@ const BUILTIN_CATEGORIES = [
     ],
   },
   {
-    id: "international", label: "International", icon: "🌍", color: "#1e90ff",
+    id: "international", label: "International", icon: "🌍", color: "var(--primary)",
     searches: [
       { source: "Interpol Notices", url: () => `https://www.interpol.int/How-we-work/Notices/View-Red-Notices` },
       { source: "Europol", url: (n: string) => `https://www.europol.europa.eu/search?q=${encodeURIComponent(n)}` },
@@ -1355,17 +1355,17 @@ export default function MonitoringSearches() {
                 <span style={{ fontSize: 18 }}>🔍</span>
                 <span style={{ fontWeight: 700, fontSize: 15 }}>OSINT Reverse Lookup</span>
               </div>
-              <p style={{ fontSize: 13, color: "#8b949e", marginBottom: 16 }}>
+              <p style={{ fontSize: 13, color: "var(--muted-foreground)", marginBottom: 16 }}>
                 Search across multiple OSINT databases simultaneously. Enter an email, phone number, username, or IP address to find associated records.
               </p>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 200px 120px", gap: 12, marginBottom: 16 }}>
                 <div>
-                  <label style={{ fontSize: 11, color: "#8b949e", display: "block", marginBottom: 4 }}>Search Value *</label>
-                  <input value={reverseLookupQuery} onChange={e => setReverseLookupQuery(e.target.value)} placeholder="e.g. john@example.com, +44 7700 900000, @username" style={{ width: "100%", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "8px 12px", color: "#e6edf3", fontSize: 13 }} />
+                  <label style={{ fontSize: 11, color: "var(--muted-foreground)", display: "block", marginBottom: 4 }}>Search Value *</label>
+                  <input value={reverseLookupQuery} onChange={e => setReverseLookupQuery(e.target.value)} placeholder="e.g. john@example.com, +44 7700 900000, @username" style={{ width: "100%", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "8px 12px", color: "var(--foreground)", fontSize: 13 }} />
                 </div>
                 <div>
-                  <label style={{ fontSize: 11, color: "#8b949e", display: "block", marginBottom: 4 }}>Type</label>
-                  <select value={reverseLookupType} onChange={e => setReverseLookupType(e.target.value)} style={{ width: "100%", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "8px 12px", color: "#e6edf3", fontSize: 13 }}>
+                  <label style={{ fontSize: 11, color: "var(--muted-foreground)", display: "block", marginBottom: 4 }}>Type</label>
+                  <select value={reverseLookupType} onChange={e => setReverseLookupType(e.target.value)} style={{ width: "100%", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "8px 12px", color: "var(--foreground)", fontSize: 13 }}>
                     <option value="email">Email</option>
                     <option value="phone">Phone</option>
                     <option value="username">Username</option>
@@ -1386,9 +1386,9 @@ export default function MonitoringSearches() {
                   <a key={i} href={r.url} target="_blank" rel="noopener noreferrer" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, padding: 16, textDecoration: "none", color: "inherit", display: "block" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
                       <span style={{ fontSize: 20 }}>{r.icon}</span>
-                      <span style={{ fontWeight: 600, fontSize: 14, color: "#e6edf3" }}>{r.name}</span>
+                      <span style={{ fontWeight: 600, fontSize: 14, color: "var(--foreground)" }}>{r.name}</span>
                     </div>
-                    <div style={{ fontSize: 12, color: "#8b949e" }}>{r.desc}</div>
+                    <div style={{ fontSize: 12, color: "var(--muted-foreground)" }}>{r.desc}</div>
                     <div style={{ marginTop: 8, fontSize: 11, color: "#22d3ee" }}>Open →</div>
                   </a>
                 ))}
@@ -1404,7 +1404,7 @@ export default function MonitoringSearches() {
                 <span style={{ fontSize: 18 }}>⚠️</span>
                 <span style={{ fontWeight: 700, fontSize: 15 }}>Watchlist Scanner</span>
               </div>
-              <p style={{ fontSize: 13, color: "#8b949e", marginBottom: 16 }}>
+              <p style={{ fontSize: 13, color: "var(--muted-foreground)", marginBottom: 16 }}>
                 Automatically scan OSINT feed entries and case notes against your watchlist. Matches are flagged as alerts for review.
               </p>
               <div style={{ display: "flex", gap: 12, marginBottom: 20 }}>
@@ -1418,14 +1418,14 @@ export default function MonitoringSearches() {
               {(scanOsint.data || scanCases.data) && (
                 <div style={{ background: "rgba(0,0,0,0.2)", borderRadius: 8, padding: 12, marginBottom: 16 }}>
                   <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Last Scan Results</div>
-                  {scanOsint.data && <div style={{ fontSize: 12, color: "#8b949e" }}>📡 OSINT: Scanned {scanOsint.data.scanned} entries, found {scanOsint.data.matches} matches</div>}
-                  {scanCases.data && <div style={{ fontSize: 12, color: "#8b949e" }}>📝 Cases: Scanned {scanCases.data.scanned} notes, found {scanCases.data.matches} matches</div>}
+                  {scanOsint.data && <div style={{ fontSize: 12, color: "var(--muted-foreground)" }}>📡 OSINT: Scanned {scanOsint.data.scanned} entries, found {scanOsint.data.matches} matches</div>}
+                  {scanCases.data && <div style={{ fontSize: 12, color: "var(--muted-foreground)" }}>📝 Cases: Scanned {scanCases.data.scanned} notes, found {scanCases.data.matches} matches</div>}
                 </div>
               )}
             </div>
             <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12 }}>Scan Results ({scanResults.data ? (scanResults.data as any[]).length : 0})</div>
-            {scanResults.isLoading && <div style={{ color: "#8b949e", fontSize: 13 }}>Loading scan results...</div>}
-            {scanResults.data && (scanResults.data as any[]).length === 0 && <div style={{ color: "#8b949e", fontSize: 13, textAlign: "center", padding: 40 }}>No scan results yet. Run a scan above.</div>}
+            {scanResults.isLoading && <div style={{ color: "var(--muted-foreground)", fontSize: 13 }}>Loading scan results...</div>}
+            {scanResults.data && (scanResults.data as any[]).length === 0 && <div style={{ color: "var(--muted-foreground)", fontSize: 13, textAlign: "center", padding: 40 }}>No scan results yet. Run a scan above.</div>}
             {scanResults.data && (scanResults.data as any[]).length > 0 && (
               <div style={{ display: "grid", gap: 10 }}>
                 {(scanResults.data as any[]).map((r: any) => (
@@ -1433,10 +1433,10 @@ export default function MonitoringSearches() {
                     <div style={{ flex: 1 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
                         <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 4, background: r.status === 'new' ? 'rgba(239,68,68,0.2)' : r.status === 'escalated' ? 'rgba(245,158,11,0.2)' : 'rgba(34,197,94,0.2)', color: r.status === 'new' ? '#f87171' : r.status === 'escalated' ? '#fbbf24' : '#22c55e', fontWeight: 600 }}>{r.status.toUpperCase()}</span>
-                        <span style={{ fontSize: 13, fontWeight: 600, color: "#e6edf3" }}>Matched: {r.matched_name}</span>
-                        <span style={{ fontSize: 11, color: "#8b949e" }}>({r.scan_type === 'osint_scan' ? '📡 OSINT' : '📝 Case Note'})</span>
+                        <span style={{ fontSize: 13, fontWeight: 600, color: "var(--foreground)" }}>Matched: {r.matched_name}</span>
+                        <span style={{ fontSize: 11, color: "var(--muted-foreground)" }}>({r.scan_type === 'osint_scan' ? '📡 OSINT' : '📝 Case Note'})</span>
                       </div>
-                      <div style={{ fontSize: 12, color: "#8b949e" }}>{r.source_title}</div>
+                      <div style={{ fontSize: 12, color: "var(--muted-foreground)" }}>{r.source_title}</div>
                       <div style={{ fontSize: 11, color: "#6b7280", marginTop: 4 }}>{r.match_context}</div>
                     </div>
                     <div style={{ display: "flex", gap: 6 }}>
@@ -1458,21 +1458,21 @@ export default function MonitoringSearches() {
                 <span style={{ fontSize: 18 }}>✨</span>
                 <span style={{ fontWeight: 700, fontSize: 15 }}>AI Search Term Suggester</span>
               </div>
-              <p style={{ fontSize: 13, color: "#8b949e", marginBottom: 16 }}>
+              <p style={{ fontSize: 13, color: "var(--muted-foreground)", marginBottom: 16 }}>
                 Describe a topic, threat type, or entity and the AI will generate effective OSINT search queries.
               </p>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 16 }}>
                 <div>
-                  <label style={{ fontSize: 11, color: "#8b949e", display: "block", marginBottom: 4 }}>Topic / Entity *</label>
-                  <input value={aiTopic} onChange={e => setAiTopic(e.target.value)} placeholder="e.g. ransomware group, executive name" style={{ width: "100%", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "8px 12px", color: "#e6edf3", fontSize: 13 }} />
+                  <label style={{ fontSize: 11, color: "var(--muted-foreground)", display: "block", marginBottom: 4 }}>Topic / Entity *</label>
+                  <input value={aiTopic} onChange={e => setAiTopic(e.target.value)} placeholder="e.g. ransomware group, executive name" style={{ width: "100%", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "8px 12px", color: "var(--foreground)", fontSize: 13 }} />
                 </div>
                 <div>
-                  <label style={{ fontSize: 11, color: "#8b949e", display: "block", marginBottom: 4 }}>Region (optional)</label>
-                  <input value={aiRegion} onChange={e => setAiRegion(e.target.value)} placeholder="e.g. APAC, EMEA" style={{ width: "100%", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "8px 12px", color: "#e6edf3", fontSize: 13 }} />
+                  <label style={{ fontSize: 11, color: "var(--muted-foreground)", display: "block", marginBottom: 4 }}>Region (optional)</label>
+                  <input value={aiRegion} onChange={e => setAiRegion(e.target.value)} placeholder="e.g. APAC, EMEA" style={{ width: "100%", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "8px 12px", color: "var(--foreground)", fontSize: 13 }} />
                 </div>
                 <div>
-                  <label style={{ fontSize: 11, color: "#8b949e", display: "block", marginBottom: 4 }}>Threat Type (optional)</label>
-                  <input value={aiThreatType} onChange={e => setAiThreatType(e.target.value)} placeholder="e.g. fraud, insider threat" style={{ width: "100%", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "8px 12px", color: "#e6edf3", fontSize: 13 }} />
+                  <label style={{ fontSize: 11, color: "var(--muted-foreground)", display: "block", marginBottom: 4 }}>Threat Type (optional)</label>
+                  <input value={aiThreatType} onChange={e => setAiThreatType(e.target.value)} placeholder="e.g. fraud, insider threat" style={{ width: "100%", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "8px 12px", color: "var(--foreground)", fontSize: 13 }} />
                 </div>
               </div>
               <button onClick={handleAiSuggest} disabled={aiSuggestLoading || !aiTopic} style={{ display: "flex", alignItems: "center", gap: 8, background: "rgba(88,28,135,0.4)", border: "1px solid rgba(88,28,135,0.6)", borderRadius: 8, padding: "8px 20px", color: "#c084fc", fontWeight: 600, fontSize: 13, cursor: "pointer" }}>
@@ -1489,8 +1489,8 @@ export default function MonitoringSearches() {
                         <code style={{ fontSize: 12, color: "#79c0ff", wordBreak: "break-all", flex: 1 }}>{q.query}</code>
                         <button onClick={() => { navigator.clipboard.writeText(q.query); toast.success("Copied"); }} style={{ background: "rgba(79,142,247,0.15)", border: "none", borderRadius: 6, padding: "3px 8px", color: "#4f8ef7", fontSize: 11, cursor: "pointer", flexShrink: 0 }}>Copy</button>
                       </div>
-                      {q.platform && <div style={{ fontSize: 11, color: "#8b949e", marginTop: 4 }}>Platform: {q.platform}</div>}
-                      {q.rationale && <div style={{ fontSize: 11, color: "#8b949e", marginTop: 2 }}>{q.rationale}</div>}
+                      {q.platform && <div style={{ fontSize: 11, color: "var(--muted-foreground)", marginTop: 4 }}>Platform: {q.platform}</div>}
+                      {q.rationale && <div style={{ fontSize: 11, color: "var(--muted-foreground)", marginTop: 2 }}>{q.rationale}</div>}
                     </div>
                   ))}
                 </div>

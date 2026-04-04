@@ -11,9 +11,9 @@ import { Loader2, BookOpen, Plus, Search, Sparkles, GitBranch, Clock, ChevronRig
 import { toast } from "sonner";
 
 const STATUS_COLORS: Record<string, string> = {
-  draft: "bg-slate-500/20 text-muted-foreground border-slate-500/30",
+  draft: "bg-muted/20 text-muted-foreground border-border/30",
   in_review: "bg-amber-500/20 text-amber-400 border-amber-500/30",
-  approved: "bg-blue-500/20 text-blue-400 border-blue-500/30",
+  approved: "bg-blue-500/20 text-primary border-blue-500/30",
   published: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
 };
 
@@ -129,14 +129,14 @@ export default function PeriodicReviews() {
     const sections = Object.keys(localSections);
 
     return (
-      <div className="min-h-screen bg-[#0a0f1a] text-foreground">
+      <div className="min-h-screen bg-background text-foreground">
         {/* Header */}
         <div className="bg-background border-b border-border/50 px-6 py-3 flex items-center justify-between sticky top-0 z-40">
           <div className="flex items-center gap-3">
             <button onClick={() => { setSelectedId(null); setSectionsInitialised(false); }} className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm">
               <ArrowLeft size={14} /> Back
             </button>
-            <div className="w-px h-5 bg-slate-700" />
+            <div className="w-px h-5 bg-muted" />
             <span className="text-lg">{TYPE_ICONS[review.review_type] ?? "📋"}</span>
             <div>
               <div className="font-bold text-foreground">{review.title}</div>
@@ -184,7 +184,7 @@ export default function PeriodicReviews() {
               {["weekly", "monthly", "quarterly", "ad_hoc"].map(f => <SelectItem key={f} value={f}>{FREQ_LABELS[f]}</SelectItem>)}
             </SelectContent>
           </Select>
-          <span className="text-xs text-slate-500">Last updated: {new Date(review.updated_at).toLocaleString()}</span>
+          <span className="text-xs text-muted-foreground">Last updated: {new Date(review.updated_at).toLocaleString()}</span>
         </div>
 
         {/* Sections */}
@@ -221,7 +221,7 @@ export default function PeriodicReviews() {
                   <div>
                     <div className="text-sm font-medium text-foreground">Version {v.version_number}</div>
                     <div className="text-xs text-muted-foreground">{new Date(v.created_at).toLocaleString()} · {v.analyst ?? "Unknown"}</div>
-                    {v.change_summary && <div className="text-xs text-slate-500 italic mt-0.5">{v.change_summary}</div>}
+                    {v.change_summary && <div className="text-xs text-muted-foreground italic mt-0.5">{v.change_summary}</div>}
                   </div>
                 </div>
               ))}
@@ -241,7 +241,7 @@ export default function PeriodicReviews() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0f1a] text-foreground p-6">
+    <div className="min-h-screen bg-background text-foreground p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
@@ -263,7 +263,7 @@ export default function PeriodicReviews() {
         <div className="relative flex-1 max-w-xs">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search reviews..."
-            className="pl-8 bg-card/50 border-border text-foreground placeholder:text-slate-500 h-8 text-sm" />
+            className="pl-8 bg-card/50 border-border text-foreground placeholder:text-muted-foreground h-8 text-sm" />
         </div>
         <Select value={filterType} onValueChange={setFilterType}>
           <SelectTrigger className="w-40 h-8 text-sm bg-card/50 border-border text-foreground"><SelectValue placeholder="Type" /></SelectTrigger>
@@ -287,7 +287,7 @@ export default function PeriodicReviews() {
       ) : (
         <div className="space-y-2">
           {(reviews as any[]).length === 0 ? (
-            <div className="text-center py-16 text-slate-500">
+            <div className="text-center py-16 text-muted-foreground">
               <BookOpen size={40} className="mx-auto mb-3 opacity-30" />
               <p>No periodic reviews yet. Create the first one.</p>
             </div>
@@ -311,7 +311,7 @@ export default function PeriodicReviews() {
               </div>
               <div className="flex items-center gap-2">
                 <Badge className={`text-xs border ${STATUS_COLORS[r.status] ?? ""}`}>{r.status.replace("_", " ")}</Badge>
-                <ChevronRight size={16} className="text-slate-500" />
+                <ChevronRight size={16} className="text-muted-foreground" />
               </div>
             </div>
           ))}

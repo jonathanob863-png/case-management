@@ -27,14 +27,14 @@ const riskColor: Record<string, string> = {
 };
 const sentimentColor: Record<string, string> = {
   negative: "bg-red-500/20 text-red-400",
-  neutral: "bg-slate-500/20 text-muted-foreground",
+  neutral: "bg-muted/20 text-muted-foreground",
   positive: "bg-green-500/20 text-green-400",
-  nstr: "bg-blue-500/20 text-blue-400",
+  nstr: "bg-blue-500/20 text-primary",
 };
 const statusColor: Record<string, string> = {
   active: "bg-green-500/20 text-green-400",
   paused: "bg-yellow-500/20 text-yellow-400",
-  archived: "bg-slate-500/20 text-muted-foreground",
+  archived: "bg-muted/20 text-muted-foreground",
   pending: "bg-yellow-500/20 text-yellow-400",
   approved: "bg-green-500/20 text-green-400",
   rejected: "bg-red-500/20 text-red-400",
@@ -77,7 +77,7 @@ export default function ExecIntelDashboard() {
             key={t.key}
             onClick={() => setTab(t.key)}
             className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors ${
-              tab === t.key ? "bg-blue-600 text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-slate-700/50"
+              tab === t.key ? "bg-blue-600 text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
             }`}
           >
             <t.icon size={16} />
@@ -106,7 +106,7 @@ function OverviewTab() {
   if (!stats) return <div className="text-muted-foreground py-8 text-center">No data available</div>;
 
   const kpis = [
-    { label: "Active Companies", value: stats.activeCompanies, icon: Building2, color: "text-blue-400" },
+    { label: "Active Companies", value: stats.activeCompanies, icon: Building2, color: "text-primary" },
     { label: "Active Executives", value: stats.activeExecs, icon: UserCircle, color: "text-purple-400" },
     { label: "Entries (24h)", value: stats.entries24h, icon: Clock, color: "text-cyan-400" },
     { label: "Entries (7d)", value: stats.entries7d, icon: Calendar, color: "text-green-400" },
@@ -144,19 +144,19 @@ function OverviewTab() {
                 <div key={i} className="flex-1 flex flex-col items-center gap-1" title={`${fmt(d.date)}: ${total} entries (${d.negative} neg)`}>
                   <div className="w-full rounded-sm overflow-hidden" style={{ height: h }}>
                     <div className="bg-red-500/80" style={{ height: `${negPct}%` }} />
-                    <div className="bg-slate-500/60" style={{ height: `${100 - negPct}%` }} />
+                    <div className="bg-muted/60" style={{ height: `${100 - negPct}%` }} />
                   </div>
                 </div>
               );
             })}
           </div>
           <div className="flex justify-between mt-1">
-            <span className="text-[10px] text-slate-500">{fmt(stats.sentimentTrend[0]?.date)}</span>
+            <span className="text-[10px] text-muted-foreground">{fmt(stats.sentimentTrend[0]?.date)}</span>
             <div className="flex gap-3">
               <span className="text-[10px] text-red-400 flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500 inline-block" /> Negative</span>
-              <span className="text-[10px] text-muted-foreground flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-slate-500 inline-block" /> Other</span>
+              <span className="text-[10px] text-muted-foreground flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-muted inline-block" /> Other</span>
             </div>
-            <span className="text-[10px] text-slate-500">{fmt(stats.sentimentTrend[stats.sentimentTrend.length - 1]?.date)}</span>
+            <span className="text-[10px] text-muted-foreground">{fmt(stats.sentimentTrend[stats.sentimentTrend.length - 1]?.date)}</span>
           </div>
         </div>
       )}
@@ -170,7 +170,7 @@ function OverviewTab() {
               <div key={i} className="flex items-center justify-between bg-background/50 rounded px-3 py-2">
                 <div>
                   <span className="text-sm text-foreground font-medium">{e.fullName}</span>
-                  <span className="text-xs text-slate-500 ml-2">{e.companyName}</span>
+                  <span className="text-xs text-muted-foreground ml-2">{e.companyName}</span>
                 </div>
                 <Badge className="bg-red-500/20 text-red-400">{e.negCount} negative</Badge>
               </div>
@@ -236,25 +236,25 @@ function CompaniesTab({ onSelectCompany }: { onSelectCompany: (id: number) => vo
             <div key={c.id} className="bg-card/50 border border-border/50 rounded-lg p-4 hover:border-blue-500/30 transition-colors cursor-pointer" onClick={() => onSelectCompany(c.id)}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <Building2 size={20} className="text-blue-400" />
+                  <Building2 size={20} className="text-primary" />
                   <div>
                     <h3 className="text-sm font-semibold text-foreground">{c.companyName}</h3>
-                    <p className="text-xs text-slate-500">{c.industry || "—"} · {c.region}</p>
+                    <p className="text-xs text-muted-foreground">{c.industry || "—"} · {c.region}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
                   <Badge className={riskColor[c.riskLevel]}>{c.riskLevel}</Badge>
                   <div className="text-right">
                     <p className="text-xs text-muted-foreground">{c.execCount} exec{c.execCount !== 1 ? "s" : ""}</p>
-                    <p className="text-xs text-slate-500">{c.recentEntries} entries (7d)</p>
+                    <p className="text-xs text-muted-foreground">{c.recentEntries} entries (7d)</p>
                   </div>
-                  <ChevronRight size={16} className="text-slate-500" />
+                  <ChevronRight size={16} className="text-muted-foreground" />
                 </div>
               </div>
             </div>
           ))}
           {(!companies || companies.length === 0) && (
-            <div className="text-center py-8 text-slate-500">No companies added yet. Click "Add Company" to get started.</div>
+            <div className="text-center py-8 text-muted-foreground">No companies added yet. Click "Add Company" to get started.</div>
           )}
         </div>
       )}
@@ -442,7 +442,7 @@ function ExecutivesTab({ companyId, onSelectExec }: { companyId?: number; onSele
                   <UserCircle size={20} className="text-purple-400" />
                   <div>
                     <h3 className="text-sm font-semibold text-foreground">{e.fullName}</h3>
-                    <p className="text-xs text-slate-500">{e.title || "—"} · {e.companyName}</p>
+                    <p className="text-xs text-muted-foreground">{e.title || "—"} · {e.companyName}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
@@ -455,13 +455,13 @@ function ExecutivesTab({ companyId, onSelectExec }: { companyId?: number; onSele
                   <Button size="sm" variant="ghost" className="text-xs text-cyan-400 hover:bg-cyan-500/10" onClick={(ev) => { ev.stopPropagation(); openCadenceDialog(e.id); }}>
                     <Calendar size={12} className="mr-1" /> Cadence
                   </Button>
-                  <ChevronRight size={16} className="text-slate-500" />
+                  <ChevronRight size={16} className="text-muted-foreground" />
                 </div>
               </div>
             </div>
           ))}
           {(!execs || execs.length === 0) && (
-            <div className="text-center py-8 text-slate-500">No executives found. Add one to begin monitoring.</div>
+            <div className="text-center py-8 text-muted-foreground">No executives found. Add one to begin monitoring.</div>
           )}
         </div>
       )}
@@ -598,23 +598,23 @@ function MonitoringTab({ execId }: { execId?: number }) {
                   {e.potentialThreatActor === 1 && <Badge className="bg-red-500/20 text-red-400">Threat Actor</Badge>}
                   {e.piiIdentified === 1 && <Badge className="bg-orange-500/20 text-orange-400">PII</Badge>}
                 </div>
-                <span className="text-xs text-slate-500">{fmt(e.monitoringDate)}</span>
+                <span className="text-xs text-muted-foreground">{fmt(e.monitoringDate)}</span>
               </div>
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-sm font-medium text-foreground">{e.execName}</span>
-                <span className="text-xs text-slate-500">({e.companyName})</span>
+                <span className="text-xs text-muted-foreground">({e.companyName})</span>
               </div>
               <p className="text-sm text-foreground">{e.summary}</p>
               {e.sourceUrl && (
-                <a href={e.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 hover:underline flex items-center gap-1 mt-1">
+                <a href={e.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline flex items-center gap-1 mt-1">
                   <ExternalLink size={12} /> {e.sourceType || "Source"}
                 </a>
               )}
-              <p className="text-xs text-slate-500 mt-1">Analyst: {e.analystName}</p>
+              <p className="text-xs text-muted-foreground mt-1">Analyst: {e.analystName}</p>
             </div>
           ))}
           {(!entries || entries.length === 0) && (
-            <div className="text-center py-8 text-slate-500">No monitoring entries found. Log an entry to begin.</div>
+            <div className="text-center py-8 text-muted-foreground">No monitoring entries found. Log an entry to begin.</div>
           )}
         </div>
       )}
@@ -645,7 +645,7 @@ function PiiTab({ execId }: { execId?: number }) {
 
   const removalStatuses: Record<string, { label: string; color: string }> = {
     identified: { label: "Identified", color: "bg-yellow-500/20 text-yellow-400" },
-    requested: { label: "Removal Requested", color: "bg-blue-500/20 text-blue-400" },
+    requested: { label: "Removal Requested", color: "bg-blue-500/20 text-primary" },
     in_progress: { label: "In Progress", color: "bg-purple-500/20 text-purple-400" },
     removed: { label: "Removed", color: "bg-green-500/20 text-green-400" },
     unable_to_remove: { label: "Unable to Remove", color: "bg-red-500/20 text-red-400" },
@@ -733,7 +733,7 @@ function PiiTab({ execId }: { execId?: number }) {
             </div>
           ))}
           {(!gaps || gaps.length === 0) && (
-            <div className="text-center py-8 text-slate-500">No PII gaps logged. Use "Log PII Gap" when PII exposure is identified.</div>
+            <div className="text-center py-8 text-muted-foreground">No PII gaps logged. Use "Log PII Gap" when PII exposure is identified.</div>
           )}
         </div>
       )}
@@ -817,7 +817,7 @@ function SearchesTab({ execId }: { execId?: number }) {
                   <Badge variant="outline" className="text-muted-foreground border-border">{s.frequency}</Badge>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge className={s.isActive ? "bg-green-500/20 text-green-400" : "bg-slate-500/20 text-muted-foreground"}>
+                  <Badge className={s.isActive ? "bg-green-500/20 text-green-400" : "bg-muted/20 text-muted-foreground"}>
                     {s.isActive ? "Active" : "Paused"}
                   </Badge>
                   <Button size="sm" variant="ghost" onClick={() => toggleMut.mutate({ id: s.id, isActive: !s.isActive })}>
@@ -826,11 +826,11 @@ function SearchesTab({ execId }: { execId?: number }) {
                 </div>
               </div>
               <p className="text-xs text-muted-foreground mt-1">Query: {s.query}</p>
-              <p className="text-xs text-slate-500 mt-1">Last run: {fmt(s.lastRunAt)} · Results: {s.resultCount}</p>
+              <p className="text-xs text-muted-foreground mt-1">Last run: {fmt(s.lastRunAt)} · Results: {s.resultCount}</p>
             </div>
           ))}
           {(!schedules || schedules.length === 0) && (
-            <div className="text-center py-8 text-slate-500">No search schedules configured. Create one to automate monitoring.</div>
+            <div className="text-center py-8 text-muted-foreground">No search schedules configured. Create one to automate monitoring.</div>
           )}
         </div>
       )}
@@ -922,10 +922,10 @@ function ApprovalsTab() {
                   <Badge variant="outline" className="text-muted-foreground border-border">{requestTypes[a.requestType] || a.requestType}</Badge>
                   <Badge className={statusColor[a.status]}>{a.status}</Badge>
                 </div>
-                <span className="text-xs text-slate-500">{fmt(a.createdAt)}</span>
+                <span className="text-xs text-muted-foreground">{fmt(a.createdAt)}</span>
               </div>
               <p className="text-sm text-foreground">{a.justification}</p>
-              <p className="text-xs text-slate-500 mt-1">Requested by: {a.requestedBy} · Company: {a.companyName}</p>
+              <p className="text-xs text-muted-foreground mt-1">Requested by: {a.requestedBy} · Company: {a.companyName}</p>
               {a.status === "pending" && (
                 <div className="flex gap-2 mt-3">
                   <Button size="sm" onClick={() => processMut.mutate({ id: a.id, status: "approved" })} className="bg-green-600 hover:bg-green-700">
@@ -943,7 +943,7 @@ function ApprovalsTab() {
             </div>
           ))}
           {(!approvals || approvals.length === 0) && (
-            <div className="text-center py-8 text-slate-500">No approval requests. Send one to begin executive monitoring.</div>
+            <div className="text-center py-8 text-muted-foreground">No approval requests. Send one to begin executive monitoring.</div>
           )}
         </div>
       )}
@@ -1032,28 +1032,28 @@ function ReportsTab() {
                   <Badge variant="outline" className="text-muted-foreground border-border">{r.reportType}</Badge>
                   <span className="text-sm text-foreground">{fmt(r.periodStart)} — {fmt(r.periodEnd)}</span>
                 </div>
-                <span className="text-xs text-slate-500">{fmt(r.createdAt)}</span>
+                <span className="text-xs text-muted-foreground">{fmt(r.createdAt)}</span>
               </div>
               <div className="grid grid-cols-5 gap-4 mt-2">
                 <div className="text-center">
                   <p className="text-lg font-bold text-foreground">{r.totalEntries}</p>
-                  <p className="text-[10px] text-slate-500">Total</p>
+                  <p className="text-[10px] text-muted-foreground">Total</p>
                 </div>
                 <div className="text-center">
                   <p className="text-lg font-bold text-red-400">{r.negativeCount}</p>
-                  <p className="text-[10px] text-slate-500">Negative</p>
+                  <p className="text-[10px] text-muted-foreground">Negative</p>
                 </div>
                 <div className="text-center">
                   <p className="text-lg font-bold text-muted-foreground">{r.neutralCount}</p>
-                  <p className="text-[10px] text-slate-500">Neutral</p>
+                  <p className="text-[10px] text-muted-foreground">Neutral</p>
                 </div>
                 <div className="text-center">
                   <p className="text-lg font-bold text-green-400">{r.positiveCount}</p>
-                  <p className="text-[10px] text-slate-500">Positive</p>
+                  <p className="text-[10px] text-muted-foreground">Positive</p>
                 </div>
                 <div className="text-center">
-                  <p className="text-lg font-bold text-blue-400">{r.nstrCount}</p>
-                  <p className="text-[10px] text-slate-500">NSTR</p>
+                  <p className="text-lg font-bold text-primary">{r.nstrCount}</p>
+                  <p className="text-[10px] text-muted-foreground">NSTR</p>
                 </div>
               </div>
               {(r.piiIssuesFound > 0 || r.threatActorsIdentified > 0) && (
@@ -1062,11 +1062,11 @@ function ReportsTab() {
                   {r.threatActorsIdentified > 0 && <Badge className="bg-red-500/20 text-red-400">{r.threatActorsIdentified} Threat Actors</Badge>}
                 </div>
               )}
-              <p className="text-xs text-slate-500 mt-1">Generated by: {r.generatedBy}</p>
+              <p className="text-xs text-muted-foreground mt-1">Generated by: {r.generatedBy}</p>
             </div>
           ))}
           {(!reports || reports.length === 0) && (
-            <div className="text-center py-8 text-slate-500">No reports generated yet. Click "Generate Report" to create one.</div>
+            <div className="text-center py-8 text-muted-foreground">No reports generated yet. Click "Generate Report" to create one.</div>
           )}
         </div>
       )}

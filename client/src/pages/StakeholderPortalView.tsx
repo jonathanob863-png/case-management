@@ -8,7 +8,7 @@ const SEV_COLORS: Record<string, string> = {
   HIGH: "bg-orange-500/20 text-orange-400 border-orange-500/30",
   MEDIUM: "bg-amber-500/20 text-amber-400 border-amber-500/30",
   LOW: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
-  INFO: "bg-blue-500/20 text-blue-400 border-blue-500/30",
+  INFO: "bg-blue-500/20 text-primary border-blue-500/30",
 };
 
 const RISK_COLORS: Record<string, string> = {
@@ -16,7 +16,7 @@ const RISK_COLORS: Record<string, string> = {
   HIGH: "bg-orange-500/20 text-orange-400 border-orange-500/30",
   MEDIUM: "bg-amber-500/20 text-amber-400 border-amber-500/30",
   LOW: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
-  UNASSESSED: "bg-slate-500/20 text-muted-foreground border-slate-500/30",
+  UNASSESSED: "bg-muted/20 text-muted-foreground border-border/30",
 };
 
 export default function StakeholderPortalView() {
@@ -30,17 +30,17 @@ export default function StakeholderPortalView() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#0a0f1a] flex items-center justify-center">
-        <Loader2 className="animate-spin text-blue-400" size={32} />
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="animate-spin text-primary" size={32} />
       </div>
     );
   }
 
   if (!data) {
     return (
-      <div className="min-h-screen bg-[#0a0f1a] flex items-center justify-center text-foreground">
+      <div className="min-h-screen bg-background flex items-center justify-center text-foreground">
         <div className="text-center">
-          <Shield size={48} className="mx-auto mb-4 text-slate-600" />
+          <Shield size={48} className="mx-auto mb-4 text-muted-foreground" />
           <h1 className="text-xl font-bold mb-2">Portal Not Found</h1>
           <p className="text-muted-foreground">This portal link is invalid or has been revoked.</p>
         </div>
@@ -50,7 +50,7 @@ export default function StakeholderPortalView() {
 
   if ((data as any).expired) {
     return (
-      <div className="min-h-screen bg-[#0a0f1a] flex items-center justify-center text-foreground">
+      <div className="min-h-screen bg-background flex items-center justify-center text-foreground">
         <div className="text-center">
           <Shield size={48} className="mx-auto mb-4 text-amber-600" />
           <h1 className="text-xl font-bold mb-2">Portal Expired</h1>
@@ -63,7 +63,7 @@ export default function StakeholderPortalView() {
   const portal = data as any;
 
   return (
-    <div className="min-h-screen bg-[#0a0f1a] text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       {/* Header */}
       <div className="bg-background border-b border-border/50 px-6 py-4">
         <div className="max-w-5xl mx-auto flex items-center justify-between">
@@ -75,7 +75,7 @@ export default function StakeholderPortalView() {
               </p>
             )}
           </div>
-          <div className="text-xs text-slate-500 text-right">
+          <div className="text-xs text-muted-foreground text-right">
             <div>Intelligence Portal</div>
             <div>Read-only · Confidential</div>
           </div>
@@ -93,7 +93,7 @@ export default function StakeholderPortalView() {
               <Badge className="text-xs bg-amber-500/20 text-amber-400 border-amber-500/30">{portal.razorEntries?.length ?? 0} entries</Badge>
             </div>
             {(portal.razorEntries ?? []).length === 0 ? (
-              <p className="text-slate-500 text-sm">No intelligence entries available.</p>
+              <p className="text-muted-foreground text-sm">No intelligence entries available.</p>
             ) : (
               <div className="space-y-3">
                 {(portal.razorEntries as any[]).map((entry: any) => (
@@ -103,7 +103,7 @@ export default function StakeholderPortalView() {
                       <div className="flex-1">
                         <div className="font-medium text-foreground mb-1">{entry.title}</div>
                         {entry.summary && <p className="text-sm text-foreground leading-relaxed">{entry.summary}</p>}
-                        <div className="flex items-center gap-3 mt-2 text-xs text-slate-500">
+                        <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
                           {entry.category && <span>{entry.category}</span>}
                           {(entry.location || entry.country) && <span>📍 {entry.location || entry.country}</span>}
                           <span>{new Date(entry.created_at).toLocaleDateString()}</span>
@@ -121,12 +121,12 @@ export default function StakeholderPortalView() {
         {portal.exposeCountryRisk && (
           <section>
             <div className="flex items-center gap-2 mb-4">
-              <Globe size={18} className="text-blue-400" />
+              <Globe size={18} className="text-primary" />
               <h2 className="text-lg font-bold text-foreground">Country Risk Register</h2>
-              <Badge className="text-xs bg-blue-500/20 text-blue-400 border-blue-500/30">{portal.countryRisks?.length ?? 0} countries</Badge>
+              <Badge className="text-xs bg-blue-500/20 text-primary border-blue-500/30">{portal.countryRisks?.length ?? 0} countries</Badge>
             </div>
             {(portal.countryRisks ?? []).length === 0 ? (
-              <p className="text-slate-500 text-sm">No country risk data available.</p>
+              <p className="text-muted-foreground text-sm">No country risk data available.</p>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {(portal.countryRisks as any[]).map((cr: any) => (
@@ -137,7 +137,7 @@ export default function StakeholderPortalView() {
                     </div>
                     {cr.threat_summary && <p className="text-sm text-foreground leading-relaxed">{cr.threat_summary}</p>}
                     {cr.last_reviewed_at && (
-                      <div className="text-xs text-slate-500 mt-2">Reviewed: {new Date(cr.last_reviewed_at).toLocaleDateString()}</div>
+                      <div className="text-xs text-muted-foreground mt-2">Reviewed: {new Date(cr.last_reviewed_at).toLocaleDateString()}</div>
                     )}
                   </div>
                 ))}
@@ -155,7 +155,7 @@ export default function StakeholderPortalView() {
               <Badge className="text-xs bg-indigo-500/20 text-indigo-400 border-indigo-500/30">{portal.periodicReviews?.length ?? 0} reviews</Badge>
             </div>
             {(portal.periodicReviews ?? []).length === 0 ? (
-              <p className="text-slate-500 text-sm">No published reviews available.</p>
+              <p className="text-muted-foreground text-sm">No published reviews available.</p>
             ) : (
               <div className="space-y-4">
                 {(portal.periodicReviews as any[]).map((review: any) => {
@@ -186,7 +186,7 @@ export default function StakeholderPortalView() {
         )}
 
         {/* Footer */}
-        <div className="border-t border-border/30 pt-4 text-xs text-slate-600 text-center">
+        <div className="border-t border-border/30 pt-4 text-xs text-muted-foreground text-center">
           This document is confidential and intended solely for the named recipient. Do not distribute.
         </div>
       </div>

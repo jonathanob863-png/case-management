@@ -207,7 +207,7 @@ export default function ComplianceVault() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Shield className="text-blue-400" size={24} />
+            <Shield className="text-primary" size={24} />
             Compliance Document Vault
           </h1>
           <p className="text-muted-foreground text-sm mt-1">
@@ -320,7 +320,7 @@ export default function ComplianceVault() {
               <tr key={doc.id} className="border-b border-zinc-800/50 hover:bg-card/30">
                 <td className="p-3">
                   <div className="flex items-center gap-2">
-                    <FileText size={16} className="text-blue-400 shrink-0" />
+                    <FileText size={16} className="text-primary shrink-0" />
                     <div>
                       <div className="text-foreground font-medium">{doc.title}</div>
                       <div className="text-zinc-500 text-xs">{doc.fileName} · {formatBytes(doc.fileSize)}</div>
@@ -523,7 +523,7 @@ export default function ComplianceVault() {
           <DialogContent className="max-w-lg bg-background border-border">
             <DialogHeader>
               <DialogTitle className="text-foreground flex items-center gap-2">
-                <FileText size={18} className="text-blue-400" />
+                <FileText size={18} className="text-primary" />
                 {showDetail.title}
               </DialogTitle>
             </DialogHeader>

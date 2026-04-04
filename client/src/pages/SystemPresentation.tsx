@@ -37,7 +37,7 @@ const SLIDES = [
     subtitle: "One platform. Every workflow. AI-augmented.",
     type: "solution",
     pillars: [
-      { icon: Shield, label: "Case Management", color: "text-blue-400", desc: "End-to-end case lifecycle from intake to closure" },
+      { icon: Shield, label: "Case Management", color: "text-primary", desc: "End-to-end case lifecycle from intake to closure" },
       { icon: Globe, label: "RAZOR Intelligence", color: "text-purple-400", desc: "Real-time OSINT monitoring with geo-intelligence" },
       { icon: FileText, label: "Report Factory", color: "text-green-400", desc: "8 report types generated in minutes, not days" },
       { icon: Brain, label: "AI Analysts", color: "text-amber-400", desc: "Virtual L1/L2/L3 analysts that triage 24/7" },
@@ -51,7 +51,7 @@ const SLIDES = [
     subtitle: "From alert to resolution — automated at every step",
     type: "workflow",
     steps: [
-      { num: "01", label: "Alert Ingested", desc: "RAZOR monitors 90+ RSS feeds and OSINT sources", color: "bg-blue-500/20 border-blue-500/50 text-blue-400" },
+      { num: "01", label: "Alert Ingested", desc: "RAZOR monitors 90+ RSS feeds and OSINT sources", color: "bg-blue-500/20 border-blue-500/50 text-primary" },
       { num: "02", label: "AI-L1 Triage", desc: "AI analyst classifies severity, FP probability, and kill chain within seconds", color: "bg-purple-500/20 border-purple-500/50 text-purple-400" },
       { num: "03", label: "Case Created", desc: "Auto-creates a structured case with template, region, and analyst assignment", color: "bg-amber-500/20 border-amber-500/50 text-amber-400" },
       { num: "04", label: "RAG Recommendation", desc: "Historical case similarity analysis produces escalation probability %", color: "bg-cyan-500/20 border-cyan-500/50 text-cyan-400" },
@@ -108,7 +108,7 @@ const SLIDES = [
     subtitle: "Purpose-built experience for every user type",
     type: "portals",
     portals: [
-      { icon: Users, label: "Requester Portal", color: "text-blue-400", bg: "bg-blue-500/10 border-blue-500/30", desc: "Clients and internal requesters submit, track, and receive reports. No sidebar, mobile-friendly, token-based status tracking." },
+      { icon: Users, label: "Requester Portal", color: "text-primary", bg: "bg-blue-500/10 border-blue-500/30", desc: "Clients and internal requesters submit, track, and receive reports. No sidebar, mobile-friendly, token-based status tracking." },
       { icon: Shield, label: "Analyst Portal", color: "text-purple-400", bg: "bg-purple-500/10 border-purple-500/30", desc: "Full TriveraCore workspace — cases, RAZOR, SOPs, training, and AI tools. The core operational environment." },
       { icon: BarChart2, label: "Manager Portal", color: "text-amber-400", bg: "bg-amber-500/10 border-amber-500/30", desc: "Team metrics, workload distribution, approval queues, hours tracking, and capacity planning." },
       { icon: Cpu, label: "Admin Console", color: "text-green-400", bg: "bg-green-500/10 border-green-500/30", desc: "System health, tenant management, AI oversight, user role management, and platform configuration." },
@@ -172,7 +172,7 @@ function CoverSlide() {
       <p className="text-2xl text-primary font-semibold mb-4">Intelligence Platform</p>
       <p className="text-lg text-muted-foreground max-w-xl">Unified Operations, Intelligence & Compliance for Corporate Security Teams</p>
       <div className="flex gap-3 mt-8">
-        <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/30 px-4 py-1.5">Multi-Tenant SaaS</Badge>
+        <Badge className="bg-blue-500/20 text-primary border-blue-500/30 px-4 py-1.5">Multi-Tenant SaaS</Badge>
         <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/30 px-4 py-1.5">AI-Augmented</Badge>
         <Badge className="bg-green-500/20 text-green-400 border-green-500/30 px-4 py-1.5">Enterprise Ready</Badge>
       </div>

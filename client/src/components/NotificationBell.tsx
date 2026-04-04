@@ -64,9 +64,9 @@ export default function NotificationBell() {
           {/* Backdrop */}
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
 
-          <div className="absolute right-0 top-9 w-80 bg-[#161b22] border border-[#30363d] rounded-xl shadow-2xl z-50 overflow-hidden">
+          <div className="absolute right-0 top-9 w-80 bg-card border border-border rounded-xl shadow-2xl z-50 overflow-hidden">
             {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[#30363d]">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-border">
               <span className="text-sm font-semibold text-foreground">Notifications</span>
               <div className="flex items-center gap-2">
                 {unread > 0 && (
@@ -77,7 +77,7 @@ export default function NotificationBell() {
                     <CheckCheck size={12} /> Mark all read
                   </button>
                 )}
-                <button onClick={() => setOpen(false)} className="text-gray-500 hover:text-foreground">
+                <button onClick={() => setOpen(false)} className="text-muted-foreground hover:text-foreground">
                   <X size={14} />
                 </button>
               </div>
@@ -86,7 +86,7 @@ export default function NotificationBell() {
             {/* List */}
             <div className="max-h-96 overflow-y-auto">
               {notifications.length === 0 && (
-                <div className="py-10 text-center text-gray-500 text-sm">
+                <div className="py-10 text-center text-muted-foreground text-sm">
                   <Bell size={24} className="mx-auto mb-2 opacity-30" />
                   No notifications yet
                 </div>
@@ -96,7 +96,7 @@ export default function NotificationBell() {
                 return (
                   <div
                     key={n.id}
-                    className={`px-4 py-3 border-b border-[#21262d] flex gap-3 items-start group transition-colors ${!n.read ? "bg-[#0d1117]" : "hover:bg-[#0d1117]"}`}
+                    className={`px-4 py-3 border-b border-[#21262d] flex gap-3 items-start group transition-colors ${!n.read ? "bg-background" : "hover:bg-background"}`}
                     onClick={() => !n.read && markRead.mutate({ id: n.id })}
                   >
                     {/* Severity icon */}
@@ -110,7 +110,7 @@ export default function NotificationBell() {
                         <p className={`text-xs font-semibold leading-tight ${n.read ? "text-muted-foreground" : "text-foreground"}`}>{n.title}</p>
                         {!n.read && <span className="w-1.5 h-1.5 rounded-full bg-[#1e90ff] flex-shrink-0 mt-1" />}
                       </div>
-                      <p className="text-xs text-gray-500 mt-0.5 leading-snug line-clamp-2">{n.message}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5 leading-snug line-clamp-2">{n.message}</p>
                       <div className="flex items-center gap-2 mt-1">
                         <span className="text-[10px] text-gray-600">
                           {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}

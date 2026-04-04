@@ -411,7 +411,7 @@ export default function Reports() {
                 <button
                   onClick={handleBatchOpen}
                   disabled={batchExporting}
-                  className="flex items-center gap-1.5 text-xs px-3 py-1 rounded-lg font-medium bg-blue-500/10 text-blue-400 border border-blue-500/30 hover:bg-blue-500/20 transition-colors disabled:opacity-50"
+                  className="flex items-center gap-1.5 text-xs px-3 py-1 rounded-lg font-medium bg-blue-500/10 text-primary border border-blue-500/30 hover:bg-blue-500/20 transition-colors disabled:opacity-50"
                 >
                   {batchExporting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
                   Open {selectedReports.size} in Docs
@@ -645,11 +645,11 @@ export default function Reports() {
 
           {/* Tips */}
           <div className="bg-blue-50 dark:bg-blue-950/20 rounded-2xl border border-blue-200 dark:border-blue-800 p-5">
-            <h3 className="font-semibold text-blue-800 dark:text-blue-300 flex items-center gap-2 mb-3">
+            <h3 className="font-semibold text-blue-800 dark:text-primary flex items-center gap-2 mb-3">
               <TrendingUp className="w-4 h-4" />
               Workflow Tips
             </h3>
-            <ul className="space-y-2 text-xs text-blue-700 dark:text-blue-400">
+            <ul className="space-y-2 text-xs text-blue-700 dark:text-primary">
               <li className="flex gap-2"><span className="font-bold">1.</span> Open the builder tool for your report type</li>
               <li className="flex gap-2"><span className="font-bold">2.</span> Complete all sections using AI-assisted prompts</li>
               <li className="flex gap-2"><span className="font-bold">3.</span> Export to Google Docs with one click</li>

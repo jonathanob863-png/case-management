@@ -108,7 +108,7 @@ function NodeModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
-      <div className="bg-[#1a1f2e] border border-white/10 rounded-xl p-6 w-[500px] max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div className="bg-card border border-white/10 rounded-xl p-6 w-[500px] max-h-[90vh] overflow-y-auto shadow-2xl">
         <div className="flex items-center justify-between mb-5">
           <h3 className="text-foreground font-semibold text-lg">{title}</h3>
           <button onClick={onClose} className="text-foreground/40 hover:text-foreground transition-colors"><X size={18} /></button>
@@ -128,7 +128,7 @@ function NodeModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {ENTITY_TYPES.map(et => (
                 <button key={et.value} onClick={() => setEntityType(et.value)}
-                  className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs border transition-all ${entityType === et.value ? "border-blue-500/50 bg-blue-500/15 text-blue-300" : "border-white/10 bg-white/5 text-foreground/60 hover:border-white/20"}`}>
+                  className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs border transition-all ${entityType === et.value ? "border-blue-500/50 bg-blue-500/15 text-primary" : "border-white/10 bg-white/5 text-foreground/60 hover:border-white/20"}`}>
                   <span style={{ color: ENTITY_COLORS[et.value] }}>{ENTITY_ICONS[et.value]}</span>
                   {et.label}
                 </button>
@@ -150,11 +150,11 @@ function NodeModal({
                 className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-foreground text-xs focus:outline-none focus:border-blue-500/50"
                 onKeyDown={e => { if (e.key === "Enter" && propKey && propVal) { setProps(p => ({ ...p, [propKey]: propVal })); setPropKey(""); setPropVal(""); } }} />
               <button onClick={() => { if (propKey && propVal) { setProps(p => ({ ...p, [propKey]: propVal })); setPropKey(""); setPropVal(""); } }}
-                className="px-3 py-1.5 bg-blue-600/30 text-blue-300 rounded-lg text-xs hover:bg-blue-600/50 transition-colors">Add</button>
+                className="px-3 py-1.5 bg-blue-600/30 text-primary rounded-lg text-xs hover:bg-blue-600/50 transition-colors">Add</button>
             </div>
             {Object.entries(props).map(([k, v]) => (
               <div key={k} className="flex items-center justify-between bg-white/5 rounded px-2 py-1 mb-1">
-                <span className="text-foreground/70 text-xs"><span className="text-blue-400">{k}:</span> {v}</span>
+                <span className="text-foreground/70 text-xs"><span className="text-primary">{k}:</span> {v}</span>
                 <button onClick={() => setProps(p => { const n = { ...p }; delete n[k]; return n; })} className="text-foreground/30 hover:text-red-400 transition-colors"><X size={12} /></button>
               </div>
             ))}
@@ -192,7 +192,7 @@ function EdgeModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
-      <div className="bg-[#1a1f2e] border border-white/10 rounded-xl p-6 w-[460px] shadow-2xl">
+      <div className="bg-card border border-white/10 rounded-xl p-6 w-[460px] shadow-2xl">
         <div className="flex items-center justify-between mb-5">
           <h3 className="text-foreground font-semibold text-lg">{title}</h3>
           <button onClick={onClose} className="text-foreground/40 hover:text-foreground transition-colors"><X size={18} /></button>
@@ -239,14 +239,14 @@ function EdgeModal({
               <div className="flex gap-2">
                 {["weak", "medium", "strong"].map(s => (
                   <button key={s} onClick={() => setStrength(s)}
-                    className={`flex-1 py-1.5 rounded text-xs border capitalize transition-colors ${strength === s ? "border-blue-500/50 bg-blue-500/15 text-blue-300" : "border-white/10 text-foreground/50 hover:border-white/20"}`}>{s}</button>
+                    className={`flex-1 py-1.5 rounded text-xs border capitalize transition-colors ${strength === s ? "border-blue-500/50 bg-blue-500/15 text-primary" : "border-white/10 text-foreground/50 hover:border-white/20"}`}>{s}</button>
                 ))}
               </div>
             </div>
             <div>
               <label className="text-foreground/60 text-xs mb-1 block">Direction</label>
               <button onClick={() => setDirected(d => !d)}
-                className={`px-4 py-1.5 rounded text-xs border transition-colors ${directed ? "border-blue-500/50 bg-blue-500/15 text-blue-300" : "border-white/10 text-foreground/50"}`}>
+                className={`px-4 py-1.5 rounded text-xs border transition-colors ${directed ? "border-blue-500/50 bg-blue-500/15 text-primary" : "border-white/10 text-foreground/50"}`}>
                 {directed ? "→ Directed" : "↔ Undirected"}
               </button>
             </div>
@@ -305,7 +305,7 @@ function TimelineView({ nodes, edges }: { nodes: GraphNode[]; edges: GraphEdge[]
     <div className="p-6 overflow-y-auto h-full">
       <div className="max-w-2xl mx-auto">
         <h3 className="text-foreground font-semibold mb-6 flex items-center gap-2">
-          <Clock size={16} className="text-blue-400" /> Temporal Analysis
+          <Clock size={16} className="text-primary" /> Temporal Analysis
         </h3>
         <div className="relative">
           {/* Vertical line */}
@@ -365,7 +365,7 @@ function StatsPanel({ nodes, edges }: { nodes: GraphNode[]; edges: GraphEdge[] }
       {/* Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-3 text-center">
-          <div className="text-2xl font-bold text-blue-300">{nodes.length}</div>
+          <div className="text-2xl font-bold text-primary">{nodes.length}</div>
           <div className="text-foreground/50 text-xs mt-0.5">Entities</div>
         </div>
         <div className="bg-purple-500/10 border border-purple-500/20 rounded-xl p-3 text-center">
@@ -840,7 +840,7 @@ export default function EntityGraphPage() {
   return (
     <div className="flex h-screen bg-[#0f1117] text-foreground overflow-hidden" style={{ minHeight: 720 }}>
       {/* ─── Left Sidebar: Graph Library ───────────────────────────────────── */}
-      <div className={`flex-shrink-0 border-r border-white/10 flex flex-col bg-[#12151f] transition-all duration-200 ${sidebarCollapsed ? "w-12" : "w-64"}`}>
+      <div className={`flex-shrink-0 border-r border-white/10 flex flex-col bg-card transition-all duration-200 ${sidebarCollapsed ? "w-12" : "w-64"}`}>
         {sidebarCollapsed ? (
           <button onClick={() => setSidebarCollapsed(false)} className="p-3 text-foreground/40 hover:text-foreground transition-colors">
             <ChevronRight size={16} />
@@ -850,10 +850,10 @@ export default function EntityGraphPage() {
             <div className="p-3 border-b border-white/10">
               <div className="flex items-center justify-between mb-2">
                 <h2 className="text-foreground font-semibold text-sm flex items-center gap-1.5">
-                  <NetworkIcon size={14} className="text-blue-400" /> Graphs
+                  <NetworkIcon size={14} className="text-primary" /> Graphs
                 </h2>
                 <div className="flex gap-1">
-                  <button onClick={() => setShowNewGraph(true)} className="p-1.5 rounded-lg bg-blue-600/20 text-blue-400 hover:bg-blue-600/30 transition-colors" title="New graph">
+                  <button onClick={() => setShowNewGraph(true)} className="p-1.5 rounded-lg bg-blue-600/20 text-primary hover:bg-blue-600/30 transition-colors" title="New graph">
                     <Plus size={13} />
                   </button>
                   <button onClick={() => setSidebarCollapsed(true)} className="p-1.5 rounded-lg text-foreground/20 hover:text-foreground/50 transition-colors" title="Collapse">
@@ -884,7 +884,7 @@ export default function EntityGraphPage() {
                     <button onClick={() => setShowNewGraph(false)} className="flex-1 py-1 text-xs text-foreground/40 hover:text-foreground transition-colors">Cancel</button>
                     <button
                       onClick={() => { if (newGraphName.trim()) createGraph.mutate({ name: newGraphName.trim(), description: newGraphDesc || undefined }); }}
-                      className="flex-1 py-1 text-xs bg-blue-600/30 text-blue-300 rounded hover:bg-blue-600/50 transition-colors"
+                      className="flex-1 py-1 text-xs bg-blue-600/30 text-primary rounded hover:bg-blue-600/50 transition-colors"
                       disabled={!newGraphName.trim()}>Create</button>
                   </div>
                 </div>
@@ -935,7 +935,7 @@ export default function EntityGraphPage() {
       {/* ─── Main Area ──────────────────────────────────────────────────────── */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Toolbar */}
-        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-white/10 bg-[#12151f] flex-shrink-0 flex-wrap">
+        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-white/10 bg-card flex-shrink-0 flex-wrap">
           {graphData ? (
             <>
               {/* Graph name */}
@@ -946,7 +946,7 @@ export default function EntityGraphPage() {
               <div className="flex bg-white/5 rounded-lg p-0.5 gap-0.5">
                 {([["graph", NetworkIcon, "Graph"], ["timeline", Clock, "Timeline"], ["stats", BarChart2, "Stats"]] as const).map(([view, Icon, label]) => (
                   <button key={view} onClick={() => setActivePanel(view as any)}
-                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors ${activePanel === view ? "bg-blue-600/30 text-blue-300" : "text-foreground/50 hover:text-foreground/80"}`}>
+                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors ${activePanel === view ? "bg-blue-600/30 text-primary" : "text-foreground/50 hover:text-foreground/80"}`}>
                     <Icon size={12} /> {label}
                   </button>
                 ))}
@@ -957,7 +957,7 @@ export default function EntityGraphPage() {
                   <div className="h-4 w-px bg-white/10 mx-1" />
                   {/* Entity / link actions */}
                   <button onClick={() => setShowAddNode(true)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600/20 text-blue-300 hover:bg-blue-600/30 text-xs transition-colors">
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600/20 text-primary hover:bg-blue-600/30 text-xs transition-colors">
                     <Plus size={13} /> Entity
                   </button>
                   <button
@@ -1068,7 +1068,7 @@ export default function EntityGraphPage() {
                 ))}
               </div>
               <button onClick={() => setShowNewGraph(true)}
-                className="mt-8 flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600/20 border border-blue-500/30 text-blue-300 hover:bg-blue-600/30 transition-colors text-sm">
+                className="mt-8 flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600/20 border border-blue-500/30 text-primary hover:bg-blue-600/30 transition-colors text-sm">
                 <Plus size={16} /> Create your first graph
               </button>
             </div>
@@ -1088,7 +1088,7 @@ export default function EntityGraphPage() {
 
       {/* ─── Right Sidebar: Inspector ────────────────────────────────────────── */}
       {(selectedNode || selectedEdge) && activePanel === "graph" && (
-        <div className="w-64 flex-shrink-0 border-l border-white/10 bg-[#12151f] overflow-y-auto">
+        <div className="w-64 flex-shrink-0 border-l border-white/10 bg-card overflow-y-auto">
           <div className="p-4">
             {selectedNode && (
               <>
@@ -1127,7 +1127,7 @@ export default function EntityGraphPage() {
                     <div className="space-y-1.5">
                       {Object.entries(selectedNode.properties).map(([k, v]) => (
                         <div key={k} className="bg-white/5 rounded px-2 py-1.5">
-                          <span className="text-blue-400 text-xs">{k}: </span>
+                          <span className="text-primary text-xs">{k}: </span>
                           <span className="text-foreground/70 text-xs">{v}</span>
                         </div>
                       ))}

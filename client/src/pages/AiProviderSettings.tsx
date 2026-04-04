@@ -15,7 +15,7 @@ const PROVIDERS = [
   { id: "builtin", name: "Built-in (Platform)", desc: "Platform-provided LLM — no API key required", icon: Zap, color: "text-emerald-400" },
   { id: "openai", name: "OpenAI", desc: "GPT-4o, GPT-4, GPT-3.5 Turbo", icon: Brain, color: "text-green-400" },
   { id: "anthropic", name: "Anthropic", desc: "Claude 3.5 Sonnet, Claude 3 Opus, Claude 3 Haiku", icon: Shield, color: "text-orange-400" },
-  { id: "azure", name: "Azure OpenAI", desc: "Microsoft Azure-hosted OpenAI models", icon: Globe, color: "text-blue-400" },
+  { id: "azure", name: "Azure OpenAI", desc: "Microsoft Azure-hosted OpenAI models", icon: Globe, color: "text-primary" },
   { id: "custom", name: "Custom Endpoint", desc: "Any OpenAI-compatible API endpoint", icon: Server, color: "text-purple-400" },
 ];
 
@@ -113,7 +113,7 @@ export default function AiProviderSettings() {
   return (
 
     <PageLoadingState isLoading={_pageLoading} error={_pageError}>
-    <div className="min-h-screen bg-[#0a0f1a] text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="bg-background/80 border-b border-border/50 px-6 py-4">
         <h1 className="text-2xl font-bold flex items-center gap-2">
           <Settings2 className="w-6 h-6 text-purple-400" />
@@ -140,7 +140,7 @@ export default function AiProviderSettings() {
                     <span className="font-medium text-sm text-foreground">{p.name}</span>
                     {active && <CheckCircle2 className="w-4 h-4 text-purple-400 ml-auto" />}
                   </div>
-                  <p className="text-xs text-slate-500">{p.desc}</p>
+                  <p className="text-xs text-muted-foreground">{p.desc}</p>
                 </button>
               );
             })}
@@ -165,7 +165,7 @@ export default function AiProviderSettings() {
                     placeholder={config.provider === "openai" ? "sk-..." : config.provider === "anthropic" ? "sk-ant-..." : "Enter API key"}
                     className="bg-card border-border text-foreground pr-10" />
                   <button onClick={() => setShowKey(!showKey)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-foreground">
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
                     {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
@@ -252,8 +252,8 @@ export default function AiProviderSettings() {
         </div>
 
         {/* Info box */}
-        <div className="bg-blue-500/5 border border-blue-500/20 rounded-lg p-4 text-sm text-blue-300/80">
-          <p className="font-medium text-blue-300 mb-1">How this works</p>
+        <div className="bg-blue-500/5 border border-blue-500/20 rounded-lg p-4 text-sm text-primary/80">
+          <p className="font-medium text-primary mb-1">How this works</p>
           <p>The AI provider you configure here powers all AI writing assistance features across the platform — grammar checking, spelling correction, sentence improvement, and report generation. The built-in provider works out of the box. To use your own provider, enter your API key and select a model. All API keys are encrypted at rest and never exposed to the frontend.</p>
         </div>
       </div>

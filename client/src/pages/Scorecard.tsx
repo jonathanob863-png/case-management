@@ -167,11 +167,11 @@ function ScorecardChart({
       options: {
         responsive: true, maintainAspectRatio: false,
         plugins: {
-          legend: { position: "bottom", labels: { color: "#8b949e", padding: 10, usePointStyle: true, font: { size: 10 } } },
+          legend: { position: "bottom", labels: { color: "var(--muted-foreground)", padding: 10, usePointStyle: true, font: { size: 10 } } },
         },
         scales: {
-          x: { grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#8b949e", font: { size: 10 } } },
-          y: { grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#8b949e" }, beginAtZero: true },
+          x: { grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "var(--muted-foreground)", font: { size: 10 } } },
+          y: { grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "var(--muted-foreground)" }, beginAtZero: true },
         },
       },
     });
@@ -542,7 +542,7 @@ export default function Scorecard() {
               <DialogHeader><DialogTitle>Bulk Import Scorecard Data</DialogTitle></DialogHeader>
               <div className="space-y-3">
                 <p className="text-xs text-muted-foreground">Paste CSV. Required: <code className="bg-muted px-1 rounded">weekKey, region, metricType, value</code>.</p>
-                <button onClick={downloadTemplate} className="text-xs text-blue-400 hover:text-blue-300 underline">Download CSV template</button>
+                <button onClick={downloadTemplate} className="text-xs text-primary hover:text-primary underline">Download CSV template</button>
                 <textarea
                   className="w-full h-48 rounded-md border border-border bg-background text-xs font-mono p-2 resize-none focus:outline-none focus:ring-1 focus:ring-ring"
                   placeholder={"weekKey,region,metricType,value\n2026-W15,Global,highPriorityCompleted,32"}
@@ -612,7 +612,7 @@ export default function Scorecard() {
 
         <button
           onClick={() => { setCompareMode(m => !m); setCompareWeek("none"); }}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors border ${compareMode ? "border-blue-500 text-blue-400" : "border-border text-muted-foreground hover:text-foreground"}`}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors border ${compareMode ? "border-blue-500 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}
         >
           <GitCompare className="w-3.5 h-3.5" />
           Compare Weeks
@@ -810,7 +810,7 @@ export default function Scorecard() {
               <div>
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-1">
                   <span className="text-xs font-medium text-purple-400">Weekly Narrative — {selectedWeek}</span>
-                  <button className="text-[10px] text-gray-500 hover:text-foreground flex items-center gap-1" onClick={() => copyAi(aiNarrative)}>
+                  <button className="text-[10px] text-muted-foreground hover:text-foreground flex items-center gap-1" onClick={() => copyAi(aiNarrative)}>
                     {aiCopied ? <CheckCheck size={9} /> : <Copy size={9} />} Copy
                   </button>
                 </div>
@@ -820,7 +820,7 @@ export default function Scorecard() {
             {aiAnomalies && (
               <div>
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="text-xs font-medium text-blue-400">Anomaly Detection Results</span>
+                  <span className="text-xs font-medium text-primary">Anomaly Detection Results</span>
                   <span className={`text-xs font-bold ${aiAnomalies.overallRiskLevel === 'high' ? 'text-red-400' : aiAnomalies.overallRiskLevel === 'medium' ? 'text-orange-400' : 'text-green-400'}`}>
                     Risk: {aiAnomalies.overallRiskLevel?.toUpperCase()}
                   </span>

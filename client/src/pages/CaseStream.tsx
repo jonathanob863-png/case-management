@@ -21,7 +21,7 @@ const REGION_OPTIONS = [
 ];
 
 const SERVICE_TYPE_COLORS: Record<string, string> = {
-  ORP: "bg-blue-500/10 text-blue-400 border-blue-500/30",
+  ORP: "bg-blue-500/10 text-primary border-blue-500/30",
   IR: "bg-red-500/10 text-red-400 border-red-500/30",
   DDRS: "bg-purple-500/10 text-purple-400 border-purple-500/30",
   FinCrime: "bg-orange-500/10 text-orange-400 border-orange-500/30",
@@ -30,7 +30,7 @@ const SERVICE_TYPE_COLORS: Record<string, string> = {
   Monitoring: "bg-green-500/10 text-green-400 border-green-500/30",
   LocationMonitor: "bg-teal-500/10 text-teal-400 border-teal-500/30",
   GDPR: "bg-pink-500/10 text-pink-400 border-pink-500/30",
-  AdHoc: "bg-slate-500/10 text-muted-foreground border-slate-500/30",
+  AdHoc: "bg-muted/10 text-muted-foreground border-border/30",
 };
 
 export default function CaseStream() {
@@ -104,7 +104,7 @@ export default function CaseStream() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-blue-500/10">
-            <Layers className="h-5 w-5 text-blue-400" />
+            <Layers className="h-5 w-5 text-primary" />
           </div>
           <div>
             <h1 className="text-xl font-bold text-foreground">Case Stream</h1>

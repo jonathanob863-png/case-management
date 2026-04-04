@@ -29,8 +29,8 @@ const COMPLAINT_TYPES = [
 ];
 
 const STATUSES = [
-  { value: "intake", label: "Intake", color: "bg-slate-500/15 text-muted-foreground" },
-  { value: "preliminary_review", label: "Preliminary Review", color: "bg-blue-500/15 text-blue-400" },
+  { value: "intake", label: "Intake", color: "bg-muted/15 text-muted-foreground" },
+  { value: "preliminary_review", label: "Preliminary Review", color: "bg-blue-500/15 text-primary" },
   { value: "formal_investigation", label: "Formal Investigation", color: "bg-purple-500/15 text-purple-400" },
   { value: "findings_draft", label: "Findings Draft", color: "bg-amber-500/15 text-amber-400" },
   { value: "outcome_review", label: "Outcome Review", color: "bg-orange-500/15 text-orange-400" },
@@ -57,7 +57,7 @@ const GENERAL_LAUNCHERS = [
 
 // ─── 5 W's config ────────────────────────────────────────────────────────────
 const FIVE_WS = [
-  { key: "whoInvolved", label: "👤 WHO — Persons Involved", guidance: "Who is involved? Subjects, witnesses, victims, bystanders. Full names, roles, relationships.", context: "HR investigation — WHO section", accent: "text-blue-400", launchers: PERSON_LAUNCHERS },
+  { key: "whoInvolved", label: "👤 WHO — Persons Involved", guidance: "Who is involved? Subjects, witnesses, victims, bystanders. Full names, roles, relationships.", context: "HR investigation — WHO section", accent: "text-primary", launchers: PERSON_LAUNCHERS },
   { key: "whatHappened", label: "📋 WHAT — Incident Description", guidance: "What happened? Describe the incident or behaviour in factual, objective terms.", context: "HR investigation — WHAT section", accent: "text-purple-400", launchers: GENERAL_LAUNCHERS },
   { key: "whenOccurred", label: "🕐 WHEN — Timeline", guidance: "When did it occur? Dates, times, frequency, duration. When was it first reported?", context: "HR investigation — WHEN section", accent: "text-amber-400", launchers: [] },
   { key: "whereOccurred", label: "📍 WHERE — Location", guidance: "Where did it occur? Physical locations, online platforms, remote/on-site.", context: "HR investigation — WHERE section", accent: "text-emerald-400", launchers: GENERAL_LAUNCHERS },
@@ -114,13 +114,13 @@ function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () =
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-      <div className="bg-[#0f1629] border border-white/10 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+      <div className="bg-background border border-white/10 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
         {/* Header */}
         <div className="flex items-start justify-between p-5 border-b border-white/10 flex-shrink-0">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1 flex-wrap">
               <Badge className={SEVERITY_COLORS[form.severity] || ""}>{form.severity}</Badge>
-              <Badge className={(STATUSES.find(s => s.value === form.status)?.color) || "bg-slate-500/15 text-muted-foreground"}>
+              <Badge className={(STATUSES.find(s => s.value === form.status)?.color) || "bg-muted/15 text-muted-foreground"}>
                 {STATUSES.find(s => s.value === form.status)?.label || form.status}
               </Badge>
               <Badge className="bg-white/10 text-foreground/50 text-xs">{form.caseRef}</Badge>
@@ -150,7 +150,7 @@ function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () =
               { value: "findings", label: "Findings & Outcome" },
             ].map(t => (
               <TabsTrigger key={t.value} value={t.value}
-                className="data-[state=active]:border-b-2 data-[state=active]:border-blue-500 data-[state=active]:text-blue-400 rounded-none text-foreground/50 text-xs px-3">
+                className="data-[state=active]:border-b-2 data-[state=active]:border-blue-500 data-[state=active]:text-primary rounded-none text-foreground/50 text-xs px-3">
                 {t.label}
               </TabsTrigger>
             ))}
@@ -206,7 +206,7 @@ function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () =
                   <label className="text-foreground/50 text-xs mb-1 block">Status</label>
                   <Select value={form.status} onValueChange={v => updateField("status", v)}>
                     <SelectTrigger className="bg-white/5 border-white/10 text-foreground text-sm"><SelectValue /></SelectTrigger>
-                    <SelectContent className="bg-[#1a2035] border-white/10">
+                    <SelectContent className="bg-card border-white/10">
                       {STATUSES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
                     </SelectContent>
                   </Select>
@@ -215,7 +215,7 @@ function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () =
                   <label className="text-foreground/50 text-xs mb-1 block">Severity</label>
                   <Select value={form.severity} onValueChange={v => updateField("severity", v)}>
                     <SelectTrigger className="bg-white/5 border-white/10 text-foreground text-sm"><SelectValue /></SelectTrigger>
-                    <SelectContent className="bg-[#1a2035] border-white/10">
+                    <SelectContent className="bg-card border-white/10">
                       {["Low", "Medium", "High", "Critical"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                     </SelectContent>
                   </Select>
@@ -226,7 +226,7 @@ function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () =
             {/* ── 5 W's Tab ─────────────────────────────────────────────────── */}
             <TabsContent value="5ws" className="mt-0">
               <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4 mb-4">
-                <div className="text-blue-400 text-sm font-medium mb-1 flex items-center gap-2"><Info size={14} /> The 5 W's Framework</div>
+                <div className="text-primary text-sm font-medium mb-1 flex items-center gap-2"><Info size={14} /> The 5 W's Framework</div>
                 <p className="text-foreground/50 text-xs">Every section has inline editing, AI writing assistance, archive, and undo. Click Edit to modify, use the AI button for grammar/spelling, and Archive to snapshot before major changes.</p>
               </div>
 
@@ -365,7 +365,7 @@ function InvestigationDetail({ inv, onClose, onSave }: { inv: any; onClose: () =
                     <label className="text-foreground/50 text-xs mb-1 block">Outcome</label>
                     <Select value={form.outcome || ""} onValueChange={v => updateField("outcome", v)}>
                       <SelectTrigger className="bg-white/5 border-white/10 text-foreground text-sm"><SelectValue placeholder="Select outcome" /></SelectTrigger>
-                      <SelectContent className="bg-[#1a2035] border-white/10">
+                      <SelectContent className="bg-card border-white/10">
                         {["Substantiated", "Partially Substantiated", "Unsubstantiated", "Inconclusive", "Withdrawn", "Referred to Police"].map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}
                       </SelectContent>
                     </Select>
@@ -434,12 +434,12 @@ export default function HrInvestigations() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0f1e] text-foreground p-6">
+    <div className="min-h-screen bg-background text-foreground p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500/30 to-purple-500/30 border border-blue-500/30 flex items-center justify-center">
-            <Users size={20} className="text-blue-400" />
+            <Users size={20} className="text-primary" />
           </div>
           <div>
             <h1 className="text-xl font-bold text-foreground">HR Investigations</h1>
@@ -455,7 +455,7 @@ export default function HrInvestigations() {
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
           {[
-            { label: "Total Cases", value: stats.total, color: "text-blue-400" },
+            { label: "Total Cases", value: stats.total, color: "text-primary" },
             { label: "Open Cases", value: stats.open, color: "text-amber-400" },
             { label: "High / Critical", value: stats.highSeverity, color: "text-red-400" },
             { label: "By Status", value: (stats.byStatus as any[])?.length || 0, color: "text-purple-400", sub: "status types" },
@@ -479,7 +479,7 @@ export default function HrInvestigations() {
           <SelectTrigger className="w-44 bg-white/5 border-white/10 text-foreground">
             <SelectValue placeholder="All statuses" />
           </SelectTrigger>
-          <SelectContent className="bg-[#1a2035] border-white/10">
+          <SelectContent className="bg-card border-white/10">
             <SelectItem value="">All statuses</SelectItem>
             {STATUSES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
           </SelectContent>
@@ -509,7 +509,7 @@ export default function HrInvestigations() {
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
                 <Badge className={`${SEVERITY_COLORS[inv.severity] || ""} text-xs`}>{inv.severity}</Badge>
-                <Badge className={`${(STATUSES.find(s => s.value === inv.status)?.color) || "bg-slate-500/15 text-muted-foreground"} text-xs`}>
+                <Badge className={`${(STATUSES.find(s => s.value === inv.status)?.color) || "bg-muted/15 text-muted-foreground"} text-xs`}>
                   {STATUSES.find(s => s.value === inv.status)?.label || inv.status}
                 </Badge>
                 <button onClick={(e) => { e.stopPropagation(); if (confirm("Delete this investigation?")) deleteMutation.mutate({ id: inv.id }); }}
@@ -534,9 +534,9 @@ export default function HrInvestigations() {
 
       {/* New Investigation Dialog */}
       <Dialog open={showNew} onOpenChange={setShowNew}>
-        <DialogContent className="bg-[#0f1629] border-white/10 text-foreground max-w-2xl">
+        <DialogContent className="bg-background border-white/10 text-foreground max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="text-foreground flex items-center gap-2"><Users size={18} className="text-blue-400" /> New HR Investigation</DialogTitle>
+            <DialogTitle className="text-foreground flex items-center gap-2"><Users size={18} className="text-primary" /> New HR Investigation</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 max-h-[70vh] overflow-y-auto pr-1">
             <div>
@@ -548,7 +548,7 @@ export default function HrInvestigations() {
                 <label className="text-foreground/50 text-xs mb-1 block">Complaint Type *</label>
                 <Select value={newForm.complaintType} onValueChange={v => setNewForm(f => ({ ...f, complaintType: v }))}>
                   <SelectTrigger className="bg-white/5 border-white/10 text-foreground"><SelectValue /></SelectTrigger>
-                  <SelectContent className="bg-[#1a2035] border-white/10">
+                  <SelectContent className="bg-card border-white/10">
                     {COMPLAINT_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                   </SelectContent>
                 </Select>
@@ -557,7 +557,7 @@ export default function HrInvestigations() {
                 <label className="text-foreground/50 text-xs mb-1 block">Severity</label>
                 <Select value={newForm.severity} onValueChange={v => setNewForm(f => ({ ...f, severity: v }))}>
                   <SelectTrigger className="bg-white/5 border-white/10 text-foreground"><SelectValue /></SelectTrigger>
-                  <SelectContent className="bg-[#1a2035] border-white/10">
+                  <SelectContent className="bg-card border-white/10">
                     {["Low", "Medium", "High", "Critical"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                   </SelectContent>
                 </Select>

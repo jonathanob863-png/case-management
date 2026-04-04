@@ -84,10 +84,10 @@ const riskColor = (r: RiskRating) =>
 
 const networkColor = (n: Network) =>
   n === "Bitcoin" ? "bg-orange-500/20 text-orange-400" :
-  n === "Ethereum" ? "bg-blue-500/20 text-blue-400" :
+  n === "Ethereum" ? "bg-blue-500/20 text-primary" :
   n === "Tron" ? "bg-red-500/20 text-red-400" :
   n === "Solana" ? "bg-purple-500/20 text-purple-400" :
-  "bg-slate-500/20 text-muted-foreground";
+  "bg-muted/20 text-muted-foreground";
 
 const EMPTY: CryptoLocal = {
   caseName: "", walletAddress: "", network: "Ethereum",
@@ -205,7 +205,7 @@ export default function CryptoReport() {
   // ─── LIST VIEW ───────────────────────────────────────────────────────────────
   if (view === "list") {
     return (
-      <div className="min-h-screen bg-[#0a0f1a] text-foreground p-6">
+      <div className="min-h-screen bg-background text-foreground p-6">
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center justify-between mb-8">
             <div>
@@ -226,7 +226,7 @@ export default function CryptoReport() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input value={search} onChange={e => setSearch(e.target.value)}
               placeholder="Search by case name, wallet address, or reference..."
-              className="pl-10 bg-card/50 border-border text-foreground placeholder:text-slate-500" />
+              className="pl-10 bg-card/50 border-border text-foreground placeholder:text-muted-foreground" />
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
@@ -246,7 +246,7 @@ export default function CryptoReport() {
           {isLoading ? (
             <div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-violet-500" /></div>
           ) : list.length === 0 ? (
-            <div className="text-center py-20 text-slate-500">
+            <div className="text-center py-20 text-muted-foreground">
               <Link className="w-12 h-12 mx-auto mb-3 opacity-30" />
               <p>No crypto investigations yet. Create your first blockchain forensics report.</p>
             </div>
@@ -267,7 +267,7 @@ export default function CryptoReport() {
                 <tbody>
                   {list.map((row: any) => (
                     <tr key={row.id}
-                      className="border-b border-border/30 hover:bg-slate-700/20 cursor-pointer transition-colors"
+                      className="border-b border-border/30 hover:bg-muted/20 cursor-pointer transition-colors"
                       onClick={() => openExisting(row)}>
                       <td className="p-4">
                         <div className="flex items-center gap-2">
@@ -287,14 +287,14 @@ export default function CryptoReport() {
                         <Badge className={`text-xs border ${riskColor(row.riskRating)}`}>{row.riskRating}</Badge>
                       </td>
                       <td className="p-4">
-                        <Badge className="text-xs bg-slate-500/20 text-muted-foreground">
+                        <Badge className="text-xs bg-muted/20 text-muted-foreground">
                           {WORKFLOW_STAGES.find(s => s.id === row.workflowStatus)?.label ?? row.workflowStatus}
                         </Badge>
                       </td>
                       <td className="p-4">
                         <Button variant="ghost" size="sm"
                           onClick={e => { e.stopPropagation(); deleteMut.mutate({ id: row.id }); }}
-                          className="text-slate-500 hover:text-red-400">
+                          className="text-muted-foreground hover:text-red-400">
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       </td>
@@ -314,13 +314,13 @@ export default function CryptoReport() {
   const sectionValue = (report as any)[currentSection.id] ?? "";
 
   return (
-    <div className="min-h-screen bg-[#0a0f1a] text-foreground flex flex-col">
+    <div className="min-h-screen bg-background text-foreground flex flex-col">
       <div className="border-b border-border/50 bg-background/80 px-6 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="sm" onClick={() => setView("list")} className="text-muted-foreground hover:text-foreground gap-1">
             <ChevronLeft className="w-4 h-4" /> Back
           </Button>
-          <div className="w-px h-5 bg-slate-700" />
+          <div className="w-px h-5 bg-muted" />
           <Link className="w-4 h-4 text-violet-400" />
           <span className="text-foreground font-medium text-sm">{report.caseName || "New Crypto Investigation"}</span>
           {report.reportRef && <span className="text-violet-400 font-mono text-xs">{report.reportRef}</span>}
@@ -328,14 +328,14 @@ export default function CryptoReport() {
         </div>
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-2 mr-4">
-            <div className="w-24 h-1.5 bg-slate-700 rounded-full overflow-hidden">
+            <div className="w-24 h-1.5 bg-muted rounded-full overflow-hidden">
               <div className="h-full bg-violet-500 rounded-full transition-all" style={{ width: `${progress}%` }} />
             </div>
             <span className="text-muted-foreground text-xs">{progress}%</span>
           </div>
           <Button variant="outline" size="sm" onClick={handleChainSearch}
             disabled={chainRunning || !report.walletAddress}
-            className="border-blue-500/40 text-blue-400 hover:bg-blue-500/10 gap-1 text-xs">
+            className="border-blue-500/40 text-primary hover:bg-blue-500/10 gap-1 text-xs">
             {chainRunning ? <Loader2 className="w-3 h-3 animate-spin" /> : <Activity className="w-3 h-3" />}
             Blockchain Search
           </Button>
@@ -415,7 +415,7 @@ export default function CryptoReport() {
               return (
                 <button key={s.id} onClick={() => setActiveSection(i)}
                   className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-xs transition-colors ${
-                    i === activeSection ? "bg-violet-500/20 text-violet-300" : "text-muted-foreground hover:bg-slate-700/40 hover:text-foreground"
+                    i === activeSection ? "bg-violet-500/20 text-violet-300" : "text-muted-foreground hover:bg-muted/40 hover:text-foreground"
                   }`}>
                   {done ? <CheckCircle className="w-3 h-3 text-green-400 flex-shrink-0" /> : <div className="w-3 h-3 rounded-full border border-border flex-shrink-0" />}
                   <span className="truncate">{s.label}</span>
@@ -509,7 +509,7 @@ export default function CryptoReport() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {Object.entries(chainResults.walletStats).map(([k, v]) => (
                         <div key={k} className="bg-card/60 rounded-lg p-2">
-                          <p className="text-slate-500 text-xs capitalize">{k.replace(/([A-Z])/g, ' $1')}</p>
+                          <p className="text-muted-foreground text-xs capitalize">{k.replace(/([A-Z])/g, ' $1')}</p>
                           <p className="text-foreground text-xs font-medium">{String(v)}</p>
                         </div>
                       ))}

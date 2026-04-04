@@ -88,9 +88,9 @@ const riskColor = (r: RiskRating) =>
 
 const statusColor = (s: WorkflowStatus) =>
   s === "finalized" ? "bg-green-500/20 text-green-400" :
-  s === "analyst_accept" ? "bg-blue-500/20 text-blue-400" :
+  s === "analyst_accept" ? "bg-blue-500/20 text-primary" :
   s === "sme_review" ? "bg-purple-500/20 text-purple-400" :
-  "bg-slate-500/20 text-muted-foreground";
+  "bg-muted/20 text-muted-foreground";
 
 const EMPTY: FincrimeLocal = {
   caseName: "", subjectName: "", subjectType: "Individual",
@@ -207,7 +207,7 @@ export default function FinancialCrimeReport() {
   // ─── LIST VIEW ───────────────────────────────────────────────────────────────
   if (view === "list") {
     return (
-      <div className="min-h-screen bg-[#0a0f1a] text-foreground p-6">
+      <div className="min-h-screen bg-background text-foreground p-6">
         <div className="max-w-7xl mx-auto">
           {/* Header */}
           <div className="flex items-center justify-between mb-8">
@@ -232,7 +232,7 @@ export default function FinancialCrimeReport() {
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search by case name, subject, or reference..."
-              className="pl-10 bg-card/50 border-border text-foreground placeholder:text-slate-500"
+              className="pl-10 bg-card/50 border-border text-foreground placeholder:text-muted-foreground"
             />
           </div>
 
@@ -255,7 +255,7 @@ export default function FinancialCrimeReport() {
           {isLoading ? (
             <div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-amber-500" /></div>
           ) : list.length === 0 ? (
-            <div className="text-center py-20 text-slate-500">
+            <div className="text-center py-20 text-muted-foreground">
               <Shield className="w-12 h-12 mx-auto mb-3 opacity-30" />
               <p>No investigations yet. Create your first financial crime report.</p>
             </div>
@@ -277,7 +277,7 @@ export default function FinancialCrimeReport() {
                   {list.map((row: any) => (
                     <tr
                       key={row.id}
-                      className="border-b border-border/30 hover:bg-slate-700/20 cursor-pointer transition-colors"
+                      className="border-b border-border/30 hover:bg-muted/20 cursor-pointer transition-colors"
                       onClick={() => openExisting(row)}
                     >
                       <td className="p-4">
@@ -304,7 +304,7 @@ export default function FinancialCrimeReport() {
                         <Button
                           variant="ghost" size="sm"
                           onClick={e => { e.stopPropagation(); deleteMut.mutate({ id: row.id }); }}
-                          className="text-slate-500 hover:text-red-400"
+                          className="text-muted-foreground hover:text-red-400"
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>
@@ -325,14 +325,14 @@ export default function FinancialCrimeReport() {
   const sectionValue = (report as any)[currentSection.id] ?? "";
 
   return (
-    <div className="min-h-screen bg-[#0a0f1a] text-foreground flex flex-col">
+    <div className="min-h-screen bg-background text-foreground flex flex-col">
       {/* Top bar */}
       <div className="border-b border-border/50 bg-background/80 px-6 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="sm" onClick={() => setView("list")} className="text-muted-foreground hover:text-foreground gap-1">
             <ChevronLeft className="w-4 h-4" /> Back
           </Button>
-          <div className="w-px h-5 bg-slate-700" />
+          <div className="w-px h-5 bg-muted" />
           <Shield className="w-4 h-4 text-amber-400" />
           <span className="text-foreground font-medium text-sm">{report.caseName || "New Investigation"}</span>
           {report.reportRef && <span className="text-amber-400 font-mono text-xs">{report.reportRef}</span>}
@@ -341,7 +341,7 @@ export default function FinancialCrimeReport() {
         <div className="flex items-center gap-2">
           {/* Progress */}
           <div className="flex items-center gap-2 mr-4">
-            <div className="w-24 h-1.5 bg-slate-700 rounded-full overflow-hidden">
+            <div className="w-24 h-1.5 bg-muted rounded-full overflow-hidden">
               <div className="h-full bg-amber-500 rounded-full transition-all" style={{ width: `${progress}%` }} />
             </div>
             <span className="text-muted-foreground text-xs">{progress}%</span>
@@ -350,7 +350,7 @@ export default function FinancialCrimeReport() {
             variant="outline" size="sm"
             onClick={handleRunSearches}
             disabled={searchRunning || !report.subjectName}
-            className="border-blue-500/40 text-blue-400 hover:bg-blue-500/10 gap-1 text-xs"
+            className="border-blue-500/40 text-primary hover:bg-blue-500/10 gap-1 text-xs"
           >
             {searchRunning ? <Loader2 className="w-3 h-3 animate-spin" /> : <Search className="w-3 h-3" />}
             Auto-Search
@@ -442,7 +442,7 @@ export default function FinancialCrimeReport() {
                   key={s.id}
                   onClick={() => setActiveSection(i)}
                   className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-xs transition-colors ${
-                    i === activeSection ? "bg-amber-500/20 text-amber-300" : "text-muted-foreground hover:bg-slate-700/40 hover:text-foreground"
+                    i === activeSection ? "bg-amber-500/20 text-amber-300" : "text-muted-foreground hover:bg-muted/40 hover:text-foreground"
                   }`}
                 >
                   {done ? <CheckCircle className="w-3 h-3 text-green-400 flex-shrink-0" /> : <div className="w-3 h-3 rounded-full border border-border flex-shrink-0" />}
@@ -518,7 +518,7 @@ export default function FinancialCrimeReport() {
           <div className="w-80 border-l border-border/50 bg-background/40 p-4 overflow-y-auto flex-shrink-0">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-foreground font-semibold text-sm flex items-center gap-2">
-                <Search className="w-4 h-4 text-blue-400" /> Automated Searches
+                <Search className="w-4 h-4 text-primary" /> Automated Searches
               </h3>
               <Button variant="ghost" size="sm" onClick={() => setShowSearchPanel(false)} className="text-muted-foreground h-6 w-6 p-0">
                 <X className="w-3 h-3" />
@@ -527,7 +527,7 @@ export default function FinancialCrimeReport() {
 
             {searchRunning ? (
               <div className="flex flex-col items-center py-10 gap-3">
-                <Loader2 className="w-8 h-8 animate-spin text-blue-400" />
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
                 <p className="text-muted-foreground text-xs text-center">Running sanctions, adverse media, corporate registry, and PEP checks...</p>
               </div>
             ) : searchResults ? (
@@ -574,7 +574,7 @@ export default function FinancialCrimeReport() {
                       {searchResults.adverseMedia.map((item: any, i: number) => (
                         <div key={i} className="bg-card/60 rounded-lg p-2">
                           <p className="text-foreground text-xs font-medium">{item.headline}</p>
-                          <p className="text-slate-500 text-xs">{item.source} · {item.date}</p>
+                          <p className="text-muted-foreground text-xs">{item.source} · {item.date}</p>
                         </div>
                       ))}
                     </div>

@@ -373,7 +373,7 @@ export default function InvestigationReport() {
                       r.workflowStatus === "finalized" ? "bg-green-500/20 text-green-400 border-green-500/30" :
                       r.workflowStatus === "rtl_review" ? "bg-purple-500/20 text-purple-400 border-purple-500/30" :
                       r.workflowStatus === "sme_review_1" ? "bg-yellow-500/20 text-yellow-400 border-yellow-500/30" :
-                      "bg-blue-500/20 text-blue-400 border-blue-500/30"
+                      "bg-blue-500/20 text-primary border-blue-500/30"
                     }
                   >
                     {WORKFLOW_STAGES.find(s => s.id === r.workflowStatus)?.label || "Draft"}
@@ -549,7 +549,7 @@ export default function InvestigationReport() {
         {/* Case Information */}
         <div className="bg-card border border-border rounded-xl p-5">
           <h2 className="text-base font-semibold text-foreground flex items-center gap-2 mb-4">
-            <Info className="w-4 h-4 text-blue-400" /> Case Information
+            <Info className="w-4 h-4 text-primary" /> Case Information
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -684,13 +684,13 @@ export default function InvestigationReport() {
         <div className="bg-card border border-border rounded-xl p-5">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
-              <Clock className="w-4 h-4 text-blue-400" /> Timeline of Events
+              <Clock className="w-4 h-4 text-primary" /> Timeline of Events
             </h2>
             <Button
               variant="outline"
               size="sm"
               onClick={addTimelineEntry}
-              className="text-blue-400 border-blue-500/30"
+              className="text-primary border-blue-500/30"
             >
               <Plus className="w-3 h-3 mr-1" /> Add Entry
             </Button>
@@ -712,7 +712,7 @@ export default function InvestigationReport() {
             <div className="space-y-3">
               {timeline.map((entry, idx) => (
                 <div key={entry.id} className="flex gap-3 items-start p-3 bg-muted/30 rounded-lg border border-border">
-                  <div className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-500/20 text-blue-400 text-xs flex items-center justify-center font-bold mt-1">
+                  <div className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-500/20 text-primary text-xs flex items-center justify-center font-bold mt-1">
                     {idx + 1}
                   </div>
                   <div className="flex-1 grid grid-cols-3 gap-2">
@@ -772,7 +772,7 @@ export default function InvestigationReport() {
             <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
               <ClipboardList className="w-4 h-4 text-blue-500" /> Investigation Plan Builder
             </h2>
-            <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/30">
+            <Badge className="bg-blue-500/20 text-primary border-blue-500/30">
               <Brain className="w-3 h-3 mr-1" /> AI-Powered
             </Badge>
           </div>

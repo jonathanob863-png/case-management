@@ -30,7 +30,7 @@ function EnvRow({ name, value, description, required = false }: {
     <div className="flex flex-col sm:flex-row sm:items-start gap-2 py-2.5 border-b border-white/[0.04] last:border-0">
       <div className="flex-shrink-0 w-full sm:w-64">
         <div className="flex items-center gap-1.5">
-          <code className="text-xs font-mono text-blue-300">{name}</code>
+          <code className="text-xs font-mono text-primary">{name}</code>
           {required && <Badge variant="outline" className="text-[10px] h-4 px-1 border-amber-500/40 text-amber-400">required</Badge>}
         </div>
       </div>
@@ -153,7 +153,7 @@ export default function DeploymentSettings() {
         status={
           <div className="flex gap-2">
             {d.localAuthEnabled && <Badge className="text-[10px] h-5 bg-green-500/10 text-green-400 border-green-500/20">Local Auth</Badge>}
-            {d.oauthEnabled && <Badge className="text-[10px] h-5 bg-blue-500/10 text-blue-400 border-blue-500/20">OAuth</Badge>}
+            {d.oauthEnabled && <Badge className="text-[10px] h-5 bg-blue-500/10 text-primary border-blue-500/20">OAuth</Badge>}
             {!d.localAuthEnabled && !d.oauthEnabled && <Badge variant="destructive" className="text-[10px] h-5">No auth configured</Badge>}
           </div>
         }

@@ -12,11 +12,11 @@ import {
 } from "lucide-react";
 
 const CATEGORY_COLORS: Record<string, string> = {
-  Monitoring: "bg-blue-500/20 text-blue-400 border-blue-500/30",
+  Monitoring: "bg-blue-500/20 text-primary border-blue-500/30",
   DDRS: "bg-purple-500/20 text-purple-400 border-purple-500/30",
   Investigations: "bg-red-500/20 text-red-400 border-red-500/30",
   ORP: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
-  Admin: "bg-slate-500/20 text-muted-foreground border-slate-500/30",
+  Admin: "bg-muted/20 text-muted-foreground border-border/30",
   Training: "bg-amber-500/20 text-amber-400 border-amber-500/30",
   Legal: "bg-cyan-500/20 text-cyan-400 border-cyan-500/30",
   Events: "bg-pink-500/20 text-pink-400 border-pink-500/30",
@@ -149,7 +149,7 @@ export default function ProductCatalogue() {
   );
 
   return (
-    <div className="min-h-screen bg-[#0a0f1a] text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       {/* Header */}
       <div className="bg-background/80 border-b border-border/50 px-6 py-4">
         <div className="flex items-center justify-between">
@@ -168,7 +168,7 @@ export default function ProductCatalogue() {
         {/* Filters */}
         <div className="flex items-center gap-3 mt-4 flex-wrap">
           <div className="relative flex-1 max-w-xs">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search products..."
               className="pl-9 bg-card/50 border-border text-foreground h-9" />
           </div>
@@ -192,8 +192,8 @@ export default function ProductCatalogue() {
             </SelectContent>
           </Select>
           <div className="flex gap-1 bg-card/50 rounded-lg p-0.5 border border-border">
-            <button onClick={() => setViewMode("table")} className={`px-2.5 py-1 rounded text-xs ${viewMode === "table" ? "bg-slate-700 text-foreground" : "text-muted-foreground"}`}>Table</button>
-            <button onClick={() => setViewMode("cards")} className={`px-2.5 py-1 rounded text-xs ${viewMode === "cards" ? "bg-slate-700 text-foreground" : "text-muted-foreground"}`}>Cards</button>
+            <button onClick={() => setViewMode("table")} className={`px-2.5 py-1 rounded text-xs ${viewMode === "table" ? "bg-muted text-foreground" : "text-muted-foreground"}`}>Table</button>
+            <button onClick={() => setViewMode("cards")} className={`px-2.5 py-1 rounded text-xs ${viewMode === "cards" ? "bg-muted text-foreground" : "text-muted-foreground"}`}>Cards</button>
           </div>
         </div>
       </div>
@@ -205,13 +205,13 @@ export default function ProductCatalogue() {
             <div key={cat} className="bg-card/30 border border-border/30 rounded-lg p-3 text-center">
               <Badge variant="outline" className={`text-xs mb-1 ${CATEGORY_COLORS[cat] || "border-border text-muted-foreground"}`}>{cat}</Badge>
               <div className="text-lg font-bold text-foreground">{s.count}</div>
-              <div className="text-xs text-slate-500">{s.totalHours.toFixed(1)} hrs total</div>
+              <div className="text-xs text-muted-foreground">{s.totalHours.toFixed(1)} hrs total</div>
             </div>
           ))}
         </div>
 
         {isLoading ? (
-          <div className="text-center py-20 text-slate-500">Loading products...</div>
+          <div className="text-center py-20 text-muted-foreground">Loading products...</div>
         ) : viewMode === "table" ? (
           /* Table View */
           <div className="bg-card/20 border border-border/30 rounded-lg overflow-hidden">
@@ -249,7 +249,7 @@ export default function ProductCatalogue() {
                     <td className="px-4 py-2.5 text-center text-muted-foreground text-xs">{p.slaHiPri || "—"}</td>
                     <td className="px-4 py-2.5">
                       {p.teamName ? (
-                        <Badge variant="outline" className="text-[10px] bg-blue-500/10 text-blue-400 border-blue-500/30">
+                        <Badge variant="outline" className="text-[10px] bg-blue-500/10 text-primary border-blue-500/30">
                           <Users className="w-2.5 h-2.5 mr-0.5" />{p.teamName}
                         </Badge>
                       ) : (
@@ -263,7 +263,7 @@ export default function ProductCatalogue() {
                         <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground" onClick={() => openEdit(p)} title="Edit">
                           <Edit3 className="w-3.5 h-3.5" />
                         </Button>
-                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-muted-foreground hover:text-blue-400" onClick={() => duplicateForTeam(p)} title="Duplicate for team">
+                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-muted-foreground hover:text-primary" onClick={() => duplicateForTeam(p)} title="Duplicate for team">
                           <Copy className="w-3.5 h-3.5" />
                         </Button>
                       </div>
@@ -272,7 +272,7 @@ export default function ProductCatalogue() {
                 ))}
               </tbody>
             </table>
-            {filtered.length === 0 && <div className="text-center py-10 text-slate-500">No products match your filters</div>}
+            {filtered.length === 0 && <div className="text-center py-10 text-muted-foreground">No products match your filters</div>}
           </div>
         ) : (
           /* Cards View */
@@ -281,22 +281,22 @@ export default function ProductCatalogue() {
               <div key={p.id} className="bg-card/30 border border-border/30 rounded-lg p-4 hover:border-border/50 transition-colors">
                 <div className="flex items-start justify-between mb-2">
                   <h3 className="font-medium text-foreground text-sm leading-tight flex-1">{p.name}</h3>
-                  <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-slate-500 hover:text-foreground ml-2" onClick={() => openEdit(p)}>
+                  <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground ml-2" onClick={() => openEdit(p)}>
                     <Edit3 className="w-3 h-3" />
                   </Button>
                 </div>
                 <Badge variant="outline" className={`text-xs mb-3 ${CATEGORY_COLORS[p.category] || "border-border text-muted-foreground"}`}>{p.category || "—"}</Badge>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center">
                   <div>
-                    <div className="text-xs text-slate-500">PHC</div>
+                    <div className="text-xs text-muted-foreground">PHC</div>
                     <div className="text-sm font-semibold text-foreground">{p.defaultPhc || 0}h</div>
                   </div>
                   <div>
-                    <div className="text-xs text-slate-500">Review</div>
+                    <div className="text-xs text-muted-foreground">Review</div>
                     <div className="text-sm font-semibold text-foreground">{p.reviewPhc || 0}h</div>
                   </div>
                   <div>
-                    <div className="text-xs text-slate-500">Total</div>
+                    <div className="text-xs text-muted-foreground">Total</div>
                     <div className="text-sm font-semibold text-emerald-400">{((p.defaultPhc || 0) + (p.reviewPhc || 0)).toFixed(1)}h</div>
                   </div>
                 </div>
@@ -365,7 +365,7 @@ export default function ProductCatalogue() {
               <datalist id="team-list">
                 {teams.map(t => <option key={t} value={t} />)}
               </datalist>
-              <p className="text-[10px] text-slate-500 mt-1">Global products are inherited by all teams. Team-specific products override or extend the global catalogue.</p>
+              <p className="text-[10px] text-muted-foreground mt-1">Global products are inherited by all teams. Team-specific products override or extend the global catalogue.</p>
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" onClick={() => { setShowDialog(false); setEditingProduct(null); resetForm(); }}

@@ -270,15 +270,15 @@ export default function GeoIntelMap() {
       <div className="flex flex-1 overflow-hidden" style={{ height: showIntelTable ? "calc(100vh - 48px - 320px)" : "calc(100vh - 48px)" }}>
 
         {/* ── Left Feed Panel ─────────────────────────────────────────────────── */}
-        <div className="w-80 flex-shrink-0 flex flex-col border-r border-[#1e2a3a]" style={{ background: "#0d1520" }}>
+        <div className="w-80 flex-shrink-0 flex flex-col border-r border-border" style={{ background: "#0d1520" }}>
 
           {/* Feed Header */}
-          <div className="px-4 pt-4 pb-0 border-b border-[#1e2a3a]">
+          <div className="px-4 pt-4 pb-0 border-b border-border">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
                 <span className="text-xs font-bold text-red-400 tracking-widest">LIVE</span>
-                <span className="text-xs text-gray-500">·</span>
+                <span className="text-xs text-muted-foreground">·</span>
                 <span className="text-xs text-muted-foreground">{filteredEntries.length} events</span>
               </div>
               <div className="flex items-center gap-2">
@@ -311,7 +311,7 @@ export default function GeoIntelMap() {
             </div>
 
             {/* Category filter */}
-            <div className="flex gap-1 flex-wrap pb-3 border-b border-[#1e2a3a]">
+            <div className="flex gap-1 flex-wrap pb-3 border-b border-border">
               {categories.slice(0, 6).map(cat => (
                 <button key={cat} onClick={() => setActiveCategory(cat)}
                   className="text-[10px] px-2 py-0.5 rounded border transition-colors"
@@ -330,13 +330,13 @@ export default function GeoIntelMap() {
           <div className="flex-1 overflow-y-auto">
             {isLoading && (
               <div className="flex items-center justify-center py-12">
-                <Loader2 className="animate-spin text-blue-400" size={20} />
+                <Loader2 className="animate-spin text-primary" size={20} />
               </div>
             )}
             {!isLoading && filteredEntries.length === 0 && (
-              <div className="text-center py-12 text-gray-600 text-sm px-4">
+              <div className="text-center py-12 text-muted-foreground text-sm px-4">
                 No events match current filters.<br />
-                <span className="text-xs text-gray-700">Add RAZOR OSINT entries to populate this feed.</span>
+                <span className="text-xs text-foreground">Add RAZOR OSINT entries to populate this feed.</span>
               </div>
             )}
             {filteredEntries.map((entry: any) => {
@@ -359,17 +359,17 @@ export default function GeoIntelMap() {
                         style={{ background: cfg.bg, color: cfg.color, border: `1px solid ${cfg.border}` }}>
                         {cfg.label}
                       </span>
-                      {entry.category && <span className="text-[10px] text-gray-500">{entry.category}</span>}
+                      {entry.category && <span className="text-[10px] text-muted-foreground">{entry.category}</span>}
                     </div>
                     {ts && (
-                      <span className="text-[10px] text-gray-600 shrink-0 flex items-center gap-1">
+                      <span className="text-[10px] text-muted-foreground shrink-0 flex items-center gap-1">
                         <Clock size={9} />{timeAgo(ts)}
                       </span>
                     )}
                   </div>
                   <p className="text-xs font-medium text-foreground leading-snug mb-1 line-clamp-2">{entry.title}</p>
                   {(entry.location || entry.region) && (
-                    <p className="text-[10px] text-gray-500 flex items-center gap-1">
+                    <p className="text-[10px] text-muted-foreground flex items-center gap-1">
                       <MapPin size={9} />{entry.location ?? entry.region}
                     </p>
                   )}
@@ -382,12 +382,12 @@ export default function GeoIntelMap() {
         {/* ── Map Area ─────────────────────────────────────────────────────────── */}
         <div className="flex-1 relative">
           {/* Map top bar */}
-          <div className="absolute top-0 left-0 right-0 z-10 flex items-center justify-between px-4 py-2 border-b border-[#1e2a3a]"
+          <div className="absolute top-0 left-0 right-0 z-10 flex items-center justify-between px-4 py-2 border-b border-border"
             style={{ background: "rgba(10,15,26,0.85)", backdropFilter: "blur(6px)" }}>
             <div className="flex items-center gap-3">
-              <MapPin size={13} className="text-blue-400" />
+              <MapPin size={13} className="text-primary" />
               <span className="text-xs font-semibold text-foreground">Geographic Intelligence Map</span>
-              <span className="text-[10px] text-gray-600">·</span>
+              <span className="text-[10px] text-muted-foreground">·</span>
               <span className="text-[10px] text-muted-foreground">{filteredEntries.filter((e: any) => e.lat && e.lng).length} plotted</span>
             </div>
             <div className="flex items-center gap-2">
@@ -414,7 +414,7 @@ export default function GeoIntelMap() {
                 Intel Table
                 {showIntelTable ? <ChevronDown size={10} /> : <ChevronUp size={10} />}
               </button>
-              <div className="flex items-center gap-2 text-[10px] text-gray-500">
+              <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
                 {Object.entries(SEV_CONFIG).map(([sev, cfg]) => (
                   <span key={sev} className="flex items-center gap-1">
                     <span className="w-2 h-2 rounded-full" style={{ background: cfg.color }} />
@@ -453,7 +453,7 @@ export default function GeoIntelMap() {
                       <span className="text-[10px] px-2 py-0.5 rounded bg-[#1e2a3a] text-muted-foreground">{selectedEntry.category}</span>
                     )}
                   </div>
-                  <button onClick={() => setSelectedEntry(null)} className="text-gray-500 hover:text-foreground shrink-0">
+                  <button onClick={() => setSelectedEntry(null)} className="text-muted-foreground hover:text-foreground shrink-0">
                     <X size={14} />
                   </button>
                 </div>
@@ -461,7 +461,7 @@ export default function GeoIntelMap() {
                 {selectedEntry.summary && (
                   <p className="text-xs text-muted-foreground leading-relaxed mb-3 line-clamp-4">{selectedEntry.summary}</p>
                 )}
-                <div className="flex items-center justify-between text-[10px] text-gray-600">
+                <div className="flex items-center justify-between text-[10px] text-muted-foreground">
                   <span className="flex items-center gap-1">
                     <MapPin size={9} />{selectedEntry.location ?? selectedEntry.region ?? "Unknown location"}
                   </span>
@@ -469,7 +469,7 @@ export default function GeoIntelMap() {
                 </div>
                 {selectedEntry.source_url && (
                   <a href={selectedEntry.source_url} target="_blank" rel="noopener noreferrer"
-                    className="mt-2 flex items-center gap-1 text-[10px] text-blue-400 hover:text-blue-300">
+                    className="mt-2 flex items-center gap-1 text-[10px] text-primary hover:text-primary">
                     <ExternalLink size={9} /> View Source
                   </a>
                 )}

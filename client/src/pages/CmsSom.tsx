@@ -94,12 +94,12 @@ export default function CmsSom() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0d1117] text-foreground p-6">
+    <div className="min-h-screen bg-background text-foreground p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <Link href="/cms">
-            <Button variant="outline" size="sm" className="border-[#30363d] text-muted-foreground hover:text-foreground bg-transparent h-8 w-8 p-0">
+            <Button variant="outline" size="sm" className="border-border text-muted-foreground hover:text-foreground bg-transparent h-8 w-8 p-0">
               <ArrowLeft size={14} />
             </Button>
           </Link>
@@ -110,14 +110,14 @@ export default function CmsSom() {
         </div>
         <div className="flex items-center gap-2">
           <Select value={weekFilter} onValueChange={setWeekFilter}>
-            <SelectTrigger className="w-32 bg-[#161b22] border-[#30363d] text-foreground h-9">
+            <SelectTrigger className="w-32 bg-card border-border text-foreground h-9">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="bg-[#161b22] border-[#30363d]">
+            <SelectContent className="bg-card border-border">
               {weekOptions.map(w => <SelectItem key={w} value={w}>{w}{w === currentWeek ? " (Current)" : ""}</SelectItem>)}
             </SelectContent>
           </Select>
-          <div className="flex rounded-lg overflow-hidden border border-[#30363d]">
+          <div className="flex rounded-lg overflow-hidden border border-border">
             {(["EMEA", "APAC", "AMER"] as const).map(r => (
               <button
                 key={r}
@@ -138,7 +138,7 @@ export default function CmsSom() {
       {/* SOM Performance Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
         {performance.map(som => (
-          <div key={som.id} className="bg-[#161b22] border border-[#30363d] rounded-lg p-4">
+          <div key={som.id} className="bg-card border border-border rounded-lg p-4">
             <div className="flex items-center gap-2 mb-3">
               <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold" style={{ background: `${REGION_COLORS[som.region]}22`, color: REGION_COLORS[som.region] }}>
                 {som.name.charAt(0)}
@@ -150,22 +150,22 @@ export default function CmsSom() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center">
               <div>
-                <div className="text-lg font-bold text-[#1e90ff]">{som.activeCases}</div>
-                <div className="text-xs text-gray-500">Active</div>
+                <div className="text-lg font-bold text-primary">{som.activeCases}</div>
+                <div className="text-xs text-muted-foreground">Active</div>
               </div>
               <div>
                 <div className="text-lg font-bold text-[#2ed573]">{som.archivedCases}</div>
-                <div className="text-xs text-gray-500">Archived</div>
+                <div className="text-xs text-muted-foreground">Archived</div>
               </div>
               <div>
                 <div className="text-lg font-bold" style={{ color: som.efficiency >= 100 ? "#ff4757" : som.efficiency >= 80 ? "#ffa502" : "#2ed573" }}>{som.efficiency}%</div>
-                <div className="text-xs text-gray-500">Efficiency</div>
+                <div className="text-xs text-muted-foreground">Efficiency</div>
               </div>
             </div>
           </div>
         ))}
         {performance.length === 0 && (
-          <div className="col-span-3 bg-[#161b22] border border-[#30363d] rounded-lg p-6 text-center text-gray-500">
+          <div className="col-span-3 bg-card border border-border rounded-lg p-6 text-center text-muted-foreground">
             <Shield size={28} className="mx-auto mb-2 opacity-40" />
             <p className="text-sm">No SOM data. Add team members with the "som" role in Team Roster.</p>
           </div>
@@ -174,13 +174,13 @@ export default function CmsSom() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         {/* Passdown Editor */}
-        <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-5">
+        <div className="bg-card border border-border rounded-lg p-5">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-              <Shield size={14} className="text-[#1e90ff]" /> {regionFilter} Passdown — {weekFilter}
+              <Shield size={14} className="text-primary" /> {regionFilter} Passdown — {weekFilter}
             </h3>
             {existingPassdown && !existingId && (
-              <Button size="sm" variant="outline" onClick={() => loadPassdown(existingPassdown)} className="h-7 text-xs border-[#30363d] text-muted-foreground hover:text-foreground bg-transparent">
+              <Button size="sm" variant="outline" onClick={() => loadPassdown(existingPassdown)} className="h-7 text-xs border-border text-muted-foreground hover:text-foreground bg-transparent">
                 Load Existing
               </Button>
             )}
@@ -193,7 +193,7 @@ export default function CmsSom() {
                 onChange={e => setPassdownForm(f => ({ ...f, content: e.target.value }))}
                 placeholder="Weekly operational summary, key activities, case updates..."
                 rows={6}
-                className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground text-sm"
+                className="mt-1 bg-background border-border text-foreground text-sm"
               />
             </div>
             <div>
@@ -203,7 +203,7 @@ export default function CmsSom() {
                 onChange={e => setPassdownForm(f => ({ ...f, highlights: e.target.value }))}
                 placeholder="Key achievements, milestones, positive outcomes..."
                 rows={2}
-                className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground text-sm"
+                className="mt-1 bg-background border-border text-foreground text-sm"
               />
             </div>
             <div>
@@ -213,7 +213,7 @@ export default function CmsSom() {
                 onChange={e => setPassdownForm(f => ({ ...f, escalations: e.target.value }))}
                 placeholder="Active escalations, blockers, items needing attention..."
                 rows={2}
-                className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground text-sm"
+                className="mt-1 bg-background border-border text-foreground text-sm"
               />
             </div>
             <div>
@@ -223,10 +223,10 @@ export default function CmsSom() {
                 onChange={e => setPassdownForm(f => ({ ...f, staffingNotes: e.target.value }))}
                 placeholder="PTO, capacity issues, new starters, training..."
                 rows={2}
-                className="mt-1 bg-[#0d1117] border-[#30363d] text-foreground text-sm"
+                className="mt-1 bg-background border-border text-foreground text-sm"
               />
             </div>
-            <Button onClick={handleSave} disabled={saveMut.isPending} className="w-full bg-[#1e90ff] hover:bg-[#1a7fd4] text-foreground">
+            <Button onClick={handleSave} disabled={saveMut.isPending} className="w-full bg-primary hover:bg-[#1a7fd4] text-foreground">
               <Save size={14} className="mr-2" />
               {saveMut.isPending ? "Saving..." : existingId ? "Update Passdown" : "Save Passdown"}
             </Button>
@@ -234,23 +234,23 @@ export default function CmsSom() {
         </div>
 
         {/* Historical Passdowns */}
-        <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-5">
+        <div className="bg-card border border-border rounded-lg p-5">
           <h3 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
             <Clock size={14} className="text-[#ffa502]" /> Recent Passdowns — {regionFilter}
           </h3>
           {passdownsLoading && <div className="text-center py-4 text-muted-foreground text-sm">Loading...</div>}
           {!passdownsLoading && passdowns.length === 0 && (
-            <div className="text-center py-8 text-gray-500 text-sm">No passdowns yet for this region.</div>
+            <div className="text-center py-8 text-muted-foreground text-sm">No passdowns yet for this region.</div>
           )}
           <div className="space-y-3 max-h-[500px] overflow-y-auto">
             {passdowns.map(p => (
-              <div key={p.id} className="border border-[#30363d] rounded-lg p-3">
+              <div key={p.id} className="border border-border rounded-lg p-3">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-mono text-muted-foreground">{p.weekKey}</span>
-                    <span className="text-xs text-gray-500">by {p.somName}</span>
+                    <span className="text-xs text-muted-foreground">by {p.somName}</span>
                   </div>
-                  <Button size="sm" variant="outline" onClick={() => { loadPassdown(p); setExistingId(p.id); }} className="h-5 text-xs border-[#30363d] text-gray-500 hover:text-foreground bg-transparent px-2">
+                  <Button size="sm" variant="outline" onClick={() => { loadPassdown(p); setExistingId(p.id); }} className="h-5 text-xs border-border text-muted-foreground hover:text-foreground bg-transparent px-2">
                     Edit
                   </Button>
                 </div>
