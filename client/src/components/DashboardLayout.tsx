@@ -88,6 +88,11 @@ import {
   Package,
   Cpu,
   FolderLock,
+  ListChecks,
+  FileStack,
+  CheckCircle2,
+  Upload,
+  DollarSign,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -104,6 +109,10 @@ const NAV_GROUPS = [
       { icon: LayoutDashboard, label: "Dashboard",         path: "/hub" },
       { icon: TrendingUp,       label: "Exec Summary",       path: "/exec-summary" },
       { icon: Briefcase,       label: "Case Management",  path: "/cms" },
+      { icon: ListChecks,      label: "Analyst Queue",     path: "/analyst-queue" },
+      { icon: Search,          label: "Search Builder",    path: "/search-builder" },
+      { icon: FileStack,       label: "Report Templates",  path: "/report-templates" },
+      { icon: CheckCircle2,    label: "Review Workflow",   path: "/review-workflow" },
       { icon: Inbox,           label: "Service Requests", path: "/service-requests" },
       { icon: Shield,          label: "RAZOR Intelligence",path: "/razor" },
       { icon: BookOpen,        label: "SOP Bot",          path: "/sop-bot" },
@@ -145,9 +154,11 @@ const NAV_GROUPS = [
       { icon: Calendar,    label: "Weekly Report",         path: "/weekly-report" },
       { icon: BarChart2,   label: "Monthly Report",        path: "/monthly-report" },
       { icon: BarChart2,   label: "Scorecard",            path: "/scorecard" },
+      { icon: DollarSign,  label: "Cost ScoreCard",       path: "/cost-scorecard" },
       { icon: Bookmark,    label: "Saved Snapshots",      path: "/saved-snapshots" },
       { icon: CalendarClock, label: "Analyst Schedules",     path: "/analyst-schedules" },
       { icon: PieChart,     label: "Coverage Report",       path: "/analyst-coverage" },
+      { icon: Upload,       label: "Bulk Team Upload",      path: "/bulk-team-upload" },
     ],
   },
   {

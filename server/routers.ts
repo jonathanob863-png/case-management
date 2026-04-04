@@ -53,6 +53,8 @@ import { helpCentreRouter } from "./routers/helpCentre";
 import { icpRouter } from "./routers/icp";
 import { analystScheduleRouter } from "./routers/analystSchedule";
 import { getSessionCookieOptions } from "./_core/cookies";
+import { caseWorkflowRouter } from "./routers/caseWorkflow";
+import { scorecardMetricsRouter } from "./routers/scorecardMetrics";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -3084,6 +3086,8 @@ export const appRouter = router({
     }),
   }),
   analystSchedule: analystScheduleRouter,
+  caseWorkflow: caseWorkflowRouter,
+  scorecardMetrics: scorecardMetricsRouter,
 });
 export type AppRouter = typeof appRouter;
 

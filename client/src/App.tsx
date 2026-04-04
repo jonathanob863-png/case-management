@@ -113,6 +113,12 @@ const TeamUpdatesHub = lazy(() => import("./pages/TeamUpdatesHub"));
 const ProductCatalogue = lazy(() => import("./pages/ProductCatalogue"));
 const AiProviderSettings = lazy(() => import("./pages/AiProviderSettings"));
 const ComplianceVault = lazy(() => import("./pages/ComplianceVault"));
+const AnalystQueue = lazy(() => import("./pages/AnalystQueue"));
+const SearchBuilder = lazy(() => import("./pages/SearchBuilder"));
+const BulkTeamUpload = lazy(() => import("./pages/BulkTeamUpload"));
+const ReportTemplateManager = lazy(() => import("./pages/ReportTemplateManager"));
+const ReviewWorkflow = lazy(() => import("./pages/ReviewWorkflow"));
+const ScoreCardDashboard = lazy(() => import("./pages/ScoreCardDashboard"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -197,6 +203,12 @@ function AuthenticatedApp() {
           <Route path={"/product-catalogue"} component={ProductCatalogue} />
           <Route path={"/ai-provider-settings"} component={AiProviderSettings} />
           <Route path={"/compliance-vault"} component={ComplianceVault} />
+          <Route path={"/analyst-queue"} component={AnalystQueue} />
+          <Route path={"/search-builder"} component={SearchBuilder} />
+          <Route path={"/bulk-team-upload"} component={BulkTeamUpload} />
+          <Route path={"/report-templates"} component={ReportTemplateManager} />
+          <Route path={"/review-workflow"} component={ReviewWorkflow} />
+          <Route path={"/cost-scorecard"} component={ScoreCardDashboard} />
           <Route path={"/intel-registers"} component={IntelRegisters} />
           {/* Legacy individual routes — kept for deep links */}
           <Route path={"/country-risk"} component={CountryRiskRegister} />

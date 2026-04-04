@@ -228,9 +228,11 @@ export const teamMembers = mysqlTable("team_members", {
   tenantId: int("tenantId").notNull().default(1),
   name: varchar("name", { length: 256 }).notNull(),
   email: varchar("email", { length: 320 }).notNull().unique(),
-  region: mysqlEnum("region", ["EMEA", "APAC", "AMER"]).notNull(),
+  region: mysqlEnum("region", ["EMEA", "APAC", "AMER", "LATAM", "Global"]).notNull(),
   role: mysqlEnum("role", ["analyst", "som", "admin"]).default("analyst"),
   smeProducts: text("smeProducts"),               // comma-separated SME product names
+  team: varchar("team", { length: 128 }),
+  hourlyRate: float("hourlyRate").default(0),
   ptoAllowance: float("ptoAllowance").default(25),
   ptoUsed: float("ptoUsed").default(0),
   isActive: boolean("isActive").default(true),
@@ -252,7 +254,7 @@ export const cases = mysqlTable("cases", {
   workflowStage: varchar("workflowStage", { length: 64 }),  // current workflow stage for this service type
   status: mysqlEnum("status", ["new", "in_progress", "in_review", "on_hold", "completed"]).default("new"),
   priority: mysqlEnum("priority", ["regular", "high"]).default("regular"),
-  region: mysqlEnum("region", ["EMEA", "APAC", "AMER"]).notNull(),
+  region: mysqlEnum("region", ["EMEA", "APAC", "AMER", "LATAM", "Global"]).notNull(),
   analyst: varchar("analyst", { length: 256 }),       // lead analyst name
   analystEmail: varchar("analystEmail", { length: 320 }),
   supporting: text("supporting"),                    // comma-separated supporting analyst names
@@ -296,7 +298,7 @@ export const caseArchive = mysqlTable("case_archive", {
   title: varchar("title", { length: 512 }).notNull(),
   template: varchar("template", { length: 256 }),
   priority: mysqlEnum("priority", ["regular", "high"]).default("regular"),
-  region: mysqlEnum("region", ["EMEA", "APAC", "AMER"]).notNull(),
+  region: mysqlEnum("region", ["EMEA", "APAC", "AMER", "LATAM", "Global"]).notNull(),
   analyst: varchar("analyst", { length: 256 }),
   analystEmail: varchar("analystEmail", { length: 320 }),
   supporting: text("supporting"),
@@ -319,7 +321,7 @@ export const ptoRequests = mysqlTable("pto_requests", {
   tenantId: int("tenantId").notNull().default(1),
   memberEmail: varchar("memberEmail", { length: 320 }).notNull(),
   memberName: varchar("memberName", { length: 256 }),
-  region: mysqlEnum("region", ["EMEA", "APAC", "AMER"]),
+  region: mysqlEnum("region", ["EMEA", "APAC", "AMER", "LATAM", "Global"]),
   startDate: timestamp("startDate").notNull(),
   endDate: timestamp("endDate").notNull(),
   days: float("days").default(1),
@@ -339,7 +341,7 @@ export const somPassdowns = mysqlTable("som_passdowns", {
   tenantId: int("tenantId").notNull().default(1),
   somName: varchar("somName", { length: 256 }).notNull(),
   somEmail: varchar("somEmail", { length: 320 }),
-  region: mysqlEnum("region", ["EMEA", "APAC", "AMER"]).notNull(),
+  region: mysqlEnum("region", ["EMEA", "APAC", "AMER", "LATAM", "Global"]).notNull(),
   weekKey: varchar("weekKey", { length: 16 }).notNull(),
   content: text("content").notNull(),              // passdown text / notes
   highlights: text("highlights"),                  // JSON: key highlights array

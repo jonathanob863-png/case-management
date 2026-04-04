@@ -1297,3 +1297,26 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Team-scoped Product Catalogue — team/department-level product lists inheriting from global
 - [ ] Automated case creation from Service Requests — auto-create case with product template pre-selected
 - [ ] Wire new pages into sidebar and routes
+
+## Sprint v20 — End-to-End Case Workflow & Automation
+- [x] Report template engine — product-linked report templates with pre-built sections
+- [x] Analyst Queue — assigned cases with template launcher and case data auto-population
+- [x] Search Builder — auto-generated search configs from monitoring/case requests
+- [x] Bulk team upload — CSV import and manual entry for team members
+- [x] Review workflow — completed reports auto-route to reviewers with review template
+- [ ] Case-to-report linking — one-click from case to pre-populated report
+- [ ] Monitoring-to-search automation — monitoring requests auto-create search builder configs
+- [ ] Tenant billing & subscription tiers (follow-up)
+- [ ] Role-based module access per team (follow-up)
+- [ ] Audit trail export CSV/PDF (follow-up)
+
+## Sprint v20 continued — ScoreCard & QBR
+- [x] Build Bulk Team Upload page (CSV import, manual add, team assignment)
+- [x] Build Report Template Management page (create/edit templates per product)
+- [x] Build Review Workflow page (reviewer queue, approve/reject/revision)
+- [x] Wire all new pages into sidebar and App.tsx routes
+- [x] Create scorecard database schema (analyst_rates, scorecard_targets, scorecard_snapshots)
+- [x] Build scorecard backend router with cost-per-product calculations
+- [x] Build ScoreCard dashboard frontend with regional breakdown, targets, variance
+- [x] Integrate scorecard into weekly reports and QBR metrics
+- [x] Remove irrelevant metrics (e.g., "Threats Against Meta") — make configurable per team
