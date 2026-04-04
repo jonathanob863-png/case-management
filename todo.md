@@ -1389,3 +1389,60 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Update Business Proposal — 13 modules (added Supply Chain Investigations)
 - [x] Update Gap Analysis — Link/Graph, AI Watchlists, OSINT Reverse Lookup, Supply Chain all marked as available; all previous gaps closed
 - [x] Update Dashboard Guide v2 — added Supply Chain & Cargo Theft slide with 5 W's framework
+
+## Sprint v23 — Team Analytics & Retention + Citi Job Alignment
+
+### Team Analytics & Retention Dashboard (Admin-Only)
+- [x] Build team_analytics database table (27 columns: performance, satisfaction, tenure, attrition risk, overtime, travel, cases)
+- [x] Build team analytics backend router (summary, departmentBreakdown, attritionByReason, retentionTrends, list, update)
+- [x] Build TeamAnalytics.tsx admin-only dashboard with 6 Chart.js visualizations:
+  - Attrition by department (bar)
+  - Satisfaction by department (bar)
+  - Exit reasons breakdown (doughnut)
+  - Overtime distribution (bar)
+  - Tenure distribution (bar)
+  - Department headcount (bar)
+  - Plus 8 KPI cards, employee table with inline editing, and risk indicators
+- [x] Seed demo team analytics data (80 employees: 65 active, 15 exited across 4 regions, 5 departments)
+- [x] Wire into sidebar (admin-only) and App.tsx routes
+- [ ] Create SOP for team analytics (pending)
+
+### MCA/RCSA Attestation Workflow
+- [x] Build attestation_cycles and control_assessments database tables
+- [x] Build attestation backend router (create cycle, assign assessments, submit, review, attest)
+- [x] Build AttestationWorkflow.tsx with cycle management, assessment forms, and attestation tracking
+- [x] Wire into sidebar under Compliance section
+- [x] Seed demo data (3 cycles, 12 control assessments)
+
+### AI Governance Dashboard
+- [x] Build ai_usage_logs, ai_model_registry, ai_bias_audits, ai_incidents, ai_policy_compliance database tables
+- [x] Build AI governance backend router (usage stats, model registry, bias audits, incidents, policy compliance)
+- [x] Build AiGovernanceDashboard.tsx with 6-tab layout (Overview, Models, Usage, Audits, Incidents, Policies)
+- [x] Wire into sidebar under Compliance section
+- [x] Seed demo data (6 models, 50 usage logs, 5 bias audits, 3 incidents, 13 policy compliance records)
+
+### GDPR Training Module & Self-Reporting
+- [ ] Build comprehensive GDPR training course in LMS (requirements, breach scenarios, data subject rights, lawful basis)
+- [ ] Build GDPR self-reporting tool — analysts can report potential GDPR incidents
+- [ ] Self-reporting triggers automatic manager notification (requires manager login + acknowledgement)
+- [ ] Add GDPR quiz/assessment to training module with pass/fail tracking
+
+### GDPR Case Gating
+- [ ] Add GDPR tick box to case management — when ticked, restricts assignment to approved analysts/regions only
+- [ ] Build approved analyst/region registry for GDPR-restricted cases
+- [ ] Build manager-level legal approval workflow — manager must login and approve before GDPR case can proceed
+- [ ] Apply GDPR gating across all product types in case management
+
+### Video Evidence Retention
+- [ ] Build video evidence tracking — record download source, date, chain of custody
+- [ ] Build retention policy engine — auto-flag videos for deletion after retention period
+- [ ] Deletion workflow — prevent deletion if video is linked to active case
+- [ ] Audit trail for all video evidence actions (download, view, delete, retain)
+
+### SOPs/Work Instructions for All New Features
+- [ ] Create SOP for MCA/RCSA Attestation Workflow
+- [ ] Create SOP for AI Governance Dashboard
+- [ ] Create SOP for Team Analytics & Retention
+- [ ] Create SOP for GDPR Training & Self-Reporting
+- [ ] Create SOP for GDPR Case Gating
+- [ ] Create SOP for Video Evidence Retention

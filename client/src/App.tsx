@@ -120,6 +120,9 @@ const ReportTemplateManager = lazy(() => import("./pages/ReportTemplateManager")
 const ReviewWorkflow = lazy(() => import("./pages/ReviewWorkflow"));
 const ScoreCardDashboard = lazy(() => import("./pages/ScoreCardDashboard"));
 const SupplyChainInvestigations = lazy(() => import("./pages/SupplyChainInvestigations"));
+const TeamAnalytics = lazy(() => import("./pages/TeamAnalytics"));
+const AttestationWorkflow = lazy(() => import("./pages/AttestationWorkflow"));
+const AiGovernanceDashboard = lazy(() => import("./pages/AiGovernanceDashboard"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -211,6 +214,7 @@ function AuthenticatedApp() {
           <Route path={"/review-workflow"} component={ReviewWorkflow} />
           <Route path={"/cost-scorecard"} component={ScoreCardDashboard} />
           <Route path={"/supply-chain"} component={SupplyChainInvestigations} />
+          <Route path={"/team-analytics"} component={TeamAnalytics} />
           <Route path={"/intel-registers"} component={IntelRegisters} />
           {/* Legacy individual routes — kept for deep links */}
           <Route path={"/country-risk"} component={CountryRiskRegister} />
@@ -250,6 +254,8 @@ function AuthenticatedApp() {
           <Route path={"/admin"} component={AdminConsole} />
           <Route path={"/analyst-schedules"} component={AnalystScheduleManager} />
           <Route path={"/analyst-coverage"} component={AnalystCoverageReport} />
+          <Route path={"/attestation"} component={AttestationWorkflow} />
+          <Route path={"/ai-governance"} component={AiGovernanceDashboard} />
           <Route path={"/404"} component={NotFound} />
           <Route component={NotFound} />
         </Switch>

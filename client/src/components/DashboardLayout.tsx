@@ -27,6 +27,7 @@ import {
   Activity,
   AlertTriangle,
   BarChart2,
+  BarChart3,
   Bell,
   ClipboardList,
   BookOpen,
@@ -94,6 +95,7 @@ import {
   CheckCircle2,
   Upload,
   DollarSign,
+  Brain,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -171,6 +173,8 @@ const NAV_GROUPS = [
       { icon: FolderLock, label: "Document Vault", path: "/compliance-vault" },
       { icon: RefreshCw,   label: "Periodic Reviews",     path: "/periodic-reviews" },
       { icon: Building2,   label: "Financial Investigations", path: "/financial-investigations" },
+      { icon: Shield,       label: "MCA/RCSA Attestation",    path: "/attestation" },
+      { icon: Brain,        label: "AI Governance",             path: "/ai-governance" },
       { icon: ShieldCheck,  label: "KYC / AML Intelligence",   path: "/kyc-aml" },
       { icon: Users,        label: "HR Investigations",         path: "/hr-investigations" },
       { icon: FileText,     label: "Investigation Case Files",  path: "/investigation-case-files" },
@@ -209,6 +213,7 @@ const NAV_GROUPS = [
       { icon: KeyRound,   label: "API Keys",               path: "/api-keys" },
       { icon: Settings,   label: "Deployment Settings",    path: "/deployment-settings" },
       { icon: Cpu,        label: "AI Provider Settings",   path: "/ai-provider-settings" },
+      { icon: BarChart3,   label: "Team Analytics",          path: "/team-analytics" },
     ],
   },
   {

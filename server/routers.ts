@@ -57,6 +57,9 @@ import { caseWorkflowRouter } from "./routers/caseWorkflow";
 import { scorecardMetricsRouter } from "./routers/scorecardMetrics";
 import { watchlistScannerRouter } from "./routers/watchlistScanner";
 import { supplyChainRouter } from "./routers/supplyChain";
+import { teamAnalyticsRouter } from "./routers/teamAnalytics";
+import { attestationRouter } from "./routers/attestation";
+import { aiGovernanceRouter } from "./routers/aiGovernance";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -3183,6 +3186,9 @@ export const appRouter = router({
   scorecardMetrics: scorecardMetricsRouter,
   watchlistScanner: watchlistScannerRouter,
   supplyChain: supplyChainRouter,
+  teamAnalytics: teamAnalyticsRouter,
+  attestation: attestationRouter,
+  aiGovernance: aiGovernanceRouter,
 });
 export type AppRouter = typeof appRouter;
 

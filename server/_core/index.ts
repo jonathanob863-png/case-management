@@ -508,6 +508,28 @@ setInterval(async () => {
   }
 })();
 
+// Init AI Governance tables on startup
+(async () => {
+  try {
+    const { ensureAiGovernanceTables } = await import('../routers/aiGovernance.js');
+    await ensureAiGovernanceTables();
+    console.log('[AiGovernance] Tables initialised');
+  } catch (e: any) {
+    console.error('[AiGovernance] Table init error:', e?.message);
+  }
+})();
+
+// Init Attestation tables on startup
+(async () => {
+  try {
+    const { ensureAttestationTables } = await import('../routers/attestation.js');
+    await ensureAttestationTables();
+    console.log('[Attestation] Tables initialised');
+  } catch (e: any) {
+    console.error('[Attestation] Table init error:', e?.message);
+  }
+})();
+
 // ─── Nightly Soft-Delete Purge (02:30 UTC) ────────────────────────────────────────────
 // Permanently hard-deletes records where deletedAt < NOW() - 90 days
 setInterval(async () => {
