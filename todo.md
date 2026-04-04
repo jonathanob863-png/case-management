@@ -1691,3 +1691,33 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Multi-tenancy foundations (tenantId added to 8 remaining tables, 6 tenant management tables already in place)
 - [x] Floating AI help bot (SOP/WI questions, system navigation, page direction)
 - [x] User-facing bug report / feedback form that notifies admin team (integrated into floating bot)
+
+## Demo & Landing Page Update (Apr 2026)
+- [x] Audit demo mode — check if all new features are represented
+- [x] Update demo mode to cover all 9 workspaces with screenshots, workflows, examples (9 tabs, 10 screenshots, 36 workflow steps, 36 features)
+- [x] Redesign landing page with multi-layered depth — 9 expandable workspace cards, 3-layer architecture (Collect/Investigate/Govern), 8 platform-wide capabilities, screenshots, workflow steps, updated stats (116 pages, 62 routers, 46 SOPs)
+
+## Background Investigations Module (Apr 2026)
+- [ ] Build Background Investigations workspace for PI/court/insurance cases
+- [ ] Add case templates: Court Investigation, Insurance Fraud, Employment Background, Asset Trace, Missing Person
+- [ ] Build search launcher with PI-specific searches (court records, company registries, social media, property records, vehicle registrations)
+- [ ] Add report templates for background investigation reports
+- [ ] Seed demo data for background investigation cases
+- [ ] Add Background Investigations to sidebar navigation
+
+## Final Workflow Verification & Sprint Cleanup (Apr 2026)
+- [ ] End-to-end workflow test: case creation → assignment → investigation → report → archive
+- [ ] End-to-end workflow test: RAZOR feed → escalation → team notification → resolution
+- [ ] End-to-end workflow test: KYC/AML screening → entity register → compliance check
+- [ ] End-to-end workflow test: background investigation → searches → report → client delivery
+- [ ] Fix all remaining bugs found during workflow testing
+- [ ] Final sprint cleanup and code quality review
+
+## GitHub Repo Integrations (Apr 2026)
+- [x] Evaluate and repurpose aliasrobotics/cai — cybersecurity AI → integrated into Detection Engine + OSINT Search cyber recon templates
+- [x] Evaluate and repurpose onyx-dot-app/onyx — RAG/search → integrated into OSINT Search deep research workflow + Threat Intel RAG patterns
+- [x] Evaluate and repurpose 666ghj/MiroFish — OSINT tool → concepts integrated into OSINT entity relationship mapping (AGPL — concepts only)
+- [x] Evaluate and repurpose seekr-osint/seekr — OSINT person search → integrated into OSINT Search person database + account discovery templates
+- [x] Evaluate and repurpose padkinssmith/aml-alert-engine — AML alerts → 7 AML detection rules integrated into Detection Engine
+- [x] Evaluate and repurpose elchacal801/flame-fraud — fraud detection → 211 rules/81 threat paths integrated into Detection Engine + Threat Intel Feed
+- [x] Evaluate and repurpose mvanhorn/last30days-skill — recent activity → multi-source search + quality scoring integrated into OSINT Search

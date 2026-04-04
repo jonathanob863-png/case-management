@@ -57,12 +57,16 @@ import { caseWorkflowRouter } from "./routers/caseWorkflow";
 import { scorecardMetricsRouter } from "./routers/scorecardMetrics";
 import { watchlistScannerRouter } from "./routers/watchlistScanner";
 import { supplyChainRouter } from "./routers/supplyChain";
+import { backgroundInvestigationsRouter } from "./routers/backgroundInvestigations";
 import { teamAnalyticsRouter } from "./routers/teamAnalytics";
 import { attestationRouter } from "./routers/attestation";
 import { aiGovernanceRouter } from "./routers/aiGovernance";
 import { gdprGatingRouter } from "./routers/gdprGating";
 import { execIntelRouter } from "./routers/execIntel";
 import { platformAssistantRouter } from "./routers/platformAssistant";
+import { detectionEngineRouter } from "./routers/detectionEngine";
+import { osintSearchRouter } from "./routers/osintSearch";
+import { threatIntelRouter } from "./routers/threatIntel";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -3190,6 +3194,10 @@ export const appRouter = router({
   scorecardMetrics: scorecardMetricsRouter,
   watchlistScanner: watchlistScannerRouter,
   supplyChain: supplyChainRouter,
+  backgroundInvestigations: backgroundInvestigationsRouter,
+  detectionEngine: detectionEngineRouter,
+  osintSearch: osintSearchRouter,
+  threatIntel: threatIntelRouter,
   teamAnalytics: teamAnalyticsRouter,
   attestation: attestationRouter,
   aiGovernance: aiGovernanceRouter,

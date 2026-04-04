@@ -1657,3 +1657,81 @@ export const supplyChainInvestigations = mysqlTable("supply_chain_investigations
 });
 export type SupplyChainInvestigation = typeof supplyChainInvestigations.$inferSelect;
 export type InsertSupplyChainInvestigation = typeof supplyChainInvestigations.$inferInsert;
+
+// ─── BACKGROUND INVESTIGATIONS ──────────────────────────────────────────────
+export const backgroundInvestigations = mysqlTable("background_investigations", {
+  id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
+  caseRef: varchar("caseRef", { length: 64 }).notNull(),
+  title: varchar("title", { length: 512 }).notNull(),
+  caseType: mysqlEnum("caseType", [
+    "Court Investigation", "Insurance Fraud", "Employment Background",
+    "Asset Trace", "Missing Person", "Witness Location",
+    "Surveillance", "Skip Trace", "Tenant Screening", "Other"
+  ]).notNull(),
+  severity: mysqlEnum("severity", ["Low", "Medium", "High", "Critical"]).default("Medium"),
+  status: mysqlEnum("status", [
+    "intake", "research", "field_work", "analysis",
+    "report_drafting", "review", "delivered", "closed"
+  ]).default("intake"),
+  priority: mysqlEnum("priority", ["Routine", "Urgent", "Rush"]).default("Routine"),
+  // Client info
+  clientName: varchar("clientName", { length: 256 }),
+  clientType: mysqlEnum("clientType", [
+    "Law Firm", "Insurance Company", "Corporation",
+    "Private Individual", "Government Agency", "Other"
+  ]),
+  clientRef: varchar("clientRef", { length: 128 }),
+  clientContact: varchar("clientContact", { length: 256 }),
+  clientEmail: varchar("clientEmail", { length: 320 }),
+  // Subject info
+  subjectName: varchar("subjectName", { length: 256 }),
+  subjectDob: varchar("subjectDob", { length: 32 }),
+  subjectAddress: text("subjectAddress"),
+  subjectPhone: varchar("subjectPhone", { length: 64 }),
+  subjectEmployer: varchar("subjectEmployer", { length: 256 }),
+  subjectNotes: text("subjectNotes"),
+  // Case details
+  caseDescription: text("caseDescription"),
+  courtName: varchar("courtName", { length: 256 }),
+  courtCaseNumber: varchar("courtCaseNumber", { length: 128 }),
+  insurancePolicyNumber: varchar("insurancePolicyNumber", { length: 128 }),
+  claimAmount: varchar("claimAmount", { length: 64 }),
+  jurisdiction: varchar("jurisdiction", { length: 256 }),
+  // Investigation fields (5 W's)
+  whoInvolved: text("whoInvolved"),
+  whatHappened: text("whatHappened"),
+  whenOccurred: text("whenOccurred"),
+  whereOccurred: text("whereOccurred"),
+  whyMotivation: text("whyMotivation"),
+  // Evidence & findings
+  searchesCompleted: text("searchesCompleted"),
+  evidenceLog: text("evidenceLog"),
+  interviewNotes: text("interviewNotes"),
+  surveillanceLog: text("surveillanceLog"),
+  findings: text("findings"),
+  conclusion: text("conclusion"),
+  recommendations: text("recommendations"),
+  // Assignment
+  assignedInvestigator: varchar("assignedInvestigator", { length: 256 }),
+  assignedDate: varchar("assignedDate", { length: 32 }),
+  dueDate: varchar("dueDate", { length: 32 }),
+  deliveredDate: varchar("deliveredDate", { length: 32 }),
+  closedDate: varchar("closedDate", { length: 32 }),
+  // Billing
+  hoursWorked: float("hoursWorked").default(0),
+  hourlyRate: float("hourlyRate").default(0),
+  expenses: float("expenses").default(0),
+  totalBilled: float("totalBilled").default(0),
+  billingStatus: mysqlEnum("billingStatus", ["unbilled", "invoiced", "paid"]).default("unbilled"),
+  // GDPR
+  gdprApplicable: boolean("gdprApplicable").default(false),
+  retentionDate: varchar("retentionDate", { length: 32 }),
+  // Meta
+  createdBy: varchar("createdBy", { length: 256 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  deletedAt: timestamp("deletedAt"),
+});
+export type BackgroundInvestigation = typeof backgroundInvestigations.$inferSelect;
+export type InsertBackgroundInvestigation = typeof backgroundInvestigations.$inferInsert;

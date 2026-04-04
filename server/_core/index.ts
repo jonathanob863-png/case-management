@@ -555,8 +555,37 @@ setInterval(async () => {
   }
 })();
 
-// ─── Nightly Soft-Delete Purge (02:30 UTC) ────────────────────────────────────────────
-// Permanently hard-deletes records where deletedAt < NOW() - 90 days
+(async () => {
+  try {
+    const { ensureDetectionEngineTables } = await import('../routers/detectionEngine.js');
+    await ensureDetectionEngineTables();
+    console.log('[DetectionEngine] Tables initialised');
+  } catch (e: any) {
+    console.error('[DetectionEngine] Table init error:', e?.message);
+  }
+})();
+
+(async () => {
+  try {
+    const { ensureOsintSearchTables } = await import('../routers/osintSearch.js');
+    await ensureOsintSearchTables();
+    console.log('[OsintSearch] Tables initialised');
+  } catch (e: any) {
+    console.error('[OsintSearch] Table init error:', e?.message);
+  }
+})();
+
+(async () => {
+  try {
+    const { ensureThreatIntelTables } = await import('../routers/threatIntel.js');
+    await ensureThreatIntelTables();
+    console.log('[ThreatIntel] Tables initialised');
+  } catch (e: any) {
+    console.error('[ThreatIntel] Table init error:', e?.message);
+  }
+})();
+
+// ─── Nightly Soft-Delete Purge (02:30 UTC) ──────────────────────────────────────────────/ Permanently hard-deletes records where deletedAt < NOW() - 90 days
 setInterval(async () => {
   const now = new Date();
   const isTarget = now.getUTCHours() === 2 && now.getUTCMinutes() === 30;

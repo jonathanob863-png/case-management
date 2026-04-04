@@ -122,6 +122,10 @@ const ReportTemplateManager = lazy(() => import("./pages/ReportTemplateManager")
 const ReviewWorkflow = lazy(() => import("./pages/ReviewWorkflow"));
 const ScoreCardDashboard = lazy(() => import("./pages/ScoreCardDashboard"));
 const SupplyChainInvestigations = lazy(() => import("./pages/SupplyChainInvestigations"));
+const BackgroundInvestigations = lazy(() => import("./pages/BackgroundInvestigations"));
+const DetectionEngine = lazy(() => import("./pages/DetectionEngine"));
+const OsintSearch = lazy(() => import("./pages/OsintSearch"));
+const ThreatIntelFeed = lazy(() => import("./pages/ThreatIntelFeed"));
 const TeamAnalytics = lazy(() => import("./pages/TeamAnalytics"));
 const AttestationWorkflow = lazy(() => import("./pages/AttestationWorkflow"));
 const AiGovernanceDashboard = lazy(() => import("./pages/AiGovernanceDashboard"));
@@ -224,6 +228,10 @@ function AuthenticatedApp() {
           <Route path={"/review-workflow"} component={ReviewWorkflow} />
           <Route path={"/cost-scorecard"} component={ScoreCardDashboard} />
           <Route path={"/supply-chain"} component={SupplyChainInvestigations} />
+          <Route path={"/background-investigations"} component={BackgroundInvestigations} />
+          <Route path={"/detection-engine"} component={DetectionEngine} />
+          <Route path={"/osint-search"} component={OsintSearch} />
+          <Route path={"/threat-intel"} component={ThreatIntelFeed} />
           <Route path={"/team-analytics"} component={TeamAnalytics} />
           <Route path={"/intel-registers"} component={IntelRegisters} />
           {/* Legacy individual routes — kept for deep links */}
