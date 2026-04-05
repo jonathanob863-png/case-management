@@ -20,6 +20,7 @@ import { invokeLLM } from "../_core/llm";
 
 // ─── Timezone helpers ─────────────────────────────────────────────────────────
 
+// Default timezone fallbacks for well-known regions; any region not listed falls back to UTC
 const REGION_TIMEZONES: Record<string, string> = {
   EMEA: "Europe/London",
   APAC: "Asia/Singapore",
@@ -243,8 +244,8 @@ export const weeklyRecapRouter = router({
   upsertSchedule: protectedProcedure
     .input(z.object({
       id: z.number().optional(),
-      region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]),
-      timezone: z.string().max(64).optional(),
+      region: z.string().min(1).max(64),
+      timezone: z.string().optional(),
       scheduleType: z.enum(["24_7", "mon_fri"]),
       recipientEmails: z.string().max(2048).optional(),
       isActive: z.boolean().default(true),
@@ -287,7 +288,7 @@ export const weeklyRecapRouter = router({
   // Generate a weekly recap NOW (manual trigger)
   generateRecap: protectedProcedure
     .input(z.object({
-      region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]),
+      region: z.string().min(1).max(64),
       scheduleType: z.enum(["24_7", "mon_fri"]).default("24_7"),
       weekOffset: z.number().default(0), // 0 = current week, -1 = last week
     }))
@@ -373,7 +374,7 @@ Do NOT include any client-specific branding — this is a white-label report.`
   // Get recap history
   listRecaps: protectedProcedure
     .input(z.object({
-      region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global", "all"]).default("all"),
+      region: z.string().max(64).default("all"),
       limit: z.number().default(20),
     }))
     .query(async ({ input }) => {

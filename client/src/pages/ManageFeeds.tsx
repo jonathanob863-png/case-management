@@ -4,6 +4,7 @@
  */
 import { useState, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
+import { useRegions } from "@/hooks/useRegions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -41,7 +42,6 @@ const LAYER_OPTIONS = [
   { value: "natural",    label: "Natural Events", color: "#eab308" },
 ];
 
-const REGION_OPTIONS = ["GLOBAL","EMEA","APAC","AMER","LATAM","AMER","EU","NA"];
 
 const ICON_OPTIONS = [
   "radio","cpu","shield","swords","flame","dollar-sign","anchor","cloud-lightning",
@@ -66,6 +66,7 @@ const EMPTY_FORM = {
 export default function ManageFeeds() {
 
   const utils = trpc.useUtils();
+  const { regions: REGION_OPTIONS } = useRegions();
 
   const { data: tiles = [], isLoading, refetch } = trpc.razor.getMonitorTiles.useQuery();
 

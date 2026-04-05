@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useRegions } from "@/hooks/useRegions";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,12 +28,13 @@ const REGION_COLORS: Record<string, string> = {
 };
 
 export default function CmsPto() {
+  const { regions: REGIONS } = useRegions();
   const utils = trpc.useUtils();
   const [regionFilter, setRegionFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [addOpen, setAddOpen] = useState(false);
   const [form, setForm] = useState({
-    memberEmail: "", memberName: "", region: "EMEA" as "EMEA" | "APAC" | "AMER",
+    memberEmail: "", memberName: "", region: "",
     startDate: "", endDate: "", days: "1",
     type: "annual" as "annual" | "sick" | "public_holiday" | "wfh" | "other",
     notes: "",
@@ -49,7 +51,7 @@ export default function CmsPto() {
     onSuccess: () => {
       toast.success("PTO request submitted");
       setAddOpen(false);
-      setForm({ memberEmail: "", memberName: "", region: "EMEA", startDate: "", endDate: "", days: "1", type: "annual", notes: "" });
+      setForm({ memberEmail: "", memberName: "", region: "", startDate: "", endDate: "", days: "1", type: "annual", notes: "" });
       utils.cms.pto.list.invalidate();
     },
     onError: (e) => toast.error(e.message),
@@ -91,7 +93,7 @@ export default function CmsPto() {
             </SelectTrigger>
             <SelectContent className="bg-card border-border">
               <SelectItem value="all">All Regions</SelectItem>
-              {["EMEA", "APAC", "AMER", "LATAM", "Global"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+              {REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -140,7 +142,7 @@ export default function CmsPto() {
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-foreground text-sm">{r.memberName ?? r.memberEmail}</span>
-                    <Badge className="text-xs h-4 px-1.5" style={{ background: `${REGION_COLORS[r.region ?? "EMEA"]}22`, color: REGION_COLORS[r.region ?? "EMEA"], borderColor: `${REGION_COLORS[r.region ?? "EMEA"]}44` }}>{r.region}</Badge>
+                    <Badge className="text-xs h-4 px-1.5" style={{ background: `${REGION_COLORS[r.region ?? ""] ?? "#666"}22`, color: REGION_COLORS[r.region ?? ""] ?? "#666", borderColor: `${REGION_COLORS[r.region ?? ""] ?? "#666"}44` }}>{r.region}</Badge>
                     <Badge className="text-xs h-4 px-1.5" style={{ background: `${TYPE_COLORS[r.type ?? "annual"]}22`, color: TYPE_COLORS[r.type ?? "annual"], borderColor: `${TYPE_COLORS[r.type ?? "annual"]}44` }}>{TYPE_LABELS[r.type ?? "annual"]}</Badge>
                   </div>
                   <div className="text-xs text-muted-foreground mt-0.5">
@@ -177,7 +179,7 @@ export default function CmsPto() {
             <div key={r.id} className="bg-card border border-border rounded-lg px-4 py-2.5 flex items-center gap-3">
               <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: STATUS_COLORS[r.status ?? "pending"] }} />
               <span className="text-sm text-foreground w-36 flex-shrink-0 truncate">{r.memberName ?? r.memberEmail}</span>
-              <Badge className="text-xs h-4 px-1.5 flex-shrink-0" style={{ background: `${REGION_COLORS[r.region ?? "EMEA"]}22`, color: REGION_COLORS[r.region ?? "EMEA"], borderColor: `${REGION_COLORS[r.region ?? "EMEA"]}44` }}>{r.region}</Badge>
+              <Badge className="text-xs h-4 px-1.5 flex-shrink-0" style={{ background: `${REGION_COLORS[r.region ?? ""] ?? "#666"}22`, color: REGION_COLORS[r.region ?? ""] ?? "#666", borderColor: `${REGION_COLORS[r.region ?? ""] ?? "#666"}44` }}>{r.region}</Badge>
               <Badge className="text-xs h-4 px-1.5 flex-shrink-0" style={{ background: `${TYPE_COLORS[r.type ?? "annual"]}22`, color: TYPE_COLORS[r.type ?? "annual"], borderColor: `${TYPE_COLORS[r.type ?? "annual"]}44` }}>{TYPE_LABELS[r.type ?? "annual"]}</Badge>
               <span className="text-xs text-muted-foreground flex-1">
                 {r.startDate ? new Date(r.startDate).toLocaleDateString() : "?"} → {r.endDate ? new Date(r.endDate).toLocaleDateString() : "?"}

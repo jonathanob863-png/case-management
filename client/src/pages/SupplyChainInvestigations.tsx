@@ -17,6 +17,7 @@ import {
   Plus, FileText, Brain, Shield, ExternalLink, ChevronDown, ChevronUp,
   BarChart3, Globe, Clock, CheckCircle2, XCircle, Scale
 } from "lucide-react";
+import { useRegions } from "@/hooks/useRegions";
 
 const INCIDENT_TYPES = [
   "Cargo Theft", "Warehouse Theft", "Freight Fraud",
@@ -35,7 +36,6 @@ const STATUSES = [
   { value: "referred_to_law_enforcement", label: "Referred to LE", color: "bg-red-100 text-red-800" },
 ];
 
-const REGIONS = ["AMER", "LATAM", "EMEA", "APAC"];
 const SEVERITIES = ["Low", "Medium", "High", "Critical"];
 
 function getStatusBadge(status: string) {
@@ -55,6 +55,7 @@ function getSeverityBadge(severity: string) {
 
 export default function SupplyChainInvestigations() {
   const { user } = useAuth();
+  const { regions: REGIONS } = useRegions();
   const [activeTab, setActiveTab] = useState("dashboard");
   const [filterStatus, setFilterStatus] = useState("");
   const [filterRegion, setFilterRegion] = useState("");
@@ -97,7 +98,7 @@ export default function SupplyChainInvestigations() {
   // ── New Case Form State ──
   const [form, setForm] = useState({
     title: "", incidentType: "Cargo Theft" as any, severity: "Medium" as any,
-    region: "AMER" as any, incidentDate: "", incidentLocation: "",
+    region: "" as any, incidentDate: "", incidentLocation: "",
     routeOrigin: "", routeDestination: "", carrierName: "",
     goodsDescription: "", estimatedValue: "", assignedAnalyst: "",
   });

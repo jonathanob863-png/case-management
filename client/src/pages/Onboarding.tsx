@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { useRegions } from "@/hooks/useRegions";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 
@@ -468,6 +469,7 @@ const s = {
 
 // ─── COMPONENT ────────────────────────────────────────────────────────────────
 export default function Onboarding() {
+  const { regions: REGIONS } = useRegions();
   const [activeTab, setActiveTab] = useState<TabId>("manage");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [search, setSearch] = useState("");
@@ -480,12 +482,12 @@ export default function Onboarding() {
   const [nbName, setNbName] = useState("");
   const [nbUrl, setNbUrl] = useState("");
   const [weekFeedback, setWeekFeedback] = useState("");
-  const [addForm, setAddForm] = useState({ name: "", startDate: new Date().toISOString().slice(0, 10), role: "analyst", region: "AMER", coordinator: "", cohort: "", email: "" });
+  const [addForm, setAddForm] = useState({ name: "", startDate: new Date().toISOString().slice(0, 10), role: "analyst", region: "", coordinator: "", cohort: "", email: "" });
   const [showAdd, setShowAdd] = useState(false);
 
   const hiresQ = trpc.onboarding.listTrainees.useQuery();
   const createMut = trpc.onboarding.createTrainee.useMutation({
-    onSuccess: () => { hiresQ.refetch(); setShowAdd(false); setAddForm({ name: "", startDate: new Date().toISOString().slice(0, 10), role: "analyst", region: "AMER", coordinator: "", cohort: "", email: "" }); toast.success("Trainee added!"); },
+    onSuccess: () => { hiresQ.refetch(); setShowAdd(false); setAddForm({ name: "", startDate: new Date().toISOString().slice(0, 10), role: "analyst", region: "", coordinator: "", cohort: "", email: "" }); toast.success("Trainee added!"); },
     onError: (e) => toast.error(e.message),
   });
 

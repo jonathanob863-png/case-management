@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Users, Calendar, Search, Clock, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { useLocation } from "wouter";
 
-const REGIONS = ["ALL", "APAC", "EMEA", "AMER", "SOM"];
+// REGIONS derived dynamically from schedule data — see component body
 
 const SHIFT_COLORS: Record<string, string> = {
   "7am-5pm":   "bg-blue-600 text-foreground",
@@ -108,6 +108,12 @@ export default function CmsSchedule() {
     const dates = Array.from(dateSet).sort();
     return { analysts, dates, pivot, regionMap };
   }, [scheduleRows, searchAnalyst]);
+
+  // Derive REGIONS dynamically from schedule data
+  const REGIONS = useMemo(() => {
+    const uniqueRegions = Array.from(new Set(Object.values(regionMap)));
+    return ["ALL", ...uniqueRegions.sort()];
+  }, [regionMap]);
 
   // Holiday lookup
   const holidayMap = useMemo(() => {

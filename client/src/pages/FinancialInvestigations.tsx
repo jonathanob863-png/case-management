@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { useRegions } from "@/hooks/useRegions";
 import { useLocation } from "wouter";
 import { CsvImportModal } from "@/components/CsvImportModal";
 import { trpc } from "@/lib/trpc";
@@ -54,6 +55,7 @@ const TABS = [
 
 // ─── Due Diligence Tab ───────────────────────────────────────────────────────
 function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolean }) {
+  const { regions: REGIONS } = useRegions();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [riskFilter, setRiskFilter] = useState("");
@@ -207,7 +209,7 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
                 <option value="EU">EU (GDPR)</option>
                 <option value="UK">UK (UK GDPR)</option>
                 <option value="US">US</option>
-                <option value="APAC">APAC</option>
+                {REGIONS.map(r => <option key={r} value={r}>{r}</option>)}
                 <option value="Global">Global</option>
               </select>
             </div>
@@ -1472,6 +1474,7 @@ function AuditTrailTab() {
 }
 
 export default function FinancialInvestigations() {
+  const { regions: REGIONS } = useRegions();
   const [activeTab, setActiveTab] = useState("dd");
   const [location, navigate] = useLocation();
 

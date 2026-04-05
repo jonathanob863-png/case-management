@@ -79,7 +79,7 @@ export const countryRiskRouter = router({
     .input(z.object({
       countryName: z.string().min(1),
       countryCode: z.string().min(2).max(8),
-      region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]).optional(),
+      region: z.string().max(64).optional(),
       riskRating: z.enum(["Low", "Medium", "High", "Critical"]),
       trend: z.enum(["Improving", "Stable", "Deteriorating"]).optional(),
       terrorismScore: z.number().min(0).max(100).optional(),
@@ -101,7 +101,7 @@ export const countryRiskRouter = router({
            (country_name, country_code, region, risk_rating, trend, terrorism_score, crime_score, civil_unrest_score, health_score, natural_disaster_score, transport_score, summary, travel_advice, key_threats, analyst, created_by, created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
           [
-            input.countryName, input.countryCode, input.region ?? "EMEA",
+            input.countryName, input.countryCode, input.region ?? "",
             input.riskRating, input.trend ?? "Stable",
             input.terrorismScore ?? 0, input.crimeScore ?? 0, input.civilUnrestScore ?? 0,
             input.healthScore ?? 0, input.naturalDisasterScore ?? 0, input.transportScore ?? 0,

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useRegions } from "@/hooks/useRegions";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +13,7 @@ const REGION_COLORS: Record<string, string> = {
 };
 
 export default function CmsArchive() {
+  const { regions: REGIONS } = useRegions();
   const [timeFilter, setTimeFilter] = useState<"week" | "month" | "quarter" | "year" | "all">("month");
   const [regionFilter, setRegionFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
@@ -87,7 +89,7 @@ export default function CmsArchive() {
           </SelectTrigger>
           <SelectContent className="bg-card border-border">
             <SelectItem value="all">All Regions</SelectItem>
-            {["EMEA", "APAC", "AMER", "LATAM", "Global"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+            {REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
           </SelectContent>
         </Select>
         {view === "list" && (

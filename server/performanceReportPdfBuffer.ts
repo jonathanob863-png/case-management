@@ -17,7 +17,7 @@ function addDays(dateStr: string, n: number): string {
 function fmtDate(d: string | Date): string {
   return new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
-const REGIONS = ["AMER", "LATAM", "EMEA", "APAC"] as const;
+// Regions are derived dynamically from query results — no hardcoded list
 const C = {
   bg:     [10, 12, 20]   as [number,number,number],
   panel:  [18, 22, 36]   as [number,number,number],
@@ -160,7 +160,10 @@ export async function generateWeeklyPdfBuffer(weekStart: string): Promise<Buffer
   regionRows.forEach((r: any) => { regionMap[r.region] = r; });
   const hoursMap: Record<string, number> = {};
   hoursRows.forEach((r: any) => { hoursMap[r.region] = parseFloat(r.hours) || 0; });
-  [...REGIONS, "Global"].forEach((reg, i) => {
+  const allRegions = Array.from(new Set([...Object.keys(regionMap), ...Object.keys(hoursMap)])).sort();
+  const sortedRegions = allRegions.filter(r => r !== 'Global');
+  if (allRegions.includes('Global')) sortedRegions.push('Global');
+  sortedRegions.forEach((reg, i) => {
     const r = regionMap[reg] || {};
     y = tableRow(doc, [reg, r.total ?? 0, r.hiPris ?? 0, r.lis ?? 0, r.monitorings ?? 0, (hoursMap[reg] || 0).toFixed(1)],
       rW, 40, y, false, i % 2 === 0 ? C.panel : undefined);
@@ -252,10 +255,13 @@ export async function generateMonthlyPdfBuffer(year: number, month: number): Pro
   y += 62;
 
   y = sectionHeader(doc, "🌍", "REGIONAL DISTRIBUTION", y);
-  const rW = [100, 80, 80, 80, 80, 80];
-  y = tableRow(doc, ["Metric", "AMER", "LATAM", "EMEA", "APAC", "Global", "Top Region"], rW, 40, y, true, C.accent);
   const regionMap: Record<string, any> = {};
   regionRows.forEach((r: any) => { regionMap[r.region] = r; });
+  const dynRegions = Object.keys(regionMap).filter(r => r !== 'Global').sort();
+  const mColCount = dynRegions.length + 3;
+  const mBaseW = Math.max(60, Math.floor(420 / mColCount));
+  const rW = [100, ...dynRegions.map(() => mBaseW), mBaseW, 80];
+  y = tableRow(doc, ["Metric", ...dynRegions, "Global", "Top Region"], rW, 40, y, true, C.accent);
   const totalCases = regionRows.reduce((s: number, r: any) => s + (parseInt(r.total) || 0), 0);
   const totalHiPris = regionRows.reduce((s: number, r: any) => s + (parseInt(r.hiPris) || 0), 0);
   const totalMonitorings = regionRows.reduce((s: number, r: any) => s + (parseInt(r.monitorings) || 0), 0);
@@ -266,7 +272,7 @@ export async function generateMonthlyPdfBuffer(year: number, month: number): Pro
     { label: "Monitorings", key: "monitorings", global: totalMonitorings },
   ].forEach((row, i) => {
     y = tableRow(doc,
-      [row.label, ...REGIONS.map(r => String(regionMap[r]?.[row.key] ?? 0)), String(row.global), topRegion],
+      [row.label, ...dynRegions.map(r => String(regionMap[r]?.[row.key] ?? 0)), String(row.global), topRegion],
       rW, 40, y, false, i % 2 === 0 ? C.panel : undefined);
   });
   y += 8;

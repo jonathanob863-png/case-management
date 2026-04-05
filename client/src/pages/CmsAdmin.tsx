@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useRegions } from "@/hooks/useRegions";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { useLocation } from "wouter";
@@ -19,6 +20,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip
 import { Link } from "wouter";
 
 export default function CmsAdmin() {
+  const { regions: REGIONS } = useRegions();
   const { user } = useAuth();
   const [, navigate] = useLocation();
 
@@ -49,7 +51,7 @@ export default function CmsAdmin() {
 
   // Create case from template form
   const [caseForm, setCaseForm] = useState({
-    title: "", region: "EMEA" as "EMEA" | "APAC" | "AMER",
+    title: "", region: "",
     priority: "regular" as "regular" | "high", analyst: "", analystEmail: "",
   });
 
@@ -113,7 +115,7 @@ export default function CmsAdmin() {
     onSuccess: (data) => {
       toast.success(`Case ${data.caseRef} created from ${data.templateName}`);
       setCreateCaseOpen(false);
-      setCaseForm({ title: "", region: "EMEA", priority: "regular", analyst: "", analystEmail: "" });
+      setCaseForm({ title: "", region: "", priority: "regular", analyst: "", analystEmail: "" });
       utils.cms.admin.auditLog.invalidate();
     },
     onError: (e: any) => toast.error(e.message),
@@ -131,7 +133,7 @@ export default function CmsAdmin() {
   // ─── Cadence Schedules ─────────────────────────────────────────────
   const [addScheduleOpen, setAddScheduleOpen] = useState(false);
   const [schedForm, setSchedForm] = useState({
-    templateId: 0, title: "", cadence: "weekly" as string, region: "EMEA",
+    templateId: 0, title: "", cadence: "weekly" as string, region: "",
     assignee: "", assigneeEmail: "", priority: "regular", startDate: "",
   });
   const { data: schedules = [] } = trpc.cms.schedules.list.useQuery(
@@ -751,7 +753,7 @@ export default function CmsAdmin() {
                 <Select value={schedForm.region} onValueChange={v => setSchedForm(f => ({ ...f, region: v }))}>
                   <SelectTrigger className="bg-background border-border text-foreground h-9 mt-1"><SelectValue /></SelectTrigger>
                   <SelectContent className="bg-card border-border">
-                    {["EMEA", "APAC", "AMER", "LATAM", "Global"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                    {REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
@@ -916,14 +918,12 @@ export default function CmsAdmin() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Label className="text-xs text-muted-foreground">Region</Label>
-                  <Select value={caseForm.region} onValueChange={(v: "EMEA" | "APAC" | "AMER") => setCaseForm(f => ({ ...f, region: v }))}>
+                  <Select value={caseForm.region} onValueChange={(v: string) => setCaseForm(f => ({ ...f, region: v }))}>
                     <SelectTrigger className="mt-1 bg-background border-border text-foreground">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="bg-card border-border text-foreground">
-                      <SelectItem value="EMEA">EMEA</SelectItem>
-                      <SelectItem value="APAC">APAC</SelectItem>
-                      <SelectItem value="AMER">AMER</SelectItem>
+                      {REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>

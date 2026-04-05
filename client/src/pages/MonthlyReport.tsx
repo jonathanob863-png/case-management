@@ -66,7 +66,7 @@ function Sparkline({ values }: { values: number[] }) {
   );
 }
 
-const REGIONS = ["AMER", "LATAM", "EMEA", "APAC"] as const;
+// Regions are derived dynamically from backend data — see REGIONS memo below
 
 // ─── component ────────────────────────────────────────────────────────────────
 
@@ -95,6 +95,9 @@ export default function MonthlyReport() {
     (data?.regionalDistribution ?? []).forEach(r => { m[r.region] = r; });
     return m;
   }, [data]);
+
+  // Dynamic region list derived from backend data
+  const REGIONS = useMemo(() => Object.keys(regionMap), [regionMap]);
 
   const totalCases = useMemo(() =>
     (data?.regionalDistribution ?? []).reduce((s, r) => s + r.cases, 0), [data]);

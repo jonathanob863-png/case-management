@@ -1820,3 +1820,17 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Create inquiries DB table and backend router
 - [x] Build contact form section on Landing page
 - [x] Refresh landing page colour scheme to be more distinctive
+
+## Report Verification & Email Delivery (Apr 5)
+- [x] Verify all report generation dynamically pulls regions from DB (not hardcoded to MPK/EMEA/APAC)
+- [ ] Wire email delivery into the approval workflow (send on approve)
+- [ ] Add approval pipeline (draft→approved→sent) to older Automated Reports page
+- [x] Remove all hardcoded MPK/IIC references from codebase (must be fully generic)
+- [x] Remove threats reviewed/escalated metrics from scorecard and reports (IIC-specific)
+- [x] Ensure all reports work for any team deployment without IIC-specific assumptions
+
+## Full Region Refactor (Apr 5)
+- [x] Create shared regions tRPC endpoint (pulls distinct regions from team_members + cases)
+- [x] Create useRegions() React hook for frontend consumption
+- [x] Update all frontend form dropdowns and filters to use dynamic regions
+- [x] Update all backend routers to use dynamic region queries instead of hardcoded lists

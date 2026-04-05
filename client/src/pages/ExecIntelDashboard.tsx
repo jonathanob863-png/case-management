@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useRegions } from "@/hooks/useRegions";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -44,6 +45,7 @@ const fmt = (d: any) => d ? new Date(d).toLocaleDateString("en-GB") : "—";
 type Tab = "overview" | "companies" | "executives" | "monitoring" | "pii" | "searches" | "approvals" | "reports";
 
 export default function ExecIntelDashboard() {
+  const { regions: REGIONS } = useRegions();
   const [tab, setTab] = useState<Tab>("overview");
   const [selectedCompanyId, setSelectedCompanyId] = useState<number | undefined>();
   const [selectedExecId, setSelectedExecId] = useState<number | undefined>();
@@ -184,6 +186,7 @@ function OverviewTab() {
 
 /* ── COMPANIES TAB ─────────────────────────────────────────────────── */
 function CompaniesTab({ onSelectCompany }: { onSelectCompany: (id: number) => void }) {
+  const { regions: REGIONS } = useRegions();
   const { data: companies, isLoading } = trpc.execIntel.listCompanies.useQuery();
   const utils = trpc.useUtils();
   const createMut = trpc.execIntel.createCompany.useMutation({
@@ -209,7 +212,7 @@ function CompaniesTab({ onSelectCompany }: { onSelectCompany: (id: number) => vo
                 <Select value={form.region} onValueChange={v => setForm(p => ({ ...p, region: v }))}>
                   <SelectTrigger className="bg-card border-border"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {["Global", "EMEA", "APAC", "AMER", "LATAM"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                    {REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                   </SelectContent>
                 </Select>
                 <Select value={form.riskLevel} onValueChange={v => setForm(p => ({ ...p, riskLevel: v as any }))}>
@@ -264,6 +267,7 @@ function CompaniesTab({ onSelectCompany }: { onSelectCompany: (id: number) => vo
 
 /* ── EXECUTIVES TAB ────────────────────────────────────────────────── */
 function ExecutivesTab({ companyId, onSelectExec }: { companyId?: number; onSelectExec: (id: number) => void }) {
+  const { regions: REGIONS } = useRegions();
   const { data: execs, isLoading } = trpc.execIntel.listExecs.useQuery(companyId ? { companyId } : undefined);
   const { data: companies } = trpc.execIntel.listCompanies.useQuery();
   const { data: orpProfiles } = trpc.orp.list.useQuery({ search: "" });
@@ -375,7 +379,7 @@ function ExecutivesTab({ companyId, onSelectExec }: { companyId?: number; onSele
               <div className="grid grid-cols-2 gap-3">
                 <Select value={form.region} onValueChange={v => setForm(p => ({ ...p, region: v as any }))}>
                   <SelectTrigger className="bg-card border-border"><SelectValue /></SelectTrigger>
-                  <SelectContent>{["EMEA", "APAC", "AMER", "LATAM", "Global"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
+                  <SelectContent>{REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
                 </Select>
                 <Select value={form.riskLevel} onValueChange={v => setForm(p => ({ ...p, riskLevel: v as any }))}>
                   <SelectTrigger className="bg-card border-border"><SelectValue /></SelectTrigger>

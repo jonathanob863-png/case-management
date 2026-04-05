@@ -15,6 +15,7 @@
 import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import { Loader2, ChevronDown, ChevronUp, Download, RefreshCw, Calendar, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { useRegions } from "@/hooks/useRegions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
@@ -62,13 +63,13 @@ function WowBadge({ current, prev }: { current: number; prev: number }) {
   );
 }
 
-const REGIONS = ["AMER", "LATAM", "EMEA", "APAC"] as const;
 
 // ─── component ────────────────────────────────────────────────────────────────
 
 export default function WeeklyReport() {
   const [weekStart, setWeekStart] = useState(() => getMondayOfWeek(new Date()));
   const [showHighlights, setShowHighlights] = useState(true);
+  const { regions: REGIONS, getRegionColor } = useRegions();
 
   const { data, isLoading, refetch } = trpc.performanceReports.getWeeklyReportData.useQuery(
     { weekStart },

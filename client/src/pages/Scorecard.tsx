@@ -17,16 +17,24 @@ import { Chart, registerables } from "chart.js";
 Chart.register(...registerables);
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-const REGIONS = ["Global", "APAC", "EMEA", "AMER"];
-const REGION_CONFIG: Record<string, { icon: string; color: string; borderColor: string }> = {
-  Global: { icon: "🌐", color: "rgba(248,81,73,0.12)",   borderColor: "#f85149" },
-  APAC:   { icon: "🌏", color: "rgba(88,166,255,0.12)",  borderColor: "#58a6ff" },
-  EMEA:   { icon: "🌍", color: "rgba(240,136,62,0.12)",  borderColor: "#f0883e" },
-  AMER:    { icon: "🏢", color: "rgba(163,113,247,0.12)", borderColor: "#a371f7" },
-};
-const REGION_CHART_COLORS: Record<string, string> = {
-  Global: "#f85149", APAC: "#58a6ff", EMEA: "#f0883e", AMER: "#a371f7",
-};
+// Dynamic region colors — auto-assigned to any region from the data
+const DYNAMIC_PALETTE = [
+  { borderColor: "#f85149", color: "rgba(248,81,73,0.12)" },
+  { borderColor: "#58a6ff", color: "rgba(88,166,255,0.12)" },
+  { borderColor: "#f0883e", color: "rgba(240,136,62,0.12)" },
+  { borderColor: "#a371f7", color: "rgba(163,113,247,0.12)" },
+  { borderColor: "#3fb950", color: "rgba(63,185,80,0.12)" },
+  { borderColor: "#f778ba", color: "rgba(247,120,186,0.12)" },
+  { borderColor: "#d2a8ff", color: "rgba(210,168,255,0.12)" },
+  { borderColor: "#79c0ff", color: "rgba(121,192,255,0.12)" },
+];
+function getRegionConfig(region: string, idx: number) {
+  const palette = DYNAMIC_PALETTE[idx % DYNAMIC_PALETTE.length];
+  return { icon: "🌐", ...palette };
+}
+function getRegionChartColor(idx: number) {
+  return DYNAMIC_PALETTE[idx % DYNAMIC_PALETTE.length].borderColor;
+}
 
 const OPS_METRICS: { key: string; label: string; suffix?: string; higherIsBetter?: boolean }[] = [
   { key: "highPriorityCompleted", label: "High Priority Completed",  higherIsBetter: true  },
@@ -34,8 +42,7 @@ const OPS_METRICS: { key: string; label: string; suffix?: string; higherIsBetter
   { key: "avgTimeToComplete",     label: "Avg Time to Complete",     suffix: " days", higherIsBetter: false },
   { key: "avgTimeAllProducts",    label: "Avg Time All Products",    suffix: " days", higherIsBetter: false },
   { key: "customerSatisfaction",  label: "Customer Satisfaction",    suffix: "%",     higherIsBetter: true  },
-  { key: "threatsReviewed",       label: "Threats Reviewed",         higherIsBetter: true  },
-  { key: "threatsEscalated",      label: "Threats Escalated",        higherIsBetter: false },
+
 ];
 
 const DEFAULT_TARGETS: Record<string, number> = {
@@ -44,14 +51,12 @@ const DEFAULT_TARGETS: Record<string, number> = {
   avgTimeToComplete:     3.5,
   avgTimeAllProducts:    4.5,
   customerSatisfaction:  90,
-  threatsReviewed:       50,
-  threatsEscalated:      10,
+
 };
 
 const CHART_CONFIGS = [
   { key: "highPriorityCompleted", title: "📈 High Priority Completed" },
   { key: "avgTimeToComplete",     title: "⏱️ Avg Time to Complete"    },
-  { key: "threatsReviewed",       title: "🛡️ Threats Reviewed"        },
   { key: "customerSatisfaction",  title: "⭐ Customer Satisfaction"   },
 ];
 
@@ -59,7 +64,7 @@ const CSV_TEMPLATE = `weekKey,region,metricType,value,analyst,target
 2026-W15,Global,highPriorityCompleted,30,,
 2026-W15,APAC,avgTimeToComplete,3.5,,
 2026-W15,EMEA,customerSatisfaction,94,,
-2026-W15,AMER,threatsReviewed,40,,`;
+2026-W15,AMER,highPriorityCompleted,12,,`;
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function getTargetPct(value: number, target: number, higherIsBetter?: boolean): number {
@@ -125,18 +130,20 @@ function ScorecardChart({
     if (!canvasRef.current || allWeeksData.length === 0) return;
     if (chartRef.current) chartRef.current.destroy();
 
-    // Compute team aggregate: average of APAC, EMEA, AMER per week
+    // Derive regions dynamically from the data
+    const chartRegions = Array.from(new Set(allWeeksData.flatMap(w => Object.keys(w.data))));
+    // Compute team aggregate: average of non-Global regions per week
     const aggregateData = allWeeksData.map(w => {
-      const regionKeys = ["APAC", "EMEA", "AMER"];
+      const regionKeys = chartRegions.filter(r => r !== "Global");
       const vals = regionKeys.map(r => w.data[r]?.[metricKey]).filter((v): v is number => v != null);
       return vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
     });
 
-    const primaryDatasets = REGIONS.map(region => ({
+    const primaryDatasets = chartRegions.map((region, idx) => ({
       label: region,
       data: allWeeksData.map(w => w.data[region]?.[metricKey] ?? 0),
-      borderColor: REGION_CHART_COLORS[region],
-      backgroundColor: REGION_CHART_COLORS[region] + "33",
+      borderColor: getRegionChartColor(idx),
+      backgroundColor: getRegionChartColor(idx) + "33",
       tension: 0.3, fill: false, pointRadius: 4, pointHoverRadius: 6, borderWidth: 2,
       hidden: showAggregate,
     }));
@@ -150,10 +157,10 @@ function ScorecardChart({
     }] : [];
 
     const compareDatasets = compareWeek && compareWeeksData && compareWeeksData.length > 0
-      ? REGIONS.map(region => ({
+      ? chartRegions.map((region, idx) => ({
           label: `${region} (${compareWeek})`,
           data: compareWeeksData.map(w => w.data[region]?.[metricKey] ?? 0),
-          borderColor: REGION_CHART_COLORS[region],
+          borderColor: getRegionChartColor(idx),
           backgroundColor: "transparent",
           tension: 0.3, fill: false, pointRadius: 3, pointHoverRadius: 5,
           borderWidth: 1.5, borderDash: [5, 4],
@@ -278,8 +285,8 @@ function HistoryTable({ allWeeksData }: { allWeeksData: { week: string; data: Re
                     );
                   })}
                 </tr>
-                {expandedMetric === m.key && REGIONS.filter(r => r !== "Global").map(region => {
-                  const cfg = REGION_CONFIG[region]!;
+                {expandedMetric === m.key && Object.keys(allWeeksData[0]?.data ?? {}).filter(r => r !== "Global").map((region, rIdx) => {
+                  const cfg = getRegionConfig(region, rIdx + 1);
                   return (
                     <tr key={`${m.key}-${region}`} style={{ background: "rgba(0,0,0,0.2)", borderBottom: "1px solid rgba(255,255,255,0.03)" }}>
                       <td className="px-4 py-1.5 sticky left-0" style={{ background: "rgba(0,0,0,0.4)" }}>
@@ -443,7 +450,8 @@ export default function Scorecard() {
   function exportCSV() {
     if (!dashboard) return;
     const rows = ["Region,Metric,Value,Week"];
-    for (const region of REGIONS) {
+    const csvRegions = Object.keys(dashboard?.currentData ?? {});
+    for (const region of csvRegions) {
       for (const m of OPS_METRICS) {
         const val = dashboard.currentData[region]?.[m.key] ?? 0;
         rows.push(`"${region}","${m.label}",${val},"${dashboard.selectedWeek}"`);
@@ -479,7 +487,7 @@ export default function Scorecard() {
           <div>
             <h1 className="text-xl font-bold text-foreground">Scorecard Dashboard</h1>
             <SopDownloadButton sopKey="scorecard" label="SOP & Working Instructions" variant="compact" />
-            <p className="text-xs text-muted-foreground">Weekly KPIs across Global, APAC, EMEA & AMER</p>
+            <p className="text-xs text-muted-foreground">Weekly KPIs across all regions</p>
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -574,7 +582,10 @@ export default function Scorecard() {
                   <label className="text-xs text-muted-foreground mb-1 block">Region</label>
                   <Select value={form.region} onValueChange={v => setForm(f => ({ ...f, region: v }))}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>{REGIONS.map(r => <SelectItem key={r} value={r}>{REGION_CONFIG[r]?.icon} {r}</SelectItem>)}</SelectContent>
+                    <SelectContent>
+                      {Object.keys(currentData).map((r, rIdx) => <SelectItem key={r} value={r}>{getRegionConfig(r, rIdx).icon} {r}</SelectItem>)}
+                      <SelectItem value="Global">🌐 Global</SelectItem>
+                    </SelectContent>
                   </Select>
                 </div>
                 <div>
@@ -655,8 +666,8 @@ export default function Scorecard() {
         <>
           {/* ── Region Cards ── */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            {REGIONS.map(region => {
-              const cfg = REGION_CONFIG[region]!;
+            {Object.keys(currentData).map((region, rIdx) => {
+              const cfg = getRegionConfig(region, rIdx);
               const regionData = currentData[region] ?? {};
               const regionTrends = trends[region] ?? {};
               const isExpanded = expandedRegions.has(region);

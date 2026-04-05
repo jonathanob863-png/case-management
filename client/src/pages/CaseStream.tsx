@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
+import { useRegions } from "@/hooks/useRegions";
 import { WORKFLOW_CONFIGS, getWorkflowConfig, SERVICE_TYPE_OPTIONS } from "@shared/workflowConfig";
 import { WorkflowStageBadge } from "@/components/WorkflowProgressBar";
 import { toast } from "sonner";
@@ -13,12 +14,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const REGION_OPTIONS = [
-  { value: "all", label: "All Regions" },
-  { value: "EMEA", label: "EMEA" },
-  { value: "APAC", label: "APAC" },
-  { value: "AMER", label: "AMER" },
-];
+// REGION_OPTIONS derived dynamically inside component via useRegions()
 
 const SERVICE_TYPE_COLORS: Record<string, string> = {
   ORP: "bg-blue-500/10 text-primary border-blue-500/30",
@@ -34,6 +30,8 @@ const SERVICE_TYPE_COLORS: Record<string, string> = {
 };
 
 export default function CaseStream() {
+  const { regions } = useRegions();
+  const REGION_OPTIONS = [{ value: "all", label: "All Regions" }, ...regions.map(r => ({ value: r, label: r }))];
   const [selectedServiceType, setSelectedServiceType] = useState<string>("ORP");
   const [selectedRegion, setSelectedRegion] = useState<string>("all");
 

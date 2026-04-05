@@ -24,7 +24,7 @@ function fmtDate(d: string | Date): string {
   return new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-const REGIONS = ["AMER", "LATAM", "EMEA", "APAC"] as const;
+// Regions are derived dynamically from query results — no hardcoded list
 
 // ─── colour palette ───────────────────────────────────────────────────────────
 const C = {
@@ -200,7 +200,11 @@ performanceReportPdfRouter.get("/weekly-pdf", async (req, res) => {
     regionRows.forEach((r: any) => { regionMap[r.region] = r; });
     const hoursMap: Record<string, number> = {};
     hoursRows.forEach((r: any) => { hoursMap[r.region] = parseFloat(r.hours) || 0; });
-    [...REGIONS, "Global"].forEach((reg, i) => {
+    const allRegions = Array.from(new Set([...Object.keys(regionMap), ...Object.keys(hoursMap)])).sort();
+    // Ensure Global is last
+    const sortedRegions = allRegions.filter(r => r !== 'Global');
+    if (allRegions.includes('Global')) sortedRegions.push('Global');
+    sortedRegions.forEach((reg, i) => {
       const r = regionMap[reg] || {};
       y = tableRow(doc,
         [reg, r.total ?? 0, r.hiPris ?? 0, r.lis ?? 0, r.monitorings ?? 0, (hoursMap[reg] || 0).toFixed(1)],
@@ -320,10 +324,13 @@ performanceReportPdfRouter.get("/monthly-pdf", async (req, res) => {
 
     // ── Regional Distribution ──────────────────────────────────────────────
     y = sectionHeader(doc, "🌍", "REGIONAL DISTRIBUTION", y);
-    const rW = [100, 80, 80, 80, 80, 80];
-    y = tableRow(doc, ["Metric", "AMER", "LATAM", "EMEA", "APAC", "Global", "Top Region"], rW, 40, y, true, C.accent);
     const regionMap: Record<string, any> = {};
     regionRows.forEach((r: any) => { regionMap[r.region] = r; });
+    const dynRegions = Object.keys(regionMap).filter(r => r !== 'Global').sort();
+    const colCount = dynRegions.length + 3; // Metric + regions + Global + Top Region
+    const baseW = Math.max(60, Math.floor(420 / colCount));
+    const rW = [100, ...dynRegions.map(() => baseW), baseW, 80];
+    y = tableRow(doc, ["Metric", ...dynRegions, "Global", "Top Region"], rW, 40, y, true, C.accent);
     const metrics = [
       { label: "Products", key: "total" },
       { label: "Hi-Pris", key: "hiPris" },
@@ -331,9 +338,9 @@ performanceReportPdfRouter.get("/monthly-pdf", async (req, res) => {
       { label: "Monitorings", key: "monitorings" },
     ];
     metrics.forEach((m, i) => {
-      const vals = REGIONS.map(r => parseInt(regionMap[r]?.[m.key]) || 0);
+      const vals = dynRegions.map(r => parseInt(regionMap[r]?.[m.key]) || 0);
       const globalVal = vals.reduce((a, b) => a + b, 0);
-      const topRegion = REGIONS[vals.indexOf(Math.max(...vals))] || "—";
+      const topRegion = dynRegions[vals.indexOf(Math.max(...vals))] || "—";
       y = tableRow(doc,
         [m.label, ...vals.map(String), String(globalVal), topRegion],
         rW, 40, y, false, i % 2 === 0 ? C.panel : undefined);

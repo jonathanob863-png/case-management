@@ -45,7 +45,7 @@ function addDays(dateStr: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-const REGIONS = ["AMER", "LATAM", "EMEA", "APAC"] as const;
+// Regions are dynamically derived from DB queries (GROUP BY region) — no hardcoded list
 
 // ─── router ───────────────────────────────────────────────────────────────────
 

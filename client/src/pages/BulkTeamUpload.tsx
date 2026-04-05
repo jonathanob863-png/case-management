@@ -1,5 +1,6 @@
 import { useState, useRef, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
+import { useRegions } from "@/hooks/useRegions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -13,10 +14,11 @@ import {
   FileSpreadsheet, CheckCircle2, AlertTriangle, Loader2, Globe, DollarSign
 } from "lucide-react";
 
-const DEFAULT_REGIONS = ["EMEA", "APAC", "AMER", "LATAM", "Global"];
+// Regions derived dynamically via useRegions()
 const DEFAULT_ROLES = ["Analyst", "Senior Analyst", "Team Lead", "Manager", "Reviewer", "Admin"];
 
 export default function BulkTeamUpload() {
+  const { regions: DEFAULT_REGIONS } = useRegions();
   const [tab, setTab] = useState("team");
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showCsvDialog, setShowCsvDialog] = useState(false);
@@ -29,7 +31,7 @@ export default function BulkTeamUpload() {
 
   // Form state
   const [form, setForm] = useState({
-    name: "", email: "", role: "Analyst", region: "EMEA",
+    name: "", email: "", role: "Analyst", region: "",
     team: "", hourlyRate: "0", startDate: "",
   });
 
@@ -69,7 +71,7 @@ export default function BulkTeamUpload() {
     onError: (e) => toast.error(e.message),
   });
 
-  const resetForm = () => setForm({ name: "", email: "", role: "Analyst", region: "EMEA", team: "", hourlyRate: "0", startDate: "" });
+  const resetForm = () => setForm({ name: "", email: "", role: "Analyst", region: "", team: "", hourlyRate: "0", startDate: "" });
 
   const filteredMembers = useMemo(() => {
     return ((members.data || []) as any[]).filter((m: any) => {
@@ -123,7 +125,7 @@ export default function BulkTeamUpload() {
           name: row.name,
           email: row.email,
           role: row.role || "Analyst",
-          region: row.region || "EMEA",
+          region: row.region || (DEFAULT_REGIONS[0] ?? ""),
           team: row.team || "",
           hourlyRate: parseFloat(row.hourlyrate || row["hourly_rate"] || row["hourly rate"] || "0") || 0,
         });

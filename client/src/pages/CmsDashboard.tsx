@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
+import { useRegions } from "@/hooks/useRegions";
 import { trpc } from "@/lib/trpc";
 import SopDownloadButton from "@/components/SopDownloadButton";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -38,6 +39,7 @@ const PRIORITY_COLORS: Record<string, string> = {
 };
 
 export default function CmsDashboard() {
+  const { regions: REGIONS } = useRegions();
   const { user } = useAuth();
   const utils = trpc.useUtils();
 
@@ -75,7 +77,7 @@ export default function CmsDashboard() {
     title: "",
     template: "",
     priority: "regular" as "regular" | "high",
-    region: "EMEA" as "EMEA" | "APAC" | "AMER",
+    region: "",
     analyst: "",
     analystEmail: "",
     reviewer: "",
@@ -94,7 +96,7 @@ export default function CmsDashboard() {
     title: "",
     template: "",
     priority: "regular" as "regular" | "high",
-    region: "EMEA" as "EMEA" | "APAC" | "AMER",
+    region: "",
     analyst: "",
     analystEmail: "",
     reviewer: "",
@@ -112,7 +114,7 @@ export default function CmsDashboard() {
       title: c.title ?? "",
       template: c.template ?? "",
       priority: (c.priority as any) ?? "regular",
-      region: (c.region as any) ?? "EMEA",
+      region: (c.region as any) ?? "",
       analyst: c.analyst ?? "",
       analystEmail: c.analystEmail ?? "",
       reviewer: c.reviewer ?? "",
@@ -175,7 +177,7 @@ export default function CmsDashboard() {
     onSuccess: () => {
       toast.success("Case created");
       setCreateOpen(false);
-      setForm({ title: "", template: "", priority: "regular", region: "EMEA", analyst: "", analystEmail: "", reviewer: "", phc: "", ahc: "", dueDate: "", notes: "", isMonitoring: false, isLis: false });
+      setForm({ title: "", template: "", priority: "regular", region: "", analyst: "", analystEmail: "", reviewer: "", phc: "", ahc: "", dueDate: "", notes: "", isMonitoring: false, isLis: false });
       utils.cms.cases.list.invalidate();
       utils.cms.cases.stats.invalidate();
     },
@@ -477,7 +479,7 @@ export default function CmsDashboard() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Regions</SelectItem>
-            {["EMEA", "APAC", "AMER", "LATAM", "Global"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+            {REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={priorityFilter} onValueChange={setPriorityFilter}>
@@ -1155,7 +1157,7 @@ export default function CmsDashboard() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-card border-border">
-                    {["EMEA", "APAC", "AMER", "LATAM", "Global"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                    {REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
@@ -1334,7 +1336,7 @@ export default function CmsDashboard() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-card border-border">
-                    {["EMEA", "APAC", "AMER", "LATAM", "Global"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                    {REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>

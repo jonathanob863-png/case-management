@@ -1,4 +1,5 @@
 import { useAuth } from "@/_core/hooks/useAuth";
+import { useRegions } from "@/hooks/useRegions";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,6 +11,7 @@ import { useEffect, useRef, useState, useMemo } from "react";
 import Chart from "chart.js/auto";
 
 export default function TeamAnalytics() {
+  const { regions: REGIONS } = useRegions();
   const { user } = useAuth();
   const [deptFilter, setDeptFilter] = useState<string>("all");
   const [regionFilter, setRegionFilter] = useState<string>("all");
@@ -64,10 +66,7 @@ export default function TeamAnalytics() {
             <SelectTrigger className="w-[140px]"><SelectValue placeholder="Region" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Regions</SelectItem>
-              <SelectItem value="AMER">AMER</SelectItem>
-              <SelectItem value="LATAM">LATAM</SelectItem>
-              <SelectItem value="EMEA">EMEA</SelectItem>
-              <SelectItem value="APAC">APAC</SelectItem>
+              {REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>

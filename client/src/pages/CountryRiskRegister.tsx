@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useRegions } from "@/hooks/useRegions";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -36,13 +37,14 @@ function ScoreBar({ score, label }: { score: number; label: string }) {
 }
 
 export default function CountryRiskRegister() {
+  const { regions: REGIONS } = useRegions();
   const [, setLocation] = useLocation();
   const [search, setSearch] = useState("");
   const [filterRegion, setFilterRegion] = useState("all");
   const [filterRisk, setFilterRisk] = useState("all");
   const [selectedCountry, setSelectedCountry] = useState<any>(null);
   const [showAddDialog, setShowAddDialog] = useState(false);
-  const [newCountry, setNewCountry] = useState({ countryName: "", countryCode: "", region: "EMEA" as any, riskRating: "Medium" as any });
+  const [newCountry, setNewCountry] = useState({ countryName: "", countryCode: "", region: "" as any, riskRating: "Medium" as any });
 
   const { data: countries = [], isLoading, refetch } = trpc.countryRisk.list.useQuery({
     region: filterRegion !== "all" ? filterRegion : undefined,
@@ -126,7 +128,7 @@ export default function CountryRiskRegister() {
           </SelectTrigger>
           <SelectContent className="bg-card border-border">
             <SelectItem value="all">All Regions</SelectItem>
-            {["EMEA", "APAC", "AMER", "LATAM", "Global"].map(r => (
+            {REGIONS.map(r => (
               <SelectItem key={r} value={r}>{r}</SelectItem>
             ))}
           </SelectContent>
@@ -270,7 +272,7 @@ export default function CountryRiskRegister() {
             <Select value={newCountry.region} onValueChange={v => setNewCountry(p => ({ ...p, region: v as any }))}>
               <SelectTrigger className="bg-card border-border text-foreground"><SelectValue /></SelectTrigger>
               <SelectContent className="bg-card border-border">
-                {["EMEA", "APAC", "AMER", "LATAM", "Global"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                {REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={newCountry.riskRating} onValueChange={v => setNewCountry(p => ({ ...p, riskRating: v as any }))}>

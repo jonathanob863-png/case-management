@@ -19,7 +19,7 @@ const STATUSES = [
   "recovery_in_progress", "evidence_review", "closed", "referred_to_law_enforcement"
 ] as const;
 
-const REGIONS = ["AMER", "LATAM", "EMEA", "APAC"] as const;
+// Regions are now dynamic — no hardcoded list
 const SEVERITIES = ["Low", "Medium", "High", "Critical"] as const;
 
 export const supplyChainRouter = router({
@@ -54,7 +54,7 @@ export const supplyChainRouter = router({
       incidentType: z.enum(INCIDENT_TYPES),
       severity: z.enum(SEVERITIES).optional(),
       status: z.enum(STATUSES).optional(),
-      region: z.enum(REGIONS).optional(),
+      region: z.string().max(64).optional(),
       incidentDate: z.string().optional(),
       reportedDate: z.string().optional(),
       incidentLocation: z.string().optional(),
@@ -116,7 +116,7 @@ export const supplyChainRouter = router({
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           caseRef, data.title, data.incidentType, data.severity || "Medium",
-          data.status || "reported", data.region || "AMER",
+          data.status || "reported", data.region || "",
           data.incidentDate || null, data.reportedDate || null,
           data.incidentLocation || null, data.routeOrigin || null,
           data.routeDestination || null, data.carrierName || null,

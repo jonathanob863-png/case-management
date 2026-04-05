@@ -1,4 +1,5 @@
 import SopDownloadButton from "@/components/SopDownloadButton";
+import { useRegions } from "@/hooks/useRegions";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
@@ -59,6 +60,7 @@ function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
   onRefresh: () => void;
   onEscalateToCase?: (entry: any) => void;
 }) {
+  const { regions: REGIONS } = useRegions();
   const classifyMut = trpc.razor.aiClassifyThreat.useMutation();
   const patternMut = trpc.razor.aiAnalysePatterns.useMutation();
   const [classifyResults, setClassifyResults] = useState<Record<number, any>>({});
@@ -279,6 +281,7 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
   onBack: () => void;
   onAddEntry: () => void;
 }) {
+  const { regions: REGIONS } = useRegions();
   const cfg = configs.find((c: any) => c.id === monitorId);
   const entries = feed.filter((e: any) => e.monitor_id === monitorId);
   const updateEntry = trpc.razor.updateOsintEntry.useMutation();
@@ -286,7 +289,7 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
   const [dismissTarget, setDismissTarget] = useState<number | null>(null);
   const [dismissReason, setDismissReason] = useState("");
   const [escalateToCaseEntry, setEscalateToCaseEntry] = useState<any | null>(null);
-  const [caseForm, setCaseForm] = useState({ title: "", region: "EMEA" as "EMEA" | "APAC" | "AMER", priority: "high" as "regular" | "high", notes: "" });
+  const [caseForm, setCaseForm] = useState({ title: "", region: "", priority: "high" as "regular" | "high", notes: "" });
   const createCaseMut = trpc.cms.cases.create.useMutation();
   const DISMISS_REASONS = ["Duplicate", "Not relevant", "False positive", "Already actioned", "Low confidence source", "Other"];
 
@@ -295,14 +298,14 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
     utils.razor.getOsintFeed.invalidate();
   };
   const openEscalateToCase = (entry: any) => {
-    const regionMap: Record<string, "EMEA" | "APAC" | "AMER"> = {
+    const regionMap: Record<string, string> = {
       EMEA: "EMEA", emea: "EMEA",
       APAC: "APAC", apac: "APAC",
       AMER: "AMER", LATAM: "AMER", latam: "AMER",
     };
     setCaseForm({
       title: `[RAZOR] ${entry.title}`,
-      region: regionMap[entry.region] ?? "EMEA",
+      region: regionMap[entry.region] ?? entry.region ?? "",
       priority: (entry.severity === "critical" || entry.severity === "high") ? "high" : "regular",
       notes: `**Source:** RAZOR Intelligence Feed\n**Severity:** ${(entry.severity ?? "UNKNOWN").toUpperCase()}\n**Monitor:** ${entry.monitor_id}\n**Location:** ${entry.location ?? "N/A"}\n**Source URL:** ${entry.source ?? "N/A"}\n\n**Summary:**\n${entry.summary ?? ""}`,
     });
@@ -346,9 +349,7 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
                 <Select value={caseForm.region} onValueChange={v => setCaseForm(f => ({ ...f, region: v as any }))}>
                   <SelectTrigger className="bg-card border-border text-foreground text-xs h-8"><SelectValue /></SelectTrigger>
                   <SelectContent className="bg-card border-border text-foreground">
-                    <SelectItem value="EMEA">EMEA</SelectItem>
-                    <SelectItem value="APAC">APAC</SelectItem>
-                    <SelectItem value="AMER">AMER</SelectItem>
+                    {REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
@@ -460,6 +461,7 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
 }
 
 function SearchBuilder() {
+  const { regions: REGIONS } = useRegions();
   const [query, setQuery] = useState("");
   const [region, setRegion] = useState("ALL");
   const [severity, setSeverity] = useState("ALL");
@@ -565,7 +567,7 @@ function SearchBuilder() {
               <Select value={region} onValueChange={setRegion}>
                 <SelectTrigger className="w-32 bg-card border-border text-foreground"><SelectValue /></SelectTrigger>
                 <SelectContent className="bg-card border-border">
-                  {["ALL", "GLOBAL", "APAC", "EMEA", "AMER"].map(r => (
+                  {["ALL", ...REGIONS].map(r => (
                     <SelectItem key={r} value={r} className="text-foreground">{r}</SelectItem>
                   ))}
                 </SelectContent>
@@ -1033,6 +1035,7 @@ const SEVERITY_MARKER_COLORS: Record<string, string> = {
 };
 
 function GeoMapView({ feed }: { feed: any[] }) {
+  const { regions: REGIONS } = useRegions();
   const mapRef = useRef<google.maps.Map | null>(null);
   const markersRef = useRef<any[]>([]);
   const infoWindowRef = useRef<google.maps.InfoWindow | null>(null);
@@ -1159,10 +1162,7 @@ function GeoMapView({ feed }: { feed: any[] }) {
             className="bg-card border border-border text-foreground text-xs rounded px-2 py-1"
           >
             <option value="all">All regions</option>
-            <option value="GLOBAL">Global</option>
-            <option value="EMEA">EMEA</option>
-            <option value="APAC">APAC</option>
-            <option value="AMER">AMER</option>
+            {REGIONS.map(r => <option key={r} value={r}>{r}</option>)}
           </select>
         </div>
       </div>
@@ -1247,6 +1247,7 @@ function GeoMapView({ feed }: { feed: any[] }) {
 
 // ── Add OSINT Entry Dialog ────────────────────────────────────────────────────
 function AddEntryDialog({ monitorId, configs, onSuccess }: { monitorId?: string; configs: any[]; onSuccess: () => void }) {
+  const { regions: REGIONS } = useRegions();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({
     monitorId: monitorId ?? "",
@@ -1295,7 +1296,7 @@ function AddEntryDialog({ monitorId, configs, onSuccess }: { monitorId?: string;
             <Select value={form.region} onValueChange={v => setForm(f => ({ ...f, region: v }))}>
               <SelectTrigger className="bg-card border-border text-foreground text-sm"><SelectValue /></SelectTrigger>
               <SelectContent className="bg-card border-border">
-                {["GLOBAL", "APAC", "EMEA", "AMER"].map(r => <SelectItem key={r} value={r} className="text-foreground">{r}</SelectItem>)}
+                {REGIONS.map(r => <SelectItem key={r} value={r} className="text-foreground">{r}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={form.severity} onValueChange={v => setForm(f => ({ ...f, severity: v }))}>
@@ -1319,6 +1320,7 @@ function AddEntryDialog({ monitorId, configs, onSuccess }: { monitorId?: string;
 
 // ── Feed Sources View ───────────────────────────────────────────────────────
 function FeedSourcesView() {
+  const { regions: FEED_REGIONS } = useRegions();
   const utils = trpc.useUtils();
   const { data: feeds = [], isLoading, refetch } = trpc.rssFeeds.list.useQuery();
   const [newFeed, setNewFeed] = useState({ monitorId: "", name: "", feedUrl: "", region: "GLOBAL" });
@@ -1340,7 +1342,7 @@ function FeedSourcesView() {
   });
 
   const MONITOR_IDS = ["cyber", "protest", "worldleaders", "elections", "naval", "idc", "insider", "custom"];
-  const REGIONS = ["GLOBAL", "EMEA", "APAC", "AMER", "LATAM"];
+  const REGIONS = FEED_REGIONS;
 
   return (
     <div className="space-y-4">
@@ -1462,6 +1464,7 @@ const REFRESH_OPTIONS = [
 
 // ── Main Component ────────────────────────────────────────────────────────────
 export default function Razor() {
+  const { regions: REGIONS } = useRegions();
   const [activeView, setActiveView] = useState<View>("central");
   const [selectedMonitor, setSelectedMonitor] = useState<string | null>(null);
   const [refreshInterval, setRefreshInterval] = useState(300000);
@@ -1642,9 +1645,7 @@ export default function Razor() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-card border-border">
-                    <SelectItem value="EMEA">EMEA</SelectItem>
-                    <SelectItem value="APAC">APAC</SelectItem>
-                    <SelectItem value="AMER">AMER</SelectItem>
+                    {REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>

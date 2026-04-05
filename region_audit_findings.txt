@@ -1,0 +1,42 @@
+Region Audit Findings — Apr 5, 2026
+=====================================
+
+SUMMARY: The reports are largely dynamic, pulling regions from the DB via GROUP BY.
+However, there are 2 hardcoded REGIONS constants that limit output to only 4 regions.
+
+1. automatedReports.ts — GOOD (dynamic)
+   - All queries use GROUP BY region — pulls whatever regions exist in the data
+   - No hardcoded region list
+
+2. performanceReports.ts — MOSTLY GOOD
+   - Line 48: const REGIONS = ["AMER", "LATAM", "EMEA", "APAC"] — declared but NOT used in queries
+   - All SQL queries use GROUP BY region (dynamic)
+   - The REGIONS constant is unused (dead code) — safe to remove
+
+3. scorecardMetrics.ts — ISSUE FOUND
+   - Line 10: const REGIONS = ["EMEA", "APAC", "AMER", "LATAM"] — HARDCODED
+   - Line 88: `for (const region of REGIONS)` — iterates ONLY over these 4 regions
+   - Line 274: `REGIONS.map(r => ...)` — cost breakdown only for these 4 regions
+   - FIX: Replace with dynamic region list from DB (SELECT DISTINCT region FROM cases)
+
+4. weeklyRecap.ts — PARTIALLY HARDCODED
+   - Line 23-29: REGION_TIMEZONES mapping — only EMEA/APAC/AMER/LATAM/Global
+   - Line 246: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]) — hardcoded enum
+   - Line 290: same enum for generateRecap
+   - Line 376: same enum for listRecaps
+   - gatherRegionData() — queries are parameterized (good), but the input is limited to the enum
+   - FIX: Change enums to z.string() and make REGION_TIMEZONES a fallback with DB lookup
+
+5. Schema (drizzle/schema.ts) — ROOT CAUSE
+   - cases table: region is mysqlEnum(["EMEA", "APAC", "AMER", "LATAM", "Global"])
+   - team_members: same enum
+   - recap_schedules: same enum
+   - analyst_capacity: varchar (flexible)
+   - scorecard_metrics: varchar (flexible)
+   - FIX: Consider changing to varchar to support arbitrary regions
+
+ACTIONS NEEDED:
+a) scorecardMetrics.ts: Replace hardcoded REGIONS with dynamic query
+b) weeklyRecap.ts: Replace z.enum with z.string(), make timezone mapping a fallback
+c) performanceReports.ts: Remove unused REGIONS constant (cosmetic)
+d) Schema: Consider migrating enum columns to varchar for future flexibility

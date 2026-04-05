@@ -234,7 +234,7 @@ export const teamMembers = mysqlTable("team_members", {
   tenantId: int("tenantId").notNull().default(1),
   name: varchar("name", { length: 256 }).notNull(),
   email: varchar("email", { length: 320 }).notNull().unique(),
-  region: mysqlEnum("region", ["EMEA", "APAC", "AMER", "LATAM", "Global"]).notNull(),
+  region: varchar("region", { length: 64 }).notNull(),
   role: mysqlEnum("role", ["analyst", "som", "admin"]).default("analyst"),
   smeProducts: text("smeProducts"),               // comma-separated SME product names
   team: varchar("team", { length: 128 }),
@@ -260,7 +260,7 @@ export const cases = mysqlTable("cases", {
   workflowStage: varchar("workflowStage", { length: 64 }),  // current workflow stage for this service type
   status: mysqlEnum("status", ["new", "in_progress", "in_review", "on_hold", "completed"]).default("new"),
   priority: mysqlEnum("priority", ["regular", "high"]).default("regular"),
-  region: mysqlEnum("region", ["EMEA", "APAC", "AMER", "LATAM", "Global"]).notNull(),
+  region: varchar("region", { length: 64 }).notNull(),
   analyst: varchar("analyst", { length: 256 }),       // lead analyst name
   analystEmail: varchar("analystEmail", { length: 320 }),
   supporting: text("supporting"),                    // comma-separated supporting analyst names
@@ -309,7 +309,7 @@ export const caseArchive = mysqlTable("case_archive", {
   title: varchar("title", { length: 512 }).notNull(),
   template: varchar("template", { length: 256 }),
   priority: mysqlEnum("priority", ["regular", "high"]).default("regular"),
-  region: mysqlEnum("region", ["EMEA", "APAC", "AMER", "LATAM", "Global"]).notNull(),
+  region: varchar("region", { length: 64 }).notNull(),
   analyst: varchar("analyst", { length: 256 }),
   analystEmail: varchar("analystEmail", { length: 320 }),
   supporting: text("supporting"),
@@ -332,7 +332,7 @@ export const ptoRequests = mysqlTable("pto_requests", {
   tenantId: int("tenantId").notNull().default(1),
   memberEmail: varchar("memberEmail", { length: 320 }).notNull(),
   memberName: varchar("memberName", { length: 256 }),
-  region: mysqlEnum("region", ["EMEA", "APAC", "AMER", "LATAM", "Global"]),
+  region: varchar("region", { length: 64 }),
   startDate: timestamp("startDate").notNull(),
   endDate: timestamp("endDate").notNull(),
   days: float("days").default(1),
@@ -352,7 +352,7 @@ export const somPassdowns = mysqlTable("som_passdowns", {
   tenantId: int("tenantId").notNull().default(1),
   somName: varchar("somName", { length: 256 }).notNull(),
   somEmail: varchar("somEmail", { length: 320 }),
-  region: mysqlEnum("region", ["EMEA", "APAC", "AMER", "LATAM", "Global"]).notNull(),
+  region: varchar("region", { length: 64 }).notNull(),
   weekKey: varchar("weekKey", { length: 16 }).notNull(),
   content: text("content").notNull(),              // passdown text / notes
   highlights: text("highlights"),                  // JSON: key highlights array
@@ -910,7 +910,7 @@ export const countryRiskRegister = mysqlTable("country_risk_register", {
   tenantId: int("tenantId").notNull().default(1),
   countryName: varchar("countryName", { length: 256 }).notNull(),
   countryCode: varchar("countryCode", { length: 8 }).notNull(),
-  region: mysqlEnum("region", ["EMEA", "APAC", "AMER", "LATAM", "Global"]).default("EMEA"),
+  region: varchar("region", { length: 64 }).default("EMEA"),
   riskRating: mysqlEnum("riskRating", ["Low", "Medium", "High", "Critical"]).default("Medium").notNull(),
   trend: mysqlEnum("trend", ["Improving", "Stable", "Deteriorating"]).default("Stable"),
   terrorismScore: int("terrorismScore").default(0),
@@ -1463,7 +1463,7 @@ export const caseSchedules = mysqlTable("case_schedules", {
   templateId: int("templateId").notNull(),
   title: varchar("title", { length: 512 }).notNull(),
   cadence: mysqlEnum("cadence", ["daily", "weekly", "bi_weekly", "monthly", "every_2_days", "every_3_days", "quarterly", "yearly"]).notNull(),
-  region: mysqlEnum("region", ["EMEA", "APAC", "AMER", "LATAM", "Global"]).notNull(),
+  region: varchar("region", { length: 64 }).notNull(),
   assignee: varchar("assignee", { length: 256 }),
   assigneeEmail: varchar("assigneeEmail", { length: 320 }),
   priority: mysqlEnum("priority", ["regular", "high"]).default("regular"),
@@ -1658,7 +1658,7 @@ export const supplyChainInvestigations = mysqlTable("supply_chain_investigations
     "reported", "initial_assessment", "active_investigation",
     "recovery_in_progress", "evidence_review", "closed", "referred_to_law_enforcement"
   ]).default("reported"),
-  region: mysqlEnum("region", ["AMER", "LATAM", "EMEA", "APAC"]).default("AMER"),
+  region: varchar("region", { length: 64 }).default("AMER"),
   incidentDate: varchar("incidentDate", { length: 32 }),
   reportedDate: varchar("reportedDate", { length: 32 }),
   incidentLocation: varchar("incidentLocation", { length: 512 }),
@@ -1782,7 +1782,7 @@ export type InsertBackgroundInvestigation = typeof backgroundInvestigations.$inf
 export const recapSchedules = mysqlTable("recap_schedules", {
   id: int("id").autoincrement().primaryKey(),
   tenantId: int("tenantId").notNull().default(1),
-  region: mysqlEnum("region", ["EMEA", "APAC", "AMER", "LATAM", "Global"]).notNull(),
+  region: varchar("region", { length: 64 }).notNull(),
   timezone: varchar("timezone", { length: 64 }).notNull().default("UTC"),
   scheduleType: mysqlEnum("scheduleType", ["24_7", "mon_fri"]).notNull().default("24_7"),
   // 24/7 → cutoff Saturday 23:59 local; Mon-Fri → cutoff Friday 23:59 local

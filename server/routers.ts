@@ -69,6 +69,7 @@ import { osintSearchRouter } from "./routers/osintSearch";
 import { threatIntelRouter } from "./routers/threatIntel";
 import { weeklyRecapRouter } from "./routers/weeklyRecap";
 import { inquiriesRouter } from "./routers/inquiries";
+import { regionsRouter } from "./routers/regions";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -157,6 +158,7 @@ export const appRouter = router({
   ragRecommender: ragRecommenderRouter,
   weeklyRecap: weeklyRecapRouter,
   inquiries: inquiriesRouter,
+  regions: regionsRouter,
   system: systemRouter,
   apiKeys: apiKeysRouter,
   demo: demoRouter,
@@ -1286,9 +1288,8 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-        const VALID_REGIONS = ['Global', 'APAC', 'EMEA', 'AMER'];
-        const VALID_METRICS = ['highPriorityCompleted', 'avgTimeHighPriority', 'avgTimeToComplete', 'avgTimeAllProducts', 'customerSatisfaction', 'threatsReviewed', 'threatsEscalated'];
-        const valid = input.rows.filter(r => VALID_REGIONS.includes(r.region) && VALID_METRICS.includes(r.metricType) && r.weekKey.match(/^\d{4}-W\d{2}$/));
+        const VALID_METRICS = ['highPriorityCompleted', 'avgTimeHighPriority', 'avgTimeToComplete', 'avgTimeAllProducts', 'customerSatisfaction'];
+        const valid = input.rows.filter(r => r.region && VALID_METRICS.includes(r.metricType) && r.weekKey.match(/^\d{4}-W\d{2}$/));
         if (valid.length === 0) return { imported: 0, skipped: input.rows.length };
         for (const row of valid) {
           await db.insert(scorecardMetrics).values(row);
@@ -1347,9 +1348,11 @@ export const appRouter = router({
           ? input.selectedWeek
           : (availableWeeks[availableWeeks.length - 1] ?? '');
 
-        const REGIONS = ['Global', 'APAC', 'EMEA', 'AMER'];
-        const OPS_METRICS = ['highPriorityCompleted', 'avgTimeHighPriority', 'avgTimeToComplete', 'avgTimeAllProducts', 'customerSatisfaction', 'threatsReviewed', 'threatsEscalated'];
-
+        const OPS_METRICS = ['highPriorityCompleted', 'avgTimeHighPriority', 'avgTimeToComplete', 'avgTimeAllProducts', 'customerSatisfaction'];
+        // Dynamically discover regions from the data
+        const allRegionRows = await db.selectDistinct({ region: scorecardMetrics.region }).from(scorecardMetrics);
+        const REGIONS = Array.from(new Set(allRegionRows.map(r => r.region).filter(Boolean) as string[]));
+        if (!REGIONS.includes('Global')) REGIONS.unshift('Global');
         function buildRegionData(rows2: { region: string | null; metricType: string; value: number | null }[]): Record<string, Record<string, number>> {
           const result: Record<string, Record<string, number>> = {};
           for (const region of REGIONS) {
@@ -1358,7 +1361,8 @@ export const appRouter = router({
           }
           for (const row of rows2) {
             const region = row.region ?? 'Global';
-            if (REGIONS.includes(region) && OPS_METRICS.includes(row.metricType)) {
+            if (OPS_METRICS.includes(row.metricType)) {
+              if (!result[region]) { result[region] = {}; for (const m of OPS_METRICS) result[region][m] = 0; }
               result[region][row.metricType] = row.value ?? 0;
             }
           }
@@ -1421,35 +1425,35 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
-        const REGIONS = ['Global', 'APAC', 'EMEA', 'AMER'];
-        const REGION_ICONS: Record<string, string> = { Global: '🌐', APAC: '🌏', EMEA: '🌍', AMER: '🏢' };
-        const REGION_COLORS: Record<string, string> = { Global: '#f85149', APAC: '#58a6ff', EMEA: '#f0883e', AMER: '#a371f7' };
+        const DYNAMIC_COLORS = ['#f85149', '#58a6ff', '#f0883e', '#a371f7', '#3fb950', '#f778ba', '#d2a8ff', '#79c0ff'];
         const OPS_METRICS = [
           { key: 'highPriorityCompleted', label: 'High Priority Completed', suffix: '', higherIsBetter: true },
           { key: 'avgTimeHighPriority', label: 'Avg Time High Priority', suffix: ' days', higherIsBetter: false },
           { key: 'avgTimeToComplete', label: 'Avg Time to Complete', suffix: ' days', higherIsBetter: false },
           { key: 'avgTimeAllProducts', label: 'Avg Time All Products', suffix: ' days', higherIsBetter: false },
           { key: 'customerSatisfaction', label: 'Customer Satisfaction', suffix: '%', higherIsBetter: true },
-          { key: 'threatsReviewed', label: 'Threats Reviewed', suffix: '', higherIsBetter: true },
-          { key: 'threatsEscalated', label: 'Threats Escalated', suffix: '', higherIsBetter: false },
         ];
-        const TARGETS: Record<string, number> = {
-          highPriorityCompleted: 25, avgTimeHighPriority: 2.0, avgTimeToComplete: 3.5,
-          avgTimeAllProducts: 4.5, customerSatisfaction: 90, threatsReviewed: 50, threatsEscalated: 10,
-        };
+        // Load saved targets
+        const savedTargets = await db.select().from(scorecardTargets);
+        const TARGETS: Record<string, number> = { highPriorityCompleted: 25, avgTimeHighPriority: 2.0, avgTimeToComplete: 3.5, avgTimeAllProducts: 4.5, customerSatisfaction: 90 };
+        for (const t of savedTargets) TARGETS[t.metricKey] = t.targetValue;
         const rows = await db.select({
           region: scorecardMetrics.region, metricType: scorecardMetrics.metricType, value: scorecardMetrics.value
         }).from(scorecardMetrics).where(eq(scorecardMetrics.weekKey, input.weekKey));
+        // Dynamically discover regions from data
+        const REGIONS = Array.from(new Set(rows.map(r => r.region).filter(Boolean) as string[]));
+        if (!REGIONS.includes('Global')) REGIONS.unshift('Global');
         const data: Record<string, Record<string, number>> = {};
         for (const region of REGIONS) { data[region] = {}; for (const m of OPS_METRICS) data[region][m.key] = 0; }
         for (const row of rows) {
           const region = row.region ?? 'Global';
-          if (REGIONS.includes(region)) data[region][row.metricType] = row.value ?? 0;
+          if (!data[region]) { data[region] = {}; for (const m of OPS_METRICS) data[region][m.key] = 0; }
+          if (OPS_METRICS.some(m => m.key === row.metricType)) data[region][row.metricType] = row.value ?? 0;
         }
         // Build HTML email
-        const regionBlocks = REGIONS.map(region => {
-          const color = REGION_COLORS[region]!;
-          const icon = REGION_ICONS[region]!;
+        const regionBlocks = REGIONS.map((region, idx) => {
+          const color = DYNAMIC_COLORS[idx % DYNAMIC_COLORS.length];
+          const icon = '🌐';
           const rows2 = OPS_METRICS.map(m => {
             const val = data[region][m.key] ?? 0;
             const target = TARGETS[m.key] ?? 0;
@@ -1608,7 +1612,10 @@ export const appRouter = router({
         );
 
         const inserted: string[] = [];
-        const regions = ["EMEA", "APAC", "AMER"];
+        const regions = Array.from(new Set([
+          ...caseStats.map((r: any) => r.region as string),
+          ...capacityStats.map((r: any) => r.region as string),
+        ])).filter(Boolean);
 
         for (const region of regions) {
           const caseRow = caseStats.find((r: any) => r.region === region);

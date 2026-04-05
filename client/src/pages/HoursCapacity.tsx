@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useRegions } from "@/hooks/useRegions";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,6 +46,7 @@ function UtilBar({ pct }: { pct: number }) {
 }
 
 export default function HoursCapacity() {
+  const { regions: REGIONS } = useRegions();
   // toast imported at top
   const [currentWeek, setCurrentWeek] = useState(() => getWeekStart(new Date()));
   const [showAddDialog, setShowAddDialog] = useState(false);
@@ -52,7 +54,7 @@ export default function HoursCapacity() {
   const [selectedAnalyst, setSelectedAnalyst] = useState<any>(null);
 
   const [addForm, setAddForm] = useState({
-    analystName: "", analystEmail: "", region: "EMEA",
+    analystName: "", analystEmail: "", region: "",
     totalCapacityHours: 40, ptoHours: 0, trainingHours: 0, meetingHours: 0, notes: "",
   });
 
@@ -144,7 +146,7 @@ export default function HoursCapacity() {
                       <Select value={addForm.region} onValueChange={v => setAddForm(f => ({ ...f, region: v }))}>
                         <SelectTrigger className="bg-muted border-border text-foreground"><SelectValue /></SelectTrigger>
                         <SelectContent className="bg-card border-border">
-                          {["EMEA", "APAC", "AMER", "LATAM", "Global"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                          {REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                         </SelectContent>
                       </Select>
                     </div>

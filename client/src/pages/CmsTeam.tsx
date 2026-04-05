@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useRegions } from "@/hooks/useRegions";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,11 +18,12 @@ const REGION_COLORS: Record<string, string> = {
 };
 
 export default function CmsTeam() {
+  const { regions: REGIONS } = useRegions();
   const utils = trpc.useUtils();
   const [regionFilter, setRegionFilter] = useState<string>("all");
   const [addOpen, setAddOpen] = useState(false);
   const [form, setForm] = useState({
-    name: "", email: "", region: "EMEA" as "EMEA" | "APAC" | "AMER",
+    name: "", email: "", region: "",
     role: "analyst" as "analyst" | "som" | "admin",
     smeProducts: "", ptoAllowance: "25", weeklyCapacityHours: "36",
   });
@@ -34,7 +36,7 @@ export default function CmsTeam() {
     onSuccess: () => {
       toast.success("Team member added");
       setAddOpen(false);
-      setForm({ name: "", email: "", region: "EMEA", role: "analyst", smeProducts: "", ptoAllowance: "25", weeklyCapacityHours: "36" });
+      setForm({ name: "", email: "", region: "", role: "analyst", smeProducts: "", ptoAllowance: "25", weeklyCapacityHours: "36" });
       utils.cms.team.workload.invalidate();
     },
     onError: (e) => toast.error(e.message),
@@ -76,7 +78,7 @@ export default function CmsTeam() {
             </SelectTrigger>
             <SelectContent className="bg-card border-border">
               <SelectItem value="all">All Regions</SelectItem>
-              {["EMEA", "APAC", "AMER", "LATAM", "Global"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+              {REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
             </SelectContent>
           </Select>
           <Button size="sm" onClick={() => setAddOpen(true)} className="bg-primary hover:bg-[#1a7fd4] text-foreground">
@@ -232,7 +234,7 @@ export default function CmsTeam() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-card border-border">
-                    {["EMEA", "APAC", "AMER", "LATAM", "Global"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                    {REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>

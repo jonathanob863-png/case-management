@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useRegions } from "@/hooks/useRegions";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ function getWeekKey(date: Date = new Date()): string {
 }
 
 export default function CmsSom() {
+  const { regions: REGIONS } = useRegions();
   const { user } = useAuth();
   const [, navigate] = useLocation();
 
@@ -45,7 +47,7 @@ export default function CmsSom() {
   const utils = trpc.useUtils();
   const currentWeek = getWeekKey();
 
-  const [regionFilter, setRegionFilter] = useState<"EMEA" | "APAC" | "AMER" | "LATAM" | "Global">("EMEA");
+  const [regionFilter, setRegionFilter] = useState<string>("");
   const [weekFilter, setWeekFilter] = useState<string>(currentWeek);
   const [passdownForm, setPassdownForm] = useState({
     content: "",
@@ -141,7 +143,7 @@ export default function CmsSom() {
             </SelectContent>
           </Select>
           <div className="flex rounded-lg overflow-hidden border border-border">
-            {(["EMEA", "APAC", "AMER", "LATAM", "Global"] as const).map(r => (
+            {REGIONS.map(r => (
               <button
                 key={r}
                 onClick={() => setRegionFilter(r)}

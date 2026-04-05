@@ -7,7 +7,7 @@ import { TRPCError } from "@trpc/server";
 // Calculates cost-per-product, regional breakdown, weekly/monthly targets,
 // and QBR metrics from actual case data + analyst hourly rates.
 
-const REGIONS = ["EMEA", "APAC", "AMER", "LATAM"] as const;
+// Regions are now dynamically derived from case data — no hardcoded list
 
 export const scorecardMetricsRouter = router({
   // ─── Weekly scorecard data ─────────────────────────────────────────────────
@@ -81,11 +81,13 @@ export const scorecardMetricsRouter = router({
         customerSatisfaction: 100,
         highPriorityCompleted: 0,
         avgHighPriorityDays: 0,
-        threatsReviewed: 0,
-        threatsEscalated: 0,
+
       };
 
-      for (const region of REGIONS) {
+      // Dynamically extract all unique regions from the case data
+      const uniqueRegions = Array.from(new Set(cases.map((c: any) => (c.region || "").toUpperCase()).filter(Boolean)));
+
+      for (const region of uniqueRegions) {
         const regionCases = cases.filter(c => (c.region || "").toUpperCase() === region);
         const completedThisWeek = regionCases.filter(c => c.completedWeek === currentWeekKey && c.status === "completed");
         const completedPrevWeek = regionCases.filter(c => c.completedWeek === prevWeekKey && c.status === "completed");
@@ -271,11 +273,11 @@ export const scorecardMetricsRouter = router({
         totalCost: +cases.reduce((a: number, c: any) => a + ((c.ahc || 0) * (analystRateMap[c.analyst] || 0)), 0).toFixed(2),
         productBreakdown: Object.values(productBreakdown).sort((a, b) => b.totalCost - a.totalCost),
         teamCosts: Object.values(teamCosts),
-        regions: REGIONS.map(r => ({
+        regions: Array.from(new Set(cases.map((c: any) => (c.region || "").toUpperCase()).filter(Boolean))).map(r => ({
           region: r,
-          totalCases: cases.filter(c => (c.region || "").toUpperCase() === r).length,
-          totalHours: +cases.filter(c => (c.region || "").toUpperCase() === r).reduce((a: number, c: any) => a + (c.ahc || 0), 0).toFixed(2),
-          totalCost: +cases.filter(c => (c.region || "").toUpperCase() === r).reduce((a: number, c: any) => a + ((c.ahc || 0) * (analystRateMap[c.analyst] || 0)), 0).toFixed(2),
+          totalCases: cases.filter((c: any) => (c.region || "").toUpperCase() === r).length,
+          totalHours: +cases.filter((c: any) => (c.region || "").toUpperCase() === r).reduce((a: number, c: any) => a + (c.ahc || 0), 0).toFixed(2),
+          totalCost: +cases.filter((c: any) => (c.region || "").toUpperCase() === r).reduce((a: number, c: any) => a + ((c.ahc || 0) * (analystRateMap[c.analyst] || 0)), 0).toFixed(2),
         })),
       };
     }),

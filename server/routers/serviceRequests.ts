@@ -307,7 +307,7 @@ export const serviceRequestsRouter = router({
               caseRef,
               caseTitle,
               templateName,
-              req.subjectRegion || "EMEA",
+              req.subjectRegion || "Unspecified",
               analystName || "Unassigned",
               null,
               phcHours,

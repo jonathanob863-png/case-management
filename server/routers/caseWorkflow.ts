@@ -521,7 +521,7 @@ export const caseWorkflowRouter = router({
     add: protectedProcedure
       .input(z.object({
         name: z.string(), email: z.string(), role: z.string().default("Analyst"),
-        region: z.string().default("EMEA"), team: z.string().optional(), hourlyRate: z.number().default(0),
+        region: z.string(), team: z.string().optional(), hourlyRate: z.number().default(0),
       }))
       .mutation(async ({ input }) => {
         await rawExecute(
@@ -552,7 +552,7 @@ export const caseWorkflowRouter = router({
       .input(z.object({
         members: z.array(z.object({
           name: z.string(), email: z.string(), role: z.string().default("Analyst"),
-          region: z.string().default("EMEA"), team: z.string().optional(), hourlyRate: z.number().default(0),
+          region: z.string(), team: z.string().optional(), hourlyRate: z.number().default(0),
         }))
       }))
       .mutation(async ({ input }) => {

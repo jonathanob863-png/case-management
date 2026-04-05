@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
+import { useRegions } from "@/hooks/useRegions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -69,8 +70,6 @@ const SERVICE_CATEGORIES = [
 ];
 
 const SUBJECT_TYPES = ["Individual", "Organisation", "Asset", "Location", "Event"];
-const REGIONS = ["Global", "EMEA", "APAC", "AMER", "LATAM", "MENA", "Africa", "US"];
-const SUBJECT_REGIONS = ["EU/EEA", "UK", "US", "APAC", "LATAM", "MENA", "Africa", "Global"];
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: any }> = {
   pending_gdpr:     { label: "Pending GDPR",    color: "text-yellow-400 border-yellow-400/30 bg-yellow-400/10", icon: <Shield className="h-3 w-3" /> },
@@ -103,6 +102,7 @@ function ServiceTypeIcon({ type }: { type: string }) {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function ServiceRequests() {
+  const { regions: SUBJECT_REGIONS } = useRegions();
   const [activeTab, setActiveTab] = useState<string>("pending_approval");
   const [showNewRequest, setShowNewRequest] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState<any>(null);
@@ -482,6 +482,7 @@ function RequestDetailPanel({ request, onApprove, onReject, newComment, setNewCo
 
 // ─── New Request Multi-Step Dialog ────────────────────────────────────────────
 function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSuccess: () => void }) {
+  const { regions: SUBJECT_REGIONS } = useRegions();
   const [step, setStep] = useState(1);
   const [selectedType, setSelectedType] = useState<string>("");
   const [form, setForm] = useState({

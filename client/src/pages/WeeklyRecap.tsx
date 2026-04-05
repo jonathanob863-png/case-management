@@ -18,8 +18,8 @@ import {
   Play, Trash2, ToggleLeft, ToggleRight, Globe, CheckCircle2,
   XCircle, Send, Edit3, RotateCcw, AlertTriangle, ShieldCheck
 } from "lucide-react";
+import { useRegions } from "@/hooks/useRegions";;
 
-const REGIONS = ["EMEA", "APAC", "AMER", "LATAM", "Global"] as const;
 const REGION_TZ: Record<string, string> = {
   EMEA: "Europe/London",
   APAC: "Asia/Singapore",
@@ -51,12 +51,13 @@ export default function WeeklyRecap() {
   const [editContent, setEditContent] = useState("");
 
   // Generate form state
-  const [genRegion, setGenRegion] = useState<string>("EMEA");
+  const { regions: REGIONS } = useRegions();
+  const [genRegion, setGenRegion] = useState<string>("");
   const [genScheduleType, setGenScheduleType] = useState<string>("24_7");
   const [genWeekOffset, setGenWeekOffset] = useState(0);
 
   // Schedule form state
-  const [schedRegion, setSchedRegion] = useState<string>("EMEA");
+  const [schedRegion, setSchedRegion] = useState<string>("");
   const [schedType, setSchedType] = useState<string>("24_7");
   const [schedEmails, setSchedEmails] = useState("");
   const [schedActive, setSchedActive] = useState(true);
@@ -195,7 +196,7 @@ export default function WeeklyRecap() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => { setEditScheduleId(null); setSchedRegion("EMEA"); setSchedType("24_7"); setSchedEmails(""); setSchedActive(true); setShowScheduleForm(true); }}>
+          <Button variant="outline" size="sm" onClick={() => { setEditScheduleId(null); setSchedRegion(""); setSchedType("24_7"); setSchedEmails(""); setSchedActive(true); setShowScheduleForm(true); }}>
             <Settings2 className="h-4 w-4 mr-1" /> Schedules
           </Button>
           <Button size="sm" onClick={() => setShowGenerate(true)}>
@@ -354,7 +355,7 @@ export default function WeeklyRecap() {
                 A manager or shift supervisor must approve each draft before it can be sent.
               </p>
             </div>
-            <Button size="sm" variant="outline" onClick={() => { setEditScheduleId(null); setSchedRegion("EMEA"); setSchedType("24_7"); setSchedEmails(""); setSchedActive(true); setShowScheduleForm(true); }}>
+            <Button size="sm" variant="outline" onClick={() => { setEditScheduleId(null); setSchedRegion(""); setSchedType("24_7"); setSchedEmails(""); setSchedActive(true); setShowScheduleForm(true); }}>
               <Plus className="h-4 w-4 mr-1" /> Add Schedule
             </Button>
           </div>

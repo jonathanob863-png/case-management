@@ -12,13 +12,12 @@ import {
   Calendar, Hash, AlertTriangle, CheckCircle2, Timer
 } from "lucide-react";
 
-const REGIONS = ["EMEA", "APAC", "AMER", "LATAM"] as const;
-const REGION_COLORS: Record<string, string> = {
-  EMEA: "#3b82f6",
-  APAC: "#10b981",
-  AMER: "#f59e0b",
-  LATAM: "#ef4444",
-};
+// Dynamic region palette — auto-assigned to whatever regions exist in the data
+const REGION_PALETTE = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899", "#14b8a6", "#f97316"];
+function getRegionColor(region: string, regions: string[]): string {
+  const idx = regions.indexOf(region);
+  return REGION_PALETTE[idx >= 0 ? idx % REGION_PALETTE.length : 0];
+}
 
 const PILLAR_COLORS: Record<string, string> = {
   intel: "#6366f1",
@@ -40,7 +39,8 @@ export default function ScoreCardDashboard() {
   const costPerServiceTable = useMemo(() => {
     if (!weeklyData?.regions) return [];
     const map: Record<string, { product: string; type: string; regions: Record<string, { avgAhc: number; cost: number; count: number }>; totalCost: number; totalAhc: number }> = {};
-    for (const region of REGIONS) {
+    const dynamicRegions = Object.keys(weeklyData.regions);
+    for (const region of dynamicRegions) {
       const rd = weeklyData.regions[region];
       if (!rd?.costPerService) continue;
       for (const svc of rd.costPerService) {
@@ -90,6 +90,9 @@ export default function ScoreCardDashboard() {
 
   const global = weeklyData?.global;
   const regions = weeklyData?.regions || {};
+  const REGIONS = Object.keys(regions);
+  const REGION_COLORS: Record<string, string> = {};
+  REGIONS.forEach((r, i) => { REGION_COLORS[r] = getRegionColor(r, REGIONS); });
 
   return (
     <div className="p-6 space-y-6 max-w-[1600px]">
@@ -657,7 +660,7 @@ export default function ScoreCardDashboard() {
                 {(qbrData?.regions || []).map((r: any) => (
                   <div key={r.region} className="p-4 rounded-lg bg-card text-center">
                     <div className="flex items-center justify-center gap-2 mb-2">
-                      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: REGION_COLORS[r.region] }} />
+                      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: getRegionColor(r.region, (qbrData?.regions || []).map((x: any) => x.region)) }} />
                       <span className="text-sm font-medium text-foreground">{r.region}</span>
                     </div>
                     <div className="space-y-2 text-xs">
