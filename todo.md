@@ -2175,3 +2175,80 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Build Training Centre frontend page with plan creation wizard
 - [x] Build day-by-day schedule view with SOP links and progress tracking
 - [x] Build trainee progress dashboard
+
+## Follow-up Fixes (Apr 2026)
+- [ ] Complete and verify global search across all modules
+- [ ] Build audit trail / activity log page from audit_logs table
+- [ ] Verify and fix PDF export for all report types
+
+## Training Plan Enhancements (Apr 2026)
+- [ ] Add region/timezone selector to training plan creation (fixes timezone display)
+- [ ] Build pre-built templates: 4-week (analyst), 8-week (senior analyst), 12-week (lead/supervisor)
+- [ ] Progressive lifecycle: Learn → Practice → Work → Audit → Review → Sign-off
+- [ ] Week 1-2: SOP reading + guided practice (trainer-led)
+- [ ] Week 3-4: Independent work + trainer audit of completed reports
+- [ ] Week 5-8: Full independent work + periodic reviews + quality audits
+- [ ] Week 9-12: Advanced tools + final assessments + competency sign-off
+- [ ] Add audit blocks: trainer reviews trainee's completed work against quality checklist
+- [ ] Add review blocks: weekly 1:1 supervisor feedback sessions
+- [ ] Add assessment blocks: formal competency checks per module
+- [ ] Add sign-off workflow: supervisor marks each module as competent/not yet competent
+- [ ] Keep sample training plan data (Alex Chen, Sarah Mitchell)
+
+## AI Bots Powered by SOPs (Apr 2026)
+- [ ] Update SOP bot to use actual SOP/WI content as knowledge base
+- [ ] Update AI assistant to reference SOPs when answering questions
+- [ ] Extract language/prompt guidance from writing style guide for AI quality
+
+## New Hire Training CMS Template (Apr 2026)
+- [ ] Create new hire training case template in CMS
+- [ ] Template tracks training activities, SOP completion, assessments
+- [ ] Link training plan to CMS case for management visibility
+
+## T&D Dashboard Redesign → Project Dashboard (Apr 2026)
+- [x] Research Worklenz, Plane, Asana for project management patterns
+- [ ] Redesign T&D dashboard as project management view for management/T&D/L&D/supervisors
+- [ ] Board view (Kanban) — training tasks by status
+- [ ] Timeline view (Gantt) — training plans across weeks
+- [ ] Dashboard view — charts, metrics, KPIs (completion rate, time to competency, cost)
+- [ ] Calendar view — daily schedule view
+- [ ] Management view: portfolio overview, status indicators, cost metrics
+- [ ] T&D/L&D view: plan creation, curriculum management, trainee progress
+- [ ] Supervisor view: their trainees' progress, sign-off, workload balance
+
+## Project Dashboard (Apr 2026)
+- [ ] Design and migrate database schema (projects table with templates, status, milestones)
+- [ ] Backend: projects tRPC procedures (list, get, create, update, delete, updateStatus)
+- [ ] Backend: project templates with pre-built audit/review task lists
+- [ ] Frontend: Project Dashboard page (Kanban board with project cards)
+- [ ] Frontend: Project detail view with task checklist, timeline, and audit/review tracking
+- [ ] Frontend: New Project dialog with template selector (audits, reviews, investigations, etc.)
+- [ ] Add Project Dashboard nav link in DashboardLayout sidebar
+- [ ] Wire /projects route in App.tsx
+
+## Project Dashboard (Apr 2026)
+- [ ] Design and migrate database schema (projects, project_tasks tables)
+- [ ] Backend: projects tRPC procedures (list, get, create, update, delete, updateStatus)
+- [ ] Backend: project task procedures (list, create, update, toggle, reorder)
+- [ ] Backend: project templates with subsection categories (T&D, Audits, Reviews, Investigations, etc.)
+- [ ] Frontend: Project Dashboard page (Kanban board with project cards by status)
+- [ ] Frontend: Project detail view with task checklist, progress tracking, and notes
+- [ ] Frontend: New Project dialog with category selector and template auto-population
+- [ ] Frontend: Pre-built templates for T&D projects, Audit cycles, Review processes
+- [ ] Add Project Dashboard nav link in DashboardLayout sidebar
+- [ ] Wire /projects route in App.tsx
+
+## Project Dashboard (Apr 2026)
+- [x] Design and migrate database schema (projects, project_tasks tables)
+- [x] Backend: projects tRPC procedures (list, get, create, update, delete, updateStatus)
+- [x] Backend: project task procedures (list, create, update, toggle, reorder)
+- [x] Backend: project templates with operational subsections (T&D, Audits, Reviews, SOPs, Process Improvements, Compliance, Training)
+- [x] Frontend: Project Dashboard page (Kanban board with project cards by status)
+- [x] Frontend: Project detail view with task checklist, progress tracking, notes, and assignee
+- [x] Frontend: New Project dialog with operational category selector and template auto-population
+- [x] Frontend: Pre-built templates for each operational subsection
+- [x] Add Project Dashboard nav link in DashboardLayout sidebar
+- [x] Wire /projects route in App.tsx
+- [x] CMS Integration: When a case is created with "Project" type, auto-create a project in Project Dashboard
+- [x] CMS Integration: Map case subcategory to project operational category (T&D, Audits, Reviews, etc.)
+- [x] CMS Integration: Auto-populate project tasks from the relevant template based on subcategory

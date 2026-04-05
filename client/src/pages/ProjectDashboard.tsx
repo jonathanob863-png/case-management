@@ -1,0 +1,888 @@
+import { useState, useMemo } from "react";
+import { trpc } from "@/lib/trpc";
+import { useRoute, useLocation } from "wouter";
+import { toast } from "sonner";
+import {
+  FolderKanban, Plus, Search, Filter, ChevronRight, CheckCircle2,
+  Circle, Clock, AlertTriangle, Archive, Trash2, Loader2, ArrowLeft,
+  CalendarDays, User, Flag, MoreHorizontal, ListChecks, BarChart2,
+  ChevronDown, CheckSquare, Square, GripVertical, X
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+
+// ─── TYPES ───────────────────────────────────────────────────────────────────
+
+interface ProjectTask {
+  id: number;
+  projectId: number;
+  title: string;
+  description: string | null;
+  completed: boolean | null;
+  sortOrder: number | null;
+  assignee: string | null;
+  dueDate: string | null;
+  section: string | null;
+}
+
+interface Project {
+  id: number;
+  projectRef: string;
+  category: string;
+  title: string;
+  description: string | null;
+  status: string;
+  priority: string;
+  owner: string | null;
+  ownerEmail: string | null;
+  dueDate: string | null;
+  startDate: string | null;
+  notes: string | null;
+  templateKey: string | null;
+  tasks?: ProjectTask[];
+}
+
+interface TemplateInfo {
+  key: string;
+  label: string;
+  category: string;
+  taskCount: number;
+  sections: { section: string; taskCount: number }[];
+}
+
+// ─── CONSTANTS ───────────────────────────────────────────────────────────────
+
+const CATEGORY_LABELS: Record<string, string> = {
+  t_and_d: "T&D",
+  audits: "Audits",
+  reviews: "Reviews",
+  sops: "SOPs",
+  process_improvements: "Process Improvements",
+  compliance: "Compliance",
+  training: "Training",
+  other: "Other",
+};
+
+const CATEGORY_COLORS: Record<string, string> = {
+  t_and_d: "bg-blue-500/20 text-blue-400 border-blue-500/30",
+  audits: "bg-amber-500/20 text-amber-400 border-amber-500/30",
+  reviews: "bg-purple-500/20 text-purple-400 border-purple-500/30",
+  sops: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
+  process_improvements: "bg-cyan-500/20 text-cyan-400 border-cyan-500/30",
+  compliance: "bg-rose-500/20 text-rose-400 border-rose-500/30",
+  training: "bg-indigo-500/20 text-indigo-400 border-indigo-500/30",
+  other: "bg-gray-500/20 text-gray-400 border-gray-500/30",
+};
+
+const STATUS_CONFIG: Record<string, { label: string; icon: any; color: string }> = {
+  backlog: { label: "Backlog", icon: Circle, color: "text-gray-400" },
+  in_progress: { label: "In Progress", icon: Clock, color: "text-blue-400" },
+  review: { label: "Review", icon: AlertTriangle, color: "text-amber-400" },
+  completed: { label: "Completed", icon: CheckCircle2, color: "text-emerald-400" },
+  archived: { label: "Archived", icon: Archive, color: "text-gray-500" },
+};
+
+const PRIORITY_CONFIG: Record<string, { label: string; color: string }> = {
+  low: { label: "Low", color: "text-gray-400" },
+  medium: { label: "Medium", color: "text-blue-400" },
+  high: { label: "High", color: "text-amber-400" },
+  critical: { label: "Critical", color: "text-red-400" },
+};
+
+const KANBAN_COLUMNS = ["backlog", "in_progress", "review", "completed"];
+
+// ─── COMPONENT ───────────────────────────────────────────────────────────────
+
+export default function ProjectDashboard() {
+  const [, setLocation] = useLocation();
+  const [matchDetail, params] = useRoute("/projects/:id");
+  const detailId = matchDetail ? Number(params?.id) : null;
+
+  const [search, setSearch] = useState("");
+  const [filterCategory, setFilterCategory] = useState<string>("all");
+  const [showNewDialog, setShowNewDialog] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState<number | null>(null);
+  const [addTaskSection, setAddTaskSection] = useState<string>("");
+  const [newTaskTitle, setNewTaskTitle] = useState("");
+
+  // ── Queries ──────────────────────────────────────────────────────────────
+  const projectsQuery = trpc.projects.list.useQuery();
+  const statsQuery = trpc.projects.getStats.useQuery();
+  const templatesQuery = trpc.projects.getTemplates.useQuery();
+  const detailQuery = trpc.projects.get.useQuery(
+    { id: detailId! },
+    { enabled: !!detailId }
+  );
+
+  const utils = trpc.useUtils();
+
+  // ── Mutations ────────────────────────────────────────────────────────────
+  const createMut = trpc.projects.create.useMutation({
+    onSuccess: (data) => {
+      toast.success(`Project ${data.projectRef} created`);
+      utils.projects.list.invalidate();
+      utils.projects.getStats.invalidate();
+      setShowNewDialog(false);
+      setLocation(`/projects/${data.id}`);
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const updateMut = trpc.projects.update.useMutation({
+    onSuccess: () => {
+      utils.projects.list.invalidate();
+      utils.projects.get.invalidate();
+      utils.projects.getStats.invalidate();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const deleteMut = trpc.projects.delete.useMutation({
+    onSuccess: () => {
+      toast.success("Project deleted");
+      utils.projects.list.invalidate();
+      utils.projects.getStats.invalidate();
+      setShowDeleteConfirm(null);
+      setLocation("/projects");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const toggleTaskMut = trpc.projects.toggleTask.useMutation({
+    onSuccess: () => utils.projects.get.invalidate(),
+  });
+
+  const addTaskMut = trpc.projects.addTask.useMutation({
+    onSuccess: () => {
+      utils.projects.get.invalidate();
+      setNewTaskTitle("");
+      setAddTaskSection("");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const deleteTaskMut = trpc.projects.deleteTask.useMutation({
+    onSuccess: () => utils.projects.get.invalidate(),
+  });
+
+  // ── Filtered projects ────────────────────────────────────────────────────
+  const projects = projectsQuery.data ?? [];
+  const filtered = useMemo(() => {
+    let list = projects;
+    if (search) {
+      const s = search.toLowerCase();
+      list = list.filter(p =>
+        p.title.toLowerCase().includes(s) ||
+        p.projectRef.toLowerCase().includes(s) ||
+        (p.owner ?? "").toLowerCase().includes(s)
+      );
+    }
+    if (filterCategory !== "all") {
+      list = list.filter(p => p.category === filterCategory);
+    }
+    return list;
+  }, [projects, search, filterCategory]);
+
+  // ── Detail View ──────────────────────────────────────────────────────────
+  if (detailId) {
+    return <ProjectDetail
+      project={detailQuery.data as any}
+      loading={detailQuery.isLoading}
+      onBack={() => setLocation("/projects")}
+      onStatusChange={(status: string) => updateMut.mutate({ id: detailId, status: status as any })}
+      onToggleTask={(taskId: number, completed: boolean) => toggleTaskMut.mutate({ id: taskId, completed })}
+      onAddTask={(title: string, section: string) => addTaskMut.mutate({ projectId: detailId, title, section })}
+      onDeleteTask={(taskId: number) => deleteTaskMut.mutate({ id: taskId })}
+      onDelete={() => setShowDeleteConfirm(detailId)}
+      onUpdateField={(field: string, value: string) => updateMut.mutate({ id: detailId, [field]: value })}
+      addTaskSection={addTaskSection}
+      setAddTaskSection={setAddTaskSection}
+      newTaskTitle={newTaskTitle}
+      setNewTaskTitle={setNewTaskTitle}
+    />;
+  }
+
+  // ── Kanban View ──────────────────────────────────────────────────────────
+  const stats = statsQuery.data;
+
+  return (
+    <div className="p-6 space-y-6 max-w-[1600px] mx-auto">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-white flex items-center gap-2">
+            <FolderKanban className="w-6 h-6 text-emerald-400" />
+            Project Dashboard
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Manage operational projects across T&D, Audits, Reviews, SOPs, and more
+          </p>
+        </div>
+        <Button onClick={() => setShowNewDialog(true)} className="bg-emerald-600 hover:bg-emerald-700">
+          <Plus className="w-4 h-4 mr-2" /> New Project
+        </Button>
+      </div>
+
+      {/* Stats Bar */}
+      {stats && (
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+          {[
+            { label: "Total", value: stats.total, color: "text-white" },
+            { label: "Backlog", value: stats.backlog, color: "text-gray-400" },
+            { label: "In Progress", value: stats.inProgress, color: "text-blue-400" },
+            { label: "Review", value: stats.review, color: "text-amber-400" },
+            { label: "Completed", value: stats.completed, color: "text-emerald-400" },
+          ].map(s => (
+            <div key={s.label} className="bg-[#1a1f2e] rounded-lg p-3 border border-white/5">
+              <p className="text-xs text-muted-foreground">{s.label}</p>
+              <p className={`text-xl font-bold ${s.color}`}>{s.value}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Filters */}
+      <div className="flex items-center gap-3 flex-wrap">
+        <div className="relative flex-1 min-w-[200px] max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder="Search projects..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="pl-9 bg-[#1a1f2e] border-white/10"
+          />
+        </div>
+        <Select value={filterCategory} onValueChange={setFilterCategory}>
+          <SelectTrigger className="w-[180px] bg-[#1a1f2e] border-white/10">
+            <Filter className="w-4 h-4 mr-2 text-muted-foreground" />
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Categories</SelectItem>
+            {Object.entries(CATEGORY_LABELS).map(([k, v]) => (
+              <SelectItem key={k} value={k}>{v}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Kanban Board */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {KANBAN_COLUMNS.map(status => {
+          const cfg = STATUS_CONFIG[status];
+          const StatusIcon = cfg.icon;
+          const colProjects = filtered.filter(p => p.status === status);
+
+          return (
+            <div key={status} className="space-y-3">
+              {/* Column Header */}
+              <div className="flex items-center gap-2 px-1">
+                <StatusIcon className={`w-4 h-4 ${cfg.color}`} />
+                <span className="text-sm font-medium text-white">{cfg.label}</span>
+                <Badge variant="outline" className="ml-auto text-xs">{colProjects.length}</Badge>
+              </div>
+
+              {/* Cards */}
+              <div className="space-y-2 min-h-[100px]">
+                {colProjects.map(project => (
+                  <ProjectCard
+                    key={project.id}
+                    project={project}
+                    onClick={() => setLocation(`/projects/${project.id}`)}
+                  />
+                ))}
+                {colProjects.length === 0 && (
+                  <div className="border border-dashed border-white/10 rounded-lg p-4 text-center text-xs text-muted-foreground">
+                    No projects
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* New Project Dialog */}
+      <NewProjectDialog
+        open={showNewDialog}
+        onClose={() => setShowNewDialog(false)}
+        templates={templatesQuery.data ?? []}
+        onSubmit={(data) => createMut.mutate(data)}
+        loading={createMut.isPending}
+      />
+
+      {/* Delete Confirm */}
+      <Dialog open={!!showDeleteConfirm} onOpenChange={() => setShowDeleteConfirm(null)}>
+        <DialogContent className="bg-[#141824] border-white/10">
+          <DialogHeader>
+            <DialogTitle className="text-white">Delete Project?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            This will permanently delete the project and all its tasks. This cannot be undone.
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowDeleteConfirm(null)}>Cancel</Button>
+            <Button variant="destructive" onClick={() => showDeleteConfirm && deleteMut.mutate({ id: showDeleteConfirm })}
+              disabled={deleteMut.isPending}>
+              {deleteMut.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+// ─── PROJECT CARD ────────────────────────────────────────────────────────────
+
+function ProjectCard({ project, onClick }: { project: Project; onClick: () => void }) {
+  const catColor = CATEGORY_COLORS[project.category] ?? CATEGORY_COLORS.other;
+  const priCfg = PRIORITY_CONFIG[project.priority] ?? PRIORITY_CONFIG.medium;
+
+  return (
+    <div
+      onClick={onClick}
+      className="bg-[#1a1f2e] border border-white/5 rounded-lg p-3 cursor-pointer hover:border-emerald-500/30 transition-colors group"
+    >
+      <div className="flex items-start justify-between gap-2 mb-2">
+        <span className="text-xs text-muted-foreground font-mono">{project.projectRef}</span>
+        <Badge className={`text-[10px] px-1.5 py-0 border ${catColor}`}>
+          {CATEGORY_LABELS[project.category] ?? project.category}
+        </Badge>
+      </div>
+      <h3 className="text-sm font-medium text-white line-clamp-2 mb-2 group-hover:text-emerald-300 transition-colors">
+        {project.title}
+      </h3>
+      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        {project.owner && (
+          <span className="flex items-center gap-1">
+            <User className="w-3 h-3" /> {project.owner}
+          </span>
+        )}
+        {project.dueDate && (
+          <span className="flex items-center gap-1">
+            <CalendarDays className="w-3 h-3" /> {project.dueDate}
+          </span>
+        )}
+        <span className={`flex items-center gap-1 ml-auto ${priCfg.color}`}>
+          <Flag className="w-3 h-3" /> {priCfg.label}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// ─── PROJECT DETAIL ──────────────────────────────────────────────────────────
+
+function ProjectDetail({
+  project,
+  loading,
+  onBack,
+  onStatusChange,
+  onToggleTask,
+  onAddTask,
+  onDeleteTask,
+  onDelete,
+  onUpdateField,
+  addTaskSection,
+  setAddTaskSection,
+  newTaskTitle,
+  setNewTaskTitle,
+}: {
+  project: (Project & { tasks: ProjectTask[] }) | undefined;
+  loading: boolean;
+  onBack: () => void;
+  onStatusChange: (status: string) => void;
+  onToggleTask: (taskId: number, completed: boolean) => void;
+  onAddTask: (title: string, section: string) => void;
+  onDeleteTask: (taskId: number) => void;
+  onDelete: () => void;
+  onUpdateField: (field: string, value: string) => void;
+  addTaskSection: string;
+  setAddTaskSection: (s: string) => void;
+  newTaskTitle: string;
+  setNewTaskTitle: (s: string) => void;
+}) {
+  const [editNotes, setEditNotes] = useState(false);
+  const [notesVal, setNotesVal] = useState("");
+
+  if (loading) {
+    return (
+      <div className="p-6 flex items-center justify-center h-64">
+        <Loader2 className="w-6 h-6 animate-spin text-emerald-400" />
+      </div>
+    );
+  }
+
+  if (!project) {
+    return (
+      <div className="p-6 text-center text-muted-foreground">
+        <p>Project not found</p>
+        <Button variant="outline" onClick={onBack} className="mt-4">
+          <ArrowLeft className="w-4 h-4 mr-2" /> Back
+        </Button>
+      </div>
+    );
+  }
+
+  const tasks = project.tasks ?? [];
+  const sections = Array.from(new Set(tasks.map(t => t.section ?? "General")));
+  const totalTasks = tasks.length;
+  const completedTasks = tasks.filter(t => t.completed).length;
+  const progress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+  const catColor = CATEGORY_COLORS[project.category] ?? CATEGORY_COLORS.other;
+  const statusCfg = STATUS_CONFIG[project.status] ?? STATUS_CONFIG.backlog;
+  const StatusIcon = statusCfg.icon;
+
+  return (
+    <div className="p-6 space-y-6 max-w-[1200px] mx-auto">
+      {/* Header */}
+      <div className="flex items-start gap-4">
+        <Button variant="ghost" size="icon" onClick={onBack} className="mt-1">
+          <ArrowLeft className="w-5 h-5" />
+        </Button>
+        <div className="flex-1">
+          <div className="flex items-center gap-2 mb-1">
+            <span className="text-xs text-muted-foreground font-mono">{project.projectRef}</span>
+            <Badge className={`text-[10px] px-1.5 py-0 border ${catColor}`}>
+              {CATEGORY_LABELS[project.category] ?? project.category}
+            </Badge>
+          </div>
+          <h1 className="text-xl font-bold text-white">{project.title}</h1>
+          {project.description && (
+            <p className="text-sm text-muted-foreground mt-1">{project.description}</p>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <Select value={project.status} onValueChange={onStatusChange}>
+            <SelectTrigger className="w-[160px] bg-[#1a1f2e] border-white/10">
+              <StatusIcon className={`w-4 h-4 mr-2 ${statusCfg.color}`} />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Object.entries(STATUS_CONFIG).map(([k, v]) => {
+                const Icon = v.icon;
+                return (
+                  <SelectItem key={k} value={k}>
+                    <span className="flex items-center gap-2">
+                      <Icon className={`w-3 h-3 ${v.color}`} /> {v.label}
+                    </span>
+                  </SelectItem>
+                );
+              })}
+            </SelectContent>
+          </Select>
+          <Button variant="ghost" size="icon" onClick={onDelete} className="text-red-400 hover:text-red-300">
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        </div>
+      </div>
+
+      {/* Meta + Progress */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* Progress Card */}
+        <div className="bg-[#1a1f2e] rounded-lg border border-white/5 p-4 col-span-2">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-medium text-white flex items-center gap-2">
+              <ListChecks className="w-4 h-4 text-emerald-400" /> Task Progress
+            </h3>
+            <span className="text-sm font-bold text-emerald-400">{progress}%</span>
+          </div>
+          <div className="w-full bg-white/5 rounded-full h-2 mb-2">
+            <div
+              className="bg-emerald-500 h-2 rounded-full transition-all"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {completedTasks} of {totalTasks} tasks completed
+          </p>
+        </div>
+
+        {/* Details Card */}
+        <div className="bg-[#1a1f2e] rounded-lg border border-white/5 p-4 space-y-3">
+          <div className="flex items-center gap-2 text-sm">
+            <User className="w-4 h-4 text-muted-foreground" />
+            <span className="text-muted-foreground">Owner:</span>
+            <span className="text-white">{project.owner ?? "Unassigned"}</span>
+          </div>
+          <div className="flex items-center gap-2 text-sm">
+            <Flag className={`w-4 h-4 ${PRIORITY_CONFIG[project.priority]?.color ?? "text-gray-400"}`} />
+            <span className="text-muted-foreground">Priority:</span>
+            <span className="text-white">{PRIORITY_CONFIG[project.priority]?.label ?? project.priority}</span>
+          </div>
+          <div className="flex items-center gap-2 text-sm">
+            <CalendarDays className="w-4 h-4 text-muted-foreground" />
+            <span className="text-muted-foreground">Due:</span>
+            <span className="text-white">{project.dueDate ?? "Not set"}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Task Sections */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-white">Tasks</h2>
+        </div>
+
+        {sections.length === 0 && (
+          <div className="bg-[#1a1f2e] rounded-lg border border-white/5 p-8 text-center">
+            <ListChecks className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+            <p className="text-sm text-muted-foreground">No tasks yet. Add tasks to track progress.</p>
+          </div>
+        )}
+
+        {sections.map(section => {
+          const sectionTasks = tasks.filter(t => (t.section ?? "General") === section);
+          const sectionDone = sectionTasks.filter(t => t.completed).length;
+          const sectionTotal = sectionTasks.length;
+
+          return (
+            <div key={section} className="bg-[#1a1f2e] rounded-lg border border-white/5">
+              {/* Section Header */}
+              <div className="flex items-center justify-between px-4 py-3 border-b border-white/5">
+                <div className="flex items-center gap-2">
+                  <BarChart2 className="w-4 h-4 text-emerald-400" />
+                  <span className="text-sm font-medium text-white">{section}</span>
+                  <Badge variant="outline" className="text-[10px] ml-1">
+                    {sectionDone}/{sectionTotal}
+                  </Badge>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-xs text-emerald-400 hover:text-emerald-300"
+                  onClick={() => setAddTaskSection(addTaskSection === section ? "" : section)}
+                >
+                  <Plus className="w-3 h-3 mr-1" /> Add
+                </Button>
+              </div>
+
+              {/* Tasks */}
+              <div className="divide-y divide-white/5">
+                {sectionTasks.map(task => (
+                  <div key={task.id} className="flex items-center gap-3 px-4 py-2.5 group hover:bg-white/[0.02]">
+                    <button
+                      onClick={() => onToggleTask(task.id, !task.completed)}
+                      className="flex-shrink-0"
+                    >
+                      {task.completed ? (
+                        <CheckSquare className="w-4 h-4 text-emerald-400" />
+                      ) : (
+                        <Square className="w-4 h-4 text-muted-foreground hover:text-emerald-400 transition-colors" />
+                      )}
+                    </button>
+                    <span className={`text-sm flex-1 ${task.completed ? "line-through text-muted-foreground" : "text-white"}`}>
+                      {task.title}
+                    </span>
+                    {task.assignee && (
+                      <span className="text-xs text-muted-foreground flex items-center gap-1">
+                        <User className="w-3 h-3" /> {task.assignee}
+                      </span>
+                    )}
+                    {task.dueDate && (
+                      <span className="text-xs text-muted-foreground flex items-center gap-1">
+                        <CalendarDays className="w-3 h-3" /> {task.dueDate}
+                      </span>
+                    )}
+                    <button
+                      onClick={() => onDeleteTask(task.id)}
+                      className="opacity-0 group-hover:opacity-100 transition-opacity text-red-400 hover:text-red-300"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+
+                {/* Add task inline */}
+                {addTaskSection === section && (
+                  <div className="flex items-center gap-2 px-4 py-2 bg-white/[0.02]">
+                    <Input
+                      placeholder="New task title..."
+                      value={newTaskTitle}
+                      onChange={e => setNewTaskTitle(e.target.value)}
+                      className="flex-1 h-8 text-sm bg-transparent border-white/10"
+                      onKeyDown={e => {
+                        if (e.key === "Enter" && newTaskTitle.trim()) {
+                          onAddTask(newTaskTitle.trim(), section);
+                        }
+                      }}
+                      autoFocus
+                    />
+                    <Button
+                      size="sm"
+                      className="h-8 bg-emerald-600 hover:bg-emerald-700"
+                      onClick={() => {
+                        if (newTaskTitle.trim()) onAddTask(newTaskTitle.trim(), section);
+                      }}
+                    >
+                      Add
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-8"
+                      onClick={() => { setAddTaskSection(""); setNewTaskTitle(""); }}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+
+        {/* Add new section */}
+        {addTaskSection === "__new__" ? (
+          <div className="bg-[#1a1f2e] rounded-lg border border-white/5 p-4">
+            <div className="flex items-center gap-2">
+              <Input
+                placeholder="Section name..."
+                value={newTaskTitle}
+                onChange={e => setNewTaskTitle(e.target.value)}
+                className="flex-1 h-8 text-sm bg-transparent border-white/10"
+                autoFocus
+              />
+              <Button
+                size="sm"
+                className="h-8 bg-emerald-600 hover:bg-emerald-700"
+                onClick={() => {
+                  if (newTaskTitle.trim()) {
+                    onAddTask("New task", newTaskTitle.trim());
+                    setAddTaskSection("");
+                    setNewTaskTitle("");
+                  }
+                }}
+              >
+                Create Section
+              </Button>
+              <Button size="sm" variant="ghost" className="h-8" onClick={() => { setAddTaskSection(""); setNewTaskTitle(""); }}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button
+            variant="outline"
+            className="w-full border-dashed border-white/10 text-muted-foreground hover:text-white"
+            onClick={() => { setAddTaskSection("__new__"); setNewTaskTitle(""); }}
+          >
+            <Plus className="w-4 h-4 mr-2" /> Add Section
+          </Button>
+        )}
+      </div>
+
+      {/* Notes */}
+      <div className="bg-[#1a1f2e] rounded-lg border border-white/5 p-4">
+        <div className="flex items-center justify-between mb-2">
+          <h3 className="text-sm font-medium text-white">Notes</h3>
+          {!editNotes ? (
+            <Button variant="ghost" size="sm" className="text-xs" onClick={() => { setEditNotes(true); setNotesVal(project.notes ?? ""); }}>
+              Edit
+            </Button>
+          ) : (
+            <div className="flex gap-2">
+              <Button size="sm" className="text-xs h-7 bg-emerald-600 hover:bg-emerald-700" onClick={() => { onUpdateField("notes", notesVal); setEditNotes(false); }}>
+                Save
+              </Button>
+              <Button size="sm" variant="ghost" className="text-xs h-7" onClick={() => setEditNotes(false)}>
+                Cancel
+              </Button>
+            </div>
+          )}
+        </div>
+        {editNotes ? (
+          <Textarea
+            value={notesVal}
+            onChange={e => setNotesVal(e.target.value)}
+            className="bg-transparent border-white/10 min-h-[100px]"
+            placeholder="Add project notes..."
+          />
+        ) : (
+          <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+            {project.notes || "No notes yet."}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── NEW PROJECT DIALOG ──────────────────────────────────────────────────────
+
+function NewProjectDialog({
+  open,
+  onClose,
+  templates,
+  onSubmit,
+  loading,
+}: {
+  open: boolean;
+  onClose: () => void;
+  templates: TemplateInfo[];
+  onSubmit: (data: any) => void;
+  loading: boolean;
+}) {
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState<string>("t_and_d");
+  const [description, setDescription] = useState("");
+  const [priority, setPriority] = useState<string>("medium");
+  const [owner, setOwner] = useState("");
+  const [dueDate, setDueDate] = useState("");
+  const [templateKey, setTemplateKey] = useState<string>("");
+
+  const filteredTemplates = templates.filter(t => t.category === category);
+
+  const handleSubmit = () => {
+    if (!title.trim()) { toast.error("Title is required"); return; }
+    onSubmit({
+      title: title.trim(),
+      category,
+      description: description || undefined,
+      priority,
+      owner: owner || undefined,
+      dueDate: dueDate || undefined,
+      templateKey: templateKey || undefined,
+    });
+    // Reset
+    setTitle(""); setDescription(""); setOwner(""); setDueDate(""); setTemplateKey("");
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="bg-[#141824] border-white/10 max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="text-white flex items-center gap-2">
+            <FolderKanban className="w-5 h-5 text-emerald-400" />
+            New Project
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          {/* Category */}
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Operational Category</Label>
+            <div className="grid grid-cols-4 gap-2">
+              {Object.entries(CATEGORY_LABELS).filter(([k]) => k !== "other").map(([k, v]) => (
+                <button
+                  key={k}
+                  onClick={() => { setCategory(k); setTemplateKey(""); }}
+                  className={`text-xs px-2 py-1.5 rounded border transition-colors ${
+                    category === k
+                      ? "bg-emerald-600/20 border-emerald-500/50 text-emerald-300"
+                      : "bg-white/5 border-white/10 text-muted-foreground hover:text-white"
+                  }`}
+                >
+                  {v}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Template */}
+          {filteredTemplates.length > 0 && (
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Template (auto-populates tasks)</Label>
+              <Select value={templateKey} onValueChange={setTemplateKey}>
+                <SelectTrigger className="bg-[#1a1f2e] border-white/10">
+                  <SelectValue placeholder="Select a template..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No template (blank project)</SelectItem>
+                  {filteredTemplates.map(t => (
+                    <SelectItem key={t.key} value={t.key}>
+                      {t.label} ({t.taskCount} tasks)
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {templateKey && templateKey !== "none" && (
+                <div className="mt-2 bg-white/5 rounded p-2">
+                  {filteredTemplates.find(t => t.key === templateKey)?.sections.map(s => (
+                    <div key={s.section} className="flex items-center justify-between text-xs text-muted-foreground py-0.5">
+                      <span>{s.section}</span>
+                      <span>{s.taskCount} tasks</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Title */}
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Project Title</Label>
+            <Input
+              value={title}
+              onChange={e => setTitle(e.target.value)}
+              placeholder="e.g. Q2 Internal Audit Cycle"
+              className="bg-[#1a1f2e] border-white/10"
+            />
+          </div>
+
+          {/* Description */}
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Description</Label>
+            <Textarea
+              value={description}
+              onChange={e => setDescription(e.target.value)}
+              placeholder="Brief description of the project scope..."
+              className="bg-[#1a1f2e] border-white/10 min-h-[60px]"
+            />
+          </div>
+
+          {/* Owner + Priority + Due Date */}
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Owner</Label>
+              <Input
+                value={owner}
+                onChange={e => setOwner(e.target.value)}
+                placeholder="Name"
+                className="bg-[#1a1f2e] border-white/10"
+              />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Priority</Label>
+              <Select value={priority} onValueChange={setPriority}>
+                <SelectTrigger className="bg-[#1a1f2e] border-white/10">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="low">Low</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="high">High</SelectItem>
+                  <SelectItem value="critical">Critical</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Due Date</Label>
+              <Input
+                type="date"
+                value={dueDate}
+                onChange={e => setDueDate(e.target.value)}
+                className="bg-[#1a1f2e] border-white/10"
+              />
+            </div>
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button onClick={handleSubmit} disabled={loading} className="bg-emerald-600 hover:bg-emerald-700">
+            {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Plus className="w-4 h-4 mr-2" />}
+            Create Project
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

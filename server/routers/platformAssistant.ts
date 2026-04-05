@@ -20,7 +20,7 @@ async function globalSearch(query: string): Promise<string> {
     const searches = [
       { label: "Case", sql: `SELECT id, caseRef, title, status, analyst FROM cases WHERE title LIKE ? OR caseRef LIKE ? LIMIT 5`, params: [pattern, pattern] },
       { label: "RAZOR Entry", sql: `SELECT id, title, source, category, severity FROM razor_entries WHERE title LIKE ? OR source LIKE ? LIMIT 5`, params: [pattern, pattern] },
-      { label: "SOP", sql: `SELECT id, title, category FROM sops WHERE deleted_at IS NULL AND title LIKE ? LIMIT 5`, params: [pattern] },
+      { label: "SOP", sql: `SELECT id, title, category FROM sops WHERE deletedAt IS NULL AND title LIKE ? LIMIT 5`, params: [pattern] },
       { label: "Service Request", sql: `SELECT id, requestRef, requestType, subjectName, status FROM service_requests WHERE requestRef LIKE ? OR subjectName LIKE ? LIMIT 5`, params: [pattern, pattern] },
       { label: "Entity", sql: `SELECT id, name, type, risk_level FROM entity_register WHERE name LIKE ? LIMIT 5`, params: [pattern] },
       { label: "IR Report", sql: `SELECT id, title, status, analyst FROM ir_reports WHERE title LIKE ? LIMIT 5`, params: [pattern] },
@@ -54,21 +54,49 @@ async function globalSearch(query: string): Promise<string> {
 async function searchSops(query: string): Promise<string> {
   try {
     const rows = await rawQuery(
-      `SELECT title, category, content FROM sops WHERE deleted_at IS NULL ORDER BY updated_at DESC LIMIT 100`
+      `SELECT title, category, content, toolKey, sopType, estimatedMinutes FROM sops WHERE deletedAt IS NULL ORDER BY updatedAt DESC LIMIT 200`
     ) as any[];
     const queryLower = query.toLowerCase();
     const terms = queryLower.split(/\s+/).filter(t => t.length > 2);
-    const matches = rows.filter((sop: any) => {
-      const text = `${sop.title} ${sop.content ?? ""} ${sop.category ?? ""}`.toLowerCase();
-      return terms.some(t => text.includes(t));
-    });
-    if (matches.length === 0) return "No relevant SOPs found.";
-    return matches.slice(0, 5).map((s: any) =>
-      `## ${s.title}\nCategory: ${s.category ?? "General"}\n${(s.content ?? "").substring(0, 1000)}\n`
-    ).join("\n---\n");
+    // Score each SOP by how many terms match (title matches weighted higher)
+    const scored = rows.map((sop: any) => {
+      const titleText = (sop.title ?? "").toLowerCase();
+      const bodyText = `${sop.content ?? ""} ${sop.category ?? ""} ${sop.toolKey ?? ""}`.toLowerCase();
+      let score = 0;
+      for (const t of terms) {
+        if (titleText.includes(t)) score += 3;
+        if (bodyText.includes(t)) score += 1;
+      }
+      return { ...sop, score };
+    }).filter(s => s.score > 0).sort((a, b) => b.score - a.score);
+    if (scored.length === 0) return "No relevant SOPs found.";
+    // Return top 5 matches with more content (up to 2500 chars each)
+    return scored.slice(0, 5).map((s: any) => {
+      const typeLabel = s.sopType === 'wi' ? 'Working Instruction' : 'Standard Operating Procedure';
+      const toolLabel = s.toolKey ? ` | Tool: ${s.toolKey}` : '';
+      const timeLabel = s.estimatedMinutes ? ` | Est. ${s.estimatedMinutes} min` : '';
+      return `## ${s.title}\nType: ${typeLabel} | Category: ${s.category ?? "General"}${toolLabel}${timeLabel}\n${(s.content ?? "").substring(0, 2500)}\n`;
+    }).join("\n---\n");
   } catch {
     return "SOP database unavailable.";
   }
+}
+
+// ─── Writing style context (loaded once) ────────────────────────────────────
+let _writingStyleCache: string | null = null;
+async function getWritingStyleContext(): Promise<string> {
+  if (_writingStyleCache) return _writingStyleCache;
+  try {
+    const rows = await rawQuery(
+      `SELECT content FROM sops WHERE deletedAt IS NULL AND (toolKey = 'writing_style' OR title LIKE '%Writing Style%') LIMIT 1`
+    ) as any[];
+    if (rows.length > 0) {
+      const cached = (rows[0].content ?? "").substring(0, 3000) as string;
+      _writingStyleCache = cached;
+      return cached;
+    }
+  } catch { /* ignore */ }
+  return "Use British English. Write in third person, past tense for completed actions. Avoid speculation — state facts with source attribution.";
 }
 
 // ─── Page navigation map ────────────────────────────────────────────────────
@@ -153,25 +181,36 @@ export const platformAssistantRouter = router({
         }
       }
 
-      const systemPrompt = `You are TriveraCore Platform Assistant — a helpful AI that assists team members with:
+      // Load writing style guide for consistent language
+      const writingStyle = await getWritingStyleContext();
+
+      const systemPrompt = `You are TriveraCore Platform Assistant — a helpful AI powered by the team's SOPs and Working Instructions. You assist team members with:
 1. Finding and understanding SOPs (Standard Operating Procedures) and Working Instructions
 2. Navigating the platform — directing users to the right page or feature
-3. Answering questions about how the platform works
+3. Answering questions about how the platform works, including step-by-step guidance
 4. Explaining compliance concepts (GDPR, KYC, AML, MCA/RCSA, etc.)
+5. Providing writing guidance based on the team's writing style standards
+6. Training support — explaining how to complete reports and use tools
 
-You have access to the team's SOPs and platform documentation below.
+You have access to the team's SOPs, Working Instructions, and writing standards below. When answering questions about how to do something, reference the relevant SOP content directly.
 
 RULES:
 - Be concise and helpful — keep answers under 200 words unless the question requires detail
+- When explaining a process, use the SOP steps directly — don't make up procedures
 - If you reference a page, include the navigation path (e.g., "Go to /razor for OSINT monitoring")
+- If you reference an SOP, mention its title so the user can find it in the SOP library
 - If you don't know the answer, say so and suggest the user check the Help Centre (/help) or contact their admin
-- Use British English
+- Use British English and follow the writing style guide below
 - If the user reports a bug or issue, acknowledge it and tell them to use the "Report Bug" feature for formal tracking
+- For training questions, reference the relevant SOP and suggest the Training Centre (/training) for structured learning
+
+WRITING STYLE STANDARDS:
+${writingStyle}
 
 PLATFORM NAVIGATION:
 ${navigationHint || "No specific page match found for this query."}
 
-RELEVANT SOPs:
+RELEVANT SOPs & WORKING INSTRUCTIONS:
 ${sopContext}
 
 ${globalSearchContext ? `GLOBAL SEARCH RESULTS:

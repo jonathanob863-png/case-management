@@ -104,6 +104,7 @@ import {
   DollarSign,
   Brain,
   Crosshair,
+  FolderKanban,
 } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { CSSProperties, useEffect, useRef, useState } from "react";
@@ -173,6 +174,7 @@ const NAV_GROUPS = [
       { icon: CalendarClock, label: "Analyst Schedules",     path: "/analyst-schedules" },
       { icon: PieChart,     label: "Coverage Report",       path: "/analyst-coverage" },
       { icon: Upload,       label: "Bulk Team Upload",      path: "/bulk-team-upload" },
+      { icon: FolderKanban, label: "Project Dashboard",    path: "/projects" },
     ],
   },
   {

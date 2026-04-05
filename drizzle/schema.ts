@@ -281,6 +281,7 @@ export const cases = mysqlTable("cases", {
   templateChecklist: json("templateChecklist").$type<string[]>(),  // review checklist from template
   templateSearchReqs: json("templateSearchReqs").$type<string[]>(), // search requirements from template
   checklistProgress: json("checklistProgress").$type<boolean[]>(), // analyst progress on checklist
+  linkedProjectId: int("linkedProjectId"),          // FK to projects.id when case creates a project
   createdBy: int("createdBy"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
@@ -657,7 +658,7 @@ export const raReports = mysqlTable("ra_reports", {
   asOfDate: varchar("asOfDate", { length: 32 }),
   riskRating: mysqlEnum("riskRating", ["Low", "Medium", "High", "Critical"]).default("Medium"),
   workflowStatus: mysqlEnum("workflowStatus", ["analyst_draft", "sme_review", "analyst_accept", "ready"]).default("analyst_draft"),
-  // Section content
+  // Section content (shared TRA + ERA)
   execSummary: text("execSummary"),
   countryOverview: text("countryOverview"),
   securityEnvironment: text("securityEnvironment"),
@@ -668,7 +669,11 @@ export const raReports = mysqlTable("ra_reports", {
   naturalDisasterNotes: text("naturalDisasterNotes"),
   transportNotes: text("transportNotes"),
   recommendations: text("recommendations"),
-  // Section completion flags
+  // ERA-specific sections
+  venueSecurityNotes: text("venueSecurityNotes"),
+  crowdManagementNotes: text("crowdManagementNotes"),
+  reputationalRiskNotes: text("reputationalRiskNotes"),
+  // Section completion flags (shared)
   doneExec: boolean("doneExec").default(false),
   doneCountry: boolean("doneCountry").default(false),
   doneSecurity: boolean("doneSecurity").default(false),
@@ -679,6 +684,10 @@ export const raReports = mysqlTable("ra_reports", {
   doneNaturalDisaster: boolean("doneNaturalDisaster").default(false),
   doneTransport: boolean("doneTransport").default(false),
   doneRecommendations: boolean("doneRecommendations").default(false),
+  // ERA-specific completion flags
+  doneVenueSecurity: boolean("doneVenueSecurity").default(false),
+  doneCrowdManagement: boolean("doneCrowdManagement").default(false),
+  doneReputationalRisk: boolean("doneReputationalRisk").default(false),
   // Metadata
   analyst: varchar("analyst", { length: 256 }),
   timeSpentSeconds: int("timeSpentSeconds").default(0),
@@ -2126,3 +2135,61 @@ export const trainingPlanDays = mysqlTable("training_plan_days", {
 });
 export type TrainingPlanDay = typeof trainingPlanDays.$inferSelect;
 export type InsertTrainingPlanDay = typeof trainingPlanDays.$inferInsert;
+
+
+// ─── PROJECT DASHBOARD ───────────────────────────────────────────────────────
+export const projects = mysqlTable("projects", {
+  id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
+  /** Project reference e.g. PRJ-001 */
+  projectRef: varchar("projectRef", { length: 64 }).notNull().unique(),
+  /** Operational category: T&D, Audits, Reviews, SOPs, Process Improvements, Compliance, Training */
+  category: mysqlEnum("category", [
+    "t_and_d", "audits", "reviews", "sops",
+    "process_improvements", "compliance", "training", "other"
+  ]).notNull().default("other"),
+  title: varchar("title", { length: 512 }).notNull(),
+  description: text("description"),
+  /** Kanban status */
+  status: mysqlEnum("status", ["backlog", "in_progress", "review", "completed", "archived"]).notNull().default("backlog"),
+  priority: mysqlEnum("priority", ["low", "medium", "high", "critical"]).notNull().default("medium"),
+  /** Assigned owner */
+  owner: varchar("owner", { length: 256 }),
+  ownerEmail: varchar("ownerEmail", { length: 320 }),
+  /** Due date */
+  dueDate: varchar("dueDate", { length: 32 }),
+  /** Start date */
+  startDate: varchar("startDate", { length: 32 }),
+  /** Notes / additional context */
+  notes: text("notes"),
+  /** Template key used to create this project (null if custom) */
+  templateKey: varchar("templateKey", { length: 128 }),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type Project = typeof projects.$inferSelect;
+export type InsertProject = typeof projects.$inferInsert;
+
+export const projectTasks = mysqlTable("project_tasks", {
+  id: int("id").autoincrement().primaryKey(),
+  projectId: int("projectId").notNull(),
+  /** Task title */
+  title: varchar("title", { length: 512 }).notNull(),
+  /** Optional description */
+  description: text("description"),
+  /** Completion status */
+  completed: boolean("completed").default(false),
+  /** Sort order within the project */
+  sortOrder: int("sortOrder").default(0),
+  /** Assignee */
+  assignee: varchar("assignee", { length: 256 }),
+  /** Due date for this specific task */
+  dueDate: varchar("dueDate", { length: 32 }),
+  /** Section grouping within the project (e.g. "Planning", "Execution", "Review") */
+  section: varchar("section", { length: 128 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type ProjectTask = typeof projectTasks.$inferSelect;
+export type InsertProjectTask = typeof projectTasks.$inferInsert;

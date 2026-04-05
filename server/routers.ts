@@ -79,6 +79,7 @@ import { irPlaybooksRouter } from "./routers/irPlaybooks";
 import { caseToReportRouter } from "./routers/caseToReport";
 import { templateManagerRouter } from "./routers/templateManager";
 import { trainingPlanRouter } from "./routers/trainingPlan";
+import { projectsRouter } from "./routers/projects";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -180,6 +181,7 @@ export const appRouter = router({
   system: systemRouter,
   apiKeys: apiKeysRouter,
   demo: demoRouter,
+  projects: projectsRouter,
   // ── Admin: user management ─────────────────────────────────────────────────
   admin: router({
     // ── Report Scheduling ─────────────────────────────────────────────────────
@@ -372,10 +374,36 @@ export const appRouter = router({
     askAI: protectedProcedure
       .input(z.object({ question: z.string().max(1024), context: z.string().optional() }))
       .mutation(async ({ input }) => {
+        // Pull full SOP content from database for richer context
+        const db = await getDb();
+        let sopContext = input.context ?? "";
+        if (db) {
+          try {
+            const allSops = await db.select().from(sops).where(isNull(sops.deletedAt));
+            const queryLower = input.question.toLowerCase();
+            const terms = queryLower.split(/\s+/).filter(t => t.length > 2);
+            const scored = allSops.map(s => {
+              const titleText = (s.title ?? "").toLowerCase();
+              const bodyText = `${s.content ?? ""} ${s.category ?? ""} ${(s as any).toolKey ?? ""}`.toLowerCase();
+              let score = 0;
+              for (const t of terms) {
+                if (titleText.includes(t)) score += 3;
+                if (bodyText.includes(t)) score += 1;
+              }
+              return { ...s, score };
+            }).filter(s => s.score > 0).sort((a, b) => b.score - a.score);
+            if (scored.length > 0) {
+              sopContext = scored.slice(0, 3).map(s => {
+                const typeLabel = (s as any).sopType === 'wi' ? 'Working Instruction' : 'SOP';
+                return `## ${s.title} (${typeLabel})\nCategory: ${s.category ?? "General"}\n${(s.content ?? "").substring(0, 3000)}`;
+              }).join("\n---\n");
+            }
+          } catch { /* fallback to provided context */ }
+        }
         const response = await invokeLLM({
           messages: [
-            { role: "system", content: "You are the Operations SOP Bot. You help team members find and understand standard operating procedures. Answer concisely and accurately based on the provided context. If you don't have enough information, say so clearly." },
-            { role: "user", content: input.context ? `Context from SOPs:\n${input.context}\n\nQuestion: ${input.question}` : input.question },
+            { role: "system", content: `You are the Operations SOP Bot. You help team members find and understand standard operating procedures and working instructions. Answer concisely and accurately based on the provided SOP content. If you reference a procedure, cite the SOP title. Use British English.\n\nAvailable SOPs:\n${sopContext || "No directly relevant SOPs found."}` },
+            { role: "user", content: input.question },
           ],
         });
         return { answer: response.choices[0]?.message?.content ?? "No response" };
@@ -2439,10 +2467,17 @@ export const appRouter = router({
         terrorismNotes: z.string().max(1024).optional(), crimeNotes: z.string().max(1024).optional(), civilUnrestNotes: z.string().max(1024).optional(),
         healthNotes: z.string().max(1024).optional(), naturalDisasterNotes: z.string().max(1024).optional(), transportNotes: z.string().max(1024).optional(),
         recommendations: z.string().max(1024).optional(),
+        // ERA-specific sections
+        venueSecurityNotes: z.string().max(1024).optional(), crowdManagementNotes: z.string().max(1024).optional(),
+        reputationalRiskNotes: z.string().max(1024).optional(),
         doneExec: z.boolean().optional(), doneCountry: z.boolean().optional(), doneSecurity: z.boolean().optional(),
         doneTerrorism: z.boolean().optional(), doneCrime: z.boolean().optional(), doneCivilUnrest: z.boolean().optional(),
         doneHealth: z.boolean().optional(), doneNaturalDisaster: z.boolean().optional(), doneTransport: z.boolean().optional(),
-        doneRecommendations: z.boolean().optional(), timeSpentSeconds: z.number().optional(),
+        doneRecommendations: z.boolean().optional(),
+        // ERA-specific completion flags
+        doneVenueSecurity: z.boolean().optional(), doneCrowdManagement: z.boolean().optional(),
+        doneReputationalRisk: z.boolean().optional(),
+        timeSpentSeconds: z.number().optional(),
       }))
       .mutation(async ({ input }) => {
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });

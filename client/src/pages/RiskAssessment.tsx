@@ -42,6 +42,10 @@ interface RaReport {
   naturalDisasterNotes: string | null;
   transportNotes: string | null;
   recommendations: string | null;
+  // ERA-specific sections
+  venueSecurityNotes: string | null;
+  crowdManagementNotes: string | null;
+  reputationalRiskNotes: string | null;
   doneExec: boolean | null;
   doneCountry: boolean | null;
   doneSecurity: boolean | null;
@@ -52,6 +56,10 @@ interface RaReport {
   doneNaturalDisaster: boolean | null;
   doneTransport: boolean | null;
   doneRecommendations: boolean | null;
+  // ERA-specific completion flags
+  doneVenueSecurity: boolean | null;
+  doneCrowdManagement: boolean | null;
+  doneReputationalRisk: boolean | null;
   analyst: string | null;
   timeSpentSeconds: number | null;
   createdAt: Date;
@@ -278,6 +286,10 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
       naturalDisasterNotes: local.naturalDisasterNotes ?? undefined,
       transportNotes: local.transportNotes ?? undefined,
       recommendations: local.recommendations ?? undefined,
+      // ERA-specific sections
+      venueSecurityNotes: local.venueSecurityNotes ?? undefined,
+      crowdManagementNotes: local.crowdManagementNotes ?? undefined,
+      reputationalRiskNotes: local.reputationalRiskNotes ?? undefined,
       doneExec: local.doneExec ?? undefined,
       doneCountry: local.doneCountry ?? undefined,
       doneSecurity: local.doneSecurity ?? undefined,
@@ -288,6 +300,10 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
       doneNaturalDisaster: local.doneNaturalDisaster ?? undefined,
       doneTransport: local.doneTransport ?? undefined,
       doneRecommendations: local.doneRecommendations ?? undefined,
+      // ERA-specific completion flags
+      doneVenueSecurity: local.doneVenueSecurity ?? undefined,
+      doneCrowdManagement: local.doneCrowdManagement ?? undefined,
+      doneReputationalRisk: local.doneReputationalRisk ?? undefined,
       timeSpentSeconds: elapsed,
     });
   }, [local, elapsed]);
@@ -299,10 +315,14 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
 
   const set = (field: keyof RaReport, value: string | boolean) => setLocal(l => ({ ...l, [field]: value }));
 
-  const completedSections = [local.doneExec, local.doneCountry, local.doneSecurity, local.doneTerrorism, local.doneCrime, local.doneCivilUnrest, local.doneHealth, local.doneNaturalDisaster, local.doneTransport, local.doneRecommendations].filter(Boolean).length;
-  const pct = Math.round((completedSections / 10) * 100);
-
   const isTRA = local.reportType === "TRA";
+
+  // Dynamic section count: TRA has 10 sections, ERA has 13 (10 shared + 3 ERA-specific)
+  const sharedDone = [local.doneExec, local.doneCountry, local.doneSecurity, local.doneTerrorism, local.doneCrime, local.doneCivilUnrest, local.doneHealth, local.doneNaturalDisaster, local.doneTransport, local.doneRecommendations].filter(Boolean).length;
+  const eraDone = !isTRA ? [local.doneVenueSecurity, local.doneCrowdManagement, local.doneReputationalRisk].filter(Boolean).length : 0;
+  const completedSections = sharedDone + eraDone;
+  const totalSections = isTRA ? 10 : 13;
+  const pct = Math.round((completedSections / totalSections) * 100);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -386,6 +406,14 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
           <ComplianceItem done={!!local.doneNaturalDisaster} label="Natural Disasters" desc="Seismic, weather, flood" />
           <ComplianceItem done={!!local.doneTransport} label="Transport" desc="Road, air, rail safety" />
           <ComplianceItem done={!!local.doneRecommendations} label="Recommendations" desc="Mitigation measures" />
+          {!isTRA && (
+            <>
+              <div className="text-xs font-bold text-purple-600 mt-4 mb-2 flex items-center gap-1.5 bg-purple-50 px-2 py-1.5 rounded">ERA Sections</div>
+              <ComplianceItem done={!!local.doneVenueSecurity} label="Venue Security" desc="Access control, CCTV, barriers" />
+              <ComplianceItem done={!!local.doneCrowdManagement} label="Crowd Management" desc="Capacity, flow, emergency exits" />
+              <ComplianceItem done={!!local.doneReputationalRisk} label="Reputational Risk" desc="Brand, protest, media exposure" />
+            </>
+          )}
         </aside>
 
         {/* Main content */}
@@ -549,6 +577,35 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
             <SectionEditor label="" value={local.recommendations ?? ""} onChange={(v) => set("recommendations", v)} placeholder="Mitigation measures, pre-travel briefing requirements, emergency contacts, evacuation routes..." rows={6} context="risk assessment recommendations" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "recommendations" } : undefined} />
             <div className="flex items-center gap-2"><input type="checkbox" id="doneRecommendations" checked={!!local.doneRecommendations} onChange={e => set("doneRecommendations", e.target.checked)} /><label htmlFor="doneRecommendations" className="text-sm text-muted-foreground">Mark as complete</label></div>
           </Section>
+
+          {/* ERA-specific sections */}
+          {!isTRA && (
+            <>
+              <div className="flex items-center gap-2 mt-6 mb-4">
+                <div className="h-px flex-1 bg-purple-200" />
+                <span className="text-xs font-bold text-purple-600 uppercase tracking-wider px-3">ERA-Specific Sections</span>
+                <div className="h-px flex-1 bg-purple-200" />
+              </div>
+
+              {/* Venue Security */}
+              <Section id="venueSecurity" icon={<Shield size={16} />} title="Venue Security" done={!!local.doneVenueSecurity}>
+                <SectionEditor label="" value={local.venueSecurityNotes ?? ""} onChange={(v) => set("venueSecurityNotes", v)} placeholder="Access control measures, CCTV coverage, perimeter security, security personnel deployment, screening procedures, VIP protection arrangements, hostile vehicle mitigation..." rows={5} context="event venue security assessment" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "venueSecurityNotes" } : undefined} />
+                <div className="flex items-center gap-2"><input type="checkbox" id="doneVenueSecurity" checked={!!local.doneVenueSecurity} onChange={e => set("doneVenueSecurity", e.target.checked)} /><label htmlFor="doneVenueSecurity" className="text-sm text-muted-foreground">Mark as complete</label></div>
+              </Section>
+
+              {/* Crowd Management */}
+              <Section id="crowdManagement" icon={<Activity size={16} />} title="Crowd Management" done={!!local.doneCrowdManagement}>
+                <SectionEditor label="" value={local.crowdManagementNotes ?? ""} onChange={(v) => set("crowdManagementNotes", v)} placeholder="Expected attendance, venue capacity, ingress/egress routes, emergency evacuation plan, crowd density management, medical support, communication systems..." rows={5} context="event crowd management assessment" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "crowdManagementNotes" } : undefined} />
+                <div className="flex items-center gap-2"><input type="checkbox" id="doneCrowdManagement" checked={!!local.doneCrowdManagement} onChange={e => set("doneCrowdManagement", e.target.checked)} /><label htmlFor="doneCrowdManagement" className="text-sm text-muted-foreground">Mark as complete</label></div>
+              </Section>
+
+              {/* Reputational Risk */}
+              <Section id="reputationalRisk" icon={<AlertTriangle size={16} />} title="Reputational Risk" done={!!local.doneReputationalRisk}>
+                <SectionEditor label="" value={local.reputationalRiskNotes ?? ""} onChange={(v) => set("reputationalRiskNotes", v)} placeholder="Brand exposure, protest likelihood, media coverage risk, social media sentiment, controversial attendees/speakers, sponsor considerations, counter-event activity..." rows={5} context="event reputational risk assessment" archiveConfig={local.id ? { module: "risk_assessment", recordId: local.id, sectionKey: "reputationalRiskNotes" } : undefined} />
+                <div className="flex items-center gap-2"><input type="checkbox" id="doneReputationalRisk" checked={!!local.doneReputationalRisk} onChange={e => set("doneReputationalRisk", e.target.checked)} /><label htmlFor="doneReputationalRisk" className="text-sm text-muted-foreground">Mark as complete</label></div>
+              </Section>
+            </>
+          )}
         </main>
 
         {/* Right sidebar - sources */}

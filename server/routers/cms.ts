@@ -12,7 +12,7 @@ import { rawQuery, rawExecute, getRawDb } from "../rawDb";
 import {
   cases, caseNotes, caseArchive, caseTemplates,
   teamMembers, ptoRequests, somPassdowns, caseAuditLog,
-  caseSchedules,
+  caseSchedules, projects, projectTasks,
 } from "../../drizzle/schema";
 import { eq, isNull, desc, and, sql, like, or, gte, lte, count, inArray } from "drizzle-orm";
 import { z } from "zod";
@@ -923,6 +923,53 @@ export const cmsRouter = router({
         // Log audit
         await logAudit(db, "CASE_CREATED_FROM_TEMPLATE", ctx.user.email ?? "", ctx.user.name ?? "", caseRef, `Created from template: ${tpl.name}`);
         await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
+
+        // ── Auto-create linked Project if template category is operational ──
+        const PROJECT_CATEGORIES: Record<string, string> = {
+          "Operations": "t_and_d",
+          "T&D": "t_and_d",
+          "Audit": "audits",
+          "Audits": "audits",
+          "Review": "reviews",
+          "Reviews": "reviews",
+          "SOP": "sops",
+          "SOPs": "sops",
+          "Compliance": "compliance",
+          "Training": "training",
+          "Process": "process_improvements",
+        };
+        const tplCat = tpl.category ?? '';
+        const tplSubCat = (tpl as any).subCategory ?? '';
+        const mappedCategory = PROJECT_CATEGORIES[tplCat] ?? PROJECT_CATEGORIES[tplSubCat] ?? null;
+        if (mappedCategory) {
+          try {
+            // Get case ID
+            const caseRows = await db.select().from(cases).where(eq(cases.caseRef, caseRef)).limit(1);
+            const caseId = caseRows[0]?.id;
+            if (caseId) {
+              const [pCountResult] = await db.select({ count: sql<number>`COUNT(*)` }).from(projects);
+              const pNextNum = ((pCountResult as any)?.count ?? 0) + 1;
+              const projectRef = `PRJ-${String(pNextNum).padStart(4, '0')}`;
+              const [insertedProject] = await db.insert(projects).values({
+                projectRef,
+                title: input.title,
+                category: mappedCategory as any,
+                description: tpl.description ?? null,
+                priority: (input.priority ?? 'medium') as any,
+                owner: input.analyst ?? null,
+                ownerEmail: input.analystEmail ?? null,
+                dueDate: dueDate ? dueDate.toISOString().split('T')[0] : null,
+                createdBy: ctx.user?.id,
+              }).$returningId();
+              // Link case to project
+              await db.update(cases).set({ linkedProjectId: insertedProject.id } as any).where(eq(cases.id, caseId));
+              console.log(`[CMS→Project] Auto-created project ${projectRef} for case ${caseRef}`);
+            }
+          } catch (projErr) {
+            console.error('[CMS→Project] Auto-create failed:', projErr);
+          }
+        }
+
         return { success: true, caseRef, templateName: tpl.name };
       }),
   }),

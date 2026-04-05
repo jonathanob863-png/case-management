@@ -141,6 +141,7 @@ const Soc2Audit = lazy(() => import("./pages/Soc2Audit"));
 const SoxAudit = lazy(() => import("./pages/SoxAudit"));
 const TrainingPortal = lazy(() => import("./pages/TrainingPortal"));
 const TemplateManager = lazy(() => import("./pages/TemplateManager"));
+const ProjectDashboard = lazy(() => import("./pages/ProjectDashboard"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -172,6 +173,8 @@ function AuthenticatedApp() {
           <Route path={"/financial-investigations"} component={FinancialInvestigations} />
           <Route path={"/build-your-own"} component={BuildYourOwn} />
           {/* Default landing — My Dashboard for personalised entry */}
+          <Route path={"/projects"} component={ProjectDashboard} />
+          <Route path={"/projects/:id"} component={ProjectDashboard} />
           <Route path={"/"} component={MyDashboard} />
           <Route path={"/sop-bot"} component={SopBot} />
           <Route path={"/td-dashboard"} component={TdDashboard} />
