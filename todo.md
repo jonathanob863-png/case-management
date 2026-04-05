@@ -1774,3 +1774,25 @@ Analysts and managers can register office locations and individual people (trave
 - [x] @Mentions & notifications — parse @name in case comments, trigger email to mentioned team members + autocomplete dropdown in Add Note dialog
 - [x] Role-based access control on UI — Admin/SOM nav hidden from non-admins, route-level guards on CmsAdmin and CmsSom pages
 - [x] Shift handoff email digest — "Email Handoff Digest" button on SOM page sends formatted HTML email to all SOMs/admins in region
+
+## Template-to-Case Attachment, Cadence Scheduler & Schedule Integration (Apr 2026)
+- [x] Attach template checklist, search requirements, and templateId to cases on creation
+- [x] Add templateId, templateChecklist, templateSearchReqs, checklistProgress columns to cases table
+- [x] Add toggleChecklist mutation for interactive checklist progress
+- [x] Add case_schedules table for recurring cadence work
+- [x] Build cadence scheduler backend (create/list/update/delete schedules)
+- [x] Build auto-case-creation interval (every 10 min, 24/7/365) from due schedules
+- [x] Build Cadence Schedules tab in Admin (create/pause/resume/delete)
+- [x] Expand region support to 5 regions (EMEA/APAC/AMER/LATAM/Global) across all Zod validators and frontend
+- [x] Add template checklist display in case detail expanded view (interactive toggles + search requirements)
+- [x] Wire analyst work schedule to CMS case assignment (show availability, workload count, shift type in quick-pick)
+
+## Weekly Recap Automation & Report Enhancements (queued after current work)
+- [ ] Review sample weekly recap Google Doc format
+- [ ] Build DST-aware automated weekly recap — Sun-Sat for 24/7 teams, Mon-Fri for weekday teams
+- [ ] Cutoff at 23:59 local time per region (APAC, EMEA, MPK) — fire after MPK Saturday 23:59 (~Sun 08:00-09:00 UTC)
+- [ ] Open cases carry forward to next week automatically
+- [ ] Add "Last Generated" status indicator on Schedule tab per report type
+- [ ] Add Chart.js visualizations to Weekly and Monthly Report pages (WoW trends, regional distribution)
+- [ ] Add manual "Generate Now" button on Schedule tab (bypasses cutoff check)
+- [ ] Reports flow from CMS case data — complement existing reports

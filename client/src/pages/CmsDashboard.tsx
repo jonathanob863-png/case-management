@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Plus, Search, RefreshCw, Archive, Trash2, ChevronDown, ChevronUp, ExternalLink, Users, BarChart2, Calendar, FileText, Shield, Settings, Zap, Sparkles, Pencil, Bot, Copy, CheckCheck, Recycle, RotateCcw, Globe, AlertTriangle, Link2, Clock, Timer, History, UserCheck } from "lucide-react";
+import { Plus, Search, RefreshCw, Archive, Trash2, ChevronDown, ChevronUp, ExternalLink, Users, BarChart2, Calendar, FileText, Shield, Settings, Zap, Sparkles, Pencil, Bot, Copy, CheckCheck, Recycle, RotateCcw, Globe, AlertTriangle, Link2, Clock, Timer, History, UserCheck, CheckSquare, Square, ListChecks, BookOpen } from "lucide-react";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { Link, useLocation } from "wouter";
 import { WorkflowProgressBar } from "@/components/WorkflowProgressBar";
@@ -207,6 +207,11 @@ export default function CmsDashboard() {
       utils.cms.cases.stats.invalidate();
       utils.cms.cases.listDeleted.invalidate();
     },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const toggleCheckMut = trpc.cms.cases.toggleChecklist.useMutation({
+    onSuccess: () => utils.cms.cases.list.invalidate(),
     onError: (e) => toast.error(e.message),
   });
 
@@ -793,6 +798,68 @@ export default function CmsDashboard() {
                   )}
                 </div>
 
+                {/* Template Checklist & Search Requirements */}
+                {((c as any).templateChecklist || (c as any).templateSearchReqs) && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                    {/* Review Checklist */}
+                    {(c as any).templateChecklist && (() => {
+                      let items: string[] = [];
+                      let progress: boolean[] = [];
+                      try { items = typeof (c as any).templateChecklist === 'string' ? JSON.parse((c as any).templateChecklist) : (c as any).templateChecklist; } catch { items = []; }
+                      try { progress = typeof (c as any).checklistProgress === 'string' ? JSON.parse((c as any).checklistProgress) : ((c as any).checklistProgress ?? []); } catch { progress = []; }
+                      if (!Array.isArray(items) || items.length === 0) return null;
+                      const done = progress.filter(Boolean).length;
+                      const pct = Math.round((done / items.length) * 100);
+                      return (
+                        <div className="rounded-lg border border-border bg-card/50 p-3">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                              <ListChecks size={12} /> Review Checklist
+                            </span>
+                            <span className={`text-xs font-medium ${pct === 100 ? 'text-[#2ed573]' : pct >= 50 ? 'text-[#ffa502]' : 'text-muted-foreground'}`}>
+                              {done}/{items.length} ({pct}%)
+                            </span>
+                          </div>
+                          <div className="w-full h-1.5 bg-muted rounded-full mb-2">
+                            <div className={`h-full rounded-full transition-all ${pct === 100 ? 'bg-[#2ed573]' : pct >= 50 ? 'bg-[#ffa502]' : 'bg-[#1e90ff]'}`} style={{ width: `${pct}%` }} />
+                          </div>
+                          <div className="space-y-1">
+                            {items.map((item, idx) => (
+                              <button key={idx} className="flex items-center gap-2 w-full text-left hover:bg-muted/30 rounded px-1 py-0.5 transition-colors"
+                                onClick={() => toggleCheckMut.mutate({ caseId: c.id, index: idx })}>
+                                {progress[idx] ? <CheckSquare size={14} className="text-[#2ed573] flex-shrink-0" /> : <Square size={14} className="text-muted-foreground flex-shrink-0" />}
+                                <span className={`text-xs ${progress[idx] ? 'line-through text-muted-foreground' : 'text-foreground'}`}>{item}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                    {/* Search Requirements */}
+                    {(c as any).templateSearchReqs && (() => {
+                      let reqs: string[] = [];
+                      try { reqs = typeof (c as any).templateSearchReqs === 'string' ? JSON.parse((c as any).templateSearchReqs) : (c as any).templateSearchReqs; } catch { reqs = []; }
+                      if (!Array.isArray(reqs) || reqs.length === 0) return null;
+                      return (
+                        <div className="rounded-lg border border-border bg-card/50 p-3">
+                          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5 mb-2">
+                            <BookOpen size={12} /> Search Requirements
+                          </span>
+                          <ul className="space-y-1">
+                            {reqs.map((r, idx) => (
+                              <li key={idx} className="flex items-start gap-2 text-xs text-foreground">
+                                <span className="text-[#1e90ff] mt-0.5">•</span>
+                                <span>{r}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                )}
+
                 {/* Notes */}
                 <div className="mb-3">
                   <div className="flex items-center justify-between mb-2">
@@ -1118,22 +1185,27 @@ export default function CmsDashboard() {
                       <span className="text-[10px] text-green-500 font-medium uppercase tracking-wider">On Shift Today</span>
                     </div>
                     <div className="flex flex-wrap gap-1">
-                      {onShiftAnalysts.map(a => (
-                        <button
-                          key={a.name}
-                          type="button"
-                          className={`text-[10px] px-2 py-0.5 rounded-full border transition-colors ${
-                            form.analyst === a.name
-                              ? "bg-green-500/20 border-green-500/50 text-green-400"
-                              : "border-border text-muted-foreground hover:border-green-500/30 hover:text-foreground"
-                          }`}
-                          onClick={() => setForm(f => ({ ...f, analyst: a.name, analystEmail: a.email }))}
-                          title={`${a.shiftType} shift · ${a.region} · ${a.smeProducts || "General"}`}
-                        >
-                          <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block mr-1" />
-                          {a.name}
-                        </button>
-                      ))}
+                      {onShiftAnalysts.map(a => {
+                        const activeCases = (cases ?? []).filter(cc => cc.analyst === a.name && cc.status !== 'completed' && cc.status !== 'closed').length;
+                        return (
+                          <button
+                            key={a.name}
+                            type="button"
+                            className={`text-[10px] px-2 py-1 rounded-lg border transition-colors flex items-center gap-1.5 ${
+                              form.analyst === a.name
+                                ? "bg-green-500/20 border-green-500/50 text-green-400"
+                                : "border-border text-muted-foreground hover:border-green-500/30 hover:text-foreground"
+                            }`}
+                            onClick={() => setForm(f => ({ ...f, analyst: a.name, analystEmail: a.email }))}
+                            title={`${a.shiftType} shift · ${a.region} · ${a.smeProducts || "General"} · ${activeCases} active cases`}
+                          >
+                            <span className="w-1.5 h-1.5 rounded-full bg-green-500 flex-shrink-0" />
+                            <span>{a.name}</span>
+                            <span className="text-[9px] opacity-60">{a.shiftType}</span>
+                            {activeCases > 0 && <span className="text-[9px] bg-muted/50 px-1 rounded">{activeCases} cases</span>}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
