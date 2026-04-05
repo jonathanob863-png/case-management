@@ -101,7 +101,7 @@ export const platformAssistantRouter = router({
         }
       }
 
-      const systemPrompt = `You are Team Operations Portal Platform Assistant — a helpful AI that assists team members with:
+      const systemPrompt = `You are TriveraCore Platform Assistant — a helpful AI that assists team members with:
 1. Finding and understanding SOPs (Standard Operating Procedures) and Working Instructions
 2. Navigating the platform — directing users to the right page or feature
 3. Answering questions about how the platform works

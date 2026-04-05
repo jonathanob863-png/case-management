@@ -14,7 +14,7 @@ import {
 const SLIDES = [
   {
     id: "cover",
-    title: "Team Operations Portal Intelligence Platform",
+    title: "TriveraCore Intelligence Platform",
     subtitle: "Unified Operations, Intelligence & Compliance",
     type: "cover",
   },
@@ -33,7 +33,7 @@ const SLIDES = [
   },
   {
     id: "solution",
-    title: "The Team Operations Portal Solution",
+    title: "The TriveraCore Solution",
     subtitle: "One platform. Every workflow. AI-augmented.",
     type: "solution",
     pillars: [
@@ -109,7 +109,7 @@ const SLIDES = [
     type: "portals",
     portals: [
       { icon: Users, label: "Requester Portal", color: "text-primary", bg: "bg-blue-500/10 border-blue-500/30", desc: "Clients and internal requesters submit, track, and receive reports. No sidebar, mobile-friendly, token-based status tracking." },
-      { icon: Shield, label: "Analyst Portal", color: "text-purple-400", bg: "bg-purple-500/10 border-purple-500/30", desc: "Full Team Operations Portal workspace — cases, RAZOR, SOPs, training, and AI tools. The core operational environment." },
+      { icon: Shield, label: "Analyst Portal", color: "text-purple-400", bg: "bg-purple-500/10 border-purple-500/30", desc: "Full TriveraCore workspace — cases, RAZOR, SOPs, training, and AI tools. The core operational environment." },
       { icon: BarChart2, label: "Manager Portal", color: "text-amber-400", bg: "bg-amber-500/10 border-amber-500/30", desc: "Team metrics, workload distribution, approval queues, hours tracking, and capacity planning." },
       { icon: Cpu, label: "Admin Console", color: "text-green-400", bg: "bg-green-500/10 border-green-500/30", desc: "System health, tenant management, AI oversight, user role management, and platform configuration." },
     ],
@@ -131,7 +131,7 @@ const SLIDES = [
 // ─── Mindmap Data ────────────────────────────────────────────────────────────
 
 const MINDMAP_NODES = [
-  { id: "triveracore", label: "Team Operations Portal", x: 50, y: 50, type: "root", color: "#6366f1" },
+  { id: "triveracore", label: "TriveraCore", x: 50, y: 50, type: "root", color: "#6366f1" },
   // Portals
   { id: "requester", label: "Requester Portal", x: 15, y: 15, type: "portal", color: "#3b82f6" },
   { id: "analyst", label: "Analyst Portal", x: 85, y: 15, type: "portal", color: "#8b5cf6" },
@@ -168,7 +168,7 @@ function CoverSlide() {
       <div className="w-20 h-20 rounded-2xl bg-primary/20 border border-primary/40 flex items-center justify-center mb-8">
         <Shield className="w-10 h-10 text-primary" />
       </div>
-      <h1 className="text-5xl font-bold text-foreground mb-4">Team Operations Portal</h1>
+      <h1 className="text-5xl font-bold text-foreground mb-4">TriveraCore</h1>
       <p className="text-2xl text-primary font-semibold mb-4">Intelligence Platform</p>
       <p className="text-lg text-muted-foreground max-w-xl">Unified Operations, Intelligence & Compliance for Corporate Security Teams</p>
       <div className="flex gap-3 mt-8">
@@ -445,7 +445,7 @@ export default function SystemPresentation() {
       {/* Header */}
       <div className="flex items-center justify-between px-6 py-4 border-b border-border">
         <div>
-          <h1 className="text-xl font-bold text-foreground">Team Operations Portal System Overview</h1>
+          <h1 className="text-xl font-bold text-foreground">TriveraCore System Overview</h1>
           <p className="text-sm text-muted-foreground">Platform presentation and workflow mindmap</p>
         </div>
         <div className="flex items-center gap-2">
@@ -471,7 +471,7 @@ export default function SystemPresentation() {
       {mode === "mindmap" ? (
         <div className="flex-1 p-6">
           <div className="mb-4">
-            <h2 className="text-lg font-semibold text-foreground">Team Operations Portal Platform Architecture</h2>
+            <h2 className="text-lg font-semibold text-foreground">TriveraCore Platform Architecture</h2>
             <p className="text-sm text-muted-foreground">Hover over nodes to highlight connections. Shows all platform components and their relationships.</p>
           </div>
           <div style={{ height: "calc(100vh - 260px)" }}>

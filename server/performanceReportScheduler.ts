@@ -104,8 +104,8 @@ export async function sendScheduledWeeklyReport(): Promise<{ sent: number; skipp
     return { sent: 0, skipped: false };
   }
 
-  const subject = `Team Operations Portal Weekly Performance Report — ${weekStartStr} to ${weekEndStr}`;
-  const bodyText = `Please find attached the Team Operations Portal Weekly Performance Report for the period ${weekStartStr} to ${weekEndStr}.\n\nThis report was automatically generated and distributed by Team Operations Portal.\n\nTo manage report recipients, visit Admin → Report Scheduling in the portal.`;
+  const subject = `TriveraCore Weekly Performance Report — ${weekStartStr} to ${weekEndStr}`;
+  const bodyText = `Please find attached the TriveraCore Weekly Performance Report for the period ${weekStartStr} to ${weekEndStr}.\n\nThis report was automatically generated and distributed by TriveraCore.\n\nTo manage report recipients, visit Admin → Report Scheduling in the portal.`;
 
   let sent = 0;
 
@@ -156,8 +156,8 @@ export async function sendScheduledMonthlyReport(): Promise<{ sent: number; mont
     return { sent: 0, month: monthName, skipped: false };
   }
 
-  const subject = `Team Operations Portal Monthly Performance Report — ${monthName}`;
-  const bodyText = `Please find attached the Team Operations Portal Monthly Performance Report for ${monthName}.\n\nThis report was automatically generated and distributed by Team Operations Portal.\n\nTo manage report recipients, visit Admin → Report Scheduling in the portal.`;
+  const subject = `TriveraCore Monthly Performance Report — ${monthName}`;
+  const bodyText = `Please find attached the TriveraCore Monthly Performance Report for ${monthName}.\n\nThis report was automatically generated and distributed by TriveraCore.\n\nTo manage report recipients, visit Admin → Report Scheduling in the portal.`;
 
   let sent = 0;
 

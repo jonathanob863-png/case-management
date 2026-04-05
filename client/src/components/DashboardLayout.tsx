@@ -292,7 +292,7 @@ export default function DashboardLayout({
               <Shield className="h-7 w-7 text-primary" />
             </div>
             <div className="text-center">
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">Team Operations Portal</h1>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">TriveraCore</h1>
               <p className="text-sm text-muted-foreground mt-1">Intelligence Operations Platform</p>
             </div>
             <p className="text-sm text-center text-muted-foreground max-w-xs">
@@ -304,7 +304,7 @@ export default function DashboardLayout({
             size="lg"
             className="w-full font-semibold"
           >
-            Sign in to Team Operations Portal
+            Sign in to TriveraCore
           </Button>
         </div>
       </div>
@@ -442,7 +442,7 @@ function DashboardLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
                 <>
                   {/* Brand — wordmark only */}
                   <div className="flex items-center gap-2 flex-1 min-w-0">
-                    <span className="font-bold text-sm tracking-tight text-foreground truncate">Team Operations Portal</span>
+                    <span className="font-bold text-sm tracking-tight text-foreground truncate">TriveraCore</span>
                   </div>
                 </>
               )}
@@ -608,7 +608,7 @@ function DashboardLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
                 onClick={() => setLocation("/hub")}
                 className="text-muted-foreground hover:text-foreground transition-colors font-medium"
               >
-                Team Operations Portal
+                TriveraCore
               </button>
               {location !== "/hub" && activeMenuItem && (
                 <>
@@ -619,7 +619,7 @@ function DashboardLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
               {location === "/hub" && (
                 <>
                   <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/50" />
-                  <span className="text-foreground font-semibold">Team Operations Portal Dashboard</span>
+                  <span className="text-foreground font-semibold">TriveraCore Dashboard</span>
                 </>
               )}
             </nav>

@@ -69,7 +69,7 @@ export async function dispatchWebhooks(event: WebhookEventPayload): Promise<void
 
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
-        "User-Agent": "Team Operations Portal-SIEM/1.0",
+        "User-Agent": "TriveraCore-SIEM/1.0",
       };
 
       if (wh.secret) {

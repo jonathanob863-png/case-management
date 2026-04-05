@@ -69,7 +69,7 @@ export async function dispatchWebhooks(event: {
 
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
-        "User-Agent": "Team Operations Portal-SIEM/1.0",
+        "User-Agent": "TriveraCore-SIEM/1.0",
       };
 
       if (wh.secret) {
@@ -371,7 +371,7 @@ export const siemEventsRouter = router({
         id: 0,
         event_type: "system.test",
         severity: "info",
-        actor_name: "Team Operations Portal Test",
+        actor_name: "TriveraCore Test",
         action: "Webhook test delivery",
         outcome: "success",
         occurred_at: new Date().toISOString(),
@@ -380,7 +380,7 @@ export const siemEventsRouter = router({
 
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
-        "User-Agent": "Team Operations Portal-SIEM/1.0",
+        "User-Agent": "TriveraCore-SIEM/1.0",
       };
       if (wh.secret) {
         const sig = crypto.createHmac("sha256", wh.secret).update(payload).digest("hex");

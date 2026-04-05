@@ -60,7 +60,7 @@ ddPdfRouter.get("/:reportId/pdf", async (req, res) => {
     // Build PDF
     const doc = new PDFDocument({ margin: 50, size: "A4", info: {
       Title: `Due Diligence Report — ${report.subject_name}`,
-      Author: "Team Operations Portal",
+      Author: "TriveraCore",
       Subject: "Due Diligence Report",
     }});
 
@@ -74,7 +74,7 @@ ddPdfRouter.get("/:reportId/pdf", async (req, res) => {
     // ─── Header band ────────────────────────────────────────────────────────
     doc.rect(0, 0, 595, 80).fill("#0d1321");
     doc.fillColor("#3b82f6").fontSize(22).font("Helvetica-Bold")
-       .text("Team Operations Portal", 50, 22);
+       .text("TriveraCore", 50, 22);
     doc.fillColor("#94a3b8").fontSize(10).font("Helvetica")
        .text("Financial Investigations — Due Diligence Report", 50, 50);
 
@@ -160,7 +160,7 @@ ddPdfRouter.get("/:reportId/pdf", async (req, res) => {
     doc.fillColor("#94a3b8").rect(50, pageHeight - 50, W, 1).fill();
     doc.fillColor("#94a3b8").fontSize(8).font("Helvetica")
        .text(
-         `Team Operations Portal — Confidential  ·  Report Ref: ${report.report_ref || reportId}  ·  ${formatDate(new Date())}`,
+         `TriveraCore — Confidential  ·  Report Ref: ${report.report_ref || reportId}  ·  ${formatDate(new Date())}`,
          50, pageHeight - 40, { width: W, align: "center" }
        );
 

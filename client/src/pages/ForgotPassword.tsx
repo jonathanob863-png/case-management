@@ -60,7 +60,7 @@ export default function ForgotPassword() {
               <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center">
                 <Mail className="w-4 h-4 text-primary-foreground" />
               </div>
-              <span className="text-sm font-medium text-muted-foreground">Team Operations Portal</span>
+              <span className="text-sm font-medium text-muted-foreground">TriveraCore</span>
             </div>
             <CardTitle className="text-2xl font-bold">
               {submitted ? "Check your email" : "Forgot password?"}

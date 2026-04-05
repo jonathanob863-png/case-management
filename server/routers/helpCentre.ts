@@ -192,11 +192,11 @@ export const helpCentreRouter = router({
     const defaults = [
       {
         slug: "getting-started",
-        title: "Getting Started with Team Operations Portal",
+        title: "Getting Started with TriveraCore",
         category: "Getting Started",
-        excerpt: "Learn how to navigate Team Operations Portal and set up your workspace.",
+        excerpt: "Learn how to navigate TriveraCore and set up your workspace.",
         tags: "onboarding, basics, navigation",
-        content: `# Getting Started with Team Operations Portal\n\nWelcome to Team Operations Portal — your unified intelligence and compliance operations platform.\n\n## First Steps\n\n1. **Log in** using your organisation's SSO credentials.\n2. **Navigate the Hub** — the Hub dashboard gives you a real-time overview of all active cases, RAZOR alerts, and team workload.\n3. **Set up your profile** — visit Admin Console → Users & Roles to confirm your role and permissions.\n\n## Key Sections\n\n- **RAZOR Intelligence** — real-time OSINT feed with AI-classified severity\n- **Financial Investigations** — AML/CFT case management, PEP screening, and sanctions checking\n- **Case Management** — full lifecycle case tracking from intake to closure\n- **Compliance Hub** — ISO, GDPR, SOX, and NIST audit frameworks\n- **Identity Governance** — IAM role management and JML lifecycle automation\n\n## Getting Help\n\nUse the Help Centre search bar to find articles by keyword, or browse by category using the left panel.`,
+        content: `# Getting Started with TriveraCore\n\nWelcome to TriveraCore — your unified intelligence and compliance operations platform.\n\n## First Steps\n\n1. **Log in** using your organisation's SSO credentials.\n2. **Navigate the Hub** — the Hub dashboard gives you a real-time overview of all active cases, RAZOR alerts, and team workload.\n3. **Set up your profile** — visit Admin Console → Users & Roles to confirm your role and permissions.\n\n## Key Sections\n\n- **RAZOR Intelligence** — real-time OSINT feed with AI-classified severity\n- **Financial Investigations** — AML/CFT case management, PEP screening, and sanctions checking\n- **Case Management** — full lifecycle case tracking from intake to closure\n- **Compliance Hub** — ISO, GDPR, SOX, and NIST audit frameworks\n- **Identity Governance** — IAM role management and JML lifecycle automation\n\n## Getting Help\n\nUse the Help Centre search bar to find articles by keyword, or browse by category using the left panel.`,
       },
       {
         slug: "razor-intelligence-guide",
@@ -204,7 +204,7 @@ export const helpCentreRouter = router({
         category: "Intelligence",
         excerpt: "How to configure monitors, set alert thresholds, and escalate RAZOR entries.",
         tags: "RAZOR, OSINT, alerts, intelligence",
-        content: `# Using the RAZOR Intelligence Feed\n\n## What is RAZOR?\n\nRAZOR is Team Operations Portal's real-time Open Source Intelligence (OSINT) engine. It continuously polls configured RSS feeds, classifies each article by severity using AI, and surfaces relevant threat intelligence to your team.\n\n## Severity Levels\n\n| Level | Description |\n|---|---|\n| **Critical** | Immediate threat requiring urgent action |\n| **High** | Significant risk, review within 24 hours |\n| **Medium** | Noteworthy, review within 72 hours |\n| **Low** | Informational, review at next cycle |\n\n## Configuring Monitors\n\n1. Navigate to **RAZOR Intelligence → Subject Monitoring**\n2. Click **Add Monitor** and select a category (Cyber, Protest, Geopolitical, etc.)\n3. Set your severity threshold and region filter\n4. Save — the monitor will begin populating within the next RSS poll cycle (every 15 minutes)\n\n## Escalating Entries\n\nClick any RAZOR entry and select **Escalate** to create a linked case. The entry will be marked as escalated and appear in the Case Management queue.`,
+        content: `# Using the RAZOR Intelligence Feed\n\n## What is RAZOR?\n\nRAZOR is TriveraCore's real-time Open Source Intelligence (OSINT) engine. It continuously polls configured RSS feeds, classifies each article by severity using AI, and surfaces relevant threat intelligence to your team.\n\n## Severity Levels\n\n| Level | Description |\n|---|---|\n| **Critical** | Immediate threat requiring urgent action |\n| **High** | Significant risk, review within 24 hours |\n| **Medium** | Noteworthy, review within 72 hours |\n| **Low** | Informational, review at next cycle |\n\n## Configuring Monitors\n\n1. Navigate to **RAZOR Intelligence → Subject Monitoring**\n2. Click **Add Monitor** and select a category (Cyber, Protest, Geopolitical, etc.)\n3. Set your severity threshold and region filter\n4. Save — the monitor will begin populating within the next RSS poll cycle (every 15 minutes)\n\n## Escalating Entries\n\nClick any RAZOR entry and select **Escalate** to create a linked case. The entry will be marked as escalated and appear in the Case Management queue.`,
       },
       {
         slug: "financial-investigations-guide",
@@ -238,7 +238,7 @@ export const helpCentreRouter = router({
       if (existing.length > 0) continue;
       await rawExecute(
         `INSERT INTO help_articles (slug, title, category, content, excerpt, tags, is_published, author_name, published_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?, NOW())`,
-        [article.slug, article.title, article.category, article.content, article.excerpt, article.tags, "Team Operations Portal System"]
+        [article.slug, article.title, article.category, article.content, article.excerpt, article.tags, "TriveraCore System"]
       );
       created++;
     }

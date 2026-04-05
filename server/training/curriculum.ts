@@ -1,4 +1,4 @@
-// Team Operations Portal Intelligence Operations Training Programme
+// TriveraCore Intelligence Operations Training Programme
 // Curriculum Data — All Tracks, Modules, Quizzes, and Practice Assignments
 // Generated from SOPs and Working Instructions — April 2026
 
@@ -1474,7 +1474,7 @@ By the end of this module you will be able to:
 ---
 
 ## 1. What Is Intel Hub?
-Intel Hub is Team Operations Portal's unified intelligence operations centre. It consolidates four previously separate tools into a single full-screen Google Maps interface:
+Intel Hub is TriveraCore's unified intelligence operations centre. It consolidates four previously separate tools into a single full-screen Google Maps interface:
 
 | Replaced Tool | What It Did |
 |--------------|-------------|

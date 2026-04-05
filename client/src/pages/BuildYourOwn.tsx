@@ -1,6 +1,6 @@
 /**
  * Build Your Own Platform — Business Configurator
- * Lets businesses select modules, set branding, and generate a custom Team Operations Portal instance.
+ * Lets businesses select modules, set branding, and generate a custom TriveraCore instance.
  */
 import { useState, useCallback, useEffect } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -112,7 +112,7 @@ interface PlatformConfig {
 export default function BuildYourOwn() {
   const [activeCategory, setActiveCategory] = useState<ModuleCategory | "All">("All");
   const [selectedModules, setSelectedModules] = useState<Set<string>>(new Set(DEFAULT_SELECTED));
-  const [platformName, setPlatformName] = useState("Team Operations Portal");
+  const [platformName, setPlatformName] = useState("TriveraCore");
   const [platformTagline, setPlatformTagline] = useState("Intelligence. Operations. Control.");
   const [accentColor, setAccentColor] = useState("blue");
   const [defaultLanding, setDefaultLanding] = useState("my-dashboard");
@@ -194,7 +194,7 @@ export default function BuildYourOwn() {
 
   const resetToDefaults = () => {
     setSelectedModules(new Set(DEFAULT_SELECTED));
-    setPlatformName("Team Operations Portal");
+    setPlatformName("TriveraCore");
     setPlatformTagline("Intelligence. Operations. Control.");
     setAccentColor("blue");
     setDefaultLanding("my-dashboard");
@@ -237,7 +237,7 @@ export default function BuildYourOwn() {
           </div>
           <div>
             <h1 className="font-bold text-sm text-foreground">Build Your Own Platform</h1>
-            <p className="text-xs text-muted-foreground">Configure, brand, and deploy your custom Team Operations Portal instance</p>
+            <p className="text-xs text-muted-foreground">Configure, brand, and deploy your custom TriveraCore instance</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -421,7 +421,7 @@ export default function BuildYourOwn() {
                       onChange={e => setPlatformName(e.target.value)}
                       maxLength={40}
                       className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-border font-mono"
-                      placeholder="Team Operations Portal"
+                      placeholder="TriveraCore"
                     />
                   </div>
                   <div>
@@ -470,7 +470,7 @@ export default function BuildYourOwn() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {[
                     { id: "my-dashboard", label: "My Dashboard", desc: "Personalised widget view" },
-                    { id: "hub", label: "Team Operations Portal Hub", desc: "Shared team dashboard" },
+                    { id: "hub", label: "TriveraCore Hub", desc: "Shared team dashboard" },
                     { id: "exec-summary", label: "Executive Summary", desc: "KPI briefing" },
                     { id: "razor", label: "RAZOR Intelligence", desc: "Live threat feed" },
                   ].map(opt => (

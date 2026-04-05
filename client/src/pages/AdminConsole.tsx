@@ -420,7 +420,7 @@ export default function AdminConsole() {
           </div>
           <div>
             <div className="text-sm font-bold tracking-widest" style={{ fontFamily: "'Sora', sans-serif", letterSpacing: "0.15em" }}>
-              Team Operations Portal
+              TriveraCore
             </div>
             <div className="text-xs" style={{ color: "#475569" }}>Admin Console</div>
           </div>

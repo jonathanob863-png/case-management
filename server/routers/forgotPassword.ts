@@ -38,12 +38,12 @@ async function sendResetEmail(toEmail: string, resetUrl: string): Promise<void> 
   await transporter.sendMail({
     from: ENV.smtpFrom || ENV.smtpUser,
     to: toEmail,
-    subject: "Reset your password — Team Operations Portal",
+    subject: "Reset your password — TriveraCore",
     text: `You requested a password reset.\n\nClick the link below to reset your password (expires in 15 minutes):\n\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.`,
     html: `
       <div style="font-family:sans-serif;max-width:480px;margin:0 auto">
         <h2 style="color:#1e293b">Reset your password</h2>
-        <p>You requested a password reset for your Team Operations Portal account.</p>
+        <p>You requested a password reset for your TriveraCore account.</p>
         <p>Click the button below to reset your password. This link expires in <strong>15 minutes</strong>.</p>
         <a href="${resetUrl}" style="display:inline-block;background:#3b82f6;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:600;margin:16px 0">Reset Password</a>
         <p style="color:#64748b;font-size:13px">If you did not request this, you can safely ignore this email.</p>

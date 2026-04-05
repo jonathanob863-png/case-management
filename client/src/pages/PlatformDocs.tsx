@@ -177,7 +177,7 @@ export default function PlatformDocs() {
         {/* Header */}
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
-            <h1 className="text-3xl font-bold" style={{ color: "oklch(0.95 0.010 250)" }}>Team Operations Portal</h1>
+            <h1 className="text-3xl font-bold" style={{ color: "oklch(0.95 0.010 250)" }}>TriveraCore</h1>
             <Badge style={{ background: "oklch(0.62 0.18 260 / 20%)", color: "oklch(0.72 0.18 260)", border: "1px solid oklch(0.62 0.18 260 / 30%)" }}>v1.0</Badge>
           </div>
           <p className="text-base" style={{ color: "oklch(0.62 0.010 250)" }}>
@@ -188,7 +188,7 @@ export default function PlatformDocs() {
         {/* Overview */}
         <SectionHeading id="overview"><BookOpen size={18} style={{ color: "oklch(0.62 0.18 260)" }} /> Overview</SectionHeading>
         <P>
-          Team Operations Portal is a full-stack operations platform built for intelligence, compliance, and case management teams.
+          TriveraCore is a full-stack operations platform built for intelligence, compliance, and case management teams.
           It consolidates case tracking, OSINT monitoring, regulatory compliance, financial crime analysis, identity governance,
           and operational reporting into a single authenticated web application with 76 pages and 37 API routers. Fully self-hostable — all external service dependencies have portable, open-source alternatives.
         </P>
@@ -312,7 +312,7 @@ drizzle/
 
         {/* Auth */}
         <SectionHeading id="auth"><Lock size={18} style={{ color: "oklch(0.62 0.18 260)" }} /> Authentication</SectionHeading>
-        <P>Team Operations Portal supports two authentication modes. <strong>Email + Password</strong> (self-hosted): set <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>LOCAL_AUTH_ENABLED=true</code> — users register at <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>/login</code>, the first registrant becomes admin automatically, passwords are hashed with bcryptjs (12 rounds). <strong>OAuth 2.0 / SSO</strong>: frontend redirects to <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>getLoginUrl()</code> which encodes <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>window.location.origin</code> in the OAuth state. Both modes set a signed JWT session cookie; every tRPC request rebuilds <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>ctx.user</code> from the cookie.</P>
+        <P>TriveraCore supports two authentication modes. <strong>Email + Password</strong> (self-hosted): set <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>LOCAL_AUTH_ENABLED=true</code> — users register at <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>/login</code>, the first registrant becomes admin automatically, passwords are hashed with bcryptjs (12 rounds). <strong>OAuth 2.0 / SSO</strong>: frontend redirects to <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>getLoginUrl()</code> which encodes <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>window.location.origin</code> in the OAuth state. Both modes set a signed JWT session cookie; every tRPC request rebuilds <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>ctx.user</code> from the cookie.</P>
         <KVTable rows={[
           { key: "admin", val: "Full access including Admin Console, user management, and system configuration" },
           { key: "user", val: "Standard analyst access to all operational modules" },
@@ -404,7 +404,7 @@ await createCase.mutateAsync({
 
         {/* Webhooks */}
         <SectionHeading id="webhooks"><Zap size={18} style={{ color: "oklch(0.62 0.18 260)" }} /> Webhooks</SectionHeading>
-        <P>Team Operations Portal supports outbound webhooks for integrating with external systems (SIEM, ticketing, HR). Webhook endpoints are configured in the Security Log module and support HMAC-SHA256 signature verification.</P>
+        <P>TriveraCore supports outbound webhooks for integrating with external systems (SIEM, ticketing, HR). Webhook endpoints are configured in the Security Log module and support HMAC-SHA256 signature verification.</P>
         <SubHeading>Supported Events</SubHeading>
         <ModuleTable rows={[
           { name: "case.created", path: "POST", desc: "Fired when a new case is created in Case Management" },
@@ -468,7 +468,7 @@ pnpm dev`} />
 
         {/* Footer */}
         <div className="mt-12 pt-6 border-t text-xs" style={{ borderColor: "oklch(0.20 0.010 250)", color: "oklch(0.42 0.008 250)" }}>
-          Team Operations Portal Platform Docs · Built with React 19 + tRPC 11 + Drizzle ORM
+          TriveraCore Platform Docs · Built with React 19 + tRPC 11 + Drizzle ORM
         </div>
       </main>
     </div>

@@ -1,5 +1,5 @@
 /**
- * Team Operations Portal Pricing Page — public-facing
+ * TriveraCore Pricing Page — public-facing
  * All prices set at 12% below market average across i2, Maltego, DigitalStakeout,
  * Thomson Reuters CLEAR, Clue Software, Ontic, ZeroFox, Babel Street, v-Comply.
  * Exchange rates: 1 GBP = 1.32 USD = 1.92 AUD = 1.15 EUR (Apr 2026)
@@ -148,7 +148,7 @@ const FAQS = [
   },
   {
     q: "How are prices benchmarked?",
-    a: "All Team Operations Portal prices are set at 12% below the market average across equivalent products from i2 Analyst's Notebook, Maltego, Thomson Reuters CLEAR, DigitalStakeout, Clue Software, Ontic, ZeroFox, Babel Street, and v-Comply. Prices are reviewed quarterly.",
+    a: "All TriveraCore prices are set at 12% below the market average across equivalent products from i2 Analyst's Notebook, Maltego, Thomson Reuters CLEAR, DigitalStakeout, Clue Software, Ontic, ZeroFox, Babel Street, and v-Comply. Prices are reviewed quarterly.",
   },
   {
     q: "What is the AI Analyst suite?",
@@ -408,7 +408,7 @@ export default function Pricing() {
 
         {/* ── CTA ──────────────────────────────────────────────────────────── */}
         <div style={{ textAlign: "center", padding: "48px 32px", background: "var(--card)", border: "1px solid oklch(0.620 0.230 250 / 20%)", borderRadius: 16 }}>
-          <h2 style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-0.02em", margin: "0 0 10px" }}>Ready to see Team Operations Portal in action?</h2>
+          <h2 style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-0.02em", margin: "0 0 10px" }}>Ready to see TriveraCore in action?</h2>
           <p style={{ fontSize: 14, color: "oklch(0.580 0.012 250)", margin: "0 0 24px" }}>Start your 30-day free trial. No credit card required.</p>
           <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
             <a href="/hub" style={{ textDecoration: "none" }}>

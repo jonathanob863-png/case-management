@@ -10,7 +10,7 @@ const OVERVIEW_VIDEO = {
   thumbnail: `${CDN}/overview_thumb_669d4488.jpg`,
   title: "Full Portal Overview",
   description:
-    "A complete walkthrough of the Team Operations Portal platform — navigating through all core dashboards including Case Management, RAZOR Intelligence, T&D, ISO Audit Tracker, Reports, Scorecard, and more.",
+    "A complete walkthrough of the TriveraCore platform — navigating through all core dashboards including Case Management, RAZOR Intelligence, T&D, ISO Audit Tracker, Reports, Scorecard, and more.",
   duration: "~30 sec",
 };
 
@@ -420,7 +420,7 @@ export default function Videos() {
         <div className="mb-8">
           <div className="flex items-center gap-2 text-xs text-foreground/40 uppercase tracking-widest mb-3">
             <span className="w-4 h-px bg-white/20" />
-            Team Operations Portal
+            TriveraCore
           </div>
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div>

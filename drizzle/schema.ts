@@ -555,7 +555,7 @@ export const irReports = mysqlTable("ir_reports", {
   ccnGsii: varchar("ccnGsii", { length: 64 }),
   incidentLocation: varchar("incidentLocation", { length: 512 }),
   investigator: varchar("investigator", { length: 256 }),
-  department: varchar("department", { length: 512 }).default("Operations"),
+  department: varchar("department", { length: 512 }).default("Global Security Intelligence and Investigations"),
   category: varchar("category", { length: 256 }),
   subcategory: varchar("subcategory", { length: 256 }),
   // Workflow
