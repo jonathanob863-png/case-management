@@ -218,6 +218,7 @@ const WORKSPACES: WorkspaceDef[] = [
       { icon: Search,       label: "Search Builder",       path: "/search-builder" },
       { icon: FileText,     label: "Financial Crime Report", path: "/financial-crime-report" },
       { icon: Database,     label: "Crypto Report",        path: "/crypto-report" },
+      { icon: ShieldAlert,  label: "Sanctions Screening",  path: "/sanctions-screening" },
     ],
   },
   {

@@ -131,6 +131,8 @@ const TeamAnalytics = lazy(() => import("./pages/TeamAnalytics"));
 const AttestationWorkflow = lazy(() => import("./pages/AttestationWorkflow"));
 const AiGovernanceDashboard = lazy(() => import("./pages/AiGovernanceDashboard"));
 const ExecIntelDashboard = lazy(() => import("./pages/ExecIntelDashboard"));
+const SanctionsScreening = lazy(() => import("./pages/SanctionsScreening"));
+const CountryRiskProfile = lazy(() => import("./pages/CountryRiskProfile"));
 const GdprCaseGating = lazy(() => import("./pages/GdprCaseGating"));
 const ItilAudit = lazy(() => import("./pages/ItilAudit"));
 const NistAudit = lazy(() => import("./pages/NistAudit"));
@@ -282,6 +284,8 @@ function AuthenticatedApp() {
           <Route path={"/sox-audit"} component={SoxAudit} />
           <Route path={"/training-portal"} component={TrainingPortal} />
           <Route path={"/exec-intel"} component={ExecIntelDashboard} />
+          <Route path={"/sanctions-screening"} component={SanctionsScreening} />
+          <Route path={"/country-risk-profile/:code"} component={CountryRiskProfile} />
           <Route path={"/gdpr-case-gating"} component={GdprCaseGating} />
           <Route path={"/404"} component={NotFound} />
           <Route component={NotFound} />

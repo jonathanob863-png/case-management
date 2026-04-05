@@ -1834,3 +1834,149 @@ export type Inquiry = typeof inquiries.$inferSelect;
 export type InsertInquiry = typeof inquiries.$inferInsert;
 
 
+
+
+// ─── SANCTIONS & PEP SCREENING ──────────────────────────────────────────────
+export const sanctionsScreenings = mysqlTable("sanctions_screenings", {
+  id: int("id").autoincrement().primaryKey(),
+  /** What was screened: person, company, vessel, etc. */
+  subjectType: mysqlEnum("subjectType", ["person", "company", "vessel", "other"]).default("person").notNull(),
+  subjectName: varchar("subjectName", { length: 512 }).notNull(),
+  /** Optional link to a case */
+  caseId: int("caseId"),
+  /** Optional link to a DDRS report */
+  ddrsReportId: int("ddrsReportId"),
+  /** Number of matches found */
+  matchCount: int("matchCount").default(0),
+  /** Highest match score (0-100) */
+  highestScore: int("highestScore").default(0),
+  /** Overall screening result */
+  result: mysqlEnum("result", ["clear", "potential_match", "confirmed_match", "review_required"]).default("clear").notNull(),
+  /** Full match details as JSON */
+  matchDetails: json("matchDetails"),
+  /** Data sources checked */
+  dataSources: text("dataSources"),
+  /** GDPR: consent for data retention */
+  gdprConsent: boolean("gdprConsent").default(false),
+  /** Who ran the screening */
+  screenedBy: varchar("screenedBy", { length: 256 }),
+  screenedByUserId: int("screenedByUserId"),
+  /** Notes from analyst review */
+  reviewNotes: text("reviewNotes"),
+  reviewedBy: varchar("reviewedBy", { length: 256 }),
+  reviewedAt: timestamp("reviewedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type SanctionsScreening = typeof sanctionsScreenings.$inferSelect;
+export type InsertSanctionsScreening = typeof sanctionsScreenings.$inferInsert;
+
+// ─── COUNTRY RISK PROFILES ──────────────────────────────────────────────────
+export const countryRiskProfiles = mysqlTable("country_risk_profiles", {
+  id: int("id").autoincrement().primaryKey(),
+  countryCode: varchar("countryCode", { length: 3 }).notNull(),
+  countryName: varchar("countryName", { length: 256 }).notNull(),
+  /** Composite risk score 0-100 (higher = more risk) */
+  compositeScore: int("compositeScore").default(0),
+  /** Individual risk category scores as JSON */
+  categoryScores: json("categoryScores"),
+  /** Risk level derived from composite score */
+  riskLevel: mysqlEnum("riskLevel", ["low", "medium", "high", "critical"]).default("low").notNull(),
+  /** Travel advisory level */
+  travelAdvisory: mysqlEnum("travelAdvisory", ["normal", "exercise_caution", "reconsider_travel", "do_not_travel"]).default("normal"),
+  /** Sanctions regimes active for this country */
+  sanctionsRegimes: text("sanctionsRegimes"),
+  /** Key risk factors narrative */
+  keyRiskFactors: text("keyRiskFactors"),
+  /** Data sources and last update timestamps */
+  dataSources: json("dataSources"),
+  /** Last time risk data was refreshed */
+  lastRefreshed: timestamp("lastRefreshed"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type CountryRiskProfile = typeof countryRiskProfiles.$inferSelect;
+export type InsertCountryRiskProfile = typeof countryRiskProfiles.$inferInsert;
+
+// ─── CORPORATE REGISTRY LOOKUPS ─────────────────────────────────────────────
+export const corporateRegistryLookups = mysqlTable("corporate_registry_lookups", {
+  id: int("id").autoincrement().primaryKey(),
+  companyName: varchar("companyName", { length: 512 }).notNull(),
+  companyNumber: varchar("companyNumber", { length: 64 }),
+  jurisdiction: varchar("jurisdiction", { length: 64 }).default("GB"),
+  /** Link to DDRS report */
+  ddrsReportId: int("ddrsReportId"),
+  /** Company profile data */
+  profileData: json("profileData"),
+  /** Officers/directors data */
+  officersData: json("officersData"),
+  /** Persons of Significant Control */
+  pscData: json("pscData"),
+  /** Filing history summary */
+  filingHistory: json("filingHistory"),
+  /** Risk flags identified */
+  riskFlags: json("riskFlags"),
+  /** GDPR consent */
+  gdprConsent: boolean("gdprConsent").default(false),
+  lookupBy: varchar("lookupBy", { length: 256 }),
+  lookupByUserId: int("lookupByUserId"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type CorporateRegistryLookup = typeof corporateRegistryLookups.$inferSelect;
+export type InsertCorporateRegistryLookup = typeof corporateRegistryLookups.$inferInsert;
+
+// ─── DIGITAL FOOTPRINT SCANS ────────────────────────────────────────────────
+export const digitalFootprintScans = mysqlTable("digital_footprint_scans", {
+  id: int("id").autoincrement().primaryKey(),
+  /** Username or identifier searched */
+  searchQuery: varchar("searchQuery", { length: 256 }).notNull(),
+  searchType: mysqlEnum("searchType", ["username", "email", "phone", "name"]).default("username").notNull(),
+  /** Link to ORP profile */
+  orpProfileId: int("orpProfileId"),
+  /** Number of platforms checked */
+  platformsChecked: int("platformsChecked").default(0),
+  /** Number of confirmed accounts found */
+  accountsFound: int("accountsFound").default(0),
+  /** Detailed results per platform */
+  results: json("results"),
+  /** Summary of digital presence */
+  presenceSummary: text("presenceSummary"),
+  /** GDPR consent */
+  gdprConsent: boolean("gdprConsent").default(false),
+  scannedBy: varchar("scannedBy", { length: 256 }),
+  scannedByUserId: int("scannedByUserId"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type DigitalFootprintScan = typeof digitalFootprintScans.$inferSelect;
+export type InsertDigitalFootprintScan = typeof digitalFootprintScans.$inferInsert;
+
+// ─── PLAYBOOK TEMPLATES ─────────────────────────────────────────────────────
+export const playbookTemplates = mysqlTable("playbook_templates", {
+  id: int("id").autoincrement().primaryKey(),
+  title: varchar("title", { length: 512 }).notNull(),
+  category: mysqlEnum("category", [
+    "data_breach", "insider_threat", "executive_threat", "fraud_investigation",
+    "sanctions_hit", "cyber_incident", "physical_security", "supply_chain", "other"
+  ]).default("other").notNull(),
+  /** MITRE ATT&CK technique IDs (comma-separated) */
+  mitreAttackIds: text("mitreAttackIds"),
+  /** Step-by-step procedure as JSON array */
+  steps: json("steps"),
+  /** Linked case template ID */
+  caseTemplateId: int("caseTemplateId"),
+  /** SLA milestones as JSON */
+  slaMilestones: json("slaMilestones"),
+  /** Checklist items as JSON */
+  checklist: json("checklist"),
+  /** Description / overview */
+  description: text("description"),
+  /** Who created this playbook */
+  createdBy: varchar("createdBy", { length: 256 }),
+  isActive: boolean("isActive").default(true),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type PlaybookTemplate = typeof playbookTemplates.$inferSelect;
+export type InsertPlaybookTemplate = typeof playbookTemplates.$inferInsert;

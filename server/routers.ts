@@ -72,6 +72,8 @@ import { threatIntelRouter } from "./routers/threatIntel";
 import { weeklyRecapRouter } from "./routers/weeklyRecap";
 import { inquiriesRouter } from "./routers/inquiries";
 import { regionsRouter } from "./routers/regions";
+import { sanctionsScreeningRouter } from "./routers/sanctionsScreening";
+import { corporateRegistryRouter } from "./routers/corporateRegistry";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -159,6 +161,8 @@ export const appRouter = router({
   platformAssistant: platformAssistantRouter,
   globalSearch: globalSearchRouter,
   reportExport: reportExportRouter,
+  sanctionsScreening: sanctionsScreeningRouter,
+  corporateRegistry: corporateRegistryRouter,
   ragRecommender: ragRecommenderRouter,
   weeklyRecap: weeklyRecapRouter,
   inquiries: inquiriesRouter,
