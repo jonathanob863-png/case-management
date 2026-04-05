@@ -1194,9 +1194,60 @@ export const cmsRouter = router({
           return [];
         }
       }),
+    // ─── Stage Duration Analytics ─────────────────────────────────────────
+    getStageDurationAnalytics: protectedProcedure
+      .query(async () => {
+        try {
+          // Avg time per stage, grouped by template
+          const [rows] = await rawQuery(
+            `SELECT c.template, t.fromStage, t.toStage,
+                    COUNT(*) as transitionCount,
+                    ROUND(AVG(t.durationMinutes), 1) as avgMinutes,
+                    ROUND(MIN(t.durationMinutes), 1) as minMinutes,
+                    ROUND(MAX(t.durationMinutes), 1) as maxMinutes
+             FROM case_stage_transitions t
+             JOIN cases c ON c.id = t.caseId
+             WHERE t.durationMinutes IS NOT NULL AND t.durationMinutes > 0
+             GROUP BY c.template, t.fromStage, t.toStage
+             ORDER BY c.template, avgMinutes DESC`
+          ) as any;
+          // Overall stage averages (across all templates)
+          const [overall] = await rawQuery(
+            `SELECT fromStage,
+                    COUNT(*) as transitionCount,
+                    ROUND(AVG(durationMinutes), 1) as avgMinutes,
+                    ROUND(MIN(durationMinutes), 1) as minMinutes,
+                    ROUND(MAX(durationMinutes), 1) as maxMinutes
+             FROM case_stage_transitions
+             WHERE durationMinutes IS NOT NULL AND durationMinutes > 0
+             GROUP BY fromStage
+             ORDER BY avgMinutes DESC`
+          ) as any;
+          return {
+            byTemplate: (rows ?? []).map((r: any) => ({
+              template: r.template ?? "Unknown",
+              fromStage: r.fromStage,
+              toStage: r.toStage,
+              transitionCount: r.transitionCount,
+              avgMinutes: r.avgMinutes,
+              minMinutes: r.minMinutes,
+              maxMinutes: r.maxMinutes,
+            })),
+            overall: (overall ?? []).map((r: any) => ({
+              stage: r.fromStage,
+              transitionCount: r.transitionCount,
+              avgMinutes: r.avgMinutes,
+              minMinutes: r.minMinutes,
+              maxMinutes: r.maxMinutes,
+            })),
+          };
+        } catch (_) {
+          return { byTemplate: [], overall: [] };
+        }
+      }),
   }),
 
-  // ─── AGENTIC AI ───────────────────────────────────────────────────────────────
+  // ─── AGENTIC AI ─────────────────────────────────────────────────────────────────────
   ai: router({
     summariseCase: protectedProcedure
     .input(z.object({ caseId: z.number() }))

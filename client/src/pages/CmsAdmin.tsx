@@ -10,13 +10,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import {
   ArrowLeft, Plus, Trash2, FileText, Clock, AlertTriangle,
-  PlayCircle, ChevronDown, ChevronRight, Search, Filter
+  PlayCircle, ChevronDown, ChevronRight, Search, Filter, BarChart3, Timer
 } from "lucide-react";
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { Link } from "wouter";
 
 export default function CmsAdmin() {
   const utils = trpc.useUtils();
-  const [activeTab, setActiveTab] = useState<"templates" | "audit">("templates");
+  const [activeTab, setActiveTab] = useState<"templates" | "audit" | "analytics">("templates");
   const [addTemplateOpen, setAddTemplateOpen] = useState(false);
   const [createCaseOpen, setCreateCaseOpen] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<any>(null);
@@ -65,6 +66,11 @@ export default function CmsAdmin() {
     },
     onError: (e: any) => toast.error(e.message),
   });
+
+  const { data: stageAnalytics } = trpc.cms.admin.getStageDurationAnalytics.useQuery(
+    undefined,
+    { enabled: activeTab === "analytics" }
+  );
 
   const slaAlertMut = trpc.cms.admin.checkSlaAlerts.useMutation({
     onSuccess: (data) => {
@@ -162,6 +168,7 @@ export default function CmsAdmin() {
         {([
           { id: "templates", label: "Case Templates", icon: <FileText size={13} /> },
           { id: "audit", label: "Audit Log", icon: <Clock size={13} /> },
+          { id: "analytics", label: "Stage Analytics", icon: <BarChart3 size={13} /> },
         ] as const).map(tab => (
           <button
             key={tab.id}
@@ -307,6 +314,128 @@ export default function CmsAdmin() {
             ))}
           </div>
         </>
+      )}
+
+      {/* Analytics Tab */}
+      {activeTab === "analytics" && (
+        <div className="space-y-6">
+          {/* Overall Stage Averages */}
+          <div>
+            <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+              <Timer size={14} className="text-primary" /> Average Time per Stage (All Products)
+            </h3>
+            {(!stageAnalytics?.overall || stageAnalytics.overall.length === 0) ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <BarChart3 size={32} className="mx-auto mb-2 opacity-40" />
+                <p className="text-sm">No stage transition data yet. Stage analytics will populate as cases move through workflow stages.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {stageAnalytics.overall.map((s: any) => {
+                  const STAGE_LABELS: Record<string, string> = {
+                    new: "New", in_progress: "In Progress", in_review: "In Review",
+                    on_hold: "On Hold", completed: "Completed",
+                  };
+                  const STAGE_COLORS: Record<string, string> = {
+                    new: "oklch(0.650 0.200 250)", in_progress: "oklch(0.720 0.190 65)",
+                    in_review: "oklch(0.700 0.180 300)", on_hold: "oklch(0.600 0.180 27)",
+                    completed: "oklch(0.680 0.180 145)",
+                  };
+                  const color = STAGE_COLORS[s.stage] ?? "var(--muted-foreground)";
+                  const hours = (s.avgMinutes / 60).toFixed(1);
+                  return (
+                    <Tooltip key={s.stage}>
+                      <TooltipTrigger asChild>
+                        <div className="rounded-lg p-4" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
+                          <div className="text-xs text-muted-foreground mb-1">{STAGE_LABELS[s.stage] ?? s.stage}</div>
+                          <div className="text-2xl font-bold" style={{ color }}>{hours}h</div>
+                          <div className="text-[10px] text-muted-foreground mt-1">
+                            avg · {s.transitionCount} transitions
+                          </div>
+                          <div className="mt-2 h-1.5 rounded-full overflow-hidden" style={{ background: `${color}20` }}>
+                            <div className="h-full rounded-full" style={{
+                              background: color,
+                              width: `${Math.min(100, (s.avgMinutes / (stageAnalytics.overall[0]?.avgMinutes || 1)) * 100)}%`
+                            }} />
+                          </div>
+                        </div>
+                      </TooltipTrigger>
+                      <TooltipContent side="top" className="text-xs">
+                        <div>Min: {(s.minMinutes / 60).toFixed(1)}h · Max: {(s.maxMinutes / 60).toFixed(1)}h</div>
+                      </TooltipContent>
+                    </Tooltip>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Per-Template Breakdown */}
+          {stageAnalytics?.byTemplate && stageAnalytics.byTemplate.length > 0 && (() => {
+            // Group by template
+            const grouped: Record<string, typeof stageAnalytics.byTemplate> = {};
+            for (const row of stageAnalytics.byTemplate) {
+              if (!grouped[row.template]) grouped[row.template] = [];
+              grouped[row.template].push(row);
+            }
+            return (
+              <div>
+                <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+                  <FileText size={14} className="text-primary" /> Time per Stage by Product
+                </h3>
+                <div className="space-y-3">
+                  {Object.entries(grouped).map(([template, stages]) => (
+                    <div key={template} className="rounded-lg p-4" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
+                      <div className="text-sm font-semibold text-foreground mb-3">{template}</div>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-xs">
+                          <thead>
+                            <tr className="text-muted-foreground">
+                              <th className="text-left py-1.5 px-2 font-medium">Stage</th>
+                              <th className="text-center py-1.5 px-2 font-medium">Avg Time</th>
+                              <th className="text-center py-1.5 px-2 font-medium">Min</th>
+                              <th className="text-center py-1.5 px-2 font-medium">Max</th>
+                              <th className="text-center py-1.5 px-2 font-medium">Count</th>
+                              <th className="text-left py-1.5 px-2 font-medium w-32">Distribution</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {stages.map((s: any, i: number) => {
+                              const maxAvg = Math.max(...stages.map((x: any) => x.avgMinutes));
+                              const pct = maxAvg > 0 ? (s.avgMinutes / maxAvg) * 100 : 0;
+                              return (
+                                <tr key={i} className="border-t border-border">
+                                  <td className="py-1.5 px-2 text-foreground font-medium">
+                                    {s.fromStage} → {s.toStage}
+                                  </td>
+                                  <td className="py-1.5 px-2 text-center font-bold text-primary">
+                                    {s.avgMinutes < 60 ? `${s.avgMinutes}m` : `${(s.avgMinutes / 60).toFixed(1)}h`}
+                                  </td>
+                                  <td className="py-1.5 px-2 text-center text-muted-foreground">
+                                    {s.minMinutes < 60 ? `${s.minMinutes}m` : `${(s.minMinutes / 60).toFixed(1)}h`}
+                                  </td>
+                                  <td className="py-1.5 px-2 text-center text-muted-foreground">
+                                    {s.maxMinutes < 60 ? `${s.maxMinutes}m` : `${(s.maxMinutes / 60).toFixed(1)}h`}
+                                  </td>
+                                  <td className="py-1.5 px-2 text-center text-muted-foreground">{s.transitionCount}</td>
+                                  <td className="py-1.5 px-2">
+                                    <div className="h-2 rounded-full overflow-hidden" style={{ background: "var(--border)" }}>
+                                      <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+        </div>
       )}
 
       {/* Add Template Dialog — Enhanced */}

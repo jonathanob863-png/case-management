@@ -585,7 +585,24 @@ setInterval(async () => {
   }
 })();
 
-// ─── Nightly Soft-Delete Purge (02:30 UTC) ──────────────────────────────────────────────/ Permanently hard-deletes records where deletedAt < NOW() - 90 days
+// Init CMS template columns + comprehensive seed
+(async () => {
+  try {
+    const { addTemplateColumns, seedComprehensiveTemplates } = await import('../migrations/addTemplateColumns.js');
+    await addTemplateColumns();
+    await seedComprehensiveTemplates();
+    const { fillLegacyTemplates } = await import('../migrations/fillLegacyTemplates.js');
+    await fillLegacyTemplates();
+    const { fillLegacyTemplates2 } = await import('../migrations/fillLegacyTemplates2.js');
+    await fillLegacyTemplates2();
+    const { fillLegacyTemplates3 } = await import('../migrations/fillLegacyTemplates3.js');
+    await fillLegacyTemplates3();
+  } catch (e: any) {
+    console.error('[CMS Templates] Migration/seed error:', e?.message);
+  }
+})();
+
+// ─── Nightly Soft-Delete Purge (02:30 UTC) ────────────────────────────────────────────────────/ Permanently hard-deletes records where deletedAt < NOW() - 90 days
 setInterval(async () => {
   const now = new Date();
   const isTarget = now.getUTCHours() === 2 && now.getUTCMinutes() === 30;
@@ -621,3 +638,116 @@ setInterval(async () => {
     console.error('[Purge] Unhandled error:', e?.message);
   }
 }, 60 * 1000);
+
+
+// ─── Automated SLA Breach Check (every 15 min, 24/7/365) ────────────────────
+// Checks all active cases with due dates and notifies owner when cases breach or approach SLA
+// Uses sla_notifications_sent table to prevent duplicate alerts within 4 hours
+(async () => {
+  try {
+    const { rawExecute } = await import('../rawDb.js');
+    await rawExecute(`
+      CREATE TABLE IF NOT EXISTS sla_notifications_sent (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        caseId INT NOT NULL,
+        alertLevel VARCHAR(32) NOT NULL,
+        sentAt BIGINT NOT NULL,
+        INDEX idx_case_alert (caseId, alertLevel)
+      )
+    `);
+    console.log('[SLA Monitor] Notification tracking table ready');
+  } catch (e: any) {
+    console.error('[SLA Monitor] Table init error:', e?.message);
+  }
+})();
+
+setInterval(async () => {
+  try {
+    const { rawQuery, rawExecute } = await import('../rawDb.js');
+    const { notifyOwner } = await import('./notification.js');
+
+    // Get all active cases with due dates
+    const [activeCases] = await rawQuery(
+      `SELECT id, caseRef, title, analyst, region, priority, status, dueDate
+       FROM cases
+       WHERE status NOT IN ('completed', 'archived')
+         AND dueDate IS NOT NULL
+         AND deletedAt IS NULL`
+    ) as any;
+
+    if (!activeCases || activeCases.length === 0) return;
+
+    const now = Date.now();
+    const fourHoursMs = 4 * 60 * 60 * 1000;
+
+    // Get recently sent notifications to prevent duplicates
+    const [recentNotifs] = await rawQuery(
+      `SELECT caseId, alertLevel FROM sla_notifications_sent WHERE sentAt > ?`,
+      [now - fourHoursMs]
+    ) as any;
+    const recentSet = new Set(
+      (recentNotifs ?? []).map((n: any) => `${n.caseId}:${n.alertLevel}`)
+    );
+
+    const overdue: string[] = [];
+    const critical: string[] = []; // < 24h
+    const warning: string[] = [];  // < 48h
+    const newAlerts: { caseId: number; level: string }[] = [];
+
+    for (const c of activeCases) {
+      if (!c.dueDate) continue;
+      const due = new Date(c.dueDate).getTime();
+      const hoursLeft = (due - now) / 3600000;
+      const label = `${c.caseRef} — ${c.title} (${c.analyst ?? "Unassigned"}, ${c.region ?? "?"}, ${c.priority ?? "regular"})`;
+
+      if (hoursLeft < 0) {
+        if (!recentSet.has(`${c.id}:overdue`)) {
+          overdue.push(label);
+          newAlerts.push({ caseId: c.id, level: 'overdue' });
+        }
+      } else if (hoursLeft < 24) {
+        if (!recentSet.has(`${c.id}:critical`)) {
+          critical.push(label);
+          newAlerts.push({ caseId: c.id, level: 'critical' });
+        }
+      } else if (hoursLeft < 48) {
+        if (!recentSet.has(`${c.id}:warning`)) {
+          warning.push(label);
+          newAlerts.push({ caseId: c.id, level: 'warning' });
+        }
+      }
+    }
+
+    if (newAlerts.length === 0) return;
+
+    const sections: string[] = [];
+    if (overdue.length > 0) sections.push(`🔴 OVERDUE (${overdue.length}):\n${overdue.join("\n")}`);
+    if (critical.length > 0) sections.push(`🟠 DUE WITHIN 24H (${critical.length}):\n${critical.join("\n")}`);
+    if (warning.length > 0) sections.push(`🟡 DUE WITHIN 48H (${warning.length}):\n${warning.join("\n")}`);
+
+    const sent = await notifyOwner({
+      title: `⚠️ SLA Alert — ${overdue.length + critical.length} urgent, ${warning.length} warning`,
+      content: `24/7/365 automated SLA check at ${new Date().toISOString()}\n\n${sections.join("\n\n")}`,
+    });
+
+    if (sent) {
+      // Record sent notifications to prevent duplicates
+      for (const alert of newAlerts) {
+        try {
+          await rawExecute(
+            `INSERT INTO sla_notifications_sent (caseId, alertLevel, sentAt) VALUES (?, ?, ?)`,
+            [alert.caseId, alert.level, now]
+          );
+        } catch (_) { /* ignore */ }
+      }
+      console.log(`[SLA Monitor] Alert sent — ${overdue.length} overdue, ${critical.length} critical, ${warning.length} warning`);
+    }
+
+    // Cleanup old notification records (older than 7 days)
+    try {
+      await rawExecute(`DELETE FROM sla_notifications_sent WHERE sentAt < ?`, [now - 7 * 86400000]);
+    } catch (_) { /* ignore */ }
+  } catch (e: any) {
+    console.error('[SLA Monitor] Error:', e?.message);
+  }
+}, 15 * 60 * 1000); // Every 15 minutes

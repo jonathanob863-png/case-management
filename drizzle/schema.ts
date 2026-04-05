@@ -210,11 +210,17 @@ export const caseTemplates = mysqlTable("case_templates", {
   tenantId: int("tenantId").notNull().default(1),
   name: varchar("name", { length: 256 }).notNull().unique(),
   category: varchar("category", { length: 128 }),
+  subCategory: varchar("subCategory", { length: 256 }),
+  serviceType: varchar("serviceType", { length: 64 }),  // ORP, IR, DDRS, FinCrime, Crypto, RA, Monitoring, GDPR, AdHoc
   description: text("description"),
   defaultPhc: float("defaultPhc").default(0),    // Projected Hours to Complete
   reviewPhc: float("reviewPhc").default(0),       // Review hours
   slaNormalPri: varchar("slaNormalPri", { length: 64 }),
   slaHiPri: varchar("slaHiPri", { length: 64 }),
+  priorityDefault: mysqlEnum("priorityDefault", ["regular", "high"]).default("regular"),
+  estimatedDays: int("estimatedDays"),
+  searchRequirements: text("searchRequirements"),
+  reviewChecklist: text("reviewChecklist"),
   isActive: boolean("isActive").default(true),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

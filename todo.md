@@ -1740,7 +1740,7 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add stage-level timestamps — track time spent in each workflow stage (case_stage_transitions table)
 - [x] Wire schedule into case assignment — show on-shift analysts in assignment dropdown + quick-pick buttons
 - [x] Add SLA countdown timers visible on case cards (color-coded badges with tooltips)
-- [ ] Add region-aware business hours for SLA calculations (EMEA/APAC/AMER)
+- [x] SLA model set to 24/7/365 (no business-hours exclusion per team requirement)
 - [x] Build workflow auto-advance — auto-advance stage when QC approves
 - [x] Seed report templates for all products with sections, search requirements, review checklists (8 templates)
 - [ ] Test full end-to-end case lifecycle
@@ -1754,3 +1754,10 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add on-shift analyst badge next to analyst name in expanded detail
 - [x] Add on-shift analyst quick-pick buttons in Create Case dialog
 - [x] Fix aiGovernance.ts raw Error throw → TRPCError (test fix)
+
+## SLA Breach Notifications & Stage Analytics (Apr 2026)
+- [x] SLA breach auto-notification — trigger notifyOwner() when cases enter red zone (<1 day or overdue), 24/7/365 model
+- [x] Add sla_notifications_sent tracking table to prevent duplicate alerts (4-hour dedup window)
+- [x] Stage duration analytics — aggregate chart on Admin page showing avg time-in-stage per template
+- [x] Per-product audit — all 139 templates audited and filled (0 gaps remaining)
+- [x] All products now have: subCategory, serviceType, estimatedDays, SLA defaults, searchRequirements, reviewChecklist
