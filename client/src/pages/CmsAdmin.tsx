@@ -12,7 +12,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import {
   ArrowLeft, Plus, Trash2, FileText, Clock, AlertTriangle, Shield,
-  PlayCircle, ChevronDown, ChevronRight, Search, Filter, BarChart3, Timer, Pencil, Save, X
+  PlayCircle, ChevronDown, ChevronRight, Search, Filter, BarChart3, Timer, Pencil, Save, X,
+  CalendarClock, Repeat, Pause, Play
 } from "lucide-react";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { Link } from "wouter";
@@ -36,7 +37,7 @@ export default function CmsAdmin() {
   }
 
   const utils = trpc.useUtils();
-  const [activeTab, setActiveTab] = useState<"templates" | "audit" | "analytics">("templates");
+  const [activeTab, setActiveTab] = useState<"templates" | "audit" | "analytics" | "schedules">("templates");
   const [addTemplateOpen, setAddTemplateOpen] = useState(false);
   const [createCaseOpen, setCreateCaseOpen] = useState(false);
   const [editTemplateOpen, setEditTemplateOpen] = useState(false);
@@ -126,6 +127,28 @@ export default function CmsAdmin() {
     undefined,
     { enabled: activeTab === "analytics" }
   );
+
+  // ─── Cadence Schedules ─────────────────────────────────────────────
+  const [addScheduleOpen, setAddScheduleOpen] = useState(false);
+  const [schedForm, setSchedForm] = useState({
+    templateId: 0, title: "", cadence: "weekly" as string, region: "EMEA",
+    assignee: "", assigneeEmail: "", priority: "regular", startDate: "",
+  });
+  const { data: schedules = [] } = trpc.cms.schedules.list.useQuery(
+    undefined, { enabled: activeTab === "schedules" }
+  );
+  const createSchedMut = trpc.cms.schedules.create.useMutation({
+    onSuccess: () => { toast.success("Schedule created"); setAddScheduleOpen(false); utils.cms.schedules.list.invalidate(); },
+    onError: (e: any) => toast.error(e.message),
+  });
+  const updateSchedMut = trpc.cms.schedules.update.useMutation({
+    onSuccess: () => { toast.success("Schedule updated"); utils.cms.schedules.list.invalidate(); },
+    onError: (e: any) => toast.error(e.message),
+  });
+  const deleteSchedMut = trpc.cms.schedules.delete.useMutation({
+    onSuccess: () => { toast.success("Schedule deleted"); utils.cms.schedules.list.invalidate(); },
+    onError: (e: any) => toast.error(e.message),
+  });
 
   const slaAlertMut = trpc.cms.admin.checkSlaAlerts.useMutation({
     onSuccess: (data) => {
@@ -224,6 +247,7 @@ export default function CmsAdmin() {
           { id: "templates", label: "Case Templates", icon: <FileText size={13} /> },
           { id: "audit", label: "Audit Log", icon: <Clock size={13} /> },
           { id: "analytics", label: "Stage Analytics", icon: <BarChart3 size={13} /> },
+          { id: "schedules", label: "Cadence Schedules", icon: <CalendarClock size={13} /> },
         ] as const).map(tab => (
           <button
             key={tab.id}
@@ -606,6 +630,168 @@ export default function CmsAdmin() {
           </div>
         </div>
       )}
+
+      {/* ─── CADENCE SCHEDULES TAB ─── */}
+      {activeTab === "schedules" && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-foreground">Recurring Case Schedules</h3>
+            <Button size="sm" onClick={() => setAddScheduleOpen(true)} className="bg-primary hover:bg-[#1a7fd4] text-foreground h-8">
+              <Plus size={13} className="mr-1" /> New Schedule
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">Set up recurring cases that auto-create on a cadence (daily, weekly, bi-weekly, monthly, etc.). The system checks every 10 minutes and creates cases from templates when due.</p>
+          {schedules.length === 0 ? (
+            <div className="bg-card border border-border rounded-lg p-8 text-center">
+              <CalendarClock size={32} className="mx-auto mb-2 text-muted-foreground opacity-40" />
+              <p className="text-sm text-muted-foreground">No recurring schedules yet. Create one to auto-generate cases on a cadence.</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {schedules.map((s: any) => {
+                const cadenceLabels: Record<string, string> = {
+                  daily: "Daily", weekly: "Weekly", bi_weekly: "Bi-Weekly", monthly: "Monthly",
+                  every_2_days: "Every 2 Days", every_3_days: "Every 3 Days", quarterly: "Quarterly", yearly: "Yearly",
+                };
+                const nextRun = s.nextRunDate ? new Date(s.nextRunDate) : null;
+                const isPast = nextRun && nextRun.getTime() < Date.now();
+                return (
+                  <div key={s.id} className="bg-card border border-border rounded-lg p-4 flex items-center justify-between">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="font-semibold text-sm text-foreground truncate">{s.title}</span>
+                        <Badge className={`text-xs h-5 ${s.isActive ? 'bg-[#2ed573]/15 text-[#2ed573] border-[#2ed573]/30' : 'bg-muted text-muted-foreground border-border'}`}>
+                          {s.isActive ? 'Active' : 'Paused'}
+                        </Badge>
+                        <Badge className="text-xs h-5 bg-[#1e90ff]/15 text-[#1e90ff] border-[#1e90ff]/30">
+                          <Repeat size={10} className="mr-1" /> {cadenceLabels[s.cadence] ?? s.cadence}
+                        </Badge>
+                        <Badge className="text-xs h-5 bg-[#ffa502]/15 text-[#ffa502] border-[#ffa502]/30">{s.region}</Badge>
+                      </div>
+                      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                        {s.assignee && <span>Assigned: {s.assignee}</span>}
+                        {nextRun && <span className={isPast ? 'text-[#ff4757]' : ''}>Next: {nextRun.toLocaleDateString()}</span>}
+                        {s.lastRunCount > 0 && <span>Runs: {s.lastRunCount}</span>}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button size="sm" variant="outline" className="h-7 w-7 p-0 border-border text-muted-foreground hover:text-foreground bg-transparent"
+                            onClick={() => updateSchedMut.mutate({ id: s.id, isActive: !s.isActive })}>
+                            {s.isActive ? <Pause size={12} /> : <Play size={12} />}
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>{s.isActive ? 'Pause' : 'Resume'}</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button size="sm" variant="outline" className="h-7 w-7 p-0 border-border text-[#ff4757] hover:text-[#ff4757] bg-transparent"
+                            onClick={() => { if (confirm('Delete this schedule?')) deleteSchedMut.mutate({ id: s.id }); }}>
+                            <Trash2 size={12} />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Delete</TooltipContent>
+                      </Tooltip>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Add Schedule Dialog */}
+      <Dialog open={addScheduleOpen} onOpenChange={setAddScheduleOpen}>
+        <DialogContent className="bg-card border-border text-foreground max-w-lg">
+          <DialogHeader>
+            <DialogTitle>New Recurring Schedule</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 mt-2">
+            <div>
+              <Label className="text-xs text-muted-foreground">Template</Label>
+              <Select value={schedForm.templateId ? String(schedForm.templateId) : ""} onValueChange={v => {
+                const tpl = (templates ?? []).find((t: any) => t.id === Number(v));
+                setSchedForm(f => ({ ...f, templateId: Number(v), title: tpl?.name ? `${tpl.name} — Recurring` : f.title }));
+              }}>
+                <SelectTrigger className="bg-background border-border text-foreground h-9 mt-1">
+                  <SelectValue placeholder="Select template..." />
+                </SelectTrigger>
+                <SelectContent className="bg-card border-border max-h-60">
+                  {(templates ?? []).map((t: any) => (
+                    <SelectItem key={t.id} value={String(t.id)}>{t.name} ({t.category})</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground">Title</Label>
+              <Input value={schedForm.title} onChange={e => setSchedForm(f => ({ ...f, title: e.target.value }))} className="bg-background border-border text-foreground h-9 mt-1" placeholder="e.g. Weekly EDD Review — EMEA" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs text-muted-foreground">Cadence</Label>
+                <Select value={schedForm.cadence} onValueChange={v => setSchedForm(f => ({ ...f, cadence: v }))}>
+                  <SelectTrigger className="bg-background border-border text-foreground h-9 mt-1"><SelectValue /></SelectTrigger>
+                  <SelectContent className="bg-card border-border">
+                    <SelectItem value="daily">Daily</SelectItem>
+                    <SelectItem value="every_2_days">Every 2 Days</SelectItem>
+                    <SelectItem value="every_3_days">Every 3 Days</SelectItem>
+                    <SelectItem value="weekly">Weekly</SelectItem>
+                    <SelectItem value="bi_weekly">Bi-Weekly</SelectItem>
+                    <SelectItem value="monthly">Monthly</SelectItem>
+                    <SelectItem value="quarterly">Quarterly</SelectItem>
+                    <SelectItem value="yearly">Yearly</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground">Region</Label>
+                <Select value={schedForm.region} onValueChange={v => setSchedForm(f => ({ ...f, region: v }))}>
+                  <SelectTrigger className="bg-background border-border text-foreground h-9 mt-1"><SelectValue /></SelectTrigger>
+                  <SelectContent className="bg-card border-border">
+                    {["EMEA", "APAC", "AMER", "LATAM", "Global"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs text-muted-foreground">Assignee (optional)</Label>
+                <Input value={schedForm.assignee} onChange={e => setSchedForm(f => ({ ...f, assignee: e.target.value }))} className="bg-background border-border text-foreground h-9 mt-1" placeholder="Analyst name" />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground">Start Date</Label>
+                <Input type="date" value={schedForm.startDate} onChange={e => setSchedForm(f => ({ ...f, startDate: e.target.value }))} className="bg-background border-border text-foreground h-9 mt-1" />
+              </div>
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground">Priority</Label>
+              <Select value={schedForm.priority} onValueChange={v => setSchedForm(f => ({ ...f, priority: v }))}>
+                <SelectTrigger className="bg-background border-border text-foreground h-9 mt-1"><SelectValue /></SelectTrigger>
+                <SelectContent className="bg-card border-border">
+                  <SelectItem value="regular">Regular</SelectItem>
+                  <SelectItem value="high">High</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Button className="w-full bg-primary hover:bg-[#1a7fd4] text-foreground" disabled={createSchedMut.isPending || !schedForm.templateId || !schedForm.title || !schedForm.startDate}
+              onClick={() => createSchedMut.mutate({
+                templateId: schedForm.templateId,
+                title: schedForm.title,
+                cadence: schedForm.cadence as any,
+                region: schedForm.region as any,
+                assignee: schedForm.assignee || undefined,
+                assigneeEmail: schedForm.assigneeEmail || undefined,
+                priority: schedForm.priority as any,
+                startDate: new Date(schedForm.startDate),
+              })}>
+              {createSchedMut.isPending ? "Creating..." : "Create Schedule"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Add Template Dialog — Enhanced */}
       <Dialog open={addTemplateOpen} onOpenChange={setAddTemplateOpen}>

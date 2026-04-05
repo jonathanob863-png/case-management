@@ -144,7 +144,7 @@ export default function HoursCapacity() {
                       <Select value={addForm.region} onValueChange={v => setAddForm(f => ({ ...f, region: v }))}>
                         <SelectTrigger className="bg-muted border-border text-foreground"><SelectValue /></SelectTrigger>
                         <SelectContent className="bg-card border-border">
-                          {["EMEA", "APAC", "AMER"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                          {["EMEA", "APAC", "AMER", "LATAM", "Global"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                         </SelectContent>
                       </Select>
                     </div>

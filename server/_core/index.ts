@@ -857,3 +857,107 @@ setInterval(async () => {
     console.error('[SLA Escalation] Error:', e?.message);
   }
 }, 30 * 60 * 1000); // Every 30 minutes
+
+// ─── Cadence Work Scheduler (every 10 min, 24/7/365) ─────────────────────────
+// Checks case_schedules for active schedules where nextRunDate <= now
+// Auto-creates cases from templates and advances nextRunDate based on cadence
+setInterval(async () => {
+  try {
+    const { rawQuery, rawExecute } = await import('../rawDb.js');
+    const now = new Date();
+
+    // Find all active schedules where nextRunDate has passed
+    const [dueSchedules] = await rawQuery(
+      `SELECT cs.*, ct.name as templateName, ct.category, ct.description,
+              ct.defaultPhc, ct.searchRequirements, ct.reviewChecklist,
+              ct.serviceType, ct.priorityDefault, ct.estimatedDays
+       FROM case_schedules cs
+       LEFT JOIN case_templates ct ON cs.templateId = ct.id
+       WHERE cs.isActive = 1 AND cs.nextRunDate <= NOW()`
+    ) as any;
+
+    if (!dueSchedules || dueSchedules.length === 0) return;
+
+    let created = 0;
+    for (const sched of dueSchedules) {
+      try {
+        // Generate case ref
+        const prefix = (sched.templateName ?? 'CASE').substring(0, 4).toUpperCase().replace(/[^A-Z]/g, 'X');
+        const seq = Math.floor(Math.random() * 9000) + 1000;
+        const caseRef = `${prefix}-${new Date().getFullYear()}-${seq}`;
+
+        // Parse template data
+        let checklist: string[] = [];
+        let searchReqs: string[] = [];
+        try {
+          checklist = typeof sched.reviewChecklist === 'string' ? JSON.parse(sched.reviewChecklist) : (Array.isArray(sched.reviewChecklist) ? sched.reviewChecklist : []);
+        } catch { checklist = []; }
+        try {
+          searchReqs = typeof sched.searchRequirements === 'string' ? JSON.parse(sched.searchRequirements) : (Array.isArray(sched.searchRequirements) ? sched.searchRequirements : []);
+        } catch { searchReqs = []; }
+
+        // Calculate due date from estimatedDays
+        let dueDate: Date | null = null;
+        if (sched.estimatedDays) {
+          dueDate = new Date();
+          dueDate.setDate(dueDate.getDate() + sched.estimatedDays);
+        }
+
+        // Create the case
+        await rawExecute(
+          `INSERT INTO cases (tenantId, caseRef, title, template, type, status, priority, region,
+            analyst, analystEmail, phc, dueDate, notes, templateId, templateChecklist,
+            templateSearchReqs, checklistProgress, startedAt, createdAt, updatedAt)
+           VALUES (1, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW(), NOW())`,
+          [
+            caseRef,
+            sched.title,
+            sched.templateName ?? 'Scheduled Case',
+            sched.serviceType ?? sched.category ?? 'General',
+            sched.priority ?? sched.priorityDefault ?? 'regular',
+            sched.region,
+            sched.assignee ?? null,
+            sched.assigneeEmail ?? null,
+            sched.defaultPhc ?? 0,
+            dueDate,
+            sched.description ?? null,
+            sched.templateId,
+            checklist.length > 0 ? JSON.stringify(checklist) : null,
+            searchReqs.length > 0 ? JSON.stringify(searchReqs) : null,
+            checklist.length > 0 ? JSON.stringify(checklist.map(() => false)) : null,
+          ]
+        );
+
+        // Calculate next run date based on cadence
+        const nextRun = new Date(sched.nextRunDate);
+        switch (sched.cadence) {
+          case 'daily': nextRun.setDate(nextRun.getDate() + 1); break;
+          case 'every_2_days': nextRun.setDate(nextRun.getDate() + 2); break;
+          case 'every_3_days': nextRun.setDate(nextRun.getDate() + 3); break;
+          case 'weekly': nextRun.setDate(nextRun.getDate() + 7); break;
+          case 'bi_weekly': nextRun.setDate(nextRun.getDate() + 14); break;
+          case 'monthly': nextRun.setMonth(nextRun.getMonth() + 1); break;
+          case 'quarterly': nextRun.setMonth(nextRun.getMonth() + 3); break;
+          case 'yearly': nextRun.setFullYear(nextRun.getFullYear() + 1); break;
+          default: nextRun.setDate(nextRun.getDate() + 7); break;
+        }
+
+        // Update schedule with new nextRunDate and increment lastRunCount
+        await rawExecute(
+          `UPDATE case_schedules SET nextRunDate = ?, lastRunDate = NOW(), lastRunCount = COALESCE(lastRunCount, 0) + 1 WHERE id = ?`,
+          [nextRun, sched.id]
+        );
+
+        created++;
+      } catch (e: any) {
+        console.error(`[Cadence] Error creating case for schedule ${sched.id}:`, e?.message);
+      }
+    }
+
+    if (created > 0) {
+      console.log(`[Cadence Scheduler] Auto-created ${created} case(s) from ${dueSchedules.length} due schedule(s)`);
+    }
+  } catch (e: any) {
+    console.error('[Cadence Scheduler] Error:', e?.message);
+  }
+}, 10 * 60 * 1000); // Every 10 minutes

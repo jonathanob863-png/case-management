@@ -45,7 +45,7 @@ export default function CmsSom() {
   const utils = trpc.useUtils();
   const currentWeek = getWeekKey();
 
-  const [regionFilter, setRegionFilter] = useState<"EMEA" | "APAC" | "AMER">("EMEA");
+  const [regionFilter, setRegionFilter] = useState<"EMEA" | "APAC" | "AMER" | "LATAM" | "Global">("EMEA");
   const [weekFilter, setWeekFilter] = useState<string>(currentWeek);
   const [passdownForm, setPassdownForm] = useState({
     content: "",
@@ -141,7 +141,7 @@ export default function CmsSom() {
             </SelectContent>
           </Select>
           <div className="flex rounded-lg overflow-hidden border border-border">
-            {(["EMEA", "APAC", "AMER"] as const).map(r => (
+            {(["EMEA", "APAC", "AMER", "LATAM", "Global"] as const).map(r => (
               <button
                 key={r}
                 onClick={() => setRegionFilter(r)}

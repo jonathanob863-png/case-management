@@ -1340,7 +1340,7 @@ function FeedSourcesView() {
   });
 
   const MONITOR_IDS = ["cyber", "protest", "worldleaders", "elections", "naval", "idc", "insider", "custom"];
-  const REGIONS = ["GLOBAL", "EMEA", "APAC", "AMER"];
+  const REGIONS = ["GLOBAL", "EMEA", "APAC", "AMER", "LATAM"];
 
   return (
     <div className="space-y-4">

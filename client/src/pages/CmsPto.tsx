@@ -91,7 +91,7 @@ export default function CmsPto() {
             </SelectTrigger>
             <SelectContent className="bg-card border-border">
               <SelectItem value="all">All Regions</SelectItem>
-              {["EMEA", "APAC", "AMER"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+              {["EMEA", "APAC", "AMER", "LATAM", "Global"].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={statusFilter} onValueChange={setStatusFilter}>

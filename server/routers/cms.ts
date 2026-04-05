@@ -12,6 +12,7 @@ import { rawQuery, rawExecute } from "../rawDb";
 import {
   cases, caseNotes, caseArchive, caseTemplates,
   teamMembers, ptoRequests, somPassdowns, caseAuditLog,
+  caseSchedules,
 } from "../../drizzle/schema";
 import { eq, isNull, desc, and, sql, like, or, gte, lte, count, inArray } from "drizzle-orm";
 import { z } from "zod";
@@ -50,7 +51,7 @@ export const cmsRouter = router({
     list: protectedProcedure
       .input(z.object({
         status: z.enum(["new", "in_progress", "in_review", "on_hold", "completed"]).optional(),
-        region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
+        region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]).optional(),
         analyst: z.string().max(1024).optional(),
         priority: z.enum(["regular", "high"]).optional(),
         template: z.string().max(1024).optional(),
@@ -98,7 +99,7 @@ export const cmsRouter = router({
         title: z.string().min(1),
         template: z.string().max(1024).optional(),
         priority: z.enum(["regular", "high"]).optional(),
-        region: z.enum(["EMEA", "APAC", "AMER"]),
+        region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]),
         analyst: z.string().max(1024).optional(),
         analystEmail: z.string().max(320).optional(),
         supporting: z.string().max(1024).optional(),
@@ -164,7 +165,7 @@ export const cmsRouter = router({
         template: z.string().max(1024).optional(),
         status: z.enum(["new", "in_progress", "in_review", "on_hold", "completed"]).optional(),
         priority: z.enum(["regular", "high"]).optional(),
-        region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
+        region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]).optional(),
         analyst: z.string().max(1024).optional(),
         analystEmail: z.string().max(320).optional(),
         supporting: z.string().max(1024).optional(),
@@ -254,6 +255,21 @@ export const cmsRouter = router({
         await doSoftDelete(db, cases, eq(cases.id, input.id));
         await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
+      }),
+
+    toggleChecklist: protectedProcedure
+      .input(z.object({ caseId: z.number(), index: z.number() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        const rows = await db.select().from(cases).where(and(eq(cases.id, input.caseId), isNull(cases.deletedAt))).limit(1);
+        const c = rows[0];
+        if (!c) throw new TRPCError({ code: "NOT_FOUND", message: "Case not found" });
+        const progress = (c as any).checklistProgress ?? [];
+        if (input.index < 0 || input.index >= progress.length) throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid index" });
+        progress[input.index] = !progress[input.index];
+        await rawExecute(`UPDATE cases SET checklistProgress = ? WHERE id = ?`, [JSON.stringify(progress), input.caseId]);
+        return { success: true, progress };
       }),
 
     archive: protectedProcedure
@@ -355,7 +371,7 @@ export const cmsRouter = router({
 
     // Dashboard summary stats
     stats: protectedProcedure
-      .input(z.object({ region: z.enum(["EMEA", "APAC", "AMER"]).optional() }))
+      .input(z.object({ region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]).optional() }))
       .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return { new: 0, in_progress: 0, in_review: 0, on_hold: 0, completed: 0, total: 0, highPriority: 0 };
@@ -534,7 +550,7 @@ export const cmsRouter = router({
   // ── Team Members ───────────────────────────────────────────────────────────
   team: router({
     list: protectedProcedure
-      .input(z.object({ region: z.enum(["EMEA", "APAC", "AMER"]).optional(), role: z.string().optional() }))
+      .input(z.object({ region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]).optional(), role: z.string().optional() }))
       .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return [];
@@ -557,7 +573,7 @@ export const cmsRouter = router({
       .input(z.object({
         name: z.string().min(1),
         email: z.string().email(),
-        region: z.enum(["EMEA", "APAC", "AMER"]),
+        region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]),
         role: z.enum(["analyst", "som", "admin"]).optional(),
         smeProducts: z.string().max(1024).optional(),
         ptoAllowance: z.number().optional(),
@@ -575,7 +591,7 @@ export const cmsRouter = router({
       .input(z.object({
         id: z.number(),
         name: z.string().max(512).optional(),
-        region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
+        region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]).optional(),
         role: z.enum(["analyst", "som", "admin"]).optional(),
         smeProducts: z.string().max(1024).optional(),
         ptoAllowance: z.number().optional(),
@@ -594,7 +610,7 @@ export const cmsRouter = router({
 
     // Workload view — cases per analyst
     workload: protectedProcedure
-      .input(z.object({ region: z.enum(["EMEA", "APAC", "AMER"]).optional() }))
+      .input(z.object({ region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]).optional() }))
       .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return [];
@@ -745,7 +761,7 @@ export const cmsRouter = router({
       .input(z.object({
         templateId: z.number(),
         title: z.string().min(1).max(512),
-        region: z.enum(["EMEA", "APAC", "AMER"]),
+        region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]),
         priority: z.enum(["regular", "high"]).optional(),
         analyst: z.string().max(1024).optional(),
         analystEmail: z.string().max(320).optional(),
@@ -769,7 +785,18 @@ export const cmsRouter = router({
           dueDate = new Date();
           dueDate.setDate(dueDate.getDate() + (tpl as any).estimatedDays);
         }
-        // Create the case with template defaults
+        // Parse template checklist and search requirements
+        let checklist: string[] = [];
+        let searchReqs: string[] = [];
+        try {
+          const raw = (tpl as any).reviewChecklist;
+          checklist = typeof raw === 'string' ? JSON.parse(raw) : (Array.isArray(raw) ? raw : []);
+        } catch { checklist = []; }
+        try {
+          const raw = (tpl as any).searchRequirements;
+          searchReqs = typeof raw === 'string' ? JSON.parse(raw) : (Array.isArray(raw) ? raw : []);
+        } catch { searchReqs = []; }
+        // Create the case with template defaults + attached template data
         await db.insert(cases).values({
           tenantId: 1,
           caseRef,
@@ -784,6 +811,10 @@ export const cmsRouter = router({
           phc: tpl.defaultPhc ?? 0,
           dueDate: dueDate ?? null,
           notes: tpl.description ?? null,
+          templateId: input.templateId,
+          templateChecklist: checklist.length > 0 ? checklist : null,
+          templateSearchReqs: searchReqs.length > 0 ? searchReqs : null,
+          checklistProgress: checklist.length > 0 ? checklist.map(() => false) : null,
         });
         // Log audit
         await logAudit(db, "CASE_CREATED_FROM_TEMPLATE", ctx.user.email ?? "", ctx.user.name ?? "", caseRef, `Created from template: ${tpl.name}`);
@@ -796,7 +827,7 @@ export const cmsRouter = router({
   archive: router({
     list: protectedProcedure
       .input(z.object({
-        region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
+        region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]).optional(),
         analyst: z.string().max(1024).optional(),
         template: z.string().max(1024).optional(),
         weekKey: z.string().max(1024).optional(),
@@ -828,7 +859,7 @@ export const cmsRouter = router({
     analytics: protectedProcedure
       .input(z.object({
         timeFilter: z.enum(["week", "month", "quarter", "year", "all"]).optional(),
-        region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
+        region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]).optional(),
       }))
       .query(async ({ input, ctx }) => {
         const db = await getDb();
@@ -901,7 +932,7 @@ export const cmsRouter = router({
       const archived = await db.select({ template: caseArchive.template, analyst: caseArchive.analyst, region: caseArchive.region }).from(caseArchive);
         const templates = Array.from(new Set(archived.map(a => a.template).filter((t): t is string => !!t))).sort();
         const analysts = Array.from(new Set(archived.map(a => a.analyst).filter((a): a is string => !!a))).sort();
-      const regions = ["EMEA", "APAC", "AMER"];
+      const regions = ["EMEA", "APAC", "AMER", "LATAM", "Global"];
       return { templates, analysts, regions };
     }),
   }),
@@ -910,7 +941,7 @@ export const cmsRouter = router({
   pto: router({
     list: protectedProcedure
       .input(z.object({
-        region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
+        region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]).optional(),
         status: z.enum(["pending", "approved", "rejected"]).optional(),
         memberEmail: z.string().max(1024).optional(),
       }))
@@ -930,7 +961,7 @@ export const cmsRouter = router({
       .input(z.object({
         memberEmail: z.string().max(1024),
         memberName: z.string().max(1024).optional(),
-        region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
+        region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]).optional(),
         startDate: z.date(),
         endDate: z.date(),
         days: z.number().optional(),
@@ -980,7 +1011,7 @@ export const cmsRouter = router({
       .input(z.object({
         startDate: z.date(),
         endDate: z.date(),
-        region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
+        region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]).optional(),
       }))
       .query(async ({ input, ctx }) => {
         const db = await getDb();
@@ -1000,7 +1031,7 @@ export const cmsRouter = router({
     passdowns: router({
       list: protectedProcedure
         .input(z.object({
-          region: z.enum(["EMEA", "APAC", "AMER"]).optional(),
+          region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]).optional(),
           weekKey: z.string().max(1024).optional(),
         }))
         .query(async ({ input, ctx }) => {
@@ -1019,7 +1050,7 @@ export const cmsRouter = router({
           id: z.number().optional(),
           somName: z.string().max(1024),
           somEmail: z.string().max(1024).optional(),
-          region: z.enum(["EMEA", "APAC", "AMER"]),
+          region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]),
           weekKey: z.string().max(1024).optional(),
           content: z.string().min(1),
           highlights: z.string().max(1024).optional(),
@@ -1043,7 +1074,7 @@ export const cmsRouter = router({
       sendHandoffEmail: protectedProcedure
         .input(z.object({
           passdownId: z.number(),
-          region: z.enum(["EMEA", "APAC", "AMER"]),
+          region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]),
         }))
         .mutation(async ({ input, ctx }) => {
           const db = await getDb();
@@ -1233,7 +1264,7 @@ export const cmsRouter = router({
       .input(z.object({
         title: z.string().max(512),
         template: z.string().max(1024).optional(),
-        region: z.enum(["EMEA", "APAC", "AMER"]),
+        region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]),
       }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
@@ -1271,7 +1302,7 @@ export const cmsRouter = router({
 
     // ─── Get on-shift analysts for today ──────────────────────────────
     getOnShiftAnalysts: protectedProcedure
-      .input(z.object({ region: z.enum(["EMEA", "APAC", "AMER"]).optional() }))
+      .input(z.object({ region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]).optional() }))
       .query(async ({ input }) => {
         const today = new Date().toISOString().split("T")[0];
         let query = `SELECT DISTINCT s.analystName, s.shiftType, t.email, t.region, t.smeProducts
@@ -1435,6 +1466,64 @@ export const cmsRouter = router({
         } catch (_) {
           return { byTemplate: [], overall: { totalCases: 0, avgHours: 0, avgCost: 0, totalCost: 0, avgRate: 0 }, byRegion: [] };
         }
+      }),
+  }),
+
+  // ─── CADENCE SCHEDULES ──────────────────────────────────────────────────────
+  schedules: router({
+    list: protectedProcedure.query(async () => {
+      const db = await getDb();
+      if (!db) return [];
+      return db.select().from(caseSchedules).orderBy(desc(caseSchedules.nextRunDate));
+    }),
+
+    create: protectedProcedure
+      .input(z.object({
+        templateId: z.number(),
+        title: z.string().min(1).max(512),
+        cadence: z.enum(["daily", "weekly", "bi_weekly", "monthly", "every_2_days", "every_3_days", "quarterly", "yearly"]),
+        region: z.enum(["EMEA", "APAC", "AMER", "LATAM", "Global"]),
+        assignee: z.string().max(256).optional(),
+        assigneeEmail: z.string().max(320).optional(),
+        priority: z.enum(["regular", "high"]).optional(),
+        startDate: z.date(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        await db.insert(caseSchedules).values({
+          ...input,
+          nextRunDate: input.startDate,
+          isActive: true,
+          createdBy: ctx.user.id,
+        });
+        return { success: true };
+      }),
+
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        cadence: z.enum(["daily", "weekly", "bi_weekly", "monthly", "every_2_days", "every_3_days", "quarterly", "yearly"]).optional(),
+        assignee: z.string().max(256).optional(),
+        assigneeEmail: z.string().max(320).optional(),
+        priority: z.enum(["regular", "high"]).optional(),
+        isActive: z.boolean().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        const { id, ...rest } = input;
+        await db.update(caseSchedules).set(rest).where(eq(caseSchedules.id, id));
+        return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        await db.delete(caseSchedules).where(eq(caseSchedules.id, input.id));
+        return { success: true };
       }),
   }),
 

@@ -274,6 +274,10 @@ export const cases = mysqlTable("cases", {
   isMonitoring: boolean("isMonitoring").default(false),
   isLis: boolean("isLis").default(false),             // Legal Information Sharing
   razorEntryId: int("razor_entry_id"),               // RAZOR OSINT entry ID if escalated
+  templateId: int("templateId"),                      // FK to caseTemplates.id
+  templateChecklist: json("templateChecklist").$type<string[]>(),  // review checklist from template
+  templateSearchReqs: json("templateSearchReqs").$type<string[]>(), // search requirements from template
+  checklistProgress: json("checklistProgress").$type<boolean[]>(), // analyst progress on checklist
   createdBy: int("createdBy"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
@@ -1446,6 +1450,28 @@ export const analystSchedules = mysqlTable("analyst_schedules", {
 });
 export type AnalystSchedule = typeof analystSchedules.$inferSelect;
 export type InsertAnalystSchedule = typeof analystSchedules.$inferInsert;
+
+// ─── CASE SCHEDULES (Recurring / Cadence Work) ──────────────────────────────
+export const caseSchedules = mysqlTable("case_schedules", {
+  id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
+  templateId: int("templateId").notNull(),
+  title: varchar("title", { length: 512 }).notNull(),
+  cadence: mysqlEnum("cadence", ["daily", "weekly", "bi_weekly", "monthly", "every_2_days", "every_3_days", "quarterly", "yearly"]).notNull(),
+  region: mysqlEnum("region", ["EMEA", "APAC", "AMER", "LATAM", "Global"]).notNull(),
+  assignee: varchar("assignee", { length: 256 }),
+  assigneeEmail: varchar("assigneeEmail", { length: 320 }),
+  priority: mysqlEnum("priority", ["regular", "high"]).default("regular"),
+  startDate: timestamp("startDate").notNull(),
+  nextRunDate: timestamp("nextRunDate").notNull(),
+  lastRunDate: timestamp("lastRunDate"),
+  isActive: boolean("isActive").default(true).notNull(),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type CaseSchedule = typeof caseSchedules.$inferSelect;
+export type InsertCaseSchedule = typeof caseSchedules.$inferInsert;
 
 // ─── KYC / AML PROFILES ───────────────────────────────────────────────────────
 export const kycProfiles = mysqlTable("kyc_profiles", {
