@@ -1990,3 +1990,60 @@ export const playbookTemplates = mysqlTable("playbook_templates", {
 });
 export type PlaybookTemplate = typeof playbookTemplates.$inferSelect;
 export type InsertPlaybookTemplate = typeof playbookTemplates.$inferInsert;
+
+// ─── UNIFIED TEMPLATE SYSTEM (Copy-on-Write) ────────────────────────────────
+// platform_templates: master/system templates that ship with the platform.
+// Teams get editable copies in tenant_templates; edits never touch the originals.
+
+export const platformTemplates = mysqlTable("platform_templates", {
+  id: int("id").autoincrement().primaryKey(),
+  /** Template category: case, report, playbook, review, search, sop */
+  category: varchar("category", { length: 64 }).notNull(),
+  /** Sub-category for grouping within a category */
+  subCategory: varchar("subCategory", { length: 128 }),
+  /** Human-readable name */
+  name: varchar("name", { length: 512 }).notNull(),
+  /** Description / overview */
+  description: text("description"),
+  /** Structured template content as JSON (sections, steps, checklists, etc.) */
+  content: json("content"),
+  /** Service type linkage (IR, DDRS, ORP, RA, FinCrime, Crypto, Monitoring, etc.) */
+  serviceType: varchar("serviceType", { length: 64 }),
+  /** Extra metadata as JSON (SLA, PHC, severity, MITRE IDs, etc.) */
+  metadata: json("metadata"),
+  /** Version string */
+  version: varchar("version", { length: 32 }).default("1.0"),
+  /** Whether this template is active/visible */
+  isActive: boolean("isActive").default(true),
+  /** System-level: true = shipped with platform, false = user-created at platform level */
+  isSystem: boolean("isSystem").default(true),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type PlatformTemplate = typeof platformTemplates.$inferSelect;
+export type InsertPlatformTemplate = typeof platformTemplates.$inferInsert;
+
+export const tenantTemplates = mysqlTable("tenant_templates", {
+  id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
+  /** FK to platform_templates.id — null if created from scratch by the team */
+  sourceTemplateId: int("sourceTemplateId"),
+  /** Template category: case, report, playbook, review, search, sop */
+  category: varchar("category", { length: 64 }).notNull(),
+  subCategory: varchar("subCategory", { length: 128 }),
+  name: varchar("name", { length: 512 }).notNull(),
+  description: text("description"),
+  /** Editable copy of the template content (JSON) */
+  content: json("content"),
+  serviceType: varchar("serviceType", { length: 64 }),
+  metadata: json("metadata"),
+  version: varchar("version", { length: 32 }).default("1.0"),
+  isActive: boolean("isActive").default(true),
+  /** Who last edited this template */
+  editedById: int("editedById"),
+  editedByName: varchar("editedByName", { length: 256 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type TenantTemplate = typeof tenantTemplates.$inferSelect;
+export type InsertTenantTemplate = typeof tenantTemplates.$inferInsert;

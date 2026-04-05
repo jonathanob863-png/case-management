@@ -1981,3 +1981,28 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Audit all hardcoded templates, seed data, playbook definitions, and static content arrays in server routers
 - [ ] Surface hidden templates/drafts to a user-editable admin UI (Template Manager)
 - [ ] Update all documentation and templates to reflect current system state
+
+## Team-Editable Template System (Copy-on-Write)
+- [x] Audit all template/seed data sources: case_templates, report templates, IR playbooks, SOP templates, search configs, workflow stages
+- [x] Create platform_templates table for master/system templates (read-only defaults)
+- [x] Create tenant_templates table for team-editable copies (copy-on-write from platform_templates)
+- [x] Build copy-on-write logic: first edit clones system template into tenant copy
+- [x] Build Template Manager admin UI: browse, edit, duplicate, create new templates
+- [x] Support template categories: Case Templates, Report Templates, IR Playbooks, SOP Templates, Search Configs
+- [x] Allow teams to create brand new templates from scratch
+- [x] Ensure tenant edits never impact system defaults or other tenants
+- [x] Wire template resolution: tenant template > system template fallback
+
+## Auto-Screening on Case Creation
+- [x] Wire auto-sanctions screening trigger when new case is created
+- [x] Wire auto-corporate lookup trigger when DDRS-type case is created
+- [x] Show screening results in case detail panel (via case activity log)
+
+## RAZOR Intelligence Enhancement
+- [x] Integrate map component into RAZOR Central Command dashboard
+- [x] Link service request → case → RAZOR entry plotting pipeline
+- [x] Plot RAZOR entries on map with category-based markers
+- [x] Align RAZOR dashboards (Central Command, Monitors, Escalations) with consistent layout
+- [x] Cross-link from case detail to RAZOR map view (razorEntryId on cases)
+- [x] Add template selector to RAZOR escalation dialog
+- [ ] Add geospatial filtering on RAZOR map (region, threat type, date range)

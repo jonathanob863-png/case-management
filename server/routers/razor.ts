@@ -1315,6 +1315,90 @@ export const razorRouter = router({
         };
       } finally { await conn.end(); }
     }),
+
+  // ── Request → RAZOR Pipeline ──────────────────────────────────────────────
+  /** Create a RAZOR OSINT entry from a service request */
+  createFromRequest: protectedProcedure
+    .input(z.object({
+      requestId: z.number(),
+      monitorId: z.string().max(64).optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const conn = await getRawConn();
+      try {
+        // Fetch the service request
+        const [[sr]] = await conn.execute(
+          `SELECT id, requestRef, requesterName, requestType, priority, region, subjectName, subjectType, subjectRegion, sr_title, sr_description, linkedCaseId FROM service_requests WHERE id = ?`,
+          [input.requestId]
+        ) as any[];
+        if (!sr) throw new TRPCError({ code: 'NOT_FOUND', message: 'Service request not found' });
+
+        const title = (sr as any).sr_title || (sr as any).subjectName || `Request ${(sr as any).requestRef}`;
+        const summary = (sr as any).sr_description || `Service request ${(sr as any).requestRef} — ${(sr as any).requestType}`;
+        const region = (sr as any).subjectRegion || (sr as any).region || 'GLOBAL';
+        const severity = (sr as any).priority === 'critical' ? 'critical' : (sr as any).priority === 'high' ? 'high' : 'medium';
+        const monitorId = input.monitorId || 'service-requests';
+        const now = Date.now();
+
+        // Create OSINT entry
+        await conn.execute(
+          `INSERT INTO razor_osint_entries (monitor_id, title, summary, severity, region, source, source_url, location, created_by, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [monitorId, title, summary, severity, region, `Service Request: ${(sr as any).requestRef}`, null, (sr as any).subjectRegion || null, ctx.user.openId, now]
+        );
+
+        // Get the new entry ID
+        const [[newEntry]] = await conn.execute(`SELECT LAST_INSERT_ID() as id`) as any[];
+        const entryId = (newEntry as any).id;
+
+        // Link the service request to the RAZOR entry
+        await conn.execute(
+          `UPDATE service_requests SET additionalNotes = CONCAT(COALESCE(additionalNotes, ''), ?) WHERE id = ?`,
+          [`\n[RAZOR Entry #${entryId} created at ${new Date(now).toISOString()}]`, input.requestId]
+        );
+
+        return { success: true, entryId, title };
+      } finally { await conn.end(); }
+    }),
+
+  /** Get service requests that can be linked to RAZOR */
+  getLinkedRequests: protectedProcedure
+    .input(z.object({ limit: z.number().min(1).max(100).optional() }))
+    .query(async ({ input }) => {
+      const conn = await getRawConn();
+      try {
+        const [rows] = await conn.execute(
+          `SELECT id, requestRef, requesterName, requestType, priority, region, subjectName, subjectType, sr_title, sr_status, createdAt
+           FROM service_requests
+           WHERE sr_status IN ('approved', 'active') AND deletedAt IS NULL
+           ORDER BY createdAt DESC LIMIT ?`,
+          [input.limit ?? 20]
+        );
+        return (rows as any[]).map(r => ({
+          id: r.id, requestRef: r.requestRef, requesterName: r.requesterName,
+          requestType: r.requestType, priority: r.priority, region: r.region,
+          subjectName: r.subjectName, subjectType: r.subjectType,
+          title: r.sr_title, status: r.sr_status, createdAt: r.createdAt,
+        }));
+      } finally { await conn.end(); }
+    }),
+
+  /** Get cases linked to RAZOR entries */
+  getLinkedCases: protectedProcedure
+    .input(z.object({ limit: z.number().min(1).max(100).optional() }))
+    .query(async ({ input }) => {
+      const conn = await getRawConn();
+      try {
+        const [rows] = await conn.execute(
+          `SELECT c.id, c.caseRef, c.title, c.status, c.priority, c.region, c.serviceType, c.analyst, c.createdAt, c.razor_entry_id
+           FROM cases c
+           WHERE c.razor_entry_id IS NOT NULL AND c.deletedAt IS NULL
+           ORDER BY c.createdAt DESC LIMIT ?`,
+          [input.limit ?? 20]
+        );
+        return rows as any[];
+      } finally { await conn.end(); }
+    }),
 });
 
 // ─── RSS Feed Source Management (appended) ────────────────────────────────────

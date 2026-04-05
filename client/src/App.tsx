@@ -139,6 +139,7 @@ const NistAudit = lazy(() => import("./pages/NistAudit"));
 const Soc2Audit = lazy(() => import("./pages/Soc2Audit"));
 const SoxAudit = lazy(() => import("./pages/SoxAudit"));
 const TrainingPortal = lazy(() => import("./pages/TrainingPortal"));
+const TemplateManager = lazy(() => import("./pages/TemplateManager"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -227,7 +228,8 @@ function AuthenticatedApp() {
           <Route path={"/analyst-queue"} component={AnalystQueue} />
           <Route path={"/search-builder"} component={SearchBuilder} />
           <Route path={"/bulk-team-upload"} component={BulkTeamUpload} />
-          <Route path={"/report-templates"} component={ReportTemplateManager} />
+           <Route path={"/report-templates"} component={ReportTemplateManager} />
+          <Route path={"/template-manager"} component={TemplateManager} />
           <Route path={"/review-workflow"} component={ReviewWorkflow} />
           <Route path={"/cost-scorecard"} component={ScoreCardDashboard} />
           <Route path={"/supply-chain"} component={SupplyChainInvestigations} />

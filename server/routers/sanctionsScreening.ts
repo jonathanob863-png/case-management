@@ -32,7 +32,7 @@ interface ScreeningMatch {
  * Uses AI to simulate comprehensive screening when external APIs are unavailable.
  * In production, this would call the OpenSanctions yente API.
  */
-async function screenEntity(
+export async function screenEntity(
   name: string,
   type: "person" | "company" | "vessel" | "other"
 ): Promise<{ matches: ScreeningMatch[]; dataSources: string[] }> {

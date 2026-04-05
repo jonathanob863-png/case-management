@@ -98,6 +98,7 @@ import {
   FolderLock,
   ListChecks,
   FileStack,
+  Blocks,
   CheckCircle2,
   Upload,
   DollarSign,
@@ -211,6 +212,7 @@ const NAV_GROUPS = [
       { icon: Bell,         label: "Notification Rules",  path: "/notification-rules" },
       { icon: Zap,          label: "Integrations",        path: "/workspace-integrations" },
       { icon: Building2,    label: "Build Your Platform",  path: "/build-your-own" },
+      { icon: Blocks,        label: "Template Manager",    path: "/template-manager" },
     ],
   },
   {

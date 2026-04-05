@@ -55,6 +55,110 @@ function timeAgo(ts: number): string {
 
 // ── Sub-views ────────────────────────────────────────────────────────────────
 
+/** Compact inline map for Central Command */
+function CentralCommandMiniMap({ feed }: { feed: any[] }) {
+  const mapRef = useRef<google.maps.Map | null>(null);
+  const markersRef = useRef<any[]>([]);
+
+  const geoEntries = feed.filter((e: any) => e.lat && e.lng);
+
+  const plotMarkers = useCallback((map: google.maps.Map) => {
+    markersRef.current.forEach(m => { try { m.map = null; } catch {} });
+    markersRef.current = [];
+    const COLORS: Record<string, string> = { critical: "#ef4444", high: "#f97316", medium: "#eab308", low: "#6b7280" };
+    geoEntries.forEach((entry: any) => {
+      const color = COLORS[entry.severity] ?? "#6b7280";
+      const pinEl = document.createElement("div");
+      pinEl.style.cssText = `width:${entry.severity === 'critical' ? 14 : 10}px;height:${entry.severity === 'critical' ? 14 : 10}px;border-radius:50%;background:${color};border:1.5px solid rgba(255,255,255,0.6);box-shadow:0 0 6px ${color}80;cursor:pointer;`;
+      const marker = new google.maps.marker.AdvancedMarkerElement({ map, position: { lat: Number(entry.lat), lng: Number(entry.lng) }, content: pinEl });
+      markersRef.current.push(marker);
+    });
+  }, [geoEntries]);
+
+  const handleMapReady = useCallback((map: google.maps.Map) => {
+    mapRef.current = map;
+    map.setOptions({
+      styles: [
+        { elementType: "geometry", stylers: [{ color: "#1a1f2e" }] },
+        { elementType: "labels.text.stroke", stylers: [{ color: "#1a1f2e" }] },
+        { elementType: "labels.text.fill", stylers: [{ color: "#6b7280" }] },
+        { featureType: "administrative", elementType: "geometry.stroke", stylers: [{ color: "#374151" }] },
+        { featureType: "road", stylers: [{ visibility: "off" }] },
+        { featureType: "water", elementType: "geometry", stylers: [{ color: "#0f172a" }] },
+        { featureType: "poi", stylers: [{ visibility: "off" }] },
+      ],
+      disableDefaultUI: true,
+      zoomControl: true,
+    });
+    plotMarkers(map);
+  }, [plotMarkers]);
+
+  useEffect(() => { if (mapRef.current) plotMarkers(mapRef.current); }, [geoEntries.length, plotMarkers]);
+
+  if (geoEntries.length === 0) {
+    return (
+      <div className="flex items-center justify-center h-[260px] text-muted-foreground text-xs">
+        <MapPin size={16} className="mr-2 opacity-40" /> No geo-tagged entries to plot
+      </div>
+    );
+  }
+
+  return (
+    <MapView className="w-full h-[260px]" initialCenter={{ lat: 20, lng: 0 }} initialZoom={2} onMapReady={handleMapReady} />
+  );
+}
+
+/** Request Pipeline panel — shows approved service requests with one-click RAZOR entry creation */
+function RequestPipelinePanel() {
+  const { data: requests = [], isLoading } = trpc.razor.getLinkedRequests.useQuery({ limit: 10 });
+  const createFromReq = trpc.razor.createFromRequest.useMutation();
+  const utils = trpc.useUtils();
+
+  const handleCreate = async (reqId: number) => {
+    try {
+      const result = await createFromReq.mutateAsync({ requestId: reqId });
+      toast.success(`RAZOR entry #${result.entryId} created from request`);
+      utils.razor.getLinkedRequests.invalidate();
+      utils.razor.getOsintFeed.invalidate();
+      utils.razor.getDashboardStats.invalidate();
+    } catch { toast.error("Failed to create RAZOR entry"); }
+  };
+
+  const PRIORITY_COLORS: Record<string, string> = { critical: "text-red-400", high: "text-orange-400", medium: "text-yellow-400", low: "text-muted-foreground" };
+
+  if (isLoading) return <div className="flex items-center justify-center h-[260px] text-muted-foreground text-xs"><RefreshCw size={14} className="animate-spin mr-2" /> Loading requests...</div>;
+  if (requests.length === 0) return <div className="flex items-center justify-center h-[260px] text-muted-foreground text-xs"><Send size={16} className="mr-2 opacity-40" /> No approved requests pending</div>;
+
+  return (
+    <div className="divide-y divide-gray-800 max-h-[260px] overflow-y-auto">
+      {requests.map((req: any) => (
+        <div key={req.id} className="px-4 py-2.5 hover:bg-card/50 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-medium text-foreground truncate">{req.title || req.subjectName || req.requestRef}</span>
+              <span className={`text-[10px] font-semibold uppercase ${PRIORITY_COLORS[req.priority] ?? 'text-muted-foreground'}`}>{req.priority}</span>
+            </div>
+            <div className="flex items-center gap-2 mt-0.5 text-[10px] text-muted-foreground">
+              <span>{req.requestRef}</span>
+              <span>{req.requestType}</span>
+              {req.region && <span>{req.region}</span>}
+            </div>
+          </div>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-6 text-[10px] text-cyan-400 hover:bg-cyan-900/20 px-2 shrink-0"
+            disabled={createFromReq.isPending}
+            onClick={() => handleCreate(req.id)}
+          >
+            <Zap size={9} className="mr-1" /> Plot
+          </Button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
   stats: any;
   feed: any[];
@@ -183,6 +287,32 @@ function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
           ))}
         </div>
       </div>
+      {/* Inline Mini-Map + Request Pipeline — side by side */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Mini Geo Map */}
+        <div className="bg-background border border-border rounded-lg overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-2.5 border-b border-border">
+            <div className="flex items-center gap-2">
+              <MapPin size={14} className="text-primary" />
+              <span className="text-sm font-semibold text-foreground">Threat Map</span>
+              <span className="text-[10px] text-muted-foreground">{feed.filter((e: any) => e.lat && e.lng).length} plotted</span>
+            </div>
+          </div>
+          <CentralCommandMiniMap feed={feed} />
+        </div>
+
+        {/* Request Pipeline */}
+        <div className="bg-background border border-border rounded-lg overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-2.5 border-b border-border">
+            <div className="flex items-center gap-2">
+              <Send size={14} className="text-cyan-400" />
+              <span className="text-sm font-semibold text-foreground">Request Pipeline</span>
+            </div>
+          </div>
+          <RequestPipelinePanel />
+        </div>
+      </div>
+
       {/* AI Pattern Analysis Panel */}
       <div className="bg-background border border-border rounded-lg p-4">
         <div className="flex items-center justify-between mb-3">
@@ -1492,7 +1622,7 @@ export default function Razor() {
 
   // Lifted escalate-to-case state so both CentralCommand and MonitorDetail can share the dialog
   const [globalEscalateEntry, setGlobalEscalateEntry] = useState<any | null>(null);
-  const [globalCaseForm, setGlobalCaseForm] = useState<{ title: string; region: 'EMEA' | 'APAC' | 'AMER'; priority: 'high' | 'regular'; notes: string }>({ title: '', region: 'EMEA', priority: 'regular', notes: '' });
+  const [globalCaseForm, setGlobalCaseForm] = useState<{ title: string; region: 'EMEA' | 'APAC' | 'AMER'; priority: 'high' | 'regular'; notes: string; template: string }>({ title: '', region: 'EMEA', priority: 'regular', notes: '', template: 'Due Diligence' });
   const globalCreateCaseMut = trpc.cms.cases.create.useMutation();
   const globalUpdateEntry = trpc.razor.updateOsintEntry.useMutation();
   const globalUtils = trpc.useUtils();
@@ -1504,6 +1634,7 @@ export default function Razor() {
       region: regionMap[entry.region] ?? 'EMEA',
       priority: (entry.severity === 'critical' || entry.severity === 'high') ? 'high' : 'regular',
       notes: `RAZOR Entry #${entry.id}\nMonitor: ${entry.monitor_id ?? 'N/A'}\nSeverity: ${entry.severity}\nLocation: ${entry.location ?? 'N/A'}\n\n${entry.summary ?? ''}`,
+      template: 'Due Diligence',
     });
     setGlobalEscalateEntry(entry);
   };
@@ -1511,7 +1642,7 @@ export default function Razor() {
   const confirmGlobalEscalate = async () => {
     if (!globalEscalateEntry || !globalCaseForm.title.trim()) return;
     try {
-      await globalCreateCaseMut.mutateAsync({ title: globalCaseForm.title, region: globalCaseForm.region, priority: globalCaseForm.priority, notes: globalCaseForm.notes, template: 'Due Diligence' });
+      await globalCreateCaseMut.mutateAsync({ title: globalCaseForm.title, region: globalCaseForm.region, priority: globalCaseForm.priority, notes: globalCaseForm.notes, template: globalCaseForm.template, razorEntryId: globalEscalateEntry.id });
       await globalUpdateEntry.mutateAsync({ id: globalEscalateEntry.id, escalated: true });
       globalUtils.razor.getOsintFeed.invalidate();
       globalUtils.razor.getDashboardStats.invalidate();
@@ -1656,6 +1787,24 @@ export default function Razor() {
                 className="bg-card border-border text-foreground text-sm"
                 placeholder="Case title..."
               />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1 block">Case Template</Label>
+              <Select value={globalCaseForm.template} onValueChange={(v: string) => setGlobalCaseForm(f => ({ ...f, template: v }))}>
+                <SelectTrigger className="bg-card border-border text-foreground text-sm h-8">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-card border-border">
+                  <SelectItem value="Due Diligence">Due Diligence</SelectItem>
+                  <SelectItem value="Investigation">Investigation</SelectItem>
+                  <SelectItem value="Risk Assessment">Risk Assessment</SelectItem>
+                  <SelectItem value="Financial Crime">Financial Crime</SelectItem>
+                  <SelectItem value="Crypto">Crypto</SelectItem>
+                  <SelectItem value="Online Risk Profile">Online Risk Profile</SelectItem>
+                  <SelectItem value="Executive Protection">Executive Protection</SelectItem>
+                  <SelectItem value="Monitoring">Monitoring</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>

@@ -110,6 +110,7 @@ export const cmsRouter = router({
         notes: z.string().max(100000).optional(),
         isMonitoring: z.boolean().optional(),
         isLis: z.boolean().optional(),
+        razorEntryId: z.number().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
@@ -154,6 +155,86 @@ export const cmsRouter = router({
           }
         })();
         
+        // ── Auto-Sanctions Screening (fire-and-forget) ────────────────────────
+        (async () => {
+          try {
+            const caseRow = await db.select().from(cases).where(eq(cases.caseRef, caseRef)).limit(1);
+            if (caseRow.length === 0) return;
+            const caseData = caseRow[0];
+            // Extract subject name from title (common pattern: "Subject Name - Description")
+            const subjectName = caseData.title.split(' - ')[0].split(' – ')[0].trim();
+            if (!subjectName || subjectName.length < 2) return;
+
+            // Determine entity type from template/serviceType
+            const svcType = caseData.serviceType ?? '';
+            const entityType: 'person' | 'company' | 'other' = 
+              svcType.includes('DDRS') ? 'company' : 
+              svcType.includes('FinCrime') || svcType.includes('Crypto') ? 'other' : 'person';
+
+            // Run screening
+            const { screenEntity } = await import('./sanctionsScreening');
+            const { matches, dataSources } = await screenEntity(subjectName, entityType);
+            const matchCount = matches.length;
+            const highestScore = matchCount > 0 ? Math.max(...matches.map(m => m.score)) : 0;
+            const result = matchCount === 0 ? 'clear' : highestScore >= 80 ? 'hit' : 'potential';
+
+            await rawExecute(
+              `INSERT INTO sanctions_screenings 
+               (subjectType, subjectName, caseId, matchCount, highestScore, result, matchDetails, dataSources, gdprConsent, screenedBy, screenedByUserId)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 'System (Auto)', 0)`,
+              [entityType, subjectName, caseData.id, matchCount, highestScore, result, JSON.stringify(matches), JSON.stringify(dataSources)]
+            );
+
+            // Add a case note about the screening result
+            const statusEmoji = result === 'clear' ? '✅' : result === 'hit' ? '🚨' : '⚠️';
+            await db.insert(caseNotes).values({
+              caseId: caseData.id,
+              note: `${statusEmoji} **Auto-Sanctions Screening:** ${subjectName}\n- Result: ${result.toUpperCase()}\n- Matches: ${matchCount}\n- Highest Score: ${highestScore}%\n- Sources: ${dataSources.length} databases checked`,
+              createdBy: 0,
+              createdAt: new Date(),
+            });
+            console.log(`[AutoScreen] Case ${caseRef}: ${result} (${matchCount} matches)`);
+          } catch (err) {
+            console.error('[AutoScreen Error]', err);
+          }
+        })();
+
+        // ── Auto-Corporate Lookup for DDRS cases (fire-and-forget) ────────────
+        (async () => {
+          try {
+            const caseRow = await db.select().from(cases).where(eq(cases.caseRef, caseRef)).limit(1);
+            if (caseRow.length === 0) return;
+            const caseData = caseRow[0];
+            const svcType = caseData.serviceType ?? '';
+            if (!svcType.includes('DDRS')) return; // Only for DDRS cases
+
+            const companyName = caseData.title.split(' - ')[0].split(' – ')[0].trim();
+            if (!companyName || companyName.length < 2) return;
+
+            const { runCorporateLookup } = await import('./corporateRegistry');
+            const profile = await runCorporateLookup(companyName);
+            if (!profile) return;
+
+            // Store lookup result
+            await rawExecute(
+              `INSERT INTO corporate_lookups (company_name, jurisdiction, profile_json, looked_up_by, created_at)
+               VALUES (?, ?, ?, 'System (Auto)', ?)`,
+              [companyName, profile.jurisdiction ?? null, JSON.stringify(profile), Date.now()]
+            );
+
+            // Add case note
+            await db.insert(caseNotes).values({
+              caseId: caseData.id,
+              note: `🏢 **Auto-Corporate Lookup:** ${companyName}\n- Status: ${profile.status ?? 'Unknown'}\n- Jurisdiction: ${profile.jurisdiction ?? 'N/A'}\n- Directors: ${profile.directors?.length ?? 0}\n- Type: ${profile.companyType ?? 'N/A'}`,
+              createdBy: 0,
+              createdAt: new Date(),
+            });
+            console.log(`[AutoCorpLookup] Case ${caseRef}: ${companyName} — ${profile.status}`);
+          } catch (err) {
+            console.error('[AutoCorpLookup Error]', err);
+          }
+        })();
+
         await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true, caseRef };
       }),

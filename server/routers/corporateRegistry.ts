@@ -13,6 +13,31 @@ async function getRawConn() {
 }
 import { TRPCError } from "@trpc/server";
 
+/**
+ * Standalone corporate lookup function for use by auto-triggers.
+ * Does NOT store the result — caller is responsible for persistence.
+ */
+export async function runCorporateLookup(companyName: string, jurisdiction?: string): Promise<any | null> {
+  try {
+    const prompt = `You are a corporate intelligence analyst. Generate a comprehensive company profile for due diligence purposes.\n\nCompany: ${companyName}\n${jurisdiction ? `Jurisdiction: ${jurisdiction}` : ""}\n\nReturn a JSON object with: companyName, tradingNames, companyNumber, jurisdiction, status, incorporationDate, companyType, registeredAddress, industry, directors (array with name, role, appointedDate, nationality, otherDirectorships), personsOfSignificantControl (array with name, natureOfControl, shareholding), financialSummary (lastFiledAccounts, revenue, employees, netAssets), filingHistory (array with date, type, description), riskIndicators (array of strings), relatedEntities (array with name, relationship), summary.`;
+    const response = await invokeLLM({
+      messages: [
+        { role: "system", content: "You are a corporate registry analyst. Return ONLY valid JSON, no markdown." },
+        { role: "user", content: prompt },
+      ],
+    });
+    const rawContent = response.choices?.[0]?.message?.content;
+    if (!rawContent) return null;
+    const content = typeof rawContent === "string" ? rawContent : JSON.stringify(rawContent);
+    // Try to parse, stripping markdown fences if present
+    const cleaned = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+    return JSON.parse(cleaned);
+  } catch (err) {
+    console.error('[runCorporateLookup Error]', err);
+    return null;
+  }
+}
+
 export const corporateRegistryRouter = router({
   /**
    * AI-powered company lookup — generates a structured corporate profile
