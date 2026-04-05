@@ -94,7 +94,7 @@ export default function RequesterPortal() {
             className="text-2xl font-bold mb-2 tracking-widest"
             style={{ fontFamily: "'Sora', sans-serif", color: "var(--foreground)", letterSpacing: "0.15em" }}
           >
-            TriveraCore
+            Team Operations Portal
           </h1>
           <p className="text-sm mb-1" style={{ color: "var(--muted-foreground)" }}>
             Request Portal
@@ -114,7 +114,7 @@ export default function RequesterPortal() {
             className="mt-4 text-xs underline"
             style={{ color: "#334155" }}
           >
-            ← Back to TriveraCore
+            ← Back to Team Operations Portal
           </button>
         </div>
       </div>
@@ -151,7 +151,7 @@ export default function RequesterPortal() {
                 letterSpacing: "0.15em",
               }}
             >
-              TriveraCore
+              Team Operations Portal
             </span>
             <span className="text-xs ml-2" style={{ color: "#475569" }}>
               Request Portal
@@ -442,7 +442,7 @@ export default function RequesterPortal() {
         className="text-center py-4 text-xs"
         style={{ color: "#1e293b", borderTop: "1px solid rgba(255,255,255,0.04)" }}
       >
-        TriveraCore Request Portal · Confidential
+        Team Operations Portal Request Portal · Confidential
       </footer>
     </div>
   );

@@ -1013,7 +1013,7 @@ export const financialInvestigationsRouter = router({
             if (pepMatch || sanctionsMatch) {
               const { notifyOwner } = await import('../_core/notification.js');
               await notifyOwner({
-                title: `[TriveraCore] Batch Screen: Match Found — ${report.subject_name}`,
+                title: `[Team Operations Portal] Batch Screen: Match Found — ${report.subject_name}`,
                 content: `Report #${reportId} (${report.subject_name}) returned: ${pepMatch ? 'PEP MATCH' : ''}${pepMatch && sanctionsMatch ? ' + ' : ''}${sanctionsMatch ? 'SANCTIONS MATCH' : ''}. Review required.`,
               });
             }

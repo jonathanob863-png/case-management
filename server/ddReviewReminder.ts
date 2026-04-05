@@ -69,7 +69,7 @@ export async function runDDReviewReminder(): Promise<{ checked: number; notified
       content += `> **Priority:** ${criticalCount} critical-risk and ${highCount} high-risk reports require immediate re-screening.\n`;
     }
 
-    content += `\nPlease log into TriveraCore → Financial Investigations → Due Diligence to action these reviews.`;
+    content += `\nPlease log into Team Operations Portal → Financial Investigations → Due Diligence to action these reviews.`;
 
     const title = overdue.length > 0
       ? `⚠️ ${overdue.length} Overdue DD Review${overdue.length !== 1 ? "s" : ""} — Action Required`

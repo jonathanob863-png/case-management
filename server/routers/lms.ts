@@ -432,15 +432,15 @@ export const lmsRouter = router({
         if (pdfBuffer) {
           await sendEmailNotification({
             to: userEmail,
-            subject: `🎓 Your TriveraCore Certificate — ${track.title}`,
-            bodyText: `Congratulations! You have successfully completed the ${track.title} on TriveraCore. Your certificate ID is: ${certId}`,
+            subject: `🎓 Your Team Operations Portal Certificate — ${track.title}`,
+            bodyText: `Congratulations! You have successfully completed the ${track.title} on Team Operations Portal. Your certificate ID is: ${certId}`,
             bodyHtml: `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;background:#060a12;color:#e2e8f0;padding:32px;border-radius:12px">
               <h2 style="color:#60a5fa">Congratulations, ${ctx.user.name ?? 'Learner'}!</h2>
-              <p>You have successfully completed the <strong>${track.title}</strong> on TriveraCore.</p>
+              <p>You have successfully completed the <strong>${track.title}</strong> on Team Operations Portal.</p>
               <p>Your certificate is attached to this email. Your certificate ID is: <code style="color:#60a5fa">${certId}</code></p>
               <p style="color:#64748b;font-size:12px">This certificate can be verified at any time using your certificate ID.</p>
             </div>`,
-            attachments: [{ filename: `TriveraCore-Certificate-${certId}.pdf`, content: pdfBuffer, contentType: 'application/pdf' }],
+            attachments: [{ filename: `Team Operations Portal-Certificate-${certId}.pdf`, content: pdfBuffer, contentType: 'application/pdf' }],
           }).catch(() => {});
         }
       }

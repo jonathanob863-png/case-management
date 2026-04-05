@@ -424,7 +424,7 @@ export default function Scorecard() {
     setAlertingRegion(region);
     notifyOwnerMut.mutate({
       title: `⚠️ Scorecard Alert — ${region} underperforming (${selectedWeek})`,
-      content: `Region ${region} has ${underKpis.length} KPI${underKpis.length !== 1 ? "s" : ""} below 70% of target for ${selectedWeek}:\n\n${kpiList}\n\nPlease review in the TriveraCore.`,
+      content: `Region ${region} has ${underKpis.length} KPI${underKpis.length !== 1 ? "s" : ""} below 70% of target for ${selectedWeek}:\n\n${kpiList}\n\nPlease review in the Team Operations Portal.`,
     });
   }
 

@@ -28,7 +28,7 @@ export const workspaceSharingRouter = router({
     return {
       currentWorkspace: {
         id: 0,
-        name: "TriveraCore Main Workspace",
+        name: "Team Operations Portal Main Workspace",
         plan: "enterprise",
         isMain: true,
       },

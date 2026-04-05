@@ -409,7 +409,7 @@ export default function WorkspaceLayout({
               <Shield className="h-7 w-7 text-primary" />
             </div>
             <div className="text-center">
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">TriveraCore</h1>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">Team Operations Portal</h1>
               <p className="text-sm text-muted-foreground mt-1">Intelligence Operations Platform</p>
             </div>
             <p className="text-sm text-center text-muted-foreground max-w-xs">
@@ -421,7 +421,7 @@ export default function WorkspaceLayout({
             size="lg"
             className="w-full font-semibold"
           >
-            Sign in to TriveraCore
+            Sign in to Team Operations Portal
           </Button>
         </div>
       </div>
@@ -605,7 +605,7 @@ function WorkspaceLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
 
               {!isCollapsed && (
                 <div className="flex items-center gap-2 flex-1 min-w-0">
-                  <span className="font-bold text-sm tracking-tight text-foreground truncate">TriveraCore</span>
+                  <span className="font-bold text-sm tracking-tight text-foreground truncate">Team Operations Portal</span>
                 </div>
               )}
             </div>
@@ -891,7 +891,7 @@ function WorkspaceLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
                 onClick={goHome}
                 className="text-muted-foreground hover:text-foreground transition-colors font-medium"
               >
-                TriveraCore
+                Team Operations Portal
               </button>
               {currentWorkspace && activeWorkspace !== "cases" && (
                 <>

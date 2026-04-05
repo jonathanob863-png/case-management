@@ -120,7 +120,7 @@ export default function RequestStatus() {
             This page requires a status token in the URL. Check the link in your confirmation email.
           </p>
           <a href="/" className="text-primary hover:text-primary text-sm flex items-center justify-center gap-1">
-            <Home size={14} /> Return to TriveraCore
+            <Home size={14} /> Return to Team Operations Portal
           </a>
         </div>
       </div>
@@ -148,7 +148,7 @@ export default function RequestStatus() {
             The status token in this link is invalid or has expired. Please check your confirmation email for the correct link.
           </p>
           <a href="/" className="text-primary hover:text-primary text-sm flex items-center justify-center gap-1">
-            <Home size={14} /> Return to TriveraCore
+            <Home size={14} /> Return to Team Operations Portal
           </a>
         </div>
       </div>
@@ -175,7 +175,7 @@ export default function RequestStatus() {
               <Shield size={16} className="text-foreground" />
             </div>
             <div>
-              <span className="text-foreground font-bold text-sm tracking-widest">TriveraCore</span>
+              <span className="text-foreground font-bold text-sm tracking-widest">Team Operations Portal</span>
               <div className="text-[10px] text-muted-foreground">Intelligence Operations</div>
             </div>
           </div>
@@ -339,7 +339,7 @@ export default function RequestStatus() {
             This is a secure status page for request <span className="font-mono text-muted-foreground">{request.requestRef}</span>.
             For queries, contact your intelligence team directly.
           </p>
-          <p className="text-[10px] text-foreground mt-1">TriveraCore Intelligence Operations Platform</p>
+          <p className="text-[10px] text-foreground mt-1">Team Operations Portal Intelligence Operations Platform</p>
         </div>
       </div>
     </div>

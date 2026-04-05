@@ -658,7 +658,7 @@ export default function EntityGraphPage() {
     doc.rect(0, 0, pageW, 20, "F");
     doc.setFontSize(10);
     doc.setTextColor(100, 120, 180);
-    doc.text("TriveraCore — Entity Graph Analysis", 10, 13);
+    doc.text("Team Operations Portal — Entity Graph Analysis", 10, 13);
     doc.setTextColor(80, 90, 110);
     doc.text(`CONFIDENTIAL — Generated: ${new Date().toLocaleString("en-GB")}`, pageW - 10, 13, { align: "right" });
 
@@ -821,7 +821,7 @@ export default function EntityGraphPage() {
       doc.rect(0, pageH - 8, pageW, 8, "F");
       doc.setFontSize(6);
       doc.setTextColor(60, 70, 90);
-      doc.text("TriveraCore Intelligence Platform — RESTRICTED — Not for distribution", 10, pageH - 3);
+      doc.text("Team Operations Portal Intelligence Platform — RESTRICTED — Not for distribution", 10, pageH - 3);
       doc.text(`Page ${p} of ${totalPages}`, pageW - 10, pageH - 3, { align: "right" });
     }
 

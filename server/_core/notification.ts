@@ -41,7 +41,7 @@ async function sendSmtpNotification(title: string, content: string): Promise<boo
     await transporter.sendMail({
       from: ENV.smtpFrom || ENV.smtpUser,
       to: ENV.notifyEmail,
-      subject: `[TriveraCore] ${title}`,
+      subject: `[Team Operations Portal] ${title}`,
       text: content,
       html: `<h2>${title}</h2><pre style="font-family:sans-serif;white-space:pre-wrap">${content}</pre>`,
     });

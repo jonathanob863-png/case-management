@@ -84,7 +84,7 @@ export default function InvestigationReport() {
   // Editor state
   const [report, setReport] = useState<IrReportLocal>({
     caseName: "",
-    businessUnit: "TriveraCore",
+    businessUnit: "Team Operations Portal",
     department: "Intelligence and Investigations",
     workflowStatus: "analyst_draft",
     isHighPriority: false,
@@ -178,7 +178,7 @@ export default function InvestigationReport() {
         id: d.id,
         caseName: d.caseName || "",
         incidentDate: d.incidentDate || "",
-        businessUnit: d.businessUnit || "TriveraCore",
+        businessUnit: d.businessUnit || "Team Operations Portal",
         ccnGsoc: d.ccnGsoc || "",
         ccnGsii: d.ccnGsii || "",
         incidentLocation: d.incidentLocation || "",
@@ -237,7 +237,7 @@ export default function InvestigationReport() {
     setSelectedId(null);
     setReport({
       caseName: "",
-      businessUnit: "TriveraCore",
+      businessUnit: "Team Operations Portal",
       department: "Intelligence and Investigations",
       workflowStatus: "analyst_draft",
       isHighPriority: false,

@@ -1,5 +1,5 @@
 /**
- * TriveraCore Public Demo Mode
+ * Team Operations Portal Public Demo Mode
  * Full interactive showcase of all 9 workspaces with screenshots, workflows, and feature depth.
  * Accessible at /demo without login.
  */
@@ -308,7 +308,7 @@ export default function DemoMode() {
             <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center">
               <Shield size={22} className="text-gray-900" />
             </div>
-            <span className="text-2xl font-bold tracking-tight">TriveraCore</span>
+            <span className="text-2xl font-bold tracking-tight">Team Operations Portal</span>
             <span className="px-3 py-1 rounded-full bg-yellow-400/10 text-yellow-400 text-xs font-semibold border border-yellow-400/20 ml-2">
               INTERACTIVE DEMO
             </span>
@@ -411,7 +411,7 @@ export default function DemoMode() {
                 <div className="w-2.5 h-2.5 rounded-full bg-red-500" />
                 <div className="w-2.5 h-2.5 rounded-full bg-yellow-500" />
                 <div className="w-2.5 h-2.5 rounded-full bg-green-500" />
-                <span className="text-[10px] text-gray-500 ml-2">TriveraCore — {activeWorkspace.label}</span>
+                <span className="text-[10px] text-gray-500 ml-2">Team Operations Portal — {activeWorkspace.label}</span>
               </div>
               <img
                 src={activeWorkspace.screenshot}

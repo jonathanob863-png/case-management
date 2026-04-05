@@ -1,5 +1,5 @@
 /**
- * TriveraCore Workflow Configuration
+ * Team Operations Portal Workflow Configuration
  * Defines the workflow stages for each service type.
  * Used by both the backend (stage validation) and frontend (progress bar, Kanban).
  */

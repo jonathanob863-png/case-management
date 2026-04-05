@@ -40,7 +40,7 @@ export default function VerifyCertificate() {
         >
           <Shield className="w-6 h-6 text-foreground" />
         </div>
-        <h1 className="text-lg font-bold text-foreground tracking-wide">TriveraCore</h1>
+        <h1 className="text-lg font-bold text-foreground tracking-wide">Team Operations Portal</h1>
         <p className="text-xs text-muted-foreground font-mono">Certificate Verification Portal</p>
       </div>
 
@@ -115,7 +115,7 @@ export default function VerifyCertificate() {
                 </div>
                 <div className="text-center">
                   <p className="text-xl font-bold text-emerald-400">Certificate Verified</p>
-                  <p className="text-sm text-muted-foreground mt-1">This is an authentic TriveraCore training certificate</p>
+                  <p className="text-sm text-muted-foreground mt-1">This is an authentic Team Operations Portal training certificate</p>
                 </div>
               </div>
 
@@ -168,9 +168,9 @@ export default function VerifyCertificate() {
 
       {/* Footer */}
       <p className="mt-6 text-xs text-foreground text-center">
-        Certificates are issued by TriveraCore and verified against our secure registry.
+        Certificates are issued by Team Operations Portal and verified against our secure registry.
         <br />
-        For queries, contact your TriveraCore administrator.
+        For queries, contact your Team Operations Portal administrator.
       </p>
     </div>
   );

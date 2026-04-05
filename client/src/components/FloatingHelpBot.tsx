@@ -151,7 +151,7 @@ export function FloatingHelpBot() {
               )}
               <Bot className="w-5 h-5 text-blue-400" />
               <span className="font-semibold text-white text-sm">
-                {view === "chat" ? "TriveraCore Assistant" : "Submit Report"}
+                {view === "chat" ? "Team Operations Portal Assistant" : "Submit Report"}
               </span>
             </div>
             <div className="flex items-center gap-1">

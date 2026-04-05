@@ -99,7 +99,7 @@ interface FeedItem {
 async function fetchFeedItems(feed: RegFeed): Promise<FeedItem[]> {
   try {
     const res = await fetch(feed.url, {
-      headers: { "User-Agent": "TriveraCore-RegMonitor/1.0" },
+      headers: { "User-Agent": "Team Operations Portal-RegMonitor/1.0" },
       signal: AbortSignal.timeout(15000),
     });
     if (!res.ok) return [];
@@ -222,7 +222,7 @@ export async function runRegulatoryMonitor(): Promise<{ checked: number; alerts:
       const moderateAlerts = newAlerts.filter(a => a.relevance.score >= 40 && a.relevance.score < 70);
 
       const lines: string[] = [
-        `TriveraCore Regulatory Monitor detected ${newAlerts.length} new item${newAlerts.length > 1 ? "s" : ""} requiring attention.\n`,
+        `Team Operations Portal Regulatory Monitor detected ${newAlerts.length} new item${newAlerts.length > 1 ? "s" : ""} requiring attention.\n`,
       ];
 
       if (criticalAlerts.length > 0) {

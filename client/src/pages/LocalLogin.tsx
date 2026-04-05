@@ -1,5 +1,5 @@
 /**
- * LocalLogin.tsx — Email + password login page for TriveraCore.
+ * LocalLogin.tsx — Email + password login page for Team Operations Portal.
  * Local authentication only — no SSO/OAuth.
  */
 import { useState } from "react";
@@ -98,7 +98,7 @@ export default function LocalLogin() {
             <Shield className="h-7 w-7 text-primary" />
           </div>
           <div className="text-center">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">TriveraCore</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">Team Operations Portal</h1>
             <p className="text-sm text-muted-foreground mt-1">Intelligence Operations Platform</p>
           </div>
         </div>

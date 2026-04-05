@@ -270,7 +270,7 @@ export default function Landing() {
           </h1>
 
           <p className="text-base sm:text-lg max-w-2xl mx-auto leading-relaxed mb-12" style={{ color: "#94a3b8" }}>
-            TriveraCore is the unified operations platform for intelligence, investigations,
+            Team Operations Portal is the unified operations platform for intelligence, investigations,
             executive protection, financial crime, and compliance teams. From first signal to
             risk-prioritised action — with AI assistance at every step.
           </p>
@@ -433,7 +433,7 @@ export default function Landing() {
             className="text-2xl sm:text-3xl lg:text-4xl font-bold leading-relaxed"
             style={{ fontFamily: "'Sora', sans-serif", color: "#e2e8f0" }}
           >
-            From the operations centre to the boardroom — TriveraCore delivers the intelligence
+            From the operations centre to the boardroom — Team Operations Portal delivers the intelligence
             infrastructure your team needs to protect what matters most.
           </h2>
         </div>
@@ -450,7 +450,7 @@ export default function Landing() {
               Three layers of operational depth
             </h2>
             <p className="text-base max-w-xl mx-auto" style={{ color: "#64748b" }}>
-              TriveraCore isn't a single tool — it's three interconnected layers that work together.
+              Team Operations Portal isn't a single tool — it's three interconnected layers that work together.
             </p>
           </div>
 
@@ -633,7 +633,7 @@ export default function Landing() {
               Secured Access · End-to-End Encryption · Multi-Tenant Isolation
             </div>
             <div className="text-xs" style={{ color: "#475569" }}>
-              © {new Date().getFullYear()} TriveraCore — Confidential
+              © {new Date().getFullYear()} Team Operations Portal — Confidential
             </div>
           </div>
         </div>

@@ -84,7 +84,7 @@ export default function SavedSnapshots() {
 
   const exportSnapshot = (snap: MetricSnapshot) => {
     const lines = [
-      `TriveraCore Metrics Snapshot — ${snap.label}`,
+      `Team Operations Portal Metrics Snapshot — ${snap.label}`,
       `Saved: ${new Date(snap.savedAt).toLocaleString("en-GB")}`,
       snap.isBaseline ? "★ BASELINE" : "",
       "",

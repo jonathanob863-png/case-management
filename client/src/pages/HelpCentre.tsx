@@ -416,7 +416,7 @@ export default function HelpCentre() {
           <HelpCircle size={20} className="text-primary" />
           Help Centre
         </h1>
-        <p className="text-sm text-muted-foreground mt-0.5">Guides, FAQs, and keyboard shortcuts for the TriveraCore platform</p>
+        <p className="text-sm text-muted-foreground mt-0.5">Guides, FAQs, and keyboard shortcuts for the Team Operations Portal platform</p>
       </div>
 
       {/* Search */}
