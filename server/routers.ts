@@ -74,6 +74,8 @@ import { inquiriesRouter } from "./routers/inquiries";
 import { regionsRouter } from "./routers/regions";
 import { sanctionsScreeningRouter } from "./routers/sanctionsScreening";
 import { corporateRegistryRouter } from "./routers/corporateRegistry";
+import { digitalFootprintRouter } from "./routers/digitalFootprint";
+import { irPlaybooksRouter } from "./routers/irPlaybooks";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -163,6 +165,8 @@ export const appRouter = router({
   reportExport: reportExportRouter,
   sanctionsScreening: sanctionsScreeningRouter,
   corporateRegistry: corporateRegistryRouter,
+  digitalFootprint: digitalFootprintRouter,
+  irPlaybooks: irPlaybooksRouter,
   ragRecommender: ragRecommenderRouter,
   weeklyRecap: weeklyRecapRouter,
   inquiries: inquiriesRouter,

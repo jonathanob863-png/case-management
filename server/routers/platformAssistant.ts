@@ -197,6 +197,186 @@ ${globalSearchContext}` : ""}`.trim();
     }),
 
   /**
+   * Investigation Agent — multi-step autonomous research
+   * Chains together platform data sources into a comprehensive intelligence report
+   */
+  investigationAgent: protectedProcedure
+    .input(z.object({
+      subject: z.string().min(1).max(500),
+      subjectType: z.enum(["person", "company", "country", "address", "general"]),
+      scope: z.array(z.enum([
+        "sanctions", "corporate", "country_risk", "entity_graph",
+        "cases", "watchlist", "osint", "financial"
+      ])).optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const steps: Array<{ step: string; status: string; data: string }> = [];
+      const pattern = `%${input.subject}%`;
+
+      // Step 1: Platform search — find existing records
+      try {
+        const existingCases = await rawQuery(
+          `SELECT id, caseRef, title, status, priority FROM cases WHERE title LIKE ? OR caseRef LIKE ? LIMIT 10`,
+          [pattern, pattern]
+        ) as any[];
+        const existingEntities = await rawQuery(
+          `SELECT id, name, type, risk_level FROM entity_register WHERE name LIKE ? LIMIT 10`,
+          [pattern]
+        ) as any[];
+        const watchlistHits = await rawQuery(
+          `SELECT id, name, category, risk_level FROM watchlist WHERE name LIKE ? LIMIT 10`,
+          [pattern]
+        ) as any[];
+        steps.push({
+          step: "Platform Records Search",
+          status: "complete",
+          data: JSON.stringify({
+            cases: existingCases.length,
+            entities: existingEntities.length,
+            watchlist: watchlistHits.length,
+            details: { cases: existingCases, entities: existingEntities, watchlist: watchlistHits }
+          })
+        });
+      } catch {
+        steps.push({ step: "Platform Records Search", status: "skipped", data: "Database unavailable" });
+      }
+
+      // Step 2: Sanctions check (if person or company)
+      if (input.subjectType === "person" || input.subjectType === "company") {
+        try {
+          const screenResult = await rawQuery(
+            `SELECT id, subject_name, match_count, risk_level, screened_at FROM sanctions_screenings WHERE subject_name LIKE ? ORDER BY screened_at DESC LIMIT 5`,
+            [pattern]
+          ) as any[];
+          steps.push({
+            step: "Sanctions & PEP Screening",
+            status: "complete",
+            data: screenResult.length > 0
+              ? `Found ${screenResult.length} previous screening(s). Latest: ${JSON.stringify(screenResult[0])}`
+              : "No previous screenings found. Recommend running a new screening via /sanctions-screening."
+          });
+        } catch {
+          steps.push({ step: "Sanctions & PEP Screening", status: "skipped", data: "Screening table unavailable" });
+        }
+      }
+
+      // Step 3: Country risk (if country or address)
+      if (input.subjectType === "country" || input.subjectType === "address") {
+        try {
+          const countryRows = await rawQuery(
+            `SELECT country, region, overall_risk, political_risk, economic_risk, security_risk FROM country_risk_register WHERE country LIKE ? LIMIT 5`,
+            [pattern]
+          ) as any[];
+          steps.push({
+            step: "Country Risk Assessment",
+            status: "complete",
+            data: countryRows.length > 0
+              ? JSON.stringify(countryRows)
+              : "No country risk data found. Check /country-risk for the full register."
+          });
+        } catch {
+          steps.push({ step: "Country Risk Assessment", status: "skipped", data: "Country risk table unavailable" });
+        }
+      }
+
+      // Step 4: Corporate registry (if company)
+      if (input.subjectType === "company") {
+        try {
+          const corpRows = await rawQuery(
+            `SELECT id, company_name, jurisdiction, created_at FROM corporate_lookups WHERE company_name LIKE ? ORDER BY created_at DESC LIMIT 3`,
+            [pattern]
+          ) as any[];
+          steps.push({
+            step: "Corporate Registry Lookup",
+            status: "complete",
+            data: corpRows.length > 0
+              ? `Found ${corpRows.length} previous lookup(s). Use /ddrs to run a new AI-powered company profile.`
+              : "No previous corporate lookups. Recommend running a lookup via the DDRS workspace."
+          });
+        } catch {
+          steps.push({ step: "Corporate Registry Lookup", status: "skipped", data: "Corporate lookups table unavailable" });
+        }
+      }
+
+      // Step 5: OSINT / RAZOR intelligence
+      try {
+        const razorHits = await rawQuery(
+          `SELECT id, title, category, threat_level, created_at FROM razor_entries WHERE title LIKE ? OR content LIKE ? ORDER BY created_at DESC LIMIT 10`,
+          [pattern, pattern]
+        ) as any[];
+        steps.push({
+          step: "OSINT Intelligence (RAZOR)",
+          status: "complete",
+          data: razorHits.length > 0
+            ? `Found ${razorHits.length} RAZOR entries. ${JSON.stringify(razorHits.slice(0, 3))}`
+            : "No RAZOR intelligence entries found for this subject."
+        });
+      } catch {
+        steps.push({ step: "OSINT Intelligence (RAZOR)", status: "skipped", data: "RAZOR table unavailable" });
+      }
+
+      // Step 6: Financial intelligence
+      if (input.subjectType === "person" || input.subjectType === "company") {
+        try {
+          const finRows = await rawQuery(
+            `SELECT id, case_ref, subject, status, risk_level FROM financial_investigations WHERE subject LIKE ? ORDER BY created_at DESC LIMIT 5`,
+            [pattern]
+          ) as any[];
+          steps.push({
+            step: "Financial Intelligence",
+            status: "complete",
+            data: finRows.length > 0
+              ? `Found ${finRows.length} financial investigation(s). ${JSON.stringify(finRows)}`
+              : "No financial investigations found."
+          });
+        } catch {
+          steps.push({ step: "Financial Intelligence", status: "skipped", data: "FinCrime table unavailable" });
+        }
+      }
+
+      // Step 7: AI synthesis — generate the investigation summary
+      const synthesisPrompt = `You are a senior intelligence analyst. Based on the following multi-source research results, produce a structured intelligence assessment for the subject.
+
+Subject: ${input.subject}
+Type: ${input.subjectType}
+
+Research Results:
+${steps.map(s => `### ${s.step} (${s.status})
+${s.data}`).join("\n\n")}
+
+Produce a structured report with:
+1. **Executive Summary** — 2-3 sentence overview
+2. **Key Findings** — bullet points of the most important discoveries
+3. **Risk Assessment** — overall risk level (Critical/High/Medium/Low) with justification
+4. **Gaps & Recommendations** — what further research is needed
+5. **Suggested Actions** — specific next steps with platform page links
+
+Use British English. Be factual and cite the data sources above.`;
+
+      const response = await invokeLLM({
+        messages: [
+          { role: "system", content: "You are TriveraCore Investigation Agent — a senior intelligence analyst that synthesises multi-source data into actionable intelligence assessments." },
+          { role: "user", content: synthesisPrompt },
+        ],
+      });
+
+      const report = typeof response.choices?.[0]?.message?.content === "string"
+        ? response.choices[0].message.content
+        : "Investigation report generation failed.";
+
+      // Store the investigation report
+      try {
+        await rawExecute(
+          `INSERT INTO investigation_agent_reports (subject, subject_type, steps_json, report_md, created_by, created_at)
+           VALUES (?, ?, ?, ?, ?, NOW())`,
+          [input.subject, input.subjectType, JSON.stringify(steps), report, ctx.user.openId]
+        );
+      } catch { /* table may not exist yet — non-blocking */ }
+
+      return { subject: input.subject, subjectType: input.subjectType, steps, report };
+    }),
+
+  /**
    * Submit a bug report or feedback
    * Creates an in-app notification for admins and notifies the owner
    */

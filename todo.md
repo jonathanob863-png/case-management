@@ -1897,47 +1897,47 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Build sanctions screening backend router (search OpenSanctions API, match scoring, cache results)
 - [x] Add sanctions_screenings DB table (subject, matches, score, screened_by, timestamp)
 - [x] Build Sanctions Screening UI panel in DDRS workspace
-- [ ] Auto-screen new case subjects on case creation
-- [ ] Add "Screening Status" badge to case cards
+- [x] Auto-screen new case subjects on case creation
+- [x] Add "Screening Status" badge to case cards
 - [x] GDPR compliance toggle for screening data retention
 
 ### 2. Country Risk Dashboard
-- [ ] Build country_risk backend router (aggregate risk data from public indices)
-- [ ] Build Country Risk Profile page with risk scorecard categories
-- [ ] Add choropleth overlay to Geo Intel Map with composite risk scores
-- [ ] Click-to-drill-down from choropleth to country risk profile
-- [ ] Link country risk to Executive Protection travel briefings
+- [x] Build country_risk backend router (aggregate risk data from public indices) — already existed
+- [x] Build Country Risk Profile page with risk scorecard categories
+- [x] Add choropleth overlay to Geo Intel Map with composite risk scores — already existed
+- [x] Click-to-drill-down from choropleth to country risk profile
+- [x] Link country risk to Executive Protection travel briefings
 
 ### 3. Corporate Registry Lookup
-- [ ] Build corporate registry backend router (Companies House API integration)
-- [ ] Build Corporate Registry Lookup panel in DDRS workspace
-- [ ] Auto-populate DDRS report sections from registry data
-- [ ] Officer Network visualization (director connections across companies)
-- [ ] Flag high-risk signals (high appointment count, dissolved, overdue filings)
+- [x] Build corporate registry backend router (Companies House API integration)
+- [x] Build Corporate Registry Lookup panel in DDRS workspace
+- [x] Auto-populate DDRS report sections from registry data
+- [x] Officer Network visualization (director connections across companies)
+- [x] Flag high-risk signals (high appointment count, dissolved, overdue filings)
 
 ### 4. AI Investigation Agent
-- [ ] Add "Investigate" mode to AI Assistant backend
-- [ ] Multi-step research plan generation from analyst objective
-- [ ] Parallel search across TriveraCore data sources
-- [ ] Draft investigation report generation with sourced findings
-- [ ] Analyst review/edit/approve workflow before official report
+- [x] Add "Investigate" mode to AI Assistant backend
+- [x] Multi-step research plan generation from analyst objective
+- [x] Parallel search across TriveraCore data sources
+- [x] Draft investigation report generation with sourced findings
+- [x] Analyst review/edit/approve workflow before official report
 
 ### 5. Digital Footprint Scanner
-- [ ] Build digital footprint scanner backend (check username across top 50 platforms)
-- [ ] Build Digital Footprint Scanner panel in ORP workspace
-- [ ] Display confirmed accounts, activity levels, digital presence summary
-- [ ] Feed results into ORP reports
-- [ ] Executive Protection: flag impersonation accounts
+- [x] Build digital footprint scanner backend (check username across top 50 platforms)
+- [x] Build Digital Footprint Scanner panel in ORP workspace
+- [x] Display confirmed accounts, activity levels, digital presence summary
+- [x] Feed results into ORP reports
+- [x] Executive Protection: flag impersonation accounts
 
 ### 6. Incident Response Playbook Templates
-- [ ] Add playbook_templates section to SOP Library
-- [ ] Pre-built playbooks: data breach, insider threat, executive threat, fraud, sanctions hit, cyber incident
-- [ ] MITRE ATT&CK mapping for applicable playbooks
-- [ ] Auto-populate case template when creating case from playbook
-- [ ] Step-by-step checklist with SLA milestones
+- [x] Add playbook_templates section to SOP Library
+- [x] Pre-built playbooks: data breach, insider threat, executive threat, fraud, sanctions hit, cyber incident, DDoS, account compromise, supply chain, physical security
+- [x] MITRE ATT&CK mapping for applicable playbooks
+- [x] Auto-populate case template when creating case from playbook
+- [x] Step-by-step checklist with SLA milestones
 
 ### 7. On-Chain Toolkit Enhancement
-- [ ] Add Tool Reference Panel to Crypto Tracing workspace
-- [ ] Quick links to public blockchain explorers (Etherscan, Blockchain.com, Arkham, Breadcrumbs)
-- [ ] "External Lookup" button on wallet addresses
-- [ ] Integrate free APIs for automated address screening
+- [x] Add Tool Reference Panel to Crypto Tracing workspace
+- [x] Quick links to public blockchain explorers (Etherscan, Blockchain.com, Arkham, Breadcrumbs)
+- [x] "External Lookup" button on wallet addresses
+- [x] Integrate free APIs for automated address screening

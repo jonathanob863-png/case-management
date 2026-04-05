@@ -6,8 +6,139 @@ import { cryptoReports } from "../../drizzle/schema";
 import { eq, desc, like, or } from "drizzle-orm";
 import { invokeLLM } from "../_core/llm";
 
+// On-chain investigation tool categories
+const ONCHAIN_TOOLS = {
+  explorers: [
+    { name: "Blockchain.com Explorer", url: "https://www.blockchain.com/explorer", chains: ["Bitcoin"], description: "Bitcoin block explorer with transaction tracing" },
+    { name: "Etherscan", url: "https://etherscan.io", chains: ["Ethereum"], description: "Ethereum block explorer with contract verification" },
+    { name: "BscScan", url: "https://bscscan.com", chains: ["BNB Chain"], description: "BNB Chain explorer" },
+    { name: "Tronscan", url: "https://tronscan.org", chains: ["Tron"], description: "Tron network explorer" },
+    { name: "Solscan", url: "https://solscan.io", chains: ["Solana"], description: "Solana explorer with DeFi tracking" },
+    { name: "Polygonscan", url: "https://polygonscan.com", chains: ["Polygon"], description: "Polygon network explorer" },
+    { name: "Blockchair", url: "https://blockchair.com", chains: ["Bitcoin", "Ethereum", "Other"], description: "Universal blockchain explorer" },
+  ],
+  analytics: [
+    { name: "Breadcrumbs", url: "https://www.breadcrumbs.app", chains: ["Bitcoin", "Ethereum"], description: "Free blockchain investigation tool with graph visualization" },
+    { name: "OXT", url: "https://oxt.me", chains: ["Bitcoin"], description: "Bitcoin transaction graph analysis" },
+    { name: "Wallet Explorer", url: "https://www.walletexplorer.com", chains: ["Bitcoin"], description: "Bitcoin wallet clustering and labelling" },
+    { name: "Nansen", url: "https://www.nansen.ai", chains: ["Ethereum", "BNB Chain", "Polygon"], description: "On-chain analytics with wallet labels" },
+    { name: "Arkham Intelligence", url: "https://www.arkhamintelligence.com", chains: ["Ethereum", "Bitcoin"], description: "Entity-level blockchain intelligence" },
+  ],
+  sanctions: [
+    { name: "OFAC SDN Search", url: "https://sanctionssearch.ofac.treas.gov", chains: [], description: "US Treasury sanctions list search" },
+    { name: "Chainalysis Sanctions Screening", url: "https://www.chainalysis.com", chains: [], description: "Crypto-specific sanctions compliance" },
+    { name: "EU Sanctions Map", url: "https://sanctionsmap.eu", chains: [], description: "EU consolidated sanctions list" },
+  ],
+  defi: [
+    { name: "DeBank", url: "https://debank.com", chains: ["Ethereum", "BNB Chain", "Polygon"], description: "DeFi portfolio tracker across chains" },
+    { name: "Zapper", url: "https://zapper.xyz", chains: ["Ethereum", "Polygon"], description: "DeFi dashboard and portfolio" },
+    { name: "DeFi Llama", url: "https://defillama.com", chains: [], description: "DeFi TVL aggregator" },
+  ],
+  nft: [
+    { name: "OpenSea", url: "https://opensea.io", chains: ["Ethereum", "Polygon", "Solana"], description: "NFT marketplace with provenance tracking" },
+    { name: "Blur", url: "https://blur.io", chains: ["Ethereum"], description: "NFT marketplace with wash trade detection" },
+    { name: "NFT Nerds", url: "https://nftnerds.ai", chains: ["Ethereum"], description: "NFT analytics and whale tracking" },
+  ],
+  mixers: [
+    { name: "Tornado Cash Tracker", url: "https://dune.com/phabc/tornado-cash", chains: ["Ethereum"], description: "Dune dashboard tracking Tornado Cash usage" },
+    { name: "Wasabi Wallet Monitor", url: "https://wasabiwallet.io", chains: ["Bitcoin"], description: "CoinJoin privacy wallet analysis" },
+  ],
+};
+
+// Crypto threat classification (MITRE-inspired)
+const CRYPTO_THREAT_TAXONOMY = [
+  { id: "CT.ML", name: "Money Laundering", subtypes: ["Layering via DEX", "Mixer/Tumbler usage", "Chain-hopping", "Peel chains", "Nested services"] },
+  { id: "CT.FR", name: "Fraud", subtypes: ["Rug pull", "Ponzi scheme", "Pig butchering", "Romance scam", "Fake ICO/IDO"] },
+  { id: "CT.RW", name: "Ransomware", subtypes: ["RaaS payment", "Extortion", "Double extortion", "Affiliate payment"] },
+  { id: "CT.DN", name: "Darknet Market", subtypes: ["Vendor payment", "Escrow service", "Exit scam proceeds"] },
+  { id: "CT.SF", name: "Stolen Funds", subtypes: ["Exchange hack", "Bridge exploit", "Smart contract exploit", "Flash loan attack", "Private key compromise"] },
+  { id: "CT.SE", name: "Sanctions Evasion", subtypes: ["OFAC-listed entity", "Jurisdiction circumvention", "Nested exchange"] },
+  { id: "CT.TF", name: "Terrorist Financing", subtypes: ["Donation campaign", "Hawala network", "Shell entity"] },
+  { id: "CT.NF", name: "NFT Fraud", subtypes: ["Wash trading", "Counterfeit collection", "Royalty theft", "Phishing mint"] },
+];
+
 // ─── Crypto Investigation Router ─────────────────────────────────────────────
 export const cryptoRouter = router({
+  /** Get on-chain investigation tools filtered by blockchain */
+  getTools: protectedProcedure
+    .input(z.object({ blockchain: z.string().optional() }))
+    .query(({ input }) => {
+      const chain = input.blockchain;
+      if (!chain) return ONCHAIN_TOOLS;
+      // Filter tools relevant to the specified blockchain
+      const filtered: Record<string, typeof ONCHAIN_TOOLS.explorers> = {};
+      for (const [category, tools] of Object.entries(ONCHAIN_TOOLS)) {
+        filtered[category] = tools.filter(
+          t => t.chains.length === 0 || t.chains.includes(chain)
+        );
+      }
+      return filtered;
+    }),
+
+  /** Get crypto threat taxonomy */
+  getThreatTaxonomy: protectedProcedure.query(() => CRYPTO_THREAT_TAXONOMY),
+
+  /** Generate wallet lookup URLs for a specific address */
+  getWalletLinks: protectedProcedure
+    .input(z.object({
+      walletAddress: z.string().min(1).max(256),
+      blockchain: z.string().max(64),
+    }))
+    .query(({ input }) => {
+      const addr = encodeURIComponent(input.walletAddress);
+      const links: Array<{ name: string; url: string; category: string }> = [];
+
+      // Blockchain-specific explorer links
+      switch (input.blockchain) {
+        case "Bitcoin":
+          links.push(
+            { name: "Blockchain.com", url: `https://www.blockchain.com/btc/address/${addr}`, category: "explorer" },
+            { name: "Blockchair", url: `https://blockchair.com/bitcoin/address/${addr}`, category: "explorer" },
+            { name: "OXT", url: `https://oxt.me/address/${addr}`, category: "analytics" },
+            { name: "Wallet Explorer", url: `https://www.walletexplorer.com/address/${addr}`, category: "analytics" },
+          );
+          break;
+        case "Ethereum":
+          links.push(
+            { name: "Etherscan", url: `https://etherscan.io/address/${addr}`, category: "explorer" },
+            { name: "Blockchair", url: `https://blockchair.com/ethereum/address/${addr}`, category: "explorer" },
+            { name: "DeBank", url: `https://debank.com/profile/${addr}`, category: "defi" },
+            { name: "Arkham", url: `https://platform.arkhamintelligence.com/explorer/address/${addr}`, category: "analytics" },
+            { name: "OpenSea", url: `https://opensea.io/${addr}`, category: "nft" },
+          );
+          break;
+        case "Tron":
+          links.push(
+            { name: "Tronscan", url: `https://tronscan.org/#/address/${addr}`, category: "explorer" },
+          );
+          break;
+        case "BNB Chain":
+          links.push(
+            { name: "BscScan", url: `https://bscscan.com/address/${addr}`, category: "explorer" },
+            { name: "DeBank", url: `https://debank.com/profile/${addr}`, category: "defi" },
+          );
+          break;
+        case "Solana":
+          links.push(
+            { name: "Solscan", url: `https://solscan.io/account/${addr}`, category: "explorer" },
+          );
+          break;
+        case "Polygon":
+          links.push(
+            { name: "Polygonscan", url: `https://polygonscan.com/address/${addr}`, category: "explorer" },
+          );
+          break;
+      }
+
+      // Universal links
+      links.push(
+        { name: "OFAC SDN Search", url: `https://sanctionssearch.ofac.treas.gov/Details.aspx?id=${addr}`, category: "sanctions" },
+        { name: "Breadcrumbs", url: `https://www.breadcrumbs.app/home?address=${addr}`, category: "analytics" },
+      );
+
+      return links;
+    }),
+
   list: protectedProcedure
     .input(z.object({ search: z.string().optional() }))
     .query(async ({ input, ctx }) => {
