@@ -36,9 +36,9 @@ function generateCaseRef(): string {
   return `CASE-${year}-${nanoid(6).toUpperCase()}`;
 }
 
-async function logAudit(db: any, action: string, userEmail: string, userName: string, caseRef?: string, detail?: string) {
+async function logAudit(db: any, action: string, userEmail: string, userName: string, caseRef?: string, detail?: string, tenantId?: number) {
   try {
-    await db.insert(caseAuditLog).values({ action, userEmail, userName, caseRef: caseRef ?? null, detail: detail ?? null, level: "INFO" });
+    await db.insert(caseAuditLog).values({ action, userEmail, userName, caseRef: caseRef ?? null, detail: detail ?? null, level: "INFO", tenantId: tenantId ?? 1 });
   } catch (e: any) { console.warn("[non-critical]", e?.message ?? e); }
 }
 
@@ -64,7 +64,7 @@ export const cmsRouter = router({
         if (!db) return { items: [], total: 0 };
         const pageLimit = input.limit ?? 100;
         const pageOffset = input.offset ?? 0;
-        const conditions: any[] = [isNull(cases.deletedAt)];
+        const conditions: any[] = [isNull(cases.deletedAt), eq(cases.tenantId, ctx.user.tenantId ?? 1)];
         if (input.status) conditions.push(eq(cases.status, input.status));
         if (input.region) conditions.push(eq(cases.region, input.region));
         if (input.analyst) conditions.push(eq(cases.analyst, input.analyst));
@@ -90,7 +90,7 @@ export const cmsRouter = router({
       .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return null;
-        const rows = await db.select().from(cases).where(and(eq(cases.id, input.id), isNull(cases.deletedAt))).limit(1);
+        const rows = await db.select().from(cases).where(and(eq(cases.id, input.id), eq(cases.tenantId, ctx.user.tenantId ?? 1), isNull(cases.deletedAt))).limit(1);
         return rows[0] ?? null;
       }),
 
@@ -123,14 +123,14 @@ export const cmsRouter = router({
         try {
           await conn.beginTransaction();
           await conn.execute(
-            `INSERT INTO cases (title, template, priority, region, analyst, analystEmail, supporting, reviewer, phc, ahc, dueDate, notes, isMonitoring, isLis, razorEntryId, caseRef, status, createdBy)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)`,
+            `INSERT INTO cases (title, template, priority, region, analyst, analystEmail, supporting, reviewer, phc, ahc, dueDate, notes, isMonitoring, isLis, razorEntryId, caseRef, status, createdBy, tenantId)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?)`,
             [
               input.title, input.template ?? null, input.priority ?? 'regular', input.region,
               input.analyst ?? null, input.analystEmail ?? null, input.supporting ?? null,
               input.reviewer ?? null, input.phc ?? null, input.ahc ?? null,
               input.dueDate ?? null, input.notes ?? null, input.isMonitoring ?? false,
-              input.isLis ?? false, input.razorEntryId ?? null, caseRef, ctx.user.id
+              input.isLis ?? false, input.razorEntryId ?? null, caseRef, ctx.user.id, ctx.user.tenantId ?? 1
             ]
           );
           await conn.execute(
@@ -266,7 +266,7 @@ export const cmsRouter = router({
 
         // ─── Automated Timer Logic ──────────────────────────────────
         // Fetch current case state BEFORE update to detect transitions
-        const currentRows = await db.select().from(cases).where(and(eq(cases.id, id), isNull(cases.deletedAt))).limit(1);
+        const currentRows = await db.select().from(cases).where(and(eq(cases.id, id), eq(cases.tenantId, ctx.user.tenantId ?? 1), isNull(cases.deletedAt))).limit(1);
         const currentCase = currentRows[0];
         if (!currentCase) throw new TRPCError({ code: "NOT_FOUND", message: "Case not found" });
 
@@ -279,7 +279,7 @@ export const cmsRouter = router({
           updateData.completedDate = new Date();
         }
 
-        await db.update(cases).set(updateData).where(and(eq(cases.id, id), isNull(cases.deletedAt)));
+        await db.update(cases).set(updateData).where(and(eq(cases.id, id), eq(cases.tenantId, ctx.user.tenantId ?? 1), isNull(cases.deletedAt)));
 
         // ─── Stage Transition Tracking ──────────────────────────────
         // Log status transitions for time-in-stage analysis
@@ -299,8 +299,8 @@ export const cmsRouter = router({
           } catch (_) { /* ignore */ }
           try {
             await rawExecute(
-              `INSERT INTO case_stage_transitions (tenantId, caseId, caseRef, fromStage, toStage, changedBy, changedByEmail, durationMinutes, transitionedAt) VALUES (1, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-              [id, currentCase.caseRef ?? "", fromStage, toStage, ctx.user.name ?? "", ctx.user.email ?? "", durationMinutes]
+              `INSERT INTO case_stage_transitions (tenantId, caseId, caseRef, fromStage, toStage, changedBy, changedByEmail, durationMinutes, transitionedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+              [ctx.user.tenantId ?? 1, id, currentCase.caseRef ?? "", fromStage, toStage, ctx.user.name ?? "", ctx.user.email ?? "", durationMinutes]
             );
           } catch (_) { /* ignore */ }
         }
@@ -327,22 +327,22 @@ export const cmsRouter = router({
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-        const rows = await db.select().from(cases).where(and(eq(cases.id, input.id), isNull(cases.deletedAt))).limit(1);
+        const rows = await db.select().from(cases).where(and(eq(cases.id, input.id), eq(cases.tenantId, ctx.user.tenantId ?? 1), isNull(cases.deletedAt))).limit(1);
         if (rows[0]) {
-          await logAudit(db, "CASE_DELETED", ctx.user.email ?? "", ctx.user.name ?? "", rows[0].caseRef, `Deleted: ${rows[0].title}`);
+          await logAudit(db, "CASE_DELETED", ctx.user.email ?? "", ctx.user.name ?? "", rows[0].caseRef, `Deleted: ${rows[0].title}`, ctx.user.tenantId ?? undefined);
         }
         await db.delete(caseNotes).where(eq(caseNotes.caseId, input.id));
-        await doSoftDelete(db, cases, eq(cases.id, input.id));
+        await doSoftDelete(db, cases, and(eq(cases.id, input.id), eq(cases.tenantId, ctx.user.tenantId ?? 1)));
         await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       }),
 
     toggleChecklist: protectedProcedure
       .input(z.object({ caseId: z.number(), index: z.number() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-        const rows = await db.select().from(cases).where(and(eq(cases.id, input.caseId), isNull(cases.deletedAt))).limit(1);
+        const rows = await db.select().from(cases).where(and(eq(cases.id, input.caseId), eq(cases.tenantId, ctx.user?.tenantId ?? 1), isNull(cases.deletedAt))).limit(1);
         const c = rows[0];
         if (!c) throw new TRPCError({ code: "NOT_FOUND", message: "Case not found" });
         const progress = (c as any).checklistProgress ?? [];
@@ -357,10 +357,11 @@ export const cmsRouter = router({
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-        const rows = await db.select().from(cases).where(and(eq(cases.id, input.id), isNull(cases.deletedAt))).limit(1);
+        const rows = await db.select().from(cases).where(and(eq(cases.id, input.id), eq(cases.tenantId, ctx.user.tenantId ?? 1), isNull(cases.deletedAt))).limit(1);
         if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Case not found" });
         const c = rows[0];
         await db.insert(caseArchive).values({
+          tenantId: ctx.user.tenantId ?? 1,
           caseRef: c.caseRef,
           title: c.title,
           template: c.template ?? undefined,
@@ -409,8 +410,8 @@ export const cmsRouter = router({
             [ctx.user.tenantId ?? 1, c.caseRef, c.title, c.region, recordType, retentionDays, retentionExpiry, legalRef, ctx.user.name ?? 'system']
           );
         } catch { /* non-blocking — table may not exist yet */ }
-        await doSoftDelete(db, cases, eq(cases.id, input.id));
-        await logAudit(db, "CASE_ARCHIVED", ctx.user.email ?? "", ctx.user.name ?? "", c.caseRef, `Archived: ${c.title}`);
+        await doSoftDelete(db, cases, and(eq(cases.id, input.id), eq(cases.tenantId, ctx.user.tenantId ?? 1)));
+        await logAudit(db, "CASE_ARCHIVED", ctx.user.email ?? "", ctx.user.name ?? "", c.caseRef, `Archived: ${c.title}`, ctx.user.tenantId ?? undefined);
         await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       }),
@@ -462,6 +463,7 @@ export const cmsRouter = router({
         const allCases = await db.select().from(cases).where(
           and(
             isNull(cases.deletedAt),
+            eq(cases.tenantId, ctx.user.tenantId ?? 1),
             input.region ? eq(cases.region, input.region) : sql`1=1`
           )
         );
@@ -485,11 +487,11 @@ export const cmsRouter = router({
         await db.update(cases).set({
           serviceType: input.serviceType,
           workflowStage: input.workflowStage,
-        } as any).where(and(eq(cases.id, input.id), isNull(cases.deletedAt)));
-        const rows = await db.select().from(cases).where(and(eq(cases.id, input.id), isNull(cases.deletedAt))).limit(1);
+        } as any).where(and(eq(cases.id, input.id), eq(cases.tenantId, ctx.user.tenantId ?? 1), isNull(cases.deletedAt)));
+        const rows = await db.select().from(cases).where(and(eq(cases.id, input.id), eq(cases.tenantId, ctx.user.tenantId ?? 1), isNull(cases.deletedAt))).limit(1);
         if (rows[0]) {
           await logAudit(db, "CASE_UPDATED", ctx.user.email ?? "", ctx.user.name ?? "", rows[0].caseRef,
-            `Workflow stage: ${input.workflowStage} (${input.serviceType})`);
+            `Workflow stage: ${input.workflowStage} (${input.serviceType})`, ctx.user.tenantId ?? undefined);
         }
         // Notify on key stages
         const notifyStages = ["qc", "delivered", "closed", "escalation", "alert"];
@@ -538,7 +540,7 @@ export const cmsRouter = router({
       .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return [];
-        return db.select().from(caseNotes).where(eq(caseNotes.caseId, input.caseId)).orderBy(desc(caseNotes.createdAt));
+        return db.select().from(caseNotes).where(and(eq(caseNotes.caseId, input.caseId), eq(caseNotes.tenantId, ctx.user.tenantId ?? 1))).orderBy(desc(caseNotes.createdAt));
       }),
 
     add: protectedProcedure
@@ -565,6 +567,7 @@ export const cmsRouter = router({
         await db.insert(caseNotes).values({
           ...input,
           type: noteType,
+          tenantId: ctx.user.tenantId ?? 1,
           authorName: ctx.user.name ?? undefined,
           authorEmail: ctx.user.email ?? undefined,
           createdBy: ctx.user.id,
@@ -641,7 +644,7 @@ export const cmsRouter = router({
       .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return [];
-        const conditions: any[] = [eq(teamMembers.isActive, true)];
+        const conditions: any[] = [eq(teamMembers.isActive, true), eq(teamMembers.tenantId, ctx.user.tenantId ?? 1)];
         if (input.region) conditions.push(eq(teamMembers.region, input.region));
         if (input.role) conditions.push(eq(teamMembers.role, input.role as any));
         return db.select().from(teamMembers).where(and(...conditions)).orderBy(teamMembers.name);
@@ -652,7 +655,7 @@ export const cmsRouter = router({
       .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return null;
-        const rows = await db.select().from(teamMembers).where(eq(teamMembers.email, input.email)).limit(1);
+        const rows = await db.select().from(teamMembers).where(and(eq(teamMembers.email, input.email), eq(teamMembers.tenantId, ctx.user.tenantId ?? 1))).limit(1);
         return rows[0] ?? null;
       }),
 
@@ -669,7 +672,7 @@ export const cmsRouter = router({
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-        await db.insert(teamMembers).values(input);
+        await db.insert(teamMembers).values({ ...input, tenantId: ctx.user.tenantId ?? 1 });
         await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       }),
@@ -690,7 +693,7 @@ export const cmsRouter = router({
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const { id, ...rest } = input;
-        await db.update(teamMembers).set(rest).where(eq(teamMembers.id, id));
+        await db.update(teamMembers).set(rest).where(and(eq(teamMembers.id, id), eq(teamMembers.tenantId, ctx.user.tenantId ?? 1)));
         await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       }),
@@ -701,11 +704,15 @@ export const cmsRouter = router({
       .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return [];
-        const conditions: any[] = [eq(teamMembers.isActive, true)];
+        const conditions: any[] = [eq(teamMembers.isActive, true), eq(teamMembers.tenantId, ctx.user.tenantId ?? 1)];
         if (input.region) conditions.push(eq(teamMembers.region, input.region));
         const members = await db.select().from(teamMembers).where(and(...conditions)).orderBy(teamMembers.name);
         const activeCases = await db.select().from(cases).where(
-          input.region ? eq(cases.region, input.region) : sql`1=1`
+          and(
+            eq(cases.tenantId, ctx.user.tenantId ?? 1),
+            isNull(cases.deletedAt),
+            input.region ? eq(cases.region, input.region) : sql`1=1`
+          )
         );
 
         return members.map(m => {
@@ -741,7 +748,7 @@ export const cmsRouter = router({
         const member = memberRows[0];
         if (!member) return { error: "Analyst not found in team roster" };
 
-        const allCases = await db.select().from(cases);
+        const allCases = await db.select().from(cases).where(and(eq(cases.tenantId, ctx.user.tenantId ?? 1), isNull(cases.deletedAt)));
         const leadCases = allCases.filter(c => c.analyst === member.name || c.analystEmail === member.email);
         const supportCases = allCases.filter(c => c.supporting?.includes(member.name));
         const reviewCases = allCases.filter(c => c.reviewer === member.name);
@@ -779,17 +786,18 @@ export const cmsRouter = router({
 
    // ── Templates ──────────────────────────────────────────────────────────────────────────
   templates: router({
-    list: protectedProcedure.query(async () => {
+    list: protectedProcedure.query(async ({ ctx }) => {
       const db = await getDb();
       if (!db) return [];
-      return db.select().from(caseTemplates).where(eq(caseTemplates.isActive, true)).orderBy(caseTemplates.name);
+      return db.select().from(caseTemplates).where(and(eq(caseTemplates.isActive, true), eq(caseTemplates.tenantId, ctx.user.tenantId ?? 1))).orderBy(caseTemplates.name);
     }),
     listByCategory: protectedProcedure
       .input(z.object({ category: z.string().max(256).optional(), serviceType: z.string().max(256).optional() }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return [];
         const conditions: any[] = [eq(caseTemplates.isActive, true)];
+        conditions.push(eq(caseTemplates.tenantId, ctx.user.tenantId ?? 1));
         if (input.category) conditions.push(eq(caseTemplates.category, input.category));
         if (input.serviceType) conditions.push(eq((caseTemplates as any).serviceType, input.serviceType));
         return db.select().from(caseTemplates).where(and(...conditions)).orderBy(caseTemplates.name);
@@ -813,7 +821,7 @@ export const cmsRouter = router({
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-        await db.insert(caseTemplates).values(input);
+        await db.insert(caseTemplates).values({ ...input, tenantId: ctx.user.tenantId ?? 1 });
         await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       }),
@@ -839,7 +847,7 @@ export const cmsRouter = router({
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const { id, ...rest } = input;
-        await db.update(caseTemplates).set(rest).where(eq(caseTemplates.id, id));
+        await db.update(caseTemplates).set(rest).where(and(eq(caseTemplates.id, id), eq(caseTemplates.tenantId, ctx.user.tenantId ?? 1)));
         await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       }),
@@ -974,7 +982,7 @@ export const cmsRouter = router({
       .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return [];
-        const conditions: any[] = [];
+        const conditions: any[] = [eq(caseArchive.tenantId, ctx.user.tenantId ?? 1)];
         if (input.region) conditions.push(eq(caseArchive.region, input.region));
         if (input.analyst) conditions.push(eq(caseArchive.analyst, input.analyst));
         if (input.template) conditions.push(eq(caseArchive.template, input.template));
@@ -1060,10 +1068,10 @@ export const cmsRouter = router({
         };
       }),
 
-    filterOptions: protectedProcedure.query(async () => {
+    filterOptions: protectedProcedure.query(async ({ ctx }) => {
       const db = await getDb();
       if (!db) return { templates: [], analysts: [], regions: [] };
-      const archived = await db.select({ template: caseArchive.template, analyst: caseArchive.analyst, region: caseArchive.region }).from(caseArchive);
+      const archived = await db.select({ template: caseArchive.template, analyst: caseArchive.analyst, region: caseArchive.region }).from(caseArchive).where(eq(caseArchive.tenantId, ctx.user.tenantId ?? 1));
         const templates = Array.from(new Set(archived.map(a => a.template).filter((t): t is string => !!t))).sort();
         const analysts = Array.from(new Set(archived.map(a => a.analyst).filter((a): a is string => !!a))).sort();
       const regions = ["EMEA", "APAC", "AMER", "LATAM", "Global"];
@@ -1105,7 +1113,7 @@ export const cmsRouter = router({
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-        await db.insert(ptoRequests).values(input);
+        await db.insert(ptoRequests).values({ ...input, tenantId: ctx.user.tenantId ?? 1 });
         await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       }),
@@ -1115,9 +1123,9 @@ export const cmsRouter = router({
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-        const rows = await db.select().from(ptoRequests).where(eq(ptoRequests.id, input.id)).limit(1);
+        const rows = await db.select().from(ptoRequests).where(and(eq(ptoRequests.id, input.id), eq(ptoRequests.tenantId, ctx.user.tenantId ?? 1))).limit(1);
         if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "PTO request not found" });
-        await db.update(ptoRequests).set({ status: "approved", approvedBy: ctx.user.name ?? ctx.user.email ?? "Admin" }).where(eq(ptoRequests.id, input.id));
+        await db.update(ptoRequests).set({ status: "approved", approvedBy: ctx.user.name ?? ctx.user.email ?? "Admin" }).where(and(eq(ptoRequests.id, input.id), eq(ptoRequests.tenantId, ctx.user.tenantId ?? 1)));
         // Update team member PTO used
         const req = rows[0];
         if (req.memberEmail && req.days) {
@@ -1135,7 +1143,7 @@ export const cmsRouter = router({
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-        await db.update(ptoRequests).set({ status: "rejected", approvedBy: ctx.user.name ?? ctx.user.email ?? "Admin" }).where(eq(ptoRequests.id, input.id));
+        await db.update(ptoRequests).set({ status: "rejected", approvedBy: ctx.user.name ?? ctx.user.email ?? "Admin" }).where(and(eq(ptoRequests.id, input.id), eq(ptoRequests.tenantId, ctx.user.tenantId ?? 1)));
         await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true };
       }),
@@ -1151,6 +1159,7 @@ export const cmsRouter = router({
         const db = await getDb();
         if (!db) return [];
         const conditions: any[] = [
+          eq(ptoRequests.tenantId, ctx.user.tenantId ?? 1),
           eq(ptoRequests.status, "approved"),
           gte(ptoRequests.startDate, input.startDate),
           lte(ptoRequests.endDate, input.endDate),
@@ -1197,9 +1206,9 @@ export const cmsRouter = router({
           const weekKey = input.weekKey ?? getWeekKey();
           if (input.id) {
             const { id, ...rest } = input;
-            await db.update(somPassdowns).set({ ...rest, weekKey }).where(eq(somPassdowns.id, id));
+            await db.update(somPassdowns).set({ ...rest, weekKey }).where(and(eq(somPassdowns.id, id), eq(somPassdowns.tenantId, ctx.user.tenantId ?? 1)));
           } else {
-            await db.insert(somPassdowns).values({ ...input, weekKey });
+            await db.insert(somPassdowns).values({ ...input, weekKey, tenantId: ctx.user.tenantId ?? 1 });
           }
           await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
           return { success: true };
@@ -1215,13 +1224,14 @@ export const cmsRouter = router({
           if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
 
           // Fetch the passdown
-          const [passdown] = await db.select().from(somPassdowns).where(eq(somPassdowns.id, input.passdownId)).limit(1);
+          const [passdown] = await db.select().from(somPassdowns).where(and(eq(somPassdowns.id, input.passdownId), eq(somPassdowns.tenantId, ctx.user.tenantId ?? 1))).limit(1);
           if (!passdown) throw new TRPCError({ code: "NOT_FOUND", message: "Passdown not found" });
 
           // Get all SOMs and managers in the region to email
           const recipients = await db.select().from(teamMembers).where(
             and(
               eq(teamMembers.isActive, true),
+              eq(teamMembers.tenantId, ctx.user.tenantId ?? 1),
               eq(teamMembers.region, input.region),
               sql`${teamMembers.role} IN ('som', 'admin')`
             )
@@ -1294,11 +1304,11 @@ export const cmsRouter = router({
       .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return [];
-        const soms = await db.select().from(teamMembers).where(eq(teamMembers.role, "som"));
-        const allCases = await db.select().from(cases);
+        const soms = await db.select().from(teamMembers).where(and(eq(teamMembers.role, "som"), eq(teamMembers.tenantId, ctx.user.tenantId ?? 1)));
+        const allCases = await db.select().from(cases).where(and(eq(cases.tenantId, ctx.user.tenantId ?? 1), isNull(cases.deletedAt)));
         const archiveCases = input.weekKey
-          ? await db.select().from(caseArchive).where(eq(caseArchive.weekKey, input.weekKey))
-          : await db.select().from(caseArchive);
+          ? await db.select().from(caseArchive).where(and(eq(caseArchive.weekKey, input.weekKey), eq(caseArchive.tenantId, ctx.user.tenantId ?? 1)))
+          : await db.select().from(caseArchive).where(eq(caseArchive.tenantId, ctx.user.tenantId ?? 1));
 
         return soms.map(som => {
           const somRegionCases = allCases.filter(c => c.region === som.region);
@@ -1349,6 +1359,8 @@ export const cmsRouter = router({
         // Get all active (non-completed) cases with due dates
         const activeCases = await db.select().from(cases).where(
           and(
+            eq(cases.tenantId, ctx.user.tenantId ?? 1),
+            isNull(cases.deletedAt),
             sql`status NOT IN ('completed')`,
             sql`dueDate IS NOT NULL`
           )
@@ -1403,8 +1415,8 @@ export const cmsRouter = router({
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-        const members = await db.select().from(teamMembers).where(and(eq(teamMembers.region, input.region), eq(teamMembers.isActive, true)));
-        const activeCases = await db.select().from(cases).where(and(eq(cases.region, input.region)));
+        const members = await db.select().from(teamMembers).where(and(eq(teamMembers.region, input.region), eq(teamMembers.isActive, true), eq(teamMembers.tenantId, ctx.user.tenantId ?? 1)));
+        const activeCases = await db.select().from(cases).where(and(eq(cases.region, input.region), eq(cases.tenantId, ctx.user.tenantId ?? 1), isNull(cases.deletedAt)));
 
         // ─── Schedule-Aware: Check who's on shift today ──────────────
         const today = new Date().toISOString().split("T")[0];
@@ -1437,13 +1449,13 @@ export const cmsRouter = router({
     // ─── Get on-shift analysts for today ──────────────────────────────
     getOnShiftAnalysts: protectedProcedure
       .input(z.object({ region: z.string().max(64).optional() }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const today = new Date().toISOString().split("T")[0];
         let query = `SELECT DISTINCT s.analystName, s.shiftType, t.email, t.region, t.smeProducts
                      FROM analyst_schedules s
                      LEFT JOIN team_members t ON t.name = s.analystName AND t.isActive = 1
-                     WHERE s.scheduleDate = ? AND s.shiftType NOT IN ('off', 'pto')`;
-        const params: any[] = [today];
+                     WHERE s.scheduleDate = ? AND s.shiftType NOT IN ('off', 'pto') AND t.tenantId = ?`;
+        const params: any[] = [today, ctx.user.tenantId ?? 1];
         if (input.region) {
           query += ` AND t.region = ?`;
           params.push(input.region);
@@ -1465,11 +1477,11 @@ export const cmsRouter = router({
     // ─── Get stage transitions for a case ────────────────────────────
     getStageTransitions: protectedProcedure
       .input(z.object({ caseId: z.number() }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         try {
           const rows = await rawQuery(
-            `SELECT id, fromStage, toStage, changedBy, changedByEmail, durationMinutes, transitionedAt FROM case_stage_transitions WHERE caseId = ? ORDER BY transitionedAt ASC`,
-            [input.caseId]
+            `SELECT id, fromStage, toStage, changedBy, changedByEmail, durationMinutes, transitionedAt FROM case_stage_transitions WHERE caseId = ? AND tenantId = ? ORDER BY transitionedAt ASC`,
+            [input.caseId, ctx.user.tenantId ?? 1]
           );
           return ((rows as any)?.[0] ?? []).map((r: any) => ({
             id: r.id,
@@ -1485,7 +1497,7 @@ export const cmsRouter = router({
       }),
     // ─── Stage Duration Analytics ─────────────────────────────────────────
     getStageDurationAnalytics: protectedProcedure
-      .query(async () => {
+      .query(async ({ ctx }) => {
         try {
           // Avg time per stage, grouped by template
           const [rows] = await rawQuery(
@@ -1496,9 +1508,10 @@ export const cmsRouter = router({
                     ROUND(MAX(t.durationMinutes), 1) as maxMinutes
              FROM case_stage_transitions t
              JOIN cases c ON c.id = t.caseId
-             WHERE t.durationMinutes IS NOT NULL AND t.durationMinutes > 0
+             WHERE t.durationMinutes IS NOT NULL AND t.durationMinutes > 0 AND t.tenantId = ?
              GROUP BY c.template, t.fromStage, t.toStage
-             ORDER BY c.template, avgMinutes DESC`
+             ORDER BY c.template, avgMinutes DESC`,
+            [ctx.user.tenantId ?? 1]
           ) as any;
           // Overall stage averages (across all templates)
           const [overall] = await rawQuery(
@@ -1508,9 +1521,10 @@ export const cmsRouter = router({
                     ROUND(MIN(durationMinutes), 1) as minMinutes,
                     ROUND(MAX(durationMinutes), 1) as maxMinutes
              FROM case_stage_transitions
-             WHERE durationMinutes IS NOT NULL AND durationMinutes > 0
+             WHERE durationMinutes IS NOT NULL AND durationMinutes > 0 AND tenantId = ?
              GROUP BY fromStage
-             ORDER BY avgMinutes DESC`
+             ORDER BY avgMinutes DESC`,
+            [ctx.user.tenantId ?? 1]
           ) as any;
           return {
             byTemplate: (rows ?? []).map((r: any) => ({
@@ -1552,12 +1566,13 @@ export const cmsRouter = router({
             FROM cases c
             LEFT JOIN team_members tm ON (tm.email = c.analystEmail OR tm.name = c.analyst) AND tm.isActive = 1
             WHERE c.deletedAt IS NULL
+              AND c.tenantId = ?
               AND c.status = 'completed'
               AND c.ahc IS NOT NULL
               AND c.ahc > 0
             GROUP BY c.template
             ORDER BY avgCost DESC
-          `) as any;
+          `, [ctx.user.tenantId ?? 1]) as any;
 
           // Overall cost summary
           const [overall] = await rawQuery(`
@@ -1570,10 +1585,11 @@ export const cmsRouter = router({
             FROM cases c
             LEFT JOIN team_members tm ON (tm.email = c.analystEmail OR tm.name = c.analyst) AND tm.isActive = 1
             WHERE c.deletedAt IS NULL
+              AND c.tenantId = ?
               AND c.status = 'completed'
               AND c.ahc IS NOT NULL
               AND c.ahc > 0
-          `) as any;
+          `, [ctx.user.tenantId ?? 1]) as any;
 
           // Cost by region
           const [byRegion] = await rawQuery(`
@@ -1585,12 +1601,13 @@ export const cmsRouter = router({
             FROM cases c
             LEFT JOIN team_members tm ON (tm.email = c.analystEmail OR tm.name = c.analyst) AND tm.isActive = 1
             WHERE c.deletedAt IS NULL
+              AND c.tenantId = ?
               AND c.status = 'completed'
               AND c.ahc IS NOT NULL
               AND c.ahc > 0
             GROUP BY c.region
             ORDER BY avgCost DESC
-          `) as any;
+          `, [ctx.user.tenantId ?? 1]) as any;
 
           return {
             byTemplate: byTemplate ?? [],
@@ -1605,10 +1622,10 @@ export const cmsRouter = router({
 
   // ─── CADENCE SCHEDULES ──────────────────────────────────────────────────────
   schedules: router({
-    list: protectedProcedure.query(async () => {
+    list: protectedProcedure.query(async ({ ctx }) => {
       const db = await getDb();
       if (!db) return [];
-      return db.select().from(caseSchedules).orderBy(desc(caseSchedules.nextRunDate));
+      return db.select().from(caseSchedules).where(eq(caseSchedules.tenantId, ctx.user.tenantId ?? 1)).orderBy(desc(caseSchedules.nextRunDate));
     }),
 
     create: protectedProcedure
@@ -1630,6 +1647,7 @@ export const cmsRouter = router({
           nextRunDate: input.startDate,
           isActive: true,
           createdBy: ctx.user.id,
+          tenantId: ctx.user.tenantId ?? 1,
         });
         return { success: true };
       }),
@@ -1643,20 +1661,20 @@ export const cmsRouter = router({
         priority: z.enum(["regular", "high"]).optional(),
         isActive: z.boolean().optional(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const { id, ...rest } = input;
-        await db.update(caseSchedules).set(rest).where(eq(caseSchedules.id, id));
+        await db.update(caseSchedules).set(rest).where(and(eq(caseSchedules.id, id), eq(caseSchedules.tenantId, ctx.user.tenantId ?? 1)));
         return { success: true };
       }),
 
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-        await db.delete(caseSchedules).where(eq(caseSchedules.id, input.id));
+        await db.delete(caseSchedules).where(and(eq(caseSchedules.id, input.id), eq(caseSchedules.tenantId, ctx.user.tenantId ?? 1)));
         return { success: true };
       }),
   }),
@@ -1668,7 +1686,7 @@ export const cmsRouter = router({
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-      const caseRows = await db.select().from(cases).where(and(eq(cases.id, input.caseId), isNull(cases.deletedAt))).limit(1);
+      const caseRows = await db.select().from(cases).where(and(eq(cases.id, input.caseId), eq(cases.tenantId, ctx.user.tenantId ?? 1), isNull(cases.deletedAt))).limit(1);
       if (!caseRows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Case not found" });
       const c = caseRows[0];
       const notes = await db.select().from(caseNotes).where(eq(caseNotes.caseId, input.caseId)).orderBy(caseNotes.createdAt);
@@ -1690,7 +1708,7 @@ export const cmsRouter = router({
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-      const caseRows = await db.select().from(cases).where(and(eq(cases.id, input.caseId), isNull(cases.deletedAt))).limit(1);
+      const caseRows = await db.select().from(cases).where(and(eq(cases.id, input.caseId), eq(cases.tenantId, ctx.user.tenantId ?? 1), isNull(cases.deletedAt))).limit(1);
       if (!caseRows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Case not found" });
       const c = caseRows[0];
       const recentNotes = await db.select().from(caseNotes).where(eq(caseNotes.caseId, input.caseId)).orderBy(desc(caseNotes.createdAt)).limit(5);
@@ -1738,7 +1756,7 @@ export const cmsRouter = router({
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-      const caseRows = await db.select().from(cases).where(and(eq(cases.id, input.caseId), isNull(cases.deletedAt))).limit(1);
+      const caseRows = await db.select().from(cases).where(and(eq(cases.id, input.caseId), eq(cases.tenantId, ctx.user.tenantId ?? 1), isNull(cases.deletedAt))).limit(1);
       if (!caseRows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Case not found" });
       const c = caseRows[0];
       const recipientDescriptions: Record<string, string> = {

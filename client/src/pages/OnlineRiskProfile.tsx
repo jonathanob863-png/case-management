@@ -114,6 +114,104 @@ const OSINT_LIBRARY = [
   ]},
 ];
 
+// ── PII-Specific OSINT Search Launchers ──────────────────────────────────────
+// Matches the Google Sheet OSINT tool: auto-generates search URLs for each PII type
+
+const PHONE_SEARCHES = [
+  { label: "Google", url: (q: string) => `https://www.google.com/search?q="${encodeURIComponent(q)}"` },
+  { label: "TruePeopleSearch", url: (q: string) => `https://www.truepeoplesearch.com/results?phoneno=${encodeURIComponent(q.replace(/[\s\-()]/g, ""))}` },
+  { label: "FastPeopleSearch", url: (q: string) => `https://www.fastpeoplesearch.com/${encodeURIComponent(q.replace(/[\s\-()]/g, ""))}` },
+  { label: "Pipl", url: (q: string) => `https://pipl.com/search/?q=${encodeURIComponent(q)}` },
+  { label: "WhitePages", url: (q: string) => `https://www.whitepages.com/phone/${encodeURIComponent(q.replace(/[\s\-()]/g, ""))}` },
+  { label: "Spokeo", url: (q: string) => `https://www.spokeo.com/phone/${encodeURIComponent(q.replace(/[\s\-()]/g, ""))}` },
+  { label: "TrueCaller", url: (q: string) => `https://www.truecaller.com/search/${encodeURIComponent(q)}` },
+  { label: "NumLookup", url: (q: string) => `https://www.numlookup.com/phone-number-lookup/${encodeURIComponent(q)}` },
+  { label: "Sync.me", url: (q: string) => `https://sync.me/search/?number=${encodeURIComponent(q)}` },
+  { label: "USPhoneBook", url: (q: string) => `https://www.usphonebook.com/${encodeURIComponent(q.replace(/[\s\-()]/g, ""))}` },
+  { label: "SpyDialer", url: (q: string) => `https://www.spydialer.com/default.aspx?r=${encodeURIComponent(q)}` },
+  { label: "OkCaller", url: (q: string) => `https://www.okcaller.com/detail.php?number=${encodeURIComponent(q.replace(/[\s\-()]/g, ""))}` },
+  { label: "411", url: (q: string) => `https://www.411.com/phone/${encodeURIComponent(q.replace(/[\s\-()]/g, ""))}` },
+];
+
+const EMAIL_SEARCHES = [
+  { label: "Google", url: (q: string) => `https://www.google.com/search?q="${encodeURIComponent(q)}"` },
+  { label: "HaveIBeenPwned", url: (q: string) => `https://haveibeenpwned.com/unifiedsearch/${encodeURIComponent(q)}` },
+  { label: "Hunter.io", url: (q: string) => `https://hunter.io/email-verifier/${encodeURIComponent(q)}` },
+  { label: "Pipl", url: (q: string) => `https://pipl.com/search/?q=${encodeURIComponent(q)}` },
+  { label: "ThatsThem", url: (q: string) => `https://thatsthem.com/email/${encodeURIComponent(q)}` },
+  { label: "IntelligenceX", url: (q: string) => `https://intelx.io/?s=${encodeURIComponent(q)}` },
+  { label: "Dehashed", url: (q: string) => `https://dehashed.com/search?query=${encodeURIComponent(q)}` },
+  { label: "Epieos", url: (q: string) => `https://epieos.com/?q=${encodeURIComponent(q)}&t=email` },
+  { label: "EmailRep", url: (q: string) => `https://emailrep.io/${encodeURIComponent(q)}` },
+];
+
+const USERNAME_SEARCHES = [
+  { label: "Google", url: (q: string) => `https://www.google.com/search?q="${encodeURIComponent(q)}"` },
+  { label: "Namechk", url: () => `https://namechk.com/` },
+  { label: "WhatsMyName", url: (q: string) => `https://whatsmyname.app/?q=${encodeURIComponent(q)}` },
+  { label: "KnowEm", url: (q: string) => `https://knowem.com/checkusernames.php?u=${encodeURIComponent(q)}` },
+  { label: "PeekYou", url: (q: string) => `https://www.peekyou.com/${encodeURIComponent(q)}` },
+  { label: "Twitter/X", url: (q: string) => `https://twitter.com/${encodeURIComponent(q)}` },
+  { label: "GitHub", url: (q: string) => `https://github.com/${encodeURIComponent(q)}` },
+  { label: "Reddit", url: (q: string) => `https://www.reddit.com/user/${encodeURIComponent(q)}` },
+  { label: "Instagram", url: (q: string) => `https://www.instagram.com/${encodeURIComponent(q)}` },
+];
+
+const NAME_SEARCHES = [
+  { label: "Google", url: (n: string) => `https://www.google.com/search?q="${encodeURIComponent(n)}"` },
+  { label: "TruePeopleSearch", url: (n: string) => `https://www.truepeoplesearch.com/results?name=${encodeURIComponent(n)}` },
+  { label: "WhitePages", url: (n: string) => `https://www.whitepages.com/name/${encodeURIComponent(n.replace(/ /g, "-"))}` },
+  { label: "Spokeo", url: (n: string) => `https://www.spokeo.com/${encodeURIComponent(n.replace(/ /g, "-"))}` },
+  { label: "Pipl", url: (n: string) => `https://pipl.com/search/?q=${encodeURIComponent(n)}` },
+  { label: "LinkedIn", url: (n: string) => `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(n)}` },
+  { label: "Facebook", url: (n: string) => `https://www.facebook.com/search/top?q=${encodeURIComponent(n)}` },
+  { label: "Twitter/X", url: (n: string) => `https://twitter.com/search?q=${encodeURIComponent('"' + n + '"')}&f=live` },
+  { label: "FamilyTreeNow", url: (n: string) => `https://www.familytreenow.com/search?first=${encodeURIComponent(n.split(' ')[0] ?? '')}&last=${encodeURIComponent(n.split(' ').slice(-1)[0] ?? '')}` },
+  { label: "WebMii", url: (n: string) => `https://webmii.com/people?n="${encodeURIComponent(n)}"` },
+];
+
+const ADDRESS_SEARCHES = [
+  { label: "Google Maps", url: (q: string) => `https://www.google.com/maps/search/${encodeURIComponent(q)}` },
+  { label: "Zillow", url: (q: string) => `https://www.zillow.com/homes/${encodeURIComponent(q)}_rb/` },
+  { label: "Trulia", url: (q: string) => `https://www.trulia.com/for_sale/${encodeURIComponent(q.replace(/ /g, "_"))}/` },
+  { label: "Rehold", url: (q: string) => `https://rehold.com/search?q=${encodeURIComponent(q)}` },
+  { label: "Homemetry", url: (q: string) => `https://homemetry.com/search?q=${encodeURIComponent(q)}` },
+  { label: "Google", url: (q: string) => `https://www.google.com/search?q="${encodeURIComponent(q)}"` },
+];
+
+const NEG_TERMS = "Lawsuit OR Fraud OR Accused OR Warrant OR Crime OR Settlement OR Sued OR Corruption OR Arrest OR Investigation OR Alleged OR Charged OR Scam OR Embezzlement OR Guilty OR Jail OR Laundering OR Bankruptcy OR Resigned OR Suspicion OR Conviction OR Bribe OR Bribery OR DUI OR DWI OR Divorce";
+
+// Launch all URLs in a PII search set
+function launchAllSearches(searches: Array<{ label: string; url: (q: string) => string }>, query: string) {
+  if (!query.trim()) { toast.error("Enter a value first"); return; }
+  const urls = searches.map(s => s.url(query.trim()));
+  urls.forEach((u, i) => setTimeout(() => window.open(u, "_blank"), i * 300));
+  toast.success(`Launched ${urls.length} searches`);
+}
+
+// PII Launch Button component
+function PiiLaunchButton({ label, searches, value, count }: {
+  label: string; searches: Array<{ label: string; url: (q: string) => string }>;
+  value: string; count?: number;
+}) {
+  const hasValue = (value ?? "").trim().length > 0;
+  return (
+    <button
+      onClick={() => launchAllSearches(searches, value)}
+      disabled={!hasValue}
+      className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-bold transition-all ${
+        hasValue
+          ? "bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer"
+          : "bg-secondary text-muted-foreground cursor-not-allowed"
+      }`}
+      title={hasValue ? `Launch ${count ?? searches.length} searches for this value` : "Enter a value first"}
+    >
+      <Search size={10} />
+      {label} ({count ?? searches.length})
+    </button>
+  );
+}
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function formatTime(secs: number) {
   const h = Math.floor(secs / 3600);
@@ -617,23 +715,69 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
                 <SearchButton label="Facebook" url={buildSearchUrl("facebook")} />
                 <SearchButton label="LinkedIn" url={buildSearchUrl("linkedin")} />
                 <SearchButton label="Twitter/X" url={buildSearchUrl("twitter")} />
+                <PiiLaunchButton label="🚀 Launch All Name" searches={NAME_SEARCHES} value={profile.subjectName} />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
-                {[
-                  { label: "AKA / Aliases", field: "piiAka" as keyof Profile, placeholder: "Known aliases..." },
-                  { label: "DOB (Age)", field: "piiDob" as keyof Profile, placeholder: "15 Mar 1980 (46)" },
-                  { label: "Residential Address", field: "piiResAddress" as keyof Profile, placeholder: "Home address..." },
-                  { label: "Business Address", field: "piiBusAddress" as keyof Profile, placeholder: "Work address..." },
-                  { label: "Phone(s)", field: "piiPhones" as keyof Profile, placeholder: "Semicolon separated..." },
-                  { label: "Email(s)", field: "piiEmails" as keyof Profile, placeholder: "Semicolon separated..." },
-                  { label: "Spouse / Partner", field: "piiSpouse" as keyof Profile, placeholder: "Name; source" },
-                  { label: "Children", field: "piiChildren" as keyof Profile, placeholder: "Names; source" },
-                ].map(({ label, field, placeholder }) => (
-                  <div key={field}>
-                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">{label}</label>
-                    <Input className="mt-0.5 h-8 text-sm" placeholder={placeholder} value={(profile[field] as string) ?? ""} onChange={e => update(field, e.target.value)} />
+                {/* AKA */}
+                <div>
+                  <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">AKA / Aliases</label>
+                  <Input className="mt-0.5 h-8 text-sm" placeholder="Known aliases..." value={profile.piiAka ?? ""} onChange={e => update("piiAka", e.target.value)} />
+                </div>
+                {/* DOB */}
+                <div>
+                  <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">DOB (Age)</label>
+                  <Input className="mt-0.5 h-8 text-sm" placeholder="15 Mar 1980 (46)" value={profile.piiDob ?? ""} onChange={e => update("piiDob", e.target.value)} />
+                </div>
+                {/* Residential Address */}
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">Residential Address</label>
+                    <PiiLaunchButton label="Search" searches={ADDRESS_SEARCHES} value={profile.piiResAddress ?? ""} />
                   </div>
-                ))}
+                  <Input className="mt-0.5 h-8 text-sm" placeholder="Home address..." value={profile.piiResAddress ?? ""} onChange={e => update("piiResAddress", e.target.value)} />
+                </div>
+                {/* Business Address */}
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">Business Address</label>
+                    <PiiLaunchButton label="Search" searches={ADDRESS_SEARCHES} value={profile.piiBusAddress ?? ""} />
+                  </div>
+                  <Input className="mt-0.5 h-8 text-sm" placeholder="Work address..." value={profile.piiBusAddress ?? ""} onChange={e => update("piiBusAddress", e.target.value)} />
+                </div>
+                {/* Phone(s) */}
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">Phone(s)</label>
+                    <PiiLaunchButton label="📞 Launch All" searches={PHONE_SEARCHES} value={profile.piiPhones ?? ""} />
+                  </div>
+                  <Input className="mt-0.5 h-8 text-sm" placeholder="Enter phone number..." value={profile.piiPhones ?? ""} onChange={e => update("piiPhones", e.target.value)} />
+                  <div className="text-[9px] text-muted-foreground mt-0.5">Launches {PHONE_SEARCHES.length} searches: Google, TruePeople, WhitePages, TrueCaller, Spokeo, etc.</div>
+                </div>
+                {/* Email(s) */}
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">Email(s)</label>
+                    <PiiLaunchButton label="📧 Launch All" searches={EMAIL_SEARCHES} value={profile.piiEmails ?? ""} />
+                  </div>
+                  <Input className="mt-0.5 h-8 text-sm" placeholder="Enter email address..." value={profile.piiEmails ?? ""} onChange={e => update("piiEmails", e.target.value)} />
+                  <div className="text-[9px] text-muted-foreground mt-0.5">Launches {EMAIL_SEARCHES.length} searches: HIBP, Hunter, Pipl, IntelX, Dehashed, etc.</div>
+                </div>
+                {/* Spouse */}
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">Spouse / Partner</label>
+                    <PiiLaunchButton label="Search" searches={NAME_SEARCHES} value={profile.piiSpouse ?? ""} />
+                  </div>
+                  <Input className="mt-0.5 h-8 text-sm" placeholder="Name; source" value={profile.piiSpouse ?? ""} onChange={e => update("piiSpouse", e.target.value)} />
+                </div>
+                {/* Children */}
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">Children</label>
+                    <PiiLaunchButton label="Search" searches={NAME_SEARCHES} value={profile.piiChildren ?? ""} />
+                  </div>
+                  <Input className="mt-0.5 h-8 text-sm" placeholder="Names; source" value={profile.piiChildren ?? ""} onChange={e => update("piiChildren", e.target.value)} />
+                </div>
               </div>
               <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1 mb-1"><Bot size={11} /> Additional Notes</label>
               <SectionEditor label="" value={profile.subjectNotes ?? ""} onChange={(v) => update("subjectNotes", v)} placeholder="Additional profile notes..." rows={3} context="online risk profile subject notes" archiveConfig={profile.id ? { module: "online_risk_profile", recordId: profile.id, sectionKey: "subjectNotes" } : undefined} />
@@ -642,10 +786,19 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
             {/* ASSOCIATED ADDRESS */}
             <Section id="address" icon={<MapPin size={15} />} title="Associated Address" done={!!profile.doneAddress} onToggleDone={() => update("doneAddress", !profile.doneAddress)}>
               <div className="flex flex-wrap gap-1.5 mb-3 pt-2">
-                <SearchButton label="Zillow" url="https://www.zillow.com" />
-                <SearchButton label="Rehold" url="https://rehold.com" />
-                <SearchButton label="Homemetry" url="https://homemetry.com" />
-                <SearchButton label="Trulia" url="https://www.trulia.com" />
+                {(profile.piiResAddress ?? "").trim() ? (
+                  <>
+                    <PiiLaunchButton label="🏠 Launch Res. Address" searches={ADDRESS_SEARCHES} value={profile.piiResAddress ?? ""} />
+                    {(profile.piiBusAddress ?? "").trim() && <PiiLaunchButton label="🏢 Launch Bus. Address" searches={ADDRESS_SEARCHES} value={profile.piiBusAddress ?? ""} />}
+                  </>
+                ) : (
+                  <>
+                    <SearchButton label="Zillow" url="https://www.zillow.com" />
+                    <SearchButton label="Rehold" url="https://rehold.com" />
+                    <SearchButton label="Homemetry" url="https://homemetry.com" />
+                    <SearchButton label="Trulia" url="https://www.trulia.com" />
+                  </>
+                )}
               </div>
               <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1 mb-1"><Bot size={11} /> Address Details & Property Research</label>
               <SectionEditor label="" value={profile.addressNotes ?? ""} onChange={(v) => update("addressNotes", v)} placeholder="Property details, lot size, bed/bath, taxes, crime data..." rows={4} context="address and property research notes" archiveConfig={profile.id ? { module: "online_risk_profile", recordId: profile.id, sectionKey: "addressNotes" } : undefined} />
@@ -658,6 +811,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
                 <SearchButton label="Instagram" url={buildSearchUrl("instagram")} />
                 <SearchButton label="LinkedIn" url={buildSearchUrl("linkedin")} />
                 <SearchButton label="Twitter/X" url={buildSearchUrl("twitter")} />
+                <PiiLaunchButton label="🚀 Launch All Social" searches={NAME_SEARCHES} value={profile.subjectName} />
               </div>
               <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1 mb-1"><Bot size={11} /> Social Media Findings (Platform / Presence / Sentiment / Privacy)</label>
               <SectionEditor label="" value={profile.socialMediaNotes ?? ""} onChange={(v) => update("socialMediaNotes", v)} placeholder="Document each platform: handle, followers, sentiment, privacy settings..." rows={6} context="social media presence findings" archiveConfig={profile.id ? { module: "online_risk_profile", recordId: profile.id, sectionKey: "socialMediaNotes" } : undefined} />
@@ -694,6 +848,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
                 <SearchButton label="Breach Check" url={buildSearchUrl("breach")} />
                 <SearchButton label="Shodan" url="https://www.shodan.io" />
                 <SearchButton label="WHOIS" url="https://who.is" />
+                {(profile.piiEmails ?? "").trim() && <PiiLaunchButton label="🔓 Breach Search (Email)" searches={EMAIL_SEARCHES} value={profile.piiEmails ?? ""} />}
               </div>
               <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1 mb-1"><Bot size={11} /> Cyber Risk Findings (Router info, breaches, network analysis)</label>
               <SectionEditor label="" value={profile.cyberNotes ?? ""} onChange={(v) => update("cyberNotes", v)} placeholder="Document router information (WiGLE), data breaches, exposed credentials..." rows={5} context="cyber risk findings" archiveConfig={profile.id ? { module: "online_risk_profile", recordId: profile.id, sectionKey: "cyberNotes" } : undefined} />

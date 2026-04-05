@@ -16,17 +16,17 @@ import { TRPCError } from "@trpc/server";
 export const caseWorkflowRouter = router({
   // ─── REPORT TEMPLATES ────────────────────────────────────────────────────────
   templates: router({
-    list: protectedProcedure.query(async () => {
-      return rawQuery(`SELECT * FROM report_templates WHERE isActive = 1 ORDER BY productName`);
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return rawQuery(`SELECT * FROM report_templates WHERE isActive = 1 AND tenantId = ? ORDER BY productName`, [ctx.user.tenantId ?? 1]);
     }),
 
     getByProduct: protectedProcedure
       .input(z.object({ productName: z.string(), templateType: z.string().optional() }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const type = input.templateType || "investigation";
         const rows = await rawQuery(
-          `SELECT * FROM report_templates WHERE productName = ? AND templateType = ? AND isActive = 1 LIMIT 1`,
-          [input.productName, type]
+          `SELECT * FROM report_templates WHERE productName = ? AND templateType = ? AND isActive = 1 AND tenantId = ? LIMIT 1`,
+          [input.productName, type, ctx.user.tenantId ?? 1]
         );
         return (rows as any[])[0] || null;
       }),
@@ -45,16 +45,16 @@ export const caseWorkflowRouter = router({
       .mutation(async ({ input, ctx }) => {
         if (input.id) {
           await rawExecute(
-            `UPDATE report_templates SET title=?, description=?, sections=?, searchRequirements=?, reviewChecklist=?, updatedAt=NOW() WHERE id=?`,
-            [input.title, input.description || null, JSON.stringify(input.sections), input.searchRequirements ? JSON.stringify(input.searchRequirements) : null, input.reviewChecklist ? JSON.stringify(input.reviewChecklist) : null, input.id]
+            `UPDATE report_templates SET title=?, description=?, sections=?, searchRequirements=?, reviewChecklist=?, updatedAt=NOW() WHERE id=? AND tenantId=?`,
+            [input.title, input.description || null, JSON.stringify(input.sections), input.searchRequirements ? JSON.stringify(input.searchRequirements) : null, input.reviewChecklist ? JSON.stringify(input.reviewChecklist) : null, input.id, ctx.user.tenantId ?? 1]
           );
           return { id: input.id };
         }
         const result = await rawExecute(
           `INSERT INTO report_templates (tenantId, productName, templateType, title, description, sections, searchRequirements, reviewChecklist, createdBy)
-           VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON DUPLICATE KEY UPDATE title=VALUES(title), sections=VALUES(sections), searchRequirements=VALUES(searchRequirements), reviewChecklist=VALUES(reviewChecklist)`,
-          [input.productName, input.templateType, input.title, input.description || null, JSON.stringify(input.sections), input.searchRequirements ? JSON.stringify(input.searchRequirements) : null, input.reviewChecklist ? JSON.stringify(input.reviewChecklist) : null, ctx.user.id]
+          [ctx.user.tenantId ?? 1, input.productName, input.templateType, input.title, input.description || null, JSON.stringify(input.sections), input.searchRequirements ? JSON.stringify(input.searchRequirements) : null, input.reviewChecklist ? JSON.stringify(input.reviewChecklist) : null, ctx.user.id]
         );
         return { id: (result as any).insertId };
       }),
@@ -69,17 +69,17 @@ export const caseWorkflowRouter = router({
                 (SELECT cr.status FROM case_reports cr WHERE cr.caseId = c.id ORDER BY cr.id DESC LIMIT 1) as latestReportStatus
          FROM cases c
          LEFT JOIN case_templates ct ON ct.name = c.template
-         WHERE (c.analyst = ? OR c.analystEmail = ?) AND c.status != 'completed' AND c.deletedAt IS NULL
+         WHERE (c.analyst = ? OR c.analystEmail = ?) AND c.status != 'completed' AND c.deletedAt IS NULL AND c.tenantId = ?
          ORDER BY FIELD(c.priority, 'high', 'regular'), c.dueDate ASC, c.createdAt DESC`,
-        [ctx.user.name, ctx.user.email]
+        [ctx.user.name, ctx.user.email, ctx.user.tenantId ?? 1]
       );
     }),
 
     allCases: protectedProcedure
       .input(z.object({ status: z.string().optional(), analyst: z.string().optional() }).optional())
-      .query(async ({ input }) => {
-        let where = "c.deletedAt IS NULL";
-        const params: any[] = [];
+      .query(async ({ input, ctx }) => {
+        let where = "c.deletedAt IS NULL AND c.tenantId = ?";
+        const params: any[] = [ctx.user.tenantId ?? 1];
         if (input?.status) { where += " AND c.status = ?"; params.push(input.status); }
         if (input?.analyst) { where += " AND (c.analyst = ? OR c.analystEmail = ?)"; params.push(input.analyst, input.analyst); }
         return rawQuery(
@@ -127,7 +127,8 @@ export const caseWorkflowRouter = router({
         }
 
         // Get case data to pre-populate
-        const caseRows = await rawQuery(`SELECT * FROM cases WHERE id = ?`, [input.caseId]);
+        const tid = ctx.user.tenantId ?? 1;
+        const caseRows = await rawQuery(`SELECT * FROM cases WHERE id = ? AND tenantId = ?`, [input.caseId, tid]);
         const caseData = (caseRows as any[])[0];
         if (!caseData) throw new TRPCError({ code: "NOT_FOUND", message: "Case not found" });
 
@@ -150,12 +151,13 @@ export const caseWorkflowRouter = router({
 
         const result = await rawExecute(
           `INSERT INTO case_reports (tenantId, caseId, caseRef, templateId, productName, title, status, sections, analystId, analystName)
-           VALUES (1, ?, ?, ?, ?, ?, 'draft', ?, ?, ?)`,
-          [input.caseId, input.caseRef, templateId, productName, templateTitle || `${productName} Report - ${input.caseRef}`, JSON.stringify(populatedSections), ctx.user.id, ctx.user.name]
+           VALUES (?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?)`,
+
+          [tid, input.caseId, input.caseRef, templateId, productName, templateTitle || `${productName} Report - ${input.caseRef}`, JSON.stringify(populatedSections), ctx.user.id, ctx.user.name]
         );
 
         // Update case status to in_progress
-        await rawExecute(`UPDATE cases SET status = 'in_progress', updatedAt = NOW() WHERE id = ? AND status = 'new'`, [input.caseId]);
+        await rawExecute(`UPDATE cases SET status = 'in_progress', updatedAt = NOW() WHERE id = ? AND tenantId = ? AND status = 'new'`, [input.caseId, tid]);
 
         // If monitoring product, auto-create search builder config
         const isMonitoring = productName.toLowerCase().includes("monitoring") || productName.toLowerCase().includes("scrub") || productName.toLowerCase().includes("360");
@@ -179,8 +181,9 @@ export const caseWorkflowRouter = router({
           }
           await rawExecute(
             `INSERT INTO search_builder_configs (tenantId, caseId, caseRef, productName, subjectName, subjectType, searchSets, totalSearches, analystId, analystName)
-             VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [input.caseId, input.caseRef, productName, caseData.title, "individual", JSON.stringify(searchSets), searchSets.length, ctx.user.id, ctx.user.name]
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+
+            [tid, input.caseId, input.caseRef, productName, caseData.title, "individual", JSON.stringify(searchSets), searchSets.length, ctx.user.id, ctx.user.name]
           );
         }
 
@@ -189,15 +192,15 @@ export const caseWorkflowRouter = router({
 
     get: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .query(async ({ input }) => {
-        const rows = await rawQuery(`SELECT * FROM case_reports WHERE id = ?`, [input.id]);
+      .query(async ({ input, ctx }) => {
+        const rows = await rawQuery(`SELECT * FROM case_reports WHERE id = ? AND tenantId = ?`, [input.id, ctx.user.tenantId ?? 1]);
         return (rows as any[])[0] || null;
       }),
 
     getByCase: protectedProcedure
       .input(z.object({ caseId: z.number() }))
-      .query(async ({ input }) => {
-        return rawQuery(`SELECT * FROM case_reports WHERE caseId = ? ORDER BY id DESC`, [input.caseId]);
+      .query(async ({ input, ctx }) => {
+        return rawQuery(`SELECT * FROM case_reports WHERE caseId = ? AND tenantId = ? ORDER BY id DESC`, [input.caseId, ctx.user.tenantId ?? 1]);
       }),
 
     updateSection: protectedProcedure
@@ -207,8 +210,9 @@ export const caseWorkflowRouter = router({
         value: z.string(),
         completed: z.boolean().optional(),
       }))
-      .mutation(async ({ input }) => {
-        const rows = await rawQuery(`SELECT sections FROM case_reports WHERE id = ?`, [input.reportId]);
+      .mutation(async ({ input, ctx }) => {
+        const tid = ctx.user.tenantId ?? 1;
+        const rows = await rawQuery(`SELECT sections FROM case_reports WHERE id = ? AND tenantId = ?`, [input.reportId, tid]);
         const report = (rows as any[])[0];
         if (!report) throw new TRPCError({ code: "NOT_FOUND", message: "Report not found" });
         let sections = typeof report.sections === "string" ? JSON.parse(report.sections) : report.sections;
@@ -218,7 +222,7 @@ export const caseWorkflowRouter = router({
           }
           return s;
         });
-        await rawExecute(`UPDATE case_reports SET sections = ?, status = 'in_progress', updatedAt = NOW() WHERE id = ?`, [JSON.stringify(sections), input.reportId]);
+        await rawExecute(`UPDATE case_reports SET sections = ?, status = 'in_progress', updatedAt = NOW() WHERE id = ? AND tenantId = ?`, [JSON.stringify(sections), input.reportId, tid]);
         return { success: true };
       }),
 
@@ -230,8 +234,9 @@ export const caseWorkflowRouter = router({
         title: z.string(),
         afterKey: z.string().optional(),
       }))
-      .mutation(async ({ input }) => {
-        const rows = await rawQuery(`SELECT sections FROM case_reports WHERE id = ?`, [input.reportId]);
+      .mutation(async ({ input, ctx }) => {
+        const tid = ctx.user.tenantId ?? 1;
+        const rows = await rawQuery(`SELECT sections FROM case_reports WHERE id = ? AND tenantId = ?`, [input.reportId, tid]);
         const report = (rows as any[])[0];
         if (!report) throw new TRPCError({ code: "NOT_FOUND", message: "Report not found" });
         let sections = typeof report.sections === "string" ? JSON.parse(report.sections) : report.sections;
@@ -242,15 +247,16 @@ export const caseWorkflowRouter = router({
         } else {
           sections.push(newSection);
         }
-        await rawExecute(`UPDATE case_reports SET sections = ?, updatedAt = NOW() WHERE id = ?`, [JSON.stringify(sections), input.reportId]);
+        await rawExecute(`UPDATE case_reports SET sections = ?, updatedAt = NOW() WHERE id = ? AND tenantId = ?`, [JSON.stringify(sections), input.reportId, tid]);
         return { success: true };
       }),
 
     /** Delete a section from a report (archives content first) */
     deleteSection: protectedProcedure
       .input(z.object({ reportId: z.number(), sectionKey: z.string() }))
-      .mutation(async ({ input }) => {
-        const rows = await rawQuery(`SELECT sections FROM case_reports WHERE id = ?`, [input.reportId]);
+      .mutation(async ({ input, ctx }) => {
+        const tid = ctx.user.tenantId ?? 1;
+        const rows = await rawQuery(`SELECT sections FROM case_reports WHERE id = ? AND tenantId = ?`, [input.reportId, tid]);
         const report = (rows as any[])[0];
         if (!report) throw new TRPCError({ code: "NOT_FOUND", message: "Report not found" });
         let sections = typeof report.sections === "string" ? JSON.parse(report.sections) : report.sections;
@@ -263,14 +269,14 @@ export const caseWorkflowRouter = router({
           );
         }
         sections = sections.filter((s: any) => s.key !== input.sectionKey);
-        await rawExecute(`UPDATE case_reports SET sections = ?, updatedAt = NOW() WHERE id = ?`, [JSON.stringify(sections), input.reportId]);
+        await rawExecute(`UPDATE case_reports SET sections = ?, updatedAt = NOW() WHERE id = ? AND tenantId = ?`, [JSON.stringify(sections), input.reportId, tid]);
         return { success: true, archivedContent: removed?.value || null };
       }),
 
     /** Undo last section edit — restores from section_archives */
     undoSection: protectedProcedure
       .input(z.object({ reportId: z.number(), sectionKey: z.string() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         // Get the most recent archive for this section
         const archives = await rawQuery(
           `SELECT content FROM section_archives WHERE module = 'case_report' AND record_id = ? AND section_key = ? ORDER BY archived_at DESC LIMIT 1`,
@@ -279,7 +285,8 @@ export const caseWorkflowRouter = router({
         if (!archives.length) throw new TRPCError({ code: "NOT_FOUND", message: "No previous version found" });
         const previousContent = archives[0].content;
         // Update the section with the archived content
-        const rows = await rawQuery(`SELECT sections FROM case_reports WHERE id = ?`, [input.reportId]);
+        const tid = ctx.user.tenantId ?? 1;
+        const rows = await rawQuery(`SELECT sections FROM case_reports WHERE id = ? AND tenantId = ?`, [input.reportId, tid]);
         const report = (rows as any[])[0];
         if (!report) throw new TRPCError({ code: "NOT_FOUND", message: "Report not found" });
         let sections = typeof report.sections === "string" ? JSON.parse(report.sections) : report.sections;
@@ -287,17 +294,17 @@ export const caseWorkflowRouter = router({
           if (s.key === input.sectionKey) return { ...s, value: previousContent };
           return s;
         });
-        await rawExecute(`UPDATE case_reports SET sections = ?, updatedAt = NOW() WHERE id = ?`, [JSON.stringify(sections), input.reportId]);
+        await rawExecute(`UPDATE case_reports SET sections = ?, updatedAt = NOW() WHERE id = ? AND tenantId = ?`, [JSON.stringify(sections), input.reportId, tid]);
         return { success: true, restoredContent: previousContent };
       }),
 
     /** Archive a report (mark as archived, preserve content) */
     archiveReport: protectedProcedure
       .input(z.object({ reportId: z.number() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         await rawExecute(
-          `UPDATE case_reports SET status = 'archived', updatedAt = NOW() WHERE id = ?`,
-          [input.reportId]
+          `UPDATE case_reports SET status = 'archived', updatedAt = NOW() WHERE id = ? AND tenantId = ?`,
+          [input.reportId, ctx.user.tenantId ?? 1]
         );
         return { success: true };
       }),
@@ -305,12 +312,13 @@ export const caseWorkflowRouter = router({
     submitForReview: protectedProcedure
       .input(z.object({ reportId: z.number(), reviewerName: z.string().optional() }))
       .mutation(async ({ input, ctx }) => {
-        const rows = await rawQuery(`SELECT * FROM case_reports WHERE id = ?`, [input.reportId]);
+        const tid = ctx.user.tenantId ?? 1;
+        const rows = await rawQuery(`SELECT * FROM case_reports WHERE id = ? AND tenantId = ?`, [input.reportId, tid]);
         const report = (rows as any[])[0];
         if (!report) throw new TRPCError({ code: "NOT_FOUND", message: "Report not found" });
 
         // Get reviewer from case or input
-        const caseRows = await rawQuery(`SELECT reviewer FROM cases WHERE id = ?`, [report.caseId]);
+        const caseRows = await rawQuery(`SELECT reviewer FROM cases WHERE id = ? AND tenantId = ?`, [report.caseId, tid]);
         const reviewerName = input.reviewerName || (caseRows as any[])[0]?.reviewer || "Unassigned";
 
         await rawExecute(
@@ -331,12 +339,13 @@ export const caseWorkflowRouter = router({
         // Create review queue entry
         await rawExecute(
           `INSERT INTO review_queue (tenantId, reportId, caseId, caseRef, productName, analystName, reviewerName, checklist)
-           VALUES (1, ?, ?, ?, ?, ?, ?, ?)`,
-          [input.reportId, report.caseId, report.caseRef, report.productName, ctx.user.name, reviewerName, JSON.stringify(checklist)]
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+
+          [tid, input.reportId, report.caseId, report.caseRef, report.productName, ctx.user.name, reviewerName, JSON.stringify(checklist)]
         );
 
         // Update case status
-        await rawExecute(`UPDATE cases SET status = 'in_review', updatedAt = NOW() WHERE id = ?`, [report.caseId]);
+        await rawExecute(`UPDATE cases SET status = 'in_review', updatedAt = NOW() WHERE id = ? AND tenantId = ?`, [report.caseId, tid]);
 
         return { success: true };
       }),
@@ -346,16 +355,16 @@ export const caseWorkflowRouter = router({
   searchBuilder: router({
     getByCase: protectedProcedure
       .input(z.object({ caseId: z.number() }))
-      .query(async ({ input }) => {
-        const rows = await rawQuery(`SELECT * FROM search_builder_configs WHERE caseId = ? ORDER BY id DESC LIMIT 1`, [input.caseId]);
+      .query(async ({ input, ctx }) => {
+        const rows = await rawQuery(`SELECT * FROM search_builder_configs WHERE caseId = ? AND tenantId = ? ORDER BY id DESC LIMIT 1`, [input.caseId, ctx.user.tenantId ?? 1]);
         return (rows as any[])[0] || null;
       }),
 
     list: protectedProcedure
       .input(z.object({ status: z.string().optional() }).optional())
-      .query(async ({ input }) => {
-        let where = "1=1";
-        const params: any[] = [];
+      .query(async ({ input, ctx }) => {
+        let where = "tenantId = ?";
+        const params: any[] = [ctx.user.tenantId ?? 1];
         if (input?.status) { where += " AND status = ?"; params.push(input.status); }
         return rawQuery(`SELECT * FROM search_builder_configs WHERE ${where} ORDER BY createdAt DESC LIMIT 100`, params);
       }),
@@ -393,8 +402,8 @@ export const caseWorkflowRouter = router({
 
         const result = await rawExecute(
           `INSERT INTO search_builder_configs (tenantId, caseId, caseRef, productName, subjectName, subjectType, searchSets, totalSearches, analystId, analystName)
-           VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [input.caseId, input.caseRef, input.productName, input.subjectName, input.subjectType || "individual", JSON.stringify(searchSets), searchSets.length, ctx.user.id, ctx.user.name]
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [ctx.user.tenantId ?? 1, input.caseId, input.caseRef, input.productName, input.subjectName, input.subjectType || "individual", JSON.stringify(searchSets), searchSets.length, ctx.user.id, ctx.user.name]
         );
         return { id: (result as any).insertId };
       }),
@@ -407,8 +416,9 @@ export const caseWorkflowRouter = router({
         result: z.string().optional(),
         notes: z.string().optional(),
       }))
-      .mutation(async ({ input }) => {
-        const rows = await rawQuery(`SELECT searchSets, completedSearches FROM search_builder_configs WHERE id = ?`, [input.configId]);
+      .mutation(async ({ input, ctx }) => {
+        const tid = ctx.user.tenantId ?? 1;
+        const rows = await rawQuery(`SELECT searchSets, completedSearches FROM search_builder_configs WHERE id = ? AND tenantId = ?`, [input.configId, tid]);
         const config = (rows as any[])[0];
         if (!config) throw new TRPCError({ code: "NOT_FOUND", message: "Search config not found" });
         let sets = typeof config.searchSets === "string" ? JSON.parse(config.searchSets) : config.searchSets;
@@ -421,8 +431,8 @@ export const caseWorkflowRouter = router({
         const completedCount = sets.filter((s: any) => s.completed).length;
         const newStatus = completedCount === sets.length ? "completed" : "in_progress";
         await rawExecute(
-          `UPDATE search_builder_configs SET searchSets = ?, completedSearches = ?, status = ?, updatedAt = NOW() WHERE id = ?`,
-          [JSON.stringify(sets), completedCount, newStatus, input.configId]
+          `UPDATE search_builder_configs SET searchSets = ?, completedSearches = ?, status = ?, updatedAt = NOW() WHERE id = ? AND tenantId = ?`,
+          [JSON.stringify(sets), completedCount, newStatus, input.configId, tid]
         );
         return { success: true };
       }),
@@ -432,9 +442,9 @@ export const caseWorkflowRouter = router({
   reviews: router({
     queue: protectedProcedure
       .input(z.object({ status: z.string().optional() }).optional())
-      .query(async ({ input }) => {
-        let where = "1=1";
-        const params: any[] = [];
+      .query(async ({ input, ctx }) => {
+        let where = "rq.tenantId = ?";
+        const params: any[] = [ctx.user.tenantId ?? 1];
         if (input?.status) { where += " AND rq.status = ?"; params.push(input.status); }
         return rawQuery(
           `SELECT rq.*, cr.title as reportTitle, cr.sections as reportSections
@@ -452,9 +462,9 @@ export const caseWorkflowRouter = router({
         `SELECT rq.*, cr.title as reportTitle
          FROM review_queue rq
          LEFT JOIN case_reports cr ON cr.id = rq.reportId
-         WHERE rq.reviewerName = ? AND rq.status IN ('pending', 'in_review')
+         WHERE rq.reviewerName = ? AND rq.tenantId = ? AND rq.status IN ('pending', 'in_review')
          ORDER BY rq.assignedAt DESC`,
-        [ctx.user.name]
+        [ctx.user.name, ctx.user.tenantId ?? 1]
       );
     }),
 
@@ -469,8 +479,8 @@ export const caseWorkflowRouter = router({
       .mutation(async ({ input, ctx }) => {
         const statusMap: Record<string, string> = { approve: "approved", revise: "revision_requested", escalate: "escalated" };
         await rawExecute(
-          `UPDATE review_queue SET status = ?, decision = ?, findings = ?, decisionNotes = ?, checklist = ?, reviewerId = ?, completedAt = NOW() WHERE id = ?`,
-          [statusMap[input.decision], input.decision, input.findings || null, input.decisionNotes || null, input.checklist ? JSON.stringify(input.checklist) : null, ctx.user.id, input.reviewId]
+          `UPDATE review_queue SET status = ?, decision = ?, findings = ?, decisionNotes = ?, checklist = ?, reviewerId = ?, completedAt = NOW() WHERE id = ? AND tenantId = ?`,
+          [statusMap[input.decision], input.decision, input.findings || null, input.decisionNotes || null, input.checklist ? JSON.stringify(input.checklist) : null, ctx.user.id, input.reviewId, ctx.user.tenantId ?? 1]
         );
 
         // Update the report status
@@ -483,27 +493,28 @@ export const caseWorkflowRouter = router({
 
           if (input.decision === "approve") {
             // Auto-advance: QC approval → case completed + report finalised
-            await rawExecute(`UPDATE cases SET status = 'completed', completedDate = NOW(), updatedAt = NOW() WHERE id = ?`, [rq.caseId]);
-            await rawExecute(`UPDATE case_reports SET status = 'finalised', finalisedAt = NOW() WHERE id = ?`, [rq.reportId]);
+            await rawExecute(`UPDATE cases SET status = 'completed', completedDate = NOW(), updatedAt = NOW() WHERE id = ? AND tenantId = ?`, [rq.caseId, ctx.user.tenantId ?? 1]);
+            await rawExecute(`UPDATE case_reports SET status = 'finalised', finalisedAt = NOW() WHERE id = ? AND tenantId = ?`, [rq.reportId, ctx.user.tenantId ?? 1]);
             // Log stage transition: in_review → completed
             try {
               const caseRows = await rawQuery(`SELECT caseRef FROM cases WHERE id = ?`, [rq.caseId]);
               const caseRef = (caseRows as any[])?.[0]?.caseRef ?? "";
               await rawExecute(
-                `INSERT INTO case_stage_transitions (tenantId, caseId, caseRef, fromStage, toStage, changedBy, changedByEmail, transitionedAt) VALUES (1, ?, ?, 'in_review', 'completed', ?, ?, NOW())`,
-                [rq.caseId, caseRef, ctx.user.name ?? "", ctx.user.email ?? ""]
+                `INSERT INTO case_stage_transitions (tenantId, caseId, caseRef, fromStage, toStage, changedBy, changedByEmail, transitionedAt) VALUES (?, ?, ?, 'in_review', 'completed', ?, ?, NOW())`,
+
+                [ctx.user.tenantId ?? 1, rq.caseId, caseRef, ctx.user.name ?? "", ctx.user.email ?? ""]
               );
             } catch (_) { /* ignore */ }
           } else if (input.decision === "revise") {
             // Auto-advance: Revision requested → case back to in_progress
-            await rawExecute(`UPDATE cases SET status = 'in_progress', updatedAt = NOW() WHERE id = ?`, [rq.caseId]);
+            await rawExecute(`UPDATE cases SET status = 'in_progress', updatedAt = NOW() WHERE id = ? AND tenantId = ?`, [rq.caseId, ctx.user.tenantId ?? 1]);
             // Log stage transition: in_review → in_progress
             try {
               const caseRows = await rawQuery(`SELECT caseRef FROM cases WHERE id = ?`, [rq.caseId]);
               const caseRef = (caseRows as any[])?.[0]?.caseRef ?? "";
               await rawExecute(
-                `INSERT INTO case_stage_transitions (tenantId, caseId, caseRef, fromStage, toStage, changedBy, changedByEmail, transitionedAt) VALUES (1, ?, ?, 'in_review', 'in_progress', ?, ?, NOW())`,
-                [rq.caseId, caseRef, ctx.user.name ?? "", ctx.user.email ?? ""]
+                `INSERT INTO case_stage_transitions (tenantId, caseId, caseRef, fromStage, toStage, changedBy, changedByEmail, transitionedAt) VALUES (?, ?, ?, 'in_review', 'in_progress', ?, ?, NOW())`,
+                [ctx.user.tenantId ?? 1, rq.caseId, caseRef, ctx.user.name ?? "", ctx.user.email ?? ""]
               );
             } catch (_) { /* ignore */ }
           }
@@ -515,18 +526,18 @@ export const caseWorkflowRouter = router({
 
   // ─── TEAM MANAGEMENT ────────────────────────────────────────────────────────
   team: router({
-    list: protectedProcedure.query(async () => {
-      return await rawQuery(`SELECT * FROM team_members WHERE isActive = 1 ORDER BY region, name`);
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return await rawQuery(`SELECT * FROM team_members WHERE isActive = 1 AND tenantId = ? ORDER BY region, name`, [ctx.user.tenantId ?? 1]);
     }),
     add: protectedProcedure
       .input(z.object({
         name: z.string(), email: z.string(), role: z.string().default("Analyst"),
         region: z.string(), team: z.string().optional(), hourlyRate: z.number().default(0),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         await rawExecute(
-          `INSERT INTO team_members (tenantId, name, email, region, role, team, hourlyRate) VALUES (1,?,?,?,?,?,?)`,
-          [input.name, input.email, input.region, input.role, input.team || null, input.hourlyRate]
+          `INSERT INTO team_members (tenantId, name, email, region, role, team, hourlyRate) VALUES (?,?,?,?,?,?,?)`,
+          [ctx.user.tenantId ?? 1, input.name, input.email, input.region, input.role, input.team || null, input.hourlyRate]
         );
         return { success: true };
       }),
@@ -535,17 +546,17 @@ export const caseWorkflowRouter = router({
         id: z.number(), name: z.string(), email: z.string(), role: z.string(),
         region: z.string(), team: z.string().optional(), hourlyRate: z.number().default(0),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         await rawExecute(
-          `UPDATE team_members SET name=?, email=?, region=?, role=?, team=?, hourlyRate=?, updatedAt=NOW() WHERE id=?`,
-          [input.name, input.email, input.region, input.role, input.team || null, input.hourlyRate, input.id]
+          `UPDATE team_members SET name=?, email=?, region=?, role=?, team=?, hourlyRate=?, updatedAt=NOW() WHERE id=? AND tenantId=?`,
+          [input.name, input.email, input.region, input.role, input.team || null, input.hourlyRate, input.id, ctx.user.tenantId ?? 1]
         );
         return { success: true };
       }),
     remove: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
-        await rawExecute(`UPDATE team_members SET isActive=0, updatedAt=NOW() WHERE id=?`, [input.id]);
+      .mutation(async ({ input, ctx }) => {
+        await rawExecute(`UPDATE team_members SET isActive=0, updatedAt=NOW() WHERE id=? AND tenantId=?`, [input.id, ctx.user.tenantId ?? 1]);
         return { success: true };
       }),
     bulkImport: protectedProcedure
@@ -555,19 +566,20 @@ export const caseWorkflowRouter = router({
           region: z.string(), team: z.string().optional(), hourlyRate: z.number().default(0),
         }))
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
+        const tid = ctx.user.tenantId ?? 1;
         let imported = 0;
         for (const m of input.members) {
-          const existing = await rawQuery(`SELECT id FROM team_members WHERE email = ?`, [m.email]);
+          const existing = await rawQuery(`SELECT id FROM team_members WHERE email = ? AND tenantId = ?`, [m.email, tid]);
           if ((existing as any[]).length > 0) {
             await rawExecute(
-              `UPDATE team_members SET name=?, region=?, role=?, team=?, hourlyRate=?, isActive=1, updatedAt=NOW() WHERE email=?`,
-              [m.name, m.region, m.role, m.team || null, m.hourlyRate, m.email]
+              `UPDATE team_members SET name=?, region=?, role=?, team=?, hourlyRate=?, isActive=1, updatedAt=NOW() WHERE email=? AND tenantId=?`,
+              [m.name, m.region, m.role, m.team || null, m.hourlyRate, m.email, tid]
             );
           } else {
             await rawExecute(
-              `INSERT INTO team_members (tenantId, name, email, region, role, team, hourlyRate) VALUES (1,?,?,?,?,?,?)`,
-              [m.name, m.email, m.region, m.role, m.team || null, m.hourlyRate]
+              `INSERT INTO team_members (tenantId, name, email, region, role, team, hourlyRate) VALUES (?,?,?,?,?,?,?)`,
+              [tid, m.name, m.email, m.region, m.role, m.team || null, m.hourlyRate]
             );
           }
           imported++;
