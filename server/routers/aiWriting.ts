@@ -15,7 +15,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { protectedProcedure, router } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
-import { rawQuery, rawExecute } from "../rawDb";
+import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
 
 // ─── System prompt for writing assistant ──────────────────────────────────────
 const SYSTEM_PROMPT = `You are a professional writing assistant for investigation reports and compliance documents.

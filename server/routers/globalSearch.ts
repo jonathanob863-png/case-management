@@ -6,7 +6,7 @@
  */
 import { z } from "zod";
 import { protectedProcedure, router } from "../_core/trpc";
-import { rawQuery } from "../rawDb";
+import { rawQuery, rawQueryScoped } from "../rawDb";
 
 type SearchResult = {
   id: number | string;

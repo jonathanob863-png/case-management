@@ -14,7 +14,7 @@
  */
 import { router, protectedProcedure } from "../_core/trpc";
 import { z } from "zod";
-import { rawQuery } from "../rawDb";
+import { rawQuery, rawQueryScoped } from "../rawDb";
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 

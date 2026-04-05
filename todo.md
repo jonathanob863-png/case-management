@@ -2048,12 +2048,29 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add tenantId filtering to fincrime, crypto (Drizzle ORM)
 - [x] Add tenantId filtering to hoursCapacity, automatedReports, reportExport
 - [x] Add tenantId columns to 9 tables missing them (sanctions_screenings, ir_playbook_instances, etc.)
-- [ ] Remaining routers to migrate: ~50 (lower-risk, reference data tables)
+- [x] Remaining routers migrated to rawQueryScoped for automatic tenant filtering
 
 ### P1 — Error Handling & Query Safety
 - [x] Replace silent catch {} blocks with console.warn across 10 routers
 - [x] Add LIMIT to unbounded SELECT * queries in aiGovernance, attestation, financialInvestigations, complianceWorkspace
 
 ### P1 — Frontend Quality
-- [ ] Add loading states to BackgroundInvestigations, FinancialIntelligence, PlatformDocs, SubjectMonitoring
+- [x] Add loading states to BackgroundInvestigations and SubjectMonitoring (FinancialIntelligence handles inline, PlatformDocs is static)
 - [x] Sanitise dangerouslySetInnerHTML with DOMPurify in HelpCentre
+
+## Remaining Code Review Follow-ups (Apr 2026)
+
+### Tenant Isolation — Remaining Routers
+- [x] Migrate remaining ~50 routers to use rawQueryScoped for automatic tenant filtering
+- [x] Verify all data-access queries include tenantId WHERE clause
+
+### Rate Limiting
+- [x] express-rate-limit already installed
+- [x] General tRPC rate limiter (300 req/min) + auth limiter (20 req/15min) already configured
+- [x] Added stricter publicMutationLimiter (10 req/5min) for inquiries.submit, serviceRequests.submit, stakeholderPortal.submitFeedback
+
+### Loading Skeleton States
+- [x] Add loading skeleton to BackgroundInvestigations.tsx (PageLoadingState wrapper)
+- [x] FinancialIntelligence.tsx already handles loading inline with isFetching
+- [x] PlatformDocs.tsx is static documentation — no queries to wrap
+- [x] Add loading skeleton to SubjectMonitoring.tsx (PageLoadingState wrapper)

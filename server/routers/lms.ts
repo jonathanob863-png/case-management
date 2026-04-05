@@ -2,7 +2,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { rawQuery, rawExecute } from "../rawDb";
+import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
 import { invokeLLM } from "../_core/llm";
 import { sendEmailNotification } from "../emailNotifications";
 import { curriculum, practiceAssignments, type TrainingTrack } from "../training/curriculum";

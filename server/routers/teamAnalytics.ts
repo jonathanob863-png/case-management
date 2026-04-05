@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { protectedProcedure, router } from "../_core/trpc";
 import { TRPCError } from "@trpc/server";
-import { rawQuery, rawExecute } from "../rawDb";
+import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
 
 // Admin guard
 const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
@@ -29,15 +29,15 @@ export const teamAnalyticsRouter = router({
     }),
 
   // Dashboard aggregate stats
-  dashboardStats: adminProcedure.query(async () => {
-    const [total] = await rawQuery("SELECT COUNT(*) as cnt FROM team_analytics");
-    const [active] = await rawQuery("SELECT COUNT(*) as cnt FROM team_analytics WHERE isActive = 1");
-    const [exited] = await rawQuery("SELECT COUNT(*) as cnt FROM team_analytics WHERE isActive = 0");
-    const [avgSat] = await rawQuery("SELECT AVG(satisfactionScore) as avg FROM team_analytics WHERE isActive = 1");
-    const [avgPerf] = await rawQuery("SELECT AVG(performanceScore) as avg FROM team_analytics WHERE isActive = 1");
-    const [avgEng] = await rawQuery("SELECT AVG(engagementScore) as avg FROM team_analytics WHERE isActive = 1");
-    const [avgTenure] = await rawQuery("SELECT AVG(tenure) as avg FROM team_analytics WHERE isActive = 1");
-    const [highRisk] = await rawQuery("SELECT COUNT(*) as cnt FROM team_analytics WHERE attritionRisk = 'High' AND isActive = 1");
+  dashboardStats: adminProcedure.query(async ({ ctx }) => {
+    const [total] = await rawQueryScoped("SELECT COUNT(*) as cnt FROM team_analytics", [], ctx.user!.tenantId ?? 1);
+    const [active] = await rawQueryScoped("SELECT COUNT(*) as cnt FROM team_analytics WHERE isActive = 1", [], ctx.user!.tenantId ?? 1);
+    const [exited] = await rawQueryScoped("SELECT COUNT(*) as cnt FROM team_analytics WHERE isActive = 0", [], ctx.user!.tenantId ?? 1);
+    const [avgSat] = await rawQueryScoped("SELECT AVG(satisfactionScore) as avg FROM team_analytics WHERE isActive = 1", [], ctx.user!.tenantId ?? 1);
+    const [avgPerf] = await rawQueryScoped("SELECT AVG(performanceScore) as avg FROM team_analytics WHERE isActive = 1", [], ctx.user!.tenantId ?? 1);
+    const [avgEng] = await rawQueryScoped("SELECT AVG(engagementScore) as avg FROM team_analytics WHERE isActive = 1", [], ctx.user!.tenantId ?? 1);
+    const [avgTenure] = await rawQueryScoped("SELECT AVG(tenure) as avg FROM team_analytics WHERE isActive = 1", [], ctx.user!.tenantId ?? 1);
+    const [highRisk] = await rawQueryScoped("SELECT COUNT(*) as cnt FROM team_analytics WHERE attritionRisk = 'High' AND isActive = 1", [], ctx.user!.tenantId ?? 1);
     
     return {
       totalEmployees: Number(total?.cnt || 0),
@@ -181,7 +181,7 @@ export const teamAnalyticsRouter = router({
       exitDate: z.number().optional(),
       exitReason: z.string().optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const sets: string[] = [];
       const params: any[] = [];
       if (input.satisfactionScore !== undefined) { sets.push("satisfactionScore = ?"); params.push(input.satisfactionScore); }
@@ -194,7 +194,7 @@ export const teamAnalyticsRouter = router({
       if (input.exitReason !== undefined) { sets.push("exitReason = ?"); params.push(input.exitReason); }
       sets.push("updatedAt = ?"); params.push(Date.now());
       params.push(input.id);
-      await rawExecute(`UPDATE team_analytics SET ${sets.join(", ")} WHERE id = ?`, params);
+      await rawExecuteScoped(`UPDATE team_analytics SET ${sets.join(", ")} WHERE id = ?`, params, ctx.user!.tenantId ?? 1);
       return { success: true };
     }),
 });

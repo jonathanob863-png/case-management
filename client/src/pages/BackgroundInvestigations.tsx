@@ -18,6 +18,7 @@ import {
   DollarSign, User, Building2, Scale, Eye, MapPin, Fingerprint,
   AlertTriangle, Trash2
 } from "lucide-react";
+import { PageLoadingState } from "@/components/PageLoadingState";
 
 const CASE_TYPES = [
   "Court Investigation", "Insurance Fraud", "Employment Background",
@@ -125,6 +126,7 @@ export default function BackgroundInvestigations() {
   const detail = caseDetailQuery.data;
 
   return (
+    <PageLoadingState isLoading={listQuery.isLoading && statsQuery.isLoading} error={listQuery.error} onRetry={() => listQuery.refetch()} loadingText="Loading investigations...">
     <div className="space-y-6 p-1">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -790,5 +792,6 @@ export default function BackgroundInvestigations() {
         </DialogContent>
       </Dialog>
     </div>
+    </PageLoadingState>
   );
 }

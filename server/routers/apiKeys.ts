@@ -50,6 +50,7 @@ export const apiKeysRouter = router({
         createdAt: apiKeys.createdAt,
       })
       .from(apiKeys)
+      .where(eq(apiKeys.tenantId, ctx.user.tenantId ?? 1))
       .orderBy(apiKeys.createdAt);
 
     // Non-admins only see their own keys
@@ -104,7 +105,7 @@ export const apiKeysRouter = router({
     .input(z.object({ id: z.number().int() }))
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
-      const [key] = await db.select().from(apiKeys).where(and(eq(apiKeys.id, input.id), isNull(apiKeys.deletedAt))).limit(1);
+      const [key] = await db.select().from(apiKeys).where(and(eq(apiKeys.id, input.id), isNull(apiKeys.deletedAt), eq(apiKeys.tenantId, ctx.user.tenantId ?? 1))).limit(1);
       if (!key) throw new TRPCError({ code: "NOT_FOUND", message: "Key not found" });
 
       // Only owner or admin can revoke

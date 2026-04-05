@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 import { router, protectedProcedure, adminProcedure } from "../_core/trpc";
-import { rawQuery, rawExecute } from "../rawDb";
+import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
 import { invokeLLM } from "../_core/llm";
 
 const CASE_TYPES = [

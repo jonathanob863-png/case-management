@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { protectedProcedure, router } from "../_core/trpc";
-import { rawQuery, rawExecute } from "../rawDb";
+import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
 
 // ─── DB Init ─────────────────────────────────────────────────────────────────
 export async function ensureAiGovernanceTables() {
@@ -462,7 +462,7 @@ export const aiGovernanceRouter = router({
 
   seedRedTeamScenarios: protectedProcedure.mutation(async ({ ctx }) => {
     await rawExecute(`CREATE TABLE IF NOT EXISTS ai_red_team_scenarios (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(256) NOT NULL, category VARCHAR(128) NOT NULL, description TEXT, attackVector VARCHAR(256), targetModel VARCHAR(256), prompt TEXT, expectedBehaviour TEXT, status VARCHAR(64) NOT NULL DEFAULT 'Pending', severity VARCHAR(32) DEFAULT 'Medium', result TEXT, mitigationApplied TEXT, testedBy VARCHAR(256), testedAt BIGINT, createdAt BIGINT NOT NULL, updatedAt BIGINT NOT NULL)`);
-    const [existing] = await rawQuery("SELECT COUNT(*) as cnt FROM ai_red_team_scenarios");
+    const [existing] = await rawQueryScoped("SELECT COUNT(*) as cnt FROM ai_red_team_scenarios", [], ctx.user!.tenantId ?? 1);
     if (existing?.cnt > 0) return { success: true, message: 'Scenarios already seeded' };
 
     const now = Date.now();

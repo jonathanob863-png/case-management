@@ -12,7 +12,7 @@
 import { router, protectedProcedure } from "../_core/trpc";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { rawQuery, rawExecute, getRawDb } from "../rawDb";
+import { rawQuery, rawExecute, getRawDb, rawQueryScoped, rawExecuteScoped } from "../rawDb";
 
 // ── Table init ────────────────────────────────────────────────────────────────
 export async function ensureCustomDashboardTables() {
@@ -201,7 +201,7 @@ export const customDashboardRouter = router({
          input.posX, input.posY, input.width, input.height, Date.now()]
       );
       // Update dashboard updatedAt
-      await rawExecute(`UPDATE custom_dashboards SET updatedAt = ? WHERE id = ?`, [Date.now(), input.dashboardId]);
+      await rawExecuteScoped(`UPDATE custom_dashboards SET updatedAt = ? WHERE id = ?`, [Date.now(), input.dashboardId], ctx.user!.tenantId ?? 1);
       return { id };
     }),
 
@@ -216,7 +216,7 @@ export const customDashboardRouter = router({
       width: z.number().int().min(1).max(12).optional(),
       height: z.number().int().min(1).max(6).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const sets: string[] = [];
       const vals: any[] = [];
       if (input.title !== undefined) { sets.push("title = ?"); vals.push(input.title); }
@@ -227,7 +227,7 @@ export const customDashboardRouter = router({
       if (input.height !== undefined) { sets.push("height = ?"); vals.push(input.height); }
       if (sets.length > 0) {
         vals.push(input.id);
-        await rawExecute(`UPDATE custom_widgets SET ${sets.join(", ")} WHERE id = ?`, vals);
+        await rawExecuteScoped(`UPDATE custom_widgets SET ${sets.join(", ")} WHERE id = ?`, vals, ctx.user!.tenantId ?? 1);
       }
       return { ok: true };
     }),
@@ -235,8 +235,8 @@ export const customDashboardRouter = router({
   // Remove a widget
   removeWidget: protectedProcedure
     .input(z.object({ id: z.string() }))
-    .mutation(async ({ input }) => {
-      await rawExecute(`DELETE FROM custom_widgets WHERE id = ?`, [input.id]);
+    .mutation(async ({ input, ctx }) => {
+      await rawExecuteScoped(`DELETE FROM custom_widgets WHERE id = ?`, [input.id], ctx.user!.tenantId ?? 1);
       return { ok: true };
     }),
 
@@ -264,7 +264,7 @@ export const customDashboardRouter = router({
           [w.posX, w.posY, w.width, w.height, w.id, input.dashboardId]
         );
       }
-      await rawExecute(`UPDATE custom_dashboards SET updatedAt = ? WHERE id = ?`, [Date.now(), input.dashboardId]);
+      await rawExecuteScoped(`UPDATE custom_dashboards SET updatedAt = ? WHERE id = ?`, [Date.now(), input.dashboardId], ctx.user!.tenantId ?? 1);
       return { ok: true };
     }),
 });

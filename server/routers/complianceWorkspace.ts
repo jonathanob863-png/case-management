@@ -9,7 +9,7 @@
 import { z } from "zod";
 import { protectedProcedure, router } from "../_core/trpc";
 import { TRPCError } from "@trpc/server";
-import { rawQuery, rawExecute } from "../rawDb";
+import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
 import { storagePut } from "../storage";
 import { nanoid } from "nanoid";
 
@@ -297,7 +297,7 @@ export const complianceWorkspaceRouter = router({
     .input(z.object({ id: z.string().max(36) }))
     .mutation(async ({ ctx, input }) => {
       if (!['admin', 'manager'].includes(ctx.user.role ?? '')) throw new TRPCError({ code: 'FORBIDDEN' });
-      await rawExecute('UPDATE cw_documents SET deletedAt = ? WHERE id = ?', [Date.now(), input.id]);
+      await rawExecuteScoped('UPDATE cw_documents SET deletedAt = ? WHERE id = ?', [Date.now(), input.id], ctx.user!.tenantId ?? 1);
       return { success: true };
     }),
 });

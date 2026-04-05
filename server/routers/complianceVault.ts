@@ -6,7 +6,7 @@ import { z } from "zod";
 import { router } from "../_core/trpc";
 import { protectedProcedure } from "../_core/trpc";
 import { TRPCError } from "@trpc/server";
-import { rawQuery, rawExecute } from "../rawDb";
+import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
 import { storagePut } from "../storage";
 
 const CATEGORIES = [

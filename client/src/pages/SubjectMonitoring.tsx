@@ -374,8 +374,11 @@ function ProfileCard({ profile, onRefresh }: { profile: any; onRefresh: () => vo
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function SubjectMonitoring() {
-  const { data: profiles, refetch } = trpc.subjectMonitoring.list.useQuery({ activeOnly: false });
-  const { data: dashboard } = trpc.subjectMonitoring.getDashboard.useQuery();
+  const profilesQuery = trpc.subjectMonitoring.list.useQuery({ activeOnly: false });
+  const dashboardQuery = trpc.subjectMonitoring.getDashboard.useQuery();
+  const profiles = profilesQuery.data;
+  const dashboard = dashboardQuery.data;
+  const refetch = profilesQuery.refetch;
 
   const active = profiles?.filter((p: any) => p.is_active) ?? [];
   const inactive = profiles?.filter((p: any) => !p.is_active) ?? [];
@@ -384,6 +387,7 @@ export default function SubjectMonitoring() {
   const totalResults = dashboard?.reduce((sum: number, p: any) => sum + (p.total ?? 0), 0) ?? 0;
 
   return (
+    <PageLoadingState isLoading={profilesQuery.isLoading} error={profilesQuery.error} onRetry={() => profilesQuery.refetch()} loadingText="Loading subject monitoring...">
     <div className="p-6 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -450,5 +454,6 @@ export default function SubjectMonitoring() {
         </TabsContent>
       </Tabs>
     </div>
+    </PageLoadingState>
   );
 }

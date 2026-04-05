@@ -1,7 +1,7 @@
 import { router, protectedProcedure, publicProcedure } from "../_core/trpc";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { rawQuery, rawExecute } from "../rawDb";
+import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
 
 function slugify(title: string): string {
   return title
@@ -148,7 +148,7 @@ export const helpCentreRouter = router({
       }
       if (!sets.length) return { ok: true };
       params.push(input.id);
-      await rawExecute(`UPDATE help_articles SET ${sets.join(", ")} WHERE id = ?`, params);
+      await rawExecuteScoped(`UPDATE help_articles SET ${sets.join(", ")} WHERE id = ?`, params, ctx.user!.tenantId ?? 1);
       return { ok: true };
     }),
 
@@ -157,8 +157,8 @@ export const helpCentreRouter = router({
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
       if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
-      await rawExecute(`DELETE FROM help_articles WHERE id = ?`, [input.id]);
-      await rawExecute(`DELETE FROM help_article_feedback WHERE article_id = ?`, [input.id]);
+      await rawExecuteScoped(`DELETE FROM help_articles WHERE id = ?`, [input.id], ctx.user!.tenantId ?? 1);
+      await rawExecuteScoped(`DELETE FROM help_article_feedback WHERE article_id = ?`, [input.id], ctx.user!.tenantId ?? 1);
       return { ok: true };
     }),
 
@@ -234,7 +234,7 @@ export const helpCentreRouter = router({
 
     let created = 0;
     for (const article of defaults) {
-      const existing = await rawQuery(`SELECT id FROM help_articles WHERE slug = ? LIMIT 1`, [article.slug]);
+      const existing = await rawQueryScoped(`SELECT id FROM help_articles WHERE slug = ? LIMIT 1`, [article.slug], ctx.user!.tenantId ?? 1);
       if (existing.length > 0) continue;
       await rawExecute(
         `INSERT INTO help_articles (slug, title, category, content, excerpt, tags, is_published, author_name, published_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?, NOW())`,

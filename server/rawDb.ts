@@ -101,6 +101,65 @@ export async function rawQuery<T = any>(sql: string, params: any[] = []): Promis
   return rows as T[];
 }
 
+/**
+ * Tenant-scoped SELECT — automatically injects AND tenantId = ? into the query.
+ * Use this instead of rawQuery when the table has a tenantId column.
+ * 
+ * @param sql - The SQL query (SELECT)
+ * @param params - Query parameters
+ * @param tenantId - The tenant ID from ctx.user.tenantId
+ */
+export async function rawQueryScoped<T = any>(sql: string, params: any[], tenantId: number): Promise<T[]> {
+  const upperSql = sql.toUpperCase();
+  let scopedSql: string;
+  
+  if (upperSql.includes('WHERE')) {
+    // Find the position after the WHERE clause conditions, before ORDER BY/LIMIT/GROUP BY
+    const insertionKeywords = ['ORDER BY', 'LIMIT', 'GROUP BY'];
+    let insertPos = sql.length;
+    for (const kw of insertionKeywords) {
+      const idx = upperSql.indexOf(kw);
+      if (idx !== -1 && idx < insertPos) insertPos = idx;
+    }
+    scopedSql = `${sql.slice(0, insertPos)} AND tenantId = ? ${sql.slice(insertPos)}`;
+  } else if (upperSql.includes('ORDER BY') || upperSql.includes('LIMIT') || upperSql.includes('GROUP BY')) {
+    const insertionKeywords = ['ORDER BY', 'LIMIT', 'GROUP BY'];
+    let insertPos = sql.length;
+    for (const kw of insertionKeywords) {
+      const idx = upperSql.indexOf(kw);
+      if (idx !== -1 && idx < insertPos) insertPos = idx;
+    }
+    scopedSql = `${sql.slice(0, insertPos)} WHERE tenantId = ? ${sql.slice(insertPos)}`;
+  } else {
+    scopedSql = `${sql} WHERE tenantId = ?`;
+  }
+  
+  return rawQuery<T>(scopedSql, [...params, tenantId]);
+}
+
+/**
+ * Tenant-scoped INSERT/UPDATE/DELETE — automatically adds AND tenantId = ? to WHERE clause.
+ * For INSERT, caller must include tenantId in the values.
+ */
+export async function rawExecuteScoped(sql: string, params: any[], tenantId: number): Promise<mysql.ResultSetHeader> {
+  const upperSql = sql.toUpperCase();
+  let scopedSql = sql;
+  
+  // Only add tenant filtering for UPDATE/DELETE with WHERE clause
+  if ((upperSql.startsWith('UPDATE') || upperSql.startsWith('DELETE')) && upperSql.includes('WHERE')) {
+    const insertionKeywords = ['ORDER BY', 'LIMIT'];
+    let insertPos = sql.length;
+    for (const kw of insertionKeywords) {
+      const idx = upperSql.indexOf(kw);
+      if (idx !== -1 && idx < insertPos) insertPos = idx;
+    }
+    scopedSql = `${sql.slice(0, insertPos)} AND tenantId = ? ${sql.slice(insertPos)}`;
+    return rawExecute(scopedSql, [...params, tenantId]);
+  }
+  
+  return rawExecute(sql, params);
+}
+
 /** Run an INSERT/UPDATE/DELETE — returns the ResultSetHeader */
 export async function rawExecute(sql: string, params: any[] = []): Promise<mysql.ResultSetHeader> {
   const p = await getRawDb();

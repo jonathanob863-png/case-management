@@ -5,7 +5,7 @@
 import { router, protectedProcedure } from "../_core/trpc";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { rawQuery, rawExecute } from "../rawDb";
+import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
 import { invokeLLM } from "../_core/llm";
 
 // ── Helper: log a decision ────────────────────────────────────────────────────
@@ -405,7 +405,7 @@ Respond with JSON:
       reason: z.string().min(10),
     }))
     .mutation(async ({ ctx, input }) => {
-      const rows = await rawQuery(`SELECT * FROM ai_decisions WHERE id = ?`, [input.decisionId]);
+      const rows = await rawQueryScoped(`SELECT * FROM ai_decisions WHERE id = ?`, [input.decisionId], ctx.user!.tenantId ?? 1);
       const decision = rows[0];
       if (!decision) throw new TRPCError({ code: "NOT_FOUND", message: "Decision not found" });
 

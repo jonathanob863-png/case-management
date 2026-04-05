@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { protectedProcedure, router } from "../_core/trpc";
-import { rawQuery, rawExecute } from "../rawDb";
+import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
 
 // ─── WORKSPACE INTEGRATIONS ROUTER ───────────────────────────────────────────
 // Manages Slack, Teams, Google Chat, and Email webhook integrations.
@@ -96,7 +96,7 @@ export const workspaceIntegrationsRouter = router({
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      await rawExecute(`DELETE FROM workspace_integrations WHERE id=?`, [input.id]);
+      await rawExecuteScoped(`DELETE FROM workspace_integrations WHERE id=?`, [input.id], ctx.user!.tenantId ?? 1);
       return { success: true };
     }),
 

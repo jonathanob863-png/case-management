@@ -6,7 +6,7 @@
 
 import { z } from "zod";
 import { protectedProcedure, router } from "../_core/trpc";
-import { rawQuery, rawExecute } from "../rawDb";
+import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
 import { notifyOwner } from "../_core/notification";
 import mysql from "mysql2/promise";
 
@@ -210,7 +210,7 @@ export const locationMonitorRouter = router({
   deleteLocation: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      await rawExecute("UPDATE monitored_locations SET is_active=0 WHERE id=?", [input.id]);
+      await rawExecuteScoped("UPDATE monitored_locations SET is_active=0 WHERE id=?", [input.id], ctx.user!.tenantId ?? 1);
       return { success: true };
     }),
 
@@ -310,7 +310,7 @@ export const locationMonitorRouter = router({
   deletePersonnel: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      await rawExecute("UPDATE monitored_personnel SET is_active=0 WHERE id=?", [input.id]);
+      await rawExecuteScoped("UPDATE monitored_personnel SET is_active=0 WHERE id=?", [input.id], ctx.user!.tenantId ?? 1);
       return { success: true };
     }),
 
@@ -360,11 +360,11 @@ export const locationMonitorRouter = router({
 
   // ── Dashboard Stats ────────────────────────────────────────────────────────
 
-  getStats: protectedProcedure.query(async () => {
-    const locRows = await rawQuery("SELECT COUNT(*) as cnt FROM monitored_locations WHERE is_active=1");
-    const perRows = await rawQuery("SELECT COUNT(*) as cnt FROM monitored_personnel WHERE is_active=1");
-    const alertRows = await rawQuery("SELECT COUNT(*) as cnt FROM location_alerts WHERE is_acknowledged=0");
-    const ackRows = await rawQuery("SELECT COUNT(*) as cnt FROM location_alerts WHERE is_acknowledged=1 AND DATE(acknowledged_at)=CURDATE()");
+  getStats: protectedProcedure.query(async ({ ctx }) => {
+    const locRows = await rawQueryScoped("SELECT COUNT(*) as cnt FROM monitored_locations WHERE is_active=1", [], ctx.user!.tenantId ?? 1);
+    const perRows = await rawQueryScoped("SELECT COUNT(*) as cnt FROM monitored_personnel WHERE is_active=1", [], ctx.user!.tenantId ?? 1);
+    const alertRows = await rawQueryScoped("SELECT COUNT(*) as cnt FROM location_alerts WHERE is_acknowledged=0", [], ctx.user!.tenantId ?? 1);
+    const ackRows = await rawQueryScoped("SELECT COUNT(*) as cnt FROM location_alerts WHERE is_acknowledged=1 AND DATE(acknowledged_at)=CURDATE()", [], ctx.user!.tenantId ?? 1);
     return {
       locations: locRows[0]?.cnt ?? 0,
       personnel: perRows[0]?.cnt ?? 0,

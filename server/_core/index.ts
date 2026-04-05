@@ -33,6 +33,15 @@ const authLimiter = rateLimit({
   message: { error: "Too many authentication attempts, please try again later." },
   skip: () => process.env.NODE_ENV === "test",
 });
+/** Stricter limiter for public form submissions: 10 requests / 5 minutes per IP */
+const publicMutationLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many submissions, please try again later." },
+  skip: () => process.env.NODE_ENV === "test",
+});
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -185,6 +194,10 @@ async function startServer() {
 
   // tRPC API
   app.use("/api/trpc", trpcLimiter);
+  // Stricter rate limit for public form submission endpoints
+  app.use("/api/trpc/inquiries.submit", publicMutationLimiter);
+  app.use("/api/trpc/serviceRequests.submit", publicMutationLimiter);
+  app.use("/api/trpc/stakeholderPortal.submitFeedback", publicMutationLimiter);
   app.use(
     "/api/trpc",
     createExpressMiddleware({
