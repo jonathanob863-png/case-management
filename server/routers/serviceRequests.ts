@@ -61,7 +61,7 @@ export const serviceRequestsRouter = router({
     .query(async ({ input, ctx }) => {
       let sql = `SELECT * FROM service_requests WHERE 1=1`;
       const params: any[] = [];
-      if (input.status) { sql += ` AND status = ?`; params.push(input.status); }
+      if (input.status && input.status !== "all") { sql += ` AND status = ?`; params.push(input.status); }
       if (input.requestType) { sql += ` AND requestType = ?`; params.push(input.requestType); }
       sql += ` ORDER BY createdAt DESC LIMIT ?`;
       params.push(input.limit);
@@ -71,6 +71,31 @@ export const serviceRequestsRouter = router({
         requestDetails: parseJsonField(r.requestDetails),
         gdprDataCategories: parseJsonField(r.gdprDataCategories),
         // Ensure new fields are surfaced
+        title: r.sr_title || null,
+        description: r.sr_description || null,
+        deliveryMethod: r.deliveryMethod || "email_report",
+        deliveryFrequency: r.deliveryFrequency || "one_time",
+        deliveryRecipients: r.deliveryRecipients || null,
+        dateNeeded: r.dateNeeded || null,
+        additionalNotes: r.additionalNotes || null,
+        requesterPhone: r.requesterPhone || null,
+        templateId: r.templateId || null,
+        templateName: r.templateName || null,
+      }));
+    }),
+
+  // ─── My Requests (for Requester Portal) ──────────────────────────────────
+  myRequests: protectedProcedure
+    .input(z.object({ limit: z.number().default(50) }))
+    .query(async ({ input, ctx }) => {
+      const rows = await rawQuery(
+        `SELECT * FROM service_requests WHERE requesterId = ? ORDER BY createdAt DESC LIMIT ?`,
+        [ctx.user.id, input.limit]
+      );
+      return rows.map((r: any) => ({
+        ...r,
+        requestDetails: parseJsonField(r.requestDetails),
+        gdprDataCategories: parseJsonField(r.gdprDataCategories),
         title: r.sr_title || null,
         description: r.sr_description || null,
         deliveryMethod: r.deliveryMethod || "email_report",
@@ -215,8 +240,8 @@ export const serviceRequestsRouter = router({
            dateNeeded, additionalNotes, priority, region,
            gdprLawfulBasis, gdprPurpose, gdprRetentionDays,
            gdprConfirmed,
-           assignedAnalystName, status, statusToken)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+           assignedAnalystName, status, statusToken, requesterId)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         [
           ref,
           input.requestType,
@@ -248,6 +273,7 @@ export const serviceRequestsRouter = router({
           input.assignedAnalystName || null,
           status,
           statusToken,
+          ctx.user.id,
         ]
       );
 

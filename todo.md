@@ -1872,3 +1872,8 @@ Analysts and managers can register office locations and individual people (trave
 ## Automated Reports Follow-ups (Apr 2026)
 - [x] Email notification to report author on rejection with rejection reason
 - [x] Add "Regenerate" button on rejected drafts (re-run AI while preserving report record)
+
+## Requester Portal & Comms Drafter (Apr 2026)
+- [x] Enhance Requester Portal with request tracking dashboard (status timeline, request details, delivery preferences)
+- [x] Add comm type selector to Case AI Comms Drafter (Update/Escalation/Closure/Interview Request/Referral) — already implemented
+- [x] Verify service request end-to-end flow (submit → approve → CMS case creation)
