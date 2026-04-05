@@ -6,7 +6,7 @@
  * Results are cached in the sanctions_screenings table.
  */
 import { z } from "zod";
-import { protectedProcedure, router } from "../_core/trpc";
+import { protectedProcedure, tenantProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { TRPCError } from "@trpc/server";
 import { invokeLLM } from "../_core/llm";
@@ -201,7 +201,7 @@ export const sanctionsScreeningRouter = router({
   /**
    * List all screenings with optional filters
    */
-  list: protectedProcedure
+  list: tenantProcedure
     .input(
       z.object({
         result: z.string().optional(),
@@ -209,13 +209,14 @@ export const sanctionsScreeningRouter = router({
         offset: z.number().default(0),
       })
     )
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
+      const tid = (ctx as any).tenantId ?? 1;
       let sql = `SELECT id, subjectType, subjectName, caseId, ddrsReportId, matchCount, highestScore, result, dataSources, gdprConsent, screenedBy, reviewNotes, reviewedBy, reviewedAt, createdAt
-                 FROM sanctions_screenings`;
-      const params: any[] = [];
+                 FROM sanctions_screenings WHERE tenantId = ?`;
+      const params: any[] = [tid];
 
       if (input.result && input.result !== "all") {
-        sql += ` WHERE result = ?`;
+        sql += ` AND result = ?`;
         params.push(input.result);
       }
 
@@ -223,10 +224,13 @@ export const sanctionsScreeningRouter = router({
       params.push(input.limit, input.offset);
 
       const rows = (await rawQuery(sql, params)) as any[];
-      const [countRow] = (await rawQuery(
-        `SELECT COUNT(*) as total FROM sanctions_screenings${input.result && input.result !== "all" ? " WHERE result = ?" : ""}`,
-        input.result && input.result !== "all" ? [input.result] : []
-      )) as any[];
+      const countParams: any[] = [tid];
+      let countSql = `SELECT COUNT(*) as total FROM sanctions_screenings WHERE tenantId = ?`;
+      if (input.result && input.result !== "all") {
+        countSql += ` AND result = ?`;
+        countParams.push(input.result);
+      }
+      const [countRow] = (await rawQuery(countSql, countParams)) as any[];
 
       return { screenings: rows, total: countRow?.total || 0 };
     }),
@@ -234,12 +238,13 @@ export const sanctionsScreeningRouter = router({
   /**
    * Get screening details including full match data
    */
-  getById: protectedProcedure
+  getById: tenantProcedure
     .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
+      const tid = (ctx as any).tenantId ?? 1;
       const [row] = (await rawQuery(
-        `SELECT * FROM sanctions_screenings WHERE id = ?`,
-        [input.id]
+        `SELECT * FROM sanctions_screenings WHERE id = ? AND tenantId = ?`,
+        [input.id, tid]
       )) as any[];
       if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Screening not found" });
       return row;

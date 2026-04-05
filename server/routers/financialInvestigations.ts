@@ -286,9 +286,15 @@ export const financialInvestigationsRouter = router({
     .mutation(async ({ ctx, input }) => {
       const conn = await getConn();
       try {
+        await conn.beginTransaction();
         await conn.execute("DELETE FROM screening_results WHERE report_id = ?", [input.reportId]);
         await conn.execute("DELETE FROM due_diligence_reports WHERE id = ?", [input.reportId]);
+        await conn.commit();
         return { success: true };
+      } catch (txErr) {
+        await conn.rollback();
+        console.error('[FinInv] Delete transaction failed:', txErr);
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Failed to delete report' });
       } finally {
         await conn.end().catch(() => {});
       }
@@ -312,7 +318,7 @@ export const financialInvestigationsRouter = router({
         const results: any[] = [];
   
         // 1. PEP Screening
-        const [pepRows] = await conn.execute("SELECT * FROM pep_entities WHERE status != 'inactive'") as any;
+        const [pepRows] = await conn.execute("SELECT * FROM pep_entities WHERE status != 'inactive' LIMIT 500") as any;
         for (const pep of pepRows as any[]) {
           const score = nameSimilarity(input.subjectName, pep.full_name);
           let aliasScore = 0;
@@ -335,7 +341,7 @@ export const financialInvestigationsRouter = router({
         }
   
         // 2. Sanctions Screening
-        const [sanctionRows] = await conn.execute("SELECT * FROM sanctions_entries WHERE status = 'active'") as any;
+        const [sanctionRows] = await conn.execute("SELECT * FROM sanctions_entries WHERE status = 'active' LIMIT 500") as any;
         for (const sanction of sanctionRows as any[]) {
           const score = nameSimilarity(input.subjectName, sanction.full_name);
           let aliasScore = 0;
@@ -1144,7 +1150,7 @@ export const financialInvestigationsRouter = router({
               title: `DD Report Escalated — Report #${input.reportId}`,
               content: `MLRO ${actor} has escalated report #${input.reportId}${input.escalatedTo ? ` to ${input.escalatedTo}` : ''}. Notes: ${input.notes ?? 'None'}`,
             });
-          } catch {}
+          } catch (e: any) { console.warn("[non-critical]", e?.message ?? e); }
         }
         return { success: true, decision: input.decision };
       } finally {

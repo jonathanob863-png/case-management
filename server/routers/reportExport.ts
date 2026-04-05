@@ -71,23 +71,31 @@ async function pdfToBuffer(doc: PDFKit.PDFDocument): Promise<Buffer> {
 
 // ─── Report fetchers ────────────────────────────────────────────────────────
 
-async function fetchIrReport(id: number) {
-  const rows = await rawQuery(`SELECT * FROM ir_reports WHERE id = ?`, [id]) as any[];
+async function fetchIrReport(id: number, tenantId?: number) {
+  const rows = tenantId
+    ? await rawQuery(`SELECT * FROM ir_reports WHERE id = ? AND tenantId = ?`, [id, tenantId]) as any[]
+    : await rawQuery(`SELECT * FROM ir_reports WHERE id = ?`, [id]) as any[];
   return rows[0] ?? null;
 }
 
-async function fetchDdrsReport(id: number) {
-  const rows = await rawQuery(`SELECT * FROM ddrs_reports WHERE id = ?`, [id]) as any[];
+async function fetchDdrsReport(id: number, tenantId?: number) {
+  const rows = tenantId
+    ? await rawQuery(`SELECT * FROM ddrs_reports WHERE id = ? AND tenantId = ?`, [id, tenantId]) as any[]
+    : await rawQuery(`SELECT * FROM ddrs_reports WHERE id = ?`, [id]) as any[];
   return rows[0] ?? null;
 }
 
-async function fetchOrpProfile(id: number) {
-  const rows = await rawQuery(`SELECT * FROM orp_profiles WHERE id = ?`, [id]) as any[];
+async function fetchOrpProfile(id: number, tenantId?: number) {
+  const rows = tenantId
+    ? await rawQuery(`SELECT * FROM orp_profiles WHERE id = ? AND tenantId = ?`, [id, tenantId]) as any[]
+    : await rawQuery(`SELECT * FROM orp_profiles WHERE id = ?`, [id]) as any[];
   return rows[0] ?? null;
 }
 
-async function fetchRaReport(id: number) {
-  const rows = await rawQuery(`SELECT * FROM ra_reports WHERE id = ?`, [id]) as any[];
+async function fetchRaReport(id: number, tenantId?: number) {
+  const rows = tenantId
+    ? await rawQuery(`SELECT * FROM ra_reports WHERE id = ? AND tenantId = ?`, [id, tenantId]) as any[]
+    : await rawQuery(`SELECT * FROM ra_reports WHERE id = ?`, [id]) as any[];
   return rows[0] ?? null;
 }
 

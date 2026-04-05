@@ -66,7 +66,7 @@ async function fetchSearchResults(query: string): Promise<Array<{
       try {
         const uddg = new URL("https://duckduckgo.com" + rawUrl).searchParams.get("uddg");
         if (uddg) url = decodeURIComponent(uddg);
-      } catch {}
+      } catch (e: any) { console.warn("[non-critical]", e?.message ?? e); }
       const source = (() => { try { return new URL(url).hostname.replace("www.", ""); } catch { return "unknown"; } })();
       if (title && url) results.push({ title, url, snippet, source });
     }
@@ -114,7 +114,7 @@ async function classifySentiment(title: string, snippet: string, subjectName: st
     });
     const content = resp.choices?.[0]?.message?.content;
     if (content) return JSON.parse(String(content));
-  } catch {}
+  } catch (e: any) { console.warn("[non-critical]", e?.message ?? e); }
   return { sentiment: "unknown", score: 0, reasoning: "Classification failed" };
 }
 
@@ -241,9 +241,14 @@ export const subjectMonitoringRouter = router({
     .mutation(async ({ input, ctx }) => {
       const conn = await getConn();
       try {
+        await conn.beginTransaction();
         await conn.execute("DELETE FROM subject_monitoring_results WHERE profile_id = ?", [input.id]);
         await conn.execute("DELETE FROM subject_monitoring_profiles WHERE id = ?", [input.id]);
+        await conn.commit();
         return { success: true };
+      } catch (txErr) {
+        await conn.rollback();
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Failed to delete profile' });
       } finally { await conn.end(); }
     }),
 

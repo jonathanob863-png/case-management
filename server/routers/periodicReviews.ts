@@ -324,9 +324,14 @@ Draft all sections in order.`,
     .mutation(async ({ input, ctx }) => {
       const conn = await getRawConn();
       try {
+        await conn.beginTransaction();
         await conn.execute("DELETE FROM periodic_review_versions WHERE review_id = ?", [input.id]);
         await conn.execute("DELETE FROM periodic_reviews WHERE id = ?", [input.id]);
+        await conn.commit();
         return { success: true };
+      } catch (txErr) {
+        await conn.rollback();
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Failed to delete review' });
       } finally {
         await conn.end();
       }

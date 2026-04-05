@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { protectedProcedure, router } from "../_core/trpc";
+import { protectedProcedure, tenantProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { invokeLLM } from "../_core/llm";
 import { sendEmailNotification } from "../emailNotifications";
@@ -11,16 +11,17 @@ import { sendEmailNotification } from "../emailNotifications";
 
 export const automatedReportsRouter = router({
   // List all generated reports
-  list: protectedProcedure
+  list: tenantProcedure
     .input(z.object({
       reportType: z.enum(["daily_brief", "weekly_ops", "monthly_summary", "qbr_pack", "all"]).default("all"),
       limit: z.number().default(20),
     }))
     .query(async ({ input, ctx }) => {
-      const params: any[] = [];
-      let typeFilter = "";
+      const tid = (ctx as any).tenantId ?? 1;
+      const params: any[] = [tid];
+      let typeFilter = "WHERE tenantId = ?";
       if (input.reportType !== "all") {
-        typeFilter = "WHERE reportType = ?";
+        typeFilter += " AND reportType = ?";
         params.push(input.reportType);
       }
       params.push(input.limit);
@@ -33,11 +34,12 @@ export const automatedReportsRouter = router({
     }),
 
   // Get a specific report with full content
-  getById: protectedProcedure
+  getById: tenantProcedure
     .input(z.object({ id: z.number() }))
     .query(async ({ input, ctx }) => {
+      const tid = (ctx as any).tenantId ?? 1;
       const reportRows = await rawQuery(
-        `SELECT * FROM automated_reports WHERE id = ?`, [input.id]
+        `SELECT * FROM automated_reports WHERE id = ? AND tenantId = ?`, [input.id, tid]
       );
       const report = reportRows[0];
       if (!report) throw new TRPCError({ code: "NOT_FOUND", message: "Report not found" });

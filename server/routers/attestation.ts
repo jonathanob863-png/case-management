@@ -55,7 +55,7 @@ export async function ensureAttestationTables() {
 export const attestationRouter = router({
   // List all attestation cycles
   listCycles: protectedProcedure.query(async () => {
-    return rawQuery("SELECT * FROM attestation_cycles ORDER BY createdAt DESC");
+    return rawQuery("SELECT * FROM attestation_cycles ORDER BY createdAt DESC LIMIT 200");
   }),
 
   // Get a single cycle with its control assessments

@@ -1191,9 +1191,14 @@ export const razorRouter = router({
     .mutation(async ({ input }) => {
       const conn = await getRawConn();
       try {
+        await conn.beginTransaction();
         await conn.execute(`DELETE FROM razor_search_results WHERE search_id = ?`, [input.id]);
         await conn.execute(`DELETE FROM razor_saved_searches WHERE id = ?`, [input.id]);
+        await conn.commit();
         return { success: true };
+      } catch (txErr) {
+        await conn.rollback();
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Failed to delete search' });
       } finally { await conn.end(); }
     }),
 

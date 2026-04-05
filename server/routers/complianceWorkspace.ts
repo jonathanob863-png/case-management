@@ -260,7 +260,7 @@ export const complianceWorkspaceRouter = router({
           [input.framework]
         );
       }
-      return rawQuery<any>('SELECT * FROM cw_documents WHERE deletedAt IS NULL ORDER BY createdAt DESC');
+      return rawQuery<any>('SELECT * FROM cw_documents WHERE deletedAt IS NULL ORDER BY createdAt DESC LIMIT 500');
     }),
 
   uploadDocument: protectedProcedure

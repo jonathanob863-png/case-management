@@ -2,6 +2,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { getDb } from "../db";
+import { getRawDb } from "../rawDb";
 import { logSecurityEvent } from "../siemLogger";
 
 // ─── Default checklist templates ─────────────────────────────────────────────
@@ -257,10 +258,19 @@ export const jmlRouter = router({
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      const db = await getDb();
-      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-      await (db as any).execute("DELETE FROM jml_checklist_items WHERE jml_event_id = ?", [input.id]);
-      await (db as any).execute("DELETE FROM jml_events WHERE id = ?", [input.id]);
+      const pool = await getRawDb();
+      const conn = await pool.getConnection();
+      try {
+        await conn.beginTransaction();
+        await conn.execute("DELETE FROM jml_checklist_items WHERE jml_event_id = ?", [input.id]);
+        await conn.execute("DELETE FROM jml_events WHERE id = ?", [input.id]);
+        await conn.commit();
+      } catch (txErr) {
+        await conn.rollback();
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Failed to delete JML event' });
+      } finally {
+        conn.release();
+      }
       return { success: true };
     }),
 });

@@ -27,6 +27,23 @@ const requireUser = t.middleware(async opts => {
 
 export const protectedProcedure = t.procedure.use(requireUser);
 
+/**
+ * Tenant-scoped procedure: ensures tenantId is always available in ctx.
+ * Use this instead of protectedProcedure for any query that touches tenant-scoped tables.
+ */
+export const tenantProcedure = protectedProcedure.use(
+  t.middleware(async opts => {
+    const { ctx, next } = opts;
+    const tenantId = ctx.user?.tenantId ?? 1;
+    return next({
+      ctx: {
+        ...ctx,
+        tenantId,
+      },
+    });
+  }),
+);
+
 export const adminProcedure = t.procedure.use(
   t.middleware(async opts => {
     const { ctx, next } = opts;

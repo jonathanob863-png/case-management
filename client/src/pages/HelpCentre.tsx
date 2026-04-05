@@ -13,6 +13,7 @@ import {
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
+import DOMPurify from "dompurify";
 
 interface FAQItem {
   q: string;
@@ -172,8 +173,8 @@ const CMS_CATEGORIES = ["Getting Started", "Intelligence", "Compliance", "Admini
 
 // ─── Markdown renderer ────────────────────────────────────────────────────────
 function renderMarkdown(md: string): string {
-  return md
-    .replace(/^### (.+)$/gm, "<h3 class='text-base font-semibold mt-4 mb-1'>$1</h3>")
+  const raw = md
+    .replace(/^### (.+)$/gm,"<h3 class='text-base font-semibold mt-4 mb-1'>$1</h3>")
     .replace(/^## (.+)$/gm, "<h2 class='text-lg font-bold mt-5 mb-2'>$1</h2>")
     .replace(/^# (.+)$/gm, "<h1 class='text-xl font-bold mt-6 mb-3'>$1</h1>")
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
@@ -185,6 +186,7 @@ function renderMarkdown(md: string): string {
     .replace(/(<li[^]*?<\/li>\n?)+/g, (list) => `<ul class='my-2 space-y-1'>${list}</ul>`)
     .replace(/\n\n/g, "<br/><br/>")
     .replace(/\n/g, "<br/>");
+  return DOMPurify.sanitize(raw);
 }
 
 // ─── CMS Article Editor ───────────────────────────────────────────────────────

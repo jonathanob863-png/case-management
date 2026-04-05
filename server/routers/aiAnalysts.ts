@@ -215,10 +215,10 @@ Respond with a JSON object containing:
 
       if (aiResponse.verdict === "false_positive" && aiResponse.confidence >= fpThreshold) {
         finalAction = "close_fp";
-        try { await rawExecute(`UPDATE cases SET status = 'closed', updatedAt = NOW() WHERE id = ?`, [input.caseId]); } catch {}
+        try { await rawExecute(`UPDATE cases SET status = 'closed', updatedAt = NOW() WHERE id = ?`, [input.caseId]); } catch (e: any) { console.warn("[non-critical]", e?.message ?? e); }
       } else if (aiResponse.verdict === "true_positive" && aiResponse.confidence >= tpThreshold) {
         finalAction = "escalate_to_l2";
-        try { await rawExecute(`UPDATE cases SET priority = ?, updatedAt = NOW() WHERE id = ?`, [aiResponse.priority, input.caseId]); } catch {}
+        try { await rawExecute(`UPDATE cases SET priority = ?, updatedAt = NOW() WHERE id = ?`, [aiResponse.priority, input.caseId]); } catch (e: any) { console.warn("[non-critical]", e?.message ?? e); }
       } else {
         finalAction = "handoff_to_human";
         status = "pending";

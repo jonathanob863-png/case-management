@@ -3,7 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { getDb } from "../db";
 import { cryptoReports } from "../../drizzle/schema";
-import { eq, desc, like, or } from "drizzle-orm";
+import { eq, desc, like, or, and } from "drizzle-orm";
 import { invokeLLM } from "../_core/llm";
 
 // On-chain investigation tool categories
@@ -144,16 +144,21 @@ export const cryptoRouter = router({
     .query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return [];
+      const tid = ctx.user?.tenantId ?? 1;
+      const tenantFilter = eq(cryptoReports.tenantId, tid);
       if (input.search) {
         return db.select().from(cryptoReports)
-          .where(or(
-            like(cryptoReports.caseName, `%${input.search}%`),
-            like(cryptoReports.walletAddress, `%${input.search}%`),
-            like(cryptoReports.reportRef, `%${input.search}%`)
+          .where(and(
+            tenantFilter,
+            or(
+              like(cryptoReports.caseName, `%${input.search}%`),
+              like(cryptoReports.walletAddress, `%${input.search}%`),
+              like(cryptoReports.reportRef, `%${input.search}%`)
+            )
           ))
           .orderBy(desc(cryptoReports.updatedAt));
       }
-      return db.select().from(cryptoReports).orderBy(desc(cryptoReports.updatedAt));
+      return db.select().from(cryptoReports).where(tenantFilter).orderBy(desc(cryptoReports.updatedAt));
     }),
 
   get: protectedProcedure
@@ -161,7 +166,8 @@ export const cryptoRouter = router({
     .query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return null;
-      const rows = await db.select().from(cryptoReports).where(eq(cryptoReports.id, input.id)).limit(1);
+      const tid = ctx.user?.tenantId ?? 1;
+      const rows = await db.select().from(cryptoReports).where(and(eq(cryptoReports.id, input.id), eq(cryptoReports.tenantId, tid))).limit(1);
       return rows[0] ?? null;
     }),
 

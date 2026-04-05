@@ -8,7 +8,7 @@ import { notifyOwner } from "../_core/notification";
 import { invokeLLM } from "../_core/llm";
 import { evaluateNotificationRules } from "../notificationEvaluator";
 import { getDb } from "../db";
-import { rawQuery, rawExecute } from "../rawDb";
+import { rawQuery, rawExecute, getRawDb } from "../rawDb";
 import {
   cases, caseNotes, caseArchive, caseTemplates,
   teamMembers, ptoRequests, somPassdowns, caseAuditLog,
@@ -39,7 +39,7 @@ function generateCaseRef(): string {
 async function logAudit(db: any, action: string, userEmail: string, userName: string, caseRef?: string, detail?: string) {
   try {
     await db.insert(caseAuditLog).values({ action, userEmail, userName, caseRef: caseRef ?? null, detail: detail ?? null, level: "INFO" });
-  } catch {}
+  } catch (e: any) { console.warn("[non-critical]", e?.message ?? e); }
 }
 
 // ─── Cases Router ─────────────────────────────────────────────────────────────
@@ -116,13 +116,36 @@ export const cmsRouter = router({
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const caseRef = generateCaseRef();
-        await db.insert(cases).values({
-          ...input,
-          caseRef,
-          status: "new",
-          createdBy: ctx.user.id,
-        });
-        await logAudit(db, "CASE_CREATED", ctx.user.email ?? "", ctx.user.name ?? "", caseRef, `Created case: ${input.title}`);
+
+        // ── Transaction: core insert + audit log ──────────────────────────────
+        const pool = await getRawDb();
+        const conn = await pool.getConnection();
+        try {
+          await conn.beginTransaction();
+          await conn.execute(
+            `INSERT INTO cases (title, template, priority, region, analyst, analystEmail, supporting, reviewer, phc, ahc, dueDate, notes, isMonitoring, isLis, razorEntryId, caseRef, status, createdBy)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)`,
+            [
+              input.title, input.template ?? null, input.priority ?? 'regular', input.region,
+              input.analyst ?? null, input.analystEmail ?? null, input.supporting ?? null,
+              input.reviewer ?? null, input.phc ?? null, input.ahc ?? null,
+              input.dueDate ?? null, input.notes ?? null, input.isMonitoring ?? false,
+              input.isLis ?? false, input.razorEntryId ?? null, caseRef, ctx.user.id
+            ]
+          );
+          await conn.execute(
+            `INSERT INTO case_audit_log (action, actor, actorName, entityRef, detail, tenantId, createdAt)
+             VALUES ('CASE_CREATED', ?, ?, ?, ?, ?, NOW())`,
+            [ctx.user.email ?? '', ctx.user.name ?? '', caseRef, `Created case: ${input.title}`, ctx.user.tenantId ?? 0]
+          );
+          await conn.commit();
+        } catch (txErr) {
+          await conn.rollback();
+          console.error('[CMS] Case creation transaction failed:', txErr);
+          throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Failed to create case' });
+        } finally {
+          conn.release();
+        }
         
         // Fire-and-forget notification rules evaluation
         evaluateNotificationRules("case_created", {
@@ -142,7 +165,7 @@ export const cmsRouter = router({
             const rawContent = resp.choices[0]?.message?.content ?? '{}';
             const content = typeof rawContent === 'string' ? rawContent : '{}';
             let decision: any = {};
-            try { decision = JSON.parse(content); } catch {}
+            try { decision = JSON.parse(content); } catch (e: any) { console.warn("[non-critical]", e?.message ?? e); }
             const verdict = `**AI-L1 Triage:**\n- Escalate: ${decision.escalate ? 'Yes' : 'No'}\n- Confidence: ${Math.round((decision.confidence ?? 0) * 100)}%\n- Priority: ${decision.priority ?? 'medium'}\n- Reasoning: ${decision.reasoning ?? 'N/A'}`;
             await db.insert(caseNotes).values({
               caseId: caseData.id,

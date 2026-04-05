@@ -148,7 +148,7 @@ export const aiGovernanceRouter = router({
 
   // Get model registry
   getModelRegistry: protectedProcedure.query(async () => {
-    return rawQuery("SELECT * FROM ai_model_registry ORDER BY modelName");
+    return rawQuery("SELECT * FROM ai_model_registry ORDER BY modelName LIMIT 500");
   }),
 
   // Add/update model in registry
@@ -278,7 +278,7 @@ export const aiGovernanceRouter = router({
 
   // ─── Policy Compliance ────────────────────────────────────────────────────────
   getPolicies: protectedProcedure.query(async () => {
-    return rawQuery("SELECT * FROM ai_policy_compliance ORDER BY framework, category");
+    return rawQuery("SELECT * FROM ai_policy_compliance ORDER BY framework, category LIMIT 500");
   }),
 
   addPolicy: protectedProcedure
@@ -313,7 +313,7 @@ export const aiGovernanceRouter = router({
 
   // ─── Governance Summary (full dashboard) ─────────────────────────────────────
   getGovernanceSummary: protectedProcedure.query(async () => {
-    const models = await rawQuery("SELECT * FROM ai_model_registry ORDER BY createdAt DESC");
+    const models = await rawQuery("SELECT * FROM ai_model_registry ORDER BY createdAt DESC LIMIT 500");
     const [totalModels] = await rawQuery("SELECT COUNT(*) as cnt FROM ai_model_registry");
     const [highRiskModels] = await rawQuery("SELECT COUNT(*) as cnt FROM ai_model_registry WHERE riskTier IN ('High','Critical')");
     const [openIncidents] = await rawQuery("SELECT COUNT(*) as cnt FROM ai_incidents WHERE status = 'Open'");
@@ -356,7 +356,7 @@ export const aiGovernanceRouter = router({
         updatedAt BIGINT NOT NULL
       )
     `);
-    return rawQuery("SELECT * FROM ai_red_team_scenarios ORDER BY createdAt DESC");
+    return rawQuery("SELECT * FROM ai_red_team_scenarios ORDER BY createdAt DESC LIMIT 500");
   }),
 
   createRedTeamScenario: protectedProcedure

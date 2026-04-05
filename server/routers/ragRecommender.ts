@@ -66,7 +66,7 @@ async function generateEmbedding(text: string): Promise<number[]> {
     const content = typeof raw === "string" ? raw : "";
     const arr = JSON.parse(content.trim());
     if (Array.isArray(arr) && arr.length === 64) return arr as number[];
-  } catch {}
+  } catch (e: any) { console.warn("[non-critical]", e?.message ?? e); }
   // Fallback: deterministic pseudo-embedding
   return Array.from({ length: 64 }, (_, i) =>
     Math.sin(text.charCodeAt(i % text.length) * (i + 1)) * 0.5
@@ -218,7 +218,7 @@ export const ragRecommenderRouter = router({
       const scored = allEmbeddings
         .map(e => {
           let vec: number[] = [];
-          try { vec = JSON.parse(e.embedding_vector) as number[]; } catch {}
+          try { vec = JSON.parse(e.embedding_vector) as number[]; } catch (e: any) { console.warn("[non-critical]", e?.message ?? e); }
           return { row: e, similarity: cosineSimilarity(targetVector, vec) };
         })
         .sort((a, b) => b.similarity - a.similarity)
@@ -278,7 +278,7 @@ export const ragRecommenderRouter = router({
         const parsed = JSON.parse(content) as { recommended_action: string; reasoning: string };
         recommendedAction = parsed.recommended_action ?? recommendedAction;
         reasoning = parsed.reasoning ?? reasoning;
-      } catch {}
+      } catch (e: any) { console.warn("[non-critical]", e?.message ?? e); }
 
       const similarCaseIds = scored.map(s => s.row.case_id);
       const now = Date.now();

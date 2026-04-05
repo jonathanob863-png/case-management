@@ -3,7 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { getDb } from "../db";
 import { fincrimeReports } from "../../drizzle/schema";
-import { eq, desc, like, or } from "drizzle-orm";
+import { eq, desc, like, or, and } from "drizzle-orm";
 import { invokeLLM } from "../_core/llm";
 
 // ─── Financial Crime Investigation Router ────────────────────────────────────
@@ -13,16 +13,21 @@ export const fincrimeRouter = router({
     .query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return [];
+      const tid = ctx.user?.tenantId ?? 1;
+      const tenantFilter = eq(fincrimeReports.tenantId, tid);
       if (input.search) {
         return db.select().from(fincrimeReports)
-          .where(or(
-            like(fincrimeReports.caseName, `%${input.search}%`),
-            like(fincrimeReports.subjectName, `%${input.search}%`),
-            like(fincrimeReports.reportRef, `%${input.search}%`)
+          .where(and(
+            tenantFilter,
+            or(
+              like(fincrimeReports.caseName, `%${input.search}%`),
+              like(fincrimeReports.subjectName, `%${input.search}%`),
+              like(fincrimeReports.reportRef, `%${input.search}%`)
+            )
           ))
           .orderBy(desc(fincrimeReports.updatedAt));
       }
-      return db.select().from(fincrimeReports).orderBy(desc(fincrimeReports.updatedAt));
+      return db.select().from(fincrimeReports).where(tenantFilter).orderBy(desc(fincrimeReports.updatedAt));
     }),
 
   get: protectedProcedure
@@ -30,7 +35,8 @@ export const fincrimeRouter = router({
     .query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return null;
-      const rows = await db.select().from(fincrimeReports).where(eq(fincrimeReports.id, input.id)).limit(1);
+      const tid = ctx.user?.tenantId ?? 1;
+      const rows = await db.select().from(fincrimeReports).where(and(eq(fincrimeReports.id, input.id), eq(fincrimeReports.tenantId, tid))).limit(1);
       return rows[0] ?? null;
     }),
 

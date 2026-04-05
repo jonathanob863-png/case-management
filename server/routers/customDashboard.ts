@@ -12,7 +12,7 @@
 import { router, protectedProcedure } from "../_core/trpc";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { rawQuery, rawExecute } from "../rawDb";
+import { rawQuery, rawExecute, getRawDb } from "../rawDb";
 
 // ── Table init ────────────────────────────────────────────────────────────────
 export async function ensureCustomDashboardTables() {
@@ -158,8 +158,19 @@ export const customDashboardRouter = router({
   deleteDashboard: protectedProcedure
     .input(z.object({ id: z.string() }))
     .mutation(async ({ input, ctx }) => {
-      await rawExecute(`DELETE FROM custom_widgets WHERE dashboardId = ?`, [input.id]);
-      await rawExecute(`DELETE FROM custom_dashboards WHERE id = ? AND userId = ?`, [input.id, ctx.user.openId]);
+      const pool = await getRawDb();
+      const conn = await pool.getConnection();
+      try {
+        await conn.beginTransaction();
+        await conn.execute(`DELETE FROM custom_widgets WHERE dashboardId = ?`, [input.id]);
+        await conn.execute(`DELETE FROM custom_dashboards WHERE id = ? AND userId = ?`, [input.id, ctx.user.openId]);
+        await conn.commit();
+      } catch (txErr) {
+        await conn.rollback();
+        throw txErr;
+      } finally {
+        conn.release();
+      }
       return { ok: true };
     }),
 

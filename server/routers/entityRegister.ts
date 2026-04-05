@@ -4,7 +4,7 @@
  */
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { router, protectedProcedure } from "../_core/trpc";
+import { router, protectedProcedure, tenantProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import mysql from "mysql2/promise";
 
@@ -13,7 +13,7 @@ async function getRawConn() {
 }
 
 export const entityRegisterRouter = router({
-  list: protectedProcedure
+  list: tenantProcedure
     .input(z.object({
       search: z.string().max(1024).optional(),
       entityType: z.string().max(1024).optional(),
@@ -21,9 +21,10 @@ export const entityRegisterRouter = router({
     }))
     .query(async ({ input, ctx }) => {
       const conn = await getRawConn();
+      const tid = (ctx as any).tenantId ?? 1;
       try {
-        let sql = "SELECT * FROM subject_entities WHERE 1=1";
-        const params: any[] = [];
+        let sql = "SELECT * FROM subject_entities WHERE tenantId = ?";
+        const params: any[] = [tid];
         if (input.search) {
           sql += " AND (name LIKE ? OR aliases LIKE ? OR entity_ref LIKE ?)";
           const q = `%${input.search}%`;
@@ -39,14 +40,15 @@ export const entityRegisterRouter = router({
       }
     }),
 
-  get: protectedProcedure
+  get: tenantProcedure
     .input(z.object({ id: z.number() }))
     .query(async ({ input, ctx }) => {
       const conn = await getRawConn();
+      const tid = (ctx as any).tenantId ?? 1;
       try {
         const [rows] = await conn.execute(
-          "SELECT * FROM subject_entities WHERE id = ? LIMIT 1",
-          [input.id]
+          "SELECT * FROM subject_entities WHERE id = ? AND tenantId = ? LIMIT 1",
+          [input.id, tid]
         ) as [any[], any];
         if (!rows[0]) return null;
         const entity = rows[0] as any;

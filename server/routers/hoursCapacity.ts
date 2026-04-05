@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { protectedProcedure, router } from "../_core/trpc";
+import { protectedProcedure, tenantProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 
 // ─── HOURS CAPACITY ROUTER ────────────────────────────────────────────────────
@@ -9,9 +9,10 @@ import { rawQuery, rawExecute } from "../rawDb";
 
 export const hoursCapacityRouter = router({
   // Get capacity for a specific week (all analysts)
-  getWeeklyCapacity: protectedProcedure
+  getWeeklyCapacity: tenantProcedure
     .input(z.object({ weekStart: z.string() }))
     .query(async ({ input, ctx }) => {
+      const tid = (ctx as any).tenantId ?? 1;
       const rows = await rawQuery(
         `SELECT ac.*, 
           COALESCE(SUM(ctl.hoursLogged), 0) as actualLoggedHours,
@@ -19,18 +20,20 @@ export const hoursCapacityRouter = router({
          FROM analyst_capacity ac
          LEFT JOIN case_time_logs ctl ON ctl.analystName = ac.analystName AND ctl.logDate >= ac.weekStart 
            AND ctl.logDate < DATE_ADD(ac.weekStart, INTERVAL 7 DAY)
-         WHERE ac.weekStart = ?
+         WHERE ac.weekStart = ? AND ac.tenantId = ?
          GROUP BY ac.id
          ORDER BY ac.region, ac.analystName`,
-        [input.weekStart]
+        [input.weekStart, tid]
       );
       return rows;
     }),
 
   // Get all weeks that have capacity data
-  getWeeks: protectedProcedure.query(async () => {
+  getWeeks: tenantProcedure.query(async ({ ctx }) => {
+    const tid = (ctx as any).tenantId ?? 1;
     const rows = await rawQuery(
-      `SELECT DISTINCT weekStart FROM analyst_capacity ORDER BY weekStart DESC LIMIT 52`
+      `SELECT DISTINCT weekStart FROM analyst_capacity WHERE tenantId = ? ORDER BY weekStart DESC LIMIT 52`,
+      [tid]
     );
     return rows.map((r: any) => r.weekStart);
   }),

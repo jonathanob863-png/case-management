@@ -29,7 +29,7 @@ async function sendWorkspaceAlert(conn: mysql.Connection, title: string, body: s
         body: JSON.stringify(payload),
       }).catch(() => {}); // fire and forget
     }
-  } catch {}
+  } catch (e: any) { console.warn("[non-critical]", e?.message ?? e); }
 }
 
 export const gdprBreachRouter = router({

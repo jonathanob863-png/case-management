@@ -2019,3 +2019,41 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Check database schema for missing indexes, orphaned references, and data integrity
 - [x] Identify and fix breaking points across the platform
 - [x] Document findings in a comprehensive report
+
+## Code Review Follow-ups (Apr 2026)
+
+### P0 — Database Indexes
+- [x] Add indexes to cases table (status, analyst, region, createdAt, caseRef)
+- [x] Add indexes to osint_entries table (severity, created_at, category, region)
+- [x] Add indexes to service_requests table (status, created_at)
+- [x] Add indexes to all tables with tenantId column
+- [x] Add indexes to all tables with createdAt/created_at columns
+- [x] Add indexes to screening_results, gdpr_breach_register, compliance_documents, automated_reports
+- [x] 106 indexes created across all tables via migration script
+
+### P0 — Transaction Wrapping
+- [x] Wrap CMS case creation (case + audit log) in transaction; auto-screening as fire-and-forget
+- [x] Wrap entityGraph delete (nodes + edges + evidence) in transaction
+- [x] Wrap financialInvestigations delete in transaction
+- [x] Wrap customDashboard delete (widgets + dashboard) in transaction
+- [x] Wrap JML delete in transaction
+- [x] Wrap periodicReviews delete in transaction
+- [x] Wrap subjectMonitoring delete in transaction
+- [x] Wrap RAZOR saved search delete in transaction
+
+### P1 — Tenant Isolation
+- [x] Create tenantProcedure middleware in trpc.ts for automatic tenantId injection
+- [x] Create tenantScope.ts helper for tenant-scoped raw SQL queries
+- [x] Add tenantId filtering to entityRegister, sanctionsScreening, kycAml
+- [x] Add tenantId filtering to fincrime, crypto (Drizzle ORM)
+- [x] Add tenantId filtering to hoursCapacity, automatedReports, reportExport
+- [x] Add tenantId columns to 9 tables missing them (sanctions_screenings, ir_playbook_instances, etc.)
+- [ ] Remaining routers to migrate: ~50 (lower-risk, reference data tables)
+
+### P1 — Error Handling & Query Safety
+- [x] Replace silent catch {} blocks with console.warn across 10 routers
+- [x] Add LIMIT to unbounded SELECT * queries in aiGovernance, attestation, financialInvestigations, complianceWorkspace
+
+### P1 — Frontend Quality
+- [ ] Add loading states to BackgroundInvestigations, FinancialIntelligence, PlatformDocs, SubjectMonitoring
+- [x] Sanitise dangerouslySetInnerHTML with DOMPurify in HelpCentre

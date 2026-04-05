@@ -3,7 +3,7 @@
  * Handles KYC profile CRUD, AML search log, and AI-powered risk analysis
  */
 import { z } from "zod";
-import { router, protectedProcedure } from "../_core/trpc";
+import { router, protectedProcedure, tenantProcedure } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { invokeLLM } from "../_core/llm";
 
@@ -13,11 +13,12 @@ const WORKFLOW_STATUSES = ["draft", "in_review", "approved", "escalated", "close
 
 export const kycAmlRouter = router({
   // ─── KYC Profiles ──────────────────────────────────────────────────────────
-  listProfiles: protectedProcedure
+  listProfiles: tenantProcedure
     .input(z.object({ search: z.string().optional(), status: z.string().optional() }))
-    .query(async ({ input }) => {
-      let sql = "SELECT * FROM kyc_profiles WHERE deletedAt IS NULL";
-      const params: any[] = [];
+    .query(async ({ input, ctx }) => {
+      const tid = (ctx as any).tenantId ?? 1;
+      let sql = "SELECT * FROM kyc_profiles WHERE deletedAt IS NULL AND tenantId = ?";
+      const params: any[] = [tid];
       if (input.search) {
         sql += " AND (subjectName LIKE ? OR profileRef LIKE ?)";
         params.push(`%${input.search}%`, `%${input.search}%`);
@@ -30,10 +31,11 @@ export const kycAmlRouter = router({
       return rawQuery(sql, params);
     }),
 
-  getProfile: protectedProcedure
+  getProfile: tenantProcedure
     .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
-      const rows = await rawQuery("SELECT * FROM kyc_profiles WHERE id = ? AND deletedAt IS NULL", [input.id]);
+    .query(async ({ input, ctx }) => {
+      const tid = (ctx as any).tenantId ?? 1;
+      const rows = await rawQuery("SELECT * FROM kyc_profiles WHERE id = ? AND deletedAt IS NULL AND tenantId = ?", [input.id, tid]);
       return (rows[0] as any) ?? null;
     }),
 
