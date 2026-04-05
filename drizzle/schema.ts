@@ -1104,7 +1104,7 @@ export type InsertCaseTimeLog = typeof caseTimeLogs.$inferInsert;
 export const automatedReports = mysqlTable("automated_reports", {
   id: int("id").autoincrement().primaryKey(),
   tenantId: int("tenantId").notNull().default(1),
-  reportType: mysqlEnum("reportType", ["daily_brief", "weekly_ops", "monthly_summary", "qbr_pack"]).notNull(),
+  reportType: mysqlEnum("reportType", ["daily_brief", "weekly_ops", "monthly_summary", "qbr_pack", "weekly_recap"]).notNull(),
   title: varchar("title", { length: 512 }).notNull(),
   periodStart: varchar("periodStart", { length: 10 }).notNull(),
   periodEnd: varchar("periodEnd", { length: 10 }).notNull(),
@@ -1768,3 +1768,29 @@ export const backgroundInvestigations = mysqlTable("background_investigations", 
 });
 export type BackgroundInvestigation = typeof backgroundInvestigations.$inferSelect;
 export type InsertBackgroundInvestigation = typeof backgroundInvestigations.$inferInsert;
+
+
+// ─── WEEKLY RECAP SCHEDULES ──────────────────────────────────────────────────
+// DST-aware, region-specific weekly recap automation.
+// 24/7 teams: Saturday 23:59 cutoff (week = Sun–Sat)
+// Mon–Fri teams: Friday 23:59 cutoff (ready for Monday review)
+export const recapSchedules = mysqlTable("recap_schedules", {
+  id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
+  region: mysqlEnum("region", ["EMEA", "APAC", "AMER", "LATAM", "Global"]).notNull(),
+  timezone: varchar("timezone", { length: 64 }).notNull().default("UTC"),
+  scheduleType: mysqlEnum("scheduleType", ["24_7", "mon_fri"]).notNull().default("24_7"),
+  // 24/7 → cutoff Saturday 23:59 local; Mon-Fri → cutoff Friday 23:59 local
+  cutoffDay: mysqlEnum("cutoffDay", ["friday", "saturday"]).notNull().default("saturday"),
+  cutoffHour: int("cutoffHour").notNull().default(23),
+  cutoffMinute: int("cutoffMinute").notNull().default(59),
+  recipientEmails: text("recipientEmails"), // comma-separated
+  isActive: boolean("isActive").default(true).notNull(),
+  lastGeneratedAt: timestamp("lastGeneratedAt"),
+  lastReportId: int("lastReportId"),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type RecapSchedule = typeof recapSchedules.$inferSelect;
+export type InsertRecapSchedule = typeof recapSchedules.$inferInsert;

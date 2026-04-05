@@ -63,6 +63,7 @@ const SubjectMonitoring = lazy(() => import("./pages/SubjectMonitoring"));
 const GdprComplianceDashboard = lazy(() => import("./pages/GdprComplianceDashboard"));
 const HoursCapacity = lazy(() => import("./pages/HoursCapacity"));
 const AutomatedReports = lazy(() => import("./pages/AutomatedReports"));
+const WeeklyRecap = lazy(() => import("./pages/WeeklyRecap"));
 const WeeklyReport = lazy(() => import("./pages/WeeklyReport"));
 const MonthlyReport = lazy(() => import("./pages/MonthlyReport"));
 const WorkspaceIntegrations = lazy(() => import("./pages/WorkspaceIntegrations"));
@@ -248,6 +249,7 @@ function AuthenticatedApp() {
           <Route path={"/gdpr-compliance"} component={GdprComplianceDashboard} />
           <Route path={"/hours-capacity"} component={HoursCapacity} />
           <Route path={"/automated-reports"} component={AutomatedReports} />
+          <Route path={"/weekly-recap"} component={WeeklyRecap} />
           <Route path={"/weekly-report"} component={WeeklyReport} />
           <Route path={"/monthly-report"} component={MonthlyReport} />
           <Route path={"/workspace-integrations"} component={WorkspaceIntegrations} />

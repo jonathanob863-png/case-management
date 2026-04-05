@@ -4,6 +4,7 @@
  * Accessible at /demo without login.
  */
 import { useState } from "react";
+import { TcBadge } from "@/components/TcBadge";
 import {
   Shield, Search, FileText, BarChart2, Users, Brain, Settings,
   BookOpen, AlertTriangle, ChevronRight, CheckCircle2, ArrowRight,
@@ -305,9 +306,7 @@ export default function DemoMode() {
         <div className="absolute inset-0 bg-gradient-to-br from-blue-900/30 via-gray-950 to-purple-900/20" />
         <div className="relative max-w-7xl mx-auto px-6 pt-16 pb-12">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center">
-              <Shield size={22} className="text-gray-900" />
-            </div>
+            <TcBadge size={40} />
             <span className="text-2xl font-bold tracking-tight">TriveraCore</span>
             <span className="px-3 py-1 rounded-full bg-yellow-400/10 text-yellow-400 text-xs font-semibold border border-yellow-400/20 ml-2">
               INTERACTIVE DEMO

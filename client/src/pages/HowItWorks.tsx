@@ -6,6 +6,7 @@
  */
 import { useState } from "react";
 import { useLocation } from "wouter";
+import { TcBadge } from "@/components/TcBadge";
 import {
   Briefcase, Shield, FileText, Users, Bot, CheckSquare,
   ChevronRight, ArrowRight, Building2, Globe, Database,
@@ -257,7 +258,7 @@ export default function HowItWorks() {
       <div style={{ background: "var(--background)", borderBottom: "1px solid oklch(1 0 0 / 8%)", padding: "0 32px" }}>
         <div style={{ maxWidth: 1280, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", height: 56 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-0.02em", color: "var(--foreground)" }}>TriveraCore</span>
+            <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 18, fontWeight: 800, letterSpacing: "-0.02em", color: "var(--foreground)" }}><TcBadge size={24} /> TriveraCore</span>
             <div style={{ height: 16, width: 1, background: "oklch(1 0 0 / 15%)" }} />
             <span style={{ fontSize: 12, color: "var(--muted-foreground)" }}>How It Works</span>
           </div>

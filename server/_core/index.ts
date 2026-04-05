@@ -380,16 +380,17 @@ setInterval(async () => {
   }
 }, 60 * 1000);
 
-// Check every minute if it's Friday 17:00 (±1 min window)
-setInterval(() => {
-  const now = new Date();
-  const isFriday = now.getDay() === 5;
-  const isRecapTime = now.getHours() === 17 && now.getMinutes() === 0;
-  if (isFriday && isRecapTime) {
-    console.log('[Scheduler] Friday 17:00 — triggering weekly recap...');
-    sendWeeklyRecap();
+// ─── DST-aware Weekly Recap Scheduler ─────────────────────────────────────
+// Checks every 15 minutes against per-region schedules in recap_schedules table.
+// Replaces the old fixed Friday 17:00 trigger.
+setInterval(async () => {
+  try {
+    const { checkRecapSchedules } = await import('../routers/weeklyRecap.js');
+    await checkRecapSchedules();
+  } catch (e: any) {
+    console.error('[WeeklyRecap] Scheduler error:', e?.message);
   }
-}, 60 * 1000);
+}, 15 * 60 * 1000); // every 15 minutes
 
 // ─── Monthly Compliance Report (1st of month, 08:00 UTC) ────────────────────────
 // Sends a compliance summary email to all admin users on the 1st of each month

@@ -67,6 +67,7 @@ import { platformAssistantRouter } from "./routers/platformAssistant";
 import { detectionEngineRouter } from "./routers/detectionEngine";
 import { osintSearchRouter } from "./routers/osintSearch";
 import { threatIntelRouter } from "./routers/threatIntel";
+import { weeklyRecapRouter } from "./routers/weeklyRecap";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -153,6 +154,7 @@ export const appRouter = router({
   helpCentre: helpCentreRouter,
   platformAssistant: platformAssistantRouter,
   ragRecommender: ragRecommenderRouter,
+  weeklyRecap: weeklyRecapRouter,
   system: systemRouter,
   apiKeys: apiKeysRouter,
   demo: demoRouter,

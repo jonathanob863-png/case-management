@@ -1,6 +1,7 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
+import { TcBadge } from "@/components/TcBadge";
 import { useEffect, useState } from "react";
 import {
   Shield, Users, Activity, Bot, Building2, AlertTriangle,
@@ -412,12 +413,7 @@ export default function AdminConsole() {
         }}
       >
         <div className="flex items-center gap-3">
-          <div
-            className="w-8 h-8 rounded-lg flex items-center justify-center"
-            style={{ background: "linear-gradient(135deg, #7c3aed, #2563eb)" }}
-          >
-            <Shield className="w-4 h-4 text-foreground" />
-          </div>
+          <TcBadge size={32} colorStart="#7c3aed" colorEnd="#2563eb" />
           <div>
             <div className="text-sm font-bold tracking-widest" style={{ fontFamily: "'Sora', sans-serif", letterSpacing: "0.15em" }}>
               TriveraCore

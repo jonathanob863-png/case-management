@@ -7,6 +7,7 @@
 
 import { useState } from "react";
 import { Link } from "wouter";
+import { TcBadge } from "@/components/TcBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -57,9 +58,7 @@ export default function ForgotPassword() {
         <Card>
           <CardHeader className="space-y-1">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center">
-                <Mail className="w-4 h-4 text-primary-foreground" />
-              </div>
+              <TcBadge size={32} />
               <span className="text-sm font-medium text-muted-foreground">TriveraCore</span>
             </div>
             <CardTitle className="text-2xl font-bold">

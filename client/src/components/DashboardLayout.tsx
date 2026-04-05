@@ -1,5 +1,6 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { GlobalSearch } from "./GlobalSearch";
+import { TcBadge } from "@/components/TcBadge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -161,6 +162,7 @@ const NAV_GROUPS = [
       { icon: Calendar,    label: "Schedule",             path: "/cms/schedule" },
       { icon: Clock,       label: "Hours Capacity",       path: "/hours-capacity" },
       { icon: TrendingUp,  label: "Report Builder",       path: "/automated-reports" },
+      { icon: FileText,    label: "Weekly Recap",          path: "/weekly-recap" },
       { icon: Calendar,    label: "Weekly Report",         path: "/weekly-report" },
       { icon: BarChart2,   label: "Monthly Report",        path: "/monthly-report" },
       { icon: BarChart2,   label: "Scorecard",            path: "/scorecard" },
@@ -282,15 +284,7 @@ export default function DashboardLayout({
         <div className="flex flex-col items-center gap-8 p-8 max-w-sm w-full">
           {/* Logo mark */}
           <div className="flex flex-col items-center gap-5">
-            <div
-              className="w-14 h-14 rounded-xl flex items-center justify-center"
-              style={{
-                background: "oklch(0.620 0.230 250 / 12%)",
-                border: "1px solid oklch(0.620 0.230 250 / 30%)",
-              }}
-            >
-              <Shield className="h-7 w-7 text-primary" />
-            </div>
+            <TcBadge size={56} />
             <div className="text-center">
               <h1 className="text-2xl font-bold tracking-tight text-foreground">TriveraCore</h1>
               <p className="text-sm text-muted-foreground mt-1">Intelligence Operations Platform</p>
@@ -438,10 +432,13 @@ function DashboardLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
                 <PanelLeft className="h-4 w-4" />
               </button>
 
-              {!isCollapsed && (
+              {isCollapsed ? (
+                <TcBadge size={24} className="mx-auto" />
+              ) : (
                 <>
-                  {/* Brand — wordmark only */}
+                  {/* Brand — TC badge + wordmark */}
                   <div className="flex items-center gap-2 flex-1 min-w-0">
+                    <TcBadge size={24} />
                     <span className="font-bold text-sm tracking-tight text-foreground truncate">TriveraCore</span>
                   </div>
                 </>
@@ -606,8 +603,9 @@ function DashboardLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
             <nav className="flex items-center gap-1.5 text-sm">
               <button
                 onClick={() => setLocation("/hub")}
-                className="text-muted-foreground hover:text-foreground transition-colors font-medium"
+                className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors font-medium"
               >
+                <TcBadge size={18} />
                 TriveraCore
               </button>
               {location !== "/hub" && activeMenuItem && (

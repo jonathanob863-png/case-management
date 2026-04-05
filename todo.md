@@ -1796,3 +1796,17 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Add Chart.js visualizations to Weekly and Monthly Report pages (WoW trends, regional distribution)
 - [ ] Add manual "Generate Now" button on Schedule tab (bypasses cutoff check)
 - [ ] Reports flow from CMS case data — complement existing reports
+
+## TriveraCore Badge/Emblem
+- [ ] Design and generate a TriveraCore badge/emblem (TC monogram)
+- [ ] Add TC badge next to TriveraCore name in sidebar header, landing page, and reports
+
+
+## TC Badge & Weekly Recap (Apr 2026)
+- [x] Create TC monogram badge SVG component to replace Shield icon
+- [x] Replace Shield icon with TC badge in Landing page header
+- [x] Replace Shield icon with TC badge in Landing page footer
+- [x] Replace Shield icon with TC badge in DashboardLayout sidebar
+- [x] Build DST-aware weekly recap automation system
+- [x] Add "Generate Now" button for ad-hoc report generation
+- [ ] Add Chart.js visualizations for WoW trends in reports

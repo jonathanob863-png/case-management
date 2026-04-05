@@ -1,4 +1,5 @@
 import { useAuth } from "@/_core/hooks/useAuth";
+import { TcBadge } from "@/components/TcBadge";
 import {
   ArrowRight, Shield, BarChart2, FileText, Lock, Zap,
   Globe, Activity,
@@ -176,12 +177,7 @@ export default function Landing() {
         }}
       >
         <div className="flex items-center gap-3">
-          <div
-            className="flex items-center justify-center w-8 h-8 rounded-lg"
-            style={{ background: "linear-gradient(135deg, #1d4ed8, #0891b2)" }}
-          >
-            <Shield className="w-4 h-4 text-white" />
-          </div>
+          <TcBadge size={32} />
           <span
             className="text-sm font-bold tracking-[0.2em]"
             style={{ fontFamily: "'Sora', sans-serif", color: "#e2e8f0" }}
@@ -595,9 +591,7 @@ export default function Landing() {
           <div className="flex flex-col md:flex-row items-start justify-between gap-10 mb-10">
             <div>
               <div className="flex items-center gap-3 mb-3">
-                <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: "linear-gradient(135deg, #1d4ed8, #0891b2)" }}>
-                  <Shield className="w-3.5 h-3.5 text-white" />
-                </div>
+                <TcBadge size={28} />
                 <span className="text-sm font-bold tracking-[0.18em]" style={{ fontFamily: "'Sora', sans-serif", color: "#e2e8f0" }}>
                   TRIVERACORE
                 </span>
