@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import SopDownloadButton from "@/components/SopDownloadButton";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -45,7 +45,21 @@ export default function CmsDashboard() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [regionFilter, setRegionFilter] = useState<string>("all");
   const [priorityFilter, setPriorityFilter] = useState<string>("all");
-  const [expandedCase, setExpandedCase] = useState<number | null>(null);
+  const [expandedCase, setExpandedCase] = useState<number | null>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const caseId = params.get('case');
+    return caseId ? parseInt(caseId, 10) : null;
+  });
+
+  // Clear the ?case= param from URL after reading it (clean URL)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('case')) {
+      params.delete('case');
+      const newUrl = params.toString() ? `${window.location.pathname}?${params}` : window.location.pathname;
+      window.history.replaceState({}, '', newUrl);
+    }
+  }, []);
   const [createOpen, setCreateOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState<number | null>(null);
   const [noteContent, setNoteContent] = useState("");

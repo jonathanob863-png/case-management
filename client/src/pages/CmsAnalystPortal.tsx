@@ -4,7 +4,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, User, Briefcase, Clock, TrendingUp, Calendar, CheckCircle2, AlertCircle } from "lucide-react";
+import { ArrowLeft, User, Briefcase, Clock, TrendingUp, Calendar, CheckCircle2, AlertCircle, ExternalLink, Timer } from "lucide-react";
 import { Link } from "wouter";
 
 const STATUS_COLORS: Record<string, string> = {
@@ -158,16 +158,29 @@ export default function CmsAnalystPortal() {
               </h3>
               {portal.currentWeek.length === 0 && <p className="text-xs text-muted-foreground italic">No cases updated this week.</p>}
               <div className="space-y-2">
-                {portal.currentWeek.map(c => (
-                  <div key={c.id} className="flex items-center gap-2">
-                    <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: STATUS_COLORS[c.status ?? "new"] }} />
-                    <span className="text-xs font-mono text-muted-foreground w-24 flex-shrink-0">{c.caseRef}</span>
-                    <span className="text-xs text-foreground flex-1 truncate">{c.title}</span>
-                    <Badge className="text-xs h-4 px-1 flex-shrink-0" style={{ background: `${STATUS_COLORS[c.status ?? "new"]}22`, color: STATUS_COLORS[c.status ?? "new"], borderColor: `${STATUS_COLORS[c.status ?? "new"]}44` }}>
-                      {STATUS_LABELS[c.status ?? "new"]}
-                    </Badge>
-                  </div>
-                ))}
+                {portal.currentWeek.map(c => {
+                  const due = (c as any).dueDate ? new Date((c as any).dueDate) : null;
+                  const daysLeft = due ? Math.ceil((due.getTime() - Date.now()) / 86400000) : null;
+                  return (
+                    <Link key={c.id} href={`/cms?case=${c.id}`}>
+                      <div className="flex items-center gap-2 p-1.5 -mx-1.5 rounded-md hover:bg-muted/50 cursor-pointer transition-colors group">
+                        <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: STATUS_COLORS[c.status ?? "new"] }} />
+                        <span className="text-xs font-mono text-muted-foreground w-24 flex-shrink-0">{c.caseRef}</span>
+                        <span className="text-xs text-foreground flex-1 truncate">{c.title}</span>
+                        {daysLeft !== null && daysLeft <= 3 && (
+                          <span className="text-[10px] flex-shrink-0 flex items-center gap-0.5" style={{ color: daysLeft <= 1 ? '#ff4757' : '#ffa502' }}>
+                            <Timer size={9} />
+                            {daysLeft <= 0 ? `${Math.abs(daysLeft)}d over` : `${daysLeft}d`}
+                          </span>
+                        )}
+                        <Badge className="text-xs h-4 px-1 flex-shrink-0" style={{ background: `${STATUS_COLORS[c.status ?? "new"]}22`, color: STATUS_COLORS[c.status ?? "new"], borderColor: `${STATUS_COLORS[c.status ?? "new"]}44` }}>
+                          {STATUS_LABELS[c.status ?? "new"]}
+                        </Badge>
+                        <ExternalLink size={10} className="text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+                      </div>
+                    </Link>
+                  );
+                })}
               </div>
             </div>
 
@@ -182,16 +195,19 @@ export default function CmsAnalystPortal() {
                   const due = c.dueDate ? new Date(c.dueDate) : null;
                   const daysLeft = due ? Math.ceil((due.getTime() - Date.now()) / 86400000) : null;
                   return (
-                    <div key={c.id} className="flex items-center gap-2">
-                      <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: daysLeft !== null && daysLeft <= 2 ? "#ff4757" : "#ffa502" }} />
-                      <span className="text-xs font-mono text-muted-foreground w-24 flex-shrink-0">{c.caseRef}</span>
-                      <span className="text-xs text-foreground flex-1 truncate">{c.title}</span>
-                      {daysLeft !== null && (
-                        <span className="text-xs flex-shrink-0" style={{ color: daysLeft <= 2 ? "#ff4757" : daysLeft <= 5 ? "#ffa502" : "#8b949e" }}>
-                          {daysLeft === 0 ? "Today" : daysLeft < 0 ? `${Math.abs(daysLeft)}d overdue` : `${daysLeft}d`}
-                        </span>
-                      )}
-                    </div>
+                    <Link key={c.id} href={`/cms?case=${c.id}`}>
+                      <div className="flex items-center gap-2 p-1.5 -mx-1.5 rounded-md hover:bg-muted/50 cursor-pointer transition-colors group">
+                        <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: daysLeft !== null && daysLeft <= 2 ? "#ff4757" : "#ffa502" }} />
+                        <span className="text-xs font-mono text-muted-foreground w-24 flex-shrink-0">{c.caseRef}</span>
+                        <span className="text-xs text-foreground flex-1 truncate">{c.title}</span>
+                        {daysLeft !== null && (
+                          <span className="text-xs flex-shrink-0" style={{ color: daysLeft <= 2 ? "#ff4757" : daysLeft <= 5 ? "#ffa502" : "#8b949e" }}>
+                            {daysLeft === 0 ? "Today" : daysLeft < 0 ? `${Math.abs(daysLeft)}d overdue` : `${daysLeft}d`}
+                          </span>
+                        )}
+                        <ExternalLink size={10} className="text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+                      </div>
+                    </Link>
                   );
                 })}
               </div>
@@ -205,12 +221,15 @@ export default function CmsAnalystPortal() {
               {portal.completed.length === 0 && <p className="text-xs text-muted-foreground italic">No completed cases yet.</p>}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {portal.completed.slice(0, 10).map(c => (
-                  <div key={c.id} className="flex items-center gap-2">
-                    <CheckCircle2 size={12} className="text-[#2ed573] flex-shrink-0" />
-                    <span className="text-xs font-mono text-muted-foreground w-24 flex-shrink-0">{c.caseRef}</span>
-                    <span className="text-xs text-foreground truncate">{c.title}</span>
-                    <span className="text-xs text-muted-foreground flex-shrink-0">{c.phc ?? 0}h</span>
-                  </div>
+                  <Link key={c.id} href={`/cms?case=${c.id}`}>
+                    <div className="flex items-center gap-2 p-1.5 -mx-1.5 rounded-md hover:bg-muted/50 cursor-pointer transition-colors group">
+                      <CheckCircle2 size={12} className="text-[#2ed573] flex-shrink-0" />
+                      <span className="text-xs font-mono text-muted-foreground w-24 flex-shrink-0">{c.caseRef}</span>
+                      <span className="text-xs text-foreground truncate">{c.title}</span>
+                      <span className="text-xs text-muted-foreground flex-shrink-0">{c.phc ?? 0}h</span>
+                      <ExternalLink size={10} className="text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+                    </div>
+                  </Link>
                 ))}
               </div>
             </div>

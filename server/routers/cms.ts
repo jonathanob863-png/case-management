@@ -1245,6 +1245,73 @@ export const cmsRouter = router({
           return { byTemplate: [], overall: [] };
         }
       }),
+    getCostAnalytics: protectedProcedure
+      .query(async ({ ctx }) => {
+        try {
+          const { rawQuery } = await import('../rawDb.js');
+          // Cost per template: join cases with team_members on analyst name/email to get hourlyRate
+          // Cost = hourlyRate * ahc (actual hours completed)
+          const [byTemplate] = await rawQuery(`
+            SELECT
+              c.template,
+              COUNT(*) as caseCount,
+              ROUND(AVG(COALESCE(c.ahc, 0)), 1) as avgHours,
+              ROUND(AVG(COALESCE(tm.hourlyRate, 0) * COALESCE(c.ahc, 0)), 2) as avgCost,
+              ROUND(SUM(COALESCE(tm.hourlyRate, 0) * COALESCE(c.ahc, 0)), 2) as totalCost,
+              ROUND(MIN(COALESCE(tm.hourlyRate, 0) * COALESCE(c.ahc, 0)), 2) as minCost,
+              ROUND(MAX(COALESCE(tm.hourlyRate, 0) * COALESCE(c.ahc, 0)), 2) as maxCost
+            FROM cases c
+            LEFT JOIN team_members tm ON (tm.email = c.analystEmail OR tm.name = c.analyst) AND tm.isActive = 1
+            WHERE c.deletedAt IS NULL
+              AND c.status = 'completed'
+              AND c.ahc IS NOT NULL
+              AND c.ahc > 0
+            GROUP BY c.template
+            ORDER BY avgCost DESC
+          `) as any;
+
+          // Overall cost summary
+          const [overall] = await rawQuery(`
+            SELECT
+              COUNT(*) as totalCases,
+              ROUND(AVG(COALESCE(c.ahc, 0)), 1) as avgHours,
+              ROUND(AVG(COALESCE(tm.hourlyRate, 0) * COALESCE(c.ahc, 0)), 2) as avgCost,
+              ROUND(SUM(COALESCE(tm.hourlyRate, 0) * COALESCE(c.ahc, 0)), 2) as totalCost,
+              ROUND(AVG(COALESCE(tm.hourlyRate, 0)), 2) as avgRate
+            FROM cases c
+            LEFT JOIN team_members tm ON (tm.email = c.analystEmail OR tm.name = c.analyst) AND tm.isActive = 1
+            WHERE c.deletedAt IS NULL
+              AND c.status = 'completed'
+              AND c.ahc IS NOT NULL
+              AND c.ahc > 0
+          `) as any;
+
+          // Cost by region
+          const [byRegion] = await rawQuery(`
+            SELECT
+              c.region,
+              COUNT(*) as caseCount,
+              ROUND(AVG(COALESCE(tm.hourlyRate, 0) * COALESCE(c.ahc, 0)), 2) as avgCost,
+              ROUND(SUM(COALESCE(tm.hourlyRate, 0) * COALESCE(c.ahc, 0)), 2) as totalCost
+            FROM cases c
+            LEFT JOIN team_members tm ON (tm.email = c.analystEmail OR tm.name = c.analyst) AND tm.isActive = 1
+            WHERE c.deletedAt IS NULL
+              AND c.status = 'completed'
+              AND c.ahc IS NOT NULL
+              AND c.ahc > 0
+            GROUP BY c.region
+            ORDER BY avgCost DESC
+          `) as any;
+
+          return {
+            byTemplate: byTemplate ?? [],
+            overall: overall?.[0] ?? { totalCases: 0, avgHours: 0, avgCost: 0, totalCost: 0, avgRate: 0 },
+            byRegion: byRegion ?? [],
+          };
+        } catch (_) {
+          return { byTemplate: [], overall: { totalCases: 0, avgHours: 0, avgCost: 0, totalCost: 0, avgRate: 0 }, byRegion: [] };
+        }
+      }),
   }),
 
   // ─── AGENTIC AI ─────────────────────────────────────────────────────────────────────

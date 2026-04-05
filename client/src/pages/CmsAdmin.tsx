@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import {
   ArrowLeft, Plus, Trash2, FileText, Clock, AlertTriangle,
-  PlayCircle, ChevronDown, ChevronRight, Search, Filter, BarChart3, Timer
+  PlayCircle, ChevronDown, ChevronRight, Search, Filter, BarChart3, Timer, Pencil, Save, X
 } from "lucide-react";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { Link } from "wouter";
@@ -20,7 +20,9 @@ export default function CmsAdmin() {
   const [activeTab, setActiveTab] = useState<"templates" | "audit" | "analytics">("templates");
   const [addTemplateOpen, setAddTemplateOpen] = useState(false);
   const [createCaseOpen, setCreateCaseOpen] = useState(false);
+  const [editTemplateOpen, setEditTemplateOpen] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<any>(null);
+  const [editForm, setEditForm] = useState<any>(null);
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
   const [filterCategory, setFilterCategory] = useState<string>("all");
   const [searchTerm, setSearchTerm] = useState("");
@@ -57,6 +59,36 @@ export default function CmsAdmin() {
     onError: (e: any) => toast.error(e.message),
   });
 
+  const updateTplMut = trpc.cms.templates.update.useMutation({
+    onSuccess: () => {
+      toast.success("Template updated");
+      setEditTemplateOpen(false);
+      setEditForm(null);
+      utils.cms.templates.list.invalidate();
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const openEditTemplate = (tpl: any) => {
+    setEditForm({
+      id: tpl.id,
+      name: tpl.name ?? "",
+      category: tpl.category ?? "",
+      subCategory: (tpl as any).subCategory ?? "",
+      serviceType: (tpl as any).serviceType ?? "",
+      description: tpl.description ?? "",
+      defaultPhc: tpl.defaultPhc?.toString() ?? "",
+      reviewPhc: tpl.reviewPhc?.toString() ?? "",
+      slaNormalPri: tpl.slaNormalPri ?? "",
+      slaHiPri: tpl.slaHiPri ?? "",
+      priorityDefault: (tpl as any).priorityDefault ?? "regular",
+      estimatedDays: (tpl as any).estimatedDays?.toString() ?? "",
+      searchRequirements: typeof (tpl as any).searchRequirements === "string" ? (tpl as any).searchRequirements : JSON.stringify((tpl as any).searchRequirements ?? [], null, 2),
+      reviewChecklist: typeof (tpl as any).reviewChecklist === "string" ? (tpl as any).reviewChecklist : JSON.stringify((tpl as any).reviewChecklist ?? [], null, 2),
+    });
+    setEditTemplateOpen(true);
+  };
+
   const createFromTplMut = trpc.cms.templates.createFromTemplate.useMutation({
     onSuccess: (data) => {
       toast.success(`Case ${data.caseRef} created from ${data.templateName}`);
@@ -68,6 +100,10 @@ export default function CmsAdmin() {
   });
 
   const { data: stageAnalytics } = trpc.cms.admin.getStageDurationAnalytics.useQuery(
+    undefined,
+    { enabled: activeTab === "analytics" }
+  );
+  const { data: costAnalytics } = trpc.cms.admin.getCostAnalytics.useQuery(
     undefined,
     { enabled: activeTab === "analytics" }
   );
@@ -266,6 +302,15 @@ export default function CmsAdmin() {
                             <Button
                               size="sm"
                               variant="outline"
+                              onClick={() => openEditTemplate(t)}
+                              className="h-7 px-2 border-blue-800 text-blue-400 hover:bg-blue-900/20 bg-transparent text-xs"
+                              title="Edit template"
+                            >
+                              <Pencil size={12} className="mr-1" /> Edit
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
                               onClick={() => openCreateCase(t)}
                               className="h-7 px-2 border-green-800 text-green-400 hover:bg-green-900/20 bg-transparent text-xs"
                               title="Create case from this template"
@@ -435,6 +480,111 @@ export default function CmsAdmin() {
               </div>
             );
           })()}
+
+          {/* Cost-per-Case Analytics */}
+          <div>
+            <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+              <BarChart3 size={14} className="text-green-400" /> Cost per Case (Management View)
+            </h3>
+            {(!costAnalytics || costAnalytics.overall.totalCases === 0) ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <BarChart3 size={32} className="mx-auto mb-2 opacity-40" />
+                <p className="text-sm">No cost data yet. Cost analytics require completed cases with logged hours (AHC) and team members with hourly rates.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {/* Overall KPIs */}
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                  <div className="rounded-lg p-3" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+                    <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Completed Cases</div>
+                    <div className="text-xl font-bold text-foreground mt-1">{costAnalytics.overall.totalCases}</div>
+                  </div>
+                  <div className="rounded-lg p-3" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+                    <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Avg Hours/Case</div>
+                    <div className="text-xl font-bold text-primary mt-1">{costAnalytics.overall.avgHours}h</div>
+                  </div>
+                  <div className="rounded-lg p-3" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+                    <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Avg Cost/Case</div>
+                    <div className="text-xl font-bold text-green-400 mt-1">${costAnalytics.overall.avgCost}</div>
+                  </div>
+                  <div className="rounded-lg p-3" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+                    <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Total Cost</div>
+                    <div className="text-xl font-bold text-yellow-400 mt-1">${costAnalytics.overall.totalCost}</div>
+                  </div>
+                  <div className="rounded-lg p-3" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+                    <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Avg Rate</div>
+                    <div className="text-xl font-bold text-muted-foreground mt-1">${costAnalytics.overall.avgRate}/h</div>
+                  </div>
+                </div>
+
+                {/* Cost by Region */}
+                {costAnalytics.byRegion.length > 0 && (
+                  <div className="rounded-lg p-4" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+                    <div className="text-xs font-semibold text-foreground mb-3">Cost by Region</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      {costAnalytics.byRegion.map((r: any) => (
+                        <div key={r.region} className="flex items-center justify-between p-2 rounded-md" style={{ background: 'var(--muted)', opacity: 0.7 }}>
+                          <div>
+                            <div className="text-xs font-medium text-foreground">{r.region ?? 'Unknown'}</div>
+                            <div className="text-[10px] text-muted-foreground">{r.caseCount} cases</div>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-sm font-bold text-green-400">${r.avgCost}</div>
+                            <div className="text-[10px] text-muted-foreground">avg/case</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Cost by Template */}
+                {costAnalytics.byTemplate.length > 0 && (
+                  <div className="rounded-lg p-4" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+                    <div className="text-xs font-semibold text-foreground mb-3">Cost by Product/Template</div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs">
+                        <thead>
+                          <tr className="text-muted-foreground">
+                            <th className="text-left py-1.5 px-2 font-medium">Template</th>
+                            <th className="text-center py-1.5 px-2 font-medium">Cases</th>
+                            <th className="text-center py-1.5 px-2 font-medium">Avg Hours</th>
+                            <th className="text-center py-1.5 px-2 font-medium">Avg Cost</th>
+                            <th className="text-center py-1.5 px-2 font-medium">Min</th>
+                            <th className="text-center py-1.5 px-2 font-medium">Max</th>
+                            <th className="text-center py-1.5 px-2 font-medium">Total</th>
+                            <th className="text-left py-1.5 px-2 font-medium w-24">Relative</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {costAnalytics.byTemplate.map((t: any, i: number) => {
+                            const maxCost = Math.max(...costAnalytics.byTemplate.map((x: any) => x.avgCost));
+                            const pct = maxCost > 0 ? (t.avgCost / maxCost) * 100 : 0;
+                            return (
+                              <tr key={i} className="border-t border-border">
+                                <td className="py-1.5 px-2 text-foreground font-medium">{t.template ?? 'Unknown'}</td>
+                                <td className="py-1.5 px-2 text-center text-muted-foreground">{t.caseCount}</td>
+                                <td className="py-1.5 px-2 text-center text-primary font-medium">{t.avgHours}h</td>
+                                <td className="py-1.5 px-2 text-center text-green-400 font-bold">${t.avgCost}</td>
+                                <td className="py-1.5 px-2 text-center text-muted-foreground">${t.minCost}</td>
+                                <td className="py-1.5 px-2 text-center text-muted-foreground">${t.maxCost}</td>
+                                <td className="py-1.5 px-2 text-center text-yellow-400 font-medium">${t.totalCost}</td>
+                                <td className="py-1.5 px-2">
+                                  <div className="h-2 rounded-full overflow-hidden" style={{ background: 'var(--border)' }}>
+                                    <div className="h-full rounded-full" style={{ background: 'oklch(0.680 0.180 145)', width: `${pct}%` }} />
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -627,6 +777,111 @@ export default function CmsAdmin() {
                 }} disabled={createFromTplMut.isPending} className="bg-green-600 hover:bg-green-700 text-white">
                   <PlayCircle size={14} className="mr-1.5" />
                   {createFromTplMut.isPending ? "Creating..." : "Create Case"}
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+      {/* Edit Template Dialog */}
+      <Dialog open={editTemplateOpen} onOpenChange={setEditTemplateOpen}>
+        <DialogContent className="bg-card border-border text-foreground max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><Pencil size={16} className="text-primary" /> Edit Template</DialogTitle>
+          </DialogHeader>
+          {editForm && (
+            <div className="space-y-3 mt-2 max-h-[65vh] overflow-y-auto pr-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-xs text-muted-foreground">Template Name *</Label>
+                  <Input value={editForm.name} onChange={e => setEditForm((f: any) => ({ ...f, name: e.target.value }))} className="mt-1 bg-background border-border text-foreground" />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground">Category</Label>
+                  <Input value={editForm.category} onChange={e => setEditForm((f: any) => ({ ...f, category: e.target.value }))} className="mt-1 bg-background border-border text-foreground" />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <Label className="text-xs text-muted-foreground">Sub-Category</Label>
+                  <Input value={editForm.subCategory} onChange={e => setEditForm((f: any) => ({ ...f, subCategory: e.target.value }))} className="mt-1 bg-background border-border text-foreground" />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground">Service Type</Label>
+                  <Input value={editForm.serviceType} onChange={e => setEditForm((f: any) => ({ ...f, serviceType: e.target.value }))} className="mt-1 bg-background border-border text-foreground" />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground">Default Priority</Label>
+                  <Select value={editForm.priorityDefault} onValueChange={(v: "regular" | "high") => setEditForm((f: any) => ({ ...f, priorityDefault: v }))}>
+                    <SelectTrigger className="mt-1 bg-background border-border text-foreground">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-card border-border text-foreground">
+                      <SelectItem value="regular">Regular</SelectItem>
+                      <SelectItem value="high">High</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div>
+                  <Label className="text-xs text-muted-foreground">Default PHC (hrs)</Label>
+                  <Input type="number" value={editForm.defaultPhc} onChange={e => setEditForm((f: any) => ({ ...f, defaultPhc: e.target.value }))} className="mt-1 bg-background border-border text-foreground" />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground">Review PHC (hrs)</Label>
+                  <Input type="number" value={editForm.reviewPhc} onChange={e => setEditForm((f: any) => ({ ...f, reviewPhc: e.target.value }))} className="mt-1 bg-background border-border text-foreground" />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground">Est. Days</Label>
+                  <Input type="number" value={editForm.estimatedDays} onChange={e => setEditForm((f: any) => ({ ...f, estimatedDays: e.target.value }))} className="mt-1 bg-background border-border text-foreground" />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground">SLA Normal</Label>
+                  <Input value={editForm.slaNormalPri} onChange={e => setEditForm((f: any) => ({ ...f, slaNormalPri: e.target.value }))} className="mt-1 bg-background border-border text-foreground" />
+                </div>
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground">SLA High Priority</Label>
+                <Input value={editForm.slaHiPri} onChange={e => setEditForm((f: any) => ({ ...f, slaHiPri: e.target.value }))} className="mt-1 bg-background border-border text-foreground" />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground">Description</Label>
+                <Textarea value={editForm.description} onChange={e => setEditForm((f: any) => ({ ...f, description: e.target.value }))} rows={2} className="mt-1 bg-background border-border text-foreground" />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground">Search Requirements <span className="text-[10px] text-muted-foreground">(one per line or JSON array)</span></Label>
+                <Textarea value={editForm.searchRequirements} onChange={e => setEditForm((f: any) => ({ ...f, searchRequirements: e.target.value }))} rows={4} className="mt-1 bg-background border-border text-foreground font-mono text-xs" />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground">Review Checklist <span className="text-[10px] text-muted-foreground">(one per line or JSON array)</span></Label>
+                <Textarea value={editForm.reviewChecklist} onChange={e => setEditForm((f: any) => ({ ...f, reviewChecklist: e.target.value }))} rows={4} className="mt-1 bg-background border-border text-foreground font-mono text-xs" />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button variant="outline" onClick={() => setEditTemplateOpen(false)} className="border-border text-muted-foreground bg-transparent">
+                  <X size={14} className="mr-1" /> Cancel
+                </Button>
+                <Button onClick={() => {
+                  if (!editForm.name.trim()) return toast.error("Name required");
+                  updateTplMut.mutate({
+                    id: editForm.id,
+                    name: editForm.name,
+                    category: editForm.category || undefined,
+                    subCategory: editForm.subCategory || undefined,
+                    serviceType: editForm.serviceType || undefined,
+                    description: editForm.description || undefined,
+                    defaultPhc: editForm.defaultPhc ? parseFloat(editForm.defaultPhc) : undefined,
+                    reviewPhc: editForm.reviewPhc ? parseFloat(editForm.reviewPhc) : undefined,
+                    slaNormalPri: editForm.slaNormalPri || undefined,
+                    slaHiPri: editForm.slaHiPri || undefined,
+                    priorityDefault: editForm.priorityDefault,
+                    estimatedDays: editForm.estimatedDays ? parseInt(editForm.estimatedDays) : undefined,
+                    searchRequirements: editForm.searchRequirements || undefined,
+                    reviewChecklist: editForm.reviewChecklist || undefined,
+                  });
+                }} disabled={updateTplMut.isPending} className="bg-primary hover:bg-[#1a7fd4] text-foreground">
+                  <Save size={14} className="mr-1" />
+                  {updateTplMut.isPending ? "Saving..." : "Save Changes"}
                 </Button>
               </div>
             </div>

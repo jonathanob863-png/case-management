@@ -751,3 +751,109 @@ setInterval(async () => {
     console.error('[SLA Monitor] Error:', e?.message);
   }
 }, 15 * 60 * 1000); // Every 15 minutes
+
+// ─── 2nd-Tier SLA Escalation (every 30 min) ─────────────────────────────────
+// If a case has been overdue for 24+ hours, escalate to regional lead (SOM) via email
+// Uses sla_notifications_sent with alertLevel='escalation' for dedup
+setInterval(async () => {
+  try {
+    const { rawQuery, rawExecute } = await import('../rawDb.js');
+    const { notifyOwner } = await import('./notification.js');
+    let sendEmail: ((payload: any) => Promise<boolean>) | null = null;
+    try {
+      const emailMod = await import('../emailNotifications.js');
+      sendEmail = emailMod.sendEmailNotification;
+    } catch (_) { /* email module not available */ }
+
+    const now = Date.now();
+    const twentyFourHoursMs = 24 * 60 * 60 * 1000;
+    const dedupWindowMs = 24 * 60 * 60 * 1000; // 24h dedup for escalations
+
+    // Find cases overdue by 24+ hours
+    const [overdueCases] = await rawQuery(
+      `SELECT c.id, c.caseRef, c.title, c.analyst, c.analystEmail, c.region, c.priority, c.dueDate
+       FROM cases c
+       WHERE c.status NOT IN ('completed', 'archived')
+         AND c.dueDate IS NOT NULL
+         AND c.deletedAt IS NULL
+         AND UNIX_TIMESTAMP(c.dueDate) * 1000 < ?`,
+      [now - twentyFourHoursMs]
+    ) as any;
+
+    if (!overdueCases || overdueCases.length === 0) return;
+
+    // Check which have already been escalated recently
+    const [recentEscalations] = await rawQuery(
+      `SELECT caseId FROM sla_notifications_sent WHERE alertLevel = 'escalation' AND sentAt > ?`,
+      [now - dedupWindowMs]
+    ) as any;
+    const escalatedSet = new Set((recentEscalations ?? []).map((r: any) => r.caseId));
+
+    const toEscalate = overdueCases.filter((c: any) => !escalatedSet.has(c.id));
+    if (toEscalate.length === 0) return;
+
+    // Find SOMs (regional leads) for each region
+    const regions = Array.from(new Set(toEscalate.map((c: any) => c.region).filter(Boolean)));
+    const somsByRegion: Record<string, { name: string; email: string }[]> = {};
+    for (const region of regions) {
+      try {
+        const [soms] = await rawQuery(
+          `SELECT name, email FROM team_members WHERE role = 'som' AND region = ? AND isActive = 1`,
+          [region]
+        ) as any;
+        somsByRegion[region as string] = soms ?? [];
+      } catch (_) { /* ignore */ }
+    }
+
+    // Group escalations by region for consolidated emails
+    const byRegion: Record<string, string[]> = {};
+    for (const c of toEscalate) {
+      const r = c.region ?? 'Unknown';
+      if (!byRegion[r]) byRegion[r] = [];
+      const overdueHrs = Math.round((now - new Date(c.dueDate).getTime()) / 3600000);
+      byRegion[r].push(`${c.caseRef} — ${c.title} (${c.analyst ?? 'Unassigned'}, overdue by ${overdueHrs}h)`);
+    }
+
+    // Send escalation emails to regional SOMs
+    for (const [region, caseLines] of Object.entries(byRegion)) {
+      const soms = somsByRegion[region] ?? [];
+      const subject = `🚨 SLA ESCALATION — ${caseLines.length} case(s) overdue 24h+ in ${region}`;
+      const body = `The following cases have been overdue for more than 24 hours and require immediate attention:\n\n${caseLines.join('\n')}\n\nPlease review and take action to resolve these cases.`;
+
+      for (const som of soms) {
+        if (sendEmail) {
+          try {
+            await sendEmail({
+              to: som.email,
+              toName: som.name,
+              subject,
+              bodyText: body,
+            });
+          } catch (_) { /* fallback below */ }
+        }
+      }
+    }
+
+    // Always also notify owner with consolidated escalation
+    const allLines = Object.entries(byRegion).map(([r, lines]) =>
+      `📍 ${r} (${lines.length}):\n${lines.join('\n')}`
+    ).join('\n\n');
+    await notifyOwner({
+      title: `🚨 SLA ESCALATION — ${toEscalate.length} case(s) overdue 24h+`,
+      content: `2nd-tier escalation at ${new Date().toISOString()}\n\n${allLines}`,
+    });
+
+    // Record escalation to prevent duplicates
+    for (const c of toEscalate) {
+      try {
+        await rawExecute(
+          `INSERT INTO sla_notifications_sent (caseId, alertLevel, sentAt) VALUES (?, 'escalation', ?)`,
+          [c.id, now]
+        );
+      } catch (_) { /* ignore */ }
+    }
+    console.log(`[SLA Escalation] 2nd-tier alert sent for ${toEscalate.length} cases overdue 24h+`);
+  } catch (e: any) {
+    console.error('[SLA Escalation] Error:', e?.message);
+  }
+}, 30 * 60 * 1000); // Every 30 minutes

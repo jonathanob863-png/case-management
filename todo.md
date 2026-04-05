@@ -1761,3 +1761,10 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Stage duration analytics — aggregate chart on Admin page showing avg time-in-stage per template
 - [x] Per-product audit — all 139 templates audited and filled (0 gaps remaining)
 - [x] All products now have: subCategory, serviceType, estimatedDays, SLA defaults, searchRequirements, reviewChecklist
+
+## Template Editing, Escalation Chain, Cost Analytics & Assignment Flow (Apr 2026)
+- [x] Audit supervisor-to-analyst case assignment flow end-to-end (create → assign → Analyst Portal visibility)
+- [x] Editable template fields in Admin Templates tab (searchRequirements, reviewChecklist, SLA, estimatedDays, subCategory, serviceType)
+- [x] SLA breach escalation chain — 2nd tier notification to regional SOM via email when case overdue 24h+ (30-min interval, 24h dedup)
+- [x] Cost-per-case analytics — avg cost by template, region, overall (hourlyRate × AHC) on Admin Stage Analytics tab
+- [x] Clickable case links from Analyst Portal → CMS Dashboard with ?case=id auto-expand
