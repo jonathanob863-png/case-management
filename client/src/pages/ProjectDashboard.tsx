@@ -1116,8 +1116,246 @@ function SummaryView({ projects, stats }: { projects: Project[]; stats: any }) {
     return diff >= 0 && diff <= 7;
   });
 
+  // ── Export Report as HTML ─────────────────────────────────────────────
+  const handleExportReport = () => {
+    const SCREENSHOTS: Record<string, string> = {
+      dashboard: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/dashboard-hub_76de2e3f.webp",
+      cases: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/cases_bca8edde.webp",
+      razor: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/razor_dabf2ad4.webp",
+      compliance: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/compliance_264f67d6.webp",
+      projects: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/projects_4dbf1df4.webp",
+      execProtection: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/exec-protection_ab41d69a.webp",
+      platformFlow: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/platform-flow_413c6444.webp",
+      investigations: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/investigations_f6aa04a8.webp",
+      knowledge: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/knowledge_6703d3ee.webp",
+    };
+    const VIDEOS: Record<string, string> = {
+      overview: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/overview_5ccbe22f.mp4",
+      cms: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/cms_b3e2725d.mp4",
+      razor: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/razor_54ef3403.mp4",
+      financial: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/financial_inv_a900018d.mp4",
+      compliance: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/gdpr_compliance_fbcc8927.mp4",
+      reports: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/reports_b0f95803.mp4",
+    };
+
+    const completionRate = stats?.total ? Math.round(((stats.completed ?? 0) / stats.total) * 100) : 0;
+    const generatedDate = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+
+    // Build category rows
+    const catRows = Object.entries(CATEGORY_LABELS).map(([catKey, catLabel]) => {
+      const catProjects = byCategory[catKey] ?? [];
+      if (catProjects.length === 0) return "";
+      const catOverdue = catProjects.filter(p => p.dueDate && p.dueDate < today && p.status !== "completed").length;
+      return `<tr>
+        <td style="padding:8px 12px;border-bottom:1px solid #2a2f3e;">
+          <span style="background:#1e293b;color:#94a3b8;padding:2px 8px;border-radius:4px;font-size:11px;">${catLabel}</span>
+        </td>
+        <td style="text-align:center;padding:8px;border-bottom:1px solid #2a2f3e;color:#fff;font-weight:600;">${catProjects.length}</td>
+        <td style="text-align:center;padding:8px;border-bottom:1px solid #2a2f3e;color:#9ca3af;">${catProjects.filter(p => p.status === "backlog").length || "-"}</td>
+        <td style="text-align:center;padding:8px;border-bottom:1px solid #2a2f3e;color:#60a5fa;">${catProjects.filter(p => p.status === "in_progress").length || "-"}</td>
+        <td style="text-align:center;padding:8px;border-bottom:1px solid #2a2f3e;color:#fbbf24;">${catProjects.filter(p => p.status === "review").length || "-"}</td>
+        <td style="text-align:center;padding:8px;border-bottom:1px solid #2a2f3e;color:#34d399;">${catProjects.filter(p => p.status === "completed").length || "-"}</td>
+        <td style="text-align:center;padding:8px;border-bottom:1px solid #2a2f3e;color:${catOverdue > 0 ? '#f87171' : '#6b7280'};font-weight:${catOverdue > 0 ? '600' : '400'};">${catOverdue || "-"}</td>
+      </tr>`;
+    }).filter(Boolean).join("");
+
+    // Build project list rows
+    const projectRows = projects.map(p => {
+      const isOverdue = p.dueDate && p.dueDate < today && p.status !== "completed";
+      const statusColors: Record<string, string> = { backlog: "#9ca3af", in_progress: "#60a5fa", review: "#fbbf24", completed: "#34d399", archived: "#6b7280" };
+      const priorityColors: Record<string, string> = { critical: "#f87171", high: "#fbbf24", medium: "#60a5fa", low: "#9ca3af" };
+      return `<tr style="${isOverdue ? 'background:#1c1215;' : ''}">
+        <td style="padding:8px 12px;border-bottom:1px solid #2a2f3e;color:#94a3b8;font-family:'JetBrains Mono',monospace;font-size:12px;">${p.projectRef}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #2a2f3e;color:#fff;">${p.title}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #2a2f3e;"><span style="background:#1e293b;color:#94a3b8;padding:2px 8px;border-radius:4px;font-size:11px;">${CATEGORY_LABELS[p.category] ?? p.category}</span></td>
+        <td style="padding:8px 12px;border-bottom:1px solid #2a2f3e;color:${statusColors[p.status] ?? '#9ca3af'};text-transform:capitalize;">${p.status.replace("_", " ")}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #2a2f3e;color:${priorityColors[p.priority] ?? '#9ca3af'};text-transform:capitalize;">${p.priority}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #2a2f3e;color:#d1d5db;">${p.owner ?? "-"}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #2a2f3e;color:${isOverdue ? '#f87171' : '#d1d5db'};">${p.dueDate ?? "-"}</td>
+      </tr>`;
+    }).join("");
+
+    // Build overdue list
+    const overdueHtml = overdueProjects.length > 0
+      ? overdueProjects.map(p => `<li style="padding:4px 0;color:#f87171;"><strong>${p.projectRef}</strong> — ${p.title} (Due: ${p.dueDate})</li>`).join("")
+      : '<li style="color:#6b7280;">No overdue projects</li>';
+
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Summary Report — ${generatedDate}</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', sans-serif; background: #0f1219; color: #d1d5db; line-height: 1.6; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 40px 32px; }
+  h1, h2, h3 { font-family: 'Playfair Display', serif; color: #fff; }
+  h1 { font-size: 32px; margin-bottom: 4px; }
+  h2 { font-size: 22px; margin: 40px 0 16px; padding-bottom: 8px; border-bottom: 1px solid #2a2f3e; }
+  h3 { font-size: 16px; margin-bottom: 8px; }
+  .header { text-align: center; padding: 48px 0 32px; border-bottom: 2px solid #1e90ff; margin-bottom: 32px; }
+  .header p { color: #94a3b8; font-size: 14px; margin-top: 8px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 24px 0; }
+  .stat-card { background: #1a1f2e; border: 1px solid #2a2f3e; border-radius: 8px; padding: 20px; text-align: center; }
+  .stat-card .number { font-size: 36px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+  .stat-card .label { font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; background: #1a1f2e; border-radius: 8px; overflow: hidden; margin: 16px 0; }
+  th { background: #141824; color: #94a3b8; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 12px; text-align: left; font-weight: 600; }
+  .section { background: #1a1f2e; border: 1px solid #2a2f3e; border-radius: 8px; padding: 24px; margin: 16px 0; }
+  .screenshot { width: 100%; border-radius: 8px; border: 1px solid #2a2f3e; margin: 12px 0; }
+  .video-container { margin: 12px 0; }
+  video { width: 100%; border-radius: 8px; border: 1px solid #2a2f3e; }
+  .alert { background: #1c1215; border: 1px solid #7f1d1d; border-radius: 8px; padding: 16px; margin: 16px 0; }
+  .alert h3 { color: #f87171; }
+  .footer { text-align: center; padding: 32px 0; margin-top: 48px; border-top: 1px solid #2a2f3e; color: #6b7280; font-size: 12px; }
+  @media print { body { background: #fff; color: #1a1a1a; } .stat-card, .section, table { border-color: #e5e7eb; background: #f9fafb; } h1, h2, h3 { color: #111; } th { background: #f3f4f6; color: #374151; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>Project Summary Report</h1>
+    <p>TriveraCore Operations Platform &mdash; Generated ${generatedDate}</p>
+  </div>
+
+  <!-- Executive Summary -->
+  <h2>Executive Summary</h2>
+  <div class="stats-grid">
+    <div class="stat-card"><div class="number" style="color:#fff;">${stats?.total ?? 0}</div><div class="label">Total Projects</div></div>
+    <div class="stat-card"><div class="number" style="color:#60a5fa;">${stats?.inProgress ?? 0}</div><div class="label">In Progress</div></div>
+    <div class="stat-card"><div class="number" style="color:#34d399;">${completionRate}%</div><div class="label">Completion Rate</div></div>
+    <div class="stat-card"><div class="number" style="color:${overdueProjects.length > 0 ? '#f87171' : '#34d399'};">${overdueProjects.length}</div><div class="label">Overdue</div></div>
+  </div>
+
+  <!-- Platform Overview -->
+  <h2>Platform Overview</h2>
+  <div class="section">
+    <p style="margin-bottom:12px;">The TriveraCore platform provides an integrated operations management environment covering case management, risk assessment, compliance tracking, and project delivery across all operational categories.</p>
+    <img src="${SCREENSHOTS.platformFlow}" alt="Platform Flow" class="screenshot" />
+    <div class="video-container">
+      <h3 style="margin-top:16px;">Platform Overview Demo</h3>
+      <video controls preload="metadata" poster="${SCREENSHOTS.dashboard}">
+        <source src="${VIDEOS.overview}" type="video/mp4">
+      </video>
+    </div>
+  </div>
+
+  <!-- Overdue Alert -->
+  ${overdueProjects.length > 0 ? `<div class="alert">
+    <h3>\u26A0 Overdue Projects (${overdueProjects.length})</h3>
+    <ul style="list-style:none;margin-top:8px;">${overdueHtml}</ul>
+  </div>` : ''}
+
+  <!-- Projects by Category -->
+  <h2>Projects by Category</h2>
+  <table>
+    <thead><tr>
+      <th>Category</th><th style="text-align:center;">Total</th><th style="text-align:center;">Backlog</th>
+      <th style="text-align:center;">In Progress</th><th style="text-align:center;">Review</th>
+      <th style="text-align:center;">Completed</th><th style="text-align:center;">Overdue</th>
+    </tr></thead>
+    <tbody>${catRows}</tbody>
+  </table>
+
+  <!-- Workspace Screenshots -->
+  <h2>Workspace Screenshots</h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0;">
+    <div class="section" style="padding:12px;">
+      <h3>Dashboard Hub</h3>
+      <img src="${SCREENSHOTS.dashboard}" alt="Dashboard" class="screenshot" style="margin:8px 0 0;" />
+    </div>
+    <div class="section" style="padding:12px;">
+      <h3>Case Management</h3>
+      <img src="${SCREENSHOTS.cases}" alt="Cases" class="screenshot" style="margin:8px 0 0;" />
+    </div>
+    <div class="section" style="padding:12px;">
+      <h3>RAZOR Intelligence</h3>
+      <img src="${SCREENSHOTS.razor}" alt="RAZOR" class="screenshot" style="margin:8px 0 0;" />
+    </div>
+    <div class="section" style="padding:12px;">
+      <h3>Compliance & ISO</h3>
+      <img src="${SCREENSHOTS.compliance}" alt="Compliance" class="screenshot" style="margin:8px 0 0;" />
+    </div>
+    <div class="section" style="padding:12px;">
+      <h3>Project Dashboard</h3>
+      <img src="${SCREENSHOTS.projects}" alt="Projects" class="screenshot" style="margin:8px 0 0;" />
+    </div>
+    <div class="section" style="padding:12px;">
+      <h3>Executive Protection</h3>
+      <img src="${SCREENSHOTS.execProtection}" alt="Exec Protection" class="screenshot" style="margin:8px 0 0;" />
+    </div>
+    <div class="section" style="padding:12px;">
+      <h3>Investigations</h3>
+      <img src="${SCREENSHOTS.investigations}" alt="Investigations" class="screenshot" style="margin:8px 0 0;" />
+    </div>
+    <div class="section" style="padding:12px;">
+      <h3>Knowledge Base</h3>
+      <img src="${SCREENSHOTS.knowledge}" alt="Knowledge" class="screenshot" style="margin:8px 0 0;" />
+    </div>
+  </div>
+
+  <!-- Demo Videos -->
+  <h2>Demo Videos</h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0;">
+    <div class="section" style="padding:12px;">
+      <h3>Case Management</h3>
+      <video controls preload="metadata" style="width:100%;border-radius:8px;margin-top:8px;"><source src="${VIDEOS.cms}" type="video/mp4"></video>
+    </div>
+    <div class="section" style="padding:12px;">
+      <h3>RAZOR Intelligence</h3>
+      <video controls preload="metadata" style="width:100%;border-radius:8px;margin-top:8px;"><source src="${VIDEOS.razor}" type="video/mp4"></video>
+    </div>
+    <div class="section" style="padding:12px;">
+      <h3>Financial Investigations</h3>
+      <video controls preload="metadata" style="width:100%;border-radius:8px;margin-top:8px;"><source src="${VIDEOS.financial}" type="video/mp4"></video>
+    </div>
+    <div class="section" style="padding:12px;">
+      <h3>Compliance & GDPR</h3>
+      <video controls preload="metadata" style="width:100%;border-radius:8px;margin-top:8px;"><source src="${VIDEOS.compliance}" type="video/mp4"></video>
+    </div>
+    <div class="section" style="padding:12px;">
+      <h3>Reporting</h3>
+      <video controls preload="metadata" style="width:100%;border-radius:8px;margin-top:8px;"><source src="${VIDEOS.reports}" type="video/mp4"></video>
+    </div>
+  </div>
+
+  <!-- Full Project List -->
+  <h2>All Projects</h2>
+  <table>
+    <thead><tr>
+      <th>Ref</th><th>Title</th><th>Category</th><th>Status</th><th>Priority</th><th>Owner</th><th>Due Date</th>
+    </tr></thead>
+    <tbody>${projectRows}</tbody>
+  </table>
+
+  <div class="footer">
+    <p>TriveraCore &mdash; Intelligence, Investigations &amp; Audit Platform</p>
+    <p>Report generated on ${generatedDate} &bull; Confidential</p>
+  </div>
+</div>
+</body>
+</html>`;
+
+    const blob = new Blob([html], { type: "text/html" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Project-Summary-Report-${new Date().toISOString().split("T")[0]}.html`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("Report exported successfully");
+  };
+
   return (
     <div className="space-y-6">
+      {/* Export Button */}
+      <div className="flex justify-end">
+        <Button onClick={handleExportReport} variant="outline" size="sm" className="gap-2 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10">
+          <Download className="w-4 h-4" /> Export Summary Report
+        </Button>
+      </div>
       {/* Overview Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Overdue */}

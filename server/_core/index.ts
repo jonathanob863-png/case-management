@@ -789,7 +789,7 @@ setInterval(async () => {
     const dedupWindowMs = 24 * 60 * 60 * 1000; // 24h dedup for escalations
 
     // Find cases overdue by 24+ hours
-    const [overdueCases] = await rawQuery(
+    const overdueCasesResult = await rawQuery(
       `SELECT c.id, c.caseRef, c.title, c.analyst, c.analystEmail, c.region, c.priority, c.dueDate
        FROM cases c
        WHERE c.status NOT IN ('completed', 'archived')
@@ -798,14 +798,16 @@ setInterval(async () => {
          AND UNIX_TIMESTAMP(c.dueDate) * 1000 < ?`,
       [now - twentyFourHoursMs]
     ) as any;
+    const overdueCases = Array.isArray(overdueCasesResult?.[0]) ? overdueCasesResult[0] : Array.isArray(overdueCasesResult) ? overdueCasesResult : [];
 
     if (!overdueCases || overdueCases.length === 0) return;
 
     // Check which have already been escalated recently
-    const [recentEscalations] = await rawQuery(
+    const recentEscResult = await rawQuery(
       `SELECT caseId FROM sla_notifications_sent WHERE alertLevel = 'escalation' AND sentAt > ?`,
       [now - dedupWindowMs]
     ) as any;
+    const recentEscalations = Array.isArray(recentEscResult?.[0]) ? recentEscResult[0] : Array.isArray(recentEscResult) ? recentEscResult : [];
     const escalatedSet = new Set((recentEscalations ?? []).map((r: any) => r.caseId));
 
     const toEscalate = overdueCases.filter((c: any) => !escalatedSet.has(c.id));

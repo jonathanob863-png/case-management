@@ -2256,19 +2256,19 @@ Analysts and managers can register office locations and individual people (trave
 ## Follow-ups Batch (Apr 2026)
 
 ### Project Dashboard Follow-ups
-- [ ] Seed demo projects across all 7 operational categories with sample tasks
-- [ ] Add Gantt/Timeline view for project tasks with dependencies and milestones
-- [ ] Add Project Summary report export across all active projects by category
+- [x] Seed demo projects across all 7 operational categories with sample tasks
+- [x] Add Gantt/Timeline view for project tasks with dependencies and milestones
+- [x] Add Project Summary report export across all active projects by category
 
 ### Typography Refresh
-- [ ] Replace single plain font with professional typographic hierarchy (heading/body/mono)
-- [ ] Update index.css with new Google Fonts and font variables
-- [ ] Apply new typography across landing page, dashboard, and all modules
+- [x] Replace single plain font with professional typographic hierarchy (heading/body/mono)
+- [x] Update index.css with new Google Fonts and font variables
+- [x] Apply new typography across landing page, dashboard, and all modules
 
 ### Landing Page Overhaul
-- [ ] Remove SOP/page/router counts from hero section
-- [ ] Rewrite hero and feature sections to describe high-level service flow
-- [ ] Update all feature cards to reflect current platform capabilities
+- [x] Remove SOP/page/router counts from hero section
+- [x] Rewrite hero and feature sections to describe high-level service flow
+- [x] Update all feature cards to reflect current platform capabilities
 - [x] Add platform flow / mind map page showing how everything connects
 
 ### Request Form Automation

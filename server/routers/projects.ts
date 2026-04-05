@@ -604,6 +604,51 @@ export const projectsRouter = router({
       return { category: cat, templates };
     }),
 
+  // ── Summary Report ────────────────────────────────────────────────────
+  getSummaryReport: protectedProcedure
+    .query(async () => {
+      const db = await getDb();
+      if (!db) return { projects: [], tasks: [], stats: { total: 0, backlog: 0, inProgress: 0, review: 0, completed: 0, overdue: 0, completionRate: 0 }, byCategory: [] as { category: string; total: number; backlog: number; inProgress: number; review: number; completed: number; overdue: number }[], byOwner: [] as { owner: string; active: number; completed: number; overdue: number; categories: string[] }[], generatedAt: new Date().toISOString() };
+      const allProjects = await db.select().from(projects).orderBy(desc(projects.createdAt));
+      const allTasks = await db.select().from(projectTasks);
+      const today = new Date().toISOString().split("T")[0];
+      let backlog = 0, inProgress = 0, review = 0, completed = 0, overdue = 0;
+      const catMap: Record<string, { total: number; backlog: number; inProgress: number; review: number; completed: number; overdue: number }> = {};
+      const ownerMap: Record<string, { active: number; completed: number; overdue: number; categories: Set<string> }> = {};
+      for (const p of allProjects) {
+        const isOverdue = p.dueDate && p.dueDate < today && p.status !== "completed" && p.status !== "archived";
+        if (p.status === "backlog") backlog++;
+        else if (p.status === "in_progress") inProgress++;
+        else if (p.status === "review") review++;
+        else if (p.status === "completed" || p.status === "archived") completed++;
+        if (isOverdue) overdue++;
+        // Category breakdown
+        if (!catMap[p.category]) catMap[p.category] = { total: 0, backlog: 0, inProgress: 0, review: 0, completed: 0, overdue: 0 };
+        catMap[p.category].total++;
+        if (p.status === "backlog") catMap[p.category].backlog++;
+        else if (p.status === "in_progress") catMap[p.category].inProgress++;
+        else if (p.status === "review") catMap[p.category].review++;
+        else if (p.status === "completed" || p.status === "archived") catMap[p.category].completed++;
+        if (isOverdue) catMap[p.category].overdue++;
+        // Owner breakdown
+        const owner = p.assignee || "Unassigned";
+        if (!ownerMap[owner]) ownerMap[owner] = { active: 0, completed: 0, overdue: 0, categories: new Set() };
+        ownerMap[owner].categories.add(p.category);
+        if (p.status === "completed" || p.status === "archived") ownerMap[owner].completed++;
+        else ownerMap[owner].active++;
+        if (isOverdue) ownerMap[owner].overdue++;
+      }
+      const total = allProjects.length;
+      return {
+        projects: allProjects,
+        tasks: allTasks,
+        stats: { total, backlog, inProgress, review, completed, overdue, completionRate: total > 0 ? Math.round((completed / total) * 100) : 0 },
+        byCategory: Object.entries(catMap).map(([category, data]) => ({ category, ...data })),
+        byOwner: Object.entries(ownerMap).map(([owner, data]) => ({ owner, active: data.active, completed: data.completed, overdue: data.overdue, categories: Array.from(data.categories) })),
+        generatedAt: new Date().toISOString(),
+      };
+    }),
+
   // Stats for dashboard
   getStats: protectedProcedure
     .query(async () => {
