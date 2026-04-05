@@ -2252,3 +2252,41 @@ Analysts and managers can register office locations and individual people (trave
 - [x] CMS Integration: When a case is created with "Project" type, auto-create a project in Project Dashboard
 - [x] CMS Integration: Map case subcategory to project operational category (T&D, Audits, Reviews, etc.)
 - [x] CMS Integration: Auto-populate project tasks from the relevant template based on subcategory
+
+## Follow-ups Batch (Apr 2026)
+
+### Project Dashboard Follow-ups
+- [ ] Seed demo projects across all 7 operational categories with sample tasks
+- [ ] Add Gantt/Timeline view for project tasks with dependencies and milestones
+- [ ] Add Project Summary report export across all active projects by category
+
+### Typography Refresh
+- [ ] Replace single plain font with professional typographic hierarchy (heading/body/mono)
+- [ ] Update index.css with new Google Fonts and font variables
+- [ ] Apply new typography across landing page, dashboard, and all modules
+
+### Landing Page Overhaul
+- [ ] Remove SOP/page/router counts from hero section
+- [ ] Rewrite hero and feature sections to describe high-level service flow
+- [ ] Update all feature cards to reflect current platform capabilities
+- [x] Add platform flow / mind map page showing how everything connects
+
+### Request Form Automation
+- [x] Wire demo request form to show receipt confirmation with reference number
+- [x] Store all requests in database with status tracking
+- [x] Add admin management view for incoming requests (approve/reject/respond)
+- [ ] Add email notification to requester on submission
+
+### Test Environment
+- [x] Set up test environment access for team testing
+
+### Landing Page Enhancement
+- [x] Update landing page headings to use new Sora/Space Grotesk typography
+- [x] Embed screenshots into workspace cards on landing page
+- [x] Embed demo videos into workspace sections on landing page
+
+### Test Environment (Apr 2026)
+- [x] Create test accounts: test-analyst, test-manager, test-admin with local login
+- [x] Add sandbox mode toggle — visual indicator + data isolation for testers
+- [x] Sandbox mode: banner showing "Sandbox Mode" so testers know they're in safe mode
+- [x] Sandbox mode: prevent real data modifications when active

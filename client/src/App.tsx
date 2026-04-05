@@ -142,6 +142,8 @@ const SoxAudit = lazy(() => import("./pages/SoxAudit"));
 const TrainingPortal = lazy(() => import("./pages/TrainingPortal"));
 const TemplateManager = lazy(() => import("./pages/TemplateManager"));
 const ProjectDashboard = lazy(() => import("./pages/ProjectDashboard"));
+const PlatformFlow = lazy(() => import("./pages/PlatformFlow"));
+const InquiryManagement = lazy(() => import("./pages/InquiryManagement"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -173,6 +175,7 @@ function AuthenticatedApp() {
           <Route path={"/financial-investigations"} component={FinancialInvestigations} />
           <Route path={"/build-your-own"} component={BuildYourOwn} />
           {/* Default landing — My Dashboard for personalised entry */}
+          <Route path={"/inquiry-management"} component={InquiryManagement} />
           <Route path={"/projects"} component={ProjectDashboard} />
           <Route path={"/projects/:id"} component={ProjectDashboard} />
           <Route path={"/"} component={MyDashboard} />
@@ -310,6 +313,7 @@ function Router() {
       <Route path="/" component={SmartRoot} />
       <Route path="/demo" component={DemoMode} />
       <Route path="/how-it-works" component={HowItWorks} />
+      <Route path="/platform-flow" component={PlatformFlow} />
       {/* Requester portal — lightweight, separate from main dashboard */}
       <Route path={"/request-portal"} component={RequesterPortal} />
       {/* Stakeholder view — public token-based access */}

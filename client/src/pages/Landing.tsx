@@ -15,15 +15,34 @@ import { toast } from "sonner";
 import { useLocation } from "wouter";
 
 /* ─── Screenshots ──────────────────────────────────────────────────────────── */
-const SCREENSHOTS = {
-  razor: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/razor-dashboard_609cc6a2.webp",
-  cases: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/case-management_11664047.webp",
-  compliance: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/compliance-hub_e46e7b45.webp",
+const SCREENSHOTS: Record<string, string> = {
+  hub: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/dashboard-hub_76de2e3f.webp",
+  cases: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/cases_bca8edde.webp",
+  razor: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/razor_dabf2ad4.webp",
+  compliance: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/compliance_264f67d6.webp",
+  projects: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/projects_4dbf1df4.webp",
+  execProtection: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/exec-protection_ab41d69a.webp",
+  platformFlow: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/platform-flow_413c6444.webp",
+  investigations: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/investigations_f6aa04a8.webp",
+  knowledge: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/knowledge_6703d3ee.webp",
   operations: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/operations-team_cf05937d.webp",
   financial: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/financial-intelligence_b30d7ffc.webp",
 };
 
-/* ─── Workspaces (expanded from 6 to 9) ────────────────────────────────────── */
+/* ─── Demo Videos (from training curriculum) ──────────────────────────────── */
+const VIDEOS: Record<string, string> = {
+  overview: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/overview_5ccbe22f.mp4",
+  cases: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/cms_b3e2725d.mp4",
+  razor: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/razor_54ef3403.mp4",
+  financial: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/financial_inv_a900018d.mp4",
+  compliance: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/gdpr_compliance_fbcc8927.mp4",
+  execProtection: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/orp_08c6e704.mp4",
+  investigations: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/reports_b0f95803.mp4",
+  monitoring: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/monitoring_4de57736.mp4",
+  reports: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/automated_reports_917e9693.mp4",
+};
+
+/* ─── Workspaces (10 integrated workspaces) ────────────────────────────────── */
 const WORKSPACES = [
   {
     icon: Briefcase,
@@ -31,31 +50,37 @@ const WORKSPACES = [
     description: "End-to-end case lifecycle — supervisor assigns templated work, analyst executes with AI writing assistance, delivers via chat or email, records time, and closes. Reports auto-archive with GDPR retention flagging.",
     color: "#3b82f6",
     screenshot: SCREENSHOTS.cases,
-    features: ["AI Report Writer", "7 Templates", "Auto-Archive", "Section Management", "Time Tracking", "Review Workflow"],
+    video: VIDEOS.cases,
+    features: ["AI Report Writer", "Multiple Templates", "Auto-Archive", "Section Management", "Time Tracking", "Review Workflow"],
     workflow: ["Assign case from template", "Analyst writes with AI assist", "Supervisor reviews & approves", "Deliver to client, close & archive"],
   },
   {
     icon: Radar,
     title: "RAZOR Intelligence",
-    description: "Real-time OSINT monitoring with Sentinel AI auto-classification. 529+ live entries across 9 monitors. Escalations go to team chat (Slack/Teams webhooks), not case creation — keeping intelligence fast and focused.",
+    description: "Real-time OSINT monitoring with Sentinel AI auto-classification. Live entries across multiple monitors with severity-based escalation. Alerts go to team chat (Slack/Teams webhooks), keeping intelligence fast and focused.",
     color: "#ef4444",
     screenshot: SCREENSHOTS.razor,
-    features: ["Sentinel AI Engine", "Live Feed", "Team Escalation", "Watchlists", "Shift Briefs", "9 Monitors"],
+    video: VIDEOS.razor,
+    features: ["Sentinel AI Engine", "Live Feed", "Team Escalation", "Watchlists", "Shift Briefs", "Multi-Monitor"],
     workflow: ["Configure keyword monitors", "AI auto-classifies severity", "Analyst reviews & escalates", "Generate shift brief for handover"],
   },
   {
     icon: FileSearch,
     title: "Investigations",
-    description: "Specialised workspaces for HR misconduct, supply chain theft, and background checks. 5 W's evidence framework, entity graph mapping, country risk registers, and search builder — all connected to case management.",
+    description: "Specialised workspaces for HR misconduct, supply chain theft, and background checks. 5 W’s evidence framework, entity graph mapping, country risk registers, and search builder — all connected to case management.",
     color: "#f59e0b",
+    screenshot: SCREENSHOTS.investigations,
+    video: VIDEOS.investigations,
     features: ["HR Investigations", "Supply Chain", "Entity Graph", "Country Risk", "Search Builder", "Background Checks"],
-    workflow: ["Open investigation by type", "Gather evidence (5 W's)", "Build entity relationship graph", "Generate AI-assisted report"],
+    workflow: ["Open investigation by type", "Gather evidence (5 W’s)", "Build entity relationship graph", "Generate AI-assisted report"],
   },
   {
     icon: Shield,
     title: "Executive Protection",
     description: "Monitor and protect executive digital footprints. Track online risk profiles, social media exposure, data broker listings, and impersonation attempts. AI-generated risk scores with remediation tracking.",
     color: "#8b5cf6",
+    screenshot: SCREENSHOTS.execProtection,
+    video: VIDEOS.execProtection,
     features: ["Risk Profiles", "Threat Monitoring", "Exec Intel Dashboard", "Remediation Tracking", "Risk Scoring", "Takedown Requests"],
     workflow: ["Build executive profile", "Scan for digital exposure", "Assess AI risk score", "Remediate & report to committee"],
   },
@@ -65,33 +90,47 @@ const WORKSPACES = [
     description: "Full financial crime toolkit — automated PEP & sanctions screening, KYC/AML profile management, cryptocurrency tracing, and MLRO-ready reports with AI-assisted narratives and risk scoring.",
     color: "#10b981",
     screenshot: SCREENSHOTS.financial,
+    video: VIDEOS.financial,
     features: ["Due Diligence Reports", "KYC/AML Hub", "PEP Screening", "Sanctions Checks", "Crypto Investigation", "MLRO Sign-off"],
     workflow: ["Create due diligence report", "Auto-run PEP & sanctions", "KYC deep dive with AI", "Route to MLRO for sign-off"],
   },
   {
     icon: Scale,
     title: "Compliance & Governance",
-    description: "Unified compliance hub — GDPR data protection, ISO 27001 audit tracking, AI model governance with Red Teaming (8 adversarial scenarios), and MCA/RCSA management control attestation across 12 controls.",
+    description: "Unified compliance hub — GDPR data protection, ISO 27001 audit tracking, AI model governance with Red Teaming, and MCA/RCSA management control attestation. Full audit trail and evidence management.",
     color: "#06b6d4",
     screenshot: SCREENSHOTS.compliance,
+    video: VIDEOS.compliance,
     features: ["GDPR Compliance", "ISO 27001 Audit", "AI Governance", "AI Red Teaming", "MCA/RCSA", "Data Retention"],
     workflow: ["Assess compliance posture", "Run MCA/RCSA attestation", "Track audit findings", "Red Team AI models"],
   },
   {
+    icon: Layers,
+    title: "Project Dashboard",
+    description: "Kanban-based project management for operational work — T&D, audits, reviews, SOPs, process improvements, compliance, and training. Pre-built templates auto-populate task checklists. Linked to case management.",
+    color: "#f97316",
+    screenshot: SCREENSHOTS.projects,
+    features: ["Kanban Board", "Timeline View", "Task Templates", "CMS Integration", "Progress Tracking", "Summary Reports"],
+    workflow: ["Create project from template", "Assign tasks to team", "Track progress on Kanban", "Generate summary report"],
+  },
+  {
     icon: BarChart2,
     title: "Operations & Team",
-    description: "48 tasks across all coordinators. Workload distribution, hours tracking, scorecard analytics with regional KPIs, AI-powered weekly recaps, and automated report generation. Built for managers who need visibility.",
+    description: "Workload distribution, hours tracking, scorecard analytics with regional KPIs, AI-powered weekly recaps, and automated report generation. Built for managers who need visibility across the entire team.",
     color: "#3b82f6",
     screenshot: SCREENSHOTS.operations,
+    video: VIDEOS.reports,
     features: ["T&D Dashboard", "Scorecard Analytics", "Hours Capacity", "Report Builder", "Weekly Recap AI", "Coverage Reports"],
     workflow: ["Assign & track tasks", "Monitor workload distribution", "Generate AI weekly recap", "Review scorecard performance"],
   },
   {
     icon: BookOpen,
     title: "Knowledge Base",
-    description: "46 SOPs, 23 training modules, 13-week onboarding curriculum, and an AI-powered SOP Bot that answers questions about any procedure. Every module has a corresponding SOP. All downloadable.",
+    description: "Comprehensive SOP library, training modules, structured onboarding curriculum, and an AI-powered SOP Bot that answers questions about any procedure. Every module has a corresponding SOP. All downloadable.",
     color: "#ec4899",
-    features: ["SOP Bot (AI)", "Training Centre", "Platform Docs", "Help Centre", "13-Week Onboarding", "Video Library"],
+    screenshot: SCREENSHOTS.knowledge,
+    video: VIDEOS.overview,
+    features: ["SOP Bot (AI)", "Training Centre", "Platform Docs", "Help Centre", "Onboarding Curriculum", "Video Library"],
     workflow: ["Onboard new analysts", "Reference SOPs", "Ask AI for guidance", "Complete training modules"],
   },
   {
@@ -118,11 +157,11 @@ const CAPABILITIES = [
 
 /* ─── Stats ────────────────────────────────────────────────────────────────── */
 const STATS = [
-  { value: "9",    label: "Workspaces" },
-  { value: "116",  label: "Pages" },
-  { value: "62",   label: "Backend Routers" },
-  { value: "46",   label: "SOPs & Guides" },
+  { value: "10",   label: "Workspaces" },
+  { value: "AI",   label: "Powered Analysis" },
+  { value: "E2E",  label: "Case Lifecycle" },
   { value: "24/7", label: "Monitoring" },
+  { value: "100%", label: "Auditable" },
 ];
 
 /* ─── Built For ────────────────────────────────────────────────────────────── */
@@ -152,10 +191,12 @@ export default function Landing() {
   const [contactPhone, setContactPhone] = useState("");
   const [contactMessage, setContactMessage] = useState("");
   const [contactSubmitted, setContactSubmitted] = useState(false);
+  const [inquiryRef, setInquiryRef] = useState("");
 
   const submitInquiry = trpc.inquiries.submit.useMutation({
-    onSuccess: () => {
+    onSuccess: (data) => {
       setContactSubmitted(true);
+      setInquiryRef(data.refNumber);
       setContactName(""); setContactEmail(""); setContactCompany(""); setContactPhone(""); setContactMessage("");
     },
     onError: (e: any) => toast.error("Failed to submit", { description: e.message }),
@@ -188,7 +229,7 @@ export default function Landing() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ fontFamily: "'Inter', sans-serif" }}>
+    <div className="min-h-screen flex flex-col">
 
       {/* ── Sticky Nav ──────────────────────────────────────────────────────── */}
       <header
@@ -203,7 +244,7 @@ export default function Landing() {
           <TcBadge size={32} />
           <span
             className="text-sm font-bold tracking-[0.2em]"
-            style={{ fontFamily: "'Space Grotesk', sans-serif", color: "#e2e8f0" }}
+            style={{ fontFamily: "'Sora', sans-serif", color: "#e2e8f0" }}
           >
             TRIVERACORE
           </span>
@@ -213,7 +254,7 @@ export default function Landing() {
           <a href="#platform" className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8" }}>Platform</a>
           <a href="#workspaces" className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8" }}>Workspaces</a>
           <a href="#capabilities" className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8" }}>Capabilities</a>
-          <a href="#depth" className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8" }}>How It Works</a>
+          <button onClick={() => setLocation("/platform-flow")} className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Platform Flow</button>
           <a href="#contact" className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8" }}>Contact</a>
         </nav>
 
@@ -270,12 +311,12 @@ export default function Landing() {
             style={{ background: "rgba(5,150,105,0.08)", border: "1px solid rgba(5,150,105,0.2)", color: "#34d399" }}
           >
             <Zap className="w-3 h-3" />
-            Intelligence Operations Platform — 9 Workspaces · 116 Pages · 62 Routers
+            Unified Intelligence Operations Platform
           </div>
 
           <h1
             className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold mb-8 leading-[1.1]"
-            style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+            style={{ fontFamily: "'Sora', sans-serif" }}
           >
             <span style={{ color: "#f1f5f9" }}>
               Real-Time Intelligence.
@@ -320,7 +361,7 @@ export default function Landing() {
           <div className="flex flex-wrap justify-center gap-10 mt-20">
             {STATS.map(s => (
               <div key={s.label} className="text-center">
-                <div className="text-3xl font-bold" style={{ fontFamily: "'Space Grotesk', sans-serif", color: "#f1f5f9" }}>{s.value}</div>
+                <div className="text-3xl font-bold" style={{ fontFamily: "'Sora', sans-serif", color: "#f1f5f9" }}>{s.value}</div>
                 <div className="text-xs mt-1 font-medium tracking-wide" style={{ color: "#64748b" }}>{s.label}</div>
               </div>
             ))}
@@ -353,8 +394,8 @@ export default function Landing() {
             <p className="text-xs font-semibold tracking-[0.2em] mb-3" style={{ color: "#10b981" }}>
               WORKSPACES
             </p>
-            <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ fontFamily: "'Space Grotesk', sans-serif", color: "#0f172a" }}>
-              Nine integrated workspaces.
+            <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ fontFamily: "'Sora', sans-serif", color: "#0f172a" }}>
+              Ten integrated workspaces.
               <br />
               One platform.
             </h2>
@@ -392,7 +433,7 @@ export default function Landing() {
                       }}
                     />
                   </div>
-                  <h3 className="text-lg font-bold mb-3" style={{ fontFamily: "'Space Grotesk', sans-serif", color: "#0f172a" }}>
+                  <h3 className="text-lg font-bold mb-3" style={{ fontFamily: "'Sora', sans-serif", color: "#0f172a" }}>
                     {ws.title}
                   </h3>
                   <p className="text-sm leading-relaxed mb-5" style={{ color: "#64748b" }}>
@@ -436,6 +477,22 @@ export default function Landing() {
                           <img src={ws.screenshot} alt={ws.title} className="w-full object-cover" style={{ maxHeight: 200 }} />
                         </div>
                       )}
+                      {(ws as any).video && (
+                        <div className="mt-3">
+                          <p className="text-xs font-semibold tracking-wide mb-2" style={{ color: "#94a3b8" }}>DEMO VIDEO</p>
+                          <div className="rounded-lg overflow-hidden border" style={{ borderColor: "#e2e8f0" }}>
+                            <video
+                              controls
+                              preload="metadata"
+                              className="w-full"
+                              style={{ maxHeight: 200 }}
+                            >
+                              <source src={(ws as any).video} type="video/mp4" />
+                              Your browser does not support the video tag.
+                            </video>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -451,7 +508,7 @@ export default function Landing() {
           <div className="w-1 h-10 mx-auto mb-8 rounded-full" style={{ background: "linear-gradient(to bottom, #10b981, #f59e0b)" }} />
           <h2
             className="text-2xl sm:text-3xl lg:text-4xl font-bold leading-relaxed"
-            style={{ fontFamily: "'Space Grotesk', sans-serif", color: "#e2e8f0" }}
+            style={{ fontFamily: "'Sora', sans-serif", color: "#e2e8f0" }}
           >
             From the operations centre to the boardroom — TriveraCore delivers the intelligence
             infrastructure your team needs to protect what matters most.
@@ -466,7 +523,7 @@ export default function Landing() {
             <p className="text-xs font-semibold tracking-[0.2em] mb-3" style={{ color: "#10b981" }}>
               HOW IT WORKS
             </p>
-            <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ fontFamily: "'Space Grotesk', sans-serif", color: "#0f172a" }}>
+            <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ fontFamily: "'Sora', sans-serif", color: "#0f172a" }}>
               Three layers of operational depth
             </h2>
             <p className="text-base max-w-xl mx-auto" style={{ color: "#64748b" }}>
@@ -480,7 +537,7 @@ export default function Landing() {
               <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-6" style={{ background: "rgba(239,68,68,0.08)" }}>
                 <Eye className="w-6 h-6" style={{ color: "#ef4444" }} />
               </div>
-              <h3 className="text-xl font-bold mb-3" style={{ fontFamily: "'Space Grotesk', sans-serif", color: "#0f172a" }}>
+              <h3 className="text-xl font-bold mb-3" style={{ fontFamily: "'Sora', sans-serif", color: "#0f172a" }}>
                 Layer 1: Collect
               </h3>
               <p className="text-sm leading-relaxed mb-6" style={{ color: "#64748b" }}>
@@ -501,7 +558,7 @@ export default function Landing() {
               <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-6" style={{ background: "rgba(59,130,246,0.08)" }}>
                 <Search className="w-6 h-6" style={{ color: "#3b82f6" }} />
               </div>
-              <h3 className="text-xl font-bold mb-3" style={{ fontFamily: "'Space Grotesk', sans-serif", color: "#0f172a" }}>
+              <h3 className="text-xl font-bold mb-3" style={{ fontFamily: "'Sora', sans-serif", color: "#0f172a" }}>
                 Layer 2: Investigate
               </h3>
               <p className="text-sm leading-relaxed mb-6" style={{ color: "#64748b" }}>
@@ -522,7 +579,7 @@ export default function Landing() {
               <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-6" style={{ background: "rgba(16,185,129,0.08)" }}>
                 <Shield className="w-6 h-6" style={{ color: "#10b981" }} />
               </div>
-              <h3 className="text-xl font-bold mb-3" style={{ fontFamily: "'Space Grotesk', sans-serif", color: "#0f172a" }}>
+              <h3 className="text-xl font-bold mb-3" style={{ fontFamily: "'Sora', sans-serif", color: "#0f172a" }}>
                 Layer 3: Govern
               </h3>
               <p className="text-sm leading-relaxed mb-6" style={{ color: "#64748b" }}>
@@ -548,7 +605,7 @@ export default function Landing() {
             <p className="text-xs font-semibold tracking-[0.2em] mb-3" style={{ color: "#10b981" }}>
               PLATFORM-WIDE CAPABILITIES
             </p>
-            <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ fontFamily: "'Space Grotesk', sans-serif", color: "#0f172a" }}>
+            <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ fontFamily: "'Sora', sans-serif", color: "#0f172a" }}>
               Built into every workspace
             </h2>
             <p className="text-base max-w-xl mx-auto" style={{ color: "#64748b" }}>
@@ -579,12 +636,12 @@ export default function Landing() {
       {/* ── CTA Section ─────────────────────────────────────────────────────── */}
       <section className="py-24 px-6 sm:px-12" style={{ background: "#ffffff" }}>
         <div className="max-w-3xl mx-auto text-center">
-          <h2 className="text-3xl sm:text-4xl font-bold mb-6" style={{ fontFamily: "'Space Grotesk', sans-serif", color: "#0f172a" }}>
+          <h2 className="text-3xl sm:text-4xl font-bold mb-6" style={{ fontFamily: "'Sora', sans-serif", color: "#0f172a" }}>
             Ready to transform your operations?
           </h2>
           <p className="text-base mb-10" style={{ color: "#64748b" }}>
-            9 workspaces. 116 pages. 46 SOPs. AI-powered analysis. Multi-tenant architecture.
-            Everything your intelligence and compliance team needs — in one platform.
+            From signal detection to case closure — AI-powered intelligence, investigations,
+            compliance, and executive protection in one unified platform.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 items-center justify-center">
             <button
@@ -615,7 +672,7 @@ export default function Landing() {
           <div className="grid md:grid-cols-2 gap-12 items-start">
             {/* Left: Info */}
             <div>
-              <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ fontFamily: "'Space Grotesk', sans-serif", color: "#f1f5f9" }}>
+              <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ fontFamily: "'Sora', sans-serif", color: "#f1f5f9" }}>
                 Get in Touch
               </h2>
               <p className="text-base mb-8" style={{ color: "#94a3b8" }}>
@@ -659,9 +716,16 @@ export default function Landing() {
                   <div className="h-14 w-14 rounded-full mx-auto mb-4 flex items-center justify-center" style={{ background: "rgba(34,197,94,0.15)" }}>
                     <CheckCircle2 className="h-7 w-7" style={{ color: "#22c55e" }} />
                   </div>
-                  <h3 className="text-xl font-bold mb-2" style={{ color: "#f1f5f9" }}>Thank you!</h3>
-                  <p className="text-sm" style={{ color: "#94a3b8" }}>We've received your inquiry and will be in touch shortly.</p>
-                  <button onClick={() => setContactSubmitted(false)} className="mt-6 text-sm font-medium" style={{ color: "#10b981" }}>Send another message</button>
+                  <h3 className="text-xl font-bold mb-2" style={{ color: "#f1f5f9" }}>Inquiry Received</h3>
+                  {inquiryRef && (
+                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-lg mb-4" style={{ background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.2)" }}>
+                      <span className="text-xs" style={{ color: "#94a3b8" }}>Reference:</span>
+                      <span className="text-sm font-mono font-bold" style={{ color: "#34d399" }}>{inquiryRef}</span>
+                    </div>
+                  )}
+                  <p className="text-sm mb-1" style={{ color: "#94a3b8" }}>Thank you for reaching out. Your inquiry has been logged and our team will respond within 24 hours.</p>
+                  <p className="text-xs mt-3" style={{ color: "#64748b" }}>Please save your reference number for tracking purposes.</p>
+                  <button onClick={() => { setContactSubmitted(false); setInquiryRef(""); }} className="mt-6 text-sm font-medium" style={{ color: "#10b981" }}>Send another message</button>
                 </div>
               ) : (
                 <form onSubmit={handleContactSubmit} className="space-y-4">
@@ -743,7 +807,7 @@ export default function Landing() {
             <div>
               <div className="flex items-center gap-3 mb-3">
                 <TcBadge size={28} />
-                <span className="text-sm font-bold tracking-[0.18em]" style={{ fontFamily: "'Space Grotesk', sans-serif", color: "#e2e8f0" }}>
+                <span className="text-sm font-bold tracking-[0.18em]" style={{ fontFamily: "'Sora', sans-serif", color: "#e2e8f0" }}>
                   TRIVERACORE
                 </span>
               </div>
@@ -758,7 +822,7 @@ export default function Landing() {
                 <ul className="space-y-2">
                   <li><a href="#workspaces" className="text-xs" style={{ color: "#64748b" }}>Workspaces</a></li>
                   <li><a href="#capabilities" className="text-xs" style={{ color: "#64748b" }}>Capabilities</a></li>
-                  <li><a href="#depth" className="text-xs" style={{ color: "#64748b" }}>How It Works</a></li>
+                  <li><button onClick={() => setLocation("/platform-flow")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Platform Flow</button></li>
                   <li><button onClick={() => setLocation("/demo")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Interactive Demo</button></li>
                 </ul>
               </div>

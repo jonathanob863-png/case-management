@@ -1,5 +1,6 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { GlobalSearch } from "./GlobalSearch";
+import { SandboxBanner, SandboxToggle } from "./SandboxBanner";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -921,11 +922,13 @@ function WorkspaceLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
           </div>
 
           <div className="flex items-center gap-2">
+            <SandboxToggle />
             <GlobalSearch />
             <NotificationBell />
           </div>
         </div>
 
+        <SandboxBanner />
         {/* Page content */}
         <main className={location === "/hub" || location === "/" ? "flex-1 overflow-auto" : "flex-1 p-5"}>
           {children}

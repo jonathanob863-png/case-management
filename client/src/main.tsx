@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
 import { DemoGateProvider } from "./components/DemoGate";
+import { SandboxProvider } from "./contexts/SandboxContext";
 import "./index.css";
 
 const queryClient = new QueryClient();
@@ -55,9 +56,11 @@ const trpcClient = trpc.createClient({
 createRoot(document.getElementById("root")!).render(
   <trpc.Provider client={trpcClient} queryClient={queryClient}>
     <QueryClientProvider client={queryClient}>
-      <DemoGateProvider>
-        <App />
-      </DemoGateProvider>
+      <SandboxProvider>
+        <DemoGateProvider>
+          <App />
+        </DemoGateProvider>
+      </SandboxProvider>
     </QueryClientProvider>
   </trpc.Provider>
 );

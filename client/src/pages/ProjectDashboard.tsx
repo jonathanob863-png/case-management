@@ -6,7 +6,8 @@ import {
   FolderKanban, Plus, Search, Filter, ChevronRight, CheckCircle2,
   Circle, Clock, AlertTriangle, Archive, Trash2, Loader2, ArrowLeft,
   CalendarDays, User, Flag, MoreHorizontal, ListChecks, BarChart2,
-  ChevronDown, CheckSquare, Square, GripVertical, X
+  ChevronDown, CheckSquare, Square, GripVertical, X,
+  GanttChart, FileBarChart, Download, Columns3
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -109,6 +110,7 @@ export default function ProjectDashboard() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<number | null>(null);
   const [addTaskSection, setAddTaskSection] = useState<string>("");
   const [newTaskTitle, setNewTaskTitle] = useState("");
+  const [viewMode, setViewMode] = useState<"kanban" | "timeline" | "summary">("kanban");
 
   // ── Queries ──────────────────────────────────────────────────────────────
   const projectsQuery = trpc.projects.list.useQuery();
@@ -246,6 +248,30 @@ export default function ProjectDashboard() {
         </div>
       )}
 
+      {/* View Tabs */}
+      <div className="flex items-center gap-1 bg-[#1a1f2e] rounded-lg p-1 w-fit border border-white/5">
+        {[
+          { key: "kanban" as const, label: "Kanban", icon: Columns3 },
+          { key: "timeline" as const, label: "Timeline", icon: GanttChart },
+          { key: "summary" as const, label: "Summary", icon: FileBarChart },
+        ].map(tab => {
+          const TabIcon = tab.icon;
+          return (
+            <button
+              key={tab.key}
+              onClick={() => setViewMode(tab.key)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
+                viewMode === tab.key
+                  ? "bg-emerald-600/20 text-emerald-300 border border-emerald-500/30"
+                  : "text-muted-foreground hover:text-white"
+              }`}
+            >
+              <TabIcon className="w-3.5 h-3.5" /> {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
       {/* Filters */}
       <div className="flex items-center gap-3 flex-wrap">
         <div className="relative flex-1 min-w-[200px] max-w-sm">
@@ -271,41 +297,48 @@ export default function ProjectDashboard() {
         </Select>
       </div>
 
-      {/* Kanban Board */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {KANBAN_COLUMNS.map(status => {
-          const cfg = STATUS_CONFIG[status];
-          const StatusIcon = cfg.icon;
-          const colProjects = filtered.filter(p => p.status === status);
+      {/* View Content */}
+      {viewMode === "kanban" && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {KANBAN_COLUMNS.map(status => {
+            const cfg = STATUS_CONFIG[status];
+            const StatusIcon = cfg.icon;
+            const colProjects = filtered.filter(p => p.status === status);
 
-          return (
-            <div key={status} className="space-y-3">
-              {/* Column Header */}
-              <div className="flex items-center gap-2 px-1">
-                <StatusIcon className={`w-4 h-4 ${cfg.color}`} />
-                <span className="text-sm font-medium text-white">{cfg.label}</span>
-                <Badge variant="outline" className="ml-auto text-xs">{colProjects.length}</Badge>
+            return (
+              <div key={status} className="space-y-3">
+                <div className="flex items-center gap-2 px-1">
+                  <StatusIcon className={`w-4 h-4 ${cfg.color}`} />
+                  <span className="text-sm font-medium text-white">{cfg.label}</span>
+                  <Badge variant="outline" className="ml-auto text-xs">{colProjects.length}</Badge>
+                </div>
+                <div className="space-y-2 min-h-[100px]">
+                  {colProjects.map(project => (
+                    <ProjectCard
+                      key={project.id}
+                      project={project}
+                      onClick={() => setLocation(`/projects/${project.id}`)}
+                    />
+                  ))}
+                  {colProjects.length === 0 && (
+                    <div className="border border-dashed border-white/10 rounded-lg p-4 text-center text-xs text-muted-foreground">
+                      No projects
+                    </div>
+                  )}
+                </div>
               </div>
+            );
+          })}
+        </div>
+      )}
 
-              {/* Cards */}
-              <div className="space-y-2 min-h-[100px]">
-                {colProjects.map(project => (
-                  <ProjectCard
-                    key={project.id}
-                    project={project}
-                    onClick={() => setLocation(`/projects/${project.id}`)}
-                  />
-                ))}
-                {colProjects.length === 0 && (
-                  <div className="border border-dashed border-white/10 rounded-lg p-4 text-center text-xs text-muted-foreground">
-                    No projects
-                  </div>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      {viewMode === "timeline" && (
+        <TimelineView projects={filtered} onProjectClick={(id) => setLocation(`/projects/${id}`)} />
+      )}
+
+      {viewMode === "summary" && (
+        <SummaryView projects={filtered} stats={stats} />
+      )}
 
       {/* New Project Dialog */}
       <NewProjectDialog
@@ -884,5 +917,390 @@ function NewProjectDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+
+// ─── TIMELINE VIEW ──────────────────────────────────────────────────────────
+
+function TimelineView({ projects, onProjectClick }: { projects: Project[]; onProjectClick: (id: number) => void }) {
+  const today = new Date();
+  const todayStr = today.toISOString().split("T")[0];
+
+  // Sort projects by start date
+  const sorted = useMemo(() => {
+    return [...projects]
+      .filter(p => p.startDate || p.dueDate)
+      .sort((a, b) => {
+        const aDate = a.startDate ?? a.dueDate ?? "9999";
+        const bDate = b.startDate ?? b.dueDate ?? "9999";
+        return aDate.localeCompare(bDate);
+      });
+  }, [projects]);
+
+  // Calculate timeline range
+  const allDates = sorted.flatMap(p => [p.startDate, p.dueDate].filter(Boolean) as string[]);
+  if (allDates.length === 0) {
+    return (
+      <div className="bg-[#1a1f2e] rounded-lg border border-white/5 p-12 text-center">
+        <GanttChart className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
+        <p className="text-sm text-muted-foreground">No projects with dates to display on timeline.</p>
+      </div>
+    );
+  }
+
+  const minDate = new Date(allDates.reduce((a, b) => a < b ? a : b));
+  const maxDate = new Date(allDates.reduce((a, b) => a > b ? a : b));
+  // Add 7 days padding
+  minDate.setDate(minDate.getDate() - 7);
+  maxDate.setDate(maxDate.getDate() + 7);
+  const totalDays = Math.ceil((maxDate.getTime() - minDate.getTime()) / (1000 * 60 * 60 * 24));
+
+  const getPosition = (dateStr: string) => {
+    const d = new Date(dateStr);
+    const days = Math.ceil((d.getTime() - minDate.getTime()) / (1000 * 60 * 60 * 24));
+    return (days / totalDays) * 100;
+  };
+
+  // Generate month markers
+  const months: { label: string; position: number }[] = [];
+  const cursor = new Date(minDate);
+  cursor.setDate(1);
+  cursor.setMonth(cursor.getMonth() + 1);
+  while (cursor <= maxDate) {
+    months.push({
+      label: cursor.toLocaleDateString("en-GB", { month: "short", year: "2-digit" }),
+      position: getPosition(cursor.toISOString().split("T")[0]),
+    });
+    cursor.setMonth(cursor.getMonth() + 1);
+  }
+
+  const todayPos = todayStr >= minDate.toISOString().split("T")[0] && todayStr <= maxDate.toISOString().split("T")[0]
+    ? getPosition(todayStr)
+    : null;
+
+  const PRIORITY_BAR_COLORS: Record<string, string> = {
+    critical: "bg-red-500",
+    high: "bg-amber-500",
+    medium: "bg-blue-500",
+    low: "bg-gray-500",
+  };
+
+  return (
+    <div className="bg-[#1a1f2e] rounded-lg border border-white/5 overflow-hidden">
+      {/* Month headers */}
+      <div className="relative h-8 border-b border-white/5 bg-[#141824]">
+        {months.map((m, i) => (
+          <div
+            key={i}
+            className="absolute top-0 h-full border-l border-white/10 flex items-center pl-2"
+            style={{ left: `${m.position}%` }}
+          >
+            <span className="text-[10px] text-muted-foreground font-mono">{m.label}</span>
+          </div>
+        ))}
+        {todayPos !== null && (
+          <div
+            className="absolute top-0 h-full w-px bg-emerald-500 z-10"
+            style={{ left: `${todayPos}%` }}
+          >
+            <span className="absolute -top-0 left-1 text-[9px] text-emerald-400 font-mono">Today</span>
+          </div>
+        )}
+      </div>
+
+      {/* Project rows */}
+      <div className="divide-y divide-white/5">
+        {sorted.map(project => {
+          const start = project.startDate ? getPosition(project.startDate) : null;
+          const end = project.dueDate ? getPosition(project.dueDate) : null;
+          const barLeft = start ?? (end ? end - 2 : 50);
+          const barWidth = start && end ? Math.max(end - start, 1) : 3;
+          const barColor = PRIORITY_BAR_COLORS[project.priority] ?? "bg-gray-500";
+          const statusCfg = STATUS_CONFIG[project.status] ?? STATUS_CONFIG.backlog;
+          const StatusIcon = statusCfg.icon;
+          const isOverdue = project.dueDate && project.dueDate < todayStr && project.status !== "completed";
+
+          return (
+            <div
+              key={project.id}
+              className="flex items-center h-10 hover:bg-white/[0.02] cursor-pointer group"
+              onClick={() => onProjectClick(project.id)}
+            >
+              {/* Label */}
+              <div className="w-[280px] flex-shrink-0 px-3 flex items-center gap-2 border-r border-white/5 overflow-hidden">
+                <StatusIcon className={`w-3.5 h-3.5 flex-shrink-0 ${statusCfg.color}`} />
+                <span className="text-xs text-white truncate group-hover:text-emerald-300 transition-colors">
+                  {project.title}
+                </span>
+                {isOverdue && <AlertTriangle className="w-3 h-3 text-red-400 flex-shrink-0" />}
+              </div>
+
+              {/* Bar area */}
+              <div className="flex-1 relative h-full">
+                {/* Month grid lines */}
+                {months.map((m, i) => (
+                  <div
+                    key={i}
+                    className="absolute top-0 h-full border-l border-white/5"
+                    style={{ left: `${m.position}%` }}
+                  />
+                ))}
+                {/* Today line */}
+                {todayPos !== null && (
+                  <div
+                    className="absolute top-0 h-full w-px bg-emerald-500/30"
+                    style={{ left: `${todayPos}%` }}
+                  />
+                )}
+                {/* Bar */}
+                <div
+                  className={`absolute top-2 h-6 rounded-sm ${barColor} ${
+                    project.status === "completed" ? "opacity-50" : "opacity-80"
+                  } group-hover:opacity-100 transition-opacity flex items-center px-1.5 overflow-hidden`}
+                  style={{ left: `${barLeft}%`, width: `${barWidth}%`, minWidth: "8px" }}
+                >
+                  <span className="text-[9px] text-white font-medium truncate">
+                    {project.projectRef}
+                  </span>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Legend */}
+      <div className="flex items-center gap-4 px-4 py-2 border-t border-white/5 bg-[#141824]">
+        <span className="text-[10px] text-muted-foreground">Priority:</span>
+        {Object.entries(PRIORITY_BAR_COLORS).map(([k, color]) => (
+          <span key={k} className="flex items-center gap-1 text-[10px] text-muted-foreground">
+            <span className={`w-3 h-2 rounded-sm ${color}`} />
+            {PRIORITY_CONFIG[k]?.label ?? k}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── SUMMARY VIEW ───────────────────────────────────────────────────────────
+
+function SummaryView({ projects, stats }: { projects: Project[]; stats: any }) {
+  // Group by category
+  const byCategory = useMemo(() => {
+    const map: Record<string, Project[]> = {};
+    projects.forEach(p => {
+      if (!map[p.category]) map[p.category] = [];
+      map[p.category].push(p);
+    });
+    return map;
+  }, [projects]);
+
+  // Group by status
+  const byStatus = useMemo(() => {
+    const map: Record<string, Project[]> = {};
+    projects.forEach(p => {
+      if (!map[p.status]) map[p.status] = [];
+      map[p.status].push(p);
+    });
+    return map;
+  }, [projects]);
+
+  const today = new Date().toISOString().split("T")[0];
+  const overdueProjects = projects.filter(p => p.dueDate && p.dueDate < today && p.status !== "completed");
+  const upcomingProjects = projects.filter(p => {
+    if (!p.dueDate || p.status === "completed") return false;
+    const due = new Date(p.dueDate);
+    const diff = (due.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24);
+    return diff >= 0 && diff <= 7;
+  });
+
+  return (
+    <div className="space-y-6">
+      {/* Overview Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* Overdue */}
+        <div className="bg-[#1a1f2e] rounded-lg border border-red-500/20 p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <AlertTriangle className="w-4 h-4 text-red-400" />
+            <h3 className="text-sm font-medium text-red-400">Overdue Projects</h3>
+            <Badge variant="outline" className="ml-auto text-red-400 border-red-500/30">
+              {overdueProjects.length}
+            </Badge>
+          </div>
+          {overdueProjects.length === 0 ? (
+            <p className="text-xs text-muted-foreground">No overdue projects</p>
+          ) : (
+            <div className="space-y-1.5">
+              {overdueProjects.slice(0, 5).map(p => (
+                <div key={p.id} className="flex items-center justify-between text-xs">
+                  <span className="text-white truncate flex-1 mr-2">{p.title}</span>
+                  <span className="text-red-400 flex-shrink-0">Due {p.dueDate}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Due This Week */}
+        <div className="bg-[#1a1f2e] rounded-lg border border-amber-500/20 p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <Clock className="w-4 h-4 text-amber-400" />
+            <h3 className="text-sm font-medium text-amber-400">Due This Week</h3>
+            <Badge variant="outline" className="ml-auto text-amber-400 border-amber-500/30">
+              {upcomingProjects.length}
+            </Badge>
+          </div>
+          {upcomingProjects.length === 0 ? (
+            <p className="text-xs text-muted-foreground">No projects due this week</p>
+          ) : (
+            <div className="space-y-1.5">
+              {upcomingProjects.slice(0, 5).map(p => (
+                <div key={p.id} className="flex items-center justify-between text-xs">
+                  <span className="text-white truncate flex-1 mr-2">{p.title}</span>
+                  <span className="text-amber-400 flex-shrink-0">Due {p.dueDate}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Completion Rate */}
+        <div className="bg-[#1a1f2e] rounded-lg border border-emerald-500/20 p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            <h3 className="text-sm font-medium text-emerald-400">Completion Rate</h3>
+          </div>
+          <div className="text-3xl font-bold text-emerald-400 mb-1">
+            {stats?.total ? Math.round(((stats.completed ?? 0) / stats.total) * 100) : 0}%
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {stats?.completed ?? 0} of {stats?.total ?? 0} projects completed
+          </p>
+        </div>
+      </div>
+
+      {/* By Category Table */}
+      <div className="bg-[#1a1f2e] rounded-lg border border-white/5 overflow-hidden">
+        <div className="px-4 py-3 border-b border-white/5 flex items-center gap-2">
+          <BarChart2 className="w-4 h-4 text-emerald-400" />
+          <h3 className="text-sm font-medium text-white">Projects by Category</h3>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-white/5 text-xs text-muted-foreground">
+                <th className="text-left px-4 py-2 font-medium">Category</th>
+                <th className="text-center px-3 py-2 font-medium">Total</th>
+                <th className="text-center px-3 py-2 font-medium">Backlog</th>
+                <th className="text-center px-3 py-2 font-medium">In Progress</th>
+                <th className="text-center px-3 py-2 font-medium">Review</th>
+                <th className="text-center px-3 py-2 font-medium">Completed</th>
+                <th className="text-center px-3 py-2 font-medium">Overdue</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5">
+              {Object.entries(CATEGORY_LABELS).map(([catKey, catLabel]) => {
+                const catProjects = byCategory[catKey] ?? [];
+                if (catProjects.length === 0) return null;
+                const catOverdue = catProjects.filter(p => p.dueDate && p.dueDate < today && p.status !== "completed").length;
+                return (
+                  <tr key={catKey} className="hover:bg-white/[0.02]">
+                    <td className="px-4 py-2">
+                      <Badge className={`text-[10px] px-1.5 py-0 border ${CATEGORY_COLORS[catKey] ?? ""}`}>
+                        {catLabel}
+                      </Badge>
+                    </td>
+                    <td className="text-center px-3 py-2 text-white font-medium">{catProjects.length}</td>
+                    <td className="text-center px-3 py-2 text-gray-400">
+                      {catProjects.filter(p => p.status === "backlog").length || "-"}
+                    </td>
+                    <td className="text-center px-3 py-2 text-blue-400">
+                      {catProjects.filter(p => p.status === "in_progress").length || "-"}
+                    </td>
+                    <td className="text-center px-3 py-2 text-amber-400">
+                      {catProjects.filter(p => p.status === "review").length || "-"}
+                    </td>
+                    <td className="text-center px-3 py-2 text-emerald-400">
+                      {catProjects.filter(p => p.status === "completed").length || "-"}
+                    </td>
+                    <td className="text-center px-3 py-2">
+                      {catOverdue > 0 ? (
+                        <span className="text-red-400 font-medium">{catOverdue}</span>
+                      ) : (
+                        <span className="text-muted-foreground">-</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* By Owner Table */}
+      <div className="bg-[#1a1f2e] rounded-lg border border-white/5 overflow-hidden">
+        <div className="px-4 py-3 border-b border-white/5 flex items-center gap-2">
+          <User className="w-4 h-4 text-emerald-400" />
+          <h3 className="text-sm font-medium text-white">Projects by Owner</h3>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-white/5 text-xs text-muted-foreground">
+                <th className="text-left px-4 py-2 font-medium">Owner</th>
+                <th className="text-center px-3 py-2 font-medium">Active</th>
+                <th className="text-center px-3 py-2 font-medium">Completed</th>
+                <th className="text-center px-3 py-2 font-medium">Overdue</th>
+                <th className="text-left px-3 py-2 font-medium">Categories</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5">
+              {(() => {
+                const ownerMap: Record<string, Project[]> = {};
+                projects.forEach(p => {
+                  const key = p.owner ?? "Unassigned";
+                  if (!ownerMap[key]) ownerMap[key] = [];
+                  ownerMap[key].push(p);
+                });
+                return Object.entries(ownerMap)
+                  .sort((a, b) => b[1].length - a[1].length)
+                  .map(([owner, ownerProjects]) => {
+                    const active = ownerProjects.filter(p => p.status !== "completed" && p.status !== "archived").length;
+                    const completed = ownerProjects.filter(p => p.status === "completed").length;
+                    const overdue = ownerProjects.filter(p => p.dueDate && p.dueDate < today && p.status !== "completed").length;
+                    const cats = Array.from(new Set(ownerProjects.map(p => p.category)));
+                    return (
+                      <tr key={owner} className="hover:bg-white/[0.02]">
+                        <td className="px-4 py-2 text-white">{owner}</td>
+                        <td className="text-center px-3 py-2 text-blue-400">{active}</td>
+                        <td className="text-center px-3 py-2 text-emerald-400">{completed}</td>
+                        <td className="text-center px-3 py-2">
+                          {overdue > 0 ? (
+                            <span className="text-red-400 font-medium">{overdue}</span>
+                          ) : (
+                            <span className="text-muted-foreground">0</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2">
+                          <div className="flex gap-1 flex-wrap">
+                            {cats.map(c => (
+                              <Badge key={c} className={`text-[9px] px-1 py-0 border ${CATEGORY_COLORS[c] ?? ""}`}>
+                                {CATEGORY_LABELS[c] ?? c}
+                              </Badge>
+                            ))}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  });
+              })()}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   );
 }

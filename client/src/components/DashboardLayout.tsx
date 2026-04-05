@@ -1,5 +1,6 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { GlobalSearch } from "./GlobalSearch";
+import { SandboxBanner, SandboxToggle } from "./SandboxBanner";
 import { TcBadge } from "@/components/TcBadge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -234,6 +235,7 @@ const NAV_GROUPS = [
       { icon: Settings,   label: "Deployment Settings",    path: "/deployment-settings" },
       { icon: Cpu,        label: "AI Provider Settings",   path: "/ai-provider-settings" },
       { icon: BarChart3,   label: "Team Analytics",          path: "/team-analytics" },
+      { icon: Inbox,        label: "Inquiry Management",     path: "/inquiry-management" },
     ],
   },
   {
@@ -629,11 +631,13 @@ function DashboardLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
           </div>
 
           <div className="flex items-center gap-2">
+            <SandboxToggle />
             <GlobalSearch />
             <NotificationBell />
           </div>
         </div>
 
+        <SandboxBanner />
         {/* Page content */}
         <main className={location === "/hub" || location === "/" ? "flex-1 overflow-auto" : "flex-1 p-5"}>
           {children}
