@@ -65,6 +65,8 @@ export default function CmsDashboard() {
   const [noteContent, setNoteContent] = useState("");
   const [noteType, setNoteType] = useState<"note" | "passdown" | "update" | "escalation">("note");
 
+  const [mentionQuery, setMentionQuery] = useState("");
+  const [mentionActive, setMentionActive] = useState(false);
   const [smartAssignOpen, setSmartAssignOpen] = useState(false);
   const [smartAssignResult, setSmartAssignResult] = useState<{ analyst: string; reason: string; workload?: { name: string; role: string; activeCases: number; sme: string }[] } | null>(null);
   const [showRecycleBin, setShowRecycleBin] = useState(false);
@@ -308,6 +310,7 @@ export default function CmsDashboard() {
   );
 
   // ─── On-shift analysts ────────────────────────────────────────────────────
+  const { data: teamList = [] } = trpc.cms.team.list.useQuery({});
   const { data: onShiftAnalysts = [] } = trpc.cms.admin.getOnShiftAnalysts.useQuery(
     { region: regionFilter !== "all" ? regionFilter as any : undefined },
     { staleTime: 300_000 }
@@ -390,21 +393,25 @@ export default function CmsDashboard() {
               <Calendar size={14} className="mr-1.5" /> PTO
             </Button>
           </Link>
-          <Link href="/cms/som">
-            <Button variant="outline" size="sm">
-              <Shield size={14} className="mr-1.5" /> SOM
-            </Button>
-          </Link>
+          {(user as any)?.role === "admin" && (
+            <Link href="/cms/som">
+              <Button variant="outline" size="sm">
+                <Shield size={14} className="mr-1.5" /> SOM
+              </Button>
+            </Link>
+          )}
           <Link href="/cms/analyst">
             <Button variant="outline" size="sm">
               <BarChart2 size={14} className="mr-1.5" /> My Portal
             </Button>
           </Link>
-          <Link href="/cms/admin">
-            <Button variant="outline" size="sm">
-              <Settings size={14} className="mr-1.5" /> Admin
-            </Button>
-          </Link>
+          {(user as any)?.role === "admin" && (
+            <Link href="/cms/admin">
+              <Button variant="outline" size="sm">
+                <Settings size={14} className="mr-1.5" /> Admin
+              </Button>
+            </Link>
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -1338,9 +1345,57 @@ export default function CmsDashboard() {
                 </SelectContent>
               </Select>
             </div>
-            <div>
-              <Label className="text-xs text-muted-foreground">Content</Label>
-              <Textarea value={noteContent} onChange={e => setNoteContent(e.target.value)} placeholder="Note content..." rows={4} className="mt-1 bg-background border-border text-foreground" />
+            <div className="relative">
+              <Label className="text-xs text-muted-foreground">Content <span className="text-muted-foreground/60">(type @ to mention a team member)</span></Label>
+              <Textarea
+                value={noteContent}
+                onChange={e => {
+                  setNoteContent(e.target.value);
+                  // Check for @mention trigger
+                  const cursorPos = e.target.selectionStart;
+                  const textBefore = e.target.value.substring(0, cursorPos);
+                  const atMatch = textBefore.match(/@([\w.]*)$/);
+                  if (atMatch) {
+                    setMentionQuery(atMatch[1].toLowerCase());
+                    setMentionActive(true);
+                  } else {
+                    setMentionActive(false);
+                  }
+                }}
+                placeholder="Note content... (use @name to mention team members)"
+                rows={4}
+                className="mt-1 bg-background border-border text-foreground"
+              />
+              {mentionActive && teamList && (() => {
+                const filtered = teamList.filter((m: any) =>
+                  m.name?.toLowerCase().includes(mentionQuery) ||
+                  m.email?.toLowerCase().includes(mentionQuery)
+                ).slice(0, 6);
+                if (filtered.length === 0) return null;
+                return (
+                  <div className="absolute z-50 bottom-full mb-1 left-0 w-full bg-card border border-border rounded-md shadow-lg max-h-40 overflow-y-auto">
+                    {filtered.map((m: any) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        className="w-full text-left px-3 py-1.5 text-xs hover:bg-muted/50 flex items-center gap-2 transition-colors"
+                        onClick={() => {
+                          // Replace the @query with @FullName
+                          const regex = new RegExp(`@[\\w.]*$`);
+                          const newContent = noteContent.replace(regex, `@${m.name} `);
+                          setNoteContent(newContent);
+                          setMentionActive(false);
+                        }}
+                      >
+                        <Users size={12} className="text-primary flex-shrink-0" />
+                        <span className="font-medium text-foreground">{m.name}</span>
+                        <span className="text-muted-foreground truncate">{m.email}</span>
+                        {m.region && <Badge variant="outline" className="text-[9px] h-4 px-1 ml-auto flex-shrink-0">{m.region}</Badge>}
+                      </button>
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setNoteOpen(null)} className="border-border text-muted-foreground bg-transparent">Cancel</Button>

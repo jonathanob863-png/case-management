@@ -8,8 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { ArrowLeft, Shield, Save, BarChart2, Clock, Briefcase } from "lucide-react";
-import { Link } from "wouter";
+import { ArrowLeft, Shield, Save, BarChart2, Clock, Briefcase, Mail } from "lucide-react";
+import { Link, useLocation } from "wouter";
 
 const REGION_COLORS: Record<string, string> = {
   EMEA: "#1e90ff", APAC: "#2ed573", AMER: "#ffa502",
@@ -26,6 +26,22 @@ function getWeekKey(date: Date = new Date()): string {
 
 export default function CmsSom() {
   const { user } = useAuth();
+  const [, navigate] = useLocation();
+
+  // Role guard — only admins/managers can access SOM dashboard
+  if (user && (user as any).role !== "admin") {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center space-y-3">
+          <Shield size={48} className="mx-auto text-muted-foreground" />
+          <h2 className="text-xl font-semibold">Access Restricted</h2>
+          <p className="text-sm text-muted-foreground">The SOM Dashboard is only accessible to administrators and managers.</p>
+          <Button variant="outline" onClick={() => navigate("/cms")}>Back to Cases</Button>
+        </div>
+      </div>
+    );
+  }
+
   const utils = trpc.useUtils();
   const currentWeek = getWeekKey();
 
@@ -52,6 +68,13 @@ export default function CmsSom() {
     onSuccess: () => {
       toast.success("Passdown saved");
       utils.cms.som.passdowns.list.invalidate();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const sendHandoffMut = trpc.cms.som.passdowns.sendHandoffEmail.useMutation({
+    onSuccess: (data) => {
+      toast.success(`Handoff digest emailed to ${data.sentTo} recipients`);
     },
     onError: (e) => toast.error(e.message),
   });
@@ -226,10 +249,23 @@ export default function CmsSom() {
                 className="mt-1 bg-background border-border text-foreground text-sm"
               />
             </div>
-            <Button onClick={handleSave} disabled={saveMut.isPending} className="w-full bg-primary hover:bg-[#1a7fd4] text-foreground">
-              <Save size={14} className="mr-2" />
-              {saveMut.isPending ? "Saving..." : existingId ? "Update Passdown" : "Save Passdown"}
-            </Button>
+            <div className="flex gap-2">
+              <Button onClick={handleSave} disabled={saveMut.isPending} className="flex-1 bg-primary hover:bg-[#1a7fd4] text-foreground">
+                <Save size={14} className="mr-2" />
+                {saveMut.isPending ? "Saving..." : existingId ? "Update Passdown" : "Save Passdown"}
+              </Button>
+              {existingId && (
+                <Button
+                  variant="outline"
+                  onClick={() => sendHandoffMut.mutate({ passdownId: existingId, region: regionFilter })}
+                  disabled={sendHandoffMut.isPending}
+                  className="flex-1 border-[#2ed573] text-[#2ed573] hover:bg-[#2ed573]/10"
+                >
+                  <Mail size={14} className="mr-2" />
+                  {sendHandoffMut.isPending ? "Sending..." : "Email Handoff Digest"}
+                </Button>
+              )}
+            </div>
           </div>
         </div>
 

@@ -1,5 +1,7 @@
 import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -9,13 +11,30 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import {
-  ArrowLeft, Plus, Trash2, FileText, Clock, AlertTriangle,
+  ArrowLeft, Plus, Trash2, FileText, Clock, AlertTriangle, Shield,
   PlayCircle, ChevronDown, ChevronRight, Search, Filter, BarChart3, Timer, Pencil, Save, X
 } from "lucide-react";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { Link } from "wouter";
 
 export default function CmsAdmin() {
+  const { user } = useAuth();
+  const [, navigate] = useLocation();
+
+  // Role guard — only admins can access this page
+  if (user && (user as any).role !== "admin") {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center space-y-3">
+          <Shield size={48} className="mx-auto text-muted-foreground" />
+          <h2 className="text-xl font-semibold">Access Restricted</h2>
+          <p className="text-sm text-muted-foreground">This page is only accessible to administrators.</p>
+          <Button variant="outline" onClick={() => navigate("/cms")}>Back to Cases</Button>
+        </div>
+      </div>
+    );
+  }
+
   const utils = trpc.useUtils();
   const [activeTab, setActiveTab] = useState<"templates" | "audit" | "analytics">("templates");
   const [addTemplateOpen, setAddTemplateOpen] = useState(false);

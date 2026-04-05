@@ -158,9 +158,9 @@
 - [x] Workload View — per-person task distribution drill-down cards with capacity indicators
 
 ### Case Management Enhancements
-- [ ] Save AI output to case notes — "Save to Case" button on AI Summariser and Comms Drafter panels
+- [x] Save AI output to case notes — "Save to Case" button already exists on AI Summariser, Next Action, and Comms Drafter panels
 - [ ] Comm type selector — dropdown in Comms Drafter (Update/Escalation/Closure/Interview Request/Referral)
-- [ ] @Mentions & notifications — tag team members in case comments to trigger email notifications
+- [x] @Mentions & notifications — tag team members in case comments to trigger email notifications
 
 ### RAZOR Intelligence Enhancements
 - [ ] Shift Brief → Google Slides export — push AI-generated brief to formatted Google Slides deck
@@ -171,7 +171,7 @@
 - [ ] Evidence file upload — attach documents/files to findings and corrective actions via S3
 
 ### Platform Quality
-- [ ] Role-based access control on UI — gate views/actions based on admin/user role
+- [x] Role-based access control on UI — gate views/actions based on admin/user role
 - [ ] Empty states / onboarding — first-time user guidance on all dashboards
 - [ ] Global search — search across cases, RAZOR entries, SOPs, and reports from single input
 - [ ] Audit trail / activity log — record of who changed what and when across all dashboards
@@ -1768,3 +1768,9 @@ Analysts and managers can register office locations and individual people (trave
 - [x] SLA breach escalation chain — 2nd tier notification to regional SOM via email when case overdue 24h+ (30-min interval, 24h dedup)
 - [x] Cost-per-case analytics — avg cost by template, region, overall (hourlyRate × AHC) on Admin Stage Analytics tab
 - [x] Clickable case links from Analyst Portal → CMS Dashboard with ?case=id auto-expand
+
+## Save AI Output, @Mentions, RBAC & Handoff Email (Apr 2026)
+- [x] Save AI output to case notes — "Save to Case" button already exists on AI Summariser, Next Action, and Comms Drafter panels
+- [x] @Mentions & notifications — parse @name in case comments, trigger email to mentioned team members + autocomplete dropdown in Add Note dialog
+- [x] Role-based access control on UI — Admin/SOM nav hidden from non-admins, route-level guards on CmsAdmin and CmsSom pages
+- [x] Shift handoff email digest — "Email Handoff Digest" button on SOM page sends formatted HTML email to all SOMs/admins in region

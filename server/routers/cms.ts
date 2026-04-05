@@ -13,7 +13,7 @@ import {
   cases, caseNotes, caseArchive, caseTemplates,
   teamMembers, ptoRequests, somPassdowns, caseAuditLog,
 } from "../../drizzle/schema";
-import { eq, isNull, desc, and, sql, like, or, gte, lte, count } from "drizzle-orm";
+import { eq, isNull, desc, and, sql, like, or, gte, lte, count, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { nanoid } from "nanoid";
 import { cacheDel } from "../cache";
@@ -471,6 +471,9 @@ export const cmsRouter = router({
         if (mentions.length > 0) {
           const caseRows = await db.select().from(cases).where(eq(cases.id, input.caseId)).limit(1);
           const caseRef = caseRows[0]?.caseRef ?? `#${input.caseId}`;
+          const caseTitle = caseRows[0]?.title ?? "Untitled";
+
+          // Notify owner
           const { notifyOwner } = await import("../_core/notification");
           await notifyOwner({
             title: `@Mention in Case ${caseRef}`,
@@ -482,6 +485,45 @@ export const cmsRouter = router({
               `Type: ${noteType}`,
             ].join("\n"),
           });
+
+          // Send email to each mentioned team member
+          try {
+            const { sendEmailNotification } = await import("../emailNotifications");
+            const allMembers = await db.select().from(teamMembers).where(eq(teamMembers.isActive, true));
+            for (const mentionName of mentions) {
+              const member = allMembers.find(m =>
+                m.name?.toLowerCase().includes(mentionName.toLowerCase()) ||
+                m.name?.toLowerCase().replace(/\s+/g, ".").includes(mentionName.toLowerCase())
+              );
+              if (member?.email) {
+                await sendEmailNotification({
+                  to: member.email,
+                  toName: member.name ?? undefined,
+                  subject: `You were mentioned in Case ${caseRef} — ${caseTitle}`,
+                  bodyText: [
+                    `Hi ${member.name ?? "there"},`,
+                    ``,
+                    `${ctx.user.name ?? "A team member"} mentioned you in a comment on case ${caseRef} (${caseTitle}):`,
+                    ``,
+                    `"${input.content.substring(0, 500)}"`,
+                    ``,
+                    `Please review the case at your earliest convenience.`,
+                  ].join("\n"),
+                  bodyHtml: [
+                    `<p>Hi ${member.name ?? "there"},</p>`,
+                    `<p><strong>${ctx.user.name ?? "A team member"}</strong> mentioned you in a comment on case <strong>${caseRef}</strong> (${caseTitle}):</p>`,
+                    `<blockquote style="border-left:3px solid #1e90ff;padding:8px 12px;margin:12px 0;background:#f8f9fa;">${input.content.substring(0, 500)}</blockquote>`,
+                    `<p>Please review the case at your earliest convenience.</p>`,
+                  ].join(""),
+                  eventType: "sr_comment" as any,
+                  referenceId: input.caseId,
+                  referenceRef: caseRef,
+                });
+              }
+            }
+          } catch (emailErr) {
+            console.error("[CMS] @mention email notification failed:", emailErr);
+          }
         }
 
         await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
@@ -996,6 +1038,88 @@ export const cmsRouter = router({
           }
           await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
           return { success: true };
+        }),
+
+      sendHandoffEmail: protectedProcedure
+        .input(z.object({
+          passdownId: z.number(),
+          region: z.enum(["EMEA", "APAC", "AMER"]),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          const db = await getDb();
+          if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+
+          // Fetch the passdown
+          const [passdown] = await db.select().from(somPassdowns).where(eq(somPassdowns.id, input.passdownId)).limit(1);
+          if (!passdown) throw new TRPCError({ code: "NOT_FOUND", message: "Passdown not found" });
+
+          // Get all SOMs and managers in the region to email
+          const recipients = await db.select().from(teamMembers).where(
+            and(
+              eq(teamMembers.isActive, true),
+              eq(teamMembers.region, input.region),
+              sql`${teamMembers.role} IN ('som', 'admin')`
+            )
+          );
+
+          // Also get the owner
+          const { notifyOwner } = await import("../_core/notification");
+          await notifyOwner({
+            title: `Shift Handoff Complete — ${input.region} (${passdown.weekKey})`,
+            content: [
+              `SOM: ${passdown.somName}`,
+              `Region: ${input.region}`,
+              `Week: ${passdown.weekKey}`,
+              ``,
+              `══ Handoff Summary ══`,
+              passdown.content,
+              passdown.highlights ? `\n══ Highlights ══\n${passdown.highlights}` : "",
+              passdown.escalations ? `\n══ Escalations ══\n${passdown.escalations}` : "",
+              passdown.staffingNotes ? `\n══ Staffing Notes ══\n${passdown.staffingNotes}` : "",
+            ].filter(Boolean).join("\n"),
+          });
+
+          // Send email to each SOM/manager in the region
+          let sentCount = 0;
+          try {
+            const { sendEmailNotification } = await import("../emailNotifications");
+            for (const r of recipients) {
+              if (!r.email) continue;
+              await sendEmailNotification({
+                to: r.email,
+                toName: r.name ?? undefined,
+                subject: `Shift Handoff Digest — ${input.region} ${passdown.weekKey}`,
+                bodyText: [
+                  `Hi ${r.name ?? "there"},`,
+                  ``,
+                  `${passdown.somName} has completed the shift handoff for ${input.region} (${passdown.weekKey}).`,
+                  ``,
+                  `--- Handoff Summary ---`,
+                  passdown.content,
+                  passdown.highlights ? `\n--- Highlights ---\n${passdown.highlights}` : "",
+                  passdown.escalations ? `\n--- Active Escalations ---\n${passdown.escalations}` : "",
+                  passdown.staffingNotes ? `\n--- Staffing Notes ---\n${passdown.staffingNotes}` : "",
+                  ``,
+                  `Please review and acknowledge.`,
+                ].filter(Boolean).join("\n"),
+                bodyHtml: [
+                  `<p>Hi ${r.name ?? "there"},</p>`,
+                  `<p><strong>${passdown.somName}</strong> has completed the shift handoff for <strong>${input.region}</strong> (${passdown.weekKey}).</p>`,
+                  `<h3 style="color:#1e90ff;border-bottom:1px solid #333;padding-bottom:4px;">Handoff Summary</h3>`,
+                  `<p style="white-space:pre-wrap;">${passdown.content}</p>`,
+                  passdown.highlights ? `<h3 style="color:#2ed573;border-bottom:1px solid #333;padding-bottom:4px;">Highlights</h3><p style="white-space:pre-wrap;">${passdown.highlights}</p>` : "",
+                  passdown.escalations ? `<h3 style="color:#ff4757;border-bottom:1px solid #333;padding-bottom:4px;">Active Escalations</h3><p style="white-space:pre-wrap;">${passdown.escalations}</p>` : "",
+                  passdown.staffingNotes ? `<h3 style="color:#ffa502;border-bottom:1px solid #333;padding-bottom:4px;">Staffing Notes</h3><p style="white-space:pre-wrap;">${passdown.staffingNotes}</p>` : "",
+                ].filter(Boolean).join(""),
+                eventType: "sr_status_change" as any,
+              });
+              sentCount++;
+            }
+          } catch (emailErr) {
+            console.error("[CMS] Handoff email failed:", emailErr);
+          }
+
+          return { success: true, sentTo: sentCount };
         }),
     }),
 
