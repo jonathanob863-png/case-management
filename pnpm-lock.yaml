@@ -185,7 +185,7 @@ importers:
         specifier: ^9.6.1
         version: 9.6.1
       dompurify:
-        specifier: ^3.3.3
+        specifier: '>=3.3.3'
         version: 3.3.3
       dotenv:
         specifier: ^17.2.2

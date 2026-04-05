@@ -4,7 +4,7 @@ import { randomBytes } from "crypto";
 import { z } from "zod";
 import { rawQuery, rawExecute } from "../rawDb";
 import { sendWorkspaceNotification } from "./workspaceIntegrations";
-import { sendEmailNotification, buildApprovalEmail, buildRejectionEmail } from "../emailNotifications";
+import { sendEmailNotification, buildApprovalEmail, buildRejectionEmail, buildSubmissionConfirmationEmail } from "../emailNotifications";
 import { ENV } from "../_core/env";
 import { cacheDel } from "../cache";
 import { softDelete as doSoftDelete, withoutDeleted, restoreDeleted as doRestoreDeleted } from "../softDelete";
@@ -286,6 +286,24 @@ export const serviceRequestsRouter = router({
           "info"
         );
       } catch { /* non-blocking */ }
+
+      // Send confirmation email to requester
+      const requesterEmail = input.requesterEmail || ctx.user.email;
+      if (requesterEmail) {
+        try {
+          const svcType = SERVICE_TYPES.find(s => s.value === input.requestType);
+          const emailPayload = buildSubmissionConfirmationEmail({
+            requesterName: input.requesterName,
+            requesterEmail,
+            requestRef: ref,
+            requestTypeLabel: svcType?.label || input.requestType,
+            subjectName: input.subjectName || undefined,
+            portalUrl: `https://${process.env.VITE_APP_ID || 'portal'}.manus.space`,
+            statusToken,
+          });
+          await sendEmailNotification({ ...emailPayload, referenceId: newId });
+        } catch { /* non-blocking */ }
+      }
 
       return { id: newId, ref, status, statusToken };
     }),

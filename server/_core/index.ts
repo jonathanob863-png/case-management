@@ -611,6 +611,8 @@ setInterval(async () => {
     await fillLegacyTemplates2();
     const { fillLegacyTemplates3 } = await import('../migrations/fillLegacyTemplates3.js');
     await fillLegacyTemplates3();
+    const { migrateTrainingQuizzes } = await import('../migrations/addTrainingQuizzes.js');
+    await migrateTrainingQuizzes();
   } catch (e: any) {
     console.error('[CMS Templates] Migration/seed error:', e?.message);
   }

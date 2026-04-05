@@ -79,6 +79,7 @@ import { irPlaybooksRouter } from "./routers/irPlaybooks";
 import { caseToReportRouter } from "./routers/caseToReport";
 import { templateManagerRouter } from "./routers/templateManager";
 import { trainingPlanRouter } from "./routers/trainingPlan";
+import { trainingQuizRouter } from "./routers/trainingQuiz";
 import { projectsRouter } from "./routers/projects";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
@@ -174,6 +175,7 @@ export const appRouter = router({
   caseToReport: caseToReportRouter,
   templateManager: templateManagerRouter,
   trainingPlan: trainingPlanRouter,
+  trainingQuiz: trainingQuizRouter,
   ragRecommender: ragRecommenderRouter,
   weeklyRecap: weeklyRecapRouter,
   inquiries: inquiriesRouter,

@@ -1,0 +1,261 @@
+/**
+ * Training Quiz Router
+ * CRUD for quizzes + attempt tracking + scoring
+ */
+import { z } from "zod";
+import { router, protectedProcedure } from "../_core/trpc";
+import { rawQuery, rawExecute } from "../rawDb";
+
+const questionSchema = z.object({
+  id: z.number(),
+  question: z.string(),
+  type: z.enum(["multiple_choice", "true_false", "short_answer"]),
+  options: z.array(z.string()).optional(),
+  correctAnswer: z.string(),
+  explanation: z.string().optional(),
+  points: z.number().default(1),
+});
+
+export const trainingQuizRouter = router({
+  // ─── List quizzes ──────────────────────────────────────────────────────────
+  list: protectedProcedure
+    .input(z.object({
+      status: z.enum(["draft", "active", "archived"]).optional(),
+      category: z.enum(["sop_knowledge", "tool_proficiency", "process_compliance", "scenario_based"]).optional(),
+      sopId: z.number().optional(),
+      planId: z.number().optional(),
+    }).optional())
+    .query(async ({ input }) => {
+      let sql = "SELECT * FROM training_quizzes WHERE 1=1";
+      const params: any[] = [];
+      if (input?.status) { sql += " AND status = ?"; params.push(input.status); }
+      if (input?.category) { sql += " AND category = ?"; params.push(input.category); }
+      if (input?.sopId) { sql += " AND sopId = ?"; params.push(input.sopId); }
+      if (input?.planId) { sql += " AND planId = ?"; params.push(input.planId); }
+      sql += " ORDER BY createdAt DESC";
+      const rows = await rawQuery<any>(sql, params);
+      return rows.map((r: any) => ({
+        ...r,
+        questions: typeof r.questions === "string" ? JSON.parse(r.questions) : r.questions,
+      }));
+    }),
+
+  // ─── Get single quiz ───────────────────────────────────────────────────────
+  get: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .query(async ({ input }) => {
+      const rows = await rawQuery<any>("SELECT * FROM training_quizzes WHERE id = ?", [input.id]);
+      if (!rows.length) return null;
+      const r = rows[0];
+      return {
+        ...r,
+        questions: typeof r.questions === "string" ? JSON.parse(r.questions) : r.questions,
+      };
+    }),
+
+  // ─── Create quiz ──────────────────────────────────────────────────────────
+  create: protectedProcedure
+    .input(z.object({
+      title: z.string().max(512),
+      description: z.string().optional(),
+      sopId: z.number().optional(),
+      planId: z.number().optional(),
+      category: z.enum(["sop_knowledge", "tool_proficiency", "process_compliance", "scenario_based"]).default("sop_knowledge"),
+      questions: z.array(questionSchema),
+      passingScore: z.number().min(0).max(100).default(80),
+      timeLimitMinutes: z.number().default(0),
+      allowRetake: z.boolean().default(true),
+      maxAttempts: z.number().default(3),
+      status: z.enum(["draft", "active", "archived"]).default("draft"),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const result = await rawExecute(
+        `INSERT INTO training_quizzes (title, description, sopId, planId, category, questions, passingScore, timeLimitMinutes, allowRetake, maxAttempts, status, createdBy)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [
+          input.title,
+          input.description || null,
+          input.sopId || null,
+          input.planId || null,
+          input.category,
+          JSON.stringify(input.questions),
+          input.passingScore,
+          input.timeLimitMinutes,
+          input.allowRetake ? 1 : 0,
+          input.maxAttempts,
+          input.status,
+          ctx.user.id,
+        ]
+      );
+      return { id: result.insertId };
+    }),
+
+  // ─── Update quiz ──────────────────────────────────────────────────────────
+  update: protectedProcedure
+    .input(z.object({
+      id: z.number(),
+      title: z.string().max(512).optional(),
+      description: z.string().optional(),
+      sopId: z.number().nullable().optional(),
+      planId: z.number().nullable().optional(),
+      category: z.enum(["sop_knowledge", "tool_proficiency", "process_compliance", "scenario_based"]).optional(),
+      questions: z.array(questionSchema).optional(),
+      passingScore: z.number().min(0).max(100).optional(),
+      timeLimitMinutes: z.number().optional(),
+      allowRetake: z.boolean().optional(),
+      maxAttempts: z.number().optional(),
+      status: z.enum(["draft", "active", "archived"]).optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const sets: string[] = [];
+      const params: any[] = [];
+      if (input.title !== undefined) { sets.push("title = ?"); params.push(input.title); }
+      if (input.description !== undefined) { sets.push("description = ?"); params.push(input.description); }
+      if (input.sopId !== undefined) { sets.push("sopId = ?"); params.push(input.sopId); }
+      if (input.planId !== undefined) { sets.push("planId = ?"); params.push(input.planId); }
+      if (input.category !== undefined) { sets.push("category = ?"); params.push(input.category); }
+      if (input.questions !== undefined) { sets.push("questions = ?"); params.push(JSON.stringify(input.questions)); }
+      if (input.passingScore !== undefined) { sets.push("passingScore = ?"); params.push(input.passingScore); }
+      if (input.timeLimitMinutes !== undefined) { sets.push("timeLimitMinutes = ?"); params.push(input.timeLimitMinutes); }
+      if (input.allowRetake !== undefined) { sets.push("allowRetake = ?"); params.push(input.allowRetake ? 1 : 0); }
+      if (input.maxAttempts !== undefined) { sets.push("maxAttempts = ?"); params.push(input.maxAttempts); }
+      if (input.status !== undefined) { sets.push("status = ?"); params.push(input.status); }
+      if (!sets.length) return { ok: true };
+      params.push(input.id);
+      await rawExecute(`UPDATE training_quizzes SET ${sets.join(", ")} WHERE id = ?`, params);
+      return { ok: true };
+    }),
+
+  // ─── Delete quiz ──────────────────────────────────────────────────────────
+  delete: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      await rawExecute("DELETE FROM training_quiz_attempts WHERE quizId = ?", [input.id]);
+      await rawExecute("DELETE FROM training_quizzes WHERE id = ?", [input.id]);
+      return { ok: true };
+    }),
+
+  // ─── Submit attempt ────────────────────────────────────────────────────────
+  submitAttempt: protectedProcedure
+    .input(z.object({
+      quizId: z.number(),
+      answers: z.array(z.object({
+        questionId: z.number(),
+        answer: z.string(),
+      })),
+      timeTakenSeconds: z.number().optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      // Get quiz
+      const quizRows = await rawQuery<any>("SELECT * FROM training_quizzes WHERE id = ?", [input.quizId]);
+      if (!quizRows.length) throw new Error("Quiz not found");
+      const quiz = quizRows[0];
+      const questions = typeof quiz.questions === "string" ? JSON.parse(quiz.questions) : quiz.questions;
+
+      // Check attempt count
+      const attemptRows = await rawQuery<any>(
+        "SELECT COUNT(*) as cnt FROM training_quiz_attempts WHERE quizId = ? AND userId = ?",
+        [input.quizId, ctx.user.id]
+      );
+      const attemptCount = attemptRows[0]?.cnt || 0;
+      if (!quiz.allowRetake && attemptCount > 0) throw new Error("Retakes not allowed for this quiz");
+      if (quiz.maxAttempts > 0 && attemptCount >= quiz.maxAttempts) throw new Error("Maximum attempts reached");
+
+      // Score answers
+      let totalScore = 0;
+      let maxScore = 0;
+      const scoredAnswers = input.answers.map(a => {
+        const q = questions.find((qq: any) => qq.id === a.questionId);
+        if (!q) return { questionId: a.questionId, answer: a.answer, correct: false, pointsEarned: 0 };
+        maxScore += q.points || 1;
+        const isCorrect = a.answer.trim().toLowerCase() === q.correctAnswer.trim().toLowerCase();
+        const pointsEarned = isCorrect ? (q.points || 1) : 0;
+        totalScore += pointsEarned;
+        return { questionId: a.questionId, answer: a.answer, correct: isCorrect, pointsEarned };
+      });
+
+      // Add points for unanswered questions to maxScore
+      for (const q of questions) {
+        if (!input.answers.find(a => a.questionId === q.id)) {
+          maxScore += q.points || 1;
+        }
+      }
+
+      const percentage = maxScore > 0 ? Math.round((totalScore / maxScore) * 100) : 0;
+      const passed = percentage >= quiz.passingScore;
+
+      const result = await rawExecute(
+        `INSERT INTO training_quiz_attempts (quizId, userId, userName, answers, score, maxScore, percentage, passed, timeTakenSeconds, attemptNumber, completedAt)
+         VALUES (?,?,?,?,?,?,?,?,?,?,NOW())`,
+        [
+          input.quizId,
+          ctx.user.id,
+          ctx.user.name || ctx.user.email,
+          JSON.stringify(scoredAnswers),
+          totalScore,
+          maxScore,
+          percentage,
+          passed ? 1 : 0,
+          input.timeTakenSeconds || null,
+          attemptCount + 1,
+        ]
+      );
+
+      return {
+        id: result.insertId,
+        score: totalScore,
+        maxScore,
+        percentage,
+        passed,
+        attemptNumber: attemptCount + 1,
+        answers: scoredAnswers,
+      };
+    }),
+
+  // ─── Get my attempts for a quiz ────────────────────────────────────────────
+  myAttempts: protectedProcedure
+    .input(z.object({ quizId: z.number() }))
+    .query(async ({ input, ctx }) => {
+      const rows = await rawQuery<any>(
+        "SELECT * FROM training_quiz_attempts WHERE quizId = ? AND userId = ? ORDER BY attemptNumber DESC",
+        [input.quizId, ctx.user.id]
+      );
+      return rows.map((r: any) => ({
+        ...r,
+        answers: typeof r.answers === "string" ? JSON.parse(r.answers) : r.answers,
+      }));
+    }),
+
+  // ─── Get all attempts for a quiz (admin) ───────────────────────────────────
+  allAttempts: protectedProcedure
+    .input(z.object({ quizId: z.number() }))
+    .query(async ({ input }) => {
+      const rows = await rawQuery<any>(
+        "SELECT * FROM training_quiz_attempts WHERE quizId = ? ORDER BY completedAt DESC",
+        [input.quizId]
+      );
+      return rows.map((r: any) => ({
+        ...r,
+        answers: typeof r.answers === "string" ? JSON.parse(r.answers) : r.answers,
+      }));
+    }),
+
+  // ─── Quiz stats ────────────────────────────────────────────────────────────
+  stats: protectedProcedure
+    .input(z.object({ quizId: z.number() }))
+    .query(async ({ input }) => {
+      const rows = await rawQuery<any>(
+        `SELECT
+           COUNT(*) as totalAttempts,
+           COUNT(DISTINCT userId) as uniqueUsers,
+           AVG(percentage) as avgScore,
+           MAX(percentage) as highScore,
+           MIN(percentage) as lowScore,
+           SUM(CASE WHEN passed = 1 THEN 1 ELSE 0 END) as passCount,
+           SUM(CASE WHEN passed = 0 THEN 1 ELSE 0 END) as failCount
+         FROM training_quiz_attempts WHERE quizId = ?`,
+        [input.quizId]
+      );
+      return rows[0] || { totalAttempts: 0, uniqueUsers: 0, avgScore: 0, highScore: 0, lowScore: 0, passCount: 0, failCount: 0 };
+    }),
+});

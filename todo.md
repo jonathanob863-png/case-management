@@ -2318,3 +2318,19 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Clean up SOP Bot UI — reorganize SOPs with better categorized layout instead of dumping all under search bar
 - [x] Implement global search across cases, RAZOR, SOPs, and reports (Ctrl+K shortcut) — already built (GlobalSearch.tsx + globalSearch.ts backend)
 - [x] Build ISO audit calendar view showing scheduled/overdue audits by month (done above)
+
+## Follow-ups Batch 2 — April 5, 2026
+
+- [x] 1. RA Sub-Types (TRA / ERA) — already implemented
+- [x] 2. Training Plan Enhancements — already implemented
+- [x] 3. Project Dashboard → Reports Integration — already implemented
+- [x] 4. AI Bots Powered by SOPs — already implemented
+- [x] 5. Weekly Recap Automation — already implemented
+- [x] 6. Team Updates Hub — already implemented
+- [x] 7. Case Management product picker — already implemented
+- [x] 8. Email notification to requester on service request submission — added buildSubmissionConfirmationEmail
+- [x] 9. SLA Escalation fix — fixed double-destructure bug on rawQuery
+- [x] 10. Background Investigations workspace — already implemented
+- [x] 11. T&D Dashboard — already exists
+- [x] 12. Training quizzes — added training_quizzes + training_quiz_attempts tables, full CRUD router, quiz builder/taker/results frontend, 11 vitest tests
+- [x] 13. Color palette tightening — added standardised status-badge, priority-dot, section-gap, data-table utility classes

@@ -313,6 +313,92 @@
   .accent-top {
     border-top: 2px solid var(--primary);
   }
+
+  /* ── Standardised status badges — uniform sizing ─────────────────────────── */
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+  .status-badge-sm {
+    padding: 1px 6px;
+    font-size: 10px;
+  }
+  .status-badge-lg {
+    padding: 3px 10px;
+    font-size: 12px;
+  }
+
+  /* Status badge colours — light theme */
+  .status-open       { background: oklch(0.520 0.200 250 / 10%); color: oklch(0.480 0.180 250); }
+  .status-active     { background: oklch(0.520 0.160 145 / 10%); color: oklch(0.440 0.140 145); }
+  .status-pending    { background: oklch(0.600 0.180 65 / 10%);  color: oklch(0.520 0.160 65);  }
+  .status-closed     { background: oklch(0.500 0.010 250 / 10%); color: oklch(0.440 0.010 250); }
+  .status-critical   { background: oklch(0.530 0.220 27 / 10%);  color: oklch(0.480 0.200 27);  }
+  .status-info       { background: oklch(0.560 0.160 160 / 10%); color: oklch(0.480 0.140 160); }
+  .status-draft      { background: oklch(0.540 0.180 300 / 10%); color: oklch(0.480 0.160 300); }
+
+  /* Dark workspace overrides */
+  .dark-workspace .status-open     { background: oklch(0.620 0.230 250 / 15%); color: oklch(0.720 0.180 250); }
+  .dark-workspace .status-active   { background: oklch(0.680 0.180 145 / 15%); color: oklch(0.760 0.150 145); }
+  .dark-workspace .status-pending  { background: oklch(0.720 0.190 65 / 15%);  color: oklch(0.800 0.160 65);  }
+  .dark-workspace .status-closed   { background: oklch(0.540 0.012 250 / 15%); color: oklch(0.640 0.012 250); }
+  .dark-workspace .status-critical { background: oklch(0.580 0.240 27 / 15%);  color: oklch(0.700 0.200 27);  }
+  .dark-workspace .status-info     { background: oklch(0.680 0.180 160 / 15%); color: oklch(0.760 0.150 160); }
+  .dark-workspace .status-draft    { background: oklch(0.680 0.200 300 / 15%); color: oklch(0.760 0.160 300); }
+
+  /* ── Priority indicators ─────────────────────────────────────────────────── */
+  .priority-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .priority-critical { background: oklch(0.530 0.220 27);  }
+  .priority-high     { background: oklch(0.600 0.180 35);  }
+  .priority-medium   { background: oklch(0.600 0.180 65);  }
+  .priority-low      { background: oklch(0.520 0.160 145); }
+  .priority-none     { background: oklch(0.500 0.010 250); }
+
+  /* ── Consistent section spacing ──────────────────────────────────────────── */
+  .section-gap       { margin-top: 24px; }
+  .section-gap-sm    { margin-top: 16px; }
+  .section-gap-lg    { margin-top: 32px; }
+
+  /* ── Data table standardisation ──────────────────────────────────────────── */
+  .data-table th {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .data-table td {
+    padding: 10px 12px;
+    font-size: 13px;
+    border-bottom: 1px solid oklch(0 0 0 / 4%);
+    vertical-align: middle;
+  }
+  .dark-workspace .data-table td {
+    border-bottom: 1px solid oklch(1 0 0 / 5%);
+  }
+  .data-table tr:last-child td {
+    border-bottom: none;
+  }
+  .data-table tr:hover td {
+    background: var(--accent);
+  }
 }
 
 /* ── Animations ─────────────────────────────────────────────────────────── */

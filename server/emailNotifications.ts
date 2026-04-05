@@ -339,3 +339,46 @@ export function buildRejectionEmail(params: {
     referenceRef: params.requestRef,
   };
 }
+
+export function buildSubmissionConfirmationEmail(params: {
+  requesterName: string;
+  requesterEmail: string;
+  requestRef: string;
+  requestTypeLabel: string;
+  subjectName?: string;
+  portalUrl: string;
+  statusToken?: string;
+}): EmailNotificationPayload {
+  const trackingUrl = params.statusToken
+    ? `${params.portalUrl}/service-requests/track?ref=${params.requestRef}&token=${params.statusToken}`
+    : `${params.portalUrl}/service-requests`;
+  const subject = `[TriveraCore] Request Received — ${params.requestRef}`;
+  const bodyText = [
+    `Dear ${params.requesterName},`,
+    ``,
+    `Thank you for submitting your service request. Here are the details:`,
+    ``,
+    `Reference: ${params.requestRef}`,
+    `Request Type: ${params.requestTypeLabel}`,
+    params.subjectName ? `Subject: ${params.subjectName}` : null,
+    `Status: Pending Approval`,
+    ``,
+    `Your request has been received and is awaiting review by the operations team. You will be notified once it has been approved or if further information is required.`,
+    ``,
+    `You can track the status of your request at:`,
+    trackingUrl,
+    ``,
+    `If you have any questions, please contact your intelligence team directly.`,
+    ``,
+    `TriveraCore — Intelligence Operations Platform`,
+  ].filter(l => l !== null).join("\n");
+
+  return {
+    to: params.requesterEmail,
+    toName: params.requesterName,
+    subject,
+    bodyText,
+    eventType: "sr_status_change",
+    referenceRef: params.requestRef,
+  };
+}

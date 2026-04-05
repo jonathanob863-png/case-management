@@ -2137,6 +2137,78 @@ export type TrainingPlanDay = typeof trainingPlanDays.$inferSelect;
 export type InsertTrainingPlanDay = typeof trainingPlanDays.$inferInsert;
 
 
+// ─── TRAINING QUIZZES & ASSESSMENTS ───────────────────────────────────────────────────────
+
+export const trainingQuizzes = mysqlTable("training_quizzes", {
+  id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
+  /** Quiz title */
+  title: varchar("title", { length: 512 }).notNull(),
+  /** Description / instructions */
+  description: text("description"),
+  /** Linked SOP ID (optional) */
+  sopId: int("sopId"),
+  /** Linked training plan ID (optional) */
+  planId: int("planId"),
+  /** Category: sop_knowledge, tool_proficiency, process_compliance, scenario_based */
+  category: mysqlEnum("category", ["sop_knowledge", "tool_proficiency", "process_compliance", "scenario_based"]).notNull().default("sop_knowledge"),
+  /** Questions as JSON array */
+  questions: json("questions").$type<{
+    id: number;
+    question: string;
+    type: "multiple_choice" | "true_false" | "short_answer";
+    options?: string[];
+    correctAnswer: string;
+    explanation?: string;
+    points: number;
+  }[]>().notNull(),
+  /** Passing score percentage (0-100) */
+  passingScore: int("passingScore").notNull().default(80),
+  /** Time limit in minutes (0 = no limit) */
+  timeLimitMinutes: int("timeLimitMinutes").notNull().default(0),
+  /** Whether quiz can be retaken */
+  allowRetake: boolean("allowRetake").notNull().default(true),
+  /** Max retake attempts (0 = unlimited) */
+  maxAttempts: int("maxAttempts").notNull().default(3),
+  /** Status */
+  status: mysqlEnum("status", ["draft", "active", "archived"]).notNull().default("draft"),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type TrainingQuiz = typeof trainingQuizzes.$inferSelect;
+export type InsertTrainingQuiz = typeof trainingQuizzes.$inferInsert;
+
+export const trainingQuizAttempts = mysqlTable("training_quiz_attempts", {
+  id: int("id").autoincrement().primaryKey(),
+  quizId: int("quizId").notNull(),
+  userId: int("userId").notNull(),
+  userName: varchar("userName", { length: 256 }).notNull(),
+  /** Answers as JSON array */
+  answers: json("answers").$type<{
+    questionId: number;
+    answer: string;
+    correct: boolean;
+    pointsEarned: number;
+  }[]>().notNull(),
+  /** Total score achieved */
+  score: int("score").notNull().default(0),
+  /** Max possible score */
+  maxScore: int("maxScore").notNull().default(0),
+  /** Percentage score */
+  percentage: int("percentage").notNull().default(0),
+  /** Whether the attempt passed */
+  passed: boolean("passed").notNull().default(false),
+  /** Time taken in seconds */
+  timeTakenSeconds: int("timeTakenSeconds"),
+  /** Attempt number for this user+quiz */
+  attemptNumber: int("attemptNumber").notNull().default(1),
+  startedAt: timestamp("startedAt").defaultNow().notNull(),
+  completedAt: timestamp("completedAt"),
+});
+export type TrainingQuizAttempt = typeof trainingQuizAttempts.$inferSelect;
+export type InsertTrainingQuizAttempt = typeof trainingQuizAttempts.$inferInsert;
+
 // ─── PROJECT DASHBOARD ───────────────────────────────────────────────────────
 export const projects = mysqlTable("projects", {
   id: int("id").autoincrement().primaryKey(),
