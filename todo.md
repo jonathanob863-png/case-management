@@ -2297,3 +2297,15 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Update CSS font-family variables in index.css
 - [x] Update landing page heading classes to use new serif font
 - [x] Verify visual contrast across landing page and dashboard
+
+## Project Dashboard → Reports Integration (Apr 2026)
+- [ ] Add project progress section to T&D weekly recap generator
+- [ ] Add project data to scheduled weekly recap email
+- [ ] Add project summary section to report exports (Google Docs / HTML)
+- [ ] Include project milestones, completions, and overdue items in recap narrative
+
+## Unified Recap & Reports (Apr 2026)
+- [x] Add T&D task data into the main weekly recap (one unified report)
+- [x] Add project data into the main weekly recap
+- [x] Each section (T&D, Projects, Cases/Operations) can print its own standalone report
+- [x] Consolidate so there's one recap generation that covers everything

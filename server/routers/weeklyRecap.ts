@@ -181,6 +181,103 @@ async function gatherRegionData(region: string, weekStart: string, weekEnd: stri
     [region, `%-W%`]
   );
 
+  // Project Dashboard data
+  let projectsCompleted: any[] = [];
+  let projectsActive: any[] = [];
+  let projectsOverdue: any[] = [];
+  let projectTasksCompleted: any[] = [];
+  try {
+    projectsCompleted = await rawQuery(
+      `SELECT p.name, p.category, p.status, p.priority, p.assignee, p.progress,
+              p.completedAt
+       FROM projects p
+       WHERE p.status = 'completed'
+         AND DATE(p.completedAt) BETWEEN ? AND ?
+       ORDER BY p.completedAt DESC`,
+      [weekStart, weekEnd]
+    );
+
+    projectsActive = await rawQuery(
+      `SELECT p.name, p.category, p.status, p.priority, p.assignee, p.progress,
+              p.dueDate,
+              (SELECT COUNT(*) FROM project_tasks pt WHERE pt.projectId = p.id) as totalTasks,
+              (SELECT COUNT(*) FROM project_tasks pt WHERE pt.projectId = p.id AND pt.completed = 1) as doneTasks
+       FROM projects p
+       WHERE p.status IN ('planning', 'active', 'on_hold')
+       ORDER BY p.priority DESC, p.dueDate ASC`
+    );
+
+    projectsOverdue = await rawQuery(
+      `SELECT p.name, p.category, p.status, p.priority, p.assignee, p.progress,
+              p.dueDate
+       FROM projects p
+       WHERE p.status IN ('planning', 'active')
+         AND p.dueDate IS NOT NULL AND p.dueDate < CURDATE()
+       ORDER BY p.dueDate ASC`
+    );
+
+    projectTasksCompleted = await rawQuery(
+      `SELECT pt.title, p.name as projectName, p.category
+       FROM project_tasks pt
+       JOIN projects p ON pt.projectId = p.id
+       WHERE pt.completed = 1
+         AND DATE(pt.updatedAt) BETWEEN ? AND ?
+       ORDER BY pt.updatedAt DESC
+       LIMIT 20`,
+      [weekStart, weekEnd]
+    );
+  } catch {
+    // projects tables may not exist yet — gracefully degrade
+  }
+
+  // T&D task data for unified recap
+  let tdTasksCompleted: any[] = [];
+  let tdTasksActive: any[] = [];
+  let tdHoursSummary: any = {};
+  try {
+    tdTasksCompleted = await rawQuery(
+      `SELECT t.name, t.assignee, t.status, t.hoursSpent, t.priority, t.category
+       FROM td_tasks t
+       WHERE t.status = 'completed'
+         AND t.weekKey = ?
+       ORDER BY t.name ASC`,
+      [(() => {
+        const d = new Date(weekStart + "T00:00:00Z");
+        const dayNum = d.getUTCDay() || 7;
+        d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+        const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+        const weekNo = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+        return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+      })()]
+    );
+
+    tdTasksActive = await rawQuery(
+      `SELECT t.name, t.assignee, t.status, t.hoursSpent, t.priority, t.category
+       FROM td_tasks t
+       WHERE t.status IN ('todo', 'in_progress', 'blocked')
+       ORDER BY t.priority DESC, t.name ASC
+       LIMIT 20`
+    );
+
+    const tdHoursRows = await rawQuery(
+      `SELECT SUM(hoursSpent) as totalHours, COUNT(*) as taskCount,
+              SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completedCount
+       FROM td_tasks
+       WHERE weekKey = ?`,
+      [(() => {
+        const d = new Date(weekStart + "T00:00:00Z");
+        const dayNum = d.getUTCDay() || 7;
+        d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+        const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+        const weekNo = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+        return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+      })()]
+    );
+    tdHoursSummary = tdHoursRows[0] || {};
+  } catch {
+    // td_tasks table may not exist yet
+  }
+
   return {
     completedCases,
     openCases,
@@ -191,6 +288,13 @@ async function gatherRegionData(region: string, weekStart: string, weekEnd: stri
     productBreakdown,
     monitoringCount: (monitoringCount[0] as any)?.cnt || 0,
     scorecardData,
+    projectsCompleted,
+    projectsActive,
+    projectsOverdue,
+    projectTasksCompleted,
+    tdTasksCompleted,
+    tdTasksActive,
+    tdHoursSummary,
   };
 }
 
@@ -344,6 +448,18 @@ Write in a professional, factual tone using markdown formatting. The report shou
 
 7. **Regional SDM PHC vs AHC Audit Summary**
    - Table: Analyst | Working Days | PHC | AHC | TIS | Comments
+
+8. **T&D Operations Summary**
+   - T&D tasks completed this week with hours
+   - Active/blocked T&D tasks
+   - Total T&D hours logged
+
+9. **Projects & Operations Dashboard**
+   - Projects completed this week (by category)
+   - Active projects with progress % and task completion
+   - Overdue projects requiring attention
+   - Key project tasks completed this week
+   - Category breakdown (T&D, Audits, Reviews, SOPs, Compliance, Training, Process Improvements)
 
 Keep the report data-driven and actionable. Use actual numbers from the data provided.
 If data is sparse, note it professionally and focus on what is available.
@@ -551,6 +667,126 @@ Do NOT include any client-specific branding — this is a white-label report.`
       await rawExecute(`UPDATE automated_reports SET content=? WHERE id=?`, [input.content, input.id]);
       return { success: true };
     }),
+
+  // Generate a standalone section report (T&D, Projects, or Cases/Operations)
+  generateSectionReport: protectedProcedure
+    .input(z.object({
+      section: z.enum(["td", "projects", "cases"]),
+      region: z.string().min(1).max(64).default("EMEA"),
+      scheduleType: z.enum(["24_7", "mon_fri"]).default("24_7"),
+      weekOffset: z.number().default(0),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const tz = REGION_TIMEZONES[input.region] || "UTC";
+      const refDate = new Date();
+      if (input.weekOffset !== 0) {
+        refDate.setDate(refDate.getDate() + input.weekOffset * 7);
+      }
+      const { weekStart, weekEnd, weekLabel } = getWeekBoundaries(refDate, tz, input.scheduleType);
+      const regionData = await gatherRegionData(input.region, weekStart, weekEnd);
+
+      const sectionPrompts: Record<string, { systemPrompt: string; dataContext: string; title: string }> = {
+        td: {
+          title: `T&D Operations Report — ${input.region} — ${weekLabel}`,
+          systemPrompt: `You are a T&D operations manager generating a standalone T&D section report.
+Write in a professional, factual tone using markdown. Include:
+1. **T&D Summary** — Total tasks, completed count, hours logged
+2. **Completed Tasks** — List with assignee, category, and hours
+3. **Active/In-Progress Tasks** — Status, assignee, blockers
+4. **Blocked Items** — Any tasks needing attention
+5. **Recommendations** — Suggestions for next week
+Keep it data-driven. Do NOT include client-specific branding.`,
+          dataContext: `T&D Tasks This Week: ${regionData.tdHoursSummary?.taskCount ?? 0} total, ${regionData.tdHoursSummary?.completedCount ?? 0} completed
+Total T&D Hours: ${regionData.tdHoursSummary?.totalHours ?? 0}h
+
+Completed T&D Tasks (${regionData.tdTasksCompleted.length}):
+${regionData.tdTasksCompleted.map((t: any) => `  - ${t.name} (${t.category || "General"}) — Assignee: ${t.assignee || "Unassigned"}, Hours: ${t.hoursSpent ?? 0}h`).join("\n") || "  (none)"}
+
+Active/Blocked T&D Tasks (${regionData.tdTasksActive.length}):
+${regionData.tdTasksActive.map((t: any) => `  - ${t.name} (${t.category || "General"}) — Status: ${t.status}, Assignee: ${t.assignee || "Unassigned"}, Hours: ${t.hoursSpent ?? 0}h`).join("\n") || "  (none)"}`,
+        },
+        projects: {
+          title: `Projects & Operations Report — ${input.region} — ${weekLabel}`,
+          systemPrompt: `You are a project operations manager generating a standalone Projects report.
+Write in a professional, factual tone using markdown. Include:
+1. **Projects Summary** — Total active, completed this week, overdue
+2. **Completed Projects** — Name, category, assignee
+3. **Active Projects** — Progress %, task completion, status, due date
+4. **Overdue Projects** — Name, due date, progress, assignee (flag urgency)
+5. **Task Completions** — Key tasks completed this week by project
+6. **Category Breakdown** — T&D, Audits, Reviews, SOPs, Compliance, Training, Process Improvements
+7. **Recommendations** — Priorities for next week
+Keep it data-driven. Do NOT include client-specific branding.`,
+          dataContext: `Projects Completed This Week: ${regionData.projectsCompleted.length}
+${regionData.projectsCompleted.map((p: any) => `  - ${p.name} (${p.category}) — Assignee: ${p.assignee || "Unassigned"}, Priority: ${p.priority}`).join("\n") || "  (none)"}
+
+Active Projects: ${regionData.projectsActive.length}
+${regionData.projectsActive.map((p: any) => `  - ${p.name} (${p.category}) — ${p.progress ?? 0}% complete, ${p.doneTasks ?? 0}/${p.totalTasks ?? 0} tasks done, Status: ${p.status}, Due: ${p.dueDate || "No date"}`).join("\n") || "  (none)"}
+
+Overdue Projects: ${regionData.projectsOverdue.length}
+${regionData.projectsOverdue.map((p: any) => `  - ${p.name} (${p.category}) — Due: ${p.dueDate}, Progress: ${p.progress ?? 0}%, Assignee: ${p.assignee || "Unassigned"}`).join("\n") || "  (none)"}
+
+Project Tasks Completed This Week: ${regionData.projectTasksCompleted.length}
+${regionData.projectTasksCompleted.map((t: any) => `  - ${t.title} (Project: ${t.projectName}, Category: ${t.category})`).join("\n") || "  (none)"}`,
+        },
+        cases: {
+          title: `Cases & Operations Report — ${input.region} — ${weekLabel}`,
+          systemPrompt: `You are a senior operations manager generating a standalone Cases/Operations report.
+Write in a professional, factual tone using markdown. Include:
+1. **Cases Summary** — Completed, open, high priority counts
+2. **Completed Cases** — Reference, title, analyst, AHC/PHC, priority
+3. **Open Cases** — Status, analyst, hours logged
+4. **High Priority Cases** — Flagged items needing attention
+5. **Product Breakdown** — Cases by product/template type
+6. **Hours Analysis** — Total hours, analyst breakdown, capacity utilisation
+7. **PHC vs AHC Audit** — Analyst performance table
+8. **Recommendations** — Priorities and actions for next week
+Keep it data-driven. Do NOT include client-specific branding.`,
+          dataContext: (() => {
+            const hs = regionData.hoursSummary as any;
+            return `Completed Cases (${regionData.completedCases.length}):
+${regionData.completedCases.map((c: any) => `  - ${c.caseRef}: ${c.title} (${c.template || "N/A"}) — Analyst: ${c.analyst || "Unassigned"}, AHC: ${c.ahc ?? 0}h, PHC: ${c.phc ?? 0}h`).join("\n") || "  (none)"}
+
+Open Cases (${regionData.openCases.length}):
+${regionData.openCases.slice(0, 15).map((c: any) => `  - ${c.caseRef}: ${c.title} — Status: ${c.status}, Analyst: ${c.analyst || "Unassigned"}, AHC: ${c.ahc ?? 0}h`).join("\n") || "  (none)"}
+
+High Priority Cases (${regionData.highPriCases.length}):
+${regionData.highPriCases.map((c: any) => `  - ${c.caseRef}: ${c.title} — Analyst: ${c.analyst || "Unassigned"}, Status: ${c.status}`).join("\n") || "  (none)"}
+
+Hours Summary:
+Analysts: ${hs.analystCount ?? 0}
+Available Hours: ${(hs.totalAvail ?? 0).toFixed?.(1) || 0}h
+Logged Hours: ${(hs.totalLogged ?? 0).toFixed?.(1) || 0}h
+
+Analyst Hours:
+${regionData.analystHours.map((a: any) => `  - ${a.analystName}: Available ${a.availableHours ?? 0}h, Logged ${a.loggedHours ?? 0}h`).join("\n") || "  (none)"}
+
+Product Breakdown:
+${regionData.productBreakdown.map((p: any) => `  - ${p.template || "Unknown"}: ${p.cnt} cases, AHC: ${p.totalAhc ?? 0}h, PHC: ${p.totalPhc ?? 0}h`).join("\n") || "  (none)"}
+
+PHC vs AHC Audit:
+${regionData.phcAhcAudit.map((a: any) => `  - ${a.analystName}: Working Days: ${a.workingDays ?? 0}, PHC: ${a.totalPhc ?? 0}h, AHC: ${a.totalAhc ?? 0}h`).join("\n") || "  (none)"}`;
+          })(),
+        },
+      };
+
+      const sectionConfig = sectionPrompts[input.section];
+      const llmResponse = await invokeLLM({
+        messages: [
+          { role: "system", content: sectionConfig.systemPrompt },
+          { role: "user", content: `Generate a ${sectionConfig.title} for the period ${weekStart} to ${weekEnd}:\n\n${sectionConfig.dataContext}` },
+        ],
+      });
+
+      const content = llmResponse.choices[0]?.message?.content || "Report generation failed.";
+
+      const result = await rawExecute(
+        `INSERT INTO automated_reports (reportType, title, periodStart, periodEnd, status, content, generatedBy, createdBy) VALUES (?,?,?,?,?,?,?,?)`,
+        [`section_${input.section}`, sectionConfig.title, weekStart, weekEnd, "draft", content, ctx.user.name || "System", ctx.user.id]
+      );
+
+      return { id: result.insertId, title: sectionConfig.title, content, weekLabel, weekStart, weekEnd };
+    }),
 });
 
 // ─── Build recap data context ─────────────────────────────────────────────────
@@ -634,6 +870,29 @@ ${analystList}
 
 === PHC vs AHC AUDIT ===
 ${phcAhcList}
+
+=== T&D OPERATIONS ===
+T&D Tasks This Week: ${rd.tdHoursSummary?.taskCount ?? 0} total, ${rd.tdHoursSummary?.completedCount ?? 0} completed
+Total T&D Hours: ${rd.tdHoursSummary?.totalHours ?? 0}h
+
+Completed T&D Tasks (${rd.tdTasksCompleted.length}):
+${rd.tdTasksCompleted.map((t: any) => `  - ${t.name} (${t.category || "General"}) \u2014 Assignee: ${t.assignee || "Unassigned"}, Hours: ${t.hoursSpent ?? 0}h`).join("\n") || "  (none)"}
+
+Active/Blocked T&D Tasks (${rd.tdTasksActive.length}):
+${rd.tdTasksActive.slice(0, 10).map((t: any) => `  - ${t.name} (${t.category || "General"}) \u2014 Status: ${t.status}, Assignee: ${t.assignee || "Unassigned"}, Hours: ${t.hoursSpent ?? 0}h`).join("\n") || "  (none)"}
+
+=== PROJECTS & OPERATIONS ===
+Projects Completed This Week: ${rd.projectsCompleted.length}
+${rd.projectsCompleted.map((p: any) => `  - ${p.name} (${p.category}) — Assignee: ${p.assignee || "Unassigned"}, Priority: ${p.priority}`).join("\n") || "  (none)"}
+
+Active Projects: ${rd.projectsActive.length}
+${rd.projectsActive.slice(0, 10).map((p: any) => `  - ${p.name} (${p.category}) — ${p.progress ?? 0}% complete, ${p.doneTasks ?? 0}/${p.totalTasks ?? 0} tasks done, Status: ${p.status}, Due: ${p.dueDate || "No date"}`).join("\n") || "  (none)"}
+
+Overdue Projects: ${rd.projectsOverdue.length}
+${rd.projectsOverdue.map((p: any) => `  - ${p.name} (${p.category}) — Due: ${p.dueDate}, Progress: ${p.progress ?? 0}%, Assignee: ${p.assignee || "Unassigned"}`).join("\n") || "  (none)"}
+
+Project Tasks Completed This Week: ${rd.projectTasksCompleted.length}
+${rd.projectTasksCompleted.slice(0, 10).map((t: any) => `  - ${t.title} (Project: ${t.projectName}, Category: ${t.category})`).join("\n") || "  (none)"}
   `.trim();
 }
 
@@ -686,7 +945,8 @@ export async function checkRecapSchedules(): Promise<void> {
             role: "system",
             content: `You are a senior operations manager generating a comprehensive weekly recap report.
 Write in a professional, factual tone using markdown. Include: Weekly Summary, Key Metrics, Quality Summary, 
-Completed Products Dashboard, Hours Breakdown, Analyst Hours, PHC vs AHC Audit.
+Completed Products Dashboard, Hours Breakdown, Analyst Hours, PHC vs AHC Audit, and Projects & Operations Dashboard.
+Include project completions, active projects with progress, overdue items, and task completions by category.
 Keep it data-driven and actionable. Do NOT include any client-specific branding.`
           },
           {

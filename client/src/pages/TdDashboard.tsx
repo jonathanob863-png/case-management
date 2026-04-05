@@ -55,6 +55,18 @@ export default function TdDashboard() {
     onError: (err) => toast.error("Slides export failed: " + err.message),
   });
 
+  const sectionReportMut = trpc.weeklyRecap.generateSectionReport.useMutation({
+    onSuccess: (data) => {
+      const printWindow = window.open("", "_blank");
+      if (printWindow) {
+        printWindow.document.write(`<html><head><title>${data.title}</title><style>body{font-family:Inter,sans-serif;max-width:800px;margin:40px auto;padding:0 20px;color:#1e293b;line-height:1.6}h1,h2,h3{font-family:'Playfair Display',serif}h1{font-size:24px;border-bottom:2px solid #10b981;padding-bottom:12px}h2{font-size:18px;color:#10b981;margin-top:24px}pre{white-space:pre-wrap;word-wrap:break-word;font-family:Inter,sans-serif;font-size:14px}.header{background:linear-gradient(135deg,#10b981,#14b8a6);color:white;padding:24px 32px;border-radius:8px;margin-bottom:24px}.footer{text-align:center;color:#94a3b8;font-size:12px;margin-top:40px;padding-top:16px;border-top:1px solid #e2e8f0}@media print{.no-print{display:none}}</style></head><body><div class="header"><h1 style="color:white;border:none;padding:0;margin:0">${data.title}</h1><p style="margin:8px 0 0;opacity:0.85">${data.weekStart} to ${data.weekEnd}</p></div><button class="no-print" onclick="window.print()" style="background:#10b981;color:white;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;margin-bottom:16px">Print Report</button><pre>${(String(data.content || "")).replace(/</g,"&lt;").replace(/>/g,"&gt;")}</pre><div class="footer">Generated via TriveraCore — Intelligence Operations Platform</div></body></html>`);
+        printWindow.document.close();
+      }
+      toast.success("T&D Report generated — print window opened");
+    },
+    onError: (err) => toast.error("Report failed: " + err.message),
+  });
+
   const stats = {
     total: tasks?.length ?? 0,
     completed: tasks?.filter(t => t.status === "completed").length ?? 0,
@@ -78,6 +90,9 @@ export default function TdDashboard() {
         <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={() => recapMut.mutate({ weekKey: new Date().toISOString().slice(0,10), tasks: tasks?.map(t => ({ name: t.name, assignee: t.assignee ?? "", status: t.status ?? "not_started", areaOfFocus: t.areaOfFocus ?? "" })) ?? [] })} disabled={recapMut.isPending}>
             {recapMut.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <RefreshCw className="w-4 h-4 mr-1" />} Generate Recap
+          </Button>
+          <Button size="sm" variant="outline" className="border-emerald-500/50 text-emerald-700 hover:bg-emerald-50 text-xs gap-1.5" onClick={() => sectionReportMut.mutate({ section: "td", region: "EMEA" })} disabled={sectionReportMut.isPending}>
+            {sectionReportMut.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <>🖨️</>} Print T&D Report
           </Button>
           <Dialog open={addOpen} onOpenChange={setAddOpen}>
             <DialogTrigger asChild>

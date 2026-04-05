@@ -7,7 +7,7 @@ import {
   Circle, Clock, AlertTriangle, Archive, Trash2, Loader2, ArrowLeft,
   CalendarDays, User, Flag, MoreHorizontal, ListChecks, BarChart2,
   ChevronDown, CheckSquare, Square, GripVertical, X,
-  GanttChart, FileBarChart, Download, Columns3
+  GanttChart, FileBarChart, Download, Columns3, Printer
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -172,6 +172,18 @@ export default function ProjectDashboard() {
     onSuccess: () => utils.projects.get.invalidate(),
   });
 
+  const projectsReportMut = trpc.weeklyRecap.generateSectionReport.useMutation({
+    onSuccess: (data) => {
+      const printWindow = window.open("", "_blank");
+      if (printWindow) {
+        printWindow.document.write(`<html><head><title>${data.title}</title><style>body{font-family:Inter,sans-serif;max-width:800px;margin:40px auto;padding:0 20px;color:#1e293b;line-height:1.6}h1,h2,h3{font-family:'Playfair Display',serif}h1{font-size:24px;border-bottom:2px solid #10b981;padding-bottom:12px}h2{font-size:18px;color:#10b981;margin-top:24px}pre{white-space:pre-wrap;word-wrap:break-word;font-family:Inter,sans-serif;font-size:14px}.header{background:linear-gradient(135deg,#10b981,#14b8a6);color:white;padding:24px 32px;border-radius:8px;margin-bottom:24px}.footer{text-align:center;color:#94a3b8;font-size:12px;margin-top:40px;padding-top:16px;border-top:1px solid #e2e8f0}@media print{.no-print{display:none}}</style></head><body><div class="header"><h1 style="color:white;border:none;padding:0;margin:0">${data.title}</h1><p style="margin:8px 0 0;opacity:0.85">${data.weekStart} to ${data.weekEnd}</p></div><button class="no-print" onclick="window.print()" style="background:#10b981;color:white;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;margin-bottom:16px">Print Report</button><pre>${(String(data.content || "")).replace(/</g,"&lt;").replace(/>/g,"&gt;")}</pre><div class="footer">Generated via TriveraCore — Intelligence Operations Platform</div></body></html>`);
+        printWindow.document.close();
+      }
+      toast.success("Projects Report generated — print window opened");
+    },
+    onError: (err: any) => toast.error("Report failed: " + err.message),
+  });
+
   // ── Filtered projects ────────────────────────────────────────────────────
   const projects = projectsQuery.data ?? [];
   const filtered = useMemo(() => {
@@ -225,9 +237,20 @@ export default function ProjectDashboard() {
             Manage operational projects across T&D, Audits, Reviews, SOPs, and more
           </p>
         </div>
-        <Button onClick={() => setShowNewDialog(true)} className="bg-emerald-600 hover:bg-emerald-700">
-          <Plus className="w-4 h-4 mr-2" /> New Project
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="border-emerald-500/50 text-emerald-400 hover:bg-emerald-500/10"
+            onClick={() => projectsReportMut.mutate({ section: "projects", region: "EMEA" })}
+            disabled={projectsReportMut.isPending}
+          >
+            {projectsReportMut.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Printer className="w-4 h-4 mr-2" />} Print Report
+          </Button>
+          <Button onClick={() => setShowNewDialog(true)} className="bg-emerald-600 hover:bg-emerald-700">
+            <Plus className="w-4 h-4 mr-2" /> New Project
+          </Button>
+        </div>
       </div>
 
       {/* Stats Bar */}

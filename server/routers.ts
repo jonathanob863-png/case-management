@@ -974,10 +974,50 @@ export const appRouter = router({
         const taskSummary = input.tasks.map((t: any) =>
           `- ${t.name} (${t.assignee ?? "unassigned"}) — Status: ${t.status}, Hours: ${t.hoursSpent ?? 0}h`
         ).join("\n");
+
+        // Gather project data for the recap
+        let projectSection = "";
+        try {
+          const { rawQuery: rq } = await import("./rawDb");
+          const activeProjects = await rq(
+            `SELECT p.name, p.category, p.status, p.priority, p.assignee, p.progress,
+                    p.dueDate,
+                    (SELECT COUNT(*) FROM project_tasks pt WHERE pt.projectId = p.id) as totalTasks,
+                    (SELECT COUNT(*) FROM project_tasks pt WHERE pt.projectId = p.id AND pt.completed = 1) as doneTasks
+             FROM projects p
+             WHERE p.status IN ('planning', 'active', 'on_hold')
+             ORDER BY p.priority DESC, p.dueDate ASC`
+          );
+          const completedProjects = await rq(
+            `SELECT p.name, p.category, p.assignee FROM projects p
+             WHERE p.status = 'completed'
+             ORDER BY p.completedAt DESC LIMIT 5`
+          );
+          const overdueProjects = await rq(
+            `SELECT p.name, p.category, p.dueDate, p.progress, p.assignee FROM projects p
+             WHERE p.status IN ('planning', 'active') AND p.dueDate IS NOT NULL AND p.dueDate < CURDATE()
+             ORDER BY p.dueDate ASC`
+          );
+
+          const activeSummary = activeProjects.map((p: any) =>
+            `  - ${p.name} (${p.category}) — ${p.progress ?? 0}% complete, ${p.doneTasks ?? 0}/${p.totalTasks ?? 0} tasks, Status: ${p.status}, Due: ${p.dueDate || "TBD"}`
+          ).join("\n") || "  (none)";
+          const completedSummary = completedProjects.map((p: any) =>
+            `  - ${p.name} (${p.category}) — Assignee: ${p.assignee || "Unassigned"}`
+          ).join("\n") || "  (none)";
+          const overdueSummary = overdueProjects.map((p: any) =>
+            `  - ${p.name} (${p.category}) — Due: ${p.dueDate}, Progress: ${p.progress ?? 0}%`
+          ).join("\n") || "  (none)";
+
+          projectSection = `\n\nProjects & Operations:\nActive Projects (${activeProjects.length}):\n${activeSummary}\n\nRecently Completed Projects:\n${completedSummary}\n\nOverdue Projects (${overdueProjects.length}):\n${overdueSummary}`;
+        } catch {
+          // projects tables may not exist yet
+        }
+
         const response = await invokeLLM({
           messages: [
-            { role: "system", content: "You are a T&D operations assistant. Generate a concise, professional weekly recap summary for the team manager based on the task data provided. Format it clearly with sections for completed work, in-progress items, and any blockers." },
-            { role: "user", content: `Week: ${input.weekKey}\n\nTasks:\n${taskSummary}\n\nGenerate a weekly recap.` },
+            { role: "system", content: "You are a T&D operations assistant. Generate a concise, professional weekly recap summary for the team manager based on the task data provided. Format it clearly with sections for completed work, in-progress items, blockers, and a Projects & Operations section covering active projects, completions, and overdue items by category (T&D, Audits, Reviews, SOPs, Compliance, Training, Process Improvements)." },
+            { role: "user", content: `Week: ${input.weekKey}\n\nTasks:\n${taskSummary}${projectSection}\n\nGenerate a weekly recap.` },
           ],
         });
         return { recap: response.choices[0]?.message?.content ?? "" };
