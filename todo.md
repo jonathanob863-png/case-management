@@ -2074,3 +2074,104 @@ Analysts and managers can register office locations and individual people (trave
 - [x] FinancialIntelligence.tsx already handles loading inline with isFetching
 - [x] PlatformDocs.tsx is static documentation — no queries to wrap
 - [x] Add loading skeleton to SubjectMonitoring.tsx (PageLoadingState wrapper)
+
+## Follow-ups (Apr 2026)
+- [ ] Global search — unified search bar across cases, RAZOR entries, SOPs, reports, entities
+- [ ] Audit trail / activity log — centralised page showing who changed what and when
+- [ ] Report PDF export — download drafted reports as PDF from Reports dashboard
+
+## SOPs for All Report Types (Apr 2026)
+- [ ] Read all 8 Google Docs to extract SOPs, products, and training structures
+- [ ] Build SOPs for IR, DDRS (4 sub-reports), ORP, RA, FinCrime, Crypto
+- [ ] Merge new SOPs with existing SOPs in the platform (deduplicate)
+- [ ] Mirror all products from docs into platform and vice versa
+
+## DDRS 4-in-1 Fix (Apr 2026)
+- [ ] Update DDRS report structure to support 4 sub-reports as per SOP
+
+## Training Centre Rebuild (Apr 2026)
+- [ ] Rebuild Training Centre with review → practice assignments → quizzes structure
+- [ ] Must pass quizzes to complete each product training section
+- [ ] Build automated training plan generator (input: trainee details, mentor, plan length 4/8/12 weeks)
+- [ ] Auto-generate day-by-day schedule: Mon-Fri, 8hr days with 1hr break
+- [ ] Map review sessions, practice assignments, quizzes across full training period
+- [ ] Support 4-week, 8-week, and 12-week plan durations
+
+## DDRS Restructure — 4 Separate Report Types (Apr 2026)
+- [x] Restructure DDRS from single report type into 4 separate templates: Individual, Entity, Affiliations, Human Rights
+- [x] Added ddrsType column + sectionResponses/sectionCompleted JSON columns (single table approach)
+- [x] Entity sections: Executive Summary, Company Profile, Risk Profile
+- [x] Affiliations sections: Current, Past, Past Notorious, LinkedIn Appendix
+- [x] Human Rights sections: Executive Summary, Company Profile, HR Specialized Analysis, HR Issues, Risk Profile
+- [x] Update DDRS router to handle all 4 report types with separate CRUD
+- [x] Update caseToReport router to offer 4 DDRS sub-types when DDRS is selected
+- [x] Update DDRS frontend page with type selector and type-specific form sections
+- [x] Update PDF export to handle all 4 DDRS report types
+- [x] Update global search to index all 4 DDRS types
+- [x] Create SOPs for each of the 4 DDRS report types
+
+## Follow-up Features Completion (Apr 2026)
+- [ ] Verify and fix global search implementation
+- [ ] Build audit trail page pulling from audit_logs table
+- [ ] Verify and fix PDF export for all report types
+
+## SOP Creation for All Report Types (Apr 2026)
+- [x] Create SOP: Investigation Reports (IR)
+- [x] Create SOP: DDRS Individual
+- [x] Create SOP: DDRS Entity
+- [x] Create SOP: DDRS Affiliations
+- [x] Create SOP: DDRS Human Rights
+- [x] Create SOP: Online Risk Profiles (ORP)
+- [x] Create SOP: Risk Assessments (RA)
+- [x] Create SOP: Financial Crime Reports
+- [x] Create SOP: Crypto Investigation Reports
+- [x] Seed all SOPs into platform sops table
+
+## Automated Training Centre (Apr 2026)
+- [x] Create training_plans table (trainee, mentor, duration, start_date, status)
+- [ ] Create training_schedule_entries table (plan_id, day, date, time_start, time_end, activity_type, module, description)
+- [ ] Create training_assignments table (plan_id, title, type, module, due_date, status, score)
+- [ ] Create training_quizzes table (plan_id, module, questions JSON, passing_score, attempts, best_score, status)
+- [x] Build trainingPlans router (create, generate schedule, list, get, update status)
+- [x] Build auto-generator: input trainee/mentor/duration → Mon-Fri schedule, 8hr days, 1hr break
+- [ ] Map product modules across training period (ORP, DDRS types, IR, RA, FinCrime, Crypto, Monitoring)
+- [ ] Include review sessions, practice assignments, and quizzes in generated schedule
+- [x] Build Training Centre frontend page with plan creation wizard
+- [x] Build Training Plan detail view with calendar/timeline of scheduled activities
+- [ ] Build assignment submission and quiz taking interfaces
+
+## Dual-Purpose SOP/WI System (Apr 2026)
+- [ ] Add trainingEstimateMins and trainingOrder fields to sops table
+- [x] Tag each SOP with toolKey (ddrs_entity, ddrs_individual, ddrs_affiliations, ddrs_human_rights, ir, orp, ra, fincrime, crypto, monitoring, etc.)
+- [x] SOPs serve as both operational reference AND training curriculum
+- [x] Training plan generator pulls relevant SOPs based on selected tools
+- [x] Auto-schedule SOPs across 5-day Mon-Fri, 8hr days (9am-5pm), 1hr lunch break
+- [x] Trainee daily view shows SOP links as learning material
+- [x] Track progress: trainee marks SOPs as read/completed
+- [x] Seed comprehensive SOPs for all 4 DDRS types + other report types
+
+## SOP/WI Overhaul — Based on Original 8 Shared Documents (Apr 2026)
+- [x] Re-read all 8 original shared documents from Google Drive
+- [x] Extract SOP/WI structure, sections, and content from originals
+- [x] Strip all team names (Meta, GS, IIC) — replace with generic/TriveraCore references
+- [x] Update report delivery method: portal link download instead of email
+- [ ] Extract language/prompt data for AI integration (SOP bot + AI assistant)
+- [x] Rewrite existing SOPs following the original document structure
+- [x] Create new SOPs/WIs for tools that don't have one yet
+- [x] Create 4 separate DDRS SOPs (Individual, Entity, Affiliations, Human Rights)
+- [ ] Update SOP bot and AI assistant with language document prompts
+- [x] Build automated Training Plan generator powered by the new SOPs/WIs
+
+## RA Sub-Types (TRA / ERA) — Same Pattern as DDRS
+- [ ] Add raType column to risk_assessment_reports (tra / era)
+- [ ] Update RA frontend to offer TRA and ERA as selectable sub-types with different section configs
+- [ ] Update RA router to handle raType
+- [ ] Update RA SOP to reflect TRA and ERA as separate templates
+
+## Automated Training Plan Generator (Apr 2026)
+- [x] Create training_plans and training_plan_days tables (schema + migration)
+- [x] Build training plan backend router (create, list, get, updateProgress, generatePlan)
+- [x] Build auto-generator logic: pull SOPs by toolKey, schedule across 5-day Mon-Fri 8hr days with 1hr break
+- [x] Build Training Centre frontend page with plan creation wizard
+- [x] Build day-by-day schedule view with SOP links and progress tracking
+- [x] Build trainee progress dashboard

@@ -58,6 +58,9 @@ export const sops = mysqlTable("sops", {
   driveUrl: varchar("driveUrl", { length: 1024 }),
   version: varchar("version", { length: 32 }),
   owner: varchar("owner", { length: 128 }),
+  sopType: varchar("sopType", { length: 32 }).default("sop"),  // sop | wi | guide
+  toolKey: varchar("toolKey", { length: 128 }),  // links SOP to platform tool for training
+  estimatedMinutes: int("estimatedMinutes").default(60),  // estimated time to study for training
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   deletedAt: timestamp("deletedAt"),
@@ -592,12 +595,17 @@ export const ddrsReports = mysqlTable("ddrs_reports", {
   caseId: int("caseId"),
   caseRef: varchar("caseRef", { length: 64 }),
   subjectName: varchar("subjectName", { length: 512 }).notNull(),
+  /** DDRS report type: individual | entity | affiliations | human_rights */
+  ddrsType: varchar("ddrsType", { length: 32 }).notNull().default("entity"),
   reportType: mysqlEnum("reportType", ["Standard", "Enhanced", "Expedited", "Continuous"]).default("Standard"),
   company: varchar("company", { length: 512 }),
   region: varchar("region", { length: 128 }),
   workflowStatus: mysqlEnum("workflowStatus", ["analyst_draft", "sme_review", "analyst_accept", "ready"]).default("analyst_draft"),
   riskRating: mysqlEnum("riskRating", ["Low", "Medium", "High", "Critical"]).default("Medium"),
-  // Section content (JSON stored as text)
+  // Section content stored as JSON text — keys match the section IDs per ddrsType
+  sectionResponses: json("sectionResponses").$type<Record<string, string>>(),
+  sectionCompleted: json("sectionCompleted").$type<Record<string, boolean>>(),
+  // Legacy flat fields (kept for backward compat)
   corporateNotes: text("corporateNotes"),
   financialNotes: text("financialNotes"),
   legalNotes: text("legalNotes"),
@@ -607,7 +615,7 @@ export const ddrsReports = mysqlTable("ddrs_reports", {
   pepsNotes: text("pepsNotes"),
   cyberNotes: text("cyberNotes"),
   execSummary: text("execSummary"),
-  // Section completion flags
+  // Legacy section completion flags (kept for backward compat)
   doneCorporate: boolean("doneCorporate").default(false),
   doneFinancial: boolean("doneFinancial").default(false),
   doneLegal: boolean("doneLegal").default(false),
@@ -618,6 +626,8 @@ export const ddrsReports = mysqlTable("ddrs_reports", {
   doneCyber: boolean("doneCyber").default(false),
   // Metadata
   analyst: varchar("analyst", { length: 256 }),
+  subjectWebsite: varchar("subjectWebsite", { length: 1024 }),
+  reportDate: varchar("reportDate", { length: 32 }),
   timeSpentSeconds: int("timeSpentSeconds").default(0),
   reportUrl: varchar("reportUrl", { length: 1024 }),
   createdBy: int("createdBy"),
@@ -2047,3 +2057,72 @@ export const tenantTemplates = mysqlTable("tenant_templates", {
 });
 export type TenantTemplate = typeof tenantTemplates.$inferSelect;
 export type InsertTenantTemplate = typeof tenantTemplates.$inferInsert;
+
+
+// ─── TRAINING PLANS (Automated) ──────────────────────────────────────────────
+export const trainingPlans = mysqlTable("training_plans", {
+  id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
+  /** Trainee name */
+  traineeName: varchar("traineeName", { length: 256 }).notNull(),
+  /** Trainee user ID (if they have an account) */
+  traineeUserId: int("traineeUserId"),
+  /** Trainer / mentor name */
+  trainerName: varchar("trainerName", { length: 256 }).notNull(),
+  /** Trainer user ID */
+  trainerUserId: int("trainerUserId"),
+  /** Role level: analyst, senior_analyst, specialist */
+  roleLevel: varchar("roleLevel", { length: 64 }).notNull().default("analyst"),
+  /** Start date (must be a Monday) */
+  startDate: timestamp("startDate").notNull(),
+  /** Number of training days (default 5 = 1 week Mon-Fri) */
+  totalDays: int("totalDays").notNull().default(5),
+  /** Hours per day (default 8) */
+  hoursPerDay: int("hoursPerDay").notNull().default(8),
+  /** Break duration in minutes (default 60) */
+  breakMinutes: int("breakMinutes").notNull().default(60),
+  /** Selected tool keys for training (JSON array of toolKey strings) */
+  selectedTools: json("selectedTools").$type<string[]>().notNull(),
+  /** Plan status */
+  status: mysqlEnum("status", ["draft", "active", "completed", "cancelled"]).notNull().default("active"),
+  /** Overall progress percentage (0-100) */
+  progress: int("progress").notNull().default(0),
+  /** Notes */
+  notes: text("notes"),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type TrainingPlan = typeof trainingPlans.$inferSelect;
+export type InsertTrainingPlan = typeof trainingPlans.$inferInsert;
+
+export const trainingPlanDays = mysqlTable("training_plan_days", {
+  id: int("id").autoincrement().primaryKey(),
+  planId: int("planId").notNull(),
+  /** Day number (1-based) */
+  dayNumber: int("dayNumber").notNull(),
+  /** Date for this training day */
+  date: timestamp("date").notNull(),
+  /** Day label (e.g., "Monday — Day 1") */
+  dayLabel: varchar("dayLabel", { length: 128 }).notNull(),
+  /** Schedule blocks as JSON array */
+  scheduleBlocks: json("scheduleBlocks").$type<{
+    startTime: string;
+    endTime: string;
+    duration: number; // minutes
+    type: "training" | "break" | "briefing" | "practice" | "assessment";
+    title: string;
+    sopId: number | null;
+    sopTitle: string | null;
+    description: string;
+    completed: boolean;
+  }[]>().notNull(),
+  /** Day status */
+  status: mysqlEnum("status", ["upcoming", "in_progress", "completed"]).notNull().default("upcoming"),
+  /** Trainer notes for this day */
+  trainerNotes: text("trainerNotes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type TrainingPlanDay = typeof trainingPlanDays.$inferSelect;
+export type InsertTrainingPlanDay = typeof trainingPlanDays.$inferInsert;

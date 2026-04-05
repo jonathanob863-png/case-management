@@ -4,6 +4,9 @@
 **Owner:** Security Operations — Financial Crime Team  
 **Last Reviewed:** Q1 2026  
 **Classification:** Confidential  
+**Tool Key:** fcr
+**SOP Type:** sop
+**Estimated Minutes:** 180
 **Applies To:** All analysts producing Financial Crime Reports
 
 ---

@@ -106,6 +106,7 @@ export const caseToReportRouter = router({
       reportType: z.enum(["ir", "ddrs", "orp", "ra", "fincrime", "crypto"]),
       aiPreDraft: z.boolean().default(false),
       raSubType: z.enum(["TRA", "ERA"]).optional(),
+      ddrsSubType: z.enum(["individual", "entity", "affiliations", "human_rights"]).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
@@ -148,10 +149,13 @@ export const caseToReportRouter = router({
         }
 
         case "ddrs": {
-          reportRef = "DDRS_" + nanoid(8).toUpperCase();
+          const ddrsType = input.ddrsSubType ?? "entity";
+          const typePrefix: Record<string, string> = { individual: 'IND', entity: 'ENT', affiliations: 'AFF', human_rights: 'HRA' };
+          reportRef = `DDRS_${typePrefix[ddrsType] ?? 'ENT'}_${nanoid(6).toUpperCase()}`;
           const fields: any = {
             reportRef,
             subjectName: caseData.title,
+            ddrsType,
             caseId: input.caseId,
             caseRef: caseData.caseRef,
             region: caseData.region ?? "",
@@ -166,7 +170,7 @@ export const caseToReportRouter = router({
           await db.insert(ddrsReports).values(fields);
           const rows = await db.select().from(ddrsReports).where(eq(ddrsReports.reportRef, reportRef)).limit(1);
           reportId = rows[0].id;
-          reportUrl = `/ddrs-report?id=${reportId}`;
+          reportUrl = `/ddrs-report?id=${reportId}&type=${ddrsType}`;
           break;
         }
 

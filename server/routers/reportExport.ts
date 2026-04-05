@@ -140,7 +140,7 @@ export const reportExportRouter = router({
     }),
 
   /**
-   * Export a Due Diligence Report as PDF
+   * Export a Due Diligence Report as PDF — supports all 4 DDRS types
    */
   exportDdrs: protectedProcedure
     .input(z.object({ id: z.number() }))
@@ -148,26 +148,73 @@ export const reportExportRouter = router({
       const report = await fetchDdrsReport(input.id);
       if (!report) throw new TRPCError({ code: "NOT_FOUND", message: "Report not found" });
 
+      const ddrsType = report.ddrsType || "entity";
+      const typeLabels: Record<string, string> = {
+        entity: "Entity Due Diligence",
+        individual: "Individual Due Diligence",
+        affiliations: "Affiliations Due Diligence",
+        human_rights: "Human Rights Due Diligence",
+      };
+
       const doc = createStyledPdf();
-      addHeader(doc, `Due Diligence: ${report.subjectName || "Unknown"}`, `DDRS Report #${report.id}`);
-      addMetaRow(doc, "Status", report.status);
+      addHeader(doc, `${typeLabels[ddrsType] || "Due Diligence"}: ${report.subjectName || "Unknown"}`, `${report.reportRef || `DDRS #${report.id}`}`);
+      addMetaRow(doc, "Report Type", typeLabels[ddrsType] || ddrsType);
+      addMetaRow(doc, "Status", report.workflowStatus || report.status);
       addMetaRow(doc, "Analyst", report.analyst);
-      addMetaRow(doc, "Subject Type", report.subjectType);
+      addMetaRow(doc, "Region", report.region);
+      addMetaRow(doc, "Risk Rating", report.riskRating);
       addMetaRow(doc, "Created", report.createdAt ? new Date(report.createdAt).toLocaleDateString() : null);
       doc.moveDown(0.8);
-      addSection(doc, "Executive Summary", report.executiveSummary);
-      addSection(doc, "Corporate Structure", report.corporateStructure);
-      addSection(doc, "Financial Analysis", report.financialAnalysis);
-      addSection(doc, "Regulatory Compliance", report.regulatoryCompliance);
-      addSection(doc, "Media & Reputation", report.mediaReputation);
-      addSection(doc, "Risk Assessment", report.riskAssessment);
+
+      // Legacy fields (for older reports)
+      addSection(doc, "Executive Summary", report.execSummary);
+      addSection(doc, "Corporate Notes", report.corporateNotes);
+      addSection(doc, "Reputational Notes", report.reputationalNotes);
+      addSection(doc, "Financial Notes", report.financialNotes);
+      addSection(doc, "Regulatory Notes", report.regulatoryNotes);
       addSection(doc, "Recommendations", report.recommendations);
+
+      // New JSON-based section responses (for reports created with the 4-type builder)
+      let sectionData: Record<string, string> = {};
+      try {
+        if (report.sectionResponses) {
+          sectionData = typeof report.sectionResponses === "string" ? JSON.parse(report.sectionResponses) : report.sectionResponses;
+        }
+      } catch { /* ignore parse errors */ }
+
+      // Section labels per type
+      const sectionLabels: Record<string, Record<string, string>> = {
+        entity: {
+          exec_summary: "Executive Summary", company_profile: "Company Profile",
+          risk_profile: "Risk Profile", appendix: "Appendix",
+        },
+        individual: {
+          exec_summary: "Executive Summary", individual_profile: "Individual Profile",
+          risk_profile: "Risk Profile", appendix: "Appendix",
+        },
+        affiliations: {
+          current_affiliations: "Current Affiliations", past_affiliations: "Past Affiliations",
+          past_notorious: "Past Notorious Affiliations", linkedin_appendix: "LinkedIn Appendix",
+        },
+        human_rights: {
+          exec_summary: "Executive Summary", company_profile: "Company Profile",
+          hr_specialized: "Human Rights Specialized Analysis", hr_issues: "Human Rights Related Issues",
+          risk_profile: "Risk Profile", appendix: "Appendix",
+        },
+      };
+
+      const labels = sectionLabels[ddrsType] || sectionLabels.entity;
+      for (const [key, label] of Object.entries(labels)) {
+        addSection(doc, label, sectionData[key] || null);
+      }
+
       addFooter(doc);
 
       const buffer = await pdfToBuffer(doc);
-      const key = `exports/ddrs-${report.id}-${nanoid(6)}.pdf`;
+      const typePrefix = { entity: "ENT", individual: "IND", affiliations: "AFF", human_rights: "HRA" }[ddrsType] || "DDRS";
+      const key = `exports/ddrs-${typePrefix}-${report.id}-${nanoid(6)}.pdf`;
       const { url } = await storagePut(key, buffer, "application/pdf");
-      return { url, filename: `DDRS-Report-${report.subjectName || report.id}.pdf` };
+      return { url, filename: `DDRS-${typePrefix}-${report.subjectName || report.id}.pdf` };
     }),
 
   /**

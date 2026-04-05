@@ -1,200 +1,222 @@
-# Investigation Report (IR) — Standard Operating Procedure & Working Instructions
+# Investigation Report (IR) — Standard Operating Procedure
 
-**Version:** 2.2  
-**Owner:** Security Operations — Investigations Team  
-**Last Reviewed:** Q1 2026  
-**Classification:** Internal Use Only  
-**Applies To:** All analysts producing formal Investigation Reports
+**Version:** 3.0
+**Owner:** Security Operations
+**Last Reviewed:** Q2 2026
+**Classification:** Internal Use Only
+**Applies To:** All analysts producing Investigation Reports
+**Tool Key:** ir
+**SOP Type:** sop
+**Estimated Minutes:** 180
 
 ---
 
 ## 1. Purpose
 
-An Investigation Report (IR) is the formal record of a completed or ongoing investigation. It documents the scope, methodology, findings, evidence, and conclusions of an investigation into an incident, allegation, or area of concern. It is the primary deliverable for complex cases requiring a structured, defensible record.
+An Investigation Report (IR) is a comprehensive intelligence product that documents the findings of a structured investigation into a specific subject, incident, or allegation. It is the most detailed report type produced by the team and follows a rigorous research, analysis, and review process. The IR is produced within TriveraCore using the Investigation Report module.
 
 ---
 
-## 2. When to Raise an IR
+## 2. Scope
+
+This SOP applies to all analysts responsible for producing Investigation Reports. It covers the end-to-end process from scoping the investigation through to delivering the completed report.
+
+---
+
+## 3. Roles and Responsibilities
+
+| Role | Responsibility |
+|------|---------------|
+| Lead Analyst | Scope the investigation. Conduct primary research. Draft all report sections. Manage evidence chain. Submit for review. |
+| Supporting Analyst | Assist with specific research tasks as delegated by the lead. |
+| Senior Analyst / SME | Review report for accuracy, completeness, and analytical rigour. Provide feedback. Advance workflow. |
+| Manager / RTL | Approve investigation scope. Oversee quality control. Authorise final delivery. Escalate legal or compliance issues. |
+
+---
+
+## 4. When to Raise an IR
 
 Raise an IR when:
-- A case has been escalated from Case Management to formal investigation status
-- A serious incident (fraud, data breach, misconduct, threat) requires formal documentation
-- Legal, compliance, or regulatory proceedings may follow
-- A client has commissioned a formal investigation
-- An internal matter requires a documented, defensible record
-- A RAZOR intelligence item has been escalated to a full investigation
+- A case has been escalated from Case Management to formal investigation status.
+- A serious incident (fraud, data breach, misconduct, threat) requires formal documentation.
+- Legal, compliance, or regulatory proceedings may follow.
+- A client has commissioned a formal investigation.
+- An internal matter requires a documented, defensible record.
+- A RAZOR intelligence item has been escalated to a full investigation.
 
-**Do not raise an IR** for:
-- Routine monitoring alerts (use Monitoring Escalation)
-- Standard due diligence checks (use DDRS)
-- Informal enquiries that do not meet the threshold for formal investigation
+Do not raise an IR for:
+- Routine monitoring alerts (use Monitoring Escalation).
+- Standard due diligence checks (use DDRS).
+- Routine digital footprint assessments (use ORP).
+- Informal enquiries that do not meet the threshold for formal investigation.
 
 ---
 
-## 3. Required Information Before Starting
+## 5. Required Information Before Starting
 
 | Field | Required | Notes |
 |-------|----------|-------|
-| Case reference number | ✅ | Must be linked to an active CMS case |
-| Investigation type | ✅ | Fraud / Data Breach / Misconduct / Threat / Other |
-| Subject(s) of investigation | ✅ | Full names and roles |
-| Date of incident / discovery | ✅ | |
-| Reporting party | ✅ | Who raised the original concern |
-| Investigating analyst | ✅ | Named analyst responsible for the IR |
-| Senior reviewer | ✅ | Must be assigned before starting |
-| Legal hold status | ✅ | Is evidence subject to legal hold? |
+| Case reference number | Yes | Must be linked to an active CMS case |
+| Investigation type | Yes | Fraud, Data Breach, Misconduct, Threat, Other |
+| Subject(s) of investigation | Yes | Full names and roles |
+| Date of incident / discovery | Yes | When the matter was identified |
+| Reporting party | Yes | Who raised the original concern |
+| Investigating analyst | Yes | Named analyst responsible for the IR |
+| Senior reviewer | Yes | Must be assigned before starting |
+| Legal hold status | Yes | Is evidence subject to legal hold? |
+| GDPR lawful basis | Yes | Must be confirmed before starting |
 
 ---
 
-## 4. Step-by-Step Completion Guide
+## 6. Process Steps
 
-### Step 1 — Open the Report
-1. Navigate to **Reports Dashboard → New Report → Investigation Report (IR)**.
-2. Link the report to the relevant CMS case using the Case Reference field.
-3. Enter all subject details and investigation metadata.
-4. Set classification to **Confidential** minimum — upgrade to **Restricted** if legal proceedings are anticipated.
-5. Assign the Senior Reviewer before proceeding.
+### 6.1 Create a New Investigation Report
 
-### Step 2 — Define the Scope
-1. Write a clear, concise scope statement: what is being investigated, who is involved, and what time period is covered.
-2. Document what is explicitly **out of scope** to prevent scope creep.
-3. Obtain written approval of the scope from the Senior Reviewer before proceeding.
-4. Note any limitations (e.g., unavailable evidence, uncooperative parties, jurisdictional constraints).
+1. Navigate to the **Investigation Report** module from the sidebar menu.
+2. Click the **+ New Report** button.
+3. In the creation dialog, enter:
+   - **Case Name** (required) — descriptive name for the investigation.
+   - **Subject Name** — the individual or entity being investigated.
+   - **Priority** — toggle high priority if urgent.
+4. Click **Create**. The system assigns a unique reference (e.g., IR-0001).
 
-### Step 3 — Evidence Collection & Preservation
-1. Identify all potential evidence sources: digital records, communications, financial data, witness accounts, CCTV, system logs.
-2. Collect evidence in a forensically sound manner where possible — do not alter original evidence.
-3. Apply a legal hold to all relevant data if legal proceedings are anticipated.
-4. Log every piece of evidence in the Evidence Register: description, source, date collected, chain of custody.
-5. Store evidence in the designated secure evidence repository — not on personal drives or email.
-6. Photograph or screenshot digital evidence with timestamps.
+### 6.2 Complete Report Sections
 
-### Step 4 — Witness Interviews (if applicable)
-1. Obtain authorisation from the Senior Reviewer before conducting any interviews.
-2. Prepare a structured interview plan with key questions.
-3. Conduct interviews with a second analyst present where possible.
-4. Record notes contemporaneously — do not rely on memory.
-5. Obtain a signed witness statement where appropriate.
-6. Do not disclose the identities of other witnesses or the full scope of the investigation to interviewees.
+The Investigation Report has nine sections. Each section has a rich text editor with AI writing assistance and archive capability. Complete each section in order:
 
-### Step 5 — Timeline Reconstruction
-1. Build a chronological timeline of events from the evidence collected.
-2. Note the source of each timeline entry.
-3. Identify any gaps in the timeline and document efforts to fill them.
-4. Highlight key events that are directly relevant to the investigation findings.
+**Section 1: Executive Summary**
+Write a concise overview of the investigation, including the purpose, key findings, and conclusions. This section should stand alone — a reader should understand the investigation's outcome from the executive summary alone.
 
-### Step 6 — Analysis & Findings
-1. Analyse the evidence against the investigation scope.
-2. For each finding, state:
-   - What happened
-   - When it happened
-   - Who was involved
-   - What evidence supports this finding
-   - The significance of the finding
-3. Distinguish clearly between **confirmed facts**, **reasonable inferences**, and **unverified allegations**.
-4. Do not present inference or opinion as established fact.
-5. Note any exculpatory evidence (evidence that contradicts or mitigates the findings).
+**Section 2: Background and Scope**
+Document the background to the investigation: what triggered it, what questions it seeks to answer, and the boundaries of the investigation scope. Include any terms of reference agreed with the requester. Document what is explicitly out of scope to prevent scope creep. Note any limitations (e.g., unavailable evidence, uncooperative parties, jurisdictional constraints).
 
-### Step 7 — AI Section Writer
-1. Use **Generate with AI** to produce a structured draft for each section.
-2. The AI will synthesise the case data and produce a narrative draft.
-3. **Critically review every paragraph** — AI drafts must be verified against the evidence.
-4. Add evidence references for every factual claim.
-5. Ensure the AI has not introduced any inaccurate or fabricated details.
+**Section 3: Methodology**
+Describe the research methods used: which OSINT sources were consulted, what databases were searched, what time period was covered, and any limitations or constraints on the research.
 
-### Step 8 — Conclusions
-1. State clearly whether the allegation or concern has been:
-   - **Substantiated** — evidence supports the finding
-   - **Partially substantiated** — some evidence supports, some does not
-   - **Unsubstantiated** — insufficient evidence to support the finding
-   - **Inconclusive** — investigation could not reach a conclusion
-2. Summarise the key findings that led to this conclusion.
-3. Note any matters that require further investigation.
+**Section 4: Subject Profile**
+Provide a detailed profile of the investigation subject (individual or entity). Include biographical or corporate information, known associations, and any prior intelligence held.
 
-### Step 9 — Recommendations
-1. Provide specific, actionable recommendations based on the findings:
-   - Disciplinary action
-   - Regulatory referral
-   - Law enforcement referral
-   - Process improvements
-   - Enhanced monitoring
-   - Training requirements
-2. Assign each recommendation to a responsible owner with a target completion date.
+**Section 5: Findings**
+Present the investigation findings in a structured, evidence-based format. Organise findings by theme or chronology. For each finding, cite the source and date. Distinguish clearly between confirmed facts, reasonable inferences, and unverified allegations. Note any exculpatory evidence.
 
-### Step 10 — Risk Rating
+**Section 6: Analysis**
+Provide analytical assessment of the findings. Draw connections between data points. Assess the significance and reliability of the evidence. Identify patterns, trends, or anomalies. Apply structured analytical techniques where appropriate.
+
+**Section 7: Risk Assessment**
+Assess the risk implications of the findings. Categorise risks by type (reputational, legal, financial, operational, physical). Rate each risk by likelihood and impact. Provide an overall risk rating.
+
+**Section 8: Conclusions**
+State clearly whether the allegation or concern has been substantiated, partially substantiated, unsubstantiated, or inconclusive. Summarise the key findings that led to this conclusion. Note any matters that require further investigation.
+
+**Section 9: Recommendations**
+Provide specific, actionable recommendations based on the conclusions. Recommendations should be proportionate to the risk level and practical to implement. Suggest follow-up actions, monitoring requirements, or escalation paths as appropriate. Assign each recommendation to a responsible owner with a target completion date where possible.
+
+### 6.3 Using the AI Writing Assistant
+
+Each section editor includes an AI writing assistant:
+1. Write your initial content in the section.
+2. Click the **AI** button (brain icon) in the section toolbar.
+3. Select an action: Grammar check, Spelling check, or Improve sentence structure.
+4. Review the AI suggestion and accept or reject it.
+5. The AI drafts must be critically reviewed against the evidence — do not accept AI-generated content without verification.
+
+### 6.4 Archive Section Snapshots
+
+Before making significant changes to a section, use the **Archive** button to save a snapshot. This creates a versioned backup that can be restored from the archive history drawer.
+
+### 6.5 Mark Sections as Complete
+
+Click the checkbox next to each section header as you complete it. The progress indicator updates to show completion percentage.
+
+### 6.6 Set the Risk Rating
+
 | Rating | Criteria |
 |--------|----------|
-| **Low** | Minor procedural breach, no financial loss, no external impact. |
-| **Medium** | Policy violation, limited financial loss, or reputational risk. |
-| **High** | Significant financial loss, regulatory breach, or serious misconduct. |
-| **Critical** | Criminal activity, major regulatory breach, or significant reputational damage. |
+| Low | Minor procedural breach, no financial loss, no external impact |
+| Medium | Policy violation, limited financial loss, or reputational risk |
+| High | Significant financial loss, regulatory breach, or serious misconduct |
+| Critical | Criminal activity, major regulatory breach, or significant reputational damage |
 
 ---
 
-## 5. Required Fields Checklist
+## 7. Workflow and Review Process
 
-- [ ] Case reference number linked
-- [ ] Investigation type and scope defined and approved
-- [ ] All subjects identified and recorded
-- [ ] Evidence register completed with chain of custody
-- [ ] Legal hold status confirmed
-- [ ] Timeline reconstructed with source references
-- [ ] Findings documented with evidence references
-- [ ] Confirmed facts distinguished from inferences
-- [ ] Conclusions stated (substantiated / unsubstantiated / inconclusive)
-- [ ] Recommendations written with owners and target dates
-- [ ] Risk rating assigned with justification
-- [ ] All sources cited with URLs and access dates
-- [ ] GDPR lawful basis documented
-- [ ] Classification assigned
-- [ ] Analyst name and date recorded
-- [ ] Senior Reviewer assigned
+The IR follows a nine-stage case workflow:
+
+| Stage | Description |
+|-------|-------------|
+| Requested | Service request submitted and pending approval |
+| GDPR Confirmed | Lawful basis confirmed and documented |
+| Assigned | Lead analyst assigned |
+| Scoping | Investigation scope and objectives defined |
+| Research | Deep investigation and evidence gathering |
+| Analysis | Evidence analysis and findings synthesis |
+| Drafting | Investigation report being written |
+| QC Review | Quality control and legal review |
+| Delivered | Report delivered to requester |
+
+The internal report workflow follows four stages: Analyst Draft, SME Review, Analyst Accept, Ready for Completion.
+
+### 7.1 Review Checklist
+
+- All nine sections are complete with substantive content.
+- Scope was followed and any deviations are documented.
+- Methodology section clearly describes sources and limitations.
+- Findings are evidence-based with source citations.
+- Confirmed facts are clearly distinguished from inferences.
+- Analysis draws meaningful conclusions from the evidence.
+- Risk assessment is structured and proportionate.
+- Conclusions answer the investigation questions and are supported by the evidence.
+- Recommendations are specific and actionable.
+- Writing follows the style guide (active voice, British English).
+- No team names or sensitive operational details are included.
+- GDPR compliance is maintained throughout.
+
+### 7.2 Legal Review
+
+All High and Critical rated IRs must be reviewed by Legal before delivery. Legal review focuses on:
+- Whether conclusions are defensible.
+- Whether evidence handling meets legal standards.
+- Whether any regulatory notification obligations are triggered.
 
 ---
 
-## 6. Quality Assurance & Review
+## 8. Evidence Handling
 
-### 6.1 Self-Review
-- Every factual claim must have an evidence reference
-- Confirmed facts must be clearly distinguished from inferences
-- Conclusions must be consistent with the evidence presented
-- Recommendations must be specific and actionable
-
-### 6.2 Senior Review (Mandatory for all IRs)
-1. Senior Reviewer checks the scope was followed
-2. Verifies evidence references are valid
-3. Confirms conclusions are supported by the evidence
-4. Reviews recommendations for appropriateness and proportionality
-5. Signs off before any distribution
-
-### 6.3 Legal Review (Required for High and Critical)
-All High and Critical rated IRs must be reviewed by Legal before distribution.
+- Identify all potential evidence sources: digital records, communications, financial data, witness accounts, system logs.
+- Collect evidence in a forensically sound manner — do not alter original evidence.
+- Apply a legal hold to all relevant data if legal proceedings are anticipated.
+- Log every piece of evidence: description, source, date collected, chain of custody.
+- Store evidence in the designated secure repository — not on personal drives or email.
 
 ---
 
-## 7. Sign-Off & Distribution
+## 9. Delivery
 
-1. Senior Reviewer must formally approve the report before distribution.
+1. Senior Reviewer must formally approve the report before delivery.
 2. Legal must approve High and Critical rated reports.
-3. Distribution is restricted to named authorised recipients only.
-4. All IRs must be distributed via encrypted email or secure file transfer.
-5. Log all distributions in the case record.
-6. Do not share via personal email, messaging apps, or unsecured channels.
+3. Click the **Export PDF** button in the report toolbar.
+4. The system generates a formatted PDF and uploads it to secure storage.
+5. The requester receives a notification with a portal link to view and download the report.
+6. The report status is updated to "Delivered" in the Case Management System.
+7. All deliveries are logged in the case record.
+
+Reports are delivered through the portal notification and download system. They are not emailed directly.
 
 ---
 
-## 8. GDPR Compliance
+## 10. GDPR Compliance
 
 - **Lawful Basis:** IRs involving personal data typically rely on legitimate interests or legal obligation. Document the basis before starting.
 - **Data Minimisation:** Include only personal data necessary for the investigation.
 - **Accuracy:** All personal data must be accurate and current.
 - **Special Category Data:** If the investigation involves health, religion, ethnicity, or other special category data, obtain DPO sign-off before processing.
-- **Retention:** IRs are retained for 7 years, then securely deleted.
+- **Retention:** Follow the organisation's data retention policy.
 - **Subject Rights:** If a subject requests access to the report, escalate to the DPO and Legal immediately. Do not share directly.
 
 ---
 
-## 9. Escalation Paths
+## 11. Escalation Paths
 
 | Situation | Action |
 |-----------|--------|
@@ -207,26 +229,33 @@ All High and Critical rated IRs must be reviewed by Legal before distribution.
 
 ---
 
-## 10. Turnaround Times & SLAs
+## 12. Common Pitfalls
 
-| Priority | SLA |
-|----------|-----|
-| Standard | Per case timeline (agreed at scope approval) |
-| Regulatory deadline | As specified by regulator |
-| Legal proceedings | As directed by Legal |
-
----
-
-## 11. Related Documents
-
-- Case Management SOP
-- Due Diligence Report (DDRS) SOP
-- Risk Assessment (RA) SOP
-- Evidence Handling Policy
-- Data Breach Response Plan
-- GDPR Data Processing Register
-- Legal Hold Policy
+- Starting research before the investigation scope is agreed — always confirm terms of reference first.
+- Presenting findings without analysis — raw data is not intelligence; always provide analytical assessment.
+- Failing to distinguish between verified facts and unverified allegations.
+- Not documenting the methodology — reviewers and readers need to understand how the investigation was conducted.
+- Writing conclusions that are not supported by the documented evidence.
+- Providing vague recommendations — recommendations should be specific and actionable.
 
 ---
 
-*For queries about this SOP, contact the Security Operations team.*
+## 13. Related Documents
+
+- SOP: Online Risk Profile (ORP)
+- SOP: Due Diligence Report — Individual (DDRS-IND)
+- SOP: Due Diligence Report — Entity (DDRS-ENT)
+- SOP: Case Management
+- SOP: Risk Assessment (RA)
+- Guide: Writing Style and Language Standards
+
+---
+
+## 14. Revision History
+
+| Version | Date | Changes | Prepared By |
+|---------|------|---------|-------------|
+| 1.0 | Q1 2025 | Initial creation | Security Operations |
+| 2.0 | Q4 2025 | Updated for TriveraCore platform | Security Operations |
+| 2.2 | Q1 2026 | Added evidence handling and legal review sections | Security Operations |
+| 3.0 | Q2 2026 | Revised to reflect current portal workflow, AI assistant, and export process | Security Operations |

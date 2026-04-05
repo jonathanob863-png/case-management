@@ -12,7 +12,7 @@ const TYPE_CONFIG: Record<string, { icon: typeof Search; color: string; label: s
   razor: { icon: AlertTriangle, color: "text-amber-400", label: "RAZOR" },
   sop: { icon: BookOpen, color: "text-green-400", label: "SOP" },
   ir_report: { icon: FileText, color: "text-purple-400", label: "IR Report" },
-  ddrs_report: { icon: Briefcase, color: "text-cyan-400", label: "DDRS" },
+  ddrs_report: { icon: Briefcase, color: "text-cyan-400", label: "DDRS" },  // typeLabel from backend includes sub-type
   orp: { icon: Eye, color: "text-orange-400", label: "ORP" },
   service_request: { icon: ClipboardList, color: "text-teal-400", label: "Request" },
   entity: { icon: Globe, color: "text-indigo-400", label: "Entity" },
@@ -143,7 +143,7 @@ export function GlobalSearch() {
                 return (
                   <div key={type}>
                     <div className="px-4 py-2 text-xs font-semibold text-foreground/40 uppercase tracking-wider border-b border-white/5">
-                      {config.label}s ({items.length})
+                      {config.label}{items.length !== 1 ? "s" : ""} ({items.length})
                     </div>
                     {items.map((item) => (
                       <button
@@ -154,7 +154,10 @@ export function GlobalSearch() {
                         <Icon size={16} className={`${config.color} shrink-0`} />
                         <div className="flex-1 min-w-0">
                           <div className="text-sm text-foreground truncate">{item.title}</div>
-                          <div className="text-xs text-foreground/40 truncate">{item.subtitle}</div>
+                          <div className="text-xs text-foreground/40 truncate">
+                            {item.typeLabel && item.typeLabel !== config.label && <span className="text-cyan-400/70 mr-1">[{item.typeLabel}]</span>}
+                            {item.subtitle}
+                          </div>
                         </div>
                         {item.status && (
                           <span className={`text-xs px-2 py-0.5 rounded-full shrink-0 ${

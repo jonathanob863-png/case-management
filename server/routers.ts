@@ -78,6 +78,7 @@ import { digitalFootprintRouter } from "./routers/digitalFootprint";
 import { irPlaybooksRouter } from "./routers/irPlaybooks";
 import { caseToReportRouter } from "./routers/caseToReport";
 import { templateManagerRouter } from "./routers/templateManager";
+import { trainingPlanRouter } from "./routers/trainingPlan";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -171,6 +172,7 @@ export const appRouter = router({
   irPlaybooks: irPlaybooksRouter,
   caseToReport: caseToReportRouter,
   templateManager: templateManagerRouter,
+  trainingPlan: trainingPlanRouter,
   ragRecommender: ragRecommenderRouter,
   weeklyRecap: weeklyRecapRouter,
   inquiries: inquiriesRouter,
@@ -2247,15 +2249,16 @@ export const appRouter = router({
   // ─── DDRS REPORTS ───────────────────────────────────────────────────────────
   ddrs: router({
     list: protectedProcedure
-      .input(z.object({ search: z.string().optional() }))
+      .input(z.object({ search: z.string().optional(), ddrsType: z.enum(['individual','entity','affiliations','human_rights']).optional() }))
       .query(async ({ input }) => {
         const db = await getDb(); if (!db) return [];
-        if (input.search) {
-          return db.select().from(ddrsReports).where(
-            or(like(ddrsReports.subjectName, `%${input.search}%`), like(ddrsReports.company, `%${input.search}%`))
-          ).orderBy(desc(ddrsReports.updatedAt));
+        const conditions: any[] = [];
+        if (input.search) conditions.push(or(like(ddrsReports.subjectName, `%${input.search}%`), like(ddrsReports.company, `%${input.search}%`)));
+        if (input.ddrsType) conditions.push(eq(ddrsReports.ddrsType, input.ddrsType));
+        if (conditions.length > 0) {
+          return db.select().from(ddrsReports).where(and(...conditions)).orderBy(desc(ddrsReports.updatedAt)).limit(200);
         }
-        return db.select().from(ddrsReports).orderBy(desc(ddrsReports.updatedAt));
+        return db.select().from(ddrsReports).orderBy(desc(ddrsReports.updatedAt)).limit(200);
       }),
     get: protectedProcedure
       .input(z.object({ id: z.number() }))
@@ -2265,11 +2268,31 @@ export const appRouter = router({
         return rows[0] ?? null;
       }),
     create: protectedProcedure
-      .input(z.object({ subjectName: z.string().min(1), company: z.string().max(1024).optional(), region: z.string().max(1024).optional(), reportType: z.enum(['Standard','Enhanced','Expedited','Continuous']).optional() }))
+      .input(z.object({
+        subjectName: z.string().min(1),
+        ddrsType: z.enum(['individual','entity','affiliations','human_rights']).default('entity'),
+        company: z.string().max(1024).optional(),
+        region: z.string().max(1024).optional(),
+        reportType: z.enum(['Standard','Enhanced','Expedited','Continuous']).optional(),
+        caseId: z.number().optional(),
+        caseRef: z.string().optional(),
+      }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
-        const reportRef = 'DDRS_' + nanoid(8).toUpperCase();
-        await db.insert(ddrsReports).values({ reportRef, subjectName: input.subjectName, company: input.company ?? '', region: input.region ?? '', reportType: input.reportType ?? 'Standard', analyst: ctx.user?.email ?? ctx.user?.name ?? 'unknown', createdBy: ctx.user?.id });
+        const typePrefix = { individual: 'IND', entity: 'ENT', affiliations: 'AFF', human_rights: 'HRA' };
+        const reportRef = `DDRS_${typePrefix[input.ddrsType]}_${nanoid(6).toUpperCase()}`;
+        await db.insert(ddrsReports).values({
+          reportRef,
+          subjectName: input.subjectName,
+          ddrsType: input.ddrsType,
+          company: input.company ?? '',
+          region: input.region ?? '',
+          reportType: input.reportType ?? 'Standard',
+          caseId: input.caseId,
+          caseRef: input.caseRef,
+          analyst: ctx.user?.email ?? ctx.user?.name ?? 'unknown',
+          createdBy: ctx.user?.id,
+        });
         const rows = await db.select().from(ddrsReports).where(eq(ddrsReports.reportRef, reportRef)).limit(1);
         return rows[0];
       }),
@@ -2277,20 +2300,21 @@ export const appRouter = router({
       .input(z.object({
         id: z.number(),
         subjectName: z.string().max(1024).optional(), company: z.string().max(1024).optional(), region: z.string().max(1024).optional(),
+        ddrsType: z.enum(['individual','entity','affiliations','human_rights']).optional(),
         reportType: z.enum(['Standard','Enhanced','Expedited','Continuous']).optional(),
         riskRating: z.enum(['Low','Medium','High','Critical']).optional(),
         workflowStatus: z.enum(['analyst_draft','sme_review','analyst_accept','ready']).optional(),
-        corporateNotes: z.string().max(1024).optional(), financialNotes: z.string().max(1024).optional(), legalNotes: z.string().max(1024).optional(),
-        reputationalNotes: z.string().max(1024).optional(), sanctionsNotes: z.string().max(1024).optional(), adverseMediaNotes: z.string().max(1024).optional(),
-        pepsNotes: z.string().max(1024).optional(), cyberNotes: z.string().max(1024).optional(), execSummary: z.string().max(1024).optional(),
-        doneCorporate: z.boolean().optional(), doneFinancial: z.boolean().optional(), doneLegal: z.boolean().optional(),
-        doneReputational: z.boolean().optional(), doneSanctions: z.boolean().optional(), doneAdverseMedia: z.boolean().optional(),
-        donePeps: z.boolean().optional(), doneCyber: z.boolean().optional(), timeSpentSeconds: z.number().optional(),
+        sectionResponses: z.record(z.string(), z.string()).optional(),
+        sectionCompleted: z.record(z.string(), z.boolean()).optional(),
+        execSummary: z.string().optional(),
+        timeSpentSeconds: z.number().optional(),
+        subjectWebsite: z.string().max(1024).optional(),
+        reportDate: z.string().max(64).optional(),
       }))
       .mutation(async ({ input }) => {
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         const { id, ...updates } = input;
-        await db.update(ddrsReports).set(updates).where(eq(ddrsReports.id, id));
+        await db.update(ddrsReports).set({ ...updates, updatedAt: new Date() } as any).where(eq(ddrsReports.id, id));
         const rows = await db.select().from(ddrsReports).where(eq(ddrsReports.id, id)).limit(1);
         return rows[0];
       }),
@@ -2307,18 +2331,16 @@ export const appRouter = router({
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         const [report] = await db.select().from(ddrsReports).where(eq(ddrsReports.id, input.id)).limit(1);
         if (!report) throw new TRPCError({ code: "NOT_FOUND", message: 'Report not found' });
-        
         const { execSync } = await import('child_process');
         const reportJson = JSON.stringify(report);
         const result = execSync(
           `cd /home/ubuntu/team-portal-showcase && python3 scripts/export_report_to_gdocs.py ddrs '${reportJson.replace(/'/g, "'\\''")}'  2>&1`,
           { encoding: 'utf-8', maxBuffer: 10 * 1024 * 1024 }
         );
-        
         const response = JSON.parse(result);
         await db.insert(reportExports).values({
           reportType: 'ddrs',
-          title: report.subjectName ?? `DDRS #${report.id}`,
+          title: `${report.ddrsType?.toUpperCase() ?? 'DDRS'}: ${report.subjectName ?? `#${report.id}`}`,
           docsUrl: response.url,
           exportedBy: ctx.user.name ?? undefined,
           exportedByEmail: ctx.user.email ?? undefined,
@@ -2329,6 +2351,7 @@ export const appRouter = router({
       .input(z.object({
         report: z.object({
           id: z.number().optional(),
+          ddrsType: z.enum(['individual','entity','affiliations','human_rights']).optional(),
           reportType: z.string().max(1024).optional(),
           subjectName: z.string().max(1024).optional(),
           subjectWebsite: z.string().max(1024).optional(),
@@ -2341,22 +2364,30 @@ export const appRouter = router({
       }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
-        const { id, subjectName, subjectCountry, workflowStage, responses } = input.report;
-        const extras = {
+        const { id, subjectName, subjectCountry, workflowStage, responses, completedSections, ddrsType } = input.report;
+        const updates: any = {
+          subjectName: subjectName ?? '',
           company: subjectName ?? '',
           region: subjectCountry ?? '',
+          subjectWebsite: input.report.subjectWebsite ?? '',
+          reportDate: input.report.reportDate ?? '',
+          sectionResponses: responses ?? {},
+          sectionCompleted: completedSections ?? {},
           execSummary: String(responses?.executive ?? ''),
           corporateNotes: String(responses?.profile ?? ''),
           reputationalNotes: String(responses?.riskprofile ?? ''),
           workflowStatus: (workflowStage ?? 'analyst_draft') as any,
         };
+        if (ddrsType) updates.ddrsType = ddrsType;
         if (id) {
-          await db.update(ddrsReports).set({ subjectName: subjectName ?? '', ...extras, updatedAt: new Date() }).where(eq(ddrsReports.id, id));
+          await db.update(ddrsReports).set({ ...updates, updatedAt: new Date() }).where(eq(ddrsReports.id, id));
           const rows = await db.select().from(ddrsReports).where(eq(ddrsReports.id, id)).limit(1);
           return { report: rows[0] };
         } else {
-          const reportRef = 'DDRS_' + nanoid(8).toUpperCase();
-          await db.insert(ddrsReports).values({ reportRef, subjectName: subjectName ?? 'Untitled', analyst: ctx.user?.email ?? 'unknown', createdBy: ctx.user?.id, ...extras });
+          const typePrefix = { individual: 'IND', entity: 'ENT', affiliations: 'AFF', human_rights: 'HRA' };
+          const prefix = typePrefix[(ddrsType ?? 'entity') as keyof typeof typePrefix] ?? 'ENT';
+          const reportRef = `DDRS_${prefix}_${nanoid(6).toUpperCase()}`;
+          await db.insert(ddrsReports).values({ reportRef, ddrsType: ddrsType ?? 'entity', analyst: ctx.user?.email ?? 'unknown', createdBy: ctx.user?.id, ...updates });
           const rows = await db.select().from(ddrsReports).where(eq(ddrsReports.reportRef, reportRef)).limit(1);
           return { report: rows[0] };
         }

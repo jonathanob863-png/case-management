@@ -681,24 +681,29 @@ setInterval(async () => {
     const { notifyOwner } = await import('./notification.js');
 
     // Get all active cases with due dates
-    const [activeCases] = await rawQuery(
-      `SELECT id, caseRef, title, analyst, region, priority, status, dueDate
-       FROM cases
-       WHERE status NOT IN ('completed', 'archived')
-         AND dueDate IS NOT NULL
-         AND deletedAt IS NULL`
-    ) as any;
+    let activeCases: any[];
+    try {
+      const result = await rawQuery(
+        `SELECT id, caseRef, title, analyst, region, priority, status, dueDate
+         FROM cases
+         WHERE status NOT IN ('completed', 'archived')
+           AND dueDate IS NOT NULL
+           AND deletedAt IS NULL`
+      );
+      activeCases = Array.isArray(result) ? result : [];
+    } catch { activeCases = []; }
 
-    if (!activeCases || activeCases.length === 0) return;
+    if (activeCases.length === 0) return;
 
     const now = Date.now();
     const fourHoursMs = 4 * 60 * 60 * 1000;
 
     // Get recently sent notifications to prevent duplicates
-    const [recentNotifs] = await rawQuery(
-      `SELECT caseId, alertLevel FROM sla_notifications_sent WHERE sentAt > ?`,
-      [now - fourHoursMs]
-    ) as any;
+    let recentNotifs: any[] = [];
+    try {
+      const rn = await rawQuery(`SELECT caseId, alertLevel FROM sla_notifications_sent WHERE sentAt > ?`, [now - fourHoursMs]);
+      recentNotifs = Array.isArray(rn) ? rn : [];
+    } catch { /* table may not exist yet */ }
     const recentSet = new Set(
       (recentNotifs ?? []).map((n: any) => `${n.caseId}:${n.alertLevel}`)
     );

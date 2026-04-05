@@ -24,6 +24,9 @@ interface SopMeta {
   tags: string;
   version: string;
   owner: string;
+  toolKey: string | null;
+  sopType: string;
+  estimatedMinutes: number;
 }
 
 function extractMeta(content: string, filename: string): SopMeta {
@@ -58,7 +61,17 @@ function extractMeta(content: string, filename: string): SopMeta {
   while ((hm = headingRe.exec(content)) !== null) headings.push(hm[1].trim());
   const tags = headings.slice(0, 8).join(", ");
 
-  return { filename, title, category, tags, version, owner };
+  // Extract new metadata fields
+  const toolKeyMatch = content.match(/\*\*Tool Key:\*\*\s*(.+)/);
+  const toolKey = toolKeyMatch ? toolKeyMatch[1].trim() : null;
+
+  const sopTypeMatch = content.match(/\*\*SOP Type:\*\*\s*(.+)/);
+  const sopType = sopTypeMatch ? sopTypeMatch[1].trim() : "sop";
+
+  const estMinMatch = content.match(/\*\*Estimated Minutes:\*\*\s*(\d+)/);
+  const estimatedMinutes = estMinMatch ? parseInt(estMinMatch[1], 10) : 60;
+
+  return { filename, title, category, tags, version, owner, toolKey, sopType, estimatedMinutes };
 }
 
 export async function seedSops(): Promise<void> {
@@ -97,6 +110,9 @@ export async function seedSops(): Promise<void> {
             tags: meta.tags,
             version: meta.version,
             owner: meta.owner,
+            toolKey: meta.toolKey,
+            sopType: meta.sopType,
+            estimatedMinutes: meta.estimatedMinutes,
             updatedAt: new Date(),
           })
           .where(eq(sops.id, existing[0].id));
@@ -110,9 +126,12 @@ export async function seedSops(): Promise<void> {
           tags: meta.tags,
           version: meta.version,
           owner: meta.owner,
-          driveUrl: `file:${filename}`,
-          createdAt: new Date(),
-          updatedAt: new Date(),
+            driveUrl: `file:${filename}`,
+            toolKey: meta.toolKey,
+            sopType: meta.sopType,
+            estimatedMinutes: meta.estimatedMinutes,
+            createdAt: new Date(),
+            updatedAt: new Date(),
         });
         console.log(`[SOP Seed] Inserted: ${meta.title}`);
       }

@@ -649,6 +649,9 @@ export default function TrainingCentre() {
               <a href="/training/tracks" style={{ display: "flex", alignItems: "center", gap: 7, background: s.card, border: `1px solid ${s.border}`, borderRadius: 8, padding: "8px 16px", color: s.muted, textDecoration: "none", fontSize: 13, fontWeight: 500 }}>
                 <BarChart2 style={{ width: 14, height: 14 }} /> Learning Tracks
               </a>
+              <a href="/training/plans" style={{ display: "flex", alignItems: "center", gap: 7, background: "rgba(37,99,235,0.12)", border: "1px solid rgba(37,99,235,0.3)", borderRadius: 8, padding: "8px 16px", color: "#60a5fa", textDecoration: "none", fontSize: 13, fontWeight: 600 }}>
+                <GraduationCap style={{ width: 14, height: 14 }} /> Training Plans
+              </a>
               {isAdminOrManager && (
                 <button onClick={() => setShowLeaderboard(v => !v)} style={{ display: "flex", alignItems: "center", gap: 7, background: showLeaderboard ? "rgba(37,99,235,0.18)" : s.card, border: `1px solid ${showLeaderboard ? "#3b82f6" : s.border}`, borderRadius: 8, padding: "8px 16px", color: showLeaderboard ? "#60a5fa" : s.muted, cursor: "pointer", fontSize: 13, fontWeight: showLeaderboard ? 700 : 500, fontFamily: "inherit" }}>
                   <TrendingUp style={{ width: 14, height: 14 }} /> Team Leaderboard

@@ -75,14 +75,18 @@ const SEARCH_SOURCES = [
   {
     key: "ddrsReports",
     label: "Due Diligence Report",
-    sql: `SELECT id, subjectName, status, analyst, createdAt
-          FROM ddrs_reports WHERE (subjectName LIKE ? OR analyst LIKE ? OR executiveSummary LIKE ?) LIMIT 10`,
+    sql: `SELECT id, subjectName, ddrsType, status, analyst, createdAt
+          FROM ddrs_reports WHERE (subjectName LIKE ? OR analyst LIKE ? OR execSummary LIKE ?) LIMIT 10`,
     paramCount: 3,
-    map: (r: any): SearchResult => ({
-      id: r.id, type: "ddrs_report", typeLabel: "DDRS Report",
-      title: r.subjectName || "Untitled DDRS", subtitle: `Analyst: ${r.analyst || "N/A"}`,
-      status: r.status, date: r.createdAt, path: "/reports/ddrs", relevance: 0,
-    }),
+    map: (r: any): SearchResult => {
+      const typeLabels: Record<string, string> = { entity: "Entity", individual: "Individual", affiliations: "Affiliations", human_rights: "Human Rights" };
+      const dt = r.ddrsType || "entity";
+      return {
+        id: r.id, type: "ddrs_report", typeLabel: `DDRS — ${typeLabels[dt] || dt}`,
+        title: r.subjectName || "Untitled DDRS", subtitle: `${typeLabels[dt] || "Entity"} · Analyst: ${r.analyst || "N/A"}`,
+        status: r.status, date: r.createdAt, path: `/ddrs-report?id=${r.id}&type=${dt}`, relevance: 0,
+      };
+    },
   },
   {
     key: "orpProfiles",

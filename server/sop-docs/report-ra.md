@@ -1,225 +1,231 @@
-# Risk Assessment (RA) — Standard Operating Procedure & Working Instructions
+# Risk Assessment (TRA / ERA) — Standard Operating Procedure
 
-**Version:** 2.0  
-**Owner:** Security Operations — Risk & Compliance Team  
-**Last Reviewed:** Q1 2026  
-**Classification:** Internal Use Only  
-**Applies To:** All analysts producing Risk Assessments
+**Version:** 3.0
+**Owner:** Security Operations
+**Last Reviewed:** Q2 2026
+**Classification:** Internal Use Only
+**Applies To:** All analysts producing Travel Risk Assessments and Event Risk Assessments
+**Tool Key:** ra
+**SOP Type:** sop
+**Estimated Minutes:** 150
 
 ---
 
 ## 1. Purpose
 
-A Risk Assessment (RA) is a structured evaluation of the risks associated with an event, project, operation, third party, or area of concern. It identifies threats and vulnerabilities, assesses likelihood and impact, and recommends controls to mitigate identified risks. It supports informed decision-making and demonstrates due diligence.
+A Risk Assessment (RA) is an intelligence product that evaluates the security and safety risks associated with travel to a specific location or attendance at a specific event. It provides decision-makers with an evidence-based assessment of threats, vulnerabilities, and recommended mitigations. The RA module in TriveraCore supports two assessment types: Travel Risk Assessment (TRA) and Event Risk Assessment (ERA).
 
 ---
 
-## 2. When to Raise an RA
+## 2. Scope
 
-Raise an RA when:
-- A new project, operation, or initiative is being planned
-- A new event (physical or virtual) is being organised
-- A new third-party relationship is being considered (in conjunction with DDRS)
-- A change to existing operations introduces new risks
-- A regulatory requirement mandates a formal risk assessment
-- An incident or near-miss has highlighted a risk that requires formal assessment
-- A periodic review of an existing risk is due
+This SOP applies to all analysts responsible for producing Travel Risk Assessments and Event Risk Assessments. It covers the end-to-end process from receiving a request through to delivering the completed assessment.
 
 ---
 
-## 3. Required Information Before Starting
+## 3. Roles and Responsibilities
+
+| Role | Responsibility |
+|------|---------------|
+| Analyst | Conduct risk research for the destination or event. Complete all assessment sections. Assign risk ratings. Submit for review. |
+| Senior Analyst / SME | Review and validate risk ratings and recommendations. Provide feedback. Advance workflow. |
+| Manager / RTL | Approve high-risk assessments. Oversee quality control. Authorise final delivery. |
+
+---
+
+## 4. When to Raise a Risk Assessment
+
+### 4.1 Travel Risk Assessment (TRA)
+
+Raise a TRA when:
+- An employee or contractor is travelling to a location classified as Medium risk or above.
+- Travel involves a country or region with active security concerns (conflict, civil unrest, terrorism, crime).
+- A traveller has specific vulnerabilities (high-profile individual, sensitive role, medical conditions).
+- A new travel destination is being assessed for the first time.
+- A periodic review of an existing travel destination is due.
+
+### 4.2 Event Risk Assessment (ERA)
+
+Raise an ERA when:
+- The organisation is hosting, sponsoring, or attending a public or private event.
+- An event involves high-profile attendees or sensitive topics.
+- An event is located in a high-risk area or during a period of elevated threat.
+- A large gathering requires security planning and risk mitigation.
+
+---
+
+## 5. Required Information Before Starting
 
 | Field | Required | Notes |
 |-------|----------|-------|
-| Assessment subject | ✅ | Event, project, operation, or entity being assessed |
-| Assessment type | ✅ | Event / Project / Operational / Third Party / Regulatory |
-| Scope and boundaries | ✅ | What is included and excluded |
-| Requester name & purpose | ✅ | GDPR lawful basis if personal data involved |
-| Deadline / SLA | ✅ | Standard 3 business days |
-| Relevant stakeholders | ✅ | Who needs to be consulted |
+| Destination / event location | Yes | Specific city, venue, or region |
+| Travel dates / event dates | Yes | For time-specific threat assessment |
+| Traveller / attendee details | Recommended | Number of people, roles, vulnerabilities |
+| Purpose of travel / event | Yes | Business meeting, conference, site visit, etc. |
+| Accommodation details | Recommended | Hotel name and address if known |
+| Transportation arrangements | Recommended | Flights, ground transport |
+| Case reference | Yes (if linked) | From the Case Management System |
 
 ---
 
-## 4. Step-by-Step Completion Guide
+## 6. Process Steps
 
-### Step 1 — Open the Report
-1. Navigate to **Reports Dashboard → New Report → Risk Assessment (RA)**.
-2. Enter the assessment subject and type.
-3. Define the scope clearly — what is in scope and what is explicitly out of scope.
-4. Set the due date (standard SLA: 3 business days).
+### 6.1 Create a New Risk Assessment
 
-### Step 2 — Context & Background
-1. Describe the subject of the assessment in sufficient detail for a reader unfamiliar with it.
-2. Note the business or operational context.
-3. Identify the key stakeholders and their roles.
-4. Note any relevant regulatory or compliance requirements.
-5. Reference any previous risk assessments for the same subject.
+1. Navigate to the **Risk Assessment** module from the sidebar menu.
+2. Click the **+ New Assessment** button.
+3. In the creation dialog, enter:
+   - **Assessment Title** (required) — descriptive name (e.g., "TRA — Lagos, Nigeria — Q2 2026").
+   - **Assessment Type** — select TRA or ERA.
+   - **Destination / Location** — specific city or venue.
+   - **Dates** — travel or event dates.
+4. Click **Create**. The system assigns a unique reference (e.g., RA-0001).
 
-### Step 3 — Threat Identification
-1. Identify all potential threats relevant to the subject. Consider:
-   - **Physical threats:** theft, violence, unauthorised access, natural disaster
-   - **Cyber threats:** data breach, ransomware, phishing, insider threat
-   - **Reputational threats:** adverse media, social media, misinformation
-   - **Regulatory threats:** non-compliance, regulatory action, sanctions
-   - **Operational threats:** supply chain failure, key person dependency, process failure
-   - **Financial threats:** fraud, financial loss, market risk
-2. For each threat, note the threat actor (who or what could cause it) and the attack vector (how it could occur).
-3. Do not limit the threat list prematurely — capture all plausible threats before assessing likelihood.
+### 6.2 Complete Assessment Sections
 
-### Step 4 — Vulnerability Assessment
-1. For each identified threat, identify the vulnerabilities that could be exploited.
-2. Consider existing controls and whether they are adequate.
-3. Note any gaps in current controls.
-4. Assess the maturity of existing controls (ad hoc / documented / tested / optimised).
+Complete each section using the rich text editor with AI writing assistance:
 
-### Step 5 — Likelihood & Impact Scoring
-Score each risk using the following scales:
+**Section 1: Executive Summary**
+Provide a concise overview of the assessment including the destination or event, the overall risk rating, key threats identified, and high-level recommendations. This section should enable a decision-maker to understand the risk picture without reading the full report.
 
-**Likelihood:**
-| Score | Level | Description |
-|-------|-------|-------------|
-| 1 | Rare | Could happen but very unlikely (< 10% probability in assessment period) |
-| 2 | Unlikely | Possible but not expected (10–30%) |
-| 3 | Possible | Could occur at some point (30–50%) |
-| 4 | Likely | Will probably occur (50–70%) |
-| 5 | Almost Certain | Expected to occur (> 70%) |
+**Section 2: Country / Location Profile**
+Document the destination's background: geographic and demographic overview, political situation and stability, economic conditions, cultural considerations and sensitivities, recent significant events, and entry requirements (visa, vaccination, customs).
 
-**Impact:**
-| Score | Level | Description |
-|-------|-------|-------------|
-| 1 | Negligible | Minimal impact, easily managed |
-| 2 | Minor | Limited impact, manageable with existing resources |
-| 3 | Moderate | Significant impact requiring additional resources |
-| 4 | Major | Serious impact on operations, reputation, or finances |
-| 5 | Catastrophic | Existential threat to the organisation or severe harm to individuals |
+**Section 3: Security Environment**
+Assess the current security situation across the following categories:
+- **Terrorism** — current threat level, recent attacks, known groups operating in the area, targeting patterns.
+- **Crime** — violent crime rates, property crime, organised crime, areas to avoid, common scams targeting travellers.
+- **Civil Unrest** — protest activity, political tensions, upcoming elections or anniversaries that may trigger unrest.
+- **Conflict** — active armed conflicts, military operations, border tensions.
+- **Kidnapping and Extortion** — prevalence, targeting of foreign nationals, ransom trends.
 
-**Risk Score = Likelihood × Impact**
+**Section 4: Health and Environmental Risks**
+Assess health and environmental factors: disease prevalence and vaccination requirements, healthcare infrastructure and quality, natural disaster risk (earthquakes, flooding, hurricanes, wildfires), climate and weather conditions for the travel period, and food and water safety.
 
-| Score | Rating |
-|-------|--------|
-| 1–4 | Low |
-| 5–9 | Medium |
-| 10–14 | High |
-| 15–25 | Critical |
+**Section 5: Transportation and Infrastructure**
+Assess transportation risks: road safety and driving conditions, public transport safety and reliability, airport security and procedures, recommended transportation providers, and areas to avoid and safe routes.
 
-### Step 6 — Risk Register
-For each identified risk, complete a risk register entry:
-- Risk ID (sequential)
-- Risk description
-- Threat category
-- Likelihood score (1–5)
-- Impact score (1–5)
-- Risk score (L × I)
-- Risk rating (Low / Medium / High / Critical)
-- Existing controls
-- Control effectiveness (Adequate / Partial / Inadequate / None)
-- Recommended additional controls
-- Risk owner
-- Target review date
+**Section 6: Accommodation Assessment**
+If accommodation details are known: hotel security features (CCTV, access control, security personnel), neighbourhood safety assessment, proximity to hospitals, embassies, and safe havens, and fire safety and emergency procedures.
 
-### Step 7 — AI Section Writer
-1. Use **Generate with AI** to produce a structured draft for each section.
-2. Review all AI-generated content against your threat identification and scoring.
-3. Add source citations for any factual claims about threat landscape or industry benchmarks.
-4. Correct any inaccuracies.
+**Section 7: Risk Matrix**
+Provide a structured risk matrix scoring each category by Likelihood and Impact:
 
-### Step 8 — Control Recommendations
-For each High and Critical risk:
-1. Propose specific, actionable controls to reduce likelihood or impact.
-2. Categorise controls as: **Preventive** (stop the risk occurring) / **Detective** (identify when it occurs) / **Corrective** (respond when it occurs).
-3. Estimate the residual risk after controls are implemented.
-4. Assign a responsible owner for each recommended control.
-5. Set a target implementation date.
+| Score | Likelihood | Impact |
+|-------|-----------|--------|
+| 1 | Rare (less than 10%) | Negligible — minimal impact |
+| 2 | Unlikely (10–30%) | Minor — limited impact |
+| 3 | Possible (30–50%) | Moderate — significant impact |
+| 4 | Likely (50–70%) | Major — serious impact |
+| 5 | Almost Certain (over 70%) | Catastrophic — severe harm |
 
-### Step 9 — Overall Risk Summary
-1. Summarise the overall risk profile of the subject.
-2. Note the number of risks by rating (Critical / High / Medium / Low).
-3. Identify the top 3 risks requiring immediate attention.
-4. State whether the overall risk level is acceptable, acceptable with controls, or unacceptable.
+Risk Score = Likelihood x Impact. Ratings: 1–4 Low, 5–9 Medium, 10–14 High, 15–25 Critical.
 
-### Step 10 — Conclusions & Recommendations
-1. State a clear overall risk conclusion.
-2. Provide a prioritised list of recommended actions.
-3. Note any risks that require escalation or immediate action.
-4. Recommend a review date for the assessment.
+**Section 8: Security Recommendations**
+Provide specific, actionable security recommendations:
+- Pre-travel preparations (registration with embassy, emergency contacts, insurance).
+- Personal security measures (situational awareness, communication protocols, emergency procedures).
+- Accommodation security (room selection, safe usage, emergency exits).
+- Transportation security (approved providers, route planning, vehicle checks).
+- Communication security (device security, VPN usage, information sharing protocols).
+- Emergency procedures (rally points, evacuation routes, emergency contacts).
+
+**Section 9: Conclusions**
+Summarise the overall risk assessment and provide a clear recommendation: proceed with standard precautions, proceed with enhanced security measures, proceed with significant security support, or recommend postponement / cancellation.
+
+### 6.3 Using the AI Writing Assistant
+
+Each section editor includes an AI writing assistant. Click the brain icon to access grammar check, spelling check, and sentence improvement tools.
+
+### 6.4 Mark Sections as Complete
+
+Click the checkbox next to each section header as you complete it.
+
+### 6.5 Set the Overall Risk Rating
+
+| Rating | Criteria |
+|--------|----------|
+| Low | Minimal security concerns, standard precautions sufficient |
+| Medium | Some security concerns, enhanced awareness required |
+| High | Significant security concerns, specific mitigations required |
+| Critical | Severe security environment, travel not recommended without significant security support |
 
 ---
 
-## 5. Required Fields Checklist
+## 7. Workflow and Review Process
 
-- [ ] Assessment subject and type defined
-- [ ] Scope and boundaries documented
-- [ ] Context and background written
-- [ ] All threats identified across all categories
-- [ ] Vulnerabilities assessed for each threat
-- [ ] Likelihood and impact scores assigned for each risk
-- [ ] Risk register completed
-- [ ] Existing controls assessed
-- [ ] Control recommendations written with owners and target dates
-- [ ] Overall risk summary written
-- [ ] Conclusions and recommendations written
-- [ ] GDPR lawful basis documented (if personal data involved)
-- [ ] Classification assigned
-- [ ] Analyst name and date recorded
+The RA follows the standard case workflow: Requested, Assigned, Research, Drafting, QC Review, Delivered.
+
+### 7.1 Review Checklist
+
+- All sections are complete with substantive content.
+- Risk ratings are justified by the evidence presented.
+- Recommendations are specific, actionable, and proportionate to the risk level.
+- Sources are cited (government travel advisories, news sources, security databases).
+- Information is current — all data points should be dated.
+- Writing follows the style guide.
 
 ---
 
-## 6. Quality Assurance
+## 8. Delivery
 
-### 6.1 Self-Review
-- Verify risk scores are consistent and justified
-- Confirm all High and Critical risks have control recommendations
-- Check all risk owners are named and have been notified
+1. Click the **Export PDF** button in the assessment toolbar.
+2. The system generates a formatted PDF and uploads it to secure storage.
+3. The requester receives a notification with a portal link to view and download the assessment.
+4. The assessment status is updated to "Delivered" in the Case Management System.
 
-### 6.2 Peer Review
-Required for all assessments containing High or Critical risks:
-- Second analyst verifies scoring methodology
-- Confirms no significant threats have been overlooked
-- Signs off in the case record
-
-### 6.3 Senior Review
-All assessments with Critical risks require sign-off from a Senior Analyst or Team Lead.
+Reports are delivered through the portal. They are not emailed directly.
 
 ---
 
-## 7. GDPR Compliance
+## 9. OSINT Sources for Risk Assessments
 
-- **Data Protection Impact Assessment (DPIA):** If the assessment involves processing personal data at scale or processing special category data, a DPIA must be completed in parallel. Escalate to the DPO.
-- **Data Minimisation:** Include only personal data necessary for the assessment.
-- **Retention:** RAs retained for 5 years, then securely deleted.
+| Category | Sources |
+|----------|---------|
+| Government Advisories | FCDO (UK), State Department (US), DFAT (Australia), GAC (Canada) |
+| Security Intelligence | Control Risks, International SOS, Global Guardian |
+| News and Media | Google News, Reuters, BBC, Al Jazeera, local media |
+| Health | WHO, CDC, ECDC, local health ministry |
+| Crime Statistics | UNODC, local police statistics, OSAC reports |
+| Natural Disasters | USGS (earthquakes), NOAA (weather), GDACS (disasters) |
 
 ---
 
-## 8. Escalation Paths
+## 10. Escalation Paths
 
 | Situation | Action |
 |-----------|--------|
 | Critical risk identified | Escalate to Senior Analyst and relevant stakeholder immediately |
-| Regulatory breach risk identified | Escalate to Compliance |
-| Personal data processing risk | Escalate to DPO for DPIA |
+| Active conflict or terrorism threat | Recommend postponement and escalate to Manager |
+| Traveller has specific vulnerabilities | Coordinate with close protection or security team |
 | Risk cannot be mitigated to acceptable level | Escalate to Director for acceptance or rejection decision |
 
 ---
 
-## 9. Turnaround Times & SLAs
+## 11. Common Pitfalls
 
-| Priority | SLA |
-|----------|-----|
-| Standard | 3 business days |
-| Urgent | 1 business day (requires line manager approval) |
-| Event-driven | Before the event or decision point |
-
----
-
-## 10. Related Documents
-
-- Due Diligence Report (DDRS) SOP
-- Investigation Report (IR) SOP
-- ISO Audit Tracker SOP
-- GDPR Data Processing Register
-- Data Protection Impact Assessment (DPIA) Template
-- Business Continuity Plan
+- Relying on outdated information — security situations change rapidly; always verify currency of data.
+- Providing generic recommendations — recommendations should be specific to the destination, dates, and traveller profile.
+- Not considering the specific traveller profile — a high-profile executive faces different risks than a junior analyst.
+- Failing to assess the route from airport to hotel — this is often the highest-risk period of travel.
+- Not including emergency contact information and procedures.
+- Copying risk ratings from previous assessments without reassessing — each assessment must reflect current conditions.
 
 ---
 
-*For queries about this SOP, contact the Security Operations team.*
+## 12. Related Documents
+
+- SOP: RAZOR Intelligence
+- SOP: Intel Monitoring
+- SOP: Case Management
+- Guide: Writing Style and Language Standards
+
+---
+
+## 13. Revision History
+
+| Version | Date | Changes | Prepared By |
+|---------|------|---------|-------------|
+| 1.0 | Q1 2025 | Initial creation | Security Operations |
+| 2.0 | Q4 2025 | Updated for TriveraCore platform | Security Operations |
+| 3.0 | Q2 2026 | Revised to reflect current portal workflow, added ERA guidance, updated OSINT sources | Security Operations |

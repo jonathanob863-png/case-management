@@ -129,6 +129,7 @@ const NAV_GROUPS = [
       { icon: Shield,          label: "RAZOR Intelligence",path: "/razor" },
       { icon: BookOpen,        label: "SOP Bot",          path: "/sop-bot" },
       { icon: GraduationCap,   label: "Training",         path: "/training" },
+      { icon: GraduationCap,   label: "Training Plans",    path: "/training/plans" },
       { icon: Activity,        label: "Activity Log",     path: "/activity-log" },
       { icon: Layers,          label: "Case Stream",      path: "/case-stream" },
       { icon: Megaphone,       label: "Team Updates Hub",  path: "/team-updates" },

@@ -242,19 +242,39 @@ const REPORT_TYPE_CARDS = [
 // ─── Dashboard List View ──────────────────────────────────────────────────────
 function DdrsDashboard({ onOpen, onNew }: { onOpen: (r: any) => void; onNew: () => void }) {
   const [search, setSearch] = useState("");
-  const { data, isLoading, refetch } = trpc.ddrs.list.useQuery({ search: search || undefined });
+  const [typeFilter, setTypeFilter] = useState<string>("all");
+  const ddrsTypeParam = typeFilter === "all" ? undefined : typeFilter as any;
+  const { data, isLoading, refetch } = trpc.ddrs.list.useQuery({ search: search || undefined, ddrsType: ddrsTypeParam });
   const deleteMut = trpc.ddrs.delete.useMutation({ onSuccess: () => { refetch(); toast.success("Report deleted"); } });
 
   const stageColor: Record<string, string> = {
     analyst_draft: "#1a5fb4",
+    sme_review: "#FF6B35",
     sme_review_1: "#FF6B35",
+    analyst_accept: "#9c5fff",
+    ready: "#34a853",
     finalized: "#34a853",
   };
   const stageLabel: Record<string, string> = {
     analyst_draft: "Analyst Draft",
+    sme_review: "SME Review",
     sme_review_1: "SME Review",
+    analyst_accept: "Analyst Accept",
+    ready: "Ready",
     finalized: "Finalized",
   };
+
+  const typeIcon: Record<string, string> = { entity: "🏢", individual: "👤", affiliations: "🔗", human_rights: "🤝" };
+  const typeLabel: Record<string, string> = { entity: "Entity", individual: "Individual", affiliations: "Affiliations", human_rights: "Human Rights" };
+  const typeColor: Record<string, string> = { entity: "#1a5fb4", individual: "#9c5fff", affiliations: "#FF6B35", human_rights: "#e02c2d" };
+
+  const TYPE_TABS = [
+    { key: "all", label: "All Reports", icon: "🛡️" },
+    { key: "entity", label: "Entity", icon: "🏢" },
+    { key: "individual", label: "Individual", icon: "👤" },
+    { key: "affiliations", label: "Affiliations", icon: "🔗" },
+    { key: "human_rights", label: "Human Rights", icon: "🤝" },
+  ];
 
   return (
     <div style={{ maxWidth: 1200, margin: "0 auto", padding: "24px" }}>
@@ -265,7 +285,7 @@ function DdrsDashboard({ onOpen, onNew }: { onOpen: (r: any) => void; onNew: () 
             🛡️ DDRS — Due Diligence Risk Scanner
           </h1>
           <p style={{ color: "#65676b", fontSize: 14, marginTop: 4 }}>
-            Due Diligence Reports
+            4 Report Templates: Entity · Individual · Affiliations · Human Rights
           </p>
         </div>
         <button
@@ -274,6 +294,23 @@ function DdrsDashboard({ onOpen, onNew }: { onOpen: (r: any) => void; onNew: () 
         >
           + New Report
         </button>
+      </div>
+
+      {/* Type filter tabs */}
+      <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
+        {TYPE_TABS.map(tab => (
+          <button
+            key={tab.key}
+            onClick={() => setTypeFilter(tab.key)}
+            style={{
+              padding: "7px 16px", borderRadius: 8, border: typeFilter === tab.key ? "2px solid #1a5fb4" : "1px solid #e4e6eb",
+              background: typeFilter === tab.key ? "#ebf5ff" : "var(--card)", color: typeFilter === tab.key ? "#1a5fb4" : "#65676b",
+              fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6,
+            }}
+          >
+            <span>{tab.icon}</span> {tab.label}
+          </button>
+        ))}
       </div>
 
       {/* Search */}
@@ -301,46 +338,52 @@ function DdrsDashboard({ onOpen, onNew }: { onOpen: (r: any) => void; onNew: () 
         </div>
       ) : (
         <div style={{ display: "grid", gap: 12 }}>
-          {(data as any[]).map((r: any) => (
-            <div
-              key={r.id}
-              onClick={() => onOpen(r)}
-              style={{ background: "var(--card)", border: "1px solid #e4e6eb", borderRadius: 12, padding: "16px 20px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", transition: "box-shadow 0.2s" }}
-              onMouseEnter={e => (e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.1)")}
-              onMouseLeave={e => (e.currentTarget.style.boxShadow = "none")}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                <div style={{ width: 44, height: 44, borderRadius: 10, background: "#ebf5ff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>
-                  🛡️
-                </div>
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: 15, color: "#050505" }}>{r.subjectName}</div>
-                  <div style={{ fontSize: 13, color: "#65676b", marginTop: 2 }}>
-                    {r.company && <span>{r.company} · </span>}
-                    {r.region && <span>{r.region} · </span>}
-                    <span>{r.reportRef}</span>
+          {(data as any[]).map((r: any) => {
+            const dt = r.ddrsType || "entity";
+            return (
+              <div
+                key={r.id}
+                onClick={() => onOpen(r)}
+                style={{ background: "var(--card)", border: "1px solid #e4e6eb", borderRadius: 12, padding: "16px 20px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", transition: "box-shadow 0.2s" }}
+                onMouseEnter={e => (e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.1)")}
+                onMouseLeave={e => (e.currentTarget.style.boxShadow = "none")}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+                  <div style={{ width: 44, height: 44, borderRadius: 10, background: "#ebf5ff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>
+                    {typeIcon[dt] || "🛡️"}
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: 15, color: "#050505" }}>{r.subjectName}</div>
+                    <div style={{ fontSize: 13, color: "#65676b", marginTop: 2 }}>
+                      <span style={{ padding: "2px 8px", borderRadius: 8, fontSize: 11, fontWeight: 600, background: `${typeColor[dt] || '#1a5fb4'}15`, color: typeColor[dt] || '#1a5fb4', marginRight: 8 }}>
+                        {typeLabel[dt] || dt}
+                      </span>
+                      {r.company && r.company !== r.subjectName && <span>{r.company} · </span>}
+                      {r.region && <span>{r.region} · </span>}
+                      <span>{r.reportRef}</span>
+                    </div>
                   </div>
                 </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <span style={{ padding: "4px 10px", borderRadius: 12, fontSize: 12, fontWeight: 600, background: "#ebf5ff", color: stageColor[r.workflowStatus] || "#1a5fb4" }}>
+                    {stageLabel[r.workflowStatus] || r.workflowStatus}
+                  </span>
+                  <span style={{ padding: "4px 10px", borderRadius: 12, fontSize: 12, fontWeight: 600, background: r.riskRating === "High" || r.riskRating === "Critical" ? "#ffebe9" : "#e7f3e9", color: r.riskRating === "High" || r.riskRating === "Critical" ? "#e02c2d" : "#31a24c" }}>
+                    {r.riskRating || "TBD"}
+                  </span>
+                  <span style={{ fontSize: 12, color: "#8a8d91" }}>
+                    {new Date(r.updatedAt).toLocaleDateString()}
+                  </span>
+                  <button
+                    onClick={e => { e.stopPropagation(); if (confirm("Delete this report?")) deleteMut.mutate({ id: r.id }); }}
+                    style={{ background: "none", border: "none", color: "#e02c2d", cursor: "pointer", padding: "4px 8px", borderRadius: 6 }}
+                  >
+                    🗑️
+                  </button>
+                </div>
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <span style={{ padding: "4px 10px", borderRadius: 12, fontSize: 12, fontWeight: 600, background: "#ebf5ff", color: stageColor[r.workflowStatus] || "#1a5fb4" }}>
-                  {stageLabel[r.workflowStatus] || r.workflowStatus}
-                </span>
-                <span style={{ padding: "4px 10px", borderRadius: 12, fontSize: 12, fontWeight: 600, background: r.riskRating === "High" || r.riskRating === "Critical" ? "#ffebe9" : "#e7f3e9", color: r.riskRating === "High" || r.riskRating === "Critical" ? "#e02c2d" : "#31a24c" }}>
-                  {r.riskRating || "TBD"}
-                </span>
-                <span style={{ fontSize: 12, color: "#8a8d91" }}>
-                  {new Date(r.updatedAt).toLocaleDateString()}
-                </span>
-                <button
-                  onClick={e => { e.stopPropagation(); if (confirm("Delete this report?")) deleteMut.mutate({ id: r.id }); }}
-                  style={{ background: "none", border: "none", color: "#e02c2d", cursor: "pointer", padding: "4px 8px", borderRadius: 6 }}
-                >
-                  🗑️
-                </button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
@@ -496,7 +539,14 @@ function DdrsBuilder({
   onBack: () => void;
   onSaved: (r: any) => void;
 }) {
-  const [reportType, setReportType] = useState<ReportType>(initial?.reportType || "entity");
+  // Map backend ddrsType values to frontend ReportType
+  const mapDdrsType = (t: string | undefined): ReportType => {
+    if (t === 'human_rights' || t === 'hrsa') return 'hrsa';
+    if (t === 'individual') return 'individual';
+    if (t === 'affiliations') return 'affiliations';
+    return 'entity';
+  };
+  const [reportType, setReportType] = useState<ReportType>(mapDdrsType(initial?.ddrsType ?? initial?.reportType));
   const [subjectName, setSubjectName] = useState(initial?.subjectName || "");
   const [subjectWebsite, setSubjectWebsite] = useState(initial?.subjectWebsite || "");
   const [subjectCountry, setSubjectCountry] = useState(initial?.region || "");
@@ -505,8 +555,12 @@ function DdrsBuilder({
   const [reportDate, setReportDate] = useState(initial?.reportDate || new Date().toISOString().split("T")[0]);
   const [workflowStage, setWorkflowStage] = useState<WorkflowStage>(initial?.workflowStatus || "analyst_draft");
   const [activeView, setActiveView] = useState<"research" | "template">("research");
-  const [responses, setResponses] = useState<Record<string, string>>({});
-  const [completedSections, setCompletedSections] = useState<Record<string, boolean>>({});
+  const [responses, setResponses] = useState<Record<string, string>>(
+    initial?.sectionResponses && typeof initial.sectionResponses === 'object' ? initial.sectionResponses : {}
+  );
+  const [completedSections, setCompletedSections] = useState<Record<string, boolean>>(
+    initial?.sectionCompleted && typeof initial.sectionCompleted === 'object' ? initial.sectionCompleted : {}
+  );
   const [savedId, setSavedId] = useState<number | undefined>(initial?.id);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const autoSaveRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -531,10 +585,17 @@ function DdrsBuilder({
   const sections = SECTIONS_CONFIG[reportType] || SECTIONS_CONFIG.entity;
   const completedCount = sections.filter(s => completedSections[s.id]).length;
 
+  // Map frontend ReportType back to backend ddrsType
+  const toDdrsType = (rt: ReportType): string => {
+    if (rt === 'hrsa') return 'human_rights';
+    return rt;
+  };
+
   const save = () => {
     saveMut.mutate({
       report: {
         id: savedId,
+        ddrsType: toDdrsType(reportType) as any,
         reportType,
         subjectName,
         subjectWebsite,
