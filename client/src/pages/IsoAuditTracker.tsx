@@ -303,11 +303,15 @@ function FindingsRegisterTab() {
 // ─── AUDIT CALENDAR TAB ───────────────────────────────────────────────────────
 function AuditCalendarTab() {
   const { data: audits } = trpc.isoAudit.listAudits.useQuery();
+  const { data: allCAs } = trpc.isoAudit.listCorrectiveActions.useQuery({});
   const today = new Date();
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
+  const [calendarView, setCalendarView] = useState<"month" | "year">("month");
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
 
   const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const monthNamesShort = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
   const firstDayOfMonth = new Date(viewYear, viewMonth, 1).getDay();
 
@@ -323,12 +327,24 @@ function AuditCalendarTab() {
     }
   });
 
+  // Map corrective action target dates to day numbers
+  const casByDay: Record<number, any[]> = {};
+  allCAs?.forEach((ca: any) => {
+    if (!ca.targetDate) return;
+    const d = new Date(ca.targetDate);
+    if (d.getFullYear() === viewYear && d.getMonth() === viewMonth) {
+      const day = d.getDate();
+      if (!casByDay[day]) casByDay[day] = [];
+      casByDay[day]!.push(ca);
+    }
+  });
+
   const cells: (number | null)[] = [];
   for (let i = 0; i < firstDayOfMonth; i++) cells.push(null);
   for (let d = 1; d <= daysInMonth; d++) cells.push(d);
 
-  const prevMonth = () => { if (viewMonth === 0) { setViewMonth(11); setViewYear(y => y - 1); } else setViewMonth(m => m - 1); };
-  const nextMonth = () => { if (viewMonth === 11) { setViewMonth(0); setViewYear(y => y + 1); } else setViewMonth(m => m + 1); };
+  const prevMonth = () => { if (viewMonth === 0) { setViewMonth(11); setViewYear(y => y - 1); } else setViewMonth(m => m - 1); setSelectedDay(null); };
+  const nextMonth = () => { if (viewMonth === 11) { setViewMonth(0); setViewYear(y => y + 1); } else setViewMonth(m => m + 1); setSelectedDay(null); };
 
   // Upcoming audits list
   const upcoming = audits?.filter(a => {
@@ -343,75 +359,267 @@ function AuditCalendarTab() {
     return d < today && a.status !== "Complete" && a.status !== "Cancelled";
   }) ?? [];
 
+  // Overdue corrective actions
+  const overdueCAs = allCAs?.filter((ca: any) => {
+    if (!ca.targetDate) return false;
+    return new Date(ca.targetDate) < today && ca.status !== "Closed";
+  }) ?? [];
+
+  // Year view — count events per month
+  const yearMonthData = monthNames.map((name, mi) => {
+    const auditCount = audits?.filter(a => {
+      if (!a.scheduledDate) return false;
+      const d = new Date(a.scheduledDate);
+      return d.getFullYear() === viewYear && d.getMonth() === mi;
+    }).length ?? 0;
+    const caCount = allCAs?.filter((ca: any) => {
+      if (!ca.targetDate) return false;
+      const d = new Date(ca.targetDate);
+      return d.getFullYear() === viewYear && d.getMonth() === mi;
+    }).length ?? 0;
+    const overdueCount = audits?.filter(a => {
+      if (!a.scheduledDate) return false;
+      const d = new Date(a.scheduledDate);
+      return d.getFullYear() === viewYear && d.getMonth() === mi && d < today && a.status !== "Complete" && a.status !== "Cancelled";
+    }).length ?? 0;
+    return { name, shortName: monthNamesShort[mi], mi, auditCount, caCount, overdueCount };
+  });
+
+  // Detail for selected day
+  const selectedAudits = selectedDay ? (auditsByDay[selectedDay] ?? []) : [];
+  const selectedCAs = selectedDay ? (casByDay[selectedDay] ?? []) : [];
+
   return (
     <div>
-      <h2 style={{ color: S.text, fontSize: 18, fontWeight: 700, margin: "0 0 20px" }}>Audit Calendar</h2>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 20, alignItems: "start" }}>
-        {/* Calendar */}
-        <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-            <button onClick={prevMonth} style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "4px 10px", color: S.muted, cursor: "pointer", fontSize: 14 }}>‹</button>
-            <span style={{ color: S.text, fontWeight: 700, fontSize: 15 }}>{monthNames[viewMonth]} {viewYear}</span>
-            <button onClick={nextMonth} style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "4px 10px", color: S.muted, cursor: "pointer", fontSize: 14 }}>›</button>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
+        <h2 style={{ color: S.text, fontSize: 18, fontWeight: 700, margin: 0 }}>Audit Calendar</h2>
+        <div style={{ display: "flex", gap: 4 }}>
+          <button onClick={() => setCalendarView("month")} style={{ background: calendarView === "month" ? `${S.accent}20` : "rgba(255,255,255,0.04)", border: `1px solid ${calendarView === "month" ? S.accent : S.border}`, borderRadius: 6, padding: "5px 12px", color: calendarView === "month" ? S.accent : S.muted, cursor: "pointer", fontSize: 12, fontWeight: 600 }}>Month</button>
+          <button onClick={() => setCalendarView("year")} style={{ background: calendarView === "year" ? `${S.accent}20` : "rgba(255,255,255,0.04)", border: `1px solid ${calendarView === "year" ? S.accent : S.border}`, borderRadius: 6, padding: "5px 12px", color: calendarView === "year" ? S.accent : S.muted, cursor: "pointer", fontSize: 12, fontWeight: 600 }}>Year</button>
+        </div>
+      </div>
+
+      {/* Legend */}
+      <div style={{ display: "flex", gap: 16, marginBottom: 16, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+          <div style={{ width: 10, height: 10, borderRadius: 2, background: S.accent }} />
+          <span style={{ fontSize: 11, color: S.muted }}>Audit</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+          <div style={{ width: 10, height: 10, borderRadius: 2, background: S.warning }} />
+          <span style={{ fontSize: 11, color: S.muted }}>Corrective Action Due</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+          <div style={{ width: 10, height: 10, borderRadius: 2, background: S.danger }} />
+          <span style={{ fontSize: 11, color: S.muted }}>Overdue</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+          <div style={{ width: 10, height: 10, borderRadius: 2, background: S.success }} />
+          <span style={{ fontSize: 11, color: S.muted }}>Complete</span>
+        </div>
+      </div>
+
+      {calendarView === "year" ? (
+        /* ── Year View ─────────────────────────────────────────────────────── */
+        <div>
+          <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 16, marginBottom: 20 }}>
+            <button onClick={() => setViewYear(y => y - 1)} style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "4px 10px", color: S.muted, cursor: "pointer", fontSize: 14 }}>‹</button>
+            <span style={{ color: S.text, fontWeight: 700, fontSize: 18 }}>{viewYear}</span>
+            <button onClick={() => setViewYear(y => y + 1)} style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "4px 10px", color: S.muted, cursor: "pointer", fontSize: 14 }}>›</button>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4, marginBottom: 8 }}>
-            {["Su","Mo","Tu","We","Th","Fr","Sa"].map(d => (
-              <div key={d} style={{ textAlign: "center", fontSize: 11, color: S.muted, fontWeight: 600, padding: "4px 0" }}>{d}</div>
-            ))}
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4 }}>
-            {cells.map((day, i) => {
-              if (day === null) return <div key={`empty-${i}`} />;
-              const dayAudits = auditsByDay[day] ?? [];
-              const isToday = day === today.getDate() && viewMonth === today.getMonth() && viewYear === today.getFullYear();
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
+            {yearMonthData.map(m => {
+              const isCurrent = m.mi === today.getMonth() && viewYear === today.getFullYear();
+              const hasOverdue = m.overdueCount > 0;
               return (
-                <div key={day} style={{ minHeight: 56, background: isToday ? `${S.accent}15` : "rgba(255,255,255,0.02)", border: `1px solid ${isToday ? S.accent : S.border}`, borderRadius: 6, padding: "4px 6px" }}>
-                  <div style={{ fontSize: 11, color: isToday ? S.accent : S.muted, fontWeight: isToday ? 700 : 400, marginBottom: 2 }}>{day}</div>
-                  {dayAudits.map(a => (
-                    <div key={a.id} style={{ background: `${STATUS_COLORS[a.status] ?? S.accent}20`, color: STATUS_COLORS[a.status] ?? S.accent, borderRadius: 3, padding: "1px 4px", fontSize: 9, fontWeight: 600, marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={a.name}>
-                      {a.name.slice(0, 12)}{a.name.length > 12 ? "…" : ""}
-                    </div>
-                  ))}
-                </div>
+                <button
+                  key={m.mi}
+                  onClick={() => { setViewMonth(m.mi); setCalendarView("month"); }}
+                  style={{
+                    background: isCurrent ? `${S.accent}12` : S.card,
+                    border: `1px solid ${isCurrent ? S.accent : hasOverdue ? S.danger + "60" : S.border}`,
+                    borderRadius: 12,
+                    padding: 16,
+                    cursor: "pointer",
+                    textAlign: "left",
+                  }}
+                >
+                  <div style={{ fontSize: 14, fontWeight: 700, color: isCurrent ? S.accent : S.text, marginBottom: 10 }}>{m.name}</div>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {m.auditCount > 0 && (
+                      <span style={{ background: `${S.accent}20`, color: S.accent, borderRadius: 4, padding: "2px 6px", fontSize: 10, fontWeight: 600 }}>
+                        {m.auditCount} audit{m.auditCount !== 1 ? "s" : ""}
+                      </span>
+                    )}
+                    {m.caCount > 0 && (
+                      <span style={{ background: `${S.warning}20`, color: S.warning, borderRadius: 4, padding: "2px 6px", fontSize: 10, fontWeight: 600 }}>
+                        {m.caCount} CA{m.caCount !== 1 ? "s" : ""}
+                      </span>
+                    )}
+                    {m.overdueCount > 0 && (
+                      <span style={{ background: `${S.danger}20`, color: S.danger, borderRadius: 4, padding: "2px 6px", fontSize: 10, fontWeight: 600 }}>
+                        {m.overdueCount} overdue
+                      </span>
+                    )}
+                    {m.auditCount === 0 && m.caCount === 0 && (
+                      <span style={{ color: S.muted, fontSize: 10 }}>No events</span>
+                    )}
+                  </div>
+                </button>
               );
             })}
           </div>
         </div>
-        {/* Sidebar */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          {overdue.length > 0 && (
-            <div style={{ background: `${S.danger}10`, border: `1px solid ${S.danger}30`, borderRadius: 12, padding: 16 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
-                <AlertTriangle size={14} style={{ color: S.danger }} />
-                <span style={{ color: S.danger, fontWeight: 700, fontSize: 13 }}>Overdue ({overdue.length})</span>
+      ) : (
+        /* ── Month View ────────────────────────────────────────────────────── */
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 20, alignItems: "start" }}>
+          {/* Calendar */}
+          <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 20 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <button onClick={prevMonth} style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "4px 10px", color: S.muted, cursor: "pointer", fontSize: 14 }}>‹</button>
+              <span style={{ color: S.text, fontWeight: 700, fontSize: 15 }}>{monthNames[viewMonth]} {viewYear}</span>
+              <button onClick={nextMonth} style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${S.border}`, borderRadius: 6, padding: "4px 10px", color: S.muted, cursor: "pointer", fontSize: 14 }}>›</button>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4, marginBottom: 8 }}>
+              {["Su","Mo","Tu","We","Th","Fr","Sa"].map(d => (
+                <div key={d} style={{ textAlign: "center", fontSize: 11, color: S.muted, fontWeight: 600, padding: "4px 0" }}>{d}</div>
+              ))}
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4 }}>
+              {cells.map((day, i) => {
+                if (day === null) return <div key={`empty-${i}`} />;
+                const dayAudits = auditsByDay[day] ?? [];
+                const dayCAs = casByDay[day] ?? [];
+                const isToday = day === today.getDate() && viewMonth === today.getMonth() && viewYear === today.getFullYear();
+                const isSelected = day === selectedDay;
+                const hasEvents = dayAudits.length > 0 || dayCAs.length > 0;
+                return (
+                  <div
+                    key={day}
+                    onClick={() => hasEvents ? setSelectedDay(day === selectedDay ? null : day) : undefined}
+                    style={{
+                      minHeight: 62,
+                      background: isSelected ? `${S.accent}20` : isToday ? `${S.accent}10` : "rgba(255,255,255,0.02)",
+                      border: `1px solid ${isSelected ? S.accent : isToday ? `${S.accent}60` : S.border}`,
+                      borderRadius: 6,
+                      padding: "4px 6px",
+                      cursor: hasEvents ? "pointer" : "default",
+                    }}
+                  >
+                    <div style={{ fontSize: 11, color: isToday ? S.accent : S.muted, fontWeight: isToday ? 700 : 400, marginBottom: 2 }}>{day}</div>
+                    {dayAudits.map(a => (
+                      <div key={`a-${a.id}`} style={{ background: `${STATUS_COLORS[a.status] ?? S.accent}20`, color: STATUS_COLORS[a.status] ?? S.accent, borderRadius: 3, padding: "1px 4px", fontSize: 9, fontWeight: 600, marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={`Audit: ${a.name}`}>
+                        {a.name.slice(0, 12)}{a.name.length > 12 ? "…" : ""}
+                      </div>
+                    ))}
+                    {dayCAs.map((ca: any) => (
+                      <div key={`ca-${ca.id}`} style={{ background: `${ca.status === "Overdue" ? S.danger : S.warning}20`, color: ca.status === "Overdue" ? S.danger : S.warning, borderRadius: 3, padding: "1px 4px", fontSize: 9, fontWeight: 600, marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={`CA: ${ca.description}`}>
+                        CA: {(ca.description ?? "").slice(0, 10)}{(ca.description ?? "").length > 10 ? "…" : ""}
+                      </div>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Selected Day Detail */}
+            {selectedDay !== null && (selectedAudits.length > 0 || selectedCAs.length > 0) && (
+              <div style={{ marginTop: 16, background: "rgba(255,255,255,0.03)", border: `1px solid ${S.border}`, borderRadius: 10, padding: 16 }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+                  <span style={{ color: S.text, fontWeight: 700, fontSize: 14 }}>{selectedDay} {monthNames[viewMonth]} {viewYear}</span>
+                  <button onClick={() => setSelectedDay(null)} style={{ background: "none", border: "none", color: S.muted, cursor: "pointer", fontSize: 16 }}>×</button>
+                </div>
+                {selectedAudits.map(a => (
+                  <div key={a.id} style={{ marginBottom: 10, paddingBottom: 10, borderBottom: `1px solid ${S.border}` }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                      <Shield size={12} style={{ color: S.accent }} />
+                      <span style={{ color: S.text, fontSize: 13, fontWeight: 600 }}>{a.name}</span>
+                    </div>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      <StatusBadge status={a.status} />
+                      <span style={{ fontSize: 11, color: S.muted }}>{a.standard}</span>
+                      <span style={{ fontSize: 11, color: S.muted }}>{a.auditType}</span>
+                      {a.leadAuditor && <span style={{ fontSize: 11, color: S.muted }}>Lead: {a.leadAuditor}</span>}
+                    </div>
+                  </div>
+                ))}
+                {selectedCAs.map((ca: any) => (
+                  <div key={ca.id} style={{ marginBottom: 10, paddingBottom: 10, borderBottom: `1px solid ${S.border}` }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                      <AlertCircle size={12} style={{ color: S.warning }} />
+                      <span style={{ color: S.text, fontSize: 13, fontWeight: 600 }}>Corrective Action</span>
+                    </div>
+                    <p style={{ color: S.muted, fontSize: 12, margin: "4px 0" }}>{ca.description}</p>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      <StatusBadge status={ca.status} />
+                      {ca.priority && <span style={{ background: `${RISK_COLORS[ca.priority] ?? S.muted}20`, color: RISK_COLORS[ca.priority] ?? S.muted, borderRadius: 4, padding: "1px 6px", fontSize: 10, fontWeight: 600 }}>{ca.priority}</span>}
+                      {ca.actionOwner && <span style={{ fontSize: 11, color: S.muted }}>Owner: {ca.actionOwner}</span>}
+                    </div>
+                  </div>
+                ))}
               </div>
-              {overdue.map(a => (
-                <div key={a.id} style={{ marginBottom: 8 }}>
+            )}
+          </div>
+
+          {/* Sidebar */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            {/* Overdue Audits */}
+            {overdue.length > 0 && (
+              <div style={{ background: `${S.danger}10`, border: `1px solid ${S.danger}30`, borderRadius: 12, padding: 16 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+                  <AlertTriangle size={14} style={{ color: S.danger }} />
+                  <span style={{ color: S.danger, fontWeight: 700, fontSize: 13 }}>Overdue Audits ({overdue.length})</span>
+                </div>
+                {overdue.map(a => (
+                  <div key={a.id} style={{ marginBottom: 8 }}>
+                    <div style={{ color: S.text, fontSize: 12, fontWeight: 600 }}>{a.name}</div>
+                    <div style={{ color: S.muted, fontSize: 11 }}>{a.standard} · {a.auditType} · {a.scheduledDate ? new Date(a.scheduledDate).toLocaleDateString() : "No date"}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Overdue Corrective Actions */}
+            {overdueCAs.length > 0 && (
+              <div style={{ background: `${S.warning}10`, border: `1px solid ${S.warning}30`, borderRadius: 12, padding: 16 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+                  <AlertCircle size={14} style={{ color: S.warning }} />
+                  <span style={{ color: S.warning, fontWeight: 700, fontSize: 13 }}>Overdue Actions ({overdueCAs.length})</span>
+                </div>
+                {overdueCAs.slice(0, 6).map((ca: any) => (
+                  <div key={ca.id} style={{ marginBottom: 8 }}>
+                    <div style={{ color: S.text, fontSize: 12, fontWeight: 600 }}>{(ca.description ?? "").slice(0, 60)}{(ca.description ?? "").length > 60 ? "…" : ""}</div>
+                    <div style={{ display: "flex", gap: 6, marginTop: 2, flexWrap: "wrap" }}>
+                      {ca.priority && <span style={{ background: `${RISK_COLORS[ca.priority] ?? S.muted}20`, color: RISK_COLORS[ca.priority] ?? S.muted, borderRadius: 4, padding: "1px 6px", fontSize: 10, fontWeight: 600 }}>{ca.priority}</span>}
+                      <span style={{ color: S.muted, fontSize: 11 }}>{ca.targetDate ? new Date(ca.targetDate).toLocaleDateString() : ""}</span>
+                    </div>
+                  </div>
+                ))}
+                {overdueCAs.length > 6 && <p style={{ color: S.muted, fontSize: 11, marginTop: 4 }}>+{overdueCAs.length - 6} more</p>}
+              </div>
+            )}
+
+            {/* Upcoming Audits */}
+            <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 16 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+                <Clock size={14} style={{ color: S.accent }} />
+                <span style={{ color: S.accent, fontWeight: 700, fontSize: 13 }}>Upcoming Audits</span>
+              </div>
+              {upcoming.length === 0 && <p style={{ color: S.muted, fontSize: 12 }}>No upcoming audits scheduled.</p>}
+              {upcoming.map(a => (
+                <div key={a.id} style={{ marginBottom: 10, paddingBottom: 10, borderBottom: `1px solid ${S.border}` }}>
                   <div style={{ color: S.text, fontSize: 12, fontWeight: 600 }}>{a.name}</div>
-                  <div style={{ color: S.muted, fontSize: 11 }}>{a.standard} · {a.auditType} · {a.scheduledDate ? new Date(a.scheduledDate).toLocaleDateString() : "No date"}</div>
+                  <div style={{ display: "flex", gap: 6, marginTop: 3, flexWrap: "wrap" }}>
+                    <span style={{ background: `${STATUS_COLORS[a.status]}20`, color: STATUS_COLORS[a.status], borderRadius: 4, padding: "1px 6px", fontSize: 10, fontWeight: 600 }}>{a.status}</span>
+                    <span style={{ color: S.muted, fontSize: 11 }}>{a.standard}</span>
+                    <span style={{ color: S.muted, fontSize: 11 }}>{a.scheduledDate ? new Date(a.scheduledDate).toLocaleDateString() : ""}</span>
+                  </div>
                 </div>
               ))}
             </div>
-          )}
-          <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 12, padding: 16 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
-              <Clock size={14} style={{ color: S.accent }} />
-              <span style={{ color: S.accent, fontWeight: 700, fontSize: 13 }}>Upcoming Audits</span>
-            </div>
-            {upcoming.length === 0 && <p style={{ color: S.muted, fontSize: 12 }}>No upcoming audits scheduled.</p>}
-            {upcoming.map(a => (
-              <div key={a.id} style={{ marginBottom: 10, paddingBottom: 10, borderBottom: `1px solid ${S.border}` }}>
-                <div style={{ color: S.text, fontSize: 12, fontWeight: 600 }}>{a.name}</div>
-                <div style={{ display: "flex", gap: 6, marginTop: 3, flexWrap: "wrap" }}>
-                  <span style={{ background: `${STATUS_COLORS[a.status]}20`, color: STATUS_COLORS[a.status], borderRadius: 4, padding: "1px 6px", fontSize: 10, fontWeight: 600 }}>{a.status}</span>
-                  <span style={{ color: S.muted, fontSize: 11 }}>{a.standard}</span>
-                  <span style={{ color: S.muted, fontSize: 11 }}>{a.scheduledDate ? new Date(a.scheduledDate).toLocaleDateString() : ""}</span>
-                </div>
-              </div>
-            ))}
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

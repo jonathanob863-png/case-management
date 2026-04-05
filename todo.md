@@ -167,7 +167,7 @@
 
 ### ISO Audit Tracker Enhancements
 - [ ] Findings register per audit — log individual control-level findings against specific audit cycles
-- [ ] Audit calendar view — visual calendar showing scheduled/overdue audits by month
+- [x] Audit calendar view — visual calendar showing scheduled/overdue audits by month (enhanced with corrective actions, year view, click-to-detail)
 - [ ] Evidence file upload — attach documents/files to findings and corrective actions via S3
 
 ### Platform Quality
@@ -2309,3 +2309,10 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add project data into the main weekly recap
 - [x] Each section (T&D, Projects, Cases/Operations) can print its own standalone report
 - [x] Consolidate so there's one recap generation that covers everything
+
+## Follow-ups Batch — April 2026
+
+- [x] Fix landing page videos — remove old/duplicate videos showing login screens, update video catalogue with proper workspace-specific screenshots
+- [x] Clean up SOP Bot UI — reorganize SOPs with better categorized layout instead of dumping all under search bar
+- [ ] Implement global search across cases, RAZOR, SOPs, and reports (Ctrl+K shortcut)
+- [x] Build ISO audit calendar view showing scheduled/overdue audits by month (done above)

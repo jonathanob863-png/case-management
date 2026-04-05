@@ -29,17 +29,18 @@ const SCREENSHOTS: Record<string, string> = {
   financial: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/financial-intelligence_b30d7ffc.webp",
 };
 
-/* ─── Demo Videos (from training curriculum) ──────────────────────────────── */
-const VIDEOS: Record<string, string> = {
-  overview: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/overview_5ccbe22f.mp4",
-  cases: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/cms_b3e2725d.mp4",
-  razor: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/razor_54ef3403.mp4",
-  financial: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/financial_inv_a900018d.mp4",
-  compliance: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/gdpr_compliance_fbcc8927.mp4",
-  execProtection: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/orp_08c6e704.mp4",
-  investigations: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/reports_b0f95803.mp4",
-  monitoring: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/monitoring_4de57736.mp4",
-  reports: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/automated_reports_917e9693.mp4",
+/* ─── Demo Videos (updated from Videos catalogue) ───────────────────────── */
+const CDN = "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo";
+const VIDEOS: Record<string, { url: string; thumb: string }> = {
+  cases:          { url: `${CDN}/cms_38df4e67.mp4`,              thumb: `${CDN}/cms_thumb_f217de3f.jpg` },
+  razor:          { url: `${CDN}/razor_15836b54.mp4`,            thumb: `${CDN}/razor_thumb_57afaa46.jpg` },
+  investigations: { url: `${CDN}/reports_b7290fa8.mp4`,          thumb: `${CDN}/reports_thumb_81e91e6d.jpg` },
+  execProtection: { url: `${CDN}/orp_25a4a0f2.mp4`,             thumb: `${CDN}/orp_thumb_d6f1d1b1.jpg` },
+  financial:      { url: `${CDN}/financial_inv_83fb999a.mp4`,    thumb: `${CDN}/financial_inv_thumb_452285ca.jpg` },
+  compliance:     { url: `${CDN}/iso_audit_247eed90.mp4`,        thumb: `${CDN}/iso_audit_thumb_59e2fbab.jpg` },
+  operations:     { url: `${CDN}/td_7ee1aa7a.mp4`,              thumb: `${CDN}/td_thumb_5a5ff112.jpg` },
+  knowledge:      { url: `${CDN}/sop_114b8e4f.mp4`,             thumb: `${CDN}/sop_thumb_8e21b53d.jpg` },
+  overview:       { url: `${CDN}/overview_0c8cd358.mp4`,         thumb: `${CDN}/overview_thumb_669d4488.jpg` },
 };
 
 /* ─── Workspaces (10 integrated workspaces) ────────────────────────────────── */
@@ -51,6 +52,7 @@ const WORKSPACES = [
     color: "#3b82f6",
     screenshot: SCREENSHOTS.cases,
     video: VIDEOS.cases,
+    videoThumb: VIDEOS.cases?.thumb,
     features: ["AI Report Writer", "Multiple Templates", "Auto-Archive", "Section Management", "Time Tracking", "Review Workflow"],
     workflow: ["Assign case from template", "Analyst writes with AI assist", "Supervisor reviews & approves", "Deliver to client, close & archive"],
   },
@@ -61,6 +63,7 @@ const WORKSPACES = [
     color: "#ef4444",
     screenshot: SCREENSHOTS.razor,
     video: VIDEOS.razor,
+    videoThumb: VIDEOS.razor?.thumb,
     features: ["Sentinel AI Engine", "Live Feed", "Team Escalation", "Watchlists", "Shift Briefs", "Multi-Monitor"],
     workflow: ["Configure keyword monitors", "AI auto-classifies severity", "Analyst reviews & escalates", "Generate shift brief for handover"],
   },
@@ -71,6 +74,7 @@ const WORKSPACES = [
     color: "#f59e0b",
     screenshot: SCREENSHOTS.investigations,
     video: VIDEOS.investigations,
+    videoThumb: VIDEOS.investigations?.thumb,
     features: ["HR Investigations", "Supply Chain", "Entity Graph", "Country Risk", "Search Builder", "Background Checks"],
     workflow: ["Open investigation by type", "Gather evidence (5 W’s)", "Build entity relationship graph", "Generate AI-assisted report"],
   },
@@ -81,6 +85,7 @@ const WORKSPACES = [
     color: "#8b5cf6",
     screenshot: SCREENSHOTS.execProtection,
     video: VIDEOS.execProtection,
+    videoThumb: VIDEOS.execProtection?.thumb,
     features: ["Risk Profiles", "Threat Monitoring", "Exec Intel Dashboard", "Remediation Tracking", "Risk Scoring", "Takedown Requests"],
     workflow: ["Build executive profile", "Scan for digital exposure", "Assess AI risk score", "Remediate & report to committee"],
   },
@@ -91,6 +96,7 @@ const WORKSPACES = [
     color: "#10b981",
     screenshot: SCREENSHOTS.financial,
     video: VIDEOS.financial,
+    videoThumb: VIDEOS.financial?.thumb,
     features: ["Due Diligence Reports", "KYC/AML Hub", "PEP Screening", "Sanctions Checks", "Crypto Investigation", "MLRO Sign-off"],
     workflow: ["Create due diligence report", "Auto-run PEP & sanctions", "KYC deep dive with AI", "Route to MLRO for sign-off"],
   },
@@ -101,6 +107,7 @@ const WORKSPACES = [
     color: "#06b6d4",
     screenshot: SCREENSHOTS.compliance,
     video: VIDEOS.compliance,
+    videoThumb: VIDEOS.compliance?.thumb,
     features: ["GDPR Compliance", "ISO 27001 Audit", "AI Governance", "AI Red Teaming", "MCA/RCSA", "Data Retention"],
     workflow: ["Assess compliance posture", "Run MCA/RCSA attestation", "Track audit findings", "Red Team AI models"],
   },
@@ -119,7 +126,8 @@ const WORKSPACES = [
     description: "Workload distribution, hours tracking, scorecard analytics with regional KPIs, AI-powered weekly recaps, and automated report generation. Built for managers who need visibility across the entire team.",
     color: "#3b82f6",
     screenshot: SCREENSHOTS.operations,
-    video: VIDEOS.reports,
+    video: VIDEOS.operations,
+    videoThumb: VIDEOS.operations?.thumb,
     features: ["T&D Dashboard", "Scorecard Analytics", "Hours Capacity", "Report Builder", "Weekly Recap AI", "Coverage Reports"],
     workflow: ["Assign & track tasks", "Monitor workload distribution", "Generate AI weekly recap", "Review scorecard performance"],
   },
@@ -129,7 +137,8 @@ const WORKSPACES = [
     description: "Comprehensive SOP library, training modules, structured onboarding curriculum, and an AI-powered SOP Bot that answers questions about any procedure. Every module has a corresponding SOP. All downloadable.",
     color: "#ec4899",
     screenshot: SCREENSHOTS.knowledge,
-    video: VIDEOS.overview,
+    video: VIDEOS.knowledge,
+    videoThumb: VIDEOS.knowledge?.thumb,
     features: ["SOP Bot (AI)", "Training Centre", "Platform Docs", "Help Centre", "Onboarding Curriculum", "Video Library"],
     workflow: ["Onboard new analysts", "Reference SOPs", "Ask AI for guidance", "Complete training modules"],
   },
@@ -486,8 +495,9 @@ export default function Landing() {
                               preload="metadata"
                               className="w-full"
                               style={{ maxHeight: 200 }}
+                              poster={(ws as any).videoThumb || undefined}
                             >
-                              <source src={(ws as any).video} type="video/mp4" />
+                              <source src={(ws as any).video?.url || (ws as any).video} type="video/mp4" />
                               Your browser does not support the video tag.
                             </video>
                           </div>

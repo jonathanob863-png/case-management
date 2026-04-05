@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,12 +11,23 @@ import {
   BookOpen, Search, Plus, ExternalLink, Trash2, Bot, Loader2,
   Pencil, Copy, Tag, Download, History, X, FileText, Clock, User,
   Recycle, RotateCcw, CheckCircle2, SendHorizonal, ShieldCheck, AlertCircle,
-  CalendarClock, TriangleAlert
+  CalendarClock, TriangleAlert, ChevronDown, ChevronRight, FolderOpen
 } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Streamdown } from "streamdown";
 
 const CATEGORIES = ["Monitoring","Investigation","Onboarding","Case Management","Reporting","Tools","Compliance","General"];
+
+const CATEGORY_ICONS: Record<string, { icon: string; color: string; bg: string }> = {
+  "Monitoring":       { icon: "🔍", color: "#ef4444", bg: "rgba(239,68,68,0.08)" },
+  "Investigation":    { icon: "🕵️", color: "#f59e0b", bg: "rgba(245,158,11,0.08)" },
+  "Onboarding":       { icon: "🎓", color: "#8b5cf6", bg: "rgba(139,92,255,0.08)" },
+  "Case Management":  { icon: "📋", color: "#3b82f6", bg: "rgba(59,130,246,0.08)" },
+  "Reporting":        { icon: "📊", color: "#10b981", bg: "rgba(16,185,129,0.08)" },
+  "Tools":            { icon: "🛠️", color: "#06b6d4", bg: "rgba(6,182,212,0.08)" },
+  "Compliance":       { icon: "🛡️", color: "#ec4899", bg: "rgba(236,72,153,0.08)" },
+  "General":          { icon: "📄", color: "#64748b", bg: "rgba(100,116,139,0.08)" },
+};
 
 // ── Open SOP in new tab ──────────────────────────────────────────────────────
 function openSopInNewTab(sop: { title: string; content?: string | null; version?: string | null; owner?: string | null; category?: string | null }) {
@@ -53,7 +64,7 @@ function openSopInNewTab(sop: { title: string; content?: string | null; version?
   window.open(url, "_blank");
 }
 
-// ── Download SOP as HTML (printable PDF) ────────────────────────────────────
+// ── Download SOP as HTML ────────────────────────────────────────────────────
 function downloadSop(sop: { title: string; content?: string | null; version?: string | null; owner?: string | null; category?: string | null }) {
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -173,9 +184,141 @@ function VersionHistoryPanel({ sopId, onClose }: { sopId: number; onClose: () =>
   );
 }
 
+// ── SOP Card ─────────────────────────────────────────────────────────────────
+function SopCard({
+  sop,
+  isAdmin,
+  tagFilter,
+  setTagFilter,
+  onEdit,
+  onDelete,
+  onHistory,
+  onSubmitReview,
+  onApprove,
+  onReject,
+  submitPending,
+  approvePending,
+  rejectPending,
+}: {
+  sop: any;
+  isAdmin: boolean;
+  tagFilter: string;
+  setTagFilter: (v: string) => void;
+  onEdit: () => void;
+  onDelete: () => void;
+  onHistory: () => void;
+  onSubmitReview: () => void;
+  onApprove: () => void;
+  onReject: () => void;
+  submitPending: boolean;
+  approvePending: boolean;
+  rejectPending: boolean;
+}) {
+  const daysUntil = (ts: number) => Math.ceil((ts - Date.now()) / 86400000);
+  const isExpiringSoon = sop.expiresAt && daysUntil(sop.expiresAt) <= 30 && daysUntil(sop.expiresAt) >= 0;
+
+  return (
+    <div
+      className="rounded-xl p-4 flex flex-col gap-2 group"
+      style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}
+    >
+      {/* Title row */}
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex-1 min-w-0">
+          <button
+            onClick={() => openSopInNewTab(sop)}
+            className="font-semibold text-sm hover:underline text-left leading-snug"
+            style={{ color: "#60a5fa" }}
+            title="Open in new tab"
+          >
+            {sop.title}
+          </button>
+        </div>
+        {/* Action buttons — compact row */}
+        <div className="flex items-center gap-0.5 shrink-0 opacity-60 group-hover:opacity-100 transition-opacity">
+          <Button size="icon" variant="ghost" className="h-7 w-7" title="Open" onClick={() => openSopInNewTab(sop)}>
+            <ExternalLink className="w-3 h-3" />
+          </Button>
+          <Button size="icon" variant="ghost" className="h-7 w-7" title="Download" onClick={() => downloadSop(sop)}>
+            <Download className="w-3 h-3" />
+          </Button>
+          <Button size="icon" variant="ghost" className="h-7 w-7" title="History" onClick={onHistory}>
+            <History className="w-3 h-3" />
+          </Button>
+          <Button size="icon" variant="ghost" className="h-7 w-7" title="Copy" onClick={() => { navigator.clipboard.writeText(sop.content ?? sop.title); toast.success("Copied"); }}>
+            <Copy className="w-3 h-3" />
+          </Button>
+          <Button size="icon" variant="ghost" className="h-7 w-7" title="Edit" onClick={onEdit}>
+            <Pencil className="w-3 h-3" />
+          </Button>
+          <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive" title="Delete" onClick={onDelete}>
+            <Trash2 className="w-3 h-3" />
+          </Button>
+        </div>
+      </div>
+
+      {/* Meta badges */}
+      <div className="flex items-center gap-2 flex-wrap">
+        {sop.version && <Badge variant="secondary" className="text-[10px] h-5">{sop.version}</Badge>}
+        {sop.owner && <span className="text-[10px] text-muted-foreground">{sop.owner}</span>}
+        {sop.updatedAt && <span className="text-[10px] text-muted-foreground">Updated {new Date(sop.updatedAt).toLocaleDateString()}</span>}
+        {isExpiringSoon && (
+          <span className="flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: "rgba(245,158,11,0.12)", color: "#f59e0b", border: "1px solid rgba(245,158,11,0.3)" }}>
+            <TriangleAlert className="w-2.5 h-2.5" />
+            Expires in {daysUntil(sop.expiresAt)}d
+          </span>
+        )}
+        {/* Approval status */}
+        {sop.approvalStatus === "approved" ? (
+          <span className="flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: "rgba(74,222,128,0.12)", color: "#4ade80", border: "1px solid rgba(74,222,128,0.25)" }}><CheckCircle2 className="w-2.5 h-2.5" /> Approved</span>
+        ) : sop.approvalStatus === "in_review" ? (
+          <span className="flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: "rgba(251,191,36,0.12)", color: "#fbbf24", border: "1px solid rgba(251,191,36,0.25)" }}><Clock className="w-2.5 h-2.5" /> In Review</span>
+        ) : (
+          <span className="flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: "rgba(148,163,184,0.1)", color: "var(--muted-foreground)", border: "1px solid rgba(148,163,184,0.15)" }}><AlertCircle className="w-2.5 h-2.5" /> Draft</span>
+        )}
+      </div>
+
+      {/* Content preview */}
+      {sop.content && <p className="text-xs text-muted-foreground line-clamp-2">{sop.content}</p>}
+
+      {/* Tags */}
+      {sop.tags && (
+        <div className="flex gap-1 flex-wrap">
+          {sop.tags.split(",").map((t: string) => t.trim()).filter(Boolean).map((tag: string) => (
+            <button key={tag} onClick={() => setTagFilter(tagFilter === tag ? "" : tag)} className="text-[10px] px-2 py-0.5 rounded-full transition-colors" style={{ background: tagFilter === tag ? "rgba(30,144,255,0.25)" : "rgba(30,144,255,0.1)", color: "var(--primary)" }}>{tag}</button>
+          ))}
+        </div>
+      )}
+
+      {/* Approval workflow */}
+      <div className="flex items-center gap-1 mt-1">
+        {sop.approvalStatus !== "approved" && sop.approvalStatus !== "in_review" && (
+          <Button size="sm" variant="ghost" className="h-6 text-[10px] px-2" onClick={onSubmitReview} disabled={submitPending}>
+            <SendHorizonal className="w-3 h-3 mr-1" /> Submit for Review
+          </Button>
+        )}
+        {isAdmin && sop.approvalStatus === "in_review" && (
+          <>
+            <Button size="sm" variant="ghost" className="h-6 text-[10px] px-2" style={{ color: "#4ade80" }} onClick={onApprove} disabled={approvePending}>
+              <ShieldCheck className="w-3 h-3 mr-1" /> Approve
+            </Button>
+            <Button size="sm" variant="ghost" className="h-6 text-[10px] px-2" style={{ color: "#f87171" }} onClick={onReject} disabled={rejectPending}>
+              <AlertCircle className="w-3 h-3 mr-1" /> Reject
+            </Button>
+          </>
+        )}
+        {sop.driveUrl && (
+          <a href={sop.driveUrl} target="_blank" rel="noreferrer">
+            <Button size="sm" variant="ghost" className="h-6 text-[10px] px-2"><FileText className="w-3 h-3 mr-1" /> Drive</Button>
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // ── Main SopBot component ────────────────────────────────────────────────────
 export default function SopBot() {
-  // Pre-populate search from URL query param (e.g. ?search=Case+Management)
   const initialSearch = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("search") ?? "" : "";
   const [search, setSearch] = useState(initialSearch);
   const [category, setCategory] = useState("all");
@@ -187,6 +330,7 @@ export default function SopBot() {
   const [tagFilter, setTagFilter] = useState("");
   const [historyForSopId, setHistoryForSopId] = useState<number | null>(null);
   const [form, setForm] = useState({ title: "", category: "", content: "", tags: "", driveUrl: "", version: "", owner: "" });
+  const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
 
   const { data: sops, refetch } = trpc.sop.list.useQuery({ search: search || undefined, category: category === "all" ? undefined : category });
   const createMut = trpc.sop.create.useMutation({ onSuccess: () => { refetch(); setAddOpen(false); setForm({ title: "", category: "", content: "", tags: "", driveUrl: "", version: "", owner: "" }); toast.success("SOP added"); } });
@@ -208,7 +352,7 @@ export default function SopBot() {
   const isAdmin = user?.role === "admin";
 
   const submitForReviewMut = trpc.sop.submitForReview.useMutation({
-    onSuccess: () => { refetch(); toast.success("SOP submitted for review — reviewer will be notified"); },
+    onSuccess: () => { refetch(); toast.success("SOP submitted for review"); },
     onError: (e) => toast.error(e.message),
   });
   const approveSopMut = trpc.sop.approve.useMutation({
@@ -224,7 +368,7 @@ export default function SopBot() {
     onSuccess: () => { toast.success('SOP restored'); utils.sop.listDeleted.invalidate(); refetch(); },
   });
 
-  // ── Expiry ───────────────────────────────────────────────────────────────────────
+  // Expiry
   const [showExpiring, setShowExpiring] = useState(false);
   const { data: expiringSops, refetch: refetchExpiring } = trpc.sop.getExpiring.useQuery(
     { days: 30 },
@@ -242,10 +386,7 @@ export default function SopBot() {
     onError: (e) => toast.error(e.message),
   });
 
-  // Helper: days until expiry
   const daysUntil = (ts: number) => Math.ceil((ts - Date.now()) / 86400000);
-  // Helper: is a SOP expiring within 30 days?
-  const isExpiringSoon = (sop: any) => sop.expiresAt && daysUntil(sop.expiresAt) <= 30 && daysUntil(sop.expiresAt) >= 0;
 
   const handleResolve = async () => {
     setResolveLoading(true);
@@ -267,30 +408,60 @@ export default function SopBot() {
     finally { setGapLoading(false); }
   };
 
-  const filteredSops = (tagFilter ? sops?.filter(s => s.tags?.split(",").map(t => t.trim()).includes(tagFilter)) : sops)
-    ?.filter(s => statusFilter === "all" || (s as any).approvalStatus === statusFilter || (!((s as any).approvalStatus) && statusFilter === "draft"));
-  const allTags: string[] = Array.from(new Set((sops ?? []).flatMap(s => s.tags ? s.tags.split(",").map(t => t.trim()).filter(Boolean) : [])));
+  // Filter SOPs
+  const filteredSops = useMemo(() => {
+    let list = sops ?? [];
+    if (tagFilter) list = list.filter((s: any) => s.tags?.split(",").map((t: string) => t.trim()).includes(tagFilter));
+    if (statusFilter !== "all") list = list.filter((s: any) => (s.approvalStatus || "draft") === statusFilter);
+    return list;
+  }, [sops, tagFilter, statusFilter]);
+
+  // Group by category
+  const groupedSops = useMemo(() => {
+    const groups: Record<string, any[]> = {};
+    for (const cat of CATEGORIES) groups[cat] = [];
+    for (const sop of filteredSops) {
+      const cat = sop.category || "General";
+      if (!groups[cat]) groups[cat] = [];
+      groups[cat].push(sop);
+    }
+    return groups;
+  }, [filteredSops]);
+
+  const allTags: string[] = Array.from(new Set((sops ?? []).flatMap((s: any) => s.tags ? s.tags.split(",").map((t: string) => t.trim()).filter(Boolean) : [])));
 
   const handleAsk = () => {
     if (!aiQuestion.trim()) return;
-    const context = sops?.slice(0, 5).map(s => `${s.title}: ${s.content ?? ""}`).join("\n\n") ?? "";
+    const context = sops?.slice(0, 5).map((s: any) => `${s.title}: ${s.content ?? ""}`).join("\n\n") ?? "";
     askMut.mutate({ question: aiQuestion, context });
   };
+
+  const toggleCategory = (cat: string) => {
+    setCollapsedCategories(prev => {
+      const next = new Set(prev);
+      if (next.has(cat)) next.delete(cat);
+      else next.add(cat);
+      return next;
+    });
+  };
+
+  const totalCount = filteredSops.length;
+  const categoriesWithSops = Object.entries(groupedSops).filter(([, list]) => list.length > 0);
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "rgba(30,144,255,0.15)", border: "1px solid rgba(30,144,255,0.3)" }}>
             <BookOpen className="w-5 h-5" style={{ color: "var(--primary)" }} />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-foreground">SOP & Working Instructions</h1>
-            <p className="text-xs text-muted-foreground">Search, query, and manage standard operating procedures</p>
+            <h1 className="text-xl font-bold text-foreground" style={{ fontFamily: "'Playfair Display', serif" }}>SOP & Working Instructions</h1>
+            <p className="text-xs text-muted-foreground">{totalCount} documents across {categoriesWithSops.length} categories</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <Button
             size="sm"
             variant="outline"
@@ -298,7 +469,7 @@ export default function SopBot() {
             onClick={() => setShowExpiring(v => !v)}
           >
             <CalendarClock size={13} className="mr-1.5" />
-            Expiring Soon
+            Expiring
             {expiringSops && expiringSops.length > 0 && (
               <span className="ml-1.5 text-xs font-bold px-1.5 py-0.5 rounded-full" style={{ background: "rgba(245,158,11,0.25)", color: "#f59e0b" }}>{expiringSops.length}</span>
             )}
@@ -309,75 +480,78 @@ export default function SopBot() {
             className={`h-8 text-xs ${showRecycleBin ? 'border-orange-500 text-orange-400 bg-orange-500/10' : ''}`}
             onClick={() => setShowRecycleBin(v => !v)}
           >
-            <Recycle size={13} className="mr-1.5" /> Recycle Bin
+            <Recycle size={13} className="mr-1.5" /> Bin
           </Button>
-        <Dialog open={addOpen} onOpenChange={setAddOpen}>
-          <DialogTrigger asChild>
-            <Button size="sm" style={{ background: "linear-gradient(135deg,#1e90ff,#9c5fff)", border: "none" }}>
-              <Plus className="w-4 h-4 mr-1" /> Add SOP
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-lg">
-            <DialogHeader><DialogTitle>Add SOP / Working Instruction</DialogTitle></DialogHeader>
-            <div className="space-y-3">
-              <Input placeholder="Title *" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
-              <Select value={form.category} onValueChange={v => setForm(f => ({ ...f, category: v }))}>
-                <SelectTrigger><SelectValue placeholder="Category" /></SelectTrigger>
-                <SelectContent>{CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-              </Select>
-              <Textarea placeholder="Content / description" rows={6} value={form.content} onChange={e => setForm(f => ({ ...f, content: e.target.value }))} />
-              <Input placeholder="Tags (comma separated)" value={form.tags} onChange={e => setForm(f => ({ ...f, tags: e.target.value }))} />
-              <Input placeholder="Google Drive URL (optional)" value={form.driveUrl} onChange={e => setForm(f => ({ ...f, driveUrl: e.target.value }))} />
-              <div className="flex gap-2">
-                <Input placeholder="Version (e.g. v1.0)" value={form.version} onChange={e => setForm(f => ({ ...f, version: e.target.value }))} />
-                <Input placeholder="Owner" value={form.owner} onChange={e => setForm(f => ({ ...f, owner: e.target.value }))} />
-              </div>
-              <Button className="w-full" disabled={!form.title || createMut.isPending} onClick={() => createMut.mutate(form)}>
-                {createMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save SOP"}
+          <Dialog open={addOpen} onOpenChange={setAddOpen}>
+            <DialogTrigger asChild>
+              <Button size="sm" style={{ background: "linear-gradient(135deg,#1e90ff,#9c5fff)", border: "none" }}>
+                <Plus className="w-4 h-4 mr-1" /> Add SOP
               </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+            </DialogTrigger>
+            <DialogContent className="max-w-lg">
+              <DialogHeader><DialogTitle>Add SOP / Working Instruction</DialogTitle></DialogHeader>
+              <div className="space-y-3">
+                <Input placeholder="Title *" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
+                <Select value={form.category} onValueChange={v => setForm(f => ({ ...f, category: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Category" /></SelectTrigger>
+                  <SelectContent>{CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                </Select>
+                <Textarea placeholder="Content / description" rows={6} value={form.content} onChange={e => setForm(f => ({ ...f, content: e.target.value }))} />
+                <Input placeholder="Tags (comma separated)" value={form.tags} onChange={e => setForm(f => ({ ...f, tags: e.target.value }))} />
+                <Input placeholder="Google Drive URL (optional)" value={form.driveUrl} onChange={e => setForm(f => ({ ...f, driveUrl: e.target.value }))} />
+                <div className="flex gap-2">
+                  <Input placeholder="Version (e.g. v1.0)" value={form.version} onChange={e => setForm(f => ({ ...f, version: e.target.value }))} />
+                  <Input placeholder="Owner" value={form.owner} onChange={e => setForm(f => ({ ...f, owner: e.target.value }))} />
+                </div>
+                <Button className="w-full" disabled={!form.title || createMut.isPending} onClick={() => createMut.mutate(form)}>
+                  {createMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save SOP"}
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
 
-      {/* AI Ask */}
-      <div className="rounded-xl p-4 space-y-3" style={{ background: "rgba(156,95,255,0.08)", border: "1px solid rgba(156,95,255,0.2)" }}>
-        <div className="flex items-center gap-2">
+      {/* AI Ask — compact */}
+      <div className="rounded-xl p-4" style={{ background: "rgba(156,95,255,0.06)", border: "1px solid rgba(156,95,255,0.15)" }}>
+        <div className="flex items-center gap-2 mb-3">
           <Bot className="w-4 h-4" style={{ color: "#9c5fff" }} />
-          <span className="text-sm font-semibold" style={{ color: "#9c5fff" }}>Ask SOP BOT</span>
+          <span className="text-sm font-semibold" style={{ color: "#9c5fff" }}>Ask SOP Bot</span>
+          <span className="text-[10px] text-muted-foreground ml-auto">AI-powered Q&A across all SOPs</span>
         </div>
         <div className="flex gap-2">
           <Input placeholder="Ask a question about team procedures..." value={aiQuestion} onChange={e => setAiQuestion(e.target.value)} onKeyDown={e => e.key === "Enter" && handleAsk()} className="flex-1" />
-          <Button onClick={handleAsk} disabled={askMut.isPending || !aiQuestion.trim()} style={{ background: "rgba(156,95,255,0.2)", border: "1px solid rgba(156,95,255,0.3)", color: "#9c5fff" }}>
+          <Button onClick={handleAsk} disabled={askMut.isPending || !aiQuestion.trim()} size="sm" style={{ background: "rgba(156,95,255,0.2)", border: "1px solid rgba(156,95,255,0.3)", color: "#9c5fff" }}>
             {askMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Bot className="w-4 h-4" />}
           </Button>
         </div>
         {aiAnswer && (
-          <div className="rounded-lg p-3 text-sm" style={{ background: "rgba(0,0,0,0.2)", border: "1px solid rgba(255,255,255,0.06)" }}>
+          <div className="rounded-lg p-3 text-sm mt-3" style={{ background: "rgba(0,0,0,0.2)", border: "1px solid rgba(255,255,255,0.06)" }}>
             <Streamdown>{aiAnswer}</Streamdown>
           </div>
         )}
       </div>
 
-      {/* Advanced AI */}
-      <div className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(30,144,255,0.2)" }}>
+      {/* Advanced AI — collapsible */}
+      <div className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(30,144,255,0.15)" }}>
         <button
-          className="w-full flex items-center justify-between px-4 py-3 text-sm font-semibold"
-          style={{ background: "rgba(30,144,255,0.08)", color: "var(--primary)" }}
+          className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-semibold"
+          style={{ background: "rgba(30,144,255,0.06)", color: "var(--primary)" }}
           onClick={() => setShowAdvancedAI(a => !a)}
         >
-          <span>Advanced AI — Multi-Step Resolver & Gap Analyser</span>
-          <span style={{ fontSize: 12, color: "var(--muted-foreground)" }}>{showAdvancedAI ? "Hide" : "Show"}</span>
+          <span className="flex items-center gap-2">
+            {showAdvancedAI ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+            Advanced AI — Multi-Step Resolver & Gap Analyser
+          </span>
         </button>
         {showAdvancedAI && (
-          <div className="p-4 space-y-4" style={{ background: "rgba(0,0,0,0.15)" }}>
+          <div className="p-4 space-y-4" style={{ background: "rgba(0,0,0,0.1)" }}>
             <div>
               <div className="text-xs font-semibold text-primary mb-2">Multi-Step SOP Resolver</div>
-              <p className="text-xs text-muted-foreground mb-3">Describe a complex operational scenario and the AI will search your SOP library, cross-reference procedures, and produce a step-by-step resolution plan.</p>
+              <p className="text-[10px] text-muted-foreground mb-3">Describe a complex operational scenario and the AI will search your SOP library, cross-reference procedures, and produce a step-by-step resolution plan.</p>
               <div className="flex gap-2">
-                <input value={resolveQuery} onChange={e => setResolveQuery(e.target.value)} placeholder="e.g. Suspicious login from foreign IP on executive account during off-hours" style={{ flex: 1, background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "8px 12px", color: "var(--foreground)", fontSize: 13 }} />
-                <button onClick={handleResolve} disabled={resolveLoading} style={{ background: "rgba(30,144,255,0.2)", border: "1px solid rgba(30,144,255,0.3)", borderRadius: 8, padding: "8px 16px", color: "var(--primary)", fontWeight: 600, fontSize: 13, cursor: resolveLoading ? "not-allowed" : "pointer", opacity: resolveLoading ? 0.6 : 1 }}>
+                <input value={resolveQuery} onChange={e => setResolveQuery(e.target.value)} placeholder="e.g. Suspicious login from foreign IP on executive account during off-hours" style={{ flex: 1, background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "8px 12px", color: "var(--foreground)", fontSize: 12 }} />
+                <button onClick={handleResolve} disabled={resolveLoading} style={{ background: "rgba(30,144,255,0.2)", border: "1px solid rgba(30,144,255,0.3)", borderRadius: 8, padding: "8px 16px", color: "var(--primary)", fontWeight: 600, fontSize: 12, cursor: resolveLoading ? "not-allowed" : "pointer", opacity: resolveLoading ? 0.6 : 1 }}>
                   {resolveLoading ? "Resolving..." : "Resolve"}
                 </button>
               </div>
@@ -402,8 +576,8 @@ export default function SopBot() {
             </div>
             <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: 16 }}>
               <div className="text-xs font-semibold text-purple-400 mb-2">SOP Library Gap Analyser</div>
-              <p className="text-xs text-muted-foreground mb-3">Scan your entire SOP library to identify coverage gaps, outdated procedures, and recommended new SOPs.</p>
-              <button onClick={handleGapAnalysis} disabled={gapLoading} style={{ background: "rgba(88,28,135,0.3)", border: "1px solid rgba(88,28,135,0.5)", borderRadius: 8, padding: "8px 16px", color: "#c084fc", fontWeight: 600, fontSize: 13, cursor: gapLoading ? "not-allowed" : "pointer", opacity: gapLoading ? 0.6 : 1 }}>
+              <p className="text-[10px] text-muted-foreground mb-3">Scan your entire SOP library to identify coverage gaps, outdated procedures, and recommended new SOPs.</p>
+              <button onClick={handleGapAnalysis} disabled={gapLoading} style={{ background: "rgba(88,28,135,0.3)", border: "1px solid rgba(88,28,135,0.5)", borderRadius: 8, padding: "8px 16px", color: "#c084fc", fontWeight: 600, fontSize: 12, cursor: gapLoading ? "not-allowed" : "pointer", opacity: gapLoading ? 0.6 : 1 }}>
                 {gapLoading ? "Analysing..." : "Analyse Gaps"}
               </button>
               {gapResult && (
@@ -417,9 +591,9 @@ export default function SopBot() {
         )}
       </div>
 
-      {/* Search & filter */}
-      <div className="flex gap-3">
-        <div className="relative flex-1">
+      {/* Search & filter bar */}
+      <div className="flex gap-3 flex-wrap">
+        <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input placeholder="Search SOPs..." className="pl-9" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
@@ -432,6 +606,7 @@ export default function SopBot() {
         </Select>
       </div>
 
+      {/* Tags row */}
       {allTags.length > 0 && (
         <div className="flex gap-1.5 flex-wrap items-center">
           <Tag className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
@@ -442,118 +617,73 @@ export default function SopBot() {
         </div>
       )}
 
-      {/* Status filter bar */}
+      {/* Status filter */}
       <div className="flex items-center gap-2 flex-wrap">
         <span className="text-xs text-muted-foreground">Status:</span>
-        {["all","draft","in_review","approved"].map(s => (
+        {(["all","draft","in_review","approved"] as const).map(s => (
           <button key={s} onClick={() => setStatusFilter(s)} className="text-xs px-3 py-1 rounded-full transition-colors" style={{ background: statusFilter === s ? "rgba(30,144,255,0.25)" : "rgba(30,144,255,0.06)", color: statusFilter === s ? "#60a5fa" : "#64748b", border: `1px solid ${statusFilter === s ? "rgba(30,144,255,0.4)" : "transparent"}` }}>
             {s === "all" ? "All" : s === "draft" ? "Draft" : s === "in_review" ? "In Review" : "Approved"}
           </button>
         ))}
       </div>
 
-      {/* SOP list */}
+      {/* ── Categorised SOP Grid ─────────────────────────────────────────────── */}
       {!sops ? (
         <div className="flex items-center justify-center h-32"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
-      ) : sops.length === 0 ? (
+      ) : filteredSops.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
           <BookOpen className="w-10 h-10 mx-auto mb-3 opacity-30" />
           <p className="text-sm">No SOPs found. Add your first SOP to get started.</p>
         </div>
       ) : (
-        <div className="grid gap-3">
-          {(filteredSops ?? []).map(sop => (
-            <div key={sop.id} className="rounded-xl p-4 flex items-start justify-between gap-4" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
-              <div className="flex-1 min-w-0">
-                {/* Clickable title opens in new tab */}
-                <div className="flex items-center gap-2 flex-wrap mb-1">
-                  <button
-                    onClick={() => openSopInNewTab(sop)}
-                    className="font-semibold text-sm hover:underline text-left"
-                    style={{ color: "#60a5fa" }}
-                    title="Open in new tab"
-                  >
-                    {sop.title}
-                  </button>
-                  {sop.category && <Badge variant="outline" className="text-xs">{sop.category}</Badge>}
-                  {sop.version && <Badge variant="secondary" className="text-xs">{sop.version}</Badge>}
-                  {sop.owner && <span className="text-xs text-muted-foreground">{sop.owner}</span>}
-                  {sop.updatedAt && <span className="text-xs text-muted-foreground">Updated {new Date(sop.updatedAt).toLocaleDateString()}</span>}
-                  {/* Expiry warning badge */}
-                  {isExpiringSoon(sop) && (
-                    <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(245,158,11,0.12)", color: "#f59e0b", border: "1px solid rgba(245,158,11,0.3)" }}>
-                      <TriangleAlert className="w-3 h-3" />
-                      Expires in {daysUntil((sop as any).expiresAt)}d
-                    </span>
-                  )}
-                  {/* Approval status badge */}
-                  {(sop as any).approvalStatus === "approved" ? (
-                    <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(74,222,128,0.12)", color: "#4ade80", border: "1px solid rgba(74,222,128,0.25)" }}><CheckCircle2 className="w-3 h-3" /> Approved</span>
-                  ) : (sop as any).approvalStatus === "in_review" ? (
-                    <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(251,191,36,0.12)", color: "#fbbf24", border: "1px solid rgba(251,191,36,0.25)" }}><Clock className="w-3 h-3" /> In Review</span>
-                  ) : (
-                    <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(148,163,184,0.1)", color: "var(--muted-foreground)", border: "1px solid rgba(148,163,184,0.15)" }}><AlertCircle className="w-3 h-3" /> Draft</span>
-                  )}
-                </div>
-                {sop.content && <p className="text-xs text-muted-foreground line-clamp-2 mb-2">{sop.content}</p>}
-                {sop.tags && (
-                  <div className="flex gap-1 flex-wrap">
-                    {sop.tags.split(",").map(t => t.trim()).filter(Boolean).map(tag => (
-                      <button key={tag} onClick={() => setTagFilter(tf => tf === tag ? "" : tag)} className="text-xs px-2 py-0.5 rounded-full transition-colors" style={{ background: tagFilter === tag ? "rgba(30,144,255,0.25)" : "rgba(30,144,255,0.1)", color: "var(--primary)" }}>{tag}</button>
+        <div className="space-y-4">
+          {categoriesWithSops.map(([cat, sopList]) => {
+            const catInfo = CATEGORY_ICONS[cat] || CATEGORY_ICONS["General"];
+            const isCollapsed = collapsedCategories.has(cat);
+            return (
+              <div key={cat} className="rounded-xl overflow-hidden" style={{ border: `1px solid ${catInfo.color}20` }}>
+                {/* Category header */}
+                <button
+                  onClick={() => toggleCategory(cat)}
+                  className="w-full flex items-center gap-3 px-5 py-3 text-left"
+                  style={{ background: catInfo.bg }}
+                >
+                  <span className="text-lg">{catInfo.icon}</span>
+                  <div className="flex-1">
+                    <span className="text-sm font-bold" style={{ color: catInfo.color }}>{cat}</span>
+                    <span className="text-[10px] ml-2 text-muted-foreground">{sopList.length} document{sopList.length !== 1 ? 's' : ''}</span>
+                  </div>
+                  {isCollapsed ? <ChevronRight className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+                </button>
+                {/* SOP cards grid */}
+                {!isCollapsed && (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 p-4" style={{ background: "rgba(0,0,0,0.05)" }}>
+                    {sopList.map((sop: any) => (
+                      <SopCard
+                        key={sop.id}
+                        sop={sop}
+                        isAdmin={isAdmin}
+                        tagFilter={tagFilter}
+                        setTagFilter={setTagFilter}
+                        onEdit={() => {
+                          setEditSop({ id: sop.id, title: sop.title, category: sop.category ?? "", content: sop.content ?? "", tags: sop.tags ?? "", driveUrl: sop.driveUrl ?? "", version: sop.version ?? "", owner: sop.owner ?? "", changeNote: "", expiresAt: sop.expiresAt ? new Date(sop.expiresAt).toISOString().slice(0,10) : "" });
+                          setEditOpen(true);
+                        }}
+                        onDelete={() => deleteMut.mutate({ id: sop.id })}
+                        onHistory={() => setHistoryForSopId(sop.id)}
+                        onSubmitReview={() => submitForReviewMut.mutate({ id: sop.id, portalUrl: window.location.origin })}
+                        onApprove={() => approveSopMut.mutate({ id: sop.id, portalUrl: window.location.origin })}
+                        onReject={() => rejectSopMut.mutate({ id: sop.id, notes: "Returned to draft for revision", portalUrl: window.location.origin })}
+                        submitPending={submitForReviewMut.isPending}
+                        approvePending={approveSopMut.isPending}
+                        rejectPending={rejectSopMut.isPending}
+                      />
                     ))}
                   </div>
                 )}
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                {/* Open in new tab */}
-                <Button size="icon" variant="ghost" className="h-8 w-8" title="Open in new tab" onClick={() => openSopInNewTab(sop)}>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </Button>
-                {/* Download */}
-                <Button size="icon" variant="ghost" className="h-8 w-8" title="Download as HTML (print to PDF)" onClick={() => downloadSop(sop)}>
-                  <Download className="w-3.5 h-3.5" />
-                </Button>
-                {/* Version history */}
-                <Button size="icon" variant="ghost" className="h-8 w-8" title="Version history" onClick={() => setHistoryForSopId(sop.id)}>
-                  <History className="w-3.5 h-3.5" />
-                </Button>
-                {/* Copy */}
-                <Button size="icon" variant="ghost" className="h-8 w-8" title="Copy content" onClick={() => { navigator.clipboard.writeText(sop.content ?? sop.title); toast.success("Copied"); }}>
-                  <Copy className="w-3.5 h-3.5" />
-                </Button>
-                {/* Edit */}
-                <Button size="icon" variant="ghost" className="h-8 w-8" title="Edit SOP" onClick={() => { setEditSop({ id: sop.id, title: sop.title, category: sop.category ?? "", content: sop.content ?? "", tags: sop.tags ?? "", driveUrl: sop.driveUrl ?? "", version: sop.version ?? "", owner: sop.owner ?? "", changeNote: "", expiresAt: (sop as any).expiresAt ? new Date((sop as any).expiresAt).toISOString().slice(0,10) : "" }); setEditOpen(true); }}>
-                  <Pencil className="w-3.5 h-3.5" />
-                </Button>
-                {/* External Drive link */}
-                {sop.driveUrl && (
-                  <a href={sop.driveUrl} target="_blank" rel="noreferrer">
-                    <Button size="icon" variant="ghost" className="h-8 w-8" title="Open in Google Drive"><FileText className="w-3.5 h-3.5" /></Button>
-                  </a>
-                )}
-                {/* Approval workflow buttons */}
-                {(sop as any).approvalStatus !== "approved" && (sop as any).approvalStatus !== "in_review" && (
-                  <Button size="sm" variant="ghost" className="h-8 text-xs px-2" title="Submit for review" onClick={() => submitForReviewMut.mutate({ id: sop.id, portalUrl: window.location.origin })} disabled={submitForReviewMut.isPending}>
-                    <SendHorizonal className="w-3.5 h-3.5 mr-1" /> Review
-                  </Button>
-                )}
-                {isAdmin && (sop as any).approvalStatus === "in_review" && (
-                  <>
-                    <Button size="sm" variant="ghost" className="h-8 text-xs px-2" title="Approve SOP" style={{ color: "#4ade80" }} onClick={() => approveSopMut.mutate({ id: sop.id, portalUrl: window.location.origin })} disabled={approveSopMut.isPending}>
-                      <ShieldCheck className="w-3.5 h-3.5 mr-1" /> Approve
-                    </Button>
-                    <Button size="sm" variant="ghost" className="h-8 text-xs px-2" title="Send back to draft" style={{ color: "#f87171" }} onClick={() => rejectSopMut.mutate({ id: sop.id, notes: "Returned to draft for revision", portalUrl: window.location.origin })} disabled={rejectSopMut.isPending}>
-                      <AlertCircle className="w-3.5 h-3.5 mr-1" /> Reject
-                    </Button>
-                  </>
-                )}
-                {/* Delete */}
-                <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => deleteMut.mutate({ id: sop.id })}>
-                  <Trash2 className="w-3.5 h-3.5" />
-                </Button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -585,7 +715,7 @@ export default function SopBot() {
               <div className="space-y-1">
                 <label className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>
                   <CalendarClock className="w-3 h-3 inline mr-1" />
-                  Expiry Date (optional — for ISO 27001 document control)
+                  Expiry Date (optional)
                 </label>
                 <div className="flex gap-2 items-center">
                   <input
@@ -609,9 +739,7 @@ export default function SopBot() {
                 The previous version will be saved to audit history before saving.
               </div>
               <Button className="w-full" disabled={!editSop.title || updateMut.isPending} onClick={() => {
-                // Save SOP content changes
                 updateMut.mutate({ id: editSop.id, title: editSop.title, category: editSop.category || undefined, content: editSop.content || undefined, tags: editSop.tags || undefined, driveUrl: editSop.driveUrl || undefined, version: editSop.version || undefined, owner: editSop.owner || undefined, changeNote: editSop.changeNote || undefined });
-                // Save expiry date separately
                 const expiresAtMs = editSop.expiresAt ? new Date(editSop.expiresAt).getTime() : null;
                 setExpiryMut.mutate({ id: editSop.id, expiresAt: expiresAtMs });
               }}>
@@ -625,18 +753,17 @@ export default function SopBot() {
       {/* Expiring Soon Panel */}
       {showExpiring && (
         <div className="mt-6 rounded-xl overflow-hidden" style={{ border: "1px solid rgba(245,158,11,0.3)", background: "rgba(245,158,11,0.04)" }}>
-          <div className="flex items-center justify-between px-5 py-3" style={{ borderBottom: "1px solid rgba(245,158,11,0.15)" }}>
+          <div className="flex items-center justify-between px-5 py-3 flex-wrap gap-2" style={{ borderBottom: "1px solid rgba(245,158,11,0.15)" }}>
             <div className="flex items-center gap-2">
               <CalendarClock size={16} style={{ color: "#f59e0b" }} />
               <h2 className="text-sm font-semibold" style={{ color: "#fbbf24" }}>SOPs Expiring Within 30 Days</h2>
               {expiringSops && (
                 <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(245,158,11,0.2)", color: "#f59e0b" }}>
-                  {expiringSops.length} SOP{expiringSops.length !== 1 ? 's' : ''}
+                  {expiringSops.length}
                 </span>
               )}
             </div>
             <div className="flex items-center gap-2">
-              <p className="text-xs" style={{ color: "#78716c" }}>Review and update before they expire · Auto-digest every Monday 08:00 UTC</p>
               {isAdmin && (
                 <Button
                   size="sm"
@@ -647,7 +774,7 @@ export default function SopBot() {
                   onClick={() => sendDigestMut.mutate()}
                 >
                   {sendDigestMut.isPending ? <Loader2 size={11} className="animate-spin mr-1" /> : <CalendarClock size={11} className="mr-1" />}
-                  Send Digest Now
+                  Send Digest
                 </Button>
               )}
             </div>
@@ -664,20 +791,15 @@ export default function SopBot() {
           ) : (
             <div className="divide-y" style={{ borderColor: "rgba(245,158,11,0.1)" }}>
               {expiringSops.map((s: any) => (
-                <div key={s.id} className="flex items-center justify-between px-5 py-3">
+                <div key={s.id} className="flex items-center justify-between px-5 py-3 flex-wrap gap-2">
                   <div className="flex items-center gap-3 min-w-0">
                     <TriangleAlert size={14} style={{ color: daysUntil(s.expires_at) <= 7 ? "#ef4444" : "#f59e0b", flexShrink: 0 }} />
                     <span className="text-sm font-medium truncate" style={{ color: "var(--foreground)" }}>{s.title}</span>
-                    <span className="text-xs shrink-0" style={{ color: "var(--muted-foreground)" }}>{s.owner}</span>
                     <span className="text-xs px-2 py-0.5 rounded-full shrink-0" style={{
                       background: daysUntil(s.expires_at) <= 7 ? "rgba(239,68,68,0.15)" : "rgba(245,158,11,0.15)",
                       color: daysUntil(s.expires_at) <= 7 ? "#f87171" : "#f59e0b",
-                      border: `1px solid ${daysUntil(s.expires_at) <= 7 ? "rgba(239,68,68,0.3)" : "rgba(245,158,11,0.3)"}`
                     }}>
                       {daysUntil(s.expires_at) <= 0 ? 'Expired' : `${daysUntil(s.expires_at)}d left`}
-                    </span>
-                    <span className="text-xs shrink-0" style={{ color: "var(--muted-foreground)" }}>
-                      {new Date(s.expires_at).toLocaleDateString()}
                     </span>
                   </div>
                   <Button
@@ -706,6 +828,7 @@ export default function SopBot() {
       {historyForSopId !== null && (
         <VersionHistoryPanel sopId={historyForSopId} onClose={() => setHistoryForSopId(null)} />
       )}
+
       {/* Recycle Bin Panel */}
       {showRecycleBin && (
         <div className="mt-6 rounded-xl border border-orange-500/30 bg-orange-500/5 p-4">
@@ -713,9 +836,9 @@ export default function SopBot() {
             <div className="flex items-center gap-2">
               <Recycle size={16} className="text-orange-400" />
               <h2 className="text-sm font-semibold text-orange-300">SOP Recycle Bin</h2>
-              <span className="text-xs text-orange-400/60 bg-orange-500/10 px-2 py-0.5 rounded-full">{deletedSops.length} item{deletedSops.length !== 1 ? 's' : ''}</span>
+              <span className="text-xs text-orange-400/60 bg-orange-500/10 px-2 py-0.5 rounded-full">{deletedSops.length}</span>
             </div>
-            <p className="text-xs text-muted-foreground">SOPs are permanently deleted after 90 days</p>
+            <p className="text-xs text-muted-foreground">Permanently deleted after 90 days</p>
           </div>
           {deletedSops.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground text-sm">
