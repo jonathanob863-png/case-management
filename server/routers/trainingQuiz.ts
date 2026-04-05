@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { router, protectedProcedure } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
+import { TRPCError } from "@trpc/server";
 
 const questionSchema = z.object({
   id: z.number(),
@@ -148,7 +149,7 @@ export const trainingQuizRouter = router({
     .mutation(async ({ input, ctx }) => {
       // Get quiz
       const quizRows = await rawQuery<any>("SELECT * FROM training_quizzes WHERE id = ?", [input.quizId]);
-      if (!quizRows.length) throw new Error("Quiz not found");
+      if (!quizRows.length) throw new TRPCError({ code: "NOT_FOUND", message: "Quiz not found" });
       const quiz = quizRows[0];
       const questions = typeof quiz.questions === "string" ? JSON.parse(quiz.questions) : quiz.questions;
 
@@ -158,8 +159,8 @@ export const trainingQuizRouter = router({
         [input.quizId, ctx.user.id]
       );
       const attemptCount = attemptRows[0]?.cnt || 0;
-      if (!quiz.allowRetake && attemptCount > 0) throw new Error("Retakes not allowed for this quiz");
-      if (quiz.maxAttempts > 0 && attemptCount >= quiz.maxAttempts) throw new Error("Maximum attempts reached");
+      if (!quiz.allowRetake && attemptCount > 0) throw new TRPCError({ code: "FORBIDDEN", message: "Retakes not allowed for this quiz" });
+      if (quiz.maxAttempts > 0 && attemptCount >= quiz.maxAttempts) throw new TRPCError({ code: "FORBIDDEN", message: "Maximum attempts reached" });
 
       // Score answers
       let totalScore = 0;

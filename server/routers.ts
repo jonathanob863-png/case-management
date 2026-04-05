@@ -81,6 +81,7 @@ import { templateManagerRouter } from "./routers/templateManager";
 import { trainingPlanRouter } from "./routers/trainingPlan";
 import { trainingQuizRouter } from "./routers/trainingQuiz";
 import { projectsRouter } from "./routers/projects";
+import { domainManagementRouter } from "./routers/domainManagement";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -184,6 +185,7 @@ export const appRouter = router({
   apiKeys: apiKeysRouter,
   demo: demoRouter,
   projects: projectsRouter,
+  domainManagement: domainManagementRouter,
   // ── Admin: user management ─────────────────────────────────────────────────
   admin: router({
     // ── Report Scheduling ─────────────────────────────────────────────────────

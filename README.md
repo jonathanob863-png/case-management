@@ -2,7 +2,7 @@
 
 TriveraCore is a unified, full-stack operations platform built for intelligence, investigations, executive protection, compliance, and case management teams. It consolidates over 120 operational modules — including case lifecycle management, OSINT monitoring, regulatory compliance across 6 frameworks, financial crime analysis, sanctions screening, identity governance, HR investigations, KYC/AML due diligence, automated training plans, project management, and AI-powered reporting — into a single authenticated web application with 9 dedicated workspaces.
 
-The platform ships with 128 page components, 80 tRPC routers, 67 standard operating procedures, 75 reusable UI components, 244 automated tests across 19 test suites, and 11 scheduled background jobs. All modules share a common authentication layer, notification system, activity audit log, tenant isolation, and role-based access control.
+The platform ships with 130 page components, 82 tRPC routers, 67 standard operating procedures, 75 reusable UI components, 267 automated tests across 21 test suites, and 11 scheduled background jobs. All modules share a common authentication layer, notification system, activity audit log, tenant isolation, and role-based access control.
 
 ---
 
@@ -54,7 +54,7 @@ TriveraCore is designed for operational teams that need a single pane of glass a
 
 | Layer | Technology |
 |---|---|
-| **Frontend** | React 19, Tailwind CSS 4, shadcn/ui (Radix UI), Wouter routing, Chart.js, D3.js |
+| **Frontend** | React 19, Tailwind CSS 4, shadcn/ui (Radix UI), Wouter routing, Chart.js, D3.js, Sonner (toasts) |
 | **API layer** | tRPC 11 (end-to-end type safety, no REST boilerplate) |
 | **Backend** | Node.js 22, Express 4, TypeScript 5.9 |
 | **Database** | MySQL / TiDB (Drizzle ORM for schema tables, raw mysql2 pool for legacy tables) |
@@ -63,7 +63,7 @@ TriveraCore is designed for operational teams that need a single pane of glass a
 | **AI/LLM** | OpenAI API or any OpenAI-compatible endpoint (Azure OpenAI, Ollama, LM Studio) |
 | **Maps** | Google Maps JavaScript API with geocoding, directions, and choropleth overlays |
 | **Email** | SMTP (nodemailer) with HTML templates for notifications, escalations, and reports |
-| **Testing** | Vitest — 244 tests across 19 test suites |
+| **Testing** | Vitest — 267 tests across 21 test suites |
 | **Build** | Vite (frontend), esbuild (server bundle) |
 | **Typography** | Playfair Display (headings), Inter (body), JetBrains Mono (code) via Google Fonts |
 
@@ -201,6 +201,7 @@ TriveraCore organises its 120+ modules into 9 dedicated workspaces, each with it
 | **Training Portal** | `/training-portal` | LMS-backed training portal with learning tracks and completion tracking. |
 | **Training Centre** | `/training` | Training modules with downloadable SOPs and Working Instructions, onboarding curriculum, and team leaderboard. |
 | **Training Plans** | `/training-plans` | Automated training plan generator — input trainee/mentor/duration (4/8/12 weeks), auto-generates Mon-Fri 8hr day schedules with SOP-based learning material, progress tracking, and day-by-day calendar view. |
+| **Training Quizzes** | `/training-quizzes` | Quiz builder and assessment engine — create quizzes with multiple choice, true/false, and short answer questions. Timed assessments, auto-scoring, pass/fail thresholds, retake policies, attempt history, and per-quiz analytics (attempts, pass rate, avg score). |
 | **Videos** | `/videos` | Platform overview and workspace walkthrough videos with workspace-specific thumbnails. |
 | **System Presentation** | `/system-presentation` | Embedded platform overview presentation for onboarding and demos. |
 
@@ -226,6 +227,7 @@ TriveraCore organises its 120+ modules into 9 dedicated workspaces, each with it
 | **Build Your Platform** | `/build-your-own` | Platform configurator for building custom TriveraCore deployments. |
 | **API Keys** | `/api-keys` | API key management with REST API reference documentation. |
 | **Deployment Settings** | `/deployment-settings` | Deployment configuration and environment settings management. |
+| **Domain Management** | `/admin/domains` | Custom domain management showcase — add domains, generate TXT verification records, verify ownership, activate with SSL provisioning, DNS record viewer, and step-by-step setup wizard with FAQ. |
 | **AI Provider Settings** | `/ai-provider-settings` | AI provider configuration — model selection, endpoint configuration, and usage limits. |
 | **Team Analytics** | `/team-analytics` | HR analytics — headcount by department/region, contract types, salary bands, attrition rates, demographics, and risk analysis. |
 | **Exec Summary** | `/exec-summary` | Executive summary dashboard — 8 KPIs, 3 charts (weekly volume, by region, by priority), 60-second briefing, and cross-module links. |
@@ -249,7 +251,7 @@ TriveraCore organises its 120+ modules into 9 dedicated workspaces, each with it
 ```
 client/                     ← React 19 SPA (Vite)
   src/
-    pages/                  ← 128 page-level components
+    pages/                  ← 130 page-level components
     components/             ← 75 shared UI components (WorkspaceLayout, DashboardLayout, GlobalSearch, Map, AIChatBox, etc.)
     contexts/               ← React contexts
     hooks/                  ← 9 custom hooks (useAuth, useRegions, useReportExport, useDebounce, etc.)
@@ -257,7 +259,7 @@ client/                     ← React 19 SPA (Vite)
 
 server/
   _core/                    ← Framework plumbing (OAuth, context, LLM, image gen, maps, notifications, voice transcription)
-  routers/                  ← 80 tRPC feature routers
+  routers/                  ← 82 tRPC feature routers
   routers.ts                ← Root router (merges all feature routers)
   db.ts                     ← Drizzle query helpers
   rawDb.ts                  ← mysql2 connection pool for non-Drizzle tables (tenant-scoped helpers included)
@@ -297,7 +299,7 @@ The platform uses two database access patterns:
 
 **Drizzle ORM** (for schema-managed tables in `drizzle/schema.ts`):
 
-87 table definitions including `users`, `notifications`, `helpCentreArticles`, `cases`, `team_members`, `projects`, `project_tasks`, `training_plans`, `training_plan_days`, `platform_templates`, `tenant_templates`, `sla_notifications_sent`, `case_stage_transitions`, `case_schedules`, and more.
+89 table definitions including `users`, `notifications`, `helpCentreArticles`, `cases`, `team_members`, `projects`, `project_tasks`, `training_plans`, `training_plan_days`, `platform_templates`, `tenant_templates`, `sla_notifications_sent`, `case_stage_transitions`, `case_schedules`, and more.
 
 **Raw mysql2 pool** (`server/rawDb.ts`) for additional tables:
 
@@ -679,6 +681,8 @@ Tests use **Vitest** and are located in `server/*.test.ts`. The test suite inclu
 | `trpcErrors.test.ts` | TRPCError compliance across all routers |
 | `weeklyRecap.test.ts` | DST-aware weekly recap generation |
 | `analystSchedule.test.ts` | Analyst schedule management and coverage |
+| `trainingQuiz.test.ts` | Training quiz CRUD, scoring, retake policies, and statistics |
+| `domainManagement.test.ts` | Domain management CRUD, verification, activation, and setup guide |
 
 All tests mock the database layer and run without a live DB connection.
 
@@ -732,10 +736,13 @@ CMD ["node", "dist/index.js"]
 
 ### Planned
 
-- **RA Sub-Types (TRA / ERA)** — split Risk Assessment into Travel Risk Assessment and Event Risk Assessment with type-specific sections
-- **Training Plan Enhancements** — progressive lifecycle (Learn, Practice, Work, Audit, Review, Sign-off), pre-built 4/8/12-week templates, assessment blocks, competency sign-off workflow
-- **AI Bots Powered by SOPs** — update SOP Bot and AI assistant to use actual SOP/WI content as knowledge base with writing style guide prompts
-- **Background Investigations Workspace** — dedicated workspace for PI, court, insurance, and employment cases
+- ~~RA Sub-Types (TRA / ERA)~~ — **Done.** Travel and Event risk assessment with type-specific sections
+- ~~Training Plan Enhancements~~ — **Done.** Progressive lifecycle, 4/8/12-week templates, assessment blocks, sign-off workflow
+- ~~AI Bots Powered by SOPs~~ — **Done.** SOP Bot RAG and Platform Assistant both use real SOP content
+- ~~Background Investigations~~ — **Done.** 5 case templates (Court, Insurance, Employment, Asset Trace, Missing Person)
+- ~~Training Quizzes~~ — **Done.** Quiz builder, auto-scoring, attempt tracking, analytics
+- ~~Domain Management~~ — **Done.** Showcase UI with verification, SSL, DNS records, and setup wizard
+- ~~Email Confirmation on Service Requests~~ — **Done.** Requester receives confirmation email on submission
 - **Chart.js Visualisations in Reports** — WoW trend charts in weekly and monthly reports
 - **MCP Security Controls** — zero-trust access controls for AI connections to external enterprise data sources
 

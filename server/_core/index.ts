@@ -613,6 +613,8 @@ setInterval(async () => {
     await fillLegacyTemplates3();
     const { migrateTrainingQuizzes } = await import('../migrations/addTrainingQuizzes.js');
     await migrateTrainingQuizzes();
+    const { migrateCustomDomains } = await import('../migrations/addCustomDomains.js');
+    await migrateCustomDomains();
   } catch (e: any) {
     console.error('[CMS Templates] Migration/seed error:', e?.message);
   }

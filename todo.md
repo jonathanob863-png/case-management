@@ -2334,3 +2334,9 @@ Analysts and managers can register office locations and individual people (trave
 - [x] 11. T&D Dashboard — already exists
 - [x] 12. Training quizzes — added training_quizzes + training_quiz_attempts tables, full CRUD router, quiz builder/taker/results frontend, 11 vitest tests
 - [x] 13. Color palette tightening — added standardised status-badge, priority-dot, section-gap, data-table utility classes
+
+## Domain Management Showcase (April 5, 2026)
+- [ ] Build Domain Management backend router (CRUD for domains, mock DNS verification, mock SSL status)
+- [ ] Build Domain Management frontend page (wizard UI, status badges, DNS records viewer)
+- [ ] Add Domain Management nav link to SaaS/Admin sidebar section
+- [ ] Update README with all session work
