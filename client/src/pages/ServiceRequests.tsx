@@ -481,16 +481,171 @@ function RequestDetailPanel({ request, onApprove, onReject, newComment, setNewCo
 }
 
 // ─── New Request Multi-Step Dialog ────────────────────────────────────────────
+// ─── Template / Product Definitions ─────────────────────────────────────────
+type TemplateField = {
+  key: string; label: string; type: "text" | "textarea" | "select" | "date" | "email" | "tel";
+  placeholder?: string; required?: boolean; options?: string[];
+};
+type ProductTemplate = {
+  id: string; label: string; desc: string; icon: string;
+  fields: TemplateField[];
+};
+
+const PRODUCT_TEMPLATES: Record<string, ProductTemplate[]> = {
+  ddrs: [
+    { id: "ddrs_individual", label: "Individual Due Diligence", desc: "Background check on a named individual — identity, employment, adverse media, PEP/sanctions.", icon: "👤",
+      fields: [
+        { key: "fullName", label: "Full Name", type: "text", placeholder: "First Middle Last", required: true },
+        { key: "dob", label: "Date of Birth", type: "date" },
+        { key: "nationality", label: "Nationality", type: "text", placeholder: "e.g. British, German" },
+        { key: "idNumber", label: "ID / Passport Number", type: "text", placeholder: "Passport or national ID" },
+        { key: "employer", label: "Current Employer", type: "text", placeholder: "Company name" },
+        { key: "jobTitle", label: "Job Title / Role", type: "text", placeholder: "e.g. CFO, Director" },
+        { key: "address", label: "Known Address", type: "text", placeholder: "Last known address" },
+        { key: "email", label: "Email Address", type: "email", placeholder: "subject@example.com" },
+        { key: "phone", label: "Phone Number", type: "tel", placeholder: "+44 7XXX XXXXXX" },
+        { key: "linkedinUrl", label: "LinkedIn Profile URL", type: "text", placeholder: "https://linkedin.com/in/..." },
+        { key: "additionalContext", label: "Additional Context / Scope", type: "textarea", placeholder: "Specific areas of concern, relationship to your organisation, reason for check..." },
+      ] },
+    { id: "ddrs_corporate", label: "Corporate Due Diligence", desc: "Entity-level check — corporate registry, UBO structure, sanctions, adverse media, financial health.", icon: "🏢",
+      fields: [
+        { key: "companyName", label: "Company / Entity Name", type: "text", placeholder: "Registered company name", required: true },
+        { key: "registrationNumber", label: "Registration / Company Number", type: "text", placeholder: "e.g. 12345678" },
+        { key: "jurisdiction", label: "Jurisdiction / Country of Incorporation", type: "text", placeholder: "e.g. England & Wales, Delaware" },
+        { key: "registeredAddress", label: "Registered Address", type: "text", placeholder: "Official registered address" },
+        { key: "website", label: "Company Website", type: "text", placeholder: "https://..." },
+        { key: "keyPersonnel", label: "Key Personnel (Directors / UBOs)", type: "textarea", placeholder: "List known directors, shareholders, UBOs..." },
+        { key: "industry", label: "Industry / Sector", type: "text", placeholder: "e.g. Financial Services, Mining" },
+        { key: "relationshipType", label: "Relationship to Your Organisation", type: "select", options: ["Vendor / Supplier", "Client / Customer", "Partner / JV", "Acquisition Target", "Investor", "Other"] },
+        { key: "additionalContext", label: "Additional Context / Scope", type: "textarea", placeholder: "Specific concerns, transaction value, urgency..." },
+      ] },
+    { id: "ddrs_enhanced", label: "Enhanced Due Diligence (EDD)", desc: "Deep-dive EDD for high-risk subjects — PEP screening, source of wealth, adverse media deep search, network analysis.", icon: "🔍",
+      fields: [
+        { key: "subjectName", label: "Subject Name (Individual or Entity)", type: "text", placeholder: "Full name or company name", required: true },
+        { key: "subjectType", label: "Subject Type", type: "select", options: ["Individual", "Corporate Entity", "Trust / Foundation", "Government Entity"], required: true },
+        { key: "dob", label: "DOB (if individual)", type: "date" },
+        { key: "nationality", label: "Nationality / Jurisdiction", type: "text", placeholder: "Country" },
+        { key: "riskIndicators", label: "Known Risk Indicators", type: "textarea", placeholder: "PEP status, sanctions hits, adverse media, high-risk jurisdiction, complex ownership..." },
+        { key: "sourceOfWealth", label: "Source of Wealth / Funds", type: "textarea", placeholder: "Known or declared source of wealth..." },
+        { key: "transactionValue", label: "Transaction / Relationship Value", type: "text", placeholder: "e.g. $5M, £2M" },
+        { key: "previousScreening", label: "Previous Screening Results", type: "textarea", placeholder: "Any prior DD findings or screening hits..." },
+        { key: "additionalContext", label: "Additional Context", type: "textarea", placeholder: "Why EDD is required, regulatory driver, specific concerns..." },
+      ] },
+    { id: "ddrs_simplified", label: "Simplified Due Diligence (SDD)", desc: "Streamlined check for low-risk subjects — basic identity verification, sanctions screening, adverse media scan.", icon: "✅",
+      fields: [
+        { key: "subjectName", label: "Subject Name", type: "text", placeholder: "Full name or company name", required: true },
+        { key: "subjectType", label: "Subject Type", type: "select", options: ["Individual", "Corporate Entity"] },
+        { key: "jurisdiction", label: "Jurisdiction / Country", type: "text", placeholder: "Country" },
+        { key: "riskJustification", label: "Low-Risk Justification", type: "textarea", placeholder: "Why this subject qualifies for simplified DD..." },
+        { key: "additionalContext", label: "Additional Notes", type: "textarea", placeholder: "Any other relevant information..." },
+      ] },
+  ],
+  ra: [
+    { id: "ra_tra", label: "Travel Risk Assessment (TRA)", desc: "Risk assessment for planned travel — destination analysis, route security, medical, political, and crime risks.", icon: "✈️",
+      fields: [
+        { key: "travellerName", label: "Traveller Name", type: "text", placeholder: "Full name", required: true },
+        { key: "travellerRole", label: "Traveller Role / Title", type: "text", placeholder: "e.g. VP Engineering" },
+        { key: "destination", label: "Destination(s)", type: "text", placeholder: "City, Country", required: true },
+        { key: "travelDates", label: "Travel Dates", type: "text", placeholder: "DD/MM/YYYY – DD/MM/YYYY", required: true },
+        { key: "purpose", label: "Purpose of Travel", type: "select", options: ["Business Meeting", "Conference / Event", "Site Visit", "Client Visit", "Personal", "Other"] },
+        { key: "accommodation", label: "Accommodation Details", type: "text", placeholder: "Hotel name and address" },
+        { key: "transportMode", label: "Transport Mode", type: "select", options: ["Commercial Flight", "Private Aviation", "Road / Ground", "Rail", "Mixed"] },
+        { key: "previousVisit", label: "Previous Visit to Destination?", type: "select", options: ["Yes", "No", "Unknown"] },
+        { key: "medicalRequirements", label: "Medical / Vaccination Requirements", type: "textarea", placeholder: "Known medical needs, vaccinations..." },
+        { key: "additionalContext", label: "Additional Context / Concerns", type: "textarea", placeholder: "Specific threats, VIP status, media exposure..." },
+      ] },
+    { id: "ra_era", label: "Event Risk Assessment (ERA)", desc: "Risk assessment for a planned event — venue security, crowd management, VIP protection, reputational risk.", icon: "🎪",
+      fields: [
+        { key: "eventName", label: "Event Name", type: "text", placeholder: "Event title", required: true },
+        { key: "eventType", label: "Event Type", type: "select", options: ["Conference", "Product Launch", "Board Meeting", "Public Event", "Private Function", "Sports Event", "Political Event", "Other"], required: true },
+        { key: "venue", label: "Venue Name & Address", type: "text", placeholder: "Venue details", required: true },
+        { key: "eventDates", label: "Event Dates", type: "text", placeholder: "DD/MM/YYYY – DD/MM/YYYY", required: true },
+        { key: "expectedAttendees", label: "Expected Attendees", type: "text", placeholder: "e.g. 500, 2000" },
+        { key: "vipAttendees", label: "VIP / High-Profile Attendees", type: "textarea", placeholder: "Names and roles of VIPs attending..." },
+        { key: "publicFacing", label: "Public-Facing Event?", type: "select", options: ["Yes — open to public", "No — invite only", "Hybrid"] },
+        { key: "mediaPresence", label: "Expected Media Presence", type: "select", options: ["None", "Internal only", "Trade / Industry media", "National / International media"] },
+        { key: "previousIncidents", label: "Previous Incidents at Venue / Event", type: "textarea", placeholder: "Any known prior security incidents..." },
+        { key: "additionalContext", label: "Additional Context / Concerns", type: "textarea", placeholder: "Protest risk, geopolitical sensitivities, specific threats..." },
+      ] },
+  ],
+  ir: [
+    { id: "ir_standard", label: "Standard Investigation", desc: "Structured investigation into a specific incident, allegation, or subject.", icon: "🔎",
+      fields: [
+        { key: "subjectName", label: "Subject / Target Name", type: "text", placeholder: "Individual or entity name", required: true },
+        { key: "incidentType", label: "Incident / Investigation Type", type: "select", options: ["Fraud", "Theft", "Harassment", "Data Breach", "Insider Threat", "Misconduct", "IP Theft", "Bribery / Corruption", "Other"], required: true },
+        { key: "incidentDate", label: "Incident Date (if known)", type: "date" },
+        { key: "location", label: "Location / Jurisdiction", type: "text", placeholder: "Where did this occur?" },
+        { key: "background", label: "Background / Allegation Summary", type: "textarea", placeholder: "Describe the incident, allegation, or concern in detail...", required: true },
+        { key: "evidenceAvailable", label: "Evidence Available", type: "textarea", placeholder: "Documents, emails, CCTV, witness statements..." },
+        { key: "reportingSource", label: "Reporting Source", type: "select", options: ["Whistleblower", "Manager Referral", "HR", "Legal", "Compliance", "External Report", "Self-Identified", "Other"] },
+        { key: "additionalContext", label: "Additional Context", type: "textarea", placeholder: "Urgency, sensitivities, known associates..." },
+      ] },
+  ],
+  orp: [
+    { id: "orp_standard", label: "Standard Online Risk Profile", desc: "Comprehensive open-source profile of an individual's digital footprint and risk indicators.", icon: "🌐",
+      fields: [
+        { key: "subjectName", label: "Subject Full Name", type: "text", placeholder: "First Middle Last", required: true },
+        { key: "dob", label: "Date of Birth", type: "date" },
+        { key: "employer", label: "Employer / Organisation", type: "text", placeholder: "Current employer" },
+        { key: "jobTitle", label: "Job Title", type: "text", placeholder: "e.g. VP Engineering" },
+        { key: "email", label: "Known Email(s)", type: "text", placeholder: "Semicolon separated" },
+        { key: "phone", label: "Known Phone(s)", type: "text", placeholder: "Semicolon separated" },
+        { key: "socialHandles", label: "Known Social Media Handles", type: "textarea", placeholder: "Twitter: @handle\nLinkedIn: url\nInstagram: @handle" },
+        { key: "address", label: "Known Address(es)", type: "textarea", placeholder: "Home and/or business addresses" },
+        { key: "additionalContext", label: "Additional Context / Scope", type: "textarea", placeholder: "Specific areas of concern, reason for profile..." },
+      ] },
+  ],
+  fincrime: [
+    { id: "fincrime_standard", label: "Financial Crime Investigation", desc: "Investigation into financial fraud, money laundering, sanctions exposure, or illicit finance.", icon: "💰",
+      fields: [
+        { key: "subjectName", label: "Subject Name (Individual or Entity)", type: "text", placeholder: "Full name or company name", required: true },
+        { key: "subjectType", label: "Subject Type", type: "select", options: ["Individual", "Corporate Entity", "Trust / Foundation", "Shell Company"], required: true },
+        { key: "investigationType", label: "Investigation Type", type: "select", options: ["Money Laundering", "Fraud", "Sanctions Evasion", "Bribery / Corruption", "Tax Evasion", "Terrorist Financing", "Trade-Based ML", "Other"], required: true },
+        { key: "jurisdiction", label: "Jurisdiction(s)", type: "text", placeholder: "Countries involved" },
+        { key: "accountDetails", label: "Account / Transaction Details", type: "textarea", placeholder: "Bank accounts, transaction references, amounts..." },
+        { key: "suspiciousActivity", label: "Suspicious Activity Description", type: "textarea", placeholder: "Describe the suspicious activity or red flags...", required: true },
+        { key: "regulatoryContext", label: "Regulatory Context", type: "textarea", placeholder: "SAR filed? Regulatory inquiry? Compliance trigger?" },
+        { key: "additionalContext", label: "Additional Context", type: "textarea", placeholder: "Known associates, prior investigations, urgency..." },
+      ] },
+  ],
+  crypto: [
+    { id: "crypto_standard", label: "Crypto Investigation", desc: "Blockchain transaction tracing, wallet analysis, and crypto asset investigation.", icon: "₿",
+      fields: [
+        { key: "subjectName", label: "Subject / Entity Name", type: "text", placeholder: "Name if known" },
+        { key: "walletAddresses", label: "Wallet Address(es)", type: "textarea", placeholder: "One per line — BTC, ETH, or other chain addresses", required: true },
+        { key: "blockchain", label: "Blockchain(s)", type: "select", options: ["Bitcoin", "Ethereum", "Tron", "Solana", "Polygon", "BSC", "Multiple / Other"], required: true },
+        { key: "transactionHashes", label: "Transaction Hash(es)", type: "textarea", placeholder: "Specific transaction IDs to trace..." },
+        { key: "exchangeAccounts", label: "Known Exchange Accounts", type: "textarea", placeholder: "Exchange names, account IDs if known..." },
+        { key: "estimatedValue", label: "Estimated Value", type: "text", placeholder: "e.g. $50,000, 2.5 BTC" },
+        { key: "investigationContext", label: "Investigation Context", type: "textarea", placeholder: "Why is this being investigated? Fraud, ransomware, sanctions, theft...", required: true },
+        { key: "additionalContext", label: "Additional Context", type: "textarea", placeholder: "Known links to other cases, urgency..." },
+      ] },
+  ],
+  monitoring_individual: [
+    { id: "monitoring_individual_standard", label: "Individual Monitoring", desc: "Continuous open-source monitoring of a named individual across social, news, and web sources.", icon: "👁️",
+      fields: [
+        { key: "subjectName", label: "Subject Full Name", type: "text", placeholder: "First Last", required: true },
+        { key: "employer", label: "Employer / Organisation", type: "text", placeholder: "Current employer" },
+        { key: "jobTitle", label: "Job Title", type: "text", placeholder: "e.g. CEO, Director" },
+        { key: "socialHandles", label: "Known Social Media Handles", type: "textarea", placeholder: "Twitter: @handle\nLinkedIn: url" },
+        { key: "monitoringFocus", label: "Monitoring Focus", type: "select", options: ["Reputation / Sentiment", "Threat / Safety", "Compliance / Regulatory", "General Awareness", "All"], required: true },
+        { key: "cadence", label: "Monitoring Cadence", type: "select", options: ["Daily", "Weekly", "Monthly", "Quarterly"], required: true },
+        { key: "additionalContext", label: "Additional Context", type: "textarea", placeholder: "Specific concerns, keywords to monitor, exclusions..." },
+      ] },
+  ],
+};
+
 function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSuccess: () => void }) {
   const { regions: SUBJECT_REGIONS } = useRegions();
   const [step, setStep] = useState(1);
   const [selectedType, setSelectedType] = useState<string>("");
+  const [selectedTemplate, setSelectedTemplate] = useState<string>("");
+  const [templateFields, setTemplateFields] = useState<Record<string, string>>({});
   const [form, setForm] = useState({
     subjectName: "", subjectType: "Individual", subjectNationality: "", subjectRegion: "EU/EEA",
     requesterName: "", requesterEmail: "", requesterTeam: "", requesterPhone: "",
     gdprLawfulBasis: "", gdprPurpose: "", gdprRetentionDays: 90, gdprConfirmed: false,
     priority: "medium", description: "", deadline: "", location: "",
-    // Delivery preferences
     deliveryMethod: "email_report" as string,
     deliveryFrequency: "one_time" as string,
     deliveryRecipients: "",
@@ -522,18 +677,31 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
     }
   }, [gdprOptions?.retentionDays]);
 
+  // Resolve current template
+  const availableTemplates = PRODUCT_TEMPLATES[selectedType] || [];
+  const hasTemplates = availableTemplates.length > 0;
+  const currentTemplate = availableTemplates.find(t => t.id === selectedTemplate);
+
+  // Auto-populate subjectName from template fields when available
+  const resolvedSubjectName = form.subjectName || templateFields.subjectName || templateFields.fullName || templateFields.companyName || templateFields.travellerName || templateFields.eventName || "";
+
   const handleSubmit = () => {
     createMutation.mutate({
       requestType: selectedType,
-      subjectName: form.subjectName || undefined,
+      subjectName: resolvedSubjectName || undefined,
       subjectType: form.subjectType || undefined,
       subjectRegion: form.subjectRegion || undefined,
+      templateName: currentTemplate?.label || undefined,
       requestDetails: {
         priority: form.priority,
         description: form.description,
         deadline: form.deadline,
         location: form.location,
         nationality: form.subjectNationality,
+        // Include all template-specific fields
+        templateId: selectedTemplate || undefined,
+        templateLabel: currentTemplate?.label || undefined,
+        ...templateFields,
       },
       businessJustification: form.gdprPurpose || undefined,
       requesterName: form.requesterName,
@@ -544,7 +712,6 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
       gdprRetentionDays: form.gdprRetentionDays,
       gdprConfirmed: form.gdprConfirmed,
       assignedAnalystName: assignSuggestion?.analyst?.name || undefined,
-      // Delivery preferences
       deliveryMethod: form.deliveryMethod as any,
       deliveryFrequency: form.deliveryFrequency as any,
       deliveryRecipients: form.deliveryRecipients || undefined,
@@ -555,10 +722,43 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
 
   const canAdvance = () => {
     if (step === 1) return !!selectedType;
-    if (step === 2) return !!form.requesterName && !!form.requesterEmail && (!requiresSubject || !!form.subjectName);
-    if (step === 3) return !requiresGdpr || (!!form.gdprLawfulBasis && !!form.gdprPurpose && form.gdprConfirmed);
-    if (step === 4) return true; // delivery prefs are optional
+    // Step 2: Template selection (if templates exist) — must pick one
+    if (step === 2) {
+      if (hasTemplates) return !!selectedTemplate;
+      // No templates — this step is auto-skipped, but just in case:
+      return true;
+    }
+    // Step 3: Template detail fields — check required fields
+    if (step === 3) {
+      if (currentTemplate) {
+        return currentTemplate.fields.filter(f => f.required).every(f => !!templateFields[f.key]?.trim());
+      }
+      // No template — generic subject/requester
+      return !!form.requesterName && !!form.requesterEmail && (!requiresSubject || !!form.subjectName);
+    }
+    // Step 4: Requester info
+    if (step === 4) return !!form.requesterName && !!form.requesterEmail;
+    // Step 5: GDPR
+    if (step === 5) return !requiresGdpr || (!!form.gdprLawfulBasis && !!form.gdprPurpose && form.gdprConfirmed);
+    // Step 6: Delivery (optional)
+    if (step === 6) return true;
     return true;
+  };
+
+  // Auto-skip template step for types without templates
+  const handleNext = () => {
+    let next = step + 1;
+    // If step 1 → 2 and no templates, skip to step 3
+    if (step === 1 && !hasTemplates) next = 3;
+    // If step 2 → 3 and template has no fields, skip to 4
+    if (step === 2 && currentTemplate && currentTemplate.fields.length === 0) next = 4;
+    setStep(next);
+  };
+  const handleBack = () => {
+    let prev = step - 1;
+    // If going back to step 2 and no templates, go to step 1
+    if (prev === 2 && !hasTemplates) prev = 1;
+    setStep(prev);
   };
 
   return (
@@ -568,15 +768,20 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
           <DialogTitle className="text-foreground">New Service Request</DialogTitle>
           {/* Step indicator */}
           <div className="flex items-center gap-2 mt-3">
-            {["Service", "Details", "GDPR", "Delivery", "Review"].map((label, i) => (
+            {["Service", "Product", "Details", "Requester", "GDPR", "Delivery", "Review"].map((label, i) => {
+              const stepNum = i + 1;
+              // Hide template step indicator if no templates
+              if (stepNum === 2 && !hasTemplates) return null;
+              return (
               <div key={i} className="flex items-center gap-1">
-                <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${step > i + 1 ? "bg-green-500 text-foreground" : step === i + 1 ? "bg-blue-500 text-foreground" : "bg-muted text-muted-foreground"}`}>
-                  {step > i + 1 ? "✓" : i + 1}
+                <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${step > stepNum ? "bg-green-500 text-foreground" : step === stepNum ? "bg-blue-500 text-foreground" : "bg-muted text-muted-foreground"}`}>
+                  {step > stepNum ? "✓" : stepNum}
                 </div>
-                <span className={`text-xs hidden sm:block ${step === i + 1 ? "text-foreground" : "text-muted-foreground"}`}>{label}</span>
-                {i < 4 && <ChevronRight className="h-3 w-3 text-muted-foreground" />}
+                <span className={`text-xs hidden lg:block ${step === stepNum ? "text-foreground" : "text-muted-foreground"}`}>{label}</span>
+                {i < 6 && <ChevronRight className="h-3 w-3 text-muted-foreground" />}
               </div>
-            ))}
+              );
+            })}
           </div>
         </DialogHeader>
 
@@ -614,44 +819,154 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
             </div>
           )}
 
-          {/* Step 2: Subject & Requester */}
-          {step === 2 && (
+          {/* Step 2: Template / Product Selection */}
+          {step === 2 && hasTemplates && (
             <div className="space-y-4">
               <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
                 <p className="text-primary text-sm font-medium">{serviceType?.label}</p>
-                <p className="text-muted-foreground text-xs mt-0.5">{serviceType?.desc}</p>
+                <p className="text-muted-foreground text-xs mt-0.5">Select the specific product or template for this request</p>
+              </div>
+              <div className="grid grid-cols-1 gap-2">
+                {availableTemplates.map(tmpl => (
+                  <div
+                    key={tmpl.id}
+                    onClick={() => { setSelectedTemplate(tmpl.id); setTemplateFields({}); }}
+                    className={`p-4 rounded-lg border cursor-pointer transition-colors ${
+                      selectedTemplate === tmpl.id
+                        ? "border-blue-500 bg-blue-500/10"
+                        : "border-border bg-muted/30 hover:border-border"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="text-2xl">{tmpl.icon}</span>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <div className={`w-3 h-3 rounded-full border-2 ${selectedTemplate === tmpl.id ? "border-blue-500 bg-blue-500" : "border-border"}`} />
+                          <p className="text-foreground text-sm font-medium">{tmpl.label}</p>
+                        </div>
+                        <p className="text-muted-foreground text-xs mt-1 ml-5">{tmpl.desc}</p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Step 3: Template-Driven Detail Fields */}
+          {step === 3 && currentTemplate && (
+            <div className="space-y-4">
+              <div className="p-3 rounded-lg bg-purple-500/10 border border-purple-500/20">
+                <p className="text-purple-400 text-sm font-medium flex items-center gap-2">
+                  <span className="text-lg">{currentTemplate.icon}</span>
+                  {currentTemplate.label}
+                </p>
+                <p className="text-muted-foreground text-xs mt-0.5">{currentTemplate.desc}</p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {currentTemplate.fields.map(field => (
+                  <div key={field.key} className={field.type === "textarea" ? "sm:col-span-2" : ""}>
+                    <Label className="text-muted-foreground text-xs">
+                      {field.label}{field.required && " *"}
+                    </Label>
+                    {field.type === "textarea" ? (
+                      <Textarea
+                        value={templateFields[field.key] || ""}
+                        onChange={e => setTemplateFields(prev => ({ ...prev, [field.key]: e.target.value }))}
+                        placeholder={field.placeholder}
+                        className="bg-muted border-border text-foreground"
+                        rows={3}
+                      />
+                    ) : field.type === "select" ? (
+                      <Select
+                        value={templateFields[field.key] || ""}
+                        onValueChange={v => setTemplateFields(prev => ({ ...prev, [field.key]: v }))}
+                      >
+                        <SelectTrigger className="bg-muted border-border text-foreground">
+                          <SelectValue placeholder={`Select ${field.label.toLowerCase()}...`} />
+                        </SelectTrigger>
+                        <SelectContent className="bg-card border-border">
+                          {(field.options || []).map(opt => (
+                            <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <Input
+                        type={field.type}
+                        value={templateFields[field.key] || ""}
+                        onChange={e => setTemplateFields(prev => ({ ...prev, [field.key]: e.target.value }))}
+                        placeholder={field.placeholder}
+                        className="bg-muted border-border text-foreground"
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Step 3 fallback: Generic subject info when no template */}
+          {step === 3 && !currentTemplate && requiresSubject && (
+            <div className="space-y-4">
+              <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
+                <p className="text-primary text-sm font-medium">{serviceType?.label}</p>
+                <p className="text-muted-foreground text-xs mt-0.5">Provide subject information for this request</p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-muted-foreground text-xs">Subject Name *</Label>
+                  <Input value={form.subjectName} onChange={e => setForm(f => ({ ...f, subjectName: e.target.value }))} placeholder="Full name or organisation" className="bg-muted border-border text-foreground" />
+                </div>
+                <div>
+                  <Label className="text-muted-foreground text-xs">Subject Type</Label>
+                  <Select value={form.subjectType} onValueChange={v => setForm(f => ({ ...f, subjectType: v }))}>
+                    <SelectTrigger className="bg-muted border-border text-foreground"><SelectValue /></SelectTrigger>
+                    <SelectContent className="bg-card border-border">
+                      {SUBJECT_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-muted-foreground text-xs">Nationality / Country</Label>
+                  <Input value={form.subjectNationality} onChange={e => setForm(f => ({ ...f, subjectNationality: e.target.value }))} placeholder="e.g. British, German" className="bg-muted border-border text-foreground" />
+                </div>
+                <div>
+                  <Label className="text-muted-foreground text-xs">Subject Region (for GDPR)</Label>
+                  <Select value={form.subjectRegion} onValueChange={v => setForm(f => ({ ...f, subjectRegion: v }))}>
+                    <SelectTrigger className="bg-muted border-border text-foreground"><SelectValue /></SelectTrigger>
+                    <SelectContent className="bg-card border-border">
+                      {SUBJECT_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div>
+                <Label className="text-muted-foreground text-xs">Description / Context</Label>
+                <Textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Provide context, background, and what you need..." className="bg-muted border-border text-foreground" rows={3} />
+              </div>
+            </div>
+          )}
+
+          {/* Step 4: Requester Information */}
+          {step === 4 && (
+            <div className="space-y-4">
+              <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
+                <p className="text-primary text-sm font-medium">{serviceType?.label}{currentTemplate ? ` — ${currentTemplate.label}` : ""}</p>
+                <p className="text-muted-foreground text-xs mt-0.5">Who is submitting this request?</p>
               </div>
 
-              {requiresSubject && (
-                <div className="space-y-3">
-                  <p className="text-foreground text-sm font-medium">Subject Information</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <Label className="text-muted-foreground text-xs">Subject Name *</Label>
-                      <Input value={form.subjectName} onChange={e => setForm(f => ({ ...f, subjectName: e.target.value }))} placeholder="Full name or organisation" className="bg-muted border-border text-foreground" />
-                    </div>
-                    <div>
-                      <Label className="text-muted-foreground text-xs">Subject Type</Label>
-                      <Select value={form.subjectType} onValueChange={v => setForm(f => ({ ...f, subjectType: v }))}>
-                        <SelectTrigger className="bg-muted border-border text-foreground"><SelectValue /></SelectTrigger>
-                        <SelectContent className="bg-card border-border">
-                          {SUBJECT_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div>
-                      <Label className="text-muted-foreground text-xs">Nationality / Country</Label>
-                      <Input value={form.subjectNationality} onChange={e => setForm(f => ({ ...f, subjectNationality: e.target.value }))} placeholder="e.g. British, German" className="bg-muted border-border text-foreground" />
-                    </div>
-                    <div>
-                      <Label className="text-muted-foreground text-xs">Subject Region (for GDPR)</Label>
-                      <Select value={form.subjectRegion} onValueChange={v => setForm(f => ({ ...f, subjectRegion: v }))}>
-                        <SelectTrigger className="bg-muted border-border text-foreground"><SelectValue /></SelectTrigger>
-                        <SelectContent className="bg-card border-border">
-                          {SUBJECT_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
+              {/* Subject region for GDPR (if not already captured in template) */}
+              {requiresSubject && !currentTemplate && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <Label className="text-muted-foreground text-xs">Subject Region (for GDPR)</Label>
+                    <Select value={form.subjectRegion} onValueChange={v => setForm(f => ({ ...f, subjectRegion: v }))}>
+                      <SelectTrigger className="bg-muted border-border text-foreground"><SelectValue /></SelectTrigger>
+                      <SelectContent className="bg-card border-border">
+                        {SUBJECT_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
               )}
@@ -701,15 +1016,15 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
             </div>
           )}
 
-          {/* Step 3: GDPR Compliance */}
-          {step === 3 && (
+          {/* Step 5: GDPR Compliance */}
+          {step === 5 && (
             <div className="space-y-4">
               {requiresGdpr ? (
                 <>
                   <div className="p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
                     <p className="text-yellow-400 text-sm font-medium flex items-center gap-2"><Shield className="h-4 w-4" />GDPR Compliance Gate</p>
                     <p className="text-muted-foreground text-xs mt-1">
-                      This request involves processing personal data about <strong className="text-foreground">{form.subjectName}</strong> ({form.subjectRegion}).
+                      This request involves processing personal data about <strong className="text-foreground">{resolvedSubjectName || form.subjectName || "the subject"}</strong> ({form.subjectRegion || "region not specified"}).
                       You must confirm the lawful basis and purpose before this request can proceed.
                     </p>
                     {gdprOptions?.retentionDays && (
@@ -762,8 +1077,8 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
             </div>
           )}
 
-          {/* Step 4: Delivery Preferences & Scheduling */}
-          {step === 4 && (
+          {/* Step 6: Delivery Preferences & Scheduling */}
+          {step === 6 && (
             <div className="space-y-4">
               <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
                 <p className="text-primary text-sm font-medium flex items-center gap-2"><FileText className="h-4 w-4" />Delivery Preferences</p>
@@ -823,14 +1138,23 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
             </div>
           )}
 
-          {/* Step 5: Review & Auto-Assign */}
-          {step === 5 && (
+          {/* Step 7: Review & Auto-Assign */}
+          {step === 7 && (
             <div className="space-y-4">
               <div className="p-3 rounded-lg bg-muted/50 border border-border/50">
                 <p className="text-muted-foreground text-xs mb-2 font-medium uppercase tracking-wide">Request Summary</p>
                 <div className="space-y-1 text-sm">
                   <div className="flex gap-2"><span className="text-muted-foreground w-32">Service Type:</span><span className="text-foreground">{serviceType?.label}</span></div>
-                  {form.subjectName && <div className="flex gap-2"><span className="text-muted-foreground w-32">Subject:</span><span className="text-foreground">{form.subjectName} ({form.subjectType})</span></div>}
+                  {currentTemplate && <div className="flex gap-2"><span className="text-muted-foreground w-32">Product:</span><span className="text-foreground">{currentTemplate.icon} {currentTemplate.label}</span></div>}
+                  {resolvedSubjectName && <div className="flex gap-2"><span className="text-muted-foreground w-32">Subject:</span><span className="text-foreground">{resolvedSubjectName}</span></div>}
+                  {!resolvedSubjectName && form.subjectName && <div className="flex gap-2"><span className="text-muted-foreground w-32">Subject:</span><span className="text-foreground">{form.subjectName} ({form.subjectType})</span></div>}
+                  {/* Show template-specific fields in review */}
+                  {currentTemplate && Object.entries(templateFields).filter(([_, v]) => v).map(([key, val]) => {
+                    const fieldDef = currentTemplate.fields.find(f => f.key === key);
+                    return (
+                      <div key={key} className="flex gap-2"><span className="text-muted-foreground w-32">{fieldDef?.label || key}:</span><span className="text-foreground">{val}</span></div>
+                    );
+                  })}
                   <div className="flex gap-2"><span className="text-muted-foreground w-32">Requester:</span><span className="text-foreground">{form.requesterName}</span></div>
                   <div className="flex gap-2"><span className="text-muted-foreground w-32">Priority:</span><span className="text-foreground capitalize">{form.priority}</span></div>
                   {form.deadline && <div className="flex gap-2"><span className="text-muted-foreground w-32">Deadline:</span><span className="text-foreground">{form.deadline}</span></div>}
@@ -877,11 +1201,11 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
 
           {/* Navigation */}
           <div className="flex justify-between pt-2">
-            <Button variant="outline" onClick={step === 1 ? onClose : () => setStep(s => s - 1)}>
+            <Button variant="outline" onClick={step === 1 ? onClose : handleBack}>
               {step === 1 ? "Cancel" : <><ChevronLeft className="h-4 w-4 mr-1" />Back</>}
             </Button>
-            {step < 5 ? (
-              <Button onClick={() => setStep(s => s + 1)} disabled={!canAdvance()}>
+            {step < 7 ? (
+              <Button onClick={handleNext} disabled={!canAdvance()}>
                 Next <ChevronRight className="h-4 w-4 ml-1" />
               </Button>
             ) : (

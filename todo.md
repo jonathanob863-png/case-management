@@ -2434,3 +2434,28 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] DDRS/FinCrime: Auto-launch searches for DD and financial crime report sections
 - [ ] Executive Monitoring: Pre-populated search launcher (20+ searches) with results table
 - [ ] Monitoring Escalation: Structured escalation form with chat/email integration
+
+## Multi-Step Request Intake Form (Apr 2026)
+- [x] Build multi-step wizard: Step 1 = Select Report Type (IR/DDRS/ORP/RA/FinCrime/Crypto)
+- [x] Step 2 = Select template/product (e.g., DDRS: Individual/Corporate/Enhanced/Simplified; RA: TRA/ERA)
+- [x] Step 3 = Template-driven detail fields that change based on selected template
+- [ ] Auto-create case + report record from submitted request form
+- [ ] Pre-populate report with submitted details
+
+## Enhanced OSINT Search Launchers (Apr 2026)
+- [ ] ORP: Full OSINT search sets per section (phone: 16 sites, email: 7 sites, username: 8 sites, name: 7 people search sites)
+- [ ] ORP: "Launch All" + individual launch buttons per search category
+- [ ] DDRS: Search launcher for corporate registries, sanctions, adverse media, PEP screening
+- [ ] FinCrime: Search launcher for OFAC/EU/UN sanctions, PEP, adverse media, court records
+- [ ] Crypto: Search launcher for blockchain explorers, scam databases, wallet analysis
+
+## Executive Monitoring Table View (Apr 2026)
+- [ ] Replace card layout with spreadsheet-style table (columns: Analyst, Date, Executive, Title, Region, Sentiment, Summary, Threat Actor, URL, URL Description)
+- [ ] Pre-populated search launcher (20+ searches: social media + positive/negative/neutral Google boolean)
+- [ ] "Launch All Searches" button per executive
+
+## Monitoring Escalation Form (Apr 2026)
+- [ ] Auto-populate escalation form from alert data (Subject, Situation, Link per Screenshot 2 format)
+- [ ] Channel selector (Slack/Google Chat/Teams/Email)
+- [ ] Pre-formatted message template matching Screenshot 2
+- [ ] Saved channel URLs/webhook URLs per team for one-click escalation
