@@ -1823,7 +1823,7 @@ Analysts and managers can register office locations and individual people (trave
 
 ## Report Verification & Email Delivery (Apr 5)
 - [x] Verify all report generation dynamically pulls regions from DB (not hardcoded to MPK/EMEA/APAC)
-- [ ] Wire email delivery into the approval workflow (send on approve)
+- [x] Wire email delivery into the approval workflow (send on approve)
 - [ ] Add approval pipeline (draft→approved→sent) to older Automated Reports page
 - [x] Remove all hardcoded MPK/IIC references from codebase (must be fully generic)
 - [x] Remove threats reviewed/escalated metrics from scorecard and reports (IIC-specific)
@@ -1834,3 +1834,22 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Create useRegions() React hook for frontend consumption
 - [x] Update all frontend form dropdowns and filters to use dynamic regions
 - [x] Update all backend routers to use dynamic region queries instead of hardcoded lists
+
+## Automated Reports Approval Pipeline (Apr 2026)
+- [x] Add approve/reject/send mutations to automatedReports backend router
+- [x] Frontend: Approval pipeline summary banner (drafts awaiting review, approved ready to send)
+- [x] Frontend: Status badges with icons (Draft/Approved/Sent/Archived)
+- [x] Frontend: Approve button (green checkmark) on draft reports
+- [x] Frontend: Reject dialog with optional rejection notes
+- [x] Frontend: Send button on approved reports
+- [x] Frontend: Approve/Reject/Send buttons in report viewer dialog
+- [x] Frontend: Revision needed badge on rejected drafts
+- [x] Frontend: Generate button now says "Generate Draft" with approval notice
+- [x] Fix rejectionNotes → rejectionReason field name alignment with DB column
+- [x] Add approvedBy, approvedAt, rejectionReason to list query
+- [x] Write 26 vitest tests for approval workflow (all passing)
+- [x] Remove Meta default from businessUnit column in ir_reports schema
+- [x] Remove Global Security Intelligence default from department column
+- [x] Replace "VP Engineering | Meta" placeholder with generic "Acme Corp"
+- [x] Replace all "// Meta" section comments with "// Metadata" across schema and routers
+- [x] 0 TypeScript errors, 149 tests passing across 13 test files

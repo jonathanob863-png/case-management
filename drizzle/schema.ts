@@ -429,7 +429,7 @@ export const orpProfiles = mysqlTable("orp_profiles", {
   doneMedia: boolean("doneMedia").default(false),
   doneFamily: boolean("doneFamily").default(false),
   doneCyber: boolean("doneCyber").default(false),
-  // Meta
+  // Metadata
   analyst: varchar("analyst", { length: 256 }),
   timeSpentSeconds: int("timeSpentSeconds").default(0),
   reportUrl: varchar("reportUrl", { length: 1024 }),
@@ -550,12 +550,12 @@ export const irReports = mysqlTable("ir_reports", {
   // Case identification
   caseName: varchar("caseName", { length: 512 }).notNull(),
   incidentDate: varchar("incidentDate", { length: 32 }),
-  businessUnit: varchar("businessUnit", { length: 256 }).default("Meta"),
+  businessUnit: varchar("businessUnit", { length: 256 }),
   ccnGsoc: varchar("ccnGsoc", { length: 64 }),
   ccnGsii: varchar("ccnGsii", { length: 64 }),
   incidentLocation: varchar("incidentLocation", { length: 512 }),
   investigator: varchar("investigator", { length: 256 }),
-  department: varchar("department", { length: 512 }).default("Global Security Intelligence and Investigations"),
+  department: varchar("department", { length: 512 }),
   category: varchar("category", { length: 256 }),
   subcategory: varchar("subcategory", { length: 256 }),
   // Workflow
@@ -571,7 +571,7 @@ export const irReports = mysqlTable("ir_reports", {
   // Evidence checklist (JSON)
   evidence: text("evidence"),
   additionalEvidence: varchar("additionalEvidence", { length: 1024 }),
-  // Meta
+  // Metadata
   analyst: varchar("analyst", { length: 256 }),
   reportUrl: varchar("reportUrl", { length: 1024 }),
   createdBy: int("createdBy"),
@@ -612,7 +612,7 @@ export const ddrsReports = mysqlTable("ddrs_reports", {
   doneAdverseMedia: boolean("doneAdverseMedia").default(false),
   donePeps: boolean("donePeps").default(false),
   doneCyber: boolean("doneCyber").default(false),
-  // Meta
+  // Metadata
   analyst: varchar("analyst", { length: 256 }),
   timeSpentSeconds: int("timeSpentSeconds").default(0),
   reportUrl: varchar("reportUrl", { length: 1024 }),
@@ -663,7 +663,7 @@ export const raReports = mysqlTable("ra_reports", {
   doneNaturalDisaster: boolean("doneNaturalDisaster").default(false),
   doneTransport: boolean("doneTransport").default(false),
   doneRecommendations: boolean("doneRecommendations").default(false),
-  // Meta
+  // Metadata
   analyst: varchar("analyst", { length: 256 }),
   timeSpentSeconds: int("timeSpentSeconds").default(0),
   reportUrl: varchar("reportUrl", { length: 1024 }),
@@ -1765,7 +1765,7 @@ export const backgroundInvestigations = mysqlTable("background_investigations", 
   // GDPR
   gdprApplicable: boolean("gdprApplicable").default(false),
   retentionDate: varchar("retentionDate", { length: 32 }),
-  // Meta
+  // Metadata
   createdBy: varchar("createdBy", { length: 256 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

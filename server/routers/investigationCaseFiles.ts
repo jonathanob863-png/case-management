@@ -76,7 +76,7 @@ export const investigationCaseFilesRouter = router({
       assignedDate: z.string().optional(),
       targetCompletionDate: z.string().optional(),
       closedDate: z.string().optional(),
-      // Meta
+      // Metadata
       leadInvestigator: z.string().optional(),
       supportingInvestigators: z.string().optional(),
       region: z.string().optional(),

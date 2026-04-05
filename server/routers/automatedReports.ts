@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { protectedProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { invokeLLM } from "../_core/llm";
+import { sendEmailNotification } from "../emailNotifications";
 
 // ─── AUTOMATED REPORT BUILDER ROUTER ─────────────────────────────────────────
 // Generates Daily Brief, Weekly Ops Report, Monthly Summary, and QBR Pack
@@ -18,7 +19,7 @@ export const automatedReportsRouter = router({
     .query(async ({ input, ctx }) => {
       const typeFilter = input.reportType !== "all" ? `WHERE reportType = '${input.reportType}'` : "";
       const rows = await rawQuery(
-        `SELECT id, reportType, title, periodStart, periodEnd, status, generatedBy, sentAt, recipientEmails, createdAt 
+        `SELECT id, reportType, title, periodStart, periodEnd, status, generatedBy, approvedBy, approvedAt, rejectionReason, sentAt, recipientEmails, createdAt 
          FROM automated_reports ${typeFilter} ORDER BY createdAt DESC LIMIT ?`,
         [input.limit]
       );
@@ -100,7 +101,7 @@ Keep the brief under 500 words. Include: Executive Summary, Key Cases, Threat La
 
       const result = await rawExecute(
         `INSERT INTO automated_reports (reportType, title, periodStart, periodEnd, status, content, recipientEmails, generatedBy, createdBy) VALUES (?,?,?,?,?,?,?,?,?)`,
-        ["daily_brief", title, input.date, input.date, "ready", content, input.recipientEmails || null, ctx.user.name || "System", ctx.user.id]
+        ["daily_brief", title, input.date, input.date, "draft", content, input.recipientEmails || null, ctx.user.name || "System", ctx.user.id]
       );
 
       return { id: result.insertId, title, content };
@@ -171,7 +172,7 @@ Intelligence Highlights, Team Capacity & Utilization, Compliance Status, Risks &
 
       const result = await rawExecute(
         `INSERT INTO automated_reports (reportType, title, periodStart, periodEnd, status, content, recipientEmails, generatedBy, createdBy) VALUES (?,?,?,?,?,?,?,?,?)`,
-        ["weekly_ops", title, input.weekStart, weekEnd, "ready", content, input.recipientEmails || null, ctx.user.name || "System", ctx.user.id]
+        ["weekly_ops", title, input.weekStart, weekEnd, "draft", content, input.recipientEmails || null, ctx.user.name || "System", ctx.user.id]
       );
 
       return { id: result.insertId, title, content };
@@ -239,7 +240,7 @@ Team Performance, Strategic Observations, Recommendations for Next Month.`
 
       const result = await rawExecute(
         `INSERT INTO automated_reports (reportType, title, periodStart, periodEnd, status, content, recipientEmails, generatedBy, createdBy) VALUES (?,?,?,?,?,?,?,?,?)`,
-        ["monthly_summary", title, monthStart, monthEnd, "ready", content, input.recipientEmails || null, ctx.user.name || "System", ctx.user.id]
+        ["monthly_summary", title, monthStart, monthEnd, "draft", content, input.recipientEmails || null, ctx.user.name || "System", ctx.user.id]
       );
 
       return { id: result.insertId, title, content };
@@ -305,13 +306,122 @@ Challenges & Mitigations, Q${input.quarter + 1} Roadmap & Priorities.`
 
       const result = await rawExecute(
         `INSERT INTO automated_reports (reportType, title, periodStart, periodEnd, status, content, recipientEmails, generatedBy, createdBy) VALUES (?,?,?,?,?,?,?,?,?)`,
-        ["qbr_pack", title, qStart, qEnd, "ready", content, input.recipientEmails || null, ctx.user.name || "System", ctx.user.id]
+        ["qbr_pack", title, qStart, qEnd, "draft", content, input.recipientEmails || null, ctx.user.name || "System", ctx.user.id]
       );
 
       return { id: result.insertId, title, content };
     }),
 
-  // Mark report as sent
+  // Approve a draft report (manager/supervisor review)
+  approve: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      const rows = await rawQuery(`SELECT id, status FROM automated_reports WHERE id = ?`, [input.id]);
+      if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND" });
+      const report = rows[0] as any;
+      if (report.status !== "draft") {
+        throw new TRPCError({ code: "BAD_REQUEST", message: `Only draft reports can be approved. Current status: '${report.status}'.` });
+      }
+      await rawExecute(
+        `UPDATE automated_reports SET status='approved', approvedBy=?, approvedAt=NOW() WHERE id=?`,
+        [ctx.user.name || "Unknown", input.id]
+      );
+      return { success: true, message: "Report approved." };
+    }),
+
+  // Reject a draft report back to draft with notes
+  reject: protectedProcedure
+    .input(z.object({ id: z.number(), reason: z.string().max(1000).optional() }))
+    .mutation(async ({ input, ctx }) => {
+      const rows = await rawQuery(`SELECT id, status FROM automated_reports WHERE id = ?`, [input.id]);
+      if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND" });
+      const report = rows[0] as any;
+      if (report.status !== "draft" && report.status !== "approved") {
+        throw new TRPCError({ code: "BAD_REQUEST", message: `Cannot reject a report with status '${report.status}'.` });
+      }
+      await rawExecute(
+        `UPDATE automated_reports SET status='draft', rejectionReason=?, approvedBy=NULL, approvedAt=NULL WHERE id=?`,
+        [input.reason || null, input.id]
+      );
+      return { success: true, message: "Report rejected and returned to draft." };
+    }),
+
+  // Send an approved report via email
+  send: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      const rows = await rawQuery(
+        `SELECT id, status, title, content, recipientEmails, approvedBy FROM automated_reports WHERE id = ?`,
+        [input.id]
+      );
+      if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND" });
+      const report = rows[0] as any;
+      if (report.status !== "approved") {
+        throw new TRPCError({ code: "BAD_REQUEST", message: `Only approved reports can be sent. Current status: '${report.status}'.` });
+      }
+
+      const recipientList = (report.recipientEmails || "")
+        .split(",")
+        .map((e: string) => e.trim())
+        .filter((e: string) => e.length > 0 && e.includes("@"));
+
+      const contentHtml = `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px;">
+          <div style="background: linear-gradient(135deg, #10b981, #14b8a6); padding: 24px 32px; border-radius: 8px 8px 0 0;">
+            <h1 style="color: white; margin: 0; font-size: 22px;">${report.title}</h1>
+            <p style="color: rgba(255,255,255,0.85); margin: 8px 0 0; font-size: 14px;">Approved by ${report.approvedBy || "Manager"}</p>
+          </div>
+          <div style="background: #f8fafc; padding: 24px 32px; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 8px 8px;">
+            <pre style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; white-space: pre-wrap; word-wrap: break-word; font-size: 14px; line-height: 1.6; color: #1e293b;">${(report.content || "").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</pre>
+          </div>
+          <p style="color: #94a3b8; font-size: 12px; margin-top: 16px; text-align: center;">Sent via TriveraCore \u2014 Intelligence Operations Platform</p>
+        </div>
+      `;
+
+      const deliveryResults: { email: string; success: boolean }[] = [];
+
+      for (const email of recipientList) {
+        try {
+          const success = await sendEmailNotification({
+            to: email,
+            subject: `[TriveraCore] ${report.title}`,
+            bodyText: `${report.title}\n\nApproved by: ${report.approvedBy || "Manager"}\n\n${report.content || "(No content)"}`,
+            bodyHtml: contentHtml,
+            referenceId: input.id,
+            referenceRef: `REPORT-${input.id}`,
+          });
+          deliveryResults.push({ email, success });
+        } catch (err) {
+          console.error(`[AutomatedReports] Failed to send to ${email}:`, err);
+          deliveryResults.push({ email, success: false });
+        }
+      }
+
+      if (recipientList.length === 0) {
+        try {
+          const { notifyOwner } = await import("../_core/notification");
+          await notifyOwner({ title: report.title, content: report.content || "(No content)" });
+          deliveryResults.push({ email: "owner", success: true });
+        } catch {
+          deliveryResults.push({ email: "owner", success: false });
+        }
+      }
+
+      await rawExecute(`UPDATE automated_reports SET status='sent', sentAt=NOW() WHERE id=?`, [input.id]);
+
+      const successCount = deliveryResults.filter(r => r.success).length;
+      const failCount = deliveryResults.filter(r => !r.success).length;
+
+      return {
+        success: true,
+        message: failCount === 0
+          ? `Report sent to ${successCount} recipient${successCount !== 1 ? "s" : ""}.`
+          : `Report sent: ${successCount} delivered, ${failCount} failed.`,
+        deliveryResults,
+      };
+    }),
+
+  // Mark report as sent (legacy — kept for backward compat)
   markSent: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {

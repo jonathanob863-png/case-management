@@ -302,7 +302,7 @@ function ProfileDashboard({ onOpen }: { onOpen: (p: Profile) => void }) {
             <div><Label className="text-xs font-semibold text-muted-foreground uppercase">Subject Name *</Label>
               <Input className="mt-1" placeholder="Full name..." value={newName} onChange={e => setNewName(e.target.value)} /></div>
             <div><Label className="text-xs font-semibold text-muted-foreground uppercase">Title / Company</Label>
-              <Input className="mt-1" placeholder="VP Engineering | Meta" value={newTitle} onChange={e => setNewTitle(e.target.value)} /></div>
+              <Input className="mt-1" placeholder="VP Engineering | Acme Corp" value={newTitle} onChange={e => setNewTitle(e.target.value)} /></div>
             <div><Label className="text-xs font-semibold text-muted-foreground uppercase">Case Reference</Label>
               <Input className="mt-1" placeholder="CASE-2026-XXX" value={newCase} onChange={e => setNewCase(e.target.value)} /></div>
           </div>

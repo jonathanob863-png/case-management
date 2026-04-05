@@ -17,6 +17,8 @@ import { TRPCError } from "@trpc/server";
 import { protectedProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { invokeLLM } from "../_core/llm";
+import { sendEmailNotification } from "../emailNotifications";
+import { ENV } from "../_core/env";
 
 // ─── Timezone helpers ─────────────────────────────────────────────────────────
 
@@ -432,24 +434,91 @@ Do NOT include any client-specific branding — this is a white-label report.`
       return { success: true, message: "Report rejected." };
     }),
 
-  // Send an approved report (marks as sent)
+  // Send an approved report — delivers via email, then marks as sent
   sendRecap: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      const rows = await rawQuery(`SELECT id, status, title, recipientEmails FROM automated_reports WHERE id = ?`, [input.id]);
+      const rows = await rawQuery(
+        `SELECT id, status, title, content, recipientEmails, approvedBy FROM automated_reports WHERE id = ?`,
+        [input.id]
+      );
       if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND" });
       const report = rows[0] as any;
       if (report.status !== "approved") {
         throw new TRPCError({ code: "BAD_REQUEST", message: `Only approved reports can be sent. Current status: '${report.status}'.` });
       }
+
+      // Parse recipient list (comma-separated emails)
+      const recipientList = (report.recipientEmails || "")
+        .split(",")
+        .map((e: string) => e.trim())
+        .filter((e: string) => e.length > 0 && e.includes("@"));
+
+      // Build HTML from markdown content
+      const contentHtml = `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px;">
+          <div style="background: linear-gradient(135deg, #10b981, #14b8a6); padding: 24px 32px; border-radius: 8px 8px 0 0;">
+            <h1 style="color: white; margin: 0; font-size: 22px;">${report.title}</h1>
+            <p style="color: rgba(255,255,255,0.85); margin: 8px 0 0; font-size: 14px;">Approved by ${report.approvedBy || "Manager"}</p>
+          </div>
+          <div style="background: #f8fafc; padding: 24px 32px; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 8px 8px;">
+            <pre style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; white-space: pre-wrap; word-wrap: break-word; font-size: 14px; line-height: 1.6; color: #1e293b;">${(report.content || "").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</pre>
+          </div>
+          <p style="color: #94a3b8; font-size: 12px; margin-top: 16px; text-align: center;">Sent via TriveraCore — Intelligence Operations Platform</p>
+        </div>
+      `;
+
+      const deliveryResults: { email: string; success: boolean }[] = [];
+
+      // Send to each recipient
+      for (const email of recipientList) {
+        try {
+          const success = await sendEmailNotification({
+            to: email,
+            subject: `[TriveraCore] ${report.title}`,
+            bodyText: `${report.title}\n\nApproved by: ${report.approvedBy || "Manager"}\n\n${report.content || "(No content)"}`,
+            bodyHtml: contentHtml,
+            referenceId: input.id,
+            referenceRef: `RECAP-${input.id}`,
+          });
+          deliveryResults.push({ email, success });
+        } catch (err) {
+          console.error(`[WeeklyRecap] Failed to send to ${email}:`, err);
+          deliveryResults.push({ email, success: false });
+        }
+      }
+
+      // If no recipients configured, fall back to owner notification
+      if (recipientList.length === 0) {
+        try {
+          const { notifyOwner } = await import("../_core/notification");
+          await notifyOwner({
+            title: report.title,
+            content: report.content || "(No content)",
+          });
+          deliveryResults.push({ email: "owner", success: true });
+        } catch {
+          deliveryResults.push({ email: "owner", success: false });
+        }
+      }
+
       // Mark as sent
       await rawExecute(
         `UPDATE automated_reports SET status='sent', sentAt=NOW() WHERE id=?`,
         [input.id]
       );
-      // TODO: Wire up actual email delivery via notification system
-      console.log(`[WeeklyRecap] Report ${input.id} (${report.title}) marked as sent by ${ctx.user.name}`);
-      return { success: true, message: "Report sent successfully." };
+
+      const successCount = deliveryResults.filter(r => r.success).length;
+      const failCount = deliveryResults.filter(r => !r.success).length;
+      console.log(`[WeeklyRecap] Report ${input.id} (${report.title}) sent by ${ctx.user.name}: ${successCount} delivered, ${failCount} failed`);
+
+      return {
+        success: true,
+        message: failCount === 0
+          ? `Report sent to ${successCount} recipient${successCount !== 1 ? "s" : ""}.`
+          : `Report sent: ${successCount} delivered, ${failCount} failed.`,
+        deliveryResults,
+      };
     }),
 
   // Revert a rejected report back to draft for re-editing
