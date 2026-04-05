@@ -3,7 +3,7 @@ import { router, protectedProcedure } from "../_core/trpc";
 import { notifyOwner } from "../_core/notification";
 import { TRPCError } from "@trpc/server";
 import { encryptField, decryptField, isEncryptionConfigured } from "../encryption";
-import mysql from "mysql2/promise";
+import { rawQuery, rawExecute } from "../rawDb";
 
 // PII fields that are encrypted at rest in exec_profiles
 const ENCRYPTED_EXEC_FIELDS = ["email", "linkedinUrl", "twitterHandle", "notes"] as const;
@@ -25,16 +25,10 @@ function maybeEncrypt(val: string | null | undefined): string | null {
   return encryptField(val);
 }
 
-async function getConn() {
-  return mysql.createConnection(process.env.DATABASE_URL!);
-}
-
 /* ── Table creation ────────────────────────────────────────────────── */
 export async function ensureExecIntelTables() {
-  const conn = await getConn();
-  try {
     // Companies being monitored
-    await conn.execute(`
+    await rawExecute(`
       CREATE TABLE IF NOT EXISTS exec_companies (
         id INT AUTO_INCREMENT PRIMARY KEY,
         companyName VARCHAR(512) NOT NULL,
@@ -50,7 +44,7 @@ export async function ensureExecIntelTables() {
     `);
 
     // Executive profiles
-    await conn.execute(`
+    await rawExecute(`
       CREATE TABLE IF NOT EXISTS exec_profiles (
         id INT AUTO_INCREMENT PRIMARY KEY,
         companyId INT NOT NULL,
@@ -76,7 +70,7 @@ export async function ensureExecIntelTables() {
     `);
 
     // Monitoring entries (the core data — each finding per exec)
-    await conn.execute(`
+    await rawExecute(`
       CREATE TABLE IF NOT EXISTS exec_monitoring_entries (
         id INT AUTO_INCREMENT PRIMARY KEY,
         execId INT NOT NULL,
@@ -106,7 +100,7 @@ export async function ensureExecIntelTables() {
     `);
 
     // PII Gap Analysis
-    await conn.execute(`
+    await rawExecute(`
       CREATE TABLE IF NOT EXISTS exec_pii_gaps (
         id INT AUTO_INCREMENT PRIMARY KEY,
         execId INT NOT NULL,
@@ -128,7 +122,7 @@ export async function ensureExecIntelTables() {
     `);
 
     // Cadence configuration per executive
-    await conn.execute(`
+    await rawExecute(`
       CREATE TABLE IF NOT EXISTS exec_cadence_config (
         id INT AUTO_INCREMENT PRIMARY KEY,
         execId INT NOT NULL,
@@ -153,7 +147,7 @@ export async function ensureExecIntelTables() {
     `);
 
     // Automated search schedules
-    await conn.execute(`
+    await rawExecute(`
       CREATE TABLE IF NOT EXISTS exec_search_schedules (
         id INT AUTO_INCREMENT PRIMARY KEY,
         execId INT NOT NULL,
@@ -175,7 +169,7 @@ export async function ensureExecIntelTables() {
     `);
 
     // Approval requests (consent from executives)
-    await conn.execute(`
+    await rawExecute(`
       CREATE TABLE IF NOT EXISTS exec_approval_requests (
         id INT AUTO_INCREMENT PRIMARY KEY,
         execId INT NOT NULL,
@@ -197,7 +191,7 @@ export async function ensureExecIntelTables() {
     `);
 
     // Sentiment reports (generated reports)
-    await conn.execute(`
+    await rawExecute(`
       CREATE TABLE IF NOT EXISTS exec_sentiment_reports (
         id INT AUTO_INCREMENT PRIMARY KEY,
         companyId INT,
@@ -224,9 +218,6 @@ export async function ensureExecIntelTables() {
     `);
 
     console.log("[ExecIntel] All tables created successfully");
-  } finally {
-    await conn.end();
-  }
 }
 
 /* ── Router ────────────────────────────────────────────────────────── */
@@ -234,18 +225,13 @@ export const execIntelRouter = router({
 
   /* ── COMPANIES ───────────────────────────────────────────────────── */
   listCompanies: protectedProcedure.query(async () => {
-    const conn = await getConn();
-    try {
-      const [rows] = await conn.execute(
+      const rows = await rawQuery(
         `SELECT c.*, 
           (SELECT COUNT(*) FROM exec_profiles WHERE companyId = c.id AND status = 'active') as execCount,
           (SELECT COUNT(*) FROM exec_monitoring_entries WHERE companyId = c.id AND monitoringDate >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)) as recentEntries
          FROM exec_companies c ORDER BY c.companyName`
-      );
-      return rows as any[];
-    } finally {
-      await conn.end();
-    }
+      ) as any[];
+      return rows;
   }),
 
   createCompany: protectedProcedure
@@ -257,18 +243,13 @@ export const execIntelRouter = router({
       notes: z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getConn();
-      try {
-        const [result] = await conn.execute(
+        const result = await rawExecute(
           `INSERT INTO exec_companies (companyName, industry, region, riskLevel, notes, createdBy)
            VALUES (?, ?, ?, ?, ?, ?)`,
           [input.companyName, input.industry || null, input.region || "Global",
            input.riskLevel || "medium", input.notes || null, ctx.user.name]
         );
         return { success: true, id: (result as any).insertId };
-      } finally {
-        await conn.end();
-      }
     }),
 
   updateCompany: protectedProcedure
@@ -282,170 +263,111 @@ export const execIntelRouter = router({
       notes: z.string().optional(),
     }))
     .mutation(async ({ input }) => {
-      const conn = await getConn();
-      try {
-        const sets: string[] = [];
-        const vals: any[] = [];
-        if (input.companyName) { sets.push("companyName = ?"); vals.push(input.companyName); }
-        if (input.industry !== undefined) { sets.push("industry = ?"); vals.push(input.industry); }
-        if (input.region) { sets.push("region = ?"); vals.push(input.region); }
-        if (input.riskLevel) { sets.push("riskLevel = ?"); vals.push(input.riskLevel); }
-        if (input.status) { sets.push("status = ?"); vals.push(input.status); }
-        if (input.notes !== undefined) { sets.push("notes = ?"); vals.push(input.notes); }
-        if (sets.length === 0) return { success: true };
-        vals.push(input.id);
-        await conn.execute(`UPDATE exec_companies SET ${sets.join(", ")} WHERE id = ?`, vals);
-        return { success: true };
-      } finally {
-        await conn.end();
-      }
-    }),
-
-  /* ── EXECUTIVE PROFILES ──────────────────────────────────────────── */
-  listExecs: protectedProcedure
-    .input(z.object({ companyId: z.number().optional() }).optional())
-    .query(async ({ input }) => {
-      const conn = await getConn();
-      try {
-        let q = `SELECT e.*, c.companyName,
-          (SELECT COUNT(*) FROM exec_monitoring_entries WHERE execId = e.id AND monitoringDate >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)) as recentEntries,
-          (SELECT COUNT(*) FROM exec_pii_gaps WHERE execId = e.id AND removalStatus != 'removed') as openPiiGaps
-         FROM exec_profiles e
-         LEFT JOIN exec_companies c ON e.companyId = c.id`;
-        const params: any[] = [];
-        if (input?.companyId) {
-          q += " WHERE e.companyId = ?";
-          params.push(input.companyId);
-        }
-        q += " ORDER BY e.fullName";
-        const [rows] = await conn.execute(q, params);
-        return (rows as any[]).map(decryptExecRow);
-      } finally {
-        await conn.end();
-      }
-    }),
-
-  getExec: protectedProcedure
-    .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
-      const conn = await getConn();
-      try {
-        const [rows] = await conn.execute(
-          `SELECT e.*, c.companyName FROM exec_profiles e
-           LEFT JOIN exec_companies c ON e.companyId = c.id WHERE e.id = ?`,
-          [input.id]
-        ) as [any[], any];
-        return decryptExecRow(rows[0]) || null;
-      } finally {
-        await conn.end();
-      }
-    }),
-
-  createExec: protectedProcedure
-    .input(z.object({
-      companyId: z.number(),
-      fullName: z.string().min(1),
-      title: z.string().optional(),
-      region: z.string().max(64).optional(),
-      email: z.string().optional(),
-      linkedinUrl: z.string().optional(),
-      twitterHandle: z.string().optional(),
-      riskLevel: z.enum(["low", "medium", "high", "critical"]).optional(),
-      notes: z.string().optional(),
-    }))
-    .mutation(async ({ input, ctx }) => {
-      const conn = await getConn();
-      try {
-        const [result] = await conn.execute(
-          `INSERT INTO exec_profiles (companyId, fullName, title, region, email, linkedinUrl,
-            twitterHandle, riskLevel, notes, createdBy)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [input.companyId, input.fullName, input.title || null, input.region || "Global",
-           maybeEncrypt(input.email || null), maybeEncrypt(input.linkedinUrl || null), maybeEncrypt(input.twitterHandle || null),
-           input.riskLevel || "medium", input.notes || null, ctx.user.name]
-        );
-        // Auto-create cadence config
-        const execId = (result as any).insertId;
-        await conn.execute(
-          `INSERT INTO exec_cadence_config (execId) VALUES (?)`,
-          [execId]
-        );
-        return { success: true, id: execId };
-      } finally {
-        await conn.end();
-      }
-    }),
-
-  updateExec: protectedProcedure
-    .input(z.object({
-      id: z.number(),
-      fullName: z.string().optional(),
-      title: z.string().optional(),
-      region: z.string().max(64).optional(),
-      email: z.string().optional(),
-      linkedinUrl: z.string().optional(),
-      twitterHandle: z.string().optional(),
-      riskLevel: z.enum(["low", "medium", "high", "critical"]).optional(),
-      status: z.enum(["active", "paused", "archived"]).optional(),
-      notes: z.string().optional(),
-    }))
-    .mutation(async ({ input }) => {
-      const conn = await getConn();
-      try {
         const sets: string[] = [];
         const vals: any[] = [];
         for (const [k, v] of Object.entries(input)) {
           if (k === "id" || v === undefined) continue;
           sets.push(`${k} = ?`);
-          // Encrypt PII fields
-          if ((ENCRYPTED_EXEC_FIELDS as readonly string[]).includes(k) && typeof v === "string") {
-            vals.push(maybeEncrypt(v));
-          } else {
-            vals.push(v);
-          }
+          vals.push(v);
         }
         if (sets.length === 0) return { success: true };
         vals.push(input.id);
-        await conn.execute(`UPDATE exec_profiles SET ${sets.join(", ")} WHERE id = ?`, vals);
+        await rawExecute(`UPDATE exec_companies SET ${sets.join(", ")} WHERE id = ?`, vals);
         return { success: true };
-      } finally {
-        await conn.end();
-      }
+    }),
+
+  /* ── EXECUTIVE PROFILES ──────────────────────────────────────────── */
+  listProfiles: protectedProcedure
+    .input(z.object({ companyId: z.number().optional() }).optional())
+    .query(async ({ input }) => {
+        let q = "SELECT p.*, c.companyName FROM exec_profiles p JOIN exec_companies c ON p.companyId = c.id";
+        const params: any[] = [];
+        if (input?.companyId) {
+          q += " WHERE p.companyId = ?";
+          params.push(input.companyId);
+        }
+        q += " ORDER BY p.fullName";
+        const rows = await rawQuery(q, params) as any[];
+        return rows.map(decryptExecRow);
+    }),
+
+  getProfile: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .query(async ({ input }) => {
+        const _rows = await rawQuery("SELECT * FROM exec_profiles WHERE id = ?", [input.id]) as any[];
+        const row = _rows[0];
+        return decryptExecRow(row);
+    }),
+
+  createProfile: protectedProcedure
+    .input(z.object({
+      companyId: z.number(),
+      fullName: z.string(),
+      title: z.string().optional(),
+      region: z.enum(['EMEA','APAC','AMER','LATAM','Global']).optional(),
+      email: z.string().optional(),
+      photoUrl: z.string().optional(),
+      linkedinUrl: z.string().optional(),
+      twitterHandle: z.string().optional(),
+      riskLevel: z.enum(['low','medium','high','critical']).optional(),
+      notes: z.string().optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+        const result = await rawExecute(
+          `INSERT INTO exec_profiles (companyId, fullName, title, region, email, photoUrl, linkedinUrl, twitterHandle, riskLevel, notes, createdBy)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [input.companyId, input.fullName, input.title || null, input.region || "Global",
+           maybeEncrypt(input.email), input.photoUrl || null, maybeEncrypt(input.linkedinUrl),
+           maybeEncrypt(input.twitterHandle), input.riskLevel || "medium", maybeEncrypt(input.notes), ctx.user.name]
+        );
+        return { success: true, id: (result as any).insertId };
+    }),
+
+  updateProfile: protectedProcedure
+    .input(z.object({
+      id: z.number(),
+      fullName: z.string().optional(),
+      title: z.string().optional(),
+      region: z.enum(['EMEA','APAC','AMER','LATAM','Global']).optional(),
+      email: z.string().optional(),
+      photoUrl: z.string().optional(),
+      linkedinUrl: z.string().optional(),
+      twitterHandle: z.string().optional(),
+      riskLevel: z.enum(['low','medium','high','critical']).optional(),
+      status: z.enum(['active','paused','archived']).optional(),
+      notes: z.string().optional(),
+    }))
+    .mutation(async ({ input }) => {
+        const sets: string[] = [];
+        const vals: any[] = [];
+        for (let [k, v] of Object.entries(input)) {
+          if (k === "id" || v === undefined) continue;
+          if (ENCRYPTED_EXEC_FIELDS.includes(k as any)) {
+            v = maybeEncrypt(v as string);
+          }
+          sets.push(`${k} = ?`);
+          vals.push(v);
+        }
+        if (sets.length === 0) return { success: true };
+        vals.push(input.id);
+        await rawExecute(`UPDATE exec_profiles SET ${sets.join(", ")} WHERE id = ?`, vals);
+        return { success: true };
     }),
 
   /* ── MONITORING ENTRIES ──────────────────────────────────────────── */
   listMonitoringEntries: protectedProcedure
-    .input(z.object({
-      execId: z.number().optional(),
-      companyId: z.number().optional(),
-      cadenceType: z.string().optional(),
-      sentiment: z.string().optional(),
-      dateFrom: z.string().optional(),
-      dateTo: z.string().optional(),
-      limit: z.number().optional(),
-    }).optional())
+    .input(z.object({ execId: z.number().optional(), companyId: z.number().optional() }).optional())
     .query(async ({ input }) => {
-      const conn = await getConn();
-      try {
-        let q = `SELECT m.*, e.fullName as execName, e.title as execTitle, c.companyName
+        let q = `SELECT m.*, e.fullName as execName, c.companyName
           FROM exec_monitoring_entries m
           LEFT JOIN exec_profiles e ON m.execId = e.id
           LEFT JOIN exec_companies c ON m.companyId = c.id WHERE 1=1`;
         const params: any[] = [];
         if (input?.execId) { q += " AND m.execId = ?"; params.push(input.execId); }
         if (input?.companyId) { q += " AND m.companyId = ?"; params.push(input.companyId); }
-        if (input?.cadenceType) { q += " AND m.cadenceType = ?"; params.push(input.cadenceType); }
-        if (input?.sentiment) { q += " AND m.sentiment = ?"; params.push(input.sentiment); }
-        if (input?.dateFrom) { q += " AND m.monitoringDate >= ?"; params.push(input.dateFrom); }
-        if (input?.dateTo) { q += " AND m.monitoringDate <= ?"; params.push(input.dateTo); }
-        q += " ORDER BY m.monitoringDate DESC, m.createdAt DESC";
-        if (input?.limit) { q += " LIMIT ?"; params.push(input.limit); }
-        else { q += " LIMIT 200"; }
-        const [rows] = await conn.query(q, params);
-        return rows as any[];
-      } finally {
-        await conn.end();
-      }
+        q += " ORDER BY m.monitoringDate DESC, m.createdAt DESC LIMIT 500";
+        const rows = await rawQuery(q, params) as any[];
+        return rows;
     }),
 
   createMonitoringEntry: protectedProcedure
@@ -453,51 +375,46 @@ export const execIntelRouter = router({
       execId: z.number(),
       companyId: z.number(),
       monitoringDate: z.string(),
-      cadenceType: z.enum(["daily", "weekly", "monthly", "quarterly"]),
-      sentiment: z.enum(["negative", "neutral", "positive", "nstr"]),
-      summary: z.string().min(1),
+      cadenceType: z.enum(['daily','weekly','monthly','quarterly']),
+      sentiment: z.enum(['negative','neutral','positive','nstr']),
+      summary: z.string(),
       potentialThreatActor: z.boolean().optional(),
       sourceUrl: z.string().optional(),
       sourceType: z.string().optional(),
       piiIdentified: z.boolean().optional(),
       piiDetails: z.string().optional(),
-      severity: z.enum(["low", "medium", "high", "critical"]).optional(),
+      severity: z.enum(['low','medium','high','critical']).optional(),
       actionRequired: z.boolean().optional(),
+      actionTaken: z.string().optional(),
+      status: z.enum(['draft','submitted','reviewed','escalated']).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getConn();
-      try {
-        const [result] = await conn.execute(
-          `INSERT INTO exec_monitoring_entries (execId, companyId, analystName, monitoringDate,
-            cadenceType, sentiment, summary, potentialThreatActor, sourceUrl, sourceType,
-            piiIdentified, piiDetails, severity, actionRequired)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [input.execId, input.companyId, ctx.user.name, input.monitoringDate,
-           input.cadenceType, input.sentiment, input.summary,
-           input.potentialThreatActor ? 1 : 0, input.sourceUrl || null, input.sourceType || null,
-           input.piiIdentified ? 1 : 0, input.piiDetails || null,
-           input.severity || "medium", input.actionRequired ? 1 : 0]
+        const result = await rawExecute(
+          `INSERT INTO exec_monitoring_entries (execId, companyId, analystName, monitoringDate, cadenceType, sentiment, summary,
+            potentialThreatActor, sourceUrl, sourceType, piiIdentified, piiDetails, severity, actionRequired, actionTaken, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [input.execId, input.companyId, ctx.user.name, input.monitoringDate, input.cadenceType, input.sentiment, input.summary,
+           input.potentialThreatActor || false, input.sourceUrl || null, input.sourceType || null,
+           input.piiIdentified || false, input.piiDetails || null, input.severity || "medium",
+           input.actionRequired || false, input.actionTaken || null, input.status || "submitted"]
         );
-        // If negative + high/critical, notify owner
-        if (input.sentiment === "negative" && (input.severity === "high" || input.severity === "critical")) {
-          const [exec] = await conn.execute("SELECT fullName FROM exec_profiles WHERE id = ?", [input.execId]) as [any[], any];
-          await notifyOwner({
-            title: `Executive Alert: ${input.severity.toUpperCase()} negative finding`,
-            content: `Executive: ${exec[0]?.fullName || 'Unknown'}\nDate: ${input.monitoringDate}\nSeverity: ${input.severity}\n\nSummary: ${input.summary}\n\nThreat Actor: ${input.potentialThreatActor ? 'Yes' : 'No'}\nPII Identified: ${input.piiIdentified ? 'Yes' : 'No'}`,
-          });
-        }
         return { success: true, id: (result as any).insertId };
-      } finally {
-        await conn.end();
-      }
+    }),
+
+  updateMonitoringEntryStatus: protectedProcedure
+    .input(z.object({ id: z.number(), status: z.enum(['draft','submitted','reviewed','escalated']) }))
+    .mutation(async ({ input, ctx }) => {
+        await rawExecute(
+          "UPDATE exec_monitoring_entries SET status = ?, reviewedBy = ?, reviewedAt = NOW() WHERE id = ?",
+          [input.status, ctx.user.name, input.id]
+        );
+        return { success: true };
     }),
 
   /* ── PII GAP ANALYSIS ────────────────────────────────────────────── */
   listPiiGaps: protectedProcedure
     .input(z.object({ execId: z.number().optional(), companyId: z.number().optional() }).optional())
     .query(async ({ input }) => {
-      const conn = await getConn();
-      try {
         let q = `SELECT g.*, e.fullName as execName, c.companyName
           FROM exec_pii_gaps g
           LEFT JOIN exec_profiles e ON g.execId = e.id
@@ -506,11 +423,8 @@ export const execIntelRouter = router({
         if (input?.execId) { q += " AND g.execId = ?"; params.push(input.execId); }
         if (input?.companyId) { q += " AND g.companyId = ?"; params.push(input.companyId); }
         q += " ORDER BY g.priority DESC, g.createdAt DESC";
-        const [rows] = await conn.execute(q, params);
-        return rows as any[];
-      } finally {
-        await conn.end();
-      }
+        const rows = await rawQuery(q, params) as any[];
+        return rows;
     }),
 
   createPiiGap: protectedProcedure
@@ -524,18 +438,13 @@ export const execIntelRouter = router({
       notes: z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getConn();
-      try {
-        await conn.execute(
+        await rawExecute(
           `INSERT INTO exec_pii_gaps (execId, companyId, piiType, platform, discoveredDate, priority, analystName, notes)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
           [input.execId, input.companyId, input.piiType, input.platform || null,
            input.discoveredDate, input.priority || "medium", ctx.user.name, input.notes || null]
         );
         return { success: true };
-      } finally {
-        await conn.end();
-      }
     }),
 
   updatePiiGapStatus: protectedProcedure
@@ -545,33 +454,24 @@ export const execIntelRouter = router({
       notes: z.string().optional(),
     }))
     .mutation(async ({ input }) => {
-      const conn = await getConn();
-      try {
         const extra = input.removalStatus === "requested" ? ", removalRequestedAt = NOW()" :
                        input.removalStatus === "removed" ? ", removalConfirmedAt = NOW()" : "";
-        await conn.execute(
+        await rawExecute(
           `UPDATE exec_pii_gaps SET removalStatus = ?${extra}, notes = COALESCE(?, notes) WHERE id = ?`,
           [input.removalStatus, input.notes || null, input.id]
         );
         return { success: true };
-      } finally {
-        await conn.end();
-      }
     }),
 
   /* ── CADENCE CONFIG ──────────────────────────────────────────────── */
   getCadenceConfig: protectedProcedure
     .input(z.object({ execId: z.number() }))
     .query(async ({ input }) => {
-      const conn = await getConn();
-      try {
-        const [rows] = await conn.execute(
+        const _rows = await rawQuery(
           "SELECT * FROM exec_cadence_config WHERE execId = ?", [input.execId]
-        ) as [any[], any];
-        return rows[0] || null;
-      } finally {
-        await conn.end();
-      }
+        ) as any[];
+        const row = _rows[0];
+        return row || null;
     }),
 
   updateCadenceConfig: protectedProcedure
@@ -589,8 +489,6 @@ export const execIntelRouter = router({
       searchPlatforms: z.string().optional(),
     }))
     .mutation(async ({ input }) => {
-      const conn = await getConn();
-      try {
         const sets: string[] = [];
         const vals: any[] = [];
         for (const [k, v] of Object.entries(input)) {
@@ -605,29 +503,21 @@ export const execIntelRouter = router({
         }
         if (sets.length === 0) return { success: true };
         vals.push(input.execId);
-        await conn.execute(`UPDATE exec_cadence_config SET ${sets.join(", ")} WHERE execId = ?`, vals);
+        await rawExecute(`UPDATE exec_cadence_config SET ${sets.join(", ")} WHERE execId = ?`, vals);
         return { success: true };
-      } finally {
-        await conn.end();
-      }
     }),
 
   /* ── AUTOMATED SEARCH SCHEDULES ──────────────────────────────────── */
   listSearchSchedules: protectedProcedure
     .input(z.object({ execId: z.number().optional() }).optional())
     .query(async ({ input }) => {
-      const conn = await getConn();
-      try {
         let q = `SELECT s.*, e.fullName as execName FROM exec_search_schedules s
           LEFT JOIN exec_profiles e ON s.execId = e.id WHERE 1=1`;
         const params: any[] = [];
         if (input?.execId) { q += " AND s.execId = ?"; params.push(input.execId); }
         q += " ORDER BY s.createdAt DESC";
-        const [rows] = await conn.execute(q, params);
-        return rows as any[];
-      } finally {
-        await conn.end();
-      }
+        const rows = await rawQuery(q, params) as any[];
+        return rows;
     }),
 
   createSearchSchedule: protectedProcedure
@@ -640,37 +530,25 @@ export const execIntelRouter = router({
       frequency: z.enum(["daily", "weekly", "monthly", "quarterly"]),
     }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getConn();
-      try {
-        await conn.execute(
+        await rawExecute(
           `INSERT INTO exec_search_schedules (execId, companyId, searchType, platform, \`query\`, frequency, createdBy, nextRunAt)
            VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
           [input.execId, input.companyId, input.searchType, input.platform, input.query, input.frequency, ctx.user.name]
         );
         return { success: true };
-      } finally {
-        await conn.end();
-      }
     }),
 
   toggleSearchSchedule: protectedProcedure
     .input(z.object({ id: z.number(), isActive: z.boolean() }))
     .mutation(async ({ input }) => {
-      const conn = await getConn();
-      try {
-        await conn.execute("UPDATE exec_search_schedules SET isActive = ? WHERE id = ?", [input.isActive ? 1 : 0, input.id]);
+        await rawExecute("UPDATE exec_search_schedules SET isActive = ? WHERE id = ?", [input.isActive ? 1 : 0, input.id]);
         return { success: true };
-      } finally {
-        await conn.end();
-      }
     }),
 
   /* ── APPROVAL REQUESTS ───────────────────────────────────────────── */
   listApprovalRequests: protectedProcedure
     .input(z.object({ status: z.string().optional(), execId: z.number().optional() }).optional())
     .query(async ({ input }) => {
-      const conn = await getConn();
-      try {
         let q = `SELECT a.*, e.fullName as execName, c.companyName
           FROM exec_approval_requests a
           LEFT JOIN exec_profiles e ON a.execId = e.id
@@ -679,11 +557,8 @@ export const execIntelRouter = router({
         if (input?.status) { q += " AND a.status = ?"; params.push(input.status); }
         if (input?.execId) { q += " AND a.execId = ?"; params.push(input.execId); }
         q += " ORDER BY a.createdAt DESC";
-        const [rows] = await conn.execute(q, params);
-        return rows as any[];
-      } finally {
-        await conn.end();
-      }
+        const rows = await rawQuery(q, params) as any[];
+        return rows;
     }),
 
   createApprovalRequest: protectedProcedure
@@ -696,9 +571,7 @@ export const execIntelRouter = router({
       approverEmail: z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getConn();
-      try {
-        const [result] = await conn.execute(
+        const result = await rawExecute(
           `INSERT INTO exec_approval_requests (execId, companyId, requestedBy, requestType,
             justification, approverName, approverEmail, expiresAt)
            VALUES (?, ?, ?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 30 DAY))`,
@@ -706,15 +579,13 @@ export const execIntelRouter = router({
            input.justification || null, input.approverName || null, input.approverEmail || null]
         );
         // Notify
-        const [exec] = await conn.execute("SELECT fullName FROM exec_profiles WHERE id = ?", [input.execId]) as [any[], any];
+        const _rows = await rawQuery("SELECT fullName FROM exec_profiles WHERE id = ?", [input.execId]) as any[];
+        const exec = _rows[0];
         await notifyOwner({
           title: `Executive Monitoring Approval Request`,
-          content: `Requested by: ${ctx.user.name}\nExecutive: ${exec[0]?.fullName || 'Unknown'}\nType: ${input.requestType}\nJustification: ${input.justification || 'Not provided'}\n\nPlease review and approve or reject in the platform.`,
+          content: `Requested by: ${ctx.user.name}\nExecutive: ${exec?.fullName || 'Unknown'}\nType: ${input.requestType}\nJustification: ${input.justification || 'Not provided'}\n\nPlease review and approve or reject in the platform.`,
         });
         return { success: true, id: (result as any).insertId };
-      } finally {
-        await conn.end();
-      }
     }),
 
   processApprovalRequest: protectedProcedure
@@ -724,46 +595,37 @@ export const execIntelRouter = router({
       rejectionReason: z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getConn();
-      try {
-        await conn.execute(
+        await rawExecute(
           `UPDATE exec_approval_requests SET status = ?, approverName = ?, approvedAt = NOW(),
            rejectionReason = ? WHERE id = ?`,
           [input.status, ctx.user.name, input.rejectionReason || null, input.id]
         );
         // If approved, update exec profile
         if (input.status === "approved") {
-          const [req] = await conn.execute("SELECT execId FROM exec_approval_requests WHERE id = ?", [input.id]) as [any[], any];
-          if (req.length) {
-            await conn.execute(
+          const _rows = await rawQuery("SELECT execId FROM exec_approval_requests WHERE id = ?", [input.id]) as any[];
+          const req = _rows[0];
+          if (req) {
+            await rawExecute(
               "UPDATE exec_profiles SET approvalStatus = 'approved', approvedBy = ?, approvedAt = NOW() WHERE id = ?",
-              [ctx.user.name, req[0].execId]
+              [ctx.user.name, req.execId]
             );
           }
         }
         return { success: true };
-      } finally {
-        await conn.end();
-      }
     }),
 
   /* ── SENTIMENT REPORTS ───────────────────────────────────────────── */
   listSentimentReports: protectedProcedure
     .input(z.object({ companyId: z.number().optional(), execId: z.number().optional(), reportType: z.string().optional() }).optional())
     .query(async ({ input }) => {
-      const conn = await getConn();
-      try {
         let q = "SELECT * FROM exec_sentiment_reports WHERE 1=1";
         const params: any[] = [];
         if (input?.companyId) { q += " AND companyId = ?"; params.push(input.companyId); }
         if (input?.execId) { q += " AND execId = ?"; params.push(input.execId); }
         if (input?.reportType) { q += " AND reportType = ?"; params.push(input.reportType); }
         q += " ORDER BY createdAt DESC LIMIT 50";
-        const [rows] = await conn.execute(q, params);
-        return rows as any[];
-      } finally {
-        await conn.end();
-      }
+        const rows = await rawQuery(q, params) as any[];
+        return rows;
     }),
 
   generateSentimentReport: protectedProcedure
@@ -775,8 +637,6 @@ export const execIntelRouter = router({
       periodEnd: z.string(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getConn();
-      try {
         let q = `SELECT sentiment, COUNT(*) as cnt,
           SUM(piiIdentified) as piiCount, SUM(potentialThreatActor) as threatCount
           FROM exec_monitoring_entries WHERE monitoringDate BETWEEN ? AND ?`;
@@ -784,7 +644,7 @@ export const execIntelRouter = router({
         if (input.execId) { q += " AND execId = ?"; params.push(input.execId); }
         if (input.companyId) { q += " AND companyId = ?"; params.push(input.companyId); }
         q += " GROUP BY sentiment";
-        const [rows] = await conn.execute(q, params) as [any[], any];
+        const rows = await rawQuery(q, params) as any[];
 
         let neg = 0, neu = 0, pos = 0, nstr = 0, total = 0, pii = 0, threats = 0;
         for (const r of rows) {
@@ -800,7 +660,7 @@ export const execIntelRouter = router({
 
         const summary = `Period: ${input.periodStart} to ${input.periodEnd}\nTotal Entries: ${total}\nNegative: ${neg} | Neutral: ${neu} | Positive: ${pos} | NSTR: ${nstr}\nPII Issues: ${pii} | Threat Actors: ${threats}`;
 
-        const [result] = await conn.execute(
+        const result = await rawExecute(
           `INSERT INTO exec_sentiment_reports (companyId, execId, reportType, periodStart, periodEnd,
             totalEntries, negativeCount, neutralCount, positiveCount, nstrCount,
             piiIssuesFound, threatActorsIdentified, summaryText, generatedBy)
@@ -814,12 +674,14 @@ export const execIntelRouter = router({
         let execName = "All Executives";
         let companyName = "All Companies";
         if (input.execId) {
-          const [execRows] = await conn.execute("SELECT fullName FROM exec_profiles WHERE id = ?", [input.execId]) as [any[], any];
-          if (execRows[0]) execName = execRows[0].fullName;
+          const _rows = await rawQuery("SELECT fullName FROM exec_profiles WHERE id = ?", [input.execId]) as any[];
+          const execRows = _rows[0];
+          if (execRows) execName = execRows.fullName;
         }
         if (input.companyId) {
-          const [compRows] = await conn.execute("SELECT companyName FROM exec_companies WHERE id = ?", [input.companyId]) as [any[], any];
-          if (compRows[0]) companyName = compRows[0].companyName;
+          const _rows = await rawQuery("SELECT companyName FROM exec_companies WHERE id = ?", [input.companyId]) as any[];
+          const compRows = _rows[0];
+          if (compRows) companyName = compRows.companyName;
         }
 
         await notifyOwner({
@@ -847,32 +709,35 @@ export const execIntelRouter = router({
         });
 
         // Update delivery status
-        await conn.execute(
+        await rawExecute(
           "UPDATE exec_sentiment_reports SET deliveryStatus = 'sent', deliveredAt = NOW() WHERE id = ?",
           [reportId]
         );
 
         return { success: true, id: reportId, summary, stats: { total, neg, neu, pos, nstr, pii, threats } };
-      } finally {
-        await conn.end();
-      }
     }),
 
   /* ── DASHBOARD STATS ─────────────────────────────────────────────── */
   getDashboard: protectedProcedure.query(async () => {
-    const conn = await getConn();
-    try {
-      const [companies] = await conn.execute("SELECT COUNT(*) as total FROM exec_companies WHERE status = 'active'") as [any[], any];
-      const [execs] = await conn.execute("SELECT COUNT(*) as total FROM exec_profiles WHERE status = 'active'") as [any[], any];
-      const [entries24h] = await conn.execute("SELECT COUNT(*) as total FROM exec_monitoring_entries WHERE monitoringDate >= DATE_SUB(CURDATE(), INTERVAL 1 DAY)") as [any[], any];
-      const [entries7d] = await conn.execute("SELECT COUNT(*) as total FROM exec_monitoring_entries WHERE monitoringDate >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)") as [any[], any];
-      const [negatives7d] = await conn.execute("SELECT COUNT(*) as total FROM exec_monitoring_entries WHERE sentiment = 'negative' AND monitoringDate >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)") as [any[], any];
-      const [piiOpen] = await conn.execute("SELECT COUNT(*) as total FROM exec_pii_gaps WHERE removalStatus NOT IN ('removed')") as [any[], any];
-      const [pendingApprovals] = await conn.execute("SELECT COUNT(*) as total FROM exec_approval_requests WHERE status = 'pending'") as [any[], any];
-      const [activeSearches] = await conn.execute("SELECT COUNT(*) as total FROM exec_search_schedules WHERE isActive = 1") as [any[], any];
+      const _companies = await rawQuery("SELECT COUNT(*) as total FROM exec_companies WHERE status = 'active'") as any[];
+      const companies = _companies[0];
+      const _execs = await rawQuery("SELECT COUNT(*) as total FROM exec_profiles WHERE status = 'active'") as any[];
+      const execs = _execs[0];
+      const _entries24h = await rawQuery("SELECT COUNT(*) as total FROM exec_monitoring_entries WHERE monitoringDate >= DATE_SUB(CURDATE(), INTERVAL 1 DAY)") as any[];
+      const entries24h = _entries24h[0];
+      const _entries7d = await rawQuery("SELECT COUNT(*) as total FROM exec_monitoring_entries WHERE monitoringDate >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)") as any[];
+      const entries7d = _entries7d[0];
+      const _negatives7d = await rawQuery("SELECT COUNT(*) as total FROM exec_monitoring_entries WHERE sentiment = 'negative' AND monitoringDate >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)") as any[];
+      const negatives7d = _negatives7d[0];
+      const _piiOpen = await rawQuery("SELECT COUNT(*) as total FROM exec_pii_gaps WHERE removalStatus NOT IN ('removed')") as any[];
+      const piiOpen = _piiOpen[0];
+      const _pendingApprovals = await rawQuery("SELECT COUNT(*) as total FROM exec_approval_requests WHERE status = 'pending'") as any[];
+      const pendingApprovals = _pendingApprovals[0];
+      const _activeSearches = await rawQuery("SELECT COUNT(*) as total FROM exec_search_schedules WHERE isActive = 1") as any[];
+      const activeSearches = _activeSearches[0];
 
       // Sentiment trend (last 30 days)
-      const [trend] = await conn.execute(`
+      const trend = await rawQuery(`
         SELECT monitoringDate as date,
           SUM(sentiment='negative') as negative,
           SUM(sentiment='neutral') as neutral,
@@ -881,33 +746,30 @@ export const execIntelRouter = router({
         FROM exec_monitoring_entries
         WHERE monitoringDate >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
         GROUP BY monitoringDate ORDER BY monitoringDate
-      `) as [any[], any];
+      `) as any[];
 
       // Top execs by negative findings
-      const [topNegative] = await conn.execute(`
+      const topNegative = await rawQuery(`
         SELECT e.fullName, c.companyName, COUNT(*) as negCount
         FROM exec_monitoring_entries m
         JOIN exec_profiles e ON m.execId = e.id
         JOIN exec_companies c ON m.companyId = c.id
         WHERE m.sentiment = 'negative' AND m.monitoringDate >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
         GROUP BY m.execId, e.fullName, c.companyName ORDER BY negCount DESC LIMIT 5
-      `) as [any[], any];
+      `) as any[];
 
       return {
-        activeCompanies: companies[0].total,
-        activeExecs: execs[0].total,
-        entries24h: entries24h[0].total,
-        entries7d: entries7d[0].total,
-        negatives7d: negatives7d[0].total,
-        openPiiGaps: piiOpen[0].total,
-        pendingApprovals: pendingApprovals[0].total,
-        activeSearches: activeSearches[0].total,
+        activeCompanies: companies.total,
+        activeExecs: execs.total,
+        entries24h: entries24h.total,
+        entries7d: entries7d.total,
+        negatives7d: negatives7d.total,
+        openPiiGaps: piiOpen.total,
+        pendingApprovals: pendingApprovals.total,
+        activeSearches: activeSearches.total,
         sentimentTrend: trend,
         topNegative,
       };
-    } finally {
-      await conn.end();
-    }
   }),
 
   /* ── ORP → Exec Intel Bridge ──────────────────────────────────── */
@@ -919,27 +781,25 @@ export const execIntelRouter = router({
       autoSearch: z.boolean().default(true),
     }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getConn();
-      try {
         // Fetch ORP profile data
-        const [orpRows]: any = await conn.execute(
+        const orpRows = await rawQuery(
           `SELECT subjectName, titleCompany, piiEmails, piiPhones, piiResAddress, piiBusAddress,
                   piiAka, piiDob, piiSpouse, piiChildren, riskCategory
            FROM orp_profiles WHERE id = ?`, [input.orpProfileId]
-        );
+        ) as any[];
         if (!orpRows.length) throw new TRPCError({ code: "NOT_FOUND", message: "ORP profile not found" });
         const orp = orpRows[0];
         const riskMap: Record<string, string> = { UNASSESSED: "medium", LOW: "low", MEDIUM: "medium", HIGH: "high", CRITICAL: "critical" };
 
         // Create executive profile
-        const [result]: any = await conn.execute(
+        const result = await rawExecute(
           `INSERT INTO exec_profiles (companyId, fullName, title, email, riskLevel, approvalStatus, notes, createdBy, orpProfileId)
            VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?)`,
           [input.companyId, orp.subjectName, orp.titleCompany || "", orp.piiEmails || "",
            riskMap[orp.riskCategory] || "medium",
            `Imported from ORP. AKA: ${orp.piiAka || "N/A"}. DOB: ${orp.piiDob || "N/A"}.`,
            ctx.user?.name || "system", input.orpProfileId]
-        );
+        ) as any;
         const execId = result.insertId;
 
         // Auto-create PII gaps from ORP PII fields
@@ -954,7 +814,7 @@ export const execIntelRouter = router({
         ];
         for (const pii of piiFields) {
           if (pii.field && pii.field.trim()) {
-            await conn.execute(
+            await rawExecute(
               `INSERT INTO exec_pii_gaps (execId, companyId, piiType, platform, priority, notes, discoveredDate, createdBy)
                VALUES (?, ?, ?, 'ORP Import', 'medium', ?, CURDATE(), ?)`,
               [execId, input.companyId, pii.type, `Imported from ORP: ${pii.field.substring(0, 200)}`, ctx.user?.name || "system"]
@@ -963,7 +823,7 @@ export const execIntelRouter = router({
         }
 
         // Set up cadence configuration
-        await conn.execute(
+        await rawExecute(
           `INSERT INTO exec_cadence_config (execId, companyId, cadenceType, isActive, createdBy)
            VALUES (?, ?, ?, 1, ?)`,
           [execId, input.companyId, input.cadenceType, ctx.user?.name || "system"]
@@ -979,7 +839,7 @@ export const execIntelRouter = router({
             { searchType: "impersonation", platform: "twitter", query: `"${orp.subjectName}"` },
           ];
           for (const s of defaultSearches) {
-            await conn.execute(
+            await rawExecute(
               `INSERT INTO exec_search_schedules (execId, companyId, searchType, platform, query, frequency, isActive, createdBy)
                VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
               [execId, input.companyId, s.searchType, s.platform, s.query, input.cadenceType, ctx.user?.name || "system"]
@@ -989,30 +849,22 @@ export const execIntelRouter = router({
 
         await notifyOwner({
           title: "Executive Intelligence: New Profile from ORP",
-          content: `Executive "${orp.subjectName}" imported from ORP #${input.orpProfileId}. Cadence: ${input.cadenceType}. Auto-search: ${input.autoSearch ? "enabled" : "disabled"}.`,
+          content: `Executive \"${orp.subjectName}\" imported from ORP #${input.orpProfileId}. Cadence: ${input.cadenceType}. Auto-search: ${input.autoSearch ? "enabled" : "disabled"}.`,
         });
 
         return { execId, piiGapsCreated: piiFields.filter(p => p.field?.trim()).length };
-      } finally {
-        await conn.end();
-      }
     }),
 
   /* ── List all cadence configs ──────────────────────────────────── */
   listCadenceConfigs: protectedProcedure
     .query(async () => {
-      const conn = await getConn();
-      try {
-        const [rows]: any = await conn.execute(
+        const rows = await rawQuery(
           `SELECT cc.*, ep.fullName as execName, ec.companyName
            FROM exec_cadence_config cc
            JOIN exec_profiles ep ON cc.execId = ep.id
            LEFT JOIN exec_companies ec ON cc.companyId = ec.id
            ORDER BY cc.updatedAt DESC`
-        );
+        ) as any[];
         return rows;
-      } finally {
-        await conn.end();
-      }
     }),
 });

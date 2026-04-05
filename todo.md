@@ -159,7 +159,7 @@
 
 ### Case Management Enhancements
 - [x] Save AI output to case notes — "Save to Case" button already exists on AI Summariser, Next Action, and Comms Drafter panels
-- [ ] Comm type selector — dropdown in Comms Drafter (Update/Escalation/Closure/Interview Request/Referral)
+- [x] Comm type selector — dropdown in Comms Drafter (Update/Escalation/Closure/Interview Request/Referral)
 - [x] @Mentions & notifications — tag team members in case comments to trigger email notifications
 
 ### RAZOR Intelligence Enhancements
@@ -2403,3 +2403,34 @@ Analysts and managers can register office locations and individual people (trave
 
 ### CMS Core Fix
 - [x] Fix hard-coded tenantId: 1 in cms.ts createFromTemplate procedure
+
+## Follow-up 1: Migrate remaining getRawConn routers to shared pool
+- [ ] corporateRegistry.ts — migrate to rawQuery/rawExecute
+- [ ] countryRisk.ts — migrate to rawQuery/rawExecute
+- [ ] execIntel.ts — migrate to rawQuery/rawExecute
+- [ ] financialInvestigations.ts — migrate to rawQuery/rawExecute
+- [ ] gdprBreach.ts — migrate to rawQuery/rawExecute
+- [ ] gdprCompliance.ts — migrate to rawQuery/rawExecute
+- [ ] gdprGating.ts — migrate to rawQuery/rawExecute
+- [ ] intelReportGen.ts — migrate to rawQuery/rawExecute
+- [ ] locationMonitor.ts — migrate to rawQuery/rawExecute
+- [ ] notificationRules.ts — migrate to rawQuery/rawExecute
+- [ ] periodicReviews.ts — migrate to rawQuery/rawExecute
+- [ ] piiRemoval.ts — migrate to rawQuery/rawExecute
+- [ ] razor.ts — migrate to rawQuery/rawExecute
+- [ ] rssFeeds.ts — migrate to rawQuery/rawExecute
+- [ ] siemEvents.ts — migrate to rawQuery/rawExecute
+- [ ] stakeholderPortal.ts — migrate to rawQuery/rawExecute
+- [ ] subjectMonitoring.ts — migrate to rawQuery/rawExecute
+
+## Follow-up 2: Tenant scoping tests
+- [ ] Add vitest specs verifying no router returns cross-tenant data
+
+## Follow-up 3: Comms Drafter enhancement
+- [ ] Add comm type selector dropdown (Update/Escalation/Closure/Interview Request/Referral)
+
+## Automated Search Launcher Integration (Apr 2026)
+- [ ] ORP: Pre-built searches per section (phone, email, social, PII) with auto-launch
+- [ ] DDRS/FinCrime: Auto-launch searches for DD and financial crime report sections
+- [ ] Executive Monitoring: Pre-populated search launcher (20+ searches) with results table
+- [ ] Monitoring Escalation: Structured escalation form with chat/email integration

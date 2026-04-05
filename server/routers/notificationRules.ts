@@ -6,11 +6,7 @@
 import { z } from "zod";
 import { router, protectedProcedure } from "../_core/trpc";
 import { notifyOwner } from "../_core/notification";
-import mysql from "mysql2/promise";
-
-async function getRawConn() {
-  return mysql.createConnection(process.env.DATABASE_URL!);
-}
+import { rawQuery, rawExecute } from "../rawDb";
 
 export const RULE_TRIGGERS = [
   { key: "razor_severity", label: "RAZOR entry at or above severity", description: "Fires when a new RAZOR entry is created matching the configured severity threshold" },
@@ -25,16 +21,12 @@ export const RULE_TRIGGERS = [
 
 export const notificationRulesRouter = router({
   list: protectedProcedure.query(async ({ ctx }) => {
-    const conn = await getRawConn();
-    try {
-      const [rows] = await conn.execute(
+    
+      const rows = await rawQuery(
         "SELECT * FROM notification_rules WHERE created_by = ? OR is_global = 1 ORDER BY created_at DESC",
         [ctx.user.id]
-      ) as [any[], any];
+      ) as any[];
       return rows as any[];
-    } finally {
-      await conn.end();
-    }
   }),
 
   create: protectedProcedure
@@ -47,10 +39,9 @@ export const notificationRulesRouter = router({
       isGlobal: z.boolean().default(false),
     }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getRawConn();
-      try {
-        await conn.execute(
-          `INSERT INTO notification_rules (name, trigger_type, trigger_value, notify_via_in_app, notify_via_owner, is_global, is_active, created_by, created_at, updated_at)
+      
+        await rawExecute(
+        `INSERT INTO notification_rules (name, trigger_type, trigger_value, notify_via_in_app, notify_via_owner, is_global, is_active, created_by, created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, ?, 1, ?, NOW(), NOW())`,
           [
             input.name, input.triggerType, input.triggerValue ?? null,
@@ -59,36 +50,26 @@ export const notificationRulesRouter = router({
           ]
         );
         return { success: true };
-      } finally {
-        await conn.end();
-      }
     }),
 
   toggle: protectedProcedure
     .input(z.object({ id: z.number(), isActive: z.boolean() }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getRawConn();
-      try {
-        await conn.execute(
-          "UPDATE notification_rules SET is_active = ?, updated_at = NOW() WHERE id = ?",
+      
+        await rawExecute(
+        "UPDATE notification_rules SET is_active = ?, updated_at = NOW() WHERE id = ?",
           [input.isActive ? 1 : 0, input.id]
         );
         return { success: true };
-      } finally {
-        await conn.end();
-      }
     }),
 
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getRawConn();
-      try {
-        await conn.execute("DELETE FROM notification_rules WHERE id = ?", [input.id]);
+      
+        await rawExecute(
+        "DELETE FROM notification_rules WHERE id = ?", [input.id]);
         return { success: true };
-      } finally {
-        await conn.end();
-      }
     }),
 
   // Evaluate all active rules against a new event
@@ -111,11 +92,10 @@ export const notificationRulesRouter = router({
       }),
     }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getRawConn();
-      try {
-        const [rules] = await conn.execute(
+      
+        const rules = await rawQuery(
           "SELECT * FROM notification_rules WHERE is_active = 1"
-        ) as [any[], any];
+        ) as any[];
 
         const SEV_ORDER = ["INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"];
         const fired: string[] = [];
@@ -181,14 +161,14 @@ export const notificationRulesRouter = router({
           if (shouldFire) {
             fired.push(rule.name);
             // Log the notification
-            await conn.execute(
-              `INSERT INTO notification_rule_logs (rule_id, event_type, event_data, fired_at) VALUES (?, ?, ?, NOW())`,
+            await rawExecute(
+        `INSERT INTO notification_rule_logs (rule_id, event_type, event_data, fired_at) VALUES (?, ?, ?, NOW())`,
               [rule.id, input.eventType, JSON.stringify(input.eventData)]
             );
             // Send in-app notification
             if (rule.notify_via_in_app) {
-              await conn.execute(
-                `INSERT INTO notifications (user_id, title, message, type, is_read, created_at) VALUES (?, ?, ?, 'alert', 0, NOW())`,
+              await rawExecute(
+        `INSERT INTO notifications (user_id, title, message, type, is_read, created_at) VALUES (?, ?, ?, 'alert', 0, NOW())`,
                 [
                   rule.created_by,
                   `Alert: ${rule.name}`,
@@ -207,27 +187,20 @@ export const notificationRulesRouter = router({
         }
 
         return { fired, count: fired.length };
-      } finally {
-        await conn.end();
-      }
     }),
 
   // Get recent rule fire log
   recentLogs: protectedProcedure
     .input(z.object({ limit: z.number().default(20) }))
     .query(async () => {
-      const conn = await getRawConn();
-      try {
-        const [rows] = await conn.execute(
+      
+        const rows = await rawQuery(
           `SELECT l.*, r.name as rule_name, r.trigger_type
            FROM notification_rule_logs l
            LEFT JOIN notification_rules r ON r.id = l.rule_id
            ORDER BY l.fired_at DESC LIMIT 50`
-        ) as [any[], any];
+        ) as any[];
         return rows as any[];
-      } finally {
-        await conn.end();
-      }
     }),
 
   getTriggerTypes: protectedProcedure.query(async () => {

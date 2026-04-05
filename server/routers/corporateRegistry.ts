@@ -7,10 +7,7 @@
 import { z } from "zod";
 import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
-import mysql from "mysql2/promise";
-async function getRawConn() {
-  return mysql.createConnection(process.env.DATABASE_URL!);
-}
+import { rawQuery, rawExecute } from "../rawDb";
 import { TRPCError } from "@trpc/server";
 
 /**
@@ -52,62 +49,62 @@ export const corporateRegistryRouter = router({
     .mutation(async ({ input, ctx }) => {
       const prompt = `You are a corporate intelligence analyst. Generate a comprehensive company profile for due diligence purposes.
 
-Company: ${input.companyName}
-${input.jurisdiction ? `Jurisdiction: ${input.jurisdiction}` : ""}
-${input.companyNumber ? `Company Number: ${input.companyNumber}` : ""}
-
-Return a JSON object with the following structure. Use your knowledge to provide realistic, accurate information where available. If information is unknown, use null.
-
-{
-  "companyName": "Full registered name",
-  "tradingNames": ["Any trading names"],
-  "companyNumber": "Registration number if known",
-  "jurisdiction": "Country/state of incorporation",
-  "status": "Active/Dissolved/Dormant",
-  "incorporationDate": "YYYY-MM-DD or null",
-  "companyType": "Private Limited/PLC/LLC etc",
-  "registeredAddress": "Full address",
-  "industry": "Primary industry/SIC code description",
-  "directors": [
-    {
-      "name": "Director name",
-      "role": "Director/Secretary/CEO",
-      "appointedDate": "YYYY-MM-DD or null",
-      "nationality": "Nationality",
-      "otherDirectorships": 0
-    }
-  ],
-  "personsOfSignificantControl": [
-    {
-      "name": "PSC name",
-      "natureOfControl": "Ownership description",
-      "shareholding": "Percentage or range"
-    }
-  ],
-  "financialSummary": {
-    "lastFiledAccounts": "YYYY-MM-DD or null",
-    "revenue": "Approximate or null",
-    "employees": "Number or range",
-    "netAssets": "Value or null"
-  },
-  "filingHistory": [
-    {
-      "date": "YYYY-MM-DD",
-      "type": "Filing type",
-      "description": "Brief description"
-    }
-  ],
-  "riskIndicators": [
-    "Any risk flags e.g. recent director changes, dormant periods, adverse media"
-  ],
-  "relatedEntities": [
-    {
-      "name": "Related company name",
-      "relationship": "Parent/Subsidiary/Associated"
-    }
-  ],
-  "summary": "2-3 sentence executive summary of the company for due diligence purposes"
-}`;
+	Company: ${input.companyName}
+	${input.jurisdiction ? `Jurisdiction: ${input.jurisdiction}` : ""}
+	${input.companyNumber ? `Company Number: ${input.companyNumber}` : ""}
+	
+	Return a JSON object with the following structure. Use your knowledge to provide realistic, accurate information where available. If information is unknown, use null.
+	
+	{
+	  "companyName": "Full registered name",
+	  "tradingNames": ["Any trading names"],
+	  "companyNumber": "Registration number if known",
+	  "jurisdiction": "Country/state of incorporation",
+	  "status": "Active/Dissolved/Dormant",
+	  "incorporationDate": "YYYY-MM-DD or null",
+	  "companyType": "Private Limited/PLC/LLC etc",
+	  "registeredAddress": "Full address",
+	  "industry": "Primary industry/SIC code description",
+	  "directors": [
+	    {
+	      "name": "Director name",
+	      "role": "Director/Secretary/CEO",
+	      "appointedDate": "YYYY-MM-DD or null",
+	      "nationality": "Nationality",
+	      "otherDirectorships": 0
+	    }
+	  ],
+	  "personsOfSignificantControl": [
+	    {
+	      "name": "PSC name",
+	      "natureOfControl": "Ownership description",
+	      "shareholding": "Percentage or range"
+	    }
+	  ],
+	  "financialSummary": {
+	    "lastFiledAccounts": "YYYY-MM-DD or null",
+	    "revenue": "Approximate or null",
+	    "employees": "Number or range",
+	    "netAssets": "Value or null"
+	  },
+	  "filingHistory": [
+	    {
+	      "date": "YYYY-MM-DD",
+	      "type": "Filing type",
+	      "description": "Brief description"
+	    }
+	  ],
+	  "riskIndicators": [
+	    "Any risk flags e.g. recent director changes, dormant periods, adverse media"
+	  ],
+	  "relatedEntities": [
+	    {
+	      "name": "Related company name",
+	      "relationship": "Parent/Subsidiary/Associated"
+	    }
+	  ],
+	  "summary": "2-3 sentence executive summary of the company for due diligence purposes"
+	}`;
 
       try {
         const response = await invokeLLM({
@@ -218,22 +215,17 @@ Return a JSON object with the following structure. Use your knowledge to provide
         const profile = JSON.parse(content);
 
         // Store the lookup in DB for audit trail
-        const conn = await getRawConn();
-        try {
-          await conn.execute(
-            `INSERT INTO corporate_lookups (company_name, jurisdiction, company_number, profile_json, looked_up_by, created_at)
-             VALUES (?, ?, ?, ?, ?, NOW())`,
-            [
-              input.companyName,
-              input.jurisdiction || null,
-              input.companyNumber || null,
-              JSON.stringify(profile),
-              ctx.user.openId,
-            ]
-          );
-        } finally {
-          await conn.end();
-        }
+        await rawExecute(
+          `INSERT INTO corporate_lookups (company_name, jurisdiction, company_number, profile_json, looked_up_by, created_at)
+           VALUES (?, ?, ?, ?, ?, NOW())`,
+          [
+            input.companyName,
+            input.jurisdiction || null,
+            input.companyNumber || null,
+            JSON.stringify(profile),
+            ctx.user.openId,
+          ]
+        );
 
         return profile;
       } catch (err: any) {
@@ -246,37 +238,27 @@ Return a JSON object with the following structure. Use your knowledge to provide
   history: protectedProcedure
     .input(z.object({ limit: z.number().min(1).max(100).optional() }))
     .query(async ({ input, ctx }) => {
-      const conn = await getRawConn();
-      try {
-        const [rows] = await conn.execute(
-          `SELECT id, company_name, jurisdiction, company_number, looked_up_by, created_at
-           FROM corporate_lookups ORDER BY created_at DESC LIMIT ?`,
-          [input.limit || 20]
-        ) as [any[], any];
-        return rows;
-      } finally {
-        await conn.end();
-      }
+      const rows = await rawQuery(
+        `SELECT id, company_name, jurisdiction, company_number, looked_up_by, created_at
+         FROM corporate_lookups ORDER BY created_at DESC LIMIT ?`,
+        [input.limit || 20]
+      ) as any[];
+      return rows;
     }),
 
   /** Get a specific lookup result */
   getById: protectedProcedure
     .input(z.object({ id: z.number() }))
     .query(async ({ input }) => {
-      const conn = await getRawConn();
-      try {
-        const [rows] = await conn.execute(
-          "SELECT * FROM corporate_lookups WHERE id = ? LIMIT 1",
-          [input.id]
-        ) as [any[], any];
-        if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Lookup not found" });
-        const row = rows[0];
-        return {
-          ...row,
-          profile: row.profile_json ? JSON.parse(row.profile_json) : null,
-        };
-      } finally {
-        await conn.end();
-      }
+      const rows = await rawQuery(
+        "SELECT * FROM corporate_lookups WHERE id = ? LIMIT 1",
+        [input.id]
+      ) as any[];
+      if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Lookup not found" });
+      const row = rows[0];
+      return {
+        ...row,
+        profile: row.profile_json ? JSON.parse(row.profile_json) : null,
+      };
     }),
 });

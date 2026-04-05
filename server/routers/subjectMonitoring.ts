@@ -2,11 +2,8 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
-import mysql from "mysql2/promise";
-
-async function getConn() {
-  return mysql.createConnection(process.env.DATABASE_URL!);
-}
+import { rawQuery, rawExecute } from "../rawDb";
+import mysql from "mysql2/promise"; // Keep for types
 
 // ─── Search Query Schema ──────────────────────────────────────────────────────
 const SearchQuerySchema = z.object({
@@ -49,9 +46,9 @@ async function fetchSearchResults(query: string): Promise<Array<{
     const html = await res.text();
     const results: Array<{ title: string; url: string; snippet: string; source: string }> = [];
     // Parse result blocks
-    const blockRe = /<div class="result[^"]*"[^>]*>([\s\S]*?)<\/div>\s*<\/div>/g;
-    const titleRe = /<a[^>]+class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/;
-    const snippetRe = /<a[^>]+class="result__snippet"[^>]*>([\s\S]*?)<\/a>/;
+    const blockRe = /<div class=\"result[^\"]*\"[^>]*>([\s\S]*?)<\/div>\s*<\/div>/g;
+    const titleRe = /<a[^>]+class=\"result__a\"[^>]*href=\"([^\"]+)\"[^>]*>([\s\S]*?)<\/a>/;
+    const snippetRe = /<a[^>]+class=\"result__snippet\"^>]*>([\s\S]*?)<\/a>/;
     let m;
     while ((m = blockRe.exec(html)) !== null && results.length < 8) {
       const block = m[1];
@@ -127,50 +124,45 @@ export const subjectMonitoringRouter = router({
       search: z.string().max(1024).optional(),
     }).optional())
     .query(async ({ input, ctx }) => {
-      const conn = await getConn();
-      try {
-        let sql = "SELECT * FROM subject_monitoring_profiles";
-        const params: any[] = [];
-        const conditions: string[] = [];
-        if (input?.activeOnly) conditions.push("is_active = 1");
-        if (input?.search) { conditions.push("subject_name LIKE ?"); params.push(`%${input.search}%`); }
-        if (conditions.length) sql += " WHERE " + conditions.join(" AND ");
-        sql += " ORDER BY created_at DESC";
-        const [rows] = await conn.execute(sql, params) as [any[], any];
-        return rows.map(r => ({
-          ...r,
-          search_queries: typeof r.search_queries === "string" ? JSON.parse(r.search_queries) : r.search_queries,
-        }));
-      } finally { await conn.end(); }
+      let sql = "SELECT * FROM subject_monitoring_profiles";
+      const params: any[] = [];
+      const conditions: string[] = [];
+      if (input?.activeOnly) conditions.push("is_active = 1");
+      if (input?.search) { conditions.push("subject_name LIKE ?"); params.push(`%${input.search}%`); }
+      if (conditions.length) sql += " WHERE " + conditions.join(" AND ");
+      sql += " ORDER BY created_at DESC";
+      const rows = await rawQuery(sql, params) as any[];
+      return rows.map(r => ({
+        ...r,
+        search_queries: typeof r.search_queries === "string" ? JSON.parse(r.search_queries) : r.search_queries,
+      }));
     }),
 
   // Get single profile with recent results
   get: protectedProcedure
     .input(z.object({ id: z.number() }))
     .query(async ({ input, ctx }) => {
-      const conn = await getConn();
-      try {
-        const [[profile]] = await conn.execute(
-          "SELECT * FROM subject_monitoring_profiles WHERE id = ?", [input.id]
-        ) as [any[], any];
-        if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Profile not found" });
-        const [results] = await conn.execute(
-          "SELECT * FROM subject_monitoring_results WHERE profile_id = ? ORDER BY found_at DESC LIMIT 100",
-          [input.id]
-        ) as [any[], any];
-        // Sentiment breakdown
-        const sentimentCounts = { positive: 0, negative: 0, neutral: 0, unknown: 0 };
-        for (const r of results) { sentimentCounts[r.sentiment as keyof typeof sentimentCounts]++; }
-        return {
-          ...profile,
-          search_queries: typeof profile.search_queries === "string"
-            ? JSON.parse(profile.search_queries) : profile.search_queries,
-          results,
-          sentimentCounts,
-          totalResults: results.length,
-          flaggedCount: results.filter((r: any) => r.is_flagged).length,
-        };
-      } finally { await conn.end(); }
+      const _profileRows = await rawQuery(
+        "SELECT * FROM subject_monitoring_profiles WHERE id = ?", [input.id]
+      ) as any[];
+      const profile = _profileRows[0];
+      if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Profile not found" });
+      const results = await rawQuery(
+        "SELECT * FROM subject_monitoring_results WHERE profile_id = ? ORDER BY found_at DESC LIMIT 100",
+        [input.id]
+      ) as any[];
+      // Sentiment breakdown
+      const sentimentCounts = { positive: 0, negative: 0, neutral: 0, unknown: 0 };
+      for (const r of results) { sentimentCounts[r.sentiment as keyof typeof sentimentCounts]++; }
+      return {
+        ...profile,
+        search_queries: typeof profile.search_queries === "string"
+          ? JSON.parse(profile.search_queries) : profile.search_queries,
+        results,
+        sentimentCounts,
+        totalResults: results.length,
+        flaggedCount: results.filter((r: any) => r.is_flagged).length,
+      };
     }),
 
   // Create a new monitoring profile
@@ -187,23 +179,20 @@ export const subjectMonitoringRouter = router({
       notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getConn();
-      try {
-        const nextRun = nextRunDate(input.schedule);
-        const [result] = await conn.execute(
-          `INSERT INTO subject_monitoring_profiles
-           (subject_name, subject_type, linked_orp_id, linked_ddrs_id, linked_case_id,
-            search_queries, schedule, sentiment_threshold, is_active, created_by, next_run_at, notes)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
-          [
-            input.subjectName, input.subjectType,
-            input.linkedOrpId ?? null, input.linkedDdrsId ?? null, input.linkedCaseId ?? null,
-            JSON.stringify(input.searchQueries), input.schedule, input.sentimentThreshold,
-            ctx.user.email, nextRun, input.notes ?? null,
-          ]
-        ) as [any, any];
-        return { id: result.insertId, success: true };
-      } finally { await conn.end(); }
+      const nextRun = nextRunDate(input.schedule);
+      const result = await rawExecute(
+        `INSERT INTO subject_monitoring_profiles
+         (subject_name, subject_type, linked_orp_id, linked_ddrs_id, linked_case_id,
+          search_queries, schedule, sentiment_threshold, is_active, created_by, next_run_at, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+        [
+          input.subjectName, input.subjectType,
+          input.linkedOrpId ?? null, input.linkedDdrsId ?? null, input.linkedCaseId ?? null,
+          JSON.stringify(input.searchQueries), input.schedule, input.sentimentThreshold,
+          ctx.user.email, nextRun, input.notes ?? null,
+        ]
+      ) as any;
+      return { id: result.insertId, success: true };
     }),
 
   // Update a profile
@@ -218,127 +207,115 @@ export const subjectMonitoringRouter = router({
       notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getConn();
-      try {
-        const updates: string[] = [];
-        const params: any[] = [];
-        if (input.subjectName !== undefined) { updates.push("subject_name = ?"); params.push(input.subjectName); }
-        if (input.searchQueries !== undefined) { updates.push("search_queries = ?"); params.push(JSON.stringify(input.searchQueries)); }
-        if (input.schedule !== undefined) { updates.push("schedule = ?"); params.push(input.schedule); }
-        if (input.sentimentThreshold !== undefined) { updates.push("sentiment_threshold = ?"); params.push(input.sentimentThreshold); }
-        if (input.isActive !== undefined) { updates.push("is_active = ?"); params.push(input.isActive ? 1 : 0); }
-        if (input.notes !== undefined) { updates.push("notes = ?"); params.push(input.notes); }
-        if (!updates.length) return { success: true };
-        params.push(input.id);
-        await conn.execute(`UPDATE subject_monitoring_profiles SET ${updates.join(", ")} WHERE id = ?`, params);
-        return { success: true };
-      } finally { await conn.end(); }
+      const updates: string[] = [];
+      const params: any[] = [];
+      if (input.subjectName !== undefined) { updates.push("subject_name = ?"); params.push(input.subjectName); }
+      if (input.searchQueries !== undefined) { updates.push("search_queries = ?"); params.push(JSON.stringify(input.searchQueries)); }
+      if (input.schedule !== undefined) { updates.push("schedule = ?"); params.push(input.schedule); }
+      if (input.sentimentThreshold !== undefined) { updates.push("sentiment_threshold = ?"); params.push(input.sentimentThreshold); }
+      if (input.isActive !== undefined) { updates.push("is_active = ?"); params.push(input.isActive ? 1 : 0); }
+      if (input.notes !== undefined) { updates.push("notes = ?"); params.push(input.notes); }
+      if (!updates.length) return { success: true };
+      params.push(input.id);
+      await rawExecute(`UPDATE subject_monitoring_profiles SET ${updates.join(", ")} WHERE id = ?`, params);
+      return { success: true };
     }),
 
   // Delete a profile and its results
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getConn();
       try {
-        await conn.beginTransaction();
-        await conn.execute("DELETE FROM subject_monitoring_results WHERE profile_id = ?", [input.id]);
-        await conn.execute("DELETE FROM subject_monitoring_profiles WHERE id = ?", [input.id]);
-        await conn.commit();
-        return { success: true };
+        await rawExecute("START TRANSACTION");
+        await rawExecute("DELETE FROM subject_monitoring_results WHERE profile_id = ?", [input.id]);
+        await rawExecute("DELETE FROM subject_monitoring_profiles WHERE id = ?", [input.id]);
+        await rawExecute("COMMIT");
       } catch (txErr) {
-        await conn.rollback();
+        await rawExecute("ROLLBACK");
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Failed to delete profile' });
-      } finally { await conn.end(); }
+      }
     }),
 
   // Run monitoring searches NOW for a profile
   runNow: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getConn();
-      try {
-        const [[profile]] = await conn.execute(
-          "SELECT * FROM subject_monitoring_profiles WHERE id = ?", [input.id]
-        ) as [any[], any];
-        if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Profile not found" });
-        const queries: Array<{ query: string; label: string; active: boolean }> =
-          typeof profile.search_queries === "string"
-            ? JSON.parse(profile.search_queries) : profile.search_queries;
-        const activeQueries = queries.filter(q => q.active);
-        let totalInserted = 0;
-        for (const q of activeQueries) {
-          const results = await fetchSearchResults(q.query);
-          for (const r of results) {
-            // Check if already stored (same URL for this profile)
-            const [[existing]] = await conn.execute(
-              "SELECT id FROM subject_monitoring_results WHERE profile_id = ? AND result_url = ?",
-              [input.id, r.url]
-            ) as [any[], any];
-            if (existing) continue;
-            // Classify sentiment
-            const sentiment = await classifySentiment(r.title, r.snippet, profile.subject_name);
-            // Apply threshold filter
-            if (profile.sentiment_threshold === "negative_only" && sentiment.sentiment !== "negative") continue;
-            if (profile.sentiment_threshold === "high_risk_only" && (sentiment.sentiment !== "negative" || sentiment.score < 0.7)) continue;
-            await conn.execute(
-              `INSERT INTO subject_monitoring_results
-               (profile_id, query_label, search_query, result_title, result_url, result_snippet,
-                source_domain, sentiment, sentiment_score, sentiment_reasoning, is_flagged)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-              [
-                input.id, q.label, q.query, r.title, r.url, r.snippet, r.source,
-                sentiment.sentiment, sentiment.score, sentiment.reasoning,
-                sentiment.sentiment === "negative" && sentiment.score > 0.7 ? 1 : 0,
-              ]
-            );
-            totalInserted++;
-          }
+      const _profileRows = await rawQuery(
+        "SELECT * FROM subject_monitoring_profiles WHERE id = ?", [input.id]
+      ) as any[];
+      const profile = _profileRows[0];
+      if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Profile not found" });
+      const queries: Array<{ query: string; label: string; active: boolean }> =
+        typeof profile.search_queries === "string"
+          ? JSON.parse(profile.search_queries) : profile.search_queries;
+      const activeQueries = queries.filter(q => q.active);
+      let totalInserted = 0;
+      for (const q of activeQueries) {
+        const results = await fetchSearchResults(q.query);
+        for (const r of results) {
+          // Check if already stored (same URL for this profile)
+          const _existingRows = await rawQuery(
+            "SELECT id FROM subject_monitoring_results WHERE profile_id = ? AND result_url = ?",
+            [input.id, r.url]
+          ) as any[];
+          const existing = _existingRows[0];
+          if (existing) continue;
+          // Classify sentiment
+          const sentiment = await classifySentiment(r.title, r.snippet, profile.subject_name);
+          // Apply threshold filter
+          if (profile.sentiment_threshold === "negative_only" && sentiment.sentiment !== "negative") continue;
+          if (profile.sentiment_threshold === "high_risk_only" && (sentiment.sentiment !== "negative" || sentiment.score < 0.7)) continue;
+          await rawExecute(
+            `INSERT INTO subject_monitoring_results
+             (profile_id, query_label, search_query, result_title, result_url, result_snippet,
+              source_domain, sentiment, sentiment_score, sentiment_reasoning, is_flagged)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              input.id, q.label, q.query, r.title, r.url, r.snippet, r.source,
+              sentiment.sentiment, sentiment.score, sentiment.reasoning,
+              sentiment.sentiment === "negative" && sentiment.score > 0.7 ? 1 : 0,
+            ]
+          );
+          totalInserted++;
         }
-        // Update last_run and next_run
-        const nextRun = nextRunDate(profile.schedule);
-        await conn.execute(
-          "UPDATE subject_monitoring_profiles SET last_run_at = NOW(), next_run_at = ? WHERE id = ?",
-          [nextRun, input.id]
-        );
-        return { success: true, newResults: totalInserted };
-      } finally { await conn.end(); }
+      }
+      // Update last_run and next_run
+      const nextRun = nextRunDate(profile.schedule);
+      await rawExecute(
+        "UPDATE subject_monitoring_profiles SET last_run_at = NOW(), next_run_at = ? WHERE id = ?",
+        [nextRun, input.id]
+      );
+      return { success: true, newResults: totalInserted };
     }),
 
   // Flag / unflag a result
   flagResult: protectedProcedure
     .input(z.object({ resultId: z.number(), flagged: z.boolean(), reason: z.string().optional() }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getConn();
-      try {
-        await conn.execute(
-          "UPDATE subject_monitoring_results SET is_flagged = ?, flag_reason = ?, reviewed_by = ?, reviewed_at = NOW() WHERE id = ?",
-          [input.flagged ? 1 : 0, input.reason ?? null, ctx.user.email, input.resultId]
-        );
-        return { success: true };
-      } finally { await conn.end(); }
+      await rawExecute(
+        "UPDATE subject_monitoring_results SET is_flagged = ?, flag_reason = ?, reviewed_by = ?, reviewed_at = NOW() WHERE id = ?",
+        [input.flagged ? 1 : 0, input.reason ?? null, ctx.user.email, input.resultId]
+      );
+      return { success: true };
     }),
 
   // Get sentiment timeline for a profile (grouped by week)
   getSentimentTimeline: protectedProcedure
     .input(z.object({ id: z.number(), weeks: z.number().default(8) }))
     .query(async ({ input, ctx }) => {
-      const conn = await getConn();
-      try {
-        const [rows] = await conn.execute(
-          `SELECT
-             YEARWEEK(found_at, 1) as yw,
-             DATE_FORMAT(MIN(found_at), '%Y-W%v') as week_key,
-             sentiment,
-             COUNT(*) as cnt
-           FROM subject_monitoring_results
-           WHERE profile_id = ? AND found_at > DATE_SUB(NOW(), INTERVAL ? WEEK)
-           GROUP BY yw, sentiment
-           ORDER BY yw ASC`,
-          [input.id, input.weeks]
-        ) as [any[], any];
-        return rows;
-      } finally { await conn.end(); }
+      const rows = await rawQuery(
+        `SELECT
+           YEARWEEK(found_at, 1) as yw,
+           DATE_FORMAT(MIN(found_at), '%Y-W%v') as week_key,
+           sentiment,
+           COUNT(*) as cnt
+         FROM subject_monitoring_results
+         WHERE profile_id = ? AND found_at > DATE_SUB(NOW(), INTERVAL ? WEEK)
+         GROUP BY yw, sentiment
+         ORDER BY yw ASC`,
+        [input.id, input.weeks]
+      ) as any[];
+      return rows;
     }),
 
   // Generate a monitoring report (AI narrative + all results)
@@ -349,94 +326,78 @@ export const subjectMonitoringRouter = router({
       toDate: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getConn();
-      try {
-        const [[profile]] = await conn.execute(
-          "SELECT * FROM subject_monitoring_profiles WHERE id = ?", [input.id]
-        ) as [any[], any];
-        if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Profile not found" });
-        let sql = "SELECT * FROM subject_monitoring_results WHERE profile_id = ?";
-        const params: any[] = [input.id];
-        if (input.fromDate) { sql += " AND found_at >= ?"; params.push(input.fromDate); }
-        if (input.toDate) { sql += " AND found_at <= ?"; params.push(input.toDate); }
-        sql += " ORDER BY found_at DESC";
-        const [results] = await conn.execute(sql, params) as [any[], any];
-        const sentimentCounts = { positive: 0, negative: 0, neutral: 0, unknown: 0 };
-        for (const r of results) sentimentCounts[r.sentiment as keyof typeof sentimentCounts]++;
-        const flagged = results.filter((r: any) => r.is_flagged);
-        const resultsSummary = results.slice(0, 20).map((r: any) =>
-          `[${r.sentiment.toUpperCase()}] ${r.result_title} (${r.source_domain}) — ${r.result_snippet?.slice(0, 120)}`
-        ).join("\n");
-        const resp = await invokeLLM({
-          messages: [
-            {
-              role: "system" as const,
-              content: "You are a professional intelligence analyst writing a subject monitoring report. Write in a formal, objective tone. Structure the report with: Executive Summary, Sentiment Analysis, Key Findings, Flagged Items, and Recommendations.",
-            },
-            {
-              role: "user" as const,
-              content: `Subject: ${profile.subject_name} (${profile.subject_type})
-Monitoring Period: ${input.fromDate ?? "All time"} to ${input.toDate ?? "Present"}
-Total Results: ${results.length}
-Sentiment Breakdown: ${JSON.stringify(sentimentCounts)}
-Flagged Items: ${flagged.length}
-
-Top Results:
-${resultsSummary}
-
-Generate a comprehensive monitoring report.`,
-            },
-          ],
-        });
-        const narrative = resp.choices?.[0]?.message?.content ?? "";
-        return {
-          profile,
-          results,
-          sentimentCounts,
-          flaggedCount: flagged.length,
-          narrative,
-          generatedAt: new Date().toISOString(),
-        };
-      } finally { await conn.end(); }
+      const _profileRows = await rawQuery(
+        "SELECT * FROM subject_monitoring_profiles WHERE id = ?", [input.id]
+      ) as any[];
+      const profile = _profileRows[0];
+      if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Profile not found" });
+      let sql = "SELECT * FROM subject_monitoring_results WHERE profile_id = ?";
+      const params: any[] = [input.id];
+      if (input.fromDate) { sql += " AND found_at >= ?"; params.push(input.fromDate); }
+      if (input.toDate) { sql += " AND found_at <= ?"; params.push(input.toDate); }
+      sql += " ORDER BY found_at DESC";
+      const results = await rawQuery(sql, params) as any[];
+      const sentimentCounts = { positive: 0, negative: 0, neutral: 0, unknown: 0 };
+      for (const r of results) sentimentCounts[r.sentiment as keyof typeof sentimentCounts]++;
+      const flagged = results.filter((r: any) => r.is_flagged);
+      const resultsSummary = results.slice(0, 20).map((r: any) =>
+        `[${r.sentiment.toUpperCase()}] ${r.result_title} (${r.source_domain}) — ${r.result_snippet?.slice(0, 120)}`
+      ).join("\n");
+      const resp = await invokeLLM({
+        messages: [
+          {
+            role: "system" as const,
+            content: "You are a professional intelligence analyst writing a subject monitoring report. Write in a formal, objective tone. Structure the report with: Executive Summary, Sentiment Analysis, Key Findings, Flagged Items, and Recommendations.",
+          },
+          {
+            role: "user" as const,
+            content: `Subject: ${profile.subject_name} (${profile.subject_type})\nMonitoring Period: ${input.fromDate ?? "All time"} to ${input.toDate ?? "Present"}\nTotal Results: ${results.length}\nSentiment Breakdown: ${JSON.stringify(sentimentCounts)}\nFlagged Items: ${flagged.length}\n\nTop Results:\n${resultsSummary}\n\nGenerate a comprehensive monitoring report.`,
+          },
+        ],
+      });
+      const narrative = resp.choices?.[0]?.message?.content ?? "";
+      return {
+        profile,
+        results,
+        sentimentCounts,
+        flaggedCount: flagged.length,
+        narrative,
+        generatedAt: new Date().toISOString(),
+      };
     }),
 
   // Get all profiles due for a scheduled run
   getDueProfiles: protectedProcedure.query(async () => {
-    const conn = await getConn();
-    try {
-      const [rows] = await conn.execute(
-        "SELECT id, subject_name, schedule FROM subject_monitoring_profiles WHERE is_active = 1 AND (next_run_at IS NULL OR next_run_at <= NOW())"
-      ) as [any[], any];
-      return rows;
-    } finally { await conn.end(); }
+    const rows = await rawQuery(
+      "SELECT id, subject_name, schedule FROM subject_monitoring_profiles WHERE is_active = 1 AND (next_run_at IS NULL OR next_run_at <= NOW())"
+    ) as any[];
+    return rows;
   }),
 
   // Get dashboard summary (all active profiles with latest result counts)
   getDashboard: protectedProcedure.query(async () => {
-    const conn = await getConn();
-    try {
-      const [profiles] = await conn.execute(
-        "SELECT * FROM subject_monitoring_profiles WHERE is_active = 1 ORDER BY updated_at DESC"
-      ) as [any[], any];
-      const enriched = await Promise.all(profiles.map(async (p: any) => {
-        const [[counts]] = await conn.execute(
-          `SELECT
-             COUNT(*) as total,
-             SUM(CASE WHEN sentiment = 'negative' THEN 1 ELSE 0 END) as negative,
-             SUM(CASE WHEN sentiment = 'positive' THEN 1 ELSE 0 END) as positive,
-             SUM(CASE WHEN sentiment = 'neutral' THEN 1 ELSE 0 END) as neutral,
-             SUM(CASE WHEN is_flagged = 1 THEN 1 ELSE 0 END) as flagged,
-             MAX(found_at) as latest_result
-           FROM subject_monitoring_results WHERE profile_id = ?`,
-          [p.id]
-        ) as [any[], any];
-        return {
-          ...p,
-          search_queries: typeof p.search_queries === "string" ? JSON.parse(p.search_queries) : p.search_queries,
-          resultStats: counts,
-        };
-      }));
-      return enriched;
-    } finally { await conn.end(); }
+    const profiles = await rawQuery(
+      "SELECT * FROM subject_monitoring_profiles WHERE is_active = 1 ORDER BY updated_at DESC"
+    ) as any[];
+    const enriched = await Promise.all(profiles.map(async (p: any) => {
+      const _countsRows = await rawQuery(
+        `SELECT
+           COUNT(*) as total,
+           SUM(CASE WHEN sentiment = 'negative' THEN 1 ELSE 0 END) as negative,
+           SUM(CASE WHEN sentiment = 'positive' THEN 1 ELSE 0 END) as positive,
+           SUM(CASE WHEN sentiment = 'neutral' THEN 1 ELSE 0 END) as neutral,
+           SUM(CASE WHEN is_flagged = 1 THEN 1 ELSE 0 END) as flagged,
+           MAX(found_at) as latest_result
+         FROM subject_monitoring_results WHERE profile_id = ?`,
+        [p.id]
+      ) as any[];
+      const counts = _countsRows[0];
+      return {
+        ...p,
+        search_queries: typeof p.search_queries === "string" ? JSON.parse(p.search_queries) : p.search_queries,
+        resultStats: counts,
+      };
+    }));
+    return enriched;
   }),
 });

@@ -5,12 +5,8 @@
 import { z } from "zod";
 import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
-import mysql from "mysql2/promise";
 import { evaluateNotificationRules } from "../notificationEvaluator";
-
-async function getRawConn() {
-  return mysql.createConnection(process.env.DATABASE_URL!);
-}
+import { rawQuery, rawExecute } from "../rawDb";
 
 const SEED_COUNTRIES = [
   { countryName: "United Kingdom", countryCode: "GB", region: "EMEA", riskRating: "Low", trend: "Stable", terrorismScore: 35, crimeScore: 30, civilUnrestScore: 25, healthScore: 15, naturalDisasterScore: 10, transportScore: 10, summary: "Generally stable with low-medium threat environment. Terrorism risk remains present but managed. High-quality infrastructure and healthcare." },
@@ -34,45 +30,33 @@ export const countryRiskRouter = router({
   list: protectedProcedure
     .input(z.object({ region: z.string().max(1024).optional(), riskRating: z.string().optional() }))
     .query(async ({ input, ctx }) => {
-      const conn = await getRawConn();
-      try {
+      
         let sql = "SELECT * FROM country_risk_register WHERE 1=1";
         const params: any[] = [];
         if (input.region) { sql += " AND region = ?"; params.push(input.region); }
         if (input.riskRating) { sql += " AND risk_rating = ?"; params.push(input.riskRating); }
         sql += " ORDER BY risk_rating DESC, country_name ASC";
-        const [rows] = await conn.execute(sql, params) as [any[], any];
+        const rows = await rawQuery(sql, params) as any[];
         return rows as any[];
-      } finally {
-        await conn.end();
-      }
     }),
 
   get: protectedProcedure
     .input(z.object({ id: z.number() }))
     .query(async ({ input, ctx }) => {
-      const conn = await getRawConn();
-      try {
-        const [rows] = await conn.execute("SELECT * FROM country_risk_register WHERE id = ? LIMIT 1", [input.id]) as [any[], any];
+      
+        const rows = await rawQuery("SELECT * FROM country_risk_register WHERE id = ? LIMIT 1", [input.id]) as any[];
         return rows[0] ?? null;
-      } finally {
-        await conn.end();
-      }
     }),
 
   getByCountry: protectedProcedure
     .input(z.object({ countryName: z.string() }))
     .query(async ({ input, ctx }) => {
-      const conn = await getRawConn();
-      try {
-        const [rows] = await conn.execute(
+      
+        const rows = await rawQuery(
           "SELECT * FROM country_risk_register WHERE country_name LIKE ? LIMIT 1",
           [`%${input.countryName}%`]
-        ) as [any[], any];
+        ) as any[];
         return rows[0] ?? null;
-      } finally {
-        await conn.end();
-      }
     }),
 
   create: protectedProcedure
@@ -94,10 +78,9 @@ export const countryRiskRouter = router({
       analyst: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getRawConn();
-      try {
-        await conn.execute(
-          `INSERT INTO country_risk_register 
+      
+        await rawExecute(
+        `INSERT INTO country_risk_register 
            (country_name, country_code, region, risk_rating, trend, terrorism_score, crime_score, civil_unrest_score, health_score, natural_disaster_score, transport_score, summary, travel_advice, key_threats, analyst, created_by, created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
           [
@@ -110,9 +93,6 @@ export const countryRiskRouter = router({
           ]
         );
         return { success: true };
-      } finally {
-        await conn.end();
-      }
     }),
 
   update: protectedProcedure
@@ -132,18 +112,17 @@ export const countryRiskRouter = router({
       analyst: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getRawConn();
-      try {
+      
         const { id, ...fields } = input;
 
         // Fetch old risk rating for change detection
         let oldRating: string | undefined;
         let countryName: string | undefined;
         if (fields.riskRating) {
-          const [existing] = await conn.execute(
+          const existing = await rawQuery(
             "SELECT risk_rating, country_name FROM country_risk_register WHERE id = ? LIMIT 1",
             [id]
-          ) as [any[], any];
+          ) as any[];
           if (existing.length > 0) {
             oldRating = existing[0].risk_rating;
             countryName = existing[0].country_name;
@@ -155,8 +134,8 @@ export const countryRiskRouter = router({
           return `${col} = ?`;
         });
         const values = [...Object.values(fields), id];
-        await conn.execute(
-          `UPDATE country_risk_register SET ${setClauses.join(', ')}, last_reviewed_at = NOW(), updated_at = NOW() WHERE id = ?`,
+        await rawExecute(
+        `UPDATE country_risk_register SET ${setClauses.join(', ')}, last_reviewed_at = NOW(), updated_at = NOW() WHERE id = ?`,
           values
         );
 
@@ -171,45 +150,35 @@ export const countryRiskRouter = router({
         }
 
         return { success: true };
-      } finally {
-        await conn.end();
-      }
     }),
 
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getRawConn();
-      try {
-        await conn.execute("DELETE FROM country_risk_register WHERE id = ?", [input.id]);
+      
+        await rawExecute(
+        "DELETE FROM country_risk_register WHERE id = ?", [input.id]);
         return { success: true };
-      } finally {
-        await conn.end();
-      }
     }),
 
   // Seed default countries
   seed: protectedProcedure.mutation(async ({ ctx }) => {
-    const conn = await getRawConn();
-    try {
+    
       let seeded = 0;
       for (const c of SEED_COUNTRIES) {
-        const [existing] = await conn.execute(
+        const existing = await rawQuery(
           "SELECT id FROM country_risk_register WHERE country_code = ? LIMIT 1",
           [c.countryCode]
-        ) as [any[], any];
+        ) as any[];
         if (existing.length > 0) continue;
-        await conn.execute(
-          `INSERT INTO country_risk_register (country_name, country_code, region, risk_rating, trend, terrorism_score, crime_score, civil_unrest_score, health_score, natural_disaster_score, transport_score, summary, created_by, created_at, updated_at)
+        await rawExecute(
+        `INSERT INTO country_risk_register (country_name, country_code, region, risk_rating, trend, terrorism_score, crime_score, civil_unrest_score, health_score, natural_disaster_score, transport_score, summary, created_by, created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
           [c.countryName, c.countryCode, c.region, c.riskRating, c.trend, c.terrorismScore, c.crimeScore, c.civilUnrestScore, c.healthScore, c.naturalDisasterScore, c.transportScore, c.summary, ctx.user.id]
         );
         seeded++;
       }
       return { seeded };
-    } finally {
-      await conn.end();
-    }
   }),
 
   // AI: auto-generate a risk assessment for a country/location
@@ -221,22 +190,21 @@ export const countryRiskRouter = router({
       reportType: z.enum(["ERA", "TRA"]),
     }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getRawConn();
-      try {
+      
         // Get country risk data
-        const [countryRows] = await conn.execute(
+        const countryRows = await rawQuery(
           "SELECT * FROM country_risk_register WHERE country_name LIKE ? LIMIT 1",
           [`%${input.countryName}%`]
-        ) as [any[], any];
+        ) as any[];
         const country = countryRows[0];
 
         // Get recent RAZOR entries for this region
         const region = country?.region ?? "GLOBAL";
         const since = Date.now() - 30 * 24 * 60 * 60 * 1000; // last 30 days
-        const [razorRows] = await conn.execute(
+        const razorRows = await rawQuery(
           "SELECT title, summary, severity, category, created_at FROM razor_osint_feed WHERE (region = ? OR region = 'GLOBAL') AND created_at > ? AND dismissed = 0 ORDER BY created_at DESC LIMIT 15",
           [region, since]
-        ) as [any[], any];
+        ) as any[];
 
         const countryContext = country
           ? `Country: ${country.country_name} (${country.country_code})
@@ -278,9 +246,6 @@ Key Threats: ${country.key_threats ?? "No specific threats recorded"}`
           razorEntriesUsed: razorRows.length,
           region,
         };
-      } finally {
-        await conn.end();
-      }
     }),
 
   // AI: run all 15 structured risk assessment questions for a country

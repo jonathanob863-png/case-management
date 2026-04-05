@@ -5,12 +5,8 @@
 import { z } from "zod";
 import { router, protectedProcedure, publicProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
-import mysql from "mysql2/promise";
 import crypto from "crypto";
-
-async function getRawConn() {
-  return mysql.createConnection(process.env.DATABASE_URL!);
-}
+import { rawQuery, rawExecute } from "../rawDb";
 
 function generateToken(): string {
   return crypto.randomBytes(32).toString("hex");
@@ -20,15 +16,11 @@ export const stakeholderPortalRouter = router({
   // ─── Admin: manage portals ───────────────────────────────────────────────
 
   listPortals: protectedProcedure.query(async () => {
-    const conn = await getRawConn();
-    try {
-      const [rows] = await conn.execute(
+    
+      const rows = await rawQuery(
         "SELECT * FROM stakeholder_portals ORDER BY created_at DESC"
-      ) as [any[], any];
+      ) as any[];
       return rows as any[];
-    } finally {
-      await conn.end();
-    }
   }),
 
   createPortal: protectedProcedure
@@ -50,11 +42,10 @@ export const stakeholderPortalRouter = router({
       notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getRawConn();
-      try {
+      
         const token = generateToken();
-        await conn.execute(
-          `INSERT INTO stakeholder_portals
+        await rawExecute(
+        `INSERT INTO stakeholder_portals
            (name, recipient_name, recipient_org, recipient_email, token, expose_razor, expose_country_risk, expose_periodic_reviews, razor_min_severity, allowed_countries, allowed_review_ids, expires_at, notes, created_by, created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
           [
@@ -75,21 +66,15 @@ export const stakeholderPortalRouter = router({
           ]
         );
         return { success: true, token, portalUrl: `/stakeholder/${token}` };
-      } finally {
-        await conn.end();
-      }
     }),
 
   revokePortal: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getRawConn();
-      try {
-        await conn.execute("UPDATE stakeholder_portals SET is_active = 0, updated_at = NOW() WHERE id = ?", [input.id]);
+      
+        await rawExecute(
+        "UPDATE stakeholder_portals SET is_active = 0, updated_at = NOW() WHERE id = ?", [input.id]);
         return { success: true };
-      } finally {
-        await conn.end();
-      }
     }),
 
   // ─── Public: token-based access ─────────────────────────────────────────
@@ -97,12 +82,11 @@ export const stakeholderPortalRouter = router({
   getPortalByToken: publicProcedure
     .input(z.object({ token: z.string() }))
     .query(async ({ input, ctx }) => {
-      const conn = await getRawConn();
-      try {
-        const [rows] = await conn.execute(
+      
+        const rows = await rawQuery(
           "SELECT * FROM stakeholder_portals WHERE token = ? AND is_active = 1 LIMIT 1",
           [input.token]
-        ) as [any[], any];
+        ) as any[];
         if (!rows[0]) return null;
         const portal = rows[0] as any;
 
@@ -112,8 +96,8 @@ export const stakeholderPortalRouter = router({
         }
 
         // Log access
-        await conn.execute(
-          "UPDATE stakeholder_portals SET last_accessed_at = NOW(), access_count = COALESCE(access_count, 0) + 1 WHERE id = ?",
+        await rawExecute(
+        "UPDATE stakeholder_portals SET last_accessed_at = NOW(), access_count = COALESCE(access_count, 0) + 1 WHERE id = ?",
           [portal.id]
         );
 
@@ -137,10 +121,10 @@ export const stakeholderPortalRouter = router({
         if (portal.expose_razor) {
           const allowedSeverities = SEV_ORDER.slice(minSevIdx);
           const placeholders = allowedSeverities.map(() => "?").join(",");
-          const [razorRows] = await conn.execute(
+          const razorRows = await rawQuery(
             `SELECT id, title, summary, severity, category, location, region AS country, created_at FROM razor_osint_entries WHERE severity IN (${placeholders}) AND dismissed = 0 ORDER BY created_at DESC LIMIT 50`,
             allowedSeverities
-          ) as [any[], any];
+          ) as any[];
           result.razorEntries = razorRows;
         }
 
@@ -155,7 +139,7 @@ export const stakeholderPortalRouter = router({
             params.push(...countries);
           }
           sql += " ORDER BY risk_rating DESC LIMIT 50";
-          const [crRows] = await conn.execute(sql, params) as [any[], any];
+          const crRows = await rawQuery(sql, params) as any[];
           result.countryRisks = crRows;
         }
 
@@ -172,13 +156,10 @@ export const stakeholderPortalRouter = router({
             }
           }
           sql += " ORDER BY updated_at DESC LIMIT 20";
-          const [revRows] = await conn.execute(sql, params) as [any[], any];
+          const revRows = await rawQuery(sql, params) as any[];
           result.periodicReviews = revRows;
         }
 
         return result;
-      } finally {
-        await conn.end();
-      }
     }),
 });

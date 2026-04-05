@@ -7,11 +7,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
-import mysql from "mysql2/promise";
-
-async function getRawConn() {
-  return mysql.createConnection(process.env.DATABASE_URL!);
-}
+import { rawQuery, rawExecute } from "../rawDb";
 
 const REVIEW_TEMPLATES = {
   country: {
@@ -40,8 +36,7 @@ export const periodicReviewsRouter = router({
       status: z.string().max(1024).optional(),
     }))
     .query(async ({ input, ctx }) => {
-      const conn = await getRawConn();
-      try {
+      
         let sql = "SELECT * FROM periodic_reviews WHERE 1=1";
         const params: any[] = [];
         if (input.search) {
@@ -52,33 +47,26 @@ export const periodicReviewsRouter = router({
         if (input.reviewType) { sql += " AND review_type = ?"; params.push(input.reviewType); }
         if (input.status) { sql += " AND status = ?"; params.push(input.status); }
         sql += " ORDER BY updated_at DESC LIMIT 200";
-        const [rows] = await conn.execute(sql, params) as [any[], any];
+        const rows = await rawQuery(sql, params) as any[];
         return rows as any[];
-      } finally {
-        await conn.end();
-      }
     }),
 
   get: protectedProcedure
     .input(z.object({ id: z.number() }))
     .query(async ({ input, ctx }) => {
-      const conn = await getRawConn();
-      try {
-        const [rows] = await conn.execute(
+      
+        const rows = await rawQuery(
           "SELECT * FROM periodic_reviews WHERE id = ? LIMIT 1",
           [input.id]
-        ) as [any[], any];
+        ) as any[];
         if (!rows[0]) return null;
         const review = rows[0] as any;
         // Get version history
-        const [versions] = await conn.execute(
+        const versions = await rawQuery(
           "SELECT id, version_number, created_at, analyst, change_summary FROM periodic_review_versions WHERE review_id = ? ORDER BY version_number DESC LIMIT 20",
           [input.id]
-        ) as [any[], any];
+        ) as any[];
         return { ...review, versions };
-      } finally {
-        await conn.end();
-      }
     }),
 
   create: protectedProcedure
@@ -90,16 +78,15 @@ export const periodicReviewsRouter = router({
       analyst: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getRawConn();
-      try {
-        const [countRows] = await conn.execute("SELECT COUNT(*) as cnt FROM periodic_reviews") as [any[], any];
+      
+        const countRows = await rawQuery("SELECT COUNT(*) as cnt FROM periodic_reviews") as any[];
         const reviewRef = `PRV-${String((countRows[0]?.cnt ?? 0) + 1).padStart(4, "0")}`;
         const template = REVIEW_TEMPLATES[input.reviewType];
         const emptySections: Record<string, string> = {};
         template.sections.forEach(s => { emptySections[s] = ""; });
 
-        await conn.execute(
-          `INSERT INTO periodic_reviews (review_ref, title, subject, review_type, review_frequency, status, sections_json, analyst, version_number, created_by, created_at, updated_at)
+        await rawExecute(
+        `INSERT INTO periodic_reviews (review_ref, title, subject, review_type, review_frequency, status, sections_json, analyst, version_number, created_by, created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, 'draft', ?, ?, 1, ?, NOW(), NOW())`,
           [
             reviewRef, input.title, input.subject, input.reviewType,
@@ -110,9 +97,6 @@ export const periodicReviewsRouter = router({
           ]
         );
         return { success: true, reviewRef };
-      } finally {
-        await conn.end();
-      }
     }),
 
   update: protectedProcedure
@@ -126,8 +110,7 @@ export const periodicReviewsRouter = router({
       changeSummary: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getRawConn();
-      try {
+      
         const updates: string[] = [];
         const values: any[] = [];
         if (input.title !== undefined) { updates.push("title = ?"); values.push(input.title); }
@@ -138,11 +121,9 @@ export const periodicReviewsRouter = router({
         if (updates.length === 0) return { success: true };
         updates.push("updated_at = NOW()");
         values.push(input.id);
-        await conn.execute(`UPDATE periodic_reviews SET ${updates.join(", ")} WHERE id = ?`, values);
+        await rawExecute(
+        `UPDATE periodic_reviews SET ${updates.join(", ")} WHERE id = ?`, values);
         return { success: true };
-      } finally {
-        await conn.end();
-      }
     }),
 
   // Save a new version (snapshot of current content)
@@ -153,58 +134,50 @@ export const periodicReviewsRouter = router({
       analyst: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getRawConn();
-      try {
-        const [rows] = await conn.execute(
+      
+        const rows = await rawQuery(
           "SELECT * FROM periodic_reviews WHERE id = ? LIMIT 1",
           [input.id]
-        ) as [any[], any];
+        ) as any[];
         if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Review not found" });
         const review = rows[0] as any;
         const newVersion = (review.version_number ?? 1) + 1;
 
-        await conn.execute(
-          `INSERT INTO periodic_review_versions (review_id, version_number, sections_json, analyst, change_summary, created_at)
+        await rawExecute(
+        `INSERT INTO periodic_review_versions (review_id, version_number, sections_json, analyst, change_summary, created_at)
            VALUES (?, ?, ?, ?, ?, NOW())`,
           [input.id, newVersion, review.sections_json, input.analyst ?? review.analyst, input.changeSummary ?? ""]
         );
-        await conn.execute("UPDATE periodic_reviews SET version_number = ?, updated_at = NOW() WHERE id = ?", [newVersion, input.id]);
+        await rawExecute(
+        "UPDATE periodic_reviews SET version_number = ?, updated_at = NOW() WHERE id = ?", [newVersion, input.id]);
         return { success: true, newVersion };
-      } finally {
-        await conn.end();
-      }
     }),
 
   // Get a specific version
   getVersion: protectedProcedure
     .input(z.object({ reviewId: z.number(), versionNumber: z.number() }))
     .query(async ({ input, ctx }) => {
-      const conn = await getRawConn();
-      try {
-        const [rows] = await conn.execute(
+      
+        const rows = await rawQuery(
           "SELECT * FROM periodic_review_versions WHERE review_id = ? AND version_number = ? LIMIT 1",
           [input.reviewId, input.versionNumber]
-        ) as [any[], any];
+        ) as any[];
         return rows[0] ?? null;
-      } finally {
-        await conn.end();
-      }
     }),
 
   // AI: generate delta analysis between current and previous version
   aiDeltaAnalysis: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getRawConn();
-      try {
-        const [rows] = await conn.execute("SELECT * FROM periodic_reviews WHERE id = ? LIMIT 1", [input.id]) as [any[], any];
+      
+        const rows = await rawQuery("SELECT * FROM periodic_reviews WHERE id = ? LIMIT 1", [input.id]) as any[];
         if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Review not found" });
         const current = rows[0] as any;
 
-        const [prevRows] = await conn.execute(
+        const prevRows = await rawQuery(
           "SELECT * FROM periodic_review_versions WHERE review_id = ? ORDER BY version_number DESC LIMIT 1",
           [input.id]
-        ) as [any[], any];
+        ) as any[];
 
         const currentSections = JSON.parse(current.sections_json ?? "{}");
         const prevSections = prevRows[0] ? JSON.parse(prevRows[0].sections_json ?? "{}") : {};
@@ -237,36 +210,32 @@ Generate a structured delta analysis.`,
 
         const delta = String(resp.choices?.[0]?.message?.content ?? "");
         return { delta, hasPreviousVersion: !!prevRows[0] };
-      } finally {
-        await conn.end();
-      }
     }),
 
   // AI: draft all sections from subject/country data
   aiDraftSections: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getRawConn();
-      try {
-        const [rows] = await conn.execute("SELECT * FROM periodic_reviews WHERE id = ? LIMIT 1", [input.id]) as [any[], any];
+      
+        const rows = await rawQuery("SELECT * FROM periodic_reviews WHERE id = ? LIMIT 1", [input.id]) as any[];
         if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Review not found" });
         const review = rows[0] as any;
         const template = REVIEW_TEMPLATES[review.review_type as keyof typeof REVIEW_TEMPLATES];
 
         // Pull relevant RAZOR entries
-        const [razorRows] = await conn.execute(
+        const razorRows = await rawQuery(
           "SELECT title, summary, severity, category FROM razor_osint_feed WHERE (location LIKE ? OR country LIKE ? OR summary LIKE ?) ORDER BY created_at DESC LIMIT 15",
           [`%${review.subject}%`, `%${review.subject}%`, `%${review.subject}%`]
-        ) as [any[], any];
+        ) as any[];
 
         const razorContext = (razorRows as any[]).map((r: any) => `[${r.severity}] ${r.title}: ${r.summary ?? ""}`).join("\n");
 
         // Pull country risk if applicable
         let countryContext = "";
-        const [crRows] = await conn.execute(
+        const crRows = await rawQuery(
           "SELECT * FROM country_risk_register WHERE country_name LIKE ? LIMIT 1",
           [`%${review.subject}%`]
-        ) as [any[], any];
+        ) as any[];
         if (crRows[0]) {
           const cr = crRows[0] as any;
           countryContext = `Country Risk Profile: ${cr.country_name} — Overall: ${cr.risk_rating}\nThreats: ${cr.threat_summary ?? ""}\nPolitical: ${cr.political_stability ?? ""}\nSecurity: ${cr.security_environment ?? ""}`;
@@ -308,32 +277,28 @@ Draft all sections in order.`,
         });
 
         // Update the review with drafted sections
-        await conn.execute(
-          "UPDATE periodic_reviews SET sections_json = ?, updated_at = NOW() WHERE id = ?",
+        await rawExecute(
+        "UPDATE periodic_reviews SET sections_json = ?, updated_at = NOW() WHERE id = ?",
           [JSON.stringify(sections), input.id]
         );
 
         return { sections, razorEntriesUsed: (razorRows as any[]).length };
-      } finally {
-        await conn.end();
-      }
     }),
 
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await getRawConn();
       try {
-        await conn.beginTransaction();
-        await conn.execute("DELETE FROM periodic_review_versions WHERE review_id = ?", [input.id]);
-        await conn.execute("DELETE FROM periodic_reviews WHERE id = ?", [input.id]);
-        await conn.commit();
+        await rawExecute("START TRANSACTION", []);
+        await rawExecute(
+          "DELETE FROM periodic_review_versions WHERE review_id = ?", [input.id]);
+        await rawExecute(
+          "DELETE FROM periodic_reviews WHERE id = ?", [input.id]);
+        await rawExecute("COMMIT", []);
         return { success: true };
-      } catch (txErr) {
-        await conn.rollback();
+      } catch (err) {
+        await rawExecute("ROLLBACK", []).catch(() => {});
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Failed to delete review' });
-      } finally {
-        await conn.end();
       }
     }),
 
