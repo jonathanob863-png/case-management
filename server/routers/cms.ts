@@ -134,7 +134,7 @@ export const cmsRouter = router({
             ]
           );
           await conn.execute(
-            `INSERT INTO case_audit_log (action, actor, actorName, entityRef, detail, tenantId, createdAt)
+            `INSERT INTO case_audit_log (action, userEmail, userName, caseRef, detail, tenantId, createdAt)
              VALUES ('CASE_CREATED', ?, ?, ?, ?, ?, NOW())`,
             [ctx.user.email ?? '', ctx.user.name ?? '', caseRef, `Created case: ${input.title}`, ctx.user.tenantId ?? 0]
           );
@@ -154,107 +154,83 @@ export const cmsRouter = router({
           priority: input.priority ?? "regular",
         }).catch(() => {});
 
-        // Fire-and-forget AI-L1 auto-triage
+        // Fire-and-forget: shared case lookup for AI triage + sanctions + corporate
         (async () => {
           try {
             const caseRow = await db.select().from(cases).where(eq(cases.caseRef, caseRef)).limit(1);
             if (caseRow.length === 0) return;
             const caseData = caseRow[0];
-            const prompt = `Triage this case:\n\nTitle: ${caseData.title}\nTemplate: ${caseData.template ?? 'N/A'}\nPriority: ${caseData.priority ?? 'regular'}\nRegion: ${caseData.region}\n\nProvide a JSON response with: escalate (boolean), confidence (0-1), reasoning (string), priority (low/medium/high/critical).`;
-            const resp = await invokeLLM({ messages: [{ role: 'user', content: prompt }] });
-            const rawContent = resp.choices[0]?.message?.content ?? '{}';
-            const content = typeof rawContent === 'string' ? rawContent : '{}';
-            let decision: any = {};
-            try { decision = JSON.parse(content); } catch (e: any) { console.warn("[non-critical]", e?.message ?? e); }
-            const verdict = `**AI-L1 Triage:**\n- Escalate: ${decision.escalate ? 'Yes' : 'No'}\n- Confidence: ${Math.round((decision.confidence ?? 0) * 100)}%\n- Priority: ${decision.priority ?? 'medium'}\n- Reasoning: ${decision.reasoning ?? 'N/A'}`;
-            await db.insert(caseNotes).values({
-              caseId: caseData.id,
-              note: verdict,
-              createdBy: 0, // System user
-              createdAt: new Date(),
-            });
+
+            // ── AI-L1 Auto-Triage ──────────────────────────────────────
+            try {
+              const prompt = `Triage this case:\n\nTitle: ${caseData.title}\nTemplate: ${caseData.template ?? 'N/A'}\nPriority: ${caseData.priority ?? 'regular'}\nRegion: ${caseData.region}\n\nProvide a JSON response with: escalate (boolean), confidence (0-1), reasoning (string), priority (low/medium/high/critical).`;
+              const resp = await invokeLLM({ messages: [{ role: 'user', content: prompt }] });
+              const rawContent = resp.choices[0]?.message?.content ?? '{}';
+              const llmContent = typeof rawContent === 'string' ? rawContent : '{}';
+              let decision: any = {};
+              try { decision = JSON.parse(llmContent); } catch { /* ignore parse errors */ }
+              const verdict = `**AI-L1 Triage:**\n- Escalate: ${decision.escalate ? 'Yes' : 'No'}\n- Confidence: ${Math.round((decision.confidence ?? 0) * 100)}%\n- Priority: ${decision.priority ?? 'medium'}\n- Reasoning: ${decision.reasoning ?? 'N/A'}`;
+              await db.insert(caseNotes).values({ caseId: caseData.id, note: verdict, createdBy: 0, createdAt: new Date() });
+            } catch (triageErr) {
+              console.error('[AI-L1 Auto-Triage Error]', triageErr);
+            }
+
+            // ── Auto-Sanctions Screening ──────────────────────────────────────
+            try {
+              const subjectName = caseData.title.split(' - ')[0].split(' \u2013 ')[0].trim();
+              if (subjectName && subjectName.length >= 2) {
+                const svcType = caseData.serviceType ?? '';
+                const entityType: 'person' | 'company' | 'other' = 
+                  svcType.includes('DDRS') ? 'company' : 
+                  svcType.includes('FinCrime') || svcType.includes('Crypto') ? 'other' : 'person';
+                const { screenEntity } = await import('./sanctionsScreening');
+                const { matches, dataSources } = await screenEntity(subjectName, entityType);
+                const matchCount = matches.length;
+                const highestScore = matchCount > 0 ? Math.max(...matches.map(m => m.score)) : 0;
+                const result = matchCount === 0 ? 'clear' : highestScore >= 80 ? 'hit' : 'potential';
+                await rawExecute(
+                  `INSERT INTO sanctions_screenings (subjectType, subjectName, caseId, matchCount, highestScore, result, matchDetails, dataSources, gdprConsent, screenedBy, screenedByUserId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 'System (Auto)', 0)`,
+                  [entityType, subjectName, caseData.id, matchCount, highestScore, result, JSON.stringify(matches), JSON.stringify(dataSources)]
+                );
+                const statusEmoji = result === 'clear' ? '✅' : result === 'hit' ? '🚨' : '⚠️';
+                await db.insert(caseNotes).values({
+                  caseId: caseData.id,
+                  note: `${statusEmoji} **Auto-Sanctions Screening:** ${subjectName}\n- Result: ${result.toUpperCase()}\n- Matches: ${matchCount}\n- Highest Score: ${highestScore}%\n- Sources: ${dataSources.length} databases checked`,
+                  createdBy: 0, createdAt: new Date(),
+                });
+                console.log(`[AutoScreen] Case ${caseRef}: ${result} (${matchCount} matches)`);
+              }
+            } catch (screenErr) {
+              console.error('[AutoScreen Error]', screenErr);
+            }
+
+            // ── Auto-Corporate Lookup for DDRS cases ──────────────────────────
+            try {
+              const svcType2 = caseData.serviceType ?? '';
+              if (svcType2.includes('DDRS')) {
+                const companyName = caseData.title.split(' - ')[0].split(' \u2013 ')[0].trim();
+                if (companyName && companyName.length >= 2) {
+                  const { runCorporateLookup } = await import('./corporateRegistry');
+                  const profile = await runCorporateLookup(companyName);
+                  if (profile) {
+                    await rawExecute(
+                      `INSERT INTO corporate_lookups (company_name, jurisdiction, profile_json, looked_up_by, created_at) VALUES (?, ?, ?, 'System (Auto)', ?)`,
+                      [companyName, profile.jurisdiction ?? null, JSON.stringify(profile), Date.now()]
+                    );
+                    await db.insert(caseNotes).values({
+                      caseId: caseData.id,
+                      note: `🏢 **Auto-Corporate Lookup:** ${companyName}\n- Status: ${profile.status ?? 'Unknown'}\n- Jurisdiction: ${profile.jurisdiction ?? 'N/A'}\n- Directors: ${profile.directors?.length ?? 0}\n- Type: ${profile.companyType ?? 'N/A'}`,
+                      createdBy: 0, createdAt: new Date(),
+                    });
+                    console.log(`[AutoCorpLookup] Case ${caseRef}: ${companyName} \u2014 ${profile.status}`);
+                  }
+                }
+              }
+            } catch (corpErr) {
+              console.error('[AutoCorpLookup Error]', corpErr);
+            }
           } catch (err) {
-            console.error('[AI-L1 Auto-Triage Error]', err);
-          }
-        })();
-        
-        // ── Auto-Sanctions Screening (fire-and-forget) ────────────────────────
-        (async () => {
-          try {
-            const caseRow = await db.select().from(cases).where(eq(cases.caseRef, caseRef)).limit(1);
-            if (caseRow.length === 0) return;
-            const caseData = caseRow[0];
-            // Extract subject name from title (common pattern: "Subject Name - Description")
-            const subjectName = caseData.title.split(' - ')[0].split(' – ')[0].trim();
-            if (!subjectName || subjectName.length < 2) return;
-
-            // Determine entity type from template/serviceType
-            const svcType = caseData.serviceType ?? '';
-            const entityType: 'person' | 'company' | 'other' = 
-              svcType.includes('DDRS') ? 'company' : 
-              svcType.includes('FinCrime') || svcType.includes('Crypto') ? 'other' : 'person';
-
-            // Run screening
-            const { screenEntity } = await import('./sanctionsScreening');
-            const { matches, dataSources } = await screenEntity(subjectName, entityType);
-            const matchCount = matches.length;
-            const highestScore = matchCount > 0 ? Math.max(...matches.map(m => m.score)) : 0;
-            const result = matchCount === 0 ? 'clear' : highestScore >= 80 ? 'hit' : 'potential';
-
-            await rawExecute(
-              `INSERT INTO sanctions_screenings 
-               (subjectType, subjectName, caseId, matchCount, highestScore, result, matchDetails, dataSources, gdprConsent, screenedBy, screenedByUserId)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 'System (Auto)', 0)`,
-              [entityType, subjectName, caseData.id, matchCount, highestScore, result, JSON.stringify(matches), JSON.stringify(dataSources)]
-            );
-
-            // Add a case note about the screening result
-            const statusEmoji = result === 'clear' ? '✅' : result === 'hit' ? '🚨' : '⚠️';
-            await db.insert(caseNotes).values({
-              caseId: caseData.id,
-              note: `${statusEmoji} **Auto-Sanctions Screening:** ${subjectName}\n- Result: ${result.toUpperCase()}\n- Matches: ${matchCount}\n- Highest Score: ${highestScore}%\n- Sources: ${dataSources.length} databases checked`,
-              createdBy: 0,
-              createdAt: new Date(),
-            });
-            console.log(`[AutoScreen] Case ${caseRef}: ${result} (${matchCount} matches)`);
-          } catch (err) {
-            console.error('[AutoScreen Error]', err);
-          }
-        })();
-
-        // ── Auto-Corporate Lookup for DDRS cases (fire-and-forget) ────────────
-        (async () => {
-          try {
-            const caseRow = await db.select().from(cases).where(eq(cases.caseRef, caseRef)).limit(1);
-            if (caseRow.length === 0) return;
-            const caseData = caseRow[0];
-            const svcType = caseData.serviceType ?? '';
-            if (!svcType.includes('DDRS')) return; // Only for DDRS cases
-
-            const companyName = caseData.title.split(' - ')[0].split(' – ')[0].trim();
-            if (!companyName || companyName.length < 2) return;
-
-            const { runCorporateLookup } = await import('./corporateRegistry');
-            const profile = await runCorporateLookup(companyName);
-            if (!profile) return;
-
-            // Store lookup result
-            await rawExecute(
-              `INSERT INTO corporate_lookups (company_name, jurisdiction, profile_json, looked_up_by, created_at)
-               VALUES (?, ?, ?, 'System (Auto)', ?)`,
-              [companyName, profile.jurisdiction ?? null, JSON.stringify(profile), Date.now()]
-            );
-
-            // Add case note
-            await db.insert(caseNotes).values({
-              caseId: caseData.id,
-              note: `🏢 **Auto-Corporate Lookup:** ${companyName}\n- Status: ${profile.status ?? 'Unknown'}\n- Jurisdiction: ${profile.jurisdiction ?? 'N/A'}\n- Directors: ${profile.directors?.length ?? 0}\n- Type: ${profile.companyType ?? 'N/A'}`,
-              createdBy: 0,
-              createdAt: new Date(),
-            });
-            console.log(`[AutoCorpLookup] Case ${caseRef}: ${companyName} — ${profile.status}`);
-          } catch (err) {
-            console.error('[AutoCorpLookup Error]', err);
+            console.error('[CMS] Fire-and-forget case processing error:', err);
           }
         })();
 
@@ -314,7 +290,7 @@ export const cmsRouter = router({
           let durationMinutes: number | null = null;
           try {
             const prevTransitions = await rawQuery(`SELECT transitionedAt FROM case_stage_transitions WHERE caseId = ? ORDER BY id DESC LIMIT 1`, [id]);
-            const lastTransition = (prevTransitions as any)?.[0]?.[0];
+            const lastTransition = (prevTransitions as any)?.[0];
             if (lastTransition?.transitionedAt) {
               durationMinutes = Math.round((Date.now() - new Date(lastTransition.transitionedAt).getTime()) / 60000);
             } else if (currentCase.createdAt) {
@@ -399,6 +375,10 @@ export const cmsRouter = router({
           isMonitoring: c.isMonitoring ?? false,
           isLis: c.isLis ?? false,
           notes: c.notes ?? undefined,
+          serviceType: (c as any).serviceType ?? undefined,
+          workflowStage: (c as any).workflowStage ?? undefined,
+          startedAt: (c as any).startedAt ?? undefined,
+          dueDate: c.dueDate ?? undefined,
           completedDate: c.completedDate ?? new Date(),
           weekKey: getWeekKey(),
           createdAt: c.createdAt,
@@ -480,7 +460,10 @@ export const cmsRouter = router({
         const db = await getDb();
         if (!db) return { new: 0, in_progress: 0, in_review: 0, on_hold: 0, completed: 0, total: 0, highPriority: 0 };
         const allCases = await db.select().from(cases).where(
-          input.region ? eq(cases.region, input.region) : sql`1=1`
+          and(
+            isNull(cases.deletedAt),
+            input.region ? eq(cases.region, input.region) : sql`1=1`
+          )
         );
         const stats = { new: 0, in_progress: 0, in_review: 0, on_hold: 0, completed: 0, total: allCases.length, highPriority: 0 };
         for (const c of allCases) {
@@ -569,7 +552,7 @@ export const cmsRouter = router({
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
 
         // Parse @mentions from content
-        const mentionRegex = /@([\w.\-]+(?:\s[\w.\-]+)?)/g;
+        const mentionRegex = /@([\w.\-]+(?:\s[\w.\-]+){0,4})/g;
         const mentions: string[] = [];
         let match;
         while ((match = mentionRegex.exec(input.content)) !== null) {
@@ -880,7 +863,7 @@ export const cmsRouter = router({
         if (!tpl) throw new TRPCError({ code: "NOT_FOUND", message: "Template not found" });
         // Generate case ref
         const countResult = await rawQuery(`SELECT COUNT(*) as cnt FROM cases`, []);
-        const count = ((countResult as any)?.[0]?.[0]?.cnt ?? 0) + 1;
+        const count = ((countResult as any[])?.[0]?.cnt ?? 0) + 1;
         const prefix = (tpl.category ?? "GEN").substring(0, 3).toUpperCase();
         const caseRef = `${prefix}-${String(count).padStart(5, "0")}`;
         // Calculate due date from template estimatedDays if not provided
@@ -902,7 +885,7 @@ export const cmsRouter = router({
         } catch { searchReqs = []; }
         // Create the case with template defaults + attached template data
         await db.insert(cases).values({
-          tenantId: 1,
+          tenantId: ctx.user?.tenantId ?? 1,
           caseRef,
           title: input.title,
           template: tpl.name,

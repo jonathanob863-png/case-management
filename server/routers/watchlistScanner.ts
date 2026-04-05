@@ -100,7 +100,7 @@ Only return entities that are clearly identifiable. Do not fabricate entities.`
       limit: z.number().min(1).max(100).default(20),
       hoursBack: z.number().min(1).max(168).default(24),
     }).optional())
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const limit = input?.limit ?? 20;
       const hoursBack = input?.hoursBack ?? 24;
       const cutoff = Date.now() - hoursBack * 3600000;
@@ -112,8 +112,10 @@ Only return entities that are clearly identifiable. Do not fabricate entities.`
       ) as any[];
 
       // Get all active watchlist items (both tables)
+      const tid = ctx.user?.tenantId ?? 1;
       const monWatchlist = await rawQuery(
-        `SELECT id, name, company, reason FROM watchlist WHERE tenantId = 1 AND deletedAt IS NULL`
+        `SELECT id, name, company, reason FROM watchlist WHERE tenantId = ? AND deletedAt IS NULL`,
+        [tid]
       ) as any[];
       const razorWatchlist = await rawQuery(
         `SELECT id, subject, category, aliases, region FROM razor_watchlist WHERE status = 'active'`
@@ -153,8 +155,8 @@ Only return entities that are clearly identifiable. Do not fabricate entities.`
 
               await rawExecute(
                 `INSERT INTO watchlist_scan_results (tenantId, scan_type, source_id, source_title, source_text, matched_watchlist_id, matched_watchlist_type, matched_name, match_confidence, match_context, created_at)
-                 VALUES (1, 'osint_scan', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                [String(entry.id), entry.title, entry.summary?.substring(0, 500), term.id, term.type, name, 0.8, `Found "${name}" in OSINT entry from ${entry.source}`, now]
+                 VALUES (?, 'osint_scan', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                [tid, String(entry.id), entry.title, entry.summary?.substring(0, 500), term.id, term.type, name, 0.8, `Found "${name}" in OSINT entry from ${entry.source}`, now]
               );
               matchCount++;
               results.push({ entryTitle: entry.title, matchedName: name, watchlistType: term.type, confidence: 0.8 });
@@ -172,7 +174,7 @@ Only return entities that are clearly identifiable. Do not fabricate entities.`
       limit: z.number().min(1).max(50).default(10),
       daysBack: z.number().min(1).max(90).default(7),
     }).optional())
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const limit = input?.limit ?? 10;
       const daysBack = input?.daysBack ?? 7;
       const cutoff = new Date();
@@ -183,14 +185,16 @@ Only return entities that are clearly identifiable. Do not fabricate entities.`
         `SELECT cn.id, cn.caseId, cn.content, cn.createdAt, c.caseRef, c.title as caseTitle
          FROM case_notes cn
          JOIN cases c ON c.id = cn.caseId
-         WHERE cn.createdAt > ? AND c.tenantId = 1
+         WHERE cn.createdAt > ? AND c.tenantId = ?
          ORDER BY cn.createdAt DESC LIMIT ?`,
-        [cutoff, limit]
+        [cutoff, ctx.user?.tenantId ?? 1, limit]
       ) as any[];
 
+      const tid = ctx.user?.tenantId ?? 1;
       // Get watchlist items
       const monWatchlist = await rawQuery(
-        `SELECT id, name FROM watchlist WHERE tenantId = 1 AND deletedAt IS NULL`
+        `SELECT id, name FROM watchlist WHERE tenantId = ? AND deletedAt IS NULL`,
+        [tid]
       ) as any[];
       const razorWatchlist = await rawQuery(
         `SELECT id, subject, aliases FROM razor_watchlist WHERE status = 'active'`
@@ -224,8 +228,8 @@ Only return entities that are clearly identifiable. Do not fabricate entities.`
 
               await rawExecute(
                 `INSERT INTO watchlist_scan_results (tenantId, scan_type, source_id, source_title, source_text, matched_watchlist_id, matched_watchlist_type, matched_name, match_confidence, match_context, created_at)
-                 VALUES (1, 'case_note_scan', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                [String(note.id), `Case ${note.caseRef}: ${note.caseTitle}`, note.content?.substring(0, 500), term.id, term.type, name, 0.85, `Found "${name}" in case note for ${note.caseRef}`, now]
+                 VALUES (?, 'case_note_scan', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                [tid, String(note.id), `Case ${note.caseRef}: ${note.caseTitle}`, note.content?.substring(0, 500), term.id, term.type, name, 0.85, `Found "${name}" in case note for ${note.caseRef}`, now]
               );
               matchCount++;
               results.push({ caseRef: note.caseRef, matchedName: name, watchlistType: term.type, confidence: 0.85 });
@@ -244,9 +248,10 @@ Only return entities that are clearly identifiable. Do not fabricate entities.`
       scanType: z.string().optional(),
       limit: z.number().min(1).max(200).default(50),
     }).optional())
-    .query(async ({ input }) => {
-      let sql = `SELECT * FROM watchlist_scan_results WHERE tenantId = 1`;
-      const params: any[] = [];
+    .query(async ({ input, ctx }) => {
+      const tid = ctx.user?.tenantId ?? 1;
+      let sql = `SELECT * FROM watchlist_scan_results WHERE tenantId = ?`;
+      const params: any[] = [tid];
       if (input?.status) { sql += ` AND status = ?`; params.push(input.status); }
       if (input?.scanType) { sql += ` AND scan_type = ?`; params.push(input.scanType); }
       sql += ` ORDER BY created_at DESC LIMIT ?`;
@@ -261,17 +266,20 @@ Only return entities that are clearly identifiable. Do not fabricate entities.`
       status: z.enum(['reviewed', 'dismissed', 'escalated']),
     }))
     .mutation(async ({ input, ctx }) => {
+      const tid = ctx.user?.tenantId ?? 1;
       await rawExecute(
-        `UPDATE watchlist_scan_results SET status = ?, reviewed_by = ?, reviewed_at = ? WHERE id = ?`,
-        [input.status, ctx.user.name ?? ctx.user.email, Date.now(), input.id]
+        `UPDATE watchlist_scan_results SET status = ?, reviewed_by = ?, reviewed_at = ? WHERE id = ? AND tenantId = ?`,
+        [input.status, ctx.user.name ?? ctx.user.email, Date.now(), input.id, tid]
       );
       return { ok: true };
     }),
 
   // ─── Get scan stats ────────────────────────────────────────────────────────
-  stats: protectedProcedure.query(async () => {
+  stats: protectedProcedure.query(async ({ ctx }) => {
+    const tid = ctx.user?.tenantId ?? 1;
     const results = await rawQuery(
-      `SELECT status, COUNT(*) as cnt FROM watchlist_scan_results WHERE tenantId = 1 GROUP BY status`
+      `SELECT status, COUNT(*) as cnt FROM watchlist_scan_results WHERE tenantId = ? GROUP BY status`,
+      [tid]
     ) as any[];
     const stats: Record<string, number> = { new: 0, reviewed: 0, dismissed: 0, escalated: 0, total: 0 };
     for (const r of results) {

@@ -95,7 +95,7 @@ export const notificationRulesRouter = router({
   // Called internally when RAZOR entries, cases, etc. are created/updated
   evaluateRules: protectedProcedure
     .input(z.object({
-      eventType: z.enum(["razor_new", "case_created", "case_status_changed", "country_risk_changed", "iso_action_overdue"]),
+      eventType: z.enum(["razor_new", "case_created", "case_status_changed", "country_risk_changed", "iso_action_overdue", "case_sla_breached"]),
       eventData: z.object({
         id: z.number().optional(),
         title: z.string().max(512).optional(),
@@ -159,6 +159,16 @@ export const notificationRulesRouter = router({
             case "country_risk_change":
               if (input.eventType === "country_risk_changed") {
                 shouldFire = !rule.trigger_value || !!(ev.countryName?.toLowerCase().includes(rule.trigger_value.toLowerCase()));
+              }
+              break;
+            case "case_sla_breach":
+              if (input.eventType === "case_sla_breached") {
+                // Fire for any SLA breach, or filter by priority if trigger_value is set
+                if (rule.trigger_value) {
+                  shouldFire = ev.priority?.toLowerCase() === rule.trigger_value.toLowerCase();
+                } else {
+                  shouldFire = true;
+                }
               }
               break;
             case "iso_overdue_action":

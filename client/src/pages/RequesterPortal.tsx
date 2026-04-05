@@ -38,18 +38,18 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.
 };
 
 const SERVICE_TYPE_LABELS: Record<string, string> = {
-  subject_monitoring: "Subject Monitoring",
-  incident_monitoring: "Incident Monitoring",
-  orp: "Online Risk Profile",
-  ir: "Investigation Report",
-  ddrs: "Due Diligence Report",
-  risk_assessment: "Risk Assessment",
-  fincrime: "Financial Crime Report",
-  crypto: "Crypto Report",
-  location_monitor: "Location Monitor",
-  gdpr_dsar: "GDPR DSAR",
-  gdpr_erasure: "GDPR Erasure",
-  adhoc: "Ad-hoc Request",
+  monitoring_individual: "Subject Monitoring — Individual",
+  monitoring_incident: "Incident Monitoring",
+  orp: "Online Risk Profile (ORP)",
+  ir: "Investigation Report (IR)",
+  ddrs: "Due Diligence Research Summary",
+  ra: "Risk Assessment (ERA/TRA)",
+  fincrime: "Financial Crime Investigation",
+  crypto: "Crypto Investigation",
+  location_monitor: "Location / Personnel Monitoring",
+  gdpr_dsar: "GDPR Data Subject Access Request",
+  gdpr_erasure: "GDPR Right to Erasure",
+  other: "Other / Ad-hoc Request",
 };
 
 const DELIVERY_LABELS: Record<string, string> = {

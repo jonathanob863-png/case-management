@@ -101,7 +101,7 @@ const REPORT_CARDS: ReportCard[] = [
       "OSINT search launchers",
       "Adverse media screening",
       "Workflow: Draft → SME Review → Final",
-      "Google Docs export with GSIDD branding",
+      "Google Docs export with custom branding",
     ],
     statsKey: "ddrs",
     newType: "ddrs",
@@ -290,7 +290,7 @@ export default function Reports() {
             <div className="text-left">
               <h1 className="text-3xl font-extrabold text-foreground tracking-tight">Report Builder Suite</h1>
             <SopDownloadButton sopKey="reports-dashboard" label="SOP & Working Instructions" variant="compact" />
-              <p className="text-sm text-foreground/80 mt-1">Intelligence & Investigations Centre</p>
+              <p className="text-sm text-foreground/80 mt-1">Professional Report Generation</p>
             </div>
           </div>
           <p className="text-foreground/75 text-sm max-w-xl mx-auto leading-relaxed">

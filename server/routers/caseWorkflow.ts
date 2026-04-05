@@ -488,7 +488,7 @@ export const caseWorkflowRouter = router({
             // Log stage transition: in_review → completed
             try {
               const caseRows = await rawQuery(`SELECT caseRef FROM cases WHERE id = ?`, [rq.caseId]);
-              const caseRef = (caseRows as any)?.[0]?.[0]?.caseRef ?? "";
+              const caseRef = (caseRows as any[])?.[0]?.caseRef ?? "";
               await rawExecute(
                 `INSERT INTO case_stage_transitions (tenantId, caseId, caseRef, fromStage, toStage, changedBy, changedByEmail, transitionedAt) VALUES (1, ?, ?, 'in_review', 'completed', ?, ?, NOW())`,
                 [rq.caseId, caseRef, ctx.user.name ?? "", ctx.user.email ?? ""]
@@ -500,7 +500,7 @@ export const caseWorkflowRouter = router({
             // Log stage transition: in_review → in_progress
             try {
               const caseRows = await rawQuery(`SELECT caseRef FROM cases WHERE id = ?`, [rq.caseId]);
-              const caseRef = (caseRows as any)?.[0]?.[0]?.caseRef ?? "";
+              const caseRef = (caseRows as any[])?.[0]?.caseRef ?? "";
               await rawExecute(
                 `INSERT INTO case_stage_transitions (tenantId, caseId, caseRef, fromStage, toStage, changedBy, changedByEmail, transitionedAt) VALUES (1, ?, ?, 'in_review', 'in_progress', ?, ?, NOW())`,
                 [rq.caseId, caseRef, ctx.user.name ?? "", ctx.user.email ?? ""]
@@ -579,14 +579,15 @@ export const caseWorkflowRouter = router({
   // ─── AUDIT TRAIL EXPORT ───────────────────────────────────────────────────────
   auditExport: protectedProcedure
     .input(z.object({ type: z.enum(["activity", "compliance", "cases"]), format: z.enum(["csv", "json"]).default("csv") }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
+      const tid = ctx.user?.tenantId ?? 1;
       let rows: any[] = [];
       if (input.type === "activity") {
-        rows = await rawQuery(`SELECT * FROM case_audit_log ORDER BY createdAt DESC LIMIT 5000`);
+        rows = await rawQuery(`SELECT * FROM case_audit_log WHERE tenantId = ? ORDER BY createdAt DESC LIMIT 5000`, [tid]);
       } else if (input.type === "compliance") {
-        rows = await rawQuery(`SELECT * FROM compliance_documents ORDER BY createdAt DESC LIMIT 5000`);
+        rows = await rawQuery(`SELECT * FROM compliance_documents WHERE tenantId = ? ORDER BY createdAt DESC LIMIT 5000`, [tid]);
       } else {
-        rows = await rawQuery(`SELECT * FROM cases WHERE deletedAt IS NULL ORDER BY createdAt DESC LIMIT 5000`);
+        rows = await rawQuery(`SELECT * FROM cases WHERE deletedAt IS NULL AND tenantId = ? ORDER BY createdAt DESC LIMIT 5000`, [tid]);
       }
 
       if (input.format === "csv" && rows.length > 0) {

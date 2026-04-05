@@ -323,6 +323,10 @@ export const caseArchive = mysqlTable("case_archive", {
   isMonitoring: boolean("isMonitoring").default(false),
   isLis: boolean("isLis").default(false),
   notes: text("notes"),
+  serviceType: varchar("serviceType", { length: 128 }),
+  workflowStage: varchar("workflowStage", { length: 128 }),
+  startedAt: timestamp("startedAt"),
+  dueDate: timestamp("dueDate"),
   completedDate: timestamp("completedDate"),
   archivedAt: timestamp("archivedAt").defaultNow().notNull(),
   weekKey: varchar("weekKey", { length: 16 }),       // e.g. "2025-W14"

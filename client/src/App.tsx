@@ -146,6 +146,7 @@ const ProjectDashboard = lazy(() => import("./pages/ProjectDashboard"));
 const PlatformFlow = lazy(() => import("./pages/PlatformFlow"));
 const InquiryManagement = lazy(() => import("./pages/InquiryManagement"));
 const DomainManagement = lazy(() => import("./pages/DomainManagement"));
+const McpSecurity = lazy(() => import("./pages/McpSecurity"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -301,6 +302,7 @@ function AuthenticatedApp() {
           <Route path={"/country-risk-profile/:code"} component={CountryRiskProfile} />
           <Route path={"/gdpr-case-gating"} component={GdprCaseGating} />
           <Route path={"/admin/domains"} component={DomainManagement} />
+          <Route path={"/admin/mcp-security"} component={McpSecurity} />
           <Route path={"/404"} component={NotFound} />
           <Route component={NotFound} />
           </Switch>

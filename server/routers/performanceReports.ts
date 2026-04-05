@@ -249,6 +249,65 @@ export const performanceReportsRouter = router({
     }),
 
   // ══════════════════════════════════════════════════════════════════════════
+  // WEEKLY TREND (6 weeks of historical data for Chart.js)
+  // ══════════════════════════════════════════════════════════════════════════
+  getWeeklyTrend: protectedProcedure
+    .input(z.object({
+      weekStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    }))
+    .query(async ({ input }) => {
+      const { weekStart } = input;
+      const trend: Array<{
+        weekStart: string;
+        weekKey: string;
+        products: number;
+        hiPris: number;
+        lis: number;
+        monitorings: number;
+        totalHours: number;
+        scheduledHours: number;
+        actualHours: number;
+      }> = [];
+
+      for (let i = 5; i >= 0; i--) {
+        const wStart = addDays(weekStart, -7 * i);
+        const wEnd = addDays(wStart, 6);
+        const wKey = isoWeekKey(wStart);
+
+        const tw = await rawQuery<any>(`SELECT
+            COUNT(*) as products,
+            SUM(CASE WHEN priority='high' THEN 1 ELSE 0 END) as hiPris,
+            SUM(CASE WHEN isLis=1 THEN 1 ELSE 0 END) as lis,
+            SUM(CASE WHEN isMonitoring=1 THEN 1 ELSE 0 END) as monitorings
+           FROM cases
+           WHERE deletedAt IS NULL AND DATE(updatedAt) BETWEEN ? AND ?`, [wStart, wEnd]);
+
+        const twHrs = await rawQuery<any>(`SELECT SUM(hoursLogged) as total FROM case_time_logs WHERE logDate BETWEEN ? AND ?`, [wStart, wEnd]);
+
+        const capRow = await rawQuery<any>(`SELECT
+            SUM(availableHours) as scheduledHours,
+            SUM(loggedHours) as loggedHours
+           FROM analyst_capacity WHERE weekStart = ?`, [wKey]);
+
+        const r = tw[0] || {};
+        const cap = capRow[0] || {};
+        trend.push({
+          weekStart: wStart,
+          weekKey: wKey,
+          products: Number(r.products || 0),
+          hiPris: Number(r.hiPris || 0),
+          lis: Number(r.lis || 0),
+          monitorings: Number(r.monitorings || 0),
+          totalHours: Number(twHrs[0]?.total || 0),
+          scheduledHours: Number(cap.scheduledHours || 0),
+          actualHours: Number(cap.loggedHours || 0),
+        });
+      }
+
+      return { trend };
+    }),
+
+  // ══════════════════════════════════════════════════════════════════════════
   // MONTHLY REPORT DATA
   // ══════════════════════════════════════════════════════════════════════════
   getMonthlyReportData: protectedProcedure

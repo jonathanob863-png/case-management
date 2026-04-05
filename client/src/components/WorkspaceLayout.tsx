@@ -340,6 +340,7 @@ const WORKSPACES: WorkspaceDef[] = [
       { icon: KeyRound,     label: "API Keys",             path: "/api-keys" },
       { icon: Settings,     label: "Deployment Settings",  path: "/deployment-settings" },
       { icon: Globe,        label: "Domain Management",    path: "/admin/domains" },
+      { icon: ShieldAlert,   label: "MCP Security",          path: "/admin/mcp-security" },
       { icon: Cpu,          label: "AI Provider Settings",  path: "/ai-provider-settings" },
       { icon: BarChart3,    label: "Team Analytics",       path: "/team-analytics" },
       { icon: TrendingUp,   label: "Exec Summary",         path: "/exec-summary" },

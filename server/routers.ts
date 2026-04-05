@@ -82,6 +82,7 @@ import { trainingPlanRouter } from "./routers/trainingPlan";
 import { trainingQuizRouter } from "./routers/trainingQuiz";
 import { projectsRouter } from "./routers/projects";
 import { domainManagementRouter } from "./routers/domainManagement";
+import { mcpSecurityRouter } from "./routers/mcpSecurity";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -186,6 +187,7 @@ export const appRouter = router({
   demo: demoRouter,
   projects: projectsRouter,
   domainManagement: domainManagementRouter,
+  mcpSecurity: mcpSecurityRouter,
   // ── Admin: user management ─────────────────────────────────────────────────
   admin: router({
     // ── Report Scheduling ─────────────────────────────────────────────────────

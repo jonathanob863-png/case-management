@@ -52,7 +52,7 @@ interface IrReportLocal {
 const WORKFLOW_STAGES: { id: WorkflowStage; label: string; icon: string }[] = [
   { id: "analyst_draft", label: "Analyst Draft", icon: "✏️" },
   { id: "sme_review_1", label: "SME Review +1", icon: "👤" },
-  { id: "rtl_review", label: "SOM/RTL Review", icon: "🏛️" },
+  { id: "rtl_review", label: "Manager Review", icon: "🏛️" },
   { id: "finalized", label: "Finalized", icon: "✅" },
 ];
 
@@ -86,8 +86,8 @@ export default function InvestigationReport() {
   // Editor state
   const [report, setReport] = useState<IrReportLocal>({
     caseName: "",
-    businessUnit: "TriveraCore",
-    department: "Intelligence and Investigations",
+    businessUnit: "",
+    department: "",
     workflowStatus: "analyst_draft",
     isHighPriority: false,
   });
@@ -180,12 +180,12 @@ export default function InvestigationReport() {
         id: d.id,
         caseName: d.caseName || "",
         incidentDate: d.incidentDate || "",
-        businessUnit: d.businessUnit || "TriveraCore",
+        businessUnit: d.businessUnit || "",
         ccnGsoc: d.ccnGsoc || "",
         ccnGsii: d.ccnGsii || "",
         incidentLocation: d.incidentLocation || "",
         investigator: d.investigator || "",
-        department: d.department || "Intelligence and Investigations",
+        department: d.department || "",
         category: d.category || "",
         subcategory: d.subcategory || "",
         workflowStatus: (d.workflowStatus as WorkflowStage) || "analyst_draft",
@@ -239,8 +239,8 @@ export default function InvestigationReport() {
     setSelectedId(null);
     setReport({
       caseName: "",
-      businessUnit: "TriveraCore",
-      department: "Intelligence and Investigations",
+      businessUnit: "",
+      department: "",
       workflowStatus: "analyst_draft",
       isHighPriority: false,
       investigator: user?.name || user?.email || "",

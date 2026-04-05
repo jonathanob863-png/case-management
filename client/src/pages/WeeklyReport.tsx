@@ -12,13 +12,28 @@
  *
  * Data flows from: schedule_entries → analyst_capacity → case_time_logs → cases → td_tasks
  */
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
-import { Loader2, ChevronDown, ChevronUp, Download, RefreshCw, Calendar, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { Loader2, ChevronDown, ChevronUp, Download, RefreshCw, Calendar, TrendingUp, TrendingDown, Minus, BarChart3 } from "lucide-react";
 import { useRegions } from "@/hooks/useRegions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import { Line, Bar } from "react-chartjs-2";
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  BarElement,
+  Title,
+  Tooltip,
+  Legend,
+  Filler,
+} from "chart.js";
+
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend, Filler);
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -63,8 +78,165 @@ function WowBadge({ current, prev }: { current: number; prev: number }) {
   );
 }
 
+// ─── trend charts ──────────────────────────────────────────────────────────────────────────────
 
-// ─── component ────────────────────────────────────────────────────────────────
+const chartBaseOpts = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      backgroundColor: 'rgba(0,0,0,0.8)',
+      titleColor: '#fff',
+      bodyColor: '#ccc',
+      padding: 8,
+      cornerRadius: 4,
+    },
+  },
+  scales: {
+    x: {
+      grid: { color: 'rgba(255,255,255,0.05)' },
+      ticks: { color: '#888', font: { size: 10 } },
+    },
+    y: {
+      grid: { color: 'rgba(255,255,255,0.05)' },
+      ticks: { color: '#888', font: { size: 10 } },
+      beginAtZero: true,
+    },
+  },
+};
+
+function TrendCharts({ weekStart }: { weekStart: string }) {
+  const { data, isLoading } = trpc.performanceReports.getWeeklyTrend.useQuery(
+    { weekStart },
+    { retry: false }
+  );
+
+  if (isLoading || !data?.trend?.length) return null;
+
+  const labels = data.trend.map(w => w.weekKey);
+
+  const productsData = {
+    labels,
+    datasets: [
+      {
+        label: 'Products',
+        data: data.trend.map(w => w.products),
+        borderColor: '#3b82f6',
+        backgroundColor: 'rgba(59,130,246,0.15)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 3,
+        pointBackgroundColor: '#3b82f6',
+      },
+      {
+        label: 'LIS',
+        data: data.trend.map(w => w.lis),
+        borderColor: '#8b5cf6',
+        backgroundColor: 'transparent',
+        borderDash: [4, 2],
+        tension: 0.3,
+        pointRadius: 2,
+        pointBackgroundColor: '#8b5cf6',
+      },
+    ],
+  };
+
+  const hiPrisData = {
+    labels,
+    datasets: [
+      {
+        label: 'Hi-Pris',
+        data: data.trend.map(w => w.hiPris),
+        backgroundColor: data.trend.map((w, i) =>
+          i === data.trend.length - 1 ? '#ef4444' : 'rgba(239,68,68,0.5)'
+        ),
+        borderRadius: 3,
+      },
+    ],
+  };
+
+  const hoursData = {
+    labels,
+    datasets: [
+      {
+        label: 'Total Hours',
+        data: data.trend.map(w => w.totalHours),
+        borderColor: '#10b981',
+        backgroundColor: 'rgba(16,185,129,0.15)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 3,
+        pointBackgroundColor: '#10b981',
+      },
+    ],
+  };
+
+  const staffingData = {
+    labels,
+    datasets: [
+      {
+        label: 'Scheduled',
+        data: data.trend.map(w => w.scheduledHours),
+        borderColor: '#6366f1',
+        backgroundColor: 'transparent',
+        tension: 0.3,
+        pointRadius: 2,
+        pointBackgroundColor: '#6366f1',
+      },
+      {
+        label: 'Actual',
+        data: data.trend.map(w => w.actualHours),
+        borderColor: '#f59e0b',
+        backgroundColor: 'rgba(245,158,11,0.1)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 3,
+        pointBackgroundColor: '#f59e0b',
+      },
+    ],
+  };
+
+  return (
+    <section>
+      <div className="bg-card border border-border px-3 py-1.5 rounded-t flex items-center gap-2">
+        <BarChart3 size={14} className="text-primary" />
+        <span className="font-bold text-foreground uppercase tracking-wide text-xs">6-Week Trend</span>
+        <span className="text-muted-foreground text-xs ml-1">Week-over-week performance</span>
+      </div>
+      <div className="border border-border rounded-b bg-background/50 p-3">
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <p className="text-xs text-muted-foreground mb-1 font-semibold">Products & LIS</p>
+            <div style={{ height: 160 }}>
+              <Line data={productsData} options={{ ...chartBaseOpts, plugins: { ...chartBaseOpts.plugins, legend: { display: true, position: 'top' as const, labels: { color: '#888', font: { size: 9 }, boxWidth: 12 } } } }} />
+            </div>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground mb-1 font-semibold">Hi-Priority Cases</p>
+            <div style={{ height: 160 }}>
+              <Bar data={hiPrisData} options={chartBaseOpts as any} />
+            </div>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground mb-1 font-semibold">Total Hours</p>
+            <div style={{ height: 160 }}>
+              <Line data={hoursData} options={chartBaseOpts as any} />
+            </div>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground mb-1 font-semibold">Staffing: Scheduled vs Actual</p>
+            <div style={{ height: 160 }}>
+              <Line data={staffingData} options={{ ...chartBaseOpts, plugins: { ...chartBaseOpts.plugins, legend: { display: true, position: 'top' as const, labels: { color: '#888', font: { size: 9 }, boxWidth: 12 } } } }} />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ─── component ────────────────────────────────────────────────────────────────────────────────
 
 export default function WeeklyReport() {
   const [weekStart, setWeekStart] = useState(() => getMondayOfWeek(new Date()));
@@ -248,6 +420,9 @@ export default function WeeklyReport() {
               </table>
             </div>
           </section>
+
+          {/* ── WOW TREND CHARTS ── */}
+          <TrendCharts weekStart={weekStart} />
 
           {/* ── REGIONAL DISTRIBUTION (Hours) ── */}
           <section>

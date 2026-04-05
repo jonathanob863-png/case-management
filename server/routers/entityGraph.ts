@@ -347,7 +347,8 @@ export const entityGraphRouter = router({
   // ─── Auto-detect relationships from case/entity data ─────────────────────
   suggestRelationships: protectedProcedure
     .input(z.object({ graphId: z.string() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
+      const tid = ctx.user?.tenantId ?? 1;
       // Get all nodes in this graph
       const nodes = await rawQuery(
         `SELECT id, label, entity_type, properties FROM graph_nodes WHERE graph_id = ?`,
@@ -369,8 +370,8 @@ export const entityGraphRouter = router({
       for (const pNode of personNodes) {
         // Check if this person appears in subject_entities with linked cases
         const entities = await rawQuery(
-          `SELECT * FROM subject_entities WHERE LOWER(name) LIKE LOWER(?) AND tenantId = 1 LIMIT 5`,
-          [`%${pNode.label}%`]
+          `SELECT * FROM subject_entities WHERE LOWER(name) LIKE LOWER(?) AND tenantId = ? LIMIT 5`,
+          [`%${pNode.label}%`, tid]
         ) as any[];
         for (const entity of entities) {
           // If entity has linked case refs, suggest links to other nodes from same cases
@@ -442,10 +443,11 @@ export const entityGraphRouter = router({
   // ─── Import entities from case/entity register ─────────────────────────────
   importFromCase: protectedProcedure
     .input(z.object({ graphId: z.string(), caseRef: z.string() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
+      const tid = ctx.user?.tenantId ?? 1;
       const caseRows = await rawQuery(
-        `SELECT * FROM cases WHERE caseRef = ? AND tenantId = 1 LIMIT 1`,
-        [input.caseRef]
+        `SELECT * FROM cases WHERE caseRef = ? AND tenantId = ? LIMIT 1`,
+        [input.caseRef, tid]
       ) as any[];
       if (!caseRows.length) throw new TRPCError({ code: 'NOT_FOUND', message: 'Case not found' });
       const c = caseRows[0];
@@ -480,8 +482,8 @@ export const entityGraphRouter = router({
 
       // Check for linked entities in subject_entities
       const linked = await rawQuery(
-        `SELECT * FROM subject_entities WHERE linkedCaseRefs LIKE ? AND tenantId = 1`,
-        [`%${c.caseRef}%`]
+        `SELECT * FROM subject_entities WHERE linkedCaseRefs LIKE ? AND tenantId = ?`,
+        [`%${c.caseRef}%`, tid]
       ) as any[];
       for (const ent of linked) {
         const entNodeId = crypto.randomUUID();

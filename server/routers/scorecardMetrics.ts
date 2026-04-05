@@ -16,7 +16,8 @@ export const scorecardMetricsRouter = router({
       weekNumber: z.number().optional(),
       year: z.number().optional(),
     }).optional())
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
+      const tid = ctx.user?.tenantId ?? 1;
       const now = new Date();
       const year = input?.year || now.getFullYear();
       // Calculate week number
@@ -35,15 +36,15 @@ export const scorecardMetricsRouter = router({
                DATEDIFF(c.completedDate, c.createdAt) as completionDays
         FROM cases c
         LEFT JOIN case_templates ct ON ct.name = c.template
-        WHERE c.tenantId = 1
+        WHERE c.tenantId = ?
         ORDER BY c.createdAt DESC
-      `) as any[];
+      `, [tid]) as any[];
 
       // Get analyst hourly rates
       const analysts = await rawQuery(`
         SELECT name, email, region, team, hourlyRate
-        FROM team_members WHERE tenantId = 1 AND isActive = 1
-      `) as any[];
+        FROM team_members WHERE tenantId = ? AND isActive = 1
+      `, [tid]) as any[];
 
       const analystRateMap: Record<string, number> = {};
       for (const a of analysts) {
@@ -54,7 +55,7 @@ export const scorecardMetricsRouter = router({
       // Get targets (from scorecard_targets table if exists, otherwise defaults)
       let targets: any[] = [];
       try {
-        targets = await rawQuery(`SELECT * FROM scorecard_targets WHERE tenantId = 1`) as any[];
+        targets = await rawQuery(`SELECT * FROM scorecard_targets WHERE tenantId = ?`, [tid]) as any[];
       } catch { /* table may not exist yet */ }
 
       // Calculate current week key
@@ -195,7 +196,8 @@ export const scorecardMetricsRouter = router({
       month: z.number().min(1).max(12).optional(),
       year: z.number().optional(),
     }).optional())
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
+      const tid = ctx.user?.tenantId ?? 1;
       const now = new Date();
       const month = input?.month || (now.getMonth() + 1);
       const year = input?.year || now.getFullYear();
@@ -205,14 +207,14 @@ export const scorecardMetricsRouter = router({
                COALESCE(c.ahc, 0) as ahc, c.region
         FROM cases c
         LEFT JOIN case_templates ct ON ct.name = c.template
-        WHERE c.tenantId = 1
+        WHERE c.tenantId = ?
           AND MONTH(c.completedDate) = ? AND YEAR(c.completedDate) = ?
           AND c.status = 'completed'
-      `, [month, year]) as any[];
+      `, [tid, month, year]) as any[];
 
       const analysts = await rawQuery(`
-        SELECT name, region, team, hourlyRate FROM team_members WHERE tenantId = 1 AND isActive = 1
-      `) as any[];
+        SELECT name, region, team, hourlyRate FROM team_members WHERE tenantId = ? AND isActive = 1
+      `, [tid]) as any[];
 
       const analystRateMap: Record<string, number> = {};
       for (const a of analysts) analystRateMap[a.name] = a.hourlyRate || 0;
@@ -321,7 +323,8 @@ export const scorecardMetricsRouter = router({
   // ─── Historical comparison data ───────────────────────────────────────────
   weeklyTrend: protectedProcedure
     .input(z.object({ weeks: z.number().default(12) }).optional())
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
+      const tid = ctx.user?.tenantId ?? 1;
       const weeks = input?.weeks || 12;
       const rows = await rawQuery(`
         SELECT YEARWEEK(completedDate, 1) as weekKey,
@@ -330,11 +333,11 @@ export const scorecardMetricsRouter = router({
                AVG(DATEDIFF(completedDate, createdAt)) as avgDays,
                region
         FROM cases
-        WHERE tenantId = 1 AND status = 'completed'
+        WHERE tenantId = ? AND status = 'completed'
           AND completedDate >= DATE_SUB(NOW(), INTERVAL ? WEEK)
         GROUP BY weekKey, region
         ORDER BY weekKey ASC
-      `, [weeks]) as any[];
+      `, [tid, weeks]) as any[];
 
       return rows;
     }),

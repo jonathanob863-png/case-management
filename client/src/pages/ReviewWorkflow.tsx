@@ -191,8 +191,8 @@ export default function ReviewWorkflow() {
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="approved">Approve</SelectItem>
-                  <SelectItem value="rejected">Reject</SelectItem>
                   <SelectItem value="revision_requested">Request Revision</SelectItem>
+                  <SelectItem value="escalated">Escalate to Senior Reviewer</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -213,15 +213,15 @@ export default function ReviewWorkflow() {
                 if (!reviewDialog) return;
                 submitReview.mutate({
                   reviewId: reviewDialog.id,
-                  decision: reviewDecision === "approved" ? "approve" : reviewDecision === "rejected" ? "revise" : "revise",
+                  decision: reviewDecision === "approved" ? "approve" : reviewDecision === "escalated" ? "escalate" : "revise",
                   decisionNotes: reviewNotes,
                 });
               }}
               disabled={submitReview.isPending}
-              className={reviewDecision === "approved" ? "bg-emerald-600 hover:bg-emerald-700" : reviewDecision === "rejected" ? "bg-red-600 hover:bg-red-700" : ""}
+              className={reviewDecision === "approved" ? "bg-emerald-600 hover:bg-emerald-700" : reviewDecision === "escalated" ? "bg-amber-600 hover:bg-amber-700" : "bg-orange-600 hover:bg-orange-700"}
             >
               {submitReview.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-              {reviewDecision === "approved" ? "Approve" : reviewDecision === "rejected" ? "Reject" : "Request Revision"}
+              {reviewDecision === "approved" ? "Approve" : reviewDecision === "escalated" ? "Escalate" : "Request Revision"}
             </Button>
           </DialogFooter>
         </DialogContent>

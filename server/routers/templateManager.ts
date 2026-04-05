@@ -157,16 +157,17 @@ export const templateManagerRouter = router({
     .query(async ({ input, ctx }) => {
       // Ensure seeded
       await seedPlatformTemplatesIfNeeded();
+      const tid = ctx.user?.tenantId ?? 1;
 
       let sql = `
         SELECT pt.*, tt.id as tenantOverrideId, tt.name as tenantName, tt.description as tenantDescription,
                tt.content as tenantContent, tt.metadata as tenantMetadata, tt.editedByName, tt.updatedAt as tenantUpdatedAt,
                tt.isActive as tenantIsActive, tt.version as tenantVersion
         FROM platform_templates pt
-        LEFT JOIN tenant_templates tt ON tt.sourceTemplateId = pt.id AND tt.tenantId = 1
+        LEFT JOIN tenant_templates tt ON tt.sourceTemplateId = pt.id AND tt.tenantId = ?
         WHERE pt.isActive = 1
       `;
-      const params: any[] = [];
+      const params: any[] = [tid];
       if (input.category) {
         sql += " AND pt.category = ?";
         params.push(input.category);
@@ -183,9 +184,9 @@ export const templateManagerRouter = router({
       // Also get tenant-only templates (no sourceTemplateId — created from scratch)
       let tenantSql = `
         SELECT * FROM tenant_templates
-        WHERE tenantId = 1 AND sourceTemplateId IS NULL AND isActive = 1
+        WHERE tenantId = ? AND sourceTemplateId IS NULL AND isActive = 1
       `;
-      const tenantParams: any[] = [];
+      const tenantParams: any[] = [tid];
       if (input.category) {
         tenantSql += " AND category = ?";
         tenantParams.push(input.category);
@@ -244,7 +245,8 @@ export const templateManagerRouter = router({
   // ─── Get single template (resolved) ─────────────────────────────────────────
   get: protectedProcedure
     .input(z.object({ id: z.number(), source: z.enum(["platform", "tenant"]).default("platform") }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
+      const tid = ctx.user?.tenantId ?? 1;
       if (input.source === "tenant") {
         const rows = (await rawQuery("SELECT * FROM tenant_templates WHERE id = ? LIMIT 1", [input.id])) as any[];
         if (!rows[0]) return null;
@@ -256,8 +258,8 @@ export const templateManagerRouter = router({
       if (!rows[0]) return null;
       const pt = rows[0];
       const tenantRows = (await rawQuery(
-        "SELECT * FROM tenant_templates WHERE sourceTemplateId = ? AND tenantId = 1 LIMIT 1",
-        [input.id]
+        "SELECT * FROM tenant_templates WHERE sourceTemplateId = ? AND tenantId = ? LIMIT 1",
+        [input.id, tid]
       )) as any[];
       const tt = tenantRows[0];
       return {
@@ -363,18 +365,20 @@ export const templateManagerRouter = router({
   // ─── Delete tenant template (never deletes platform templates) ──────────────
   delete: protectedProcedure
     .input(z.object({ tenantTemplateId: z.number() }))
-    .mutation(async ({ input }) => {
-      await rawExecute("DELETE FROM tenant_templates WHERE id = ? AND tenantId = 1", [input.tenantTemplateId]);
+    .mutation(async ({ input, ctx }) => {
+      const tid = ctx.user?.tenantId ?? 1;
+      await rawExecute("DELETE FROM tenant_templates WHERE id = ? AND tenantId = ?", [input.tenantTemplateId, tid]);
       return { ok: true };
     }),
 
   // ─── Reset to system default (delete tenant override) ──────────────────────
   resetToDefault: protectedProcedure
     .input(z.object({ platformTemplateId: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
+      const tid = ctx.user?.tenantId ?? 1;
       await rawExecute(
-        "DELETE FROM tenant_templates WHERE sourceTemplateId = ? AND tenantId = 1",
-        [input.platformTemplateId]
+        "DELETE FROM tenant_templates WHERE sourceTemplateId = ? AND tenantId = ?",
+        [input.platformTemplateId, tid]
       );
       return { ok: true };
     }),
@@ -415,22 +419,25 @@ export const templateManagerRouter = router({
     }),
 
   // ─── Get category summary ──────────────────────────────────────────────────
-  getCategorySummary: protectedProcedure.query(async () => {
+  getCategorySummary: protectedProcedure.query(async ({ ctx }) => {
     await seedPlatformTemplatesIfNeeded();
+    const tid = ctx.user?.tenantId ?? 1;
     const rows = (await rawQuery(
       `SELECT pt.category, COUNT(DISTINCT pt.id) as platformCount,
               COUNT(DISTINCT tt.id) as tenantCount
        FROM platform_templates pt
-       LEFT JOIN tenant_templates tt ON tt.sourceTemplateId = pt.id AND tt.tenantId = 1
+       LEFT JOIN tenant_templates tt ON tt.sourceTemplateId = pt.id AND tt.tenantId = ?
        WHERE pt.isActive = 1
-       GROUP BY pt.category`
+       GROUP BY pt.category`,
+      [tid]
     )) as any[];
 
     // Also count tenant-only templates
     const tenantOnly = (await rawQuery(
       `SELECT category, COUNT(*) as c FROM tenant_templates
-       WHERE tenantId = 1 AND sourceTemplateId IS NULL AND isActive = 1
-       GROUP BY category`
+       WHERE tenantId = ? AND sourceTemplateId IS NULL AND isActive = 1
+       GROUP BY category`,
+      [tid]
     )) as any[];
 
     const summary: Record<string, { platform: number; customised: number; custom: number }> = {};

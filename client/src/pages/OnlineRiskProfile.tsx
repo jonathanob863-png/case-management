@@ -217,7 +217,7 @@ function ProfileDashboard({ onOpen }: { onOpen: (p: Profile) => void }) {
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
             <Shield size={24} className="text-blue-600" /> Online Risk Profile
           </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Intelligence & Investigations</p>
+          <p className="text-sm text-muted-foreground mt-0.5">Digital Footprint & Risk Analysis</p>
         </div>
         <Button onClick={() => setShowCreate(true)} className="bg-blue-600 hover:bg-blue-700 text-foreground gap-1.5">
           <Plus size={16} /> New Profile

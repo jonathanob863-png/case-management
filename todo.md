@@ -2340,3 +2340,66 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Build Domain Management frontend page (wizard UI, status badges, DNS records viewer)
 - [ ] Add Domain Management nav link to SaaS/Admin sidebar section
 - [ ] Update README with all session work
+
+
+## Next Steps — April 5
+- [ ] Chart.js WoW trend visualisations in weekly and monthly report exports
+- [ ] MCP Security Controls UI — zero-trust access control for AI connections
+- [ ] Update demo video references for published domain
+
+## CMS Deep Review — April 5
+- [ ] Review & fix: Case Dashboard (Hub) — KPIs, manager portal, live case stream
+- [ ] Review & fix: Case Creation — templates, SLA assignment, shift-aware scheduling
+- [ ] Review & fix: Analyst Queue — priority sorting, status filters, report type picker
+- [ ] Review & fix: Case Stream (Kanban) — drag-and-drop, 7 columns, service type filtering
+- [ ] Review & fix: Review Workflow — manager approval queue, reviewer assignment
+- [ ] Review & fix: Service Requests — intake form, SLA tracking, GDPR, approval, auto-case creation
+- [ ] Review & fix: Requester Portal — status timeline, request details, delivery preferences
+- [ ] Review & fix: Schedule & PTO — shift patterns, PTO/LOA, regional grouping
+- [ ] Review & fix: Reports (IR/DDRS/ORP/RA) — AI assist, auto-populate, PDF export
+- [ ] Review & fix: Weekly Recap — DST-aware, section printing, consolidated generation
+- [ ] Review & fix: @Mentions & Notifications — tag team members, email triggers
+- [ ] Review & fix: SLA Escalation — breach notification, 2nd-tier SOM escalation
+- [ ] Review & fix: Activity Log — audit trail, search, filter, pagination
+
+## CMS Deep Review — Phase 7 & 8 Fixes (Apr 2026)
+
+### Reports Review (Phase 7)
+- [x] Fix double semicolon in WeeklyRecap.tsx
+- [x] Remove hard-coded "TriveraCore" defaults in InvestigationReport.tsx
+- [x] Remove hard-coded "IIC" / "Intelligence and Investigations" in InvestigationReport.tsx
+- [x] Replace "SOM/RTL Review" with generic "Manager Review" in IR workflow stages
+- [x] Replace all GSIDD references in DdrsReport.tsx with generic due diligence terminology
+- [x] Replace GSIDD reference in Reports.tsx
+- [x] Replace "Intelligence & Investigations Centre" subtitle in Reports.tsx, OnlineRiskProfile.tsx, MonitoringSearches.tsx
+- [x] Replace TriveraCore footer reference in ProjectDashboard.tsx
+- [x] Replace "Intelligence, Investigations & Compliance Platform" in DemoMode.tsx
+- [x] Fix audit log INSERT column name mismatch in cms.ts (actor/actorName/entityRef → userEmail/userName/caseRef)
+- [x] Add tenant scoping to audit export queries in caseWorkflow.ts (activity, compliance, cases)
+
+### Entity Management & Watchlists (Phase 8)
+- [x] Rewrite entityRegister.ts to use rawQuery/rawExecute (shared pool) instead of getRawConn
+- [x] Add tenant scoping to entity create (INSERT now includes tenantId)
+- [x] Add tenant scoping to entity update (WHERE now includes tenantId)
+- [x] Add tenant scoping to entity delete (WHERE now includes tenantId)
+- [x] Add tenant scoping to entity stats query
+- [x] Add tenant scoping to AI profile synthesis
+- [x] Add employer/jobTitle fields to entity INSERT (were in input but missing from INSERT)
+- [x] Fix entity ref generation to scope COUNT by tenant
+
+### Watchlist Scanner Fixes
+- [x] Fix 11 hard-coded tenantId = 1 in watchlistScanner.ts (scanOsintEntries, scanCaseNotes, listResults, updateResultStatus, stats)
+
+### Template Manager Fixes
+- [x] Fix 8 hard-coded tenantId = 1 in templateManager.ts (list, get, delete, resetToDefault, getCategorySummary)
+- [x] Fix missing ctx destructuring in delete and resetToDefault mutations
+- [x] Fix missing tenantId parameter in get procedure query
+
+### Entity Graph Fixes
+- [x] Fix 3 hard-coded tenantId = 1 in entityGraph.ts (suggestRelationships, importFromCase)
+
+### Scorecard Metrics Fixes
+- [x] Fix 6 hard-coded tenantId = 1 in scorecardMetrics.ts (weeklyScorecard, costPerProduct, weeklyTrend)
+
+### CMS Core Fix
+- [x] Fix hard-coded tenantId: 1 in cms.ts createFromTemplate procedure

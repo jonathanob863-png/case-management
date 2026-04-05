@@ -1354,7 +1354,7 @@ function SummaryView({ projects, stats }: { projects: Project[]; stats: any }) {
   </table>
 
   <div class="footer">
-    <p>TriveraCore &mdash; Intelligence, Investigations &amp; Audit Platform</p>
+    <p>Operations Platform &mdash; Project Report</p>
     <p>Report generated on ${generatedDate} &bull; Confidential</p>
   </div>
 </div>

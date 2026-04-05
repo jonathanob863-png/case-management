@@ -313,7 +313,7 @@ export default function DemoMode() {
             </span>
           </div>
           <h1 className="text-4xl md:text-5xl font-bold mt-6 mb-4 leading-tight">
-            Intelligence, Investigations &<br />Compliance Platform
+            Operations, Intelligence &<br />Compliance Platform
           </h1>
           <p className="text-lg text-gray-400 max-w-2xl mb-8">
             9 integrated workspaces. 116 pages. 62 backend routers. 46 SOPs.

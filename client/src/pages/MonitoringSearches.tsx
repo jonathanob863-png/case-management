@@ -460,7 +460,7 @@ export default function MonitoringSearches() {
           <div>
             <div style={{ fontSize: 18, fontWeight: 700, color: "#fff" }}>Monitoring Searches</div>
             <SopDownloadButton sopKey="monitoring-searches" label="SOP & Working Instructions" variant="compact" />
-            <div style={{ fontSize: 11, opacity: 0.85, color: "#fff" }}>Intelligence & Investigations — OSINT Search Platform</div>
+            <div style={{ fontSize: 11, opacity: 0.85, color: "#fff" }}>OSINT Search Platform</div>
           </div>
         </div>
         <div style={{ display: "flex", gap: 8 }}>

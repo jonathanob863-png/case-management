@@ -18,7 +18,7 @@ import {
   Play, Trash2, ToggleLeft, ToggleRight, Globe, CheckCircle2,
   XCircle, Send, Edit3, RotateCcw, AlertTriangle, ShieldCheck
 } from "lucide-react";
-import { useRegions } from "@/hooks/useRegions";;
+import { useRegions } from "@/hooks/useRegions";
 
 const REGION_TZ: Record<string, string> = {
   EMEA: "Europe/London",

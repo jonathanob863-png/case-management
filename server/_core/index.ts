@@ -615,6 +615,10 @@ setInterval(async () => {
     await migrateTrainingQuizzes();
     const { migrateCustomDomains } = await import('../migrations/addCustomDomains.js');
     await migrateCustomDomains();
+    const { migrateMcpSecurity } = await import('../routers/mcpSecurity.js');
+    await migrateMcpSecurity();
+    const { addArchiveFields } = await import('../migrations/addArchiveFields.js');
+    await addArchiveFields();
   } catch (e: any) {
     console.error('[CMS Templates] Migration/seed error:', e?.message);
   }
@@ -807,11 +811,10 @@ setInterval(async () => {
     if (!overdueCases || overdueCases.length === 0) return;
 
     // Check which have already been escalated recently
-    const recentEscResult = await rawQuery(
+    const recentEscalations = await rawQuery(
       `SELECT caseId FROM sla_notifications_sent WHERE alertLevel = 'escalation' AND sentAt > ?`,
       [now - dedupWindowMs]
-    ) as any;
-    const recentEscalations = Array.isArray(recentEscResult?.[0]) ? recentEscResult[0] : Array.isArray(recentEscResult) ? recentEscResult : [];
+    ) as any[];
     const escalatedSet = new Set((recentEscalations ?? []).map((r: any) => r.caseId));
 
     const toEscalate = overdueCases.filter((c: any) => !escalatedSet.has(c.id));
@@ -892,7 +895,7 @@ setInterval(async () => {
     const now = new Date();
 
     // Find all active schedules where nextRunDate has passed
-    const [dueSchedules] = await rawQuery(
+    const dueSchedules = await rawQuery(
       `SELECT cs.*, ct.name as templateName, ct.category, ct.description,
               ct.defaultPhc, ct.searchRequirements, ct.reviewChecklist,
               ct.serviceType, ct.priorityDefault, ct.estimatedDays

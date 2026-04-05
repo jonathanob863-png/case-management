@@ -17,7 +17,9 @@ async function getCaseData(caseId: number) {
   const db = await getDb();
   if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
   const rows = await db.execute(`SELECT * FROM cases WHERE id = ? AND deletedAt IS NULL LIMIT 1`, [caseId] as any) as any;
-  const caseData = (rows as any)?.[0]?.[0] ?? (rows as any)?.[0];
+  // db.execute returns [rows, fields] — extract the actual row array first
+  const rowArray = Array.isArray(rows?.[0]) ? rows[0] : Array.isArray(rows) ? rows : [];
+  const caseData = rowArray[0];
   if (!caseData) throw new TRPCError({ code: "NOT_FOUND", message: "Case not found" });
   return caseData;
 }
@@ -26,7 +28,8 @@ async function getCaseNotes(caseId: number) {
   const db = await getDb();
   if (!db) return "";
   const rows = await db.execute(`SELECT content, type, authorName, createdAt FROM case_notes WHERE caseId = ? AND deletedAt IS NULL ORDER BY createdAt DESC LIMIT 20`, [caseId] as any) as any;
-  const notes = (rows as any)?.[0] ?? rows ?? [];
+  // db.execute returns [rows, fields] — extract the actual row array
+  const notes = Array.isArray(rows?.[0]) ? rows[0] : Array.isArray(rows) ? rows : [];
   return (notes as any[]).map((n: any) => `[${n.type}] ${n.authorName}: ${n.content}`).join("\n");
 }
 
@@ -267,7 +270,7 @@ export const caseToReportRouter = router({
 
       // Update the case to link back to the report
       await db.execute(
-        `UPDATE cases SET status = 'in_progress', workflowStage = 'report_drafting', updatedAt = NOW() WHERE id = ? AND status = 'new'`,
+        `UPDATE cases SET status = 'in_progress', workflowStage = 'drafting', updatedAt = NOW() WHERE id = ? AND status = 'new'`,
         [input.caseId] as any
       );
 
