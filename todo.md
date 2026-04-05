@@ -2312,7 +2312,9 @@ Analysts and managers can register office locations and individual people (trave
 
 ## Follow-ups Batch — April 2026
 
+- [x] Update README.md with comprehensive documentation of all built features (128 pages, 80 routers, 67 SOPs, 244 tests)
+
 - [x] Fix landing page videos — remove old/duplicate videos showing login screens, update video catalogue with proper workspace-specific screenshots
 - [x] Clean up SOP Bot UI — reorganize SOPs with better categorized layout instead of dumping all under search bar
-- [ ] Implement global search across cases, RAZOR, SOPs, and reports (Ctrl+K shortcut)
+- [x] Implement global search across cases, RAZOR, SOPs, and reports (Ctrl+K shortcut) — already built (GlobalSearch.tsx + globalSearch.ts backend)
 - [x] Build ISO audit calendar view showing scheduled/overdue audits by month (done above)

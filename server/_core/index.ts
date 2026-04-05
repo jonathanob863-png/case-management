@@ -818,11 +818,11 @@ setInterval(async () => {
     const somsByRegion: Record<string, { name: string; email: string }[]> = {};
     for (const region of regions) {
       try {
-        const [soms] = await rawQuery(
+        const soms = await rawQuery(
           `SELECT name, email FROM team_members WHERE role = 'som' AND region = ? AND isActive = 1`,
           [region]
         ) as any;
-        somsByRegion[region as string] = soms ?? [];
+        somsByRegion[region as string] = Array.isArray(soms) ? soms : [];
       } catch (_) { /* ignore */ }
     }
 
