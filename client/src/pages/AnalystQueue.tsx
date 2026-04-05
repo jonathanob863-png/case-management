@@ -7,13 +7,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import {
   ClipboardList, FileText, Search, Clock, AlertTriangle, CheckCircle2,
   Play, Eye, ExternalLink, Filter, BarChart2, User, Calendar,
-  ChevronRight, Loader2, Send, ArrowUpRight
+  ChevronRight, Loader2, Send, ArrowUpRight, Sparkles, Link2,
+  FileSearch, Shield, Globe, Building2, Scale, Bitcoin, Zap
 } from "lucide-react";
+import { useLocation } from "wouter";
 
 const STATUS_COLORS: Record<string, string> = {
   new: "bg-blue-500/20 text-primary border-blue-500/30",
@@ -28,14 +31,25 @@ const PRIORITY_COLORS: Record<string, string> = {
   regular: "bg-muted/20 text-muted-foreground border-border/30",
 };
 
+const REPORT_TYPE_META: Record<string, { label: string; icon: any; color: string; desc: string }> = {
+  ir: { label: "Investigation Report", icon: Shield, color: "text-blue-400", desc: "Full investigation with findings, analysis, and recommendations" },
+  ddrs: { label: "Due Diligence Report", icon: Building2, color: "text-purple-400", desc: "Corporate due diligence with risk scoring and compliance checks" },
+  orp: { label: "Online Risk Profile", icon: Globe, color: "text-cyan-400", desc: "Digital footprint analysis and online presence assessment" },
+  ra: { label: "Risk Assessment", icon: Scale, color: "text-amber-400", desc: "Travel or event risk assessment with threat analysis" },
+  fincrime: { label: "Financial Crime Report", icon: FileSearch, color: "text-red-400", desc: "Financial crime investigation with typology analysis" },
+  crypto: { label: "Crypto Investigation", icon: Bitcoin, color: "text-orange-400", desc: "Blockchain analysis with wallet tracing and risk flags" },
+};
+
 export default function AnalystQueue() {
   const [tab, setTab] = useState("my-queue");
   const [statusFilter, setStatusFilter] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCase, setSelectedCase] = useState<any>(null);
   const [showReportDialog, setShowReportDialog] = useState(false);
-  const [showSearchBuilderDialog, setShowSearchBuilderDialog] = useState(false);
-  const [reportViewId, setReportViewId] = useState<number | null>(null);
+  const [showLinkedReports, setShowLinkedReports] = useState<number | null>(null);
+  const [selectedReportType, setSelectedReportType] = useState<string>("");
+  const [aiPreDraft, setAiPreDraft] = useState(true);
+  const [, navigate] = useLocation();
 
   const myCases = trpc.caseWorkflow.analystQueue.myCases.useQuery();
   const allCases = trpc.caseWorkflow.analystQueue.allCases.useQuery(
@@ -43,21 +57,30 @@ export default function AnalystQueue() {
   );
   const utils = trpc.useUtils();
 
-  const createReport = trpc.caseWorkflow.reports.create.useMutation({
+  // New: use caseToReport router
+  const createFromCase = trpc.caseToReport.create.useMutation({
     onSuccess: (data) => {
-      toast.success("Report created — template populated with case data");
-      setReportViewId(data.id);
+      toast.success(
+        `${REPORT_TYPE_META[data.reportType]?.label ?? "Report"} created${data.aiPreDrafted ? " with AI pre-draft" : ""}`,
+        { description: `Ref: ${data.reportRef} — linked to ${data.caseRef}` }
+      );
       setShowReportDialog(false);
       utils.caseWorkflow.analystQueue.myCases.invalidate();
       utils.caseWorkflow.analystQueue.allCases.invalidate();
+      // Navigate to the report editor
+      navigate(data.reportUrl);
     },
     onError: (e) => toast.error(e.message),
   });
 
+  const linkedReports = trpc.caseToReport.getLinkedReports.useQuery(
+    { caseId: showLinkedReports! },
+    { enabled: !!showLinkedReports }
+  );
+
   const createSearchBuilder = trpc.caseWorkflow.searchBuilder.createFromCase.useMutation({
     onSuccess: () => {
       toast.success("Search builder created — search requirements loaded");
-      setShowSearchBuilderDialog(false);
     },
     onError: (e) => toast.error(e.message),
   });
@@ -81,27 +104,32 @@ export default function AnalystQueue() {
     };
   }, [myCases.data]);
 
-  const handleLaunchTemplate = (c: any) => {
+  const handleLaunchReport = (c: any) => {
     setSelectedCase(c);
-    if (c.reportCount > 0) {
-      // Report already exists, open it
-      toast.info("Opening existing report for this case");
-    } else {
-      setShowReportDialog(true);
-    }
+    // Detect recommended report type from serviceType
+    const st = (c.serviceType ?? "").toUpperCase();
+    const typeMap: Record<string, string> = {
+      IR: "ir", DDRS: "ddrs", ORP: "orp", RA: "ra", TRA: "ra", ERA: "ra",
+      FINCRIME: "fincrime", CRYPTO: "crypto", MONITORING: "orp", GDPR: "ir",
+    };
+    setSelectedReportType(typeMap[st] ?? "ir");
+    setShowReportDialog(true);
   };
 
   const handleCreateReport = () => {
-    if (!selectedCase) return;
-    createReport.mutate({
+    if (!selectedCase || !selectedReportType) return;
+    createFromCase.mutate({
       caseId: selectedCase.id,
-      caseRef: selectedCase.caseRef,
-      productName: selectedCase.template || "",
+      reportType: selectedReportType as any,
+      aiPreDraft,
     });
   };
 
+  const handleViewLinkedReports = (c: any) => {
+    setShowLinkedReports(c.id);
+  };
+
   const handleLaunchSearchBuilder = (c: any) => {
-    setSelectedCase(c);
     createSearchBuilder.mutate({
       caseId: c.id,
       caseRef: c.caseRef,
@@ -120,7 +148,7 @@ export default function AnalystQueue() {
             <ClipboardList className="h-6 w-6 text-primary" />
             Analyst Queue
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">Your assigned cases with template launchers and search builders</p>
+          <p className="text-sm text-muted-foreground mt-1">Your assigned cases — create dedicated reports with AI pre-drafting</p>
         </div>
       </div>
 
@@ -193,7 +221,8 @@ export default function AnalystQueue() {
           <CaseList
             cases={filteredCases}
             loading={myCases.isLoading}
-            onLaunchTemplate={handleLaunchTemplate}
+            onLaunchReport={handleLaunchReport}
+            onViewLinkedReports={handleViewLinkedReports}
             onLaunchSearchBuilder={handleLaunchSearchBuilder}
           />
         </TabsContent>
@@ -202,68 +231,169 @@ export default function AnalystQueue() {
           <CaseList
             cases={filteredCases}
             loading={allCases.isLoading}
-            onLaunchTemplate={handleLaunchTemplate}
+            onLaunchReport={handleLaunchReport}
+            onViewLinkedReports={handleViewLinkedReports}
             onLaunchSearchBuilder={handleLaunchSearchBuilder}
           />
         </TabsContent>
       </Tabs>
 
-      {/* Create Report Dialog */}
+      {/* ─── Create Report Dialog ─── */}
       <Dialog open={showReportDialog} onOpenChange={setShowReportDialog}>
-        <DialogContent>
+        <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5 text-primary" />
-              Launch Report Template
+              <Zap className="h-5 w-5 text-primary" />
+              Create Report from Case
             </DialogTitle>
           </DialogHeader>
           {selectedCase && (
-            <div className="space-y-4">
+            <div className="space-y-5">
+              {/* Case Info */}
               <div className="bg-muted/50 rounded-lg p-4 space-y-2">
                 <div className="flex justify-between">
                   <span className="text-sm text-muted-foreground">Case Ref</span>
                   <span className="text-sm font-mono">{selectedCase.caseRef}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-sm text-muted-foreground">Product</span>
-                  <span className="text-sm">{selectedCase.template || "General"}</span>
-                </div>
-                <div className="flex justify-between">
                   <span className="text-sm text-muted-foreground">Subject</span>
                   <span className="text-sm">{selectedCase.title}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-sm text-muted-foreground">PHC</span>
-                  <span className="text-sm">{selectedCase.phc || selectedCase.defaultPhc || 0}h</span>
+                  <span className="text-sm text-muted-foreground">Service Type</span>
+                  <Badge variant="outline">{selectedCase.serviceType || "General"}</Badge>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-sm text-muted-foreground">Region</span>
+                  <span className="text-sm">{selectedCase.region}</span>
                 </div>
               </div>
-              <p className="text-sm text-muted-foreground">
-                This will create a new report using the <strong>{selectedCase.template || "default"}</strong> template.
-                Case data (subject details, basis, notes) will be auto-populated into the report sections.
+
+              {/* Report Type Selection */}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Report Type</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  {Object.entries(REPORT_TYPE_META).map(([key, meta]) => {
+                    const Icon = meta.icon;
+                    const isSelected = selectedReportType === key;
+                    return (
+                      <button
+                        key={key}
+                        onClick={() => setSelectedReportType(key)}
+                        className={`flex items-center gap-2 p-3 rounded-lg border text-left transition-all ${
+                          isSelected
+                            ? "border-primary bg-primary/10 ring-1 ring-primary/30"
+                            : "border-border/50 bg-card/50 hover:border-border"
+                        }`}
+                      >
+                        <Icon className={`h-4 w-4 shrink-0 ${isSelected ? "text-primary" : meta.color}`} />
+                        <div className="min-w-0">
+                          <div className={`text-sm font-medium truncate ${isSelected ? "text-primary" : ""}`}>{meta.label}</div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+                {selectedReportType && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {REPORT_TYPE_META[selectedReportType]?.desc}
+                  </p>
+                )}
+              </div>
+
+              {/* AI Pre-Draft Toggle */}
+              <div className="flex items-center justify-between bg-muted/30 rounded-lg p-3">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-amber-400" />
+                  <div>
+                    <Label className="text-sm font-medium">AI Pre-Draft</Label>
+                    <p className="text-xs text-muted-foreground">Auto-generate initial sections from case data and notes</p>
+                  </div>
+                </div>
+                <Switch checked={aiPreDraft} onCheckedChange={setAiPreDraft} />
+              </div>
+
+              <p className="text-xs text-muted-foreground">
+                The report will be auto-populated with case data (subject, analyst, region, dates). 
+                {aiPreDraft && " AI will draft initial sections using case notes and activity log."}
               </p>
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowReportDialog(false)}>Cancel</Button>
-            <Button onClick={handleCreateReport} disabled={createReport.isPending}>
-              {createReport.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Play className="h-4 w-4 mr-2" />}
-              Create & Launch Report
+            <Button onClick={handleCreateReport} disabled={createFromCase.isPending || !selectedReportType}>
+              {createFromCase.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  {aiPreDraft ? "Creating & Drafting..." : "Creating..."}
+                </>
+              ) : (
+                <>
+                  <Play className="h-4 w-4 mr-2" />
+                  Create & Open Report
+                </>
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Report Viewer Dialog */}
-      <ReportViewer reportId={reportViewId} onClose={() => setReportViewId(null)} />
+      {/* ─── Linked Reports Dialog ─── */}
+      <Dialog open={!!showLinkedReports} onOpenChange={() => setShowLinkedReports(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Link2 className="h-5 w-5 text-primary" />
+              Linked Reports
+            </DialogTitle>
+          </DialogHeader>
+          {linkedReports.isLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : (linkedReports.data ?? []).length === 0 ? (
+            <div className="text-center py-8">
+              <FileText className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+              <p className="text-sm text-muted-foreground">No reports linked to this case yet</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {(linkedReports.data ?? []).map((r: any) => {
+                const meta = REPORT_TYPE_META[r.type.toLowerCase()] ?? REPORT_TYPE_META.ir;
+                const Icon = meta?.icon ?? FileText;
+                return (
+                  <button
+                    key={`${r.type}-${r.id}`}
+                    onClick={() => { setShowLinkedReports(null); navigate(r.url); }}
+                    className="w-full flex items-center gap-3 p-3 rounded-lg border border-border/50 bg-card/50 hover:border-border transition-colors text-left"
+                  >
+                    <Icon className={`h-5 w-5 shrink-0 ${meta?.color ?? "text-muted-foreground"}`} />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium">{r.type}</span>
+                        <span className="text-xs font-mono text-muted-foreground">{r.ref}</span>
+                      </div>
+                      <div className="text-xs text-muted-foreground truncate">{r.title}</div>
+                    </div>
+                    <Badge variant="outline" className="shrink-0 text-xs">{(r.status ?? "").replace(/_/g, " ")}</Badge>
+                    <ArrowUpRight className="h-4 w-4 text-muted-foreground shrink-0" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
 // ─── Case List Component ────────────────────────────────────────────────────────
-function CaseList({ cases, loading, onLaunchTemplate, onLaunchSearchBuilder }: {
+function CaseList({ cases, loading, onLaunchReport, onViewLinkedReports, onLaunchSearchBuilder }: {
   cases: any[];
   loading: boolean;
-  onLaunchTemplate: (c: any) => void;
+  onLaunchReport: (c: any) => void;
+  onViewLinkedReports: (c: any) => void;
   onLaunchSearchBuilder: (c: any) => void;
 }) {
   if (loading) {
@@ -289,42 +419,62 @@ function CaseList({ cases, loading, onLaunchTemplate, onLaunchSearchBuilder }: {
     <div className="space-y-2">
       {cases.map((c: any) => {
         const isMonitoring = c.isMonitoring || (c.template || "").toLowerCase().includes("monitoring") || (c.template || "").toLowerCase().includes("scrub");
-        const hasReport = (c.reportCount || 0) > 0;
         const dueDate = c.dueDate ? new Date(c.dueDate) : null;
         const isOverdue = dueDate && dueDate < new Date();
+        const serviceType = c.serviceType ?? "";
+        const stMeta = REPORT_TYPE_META[serviceType.toLowerCase()] ?? null;
+        const StIcon = stMeta?.icon ?? FileText;
 
         return (
           <Card key={c.id} className={`bg-card/50 border-border/50 hover:border-border transition-colors ${isOverdue ? "border-red-500/30" : ""}`}>
             <CardContent className="p-4">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
+                  <div className="flex items-center gap-2 mb-1 flex-wrap">
                     <span className="font-mono text-xs text-muted-foreground">{c.caseRef}</span>
                     <Badge variant="outline" className={STATUS_COLORS[c.status] || ""}>{(c.status || "").replace(/_/g, " ")}</Badge>
                     <Badge variant="outline" className={PRIORITY_COLORS[c.priority] || ""}>{c.priority}</Badge>
+                    {serviceType && (
+                      <Badge variant="outline" className={`${stMeta?.color ?? "text-muted-foreground"} bg-transparent border-current/30`}>
+                        <StIcon className="h-3 w-3 mr-1" />
+                        {serviceType}
+                      </Badge>
+                    )}
                     {isMonitoring && <Badge variant="outline" className="bg-cyan-500/20 text-cyan-400 border-cyan-500/30">Monitoring</Badge>}
                     {isOverdue && <Badge variant="outline" className="bg-red-500/20 text-red-400 border-red-500/30">Overdue</Badge>}
                   </div>
                   <h3 className="font-medium truncate">{c.title}</h3>
-                  <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground flex-wrap">
                     {c.template && <span className="flex items-center gap-1"><FileText className="h-3 w-3" />{c.template}</span>}
                     {c.region && <span>{c.region}</span>}
                     {c.phc > 0 && <span className="flex items-center gap-1"><Clock className="h-3 w-3" />PHC: {c.phc}h</span>}
                     {dueDate && <span className="flex items-center gap-1"><Calendar className="h-3 w-3" />{dueDate.toLocaleDateString()}</span>}
                     {c.reviewer && <span className="flex items-center gap-1"><User className="h-3 w-3" />Rev: {c.reviewer}</span>}
+                    {c.workflowStage && <span className="flex items-center gap-1"><ChevronRight className="h-3 w-3" />{c.workflowStage.replace(/_/g, " ")}</span>}
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  {/* Launch Template Button */}
+                  {/* Create Report Button */}
                   <Button
                     size="sm"
-                    variant={hasReport ? "outline" : "default"}
-                    onClick={() => onLaunchTemplate(c)}
+                    variant="default"
+                    onClick={() => onLaunchReport(c)}
                     className="gap-1"
                   >
-                    {hasReport ? <Eye className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                    {hasReport ? "View Report" : "Launch Template"}
+                    <Zap className="h-3.5 w-3.5" />
+                    Create Report
+                  </Button>
+
+                  {/* View Linked Reports */}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onViewLinkedReports(c)}
+                    className="gap-1"
+                  >
+                    <Link2 className="h-3.5 w-3.5" />
+                    Linked
                   </Button>
 
                   {/* Search Builder Button */}
@@ -336,7 +486,7 @@ function CaseList({ cases, loading, onLaunchTemplate, onLaunchSearchBuilder }: {
                       className="gap-1"
                     >
                       <Search className="h-3.5 w-3.5" />
-                      Search Builder
+                      Search
                     </Button>
                   )}
                 </div>
@@ -346,190 +496,5 @@ function CaseList({ cases, loading, onLaunchTemplate, onLaunchSearchBuilder }: {
         );
       })}
     </div>
-  );
-}
-
-// ─── Report Viewer Dialog ───────────────────────────────────────────────────────
-function ReportViewer({ reportId, onClose }: { reportId: number | null; onClose: () => void }) {
-  const report = trpc.caseWorkflow.reports.get.useQuery({ id: reportId! }, { enabled: !!reportId });
-  const updateSection = trpc.caseWorkflow.reports.updateSection.useMutation();
-  const submitForReview = trpc.caseWorkflow.reports.submitForReview.useMutation({
-    onSuccess: () => {
-      onClose();
-    },
-  });
-  if (!reportId) return null;
-
-  const r = report.data;
-  if (!r) return null;
-
-  const sections = typeof r.sections === "string" ? JSON.parse(r.sections) : (r.sections || []);
-
-  const handleSectionUpdate = (key: string, value: string, completed?: boolean) => {
-    updateSection.mutate({ reportId: reportId!, sectionKey: key, value, completed });
-  };
-
-  const completedCount = sections.filter((s: any) => s.completed).length;
-  const progress = sections.length > 0 ? Math.round((completedCount / sections.length) * 100) : 0;
-
-  return (
-    <Dialog open={!!reportId} onOpenChange={() => onClose()}>
-      <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5 text-primary" />
-            {r.title || "Report"}
-          </DialogTitle>
-        </DialogHeader>
-
-        <div className="space-y-4">
-          {/* Report Header */}
-          <div className="bg-muted/50 rounded-lg p-4 flex items-center justify-between">
-            <div className="space-y-1">
-              <div className="text-sm"><span className="text-muted-foreground">Case:</span> <span className="font-mono">{r.caseRef}</span></div>
-              <div className="text-sm"><span className="text-muted-foreground">Product:</span> {r.productName}</div>
-              <div className="text-sm"><span className="text-muted-foreground">Status:</span> <Badge variant="outline">{(r.status || "").replace(/_/g, " ")}</Badge></div>
-            </div>
-            <div className="text-right">
-              <div className="text-2xl font-bold">{progress}%</div>
-              <div className="text-xs text-muted-foreground">{completedCount}/{sections.length} sections</div>
-              <div className="w-32 h-2 bg-muted rounded-full mt-1">
-                <div className="h-full bg-blue-500 rounded-full transition-all" style={{ width: `${progress}%` }} />
-              </div>
-            </div>
-          </div>
-
-          {/* Report Sections */}
-          {sections.map((s: any, idx: number) => (
-            <Card key={s.key} className={`border-border/50 ${s.completed ? "bg-emerald-500/5 border-emerald-500/20" : ""}`}>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm flex items-center justify-between">
-                  <span className="flex items-center gap-2">
-                    <span className="text-muted-foreground text-xs">{idx + 1}.</span>
-                    {s.title}
-                    {s.required && <span className="text-red-400 text-xs">*</span>}
-                  </span>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={s.completed || false}
-                      onChange={(e) => handleSectionUpdate(s.key, s.value || "", e.target.checked)}
-                      className="rounded"
-                    />
-                    <span className="text-xs text-muted-foreground">Complete</span>
-                  </label>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {s.type === "checklist" && s.items ? (
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                    {(s.items as string[]).map((item: string) => {
-                      const checked = (s.value || "").includes(item);
-                      return (
-                        <label key={item} className="flex items-center gap-2 text-sm cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => {
-                              const current = (s.value || "").split(",").filter(Boolean);
-                              const next = checked ? current.filter((i: string) => i !== item) : [...current, item];
-                              handleSectionUpdate(s.key, next.join(","), s.completed);
-                            }}
-                            className="rounded"
-                          />
-                          {item}
-                        </label>
-                      );
-                    })}
-                  </div>
-                ) : s.type === "select" && s.options ? (
-                  <Select value={s.value || ""} onValueChange={(v) => handleSectionUpdate(s.key, v, s.completed)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(s.options as string[]).map((opt: string) => (
-                        <SelectItem key={opt} value={opt}>{opt}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : s.type === "rating" ? (
-                  <div className="flex items-center gap-1">
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <button
-                        key={n}
-                        onClick={() => handleSectionUpdate(s.key, String(n), s.completed)}
-                        className={`w-8 h-8 rounded text-sm font-bold transition-colors ${
-                          Number(s.value) >= n ? "bg-amber-500 text-foreground" : "bg-muted text-muted-foreground"
-                        }`}
-                      >
-                        {n}
-                      </button>
-                    ))}
-                  </div>
-                ) : s.type === "form" && s.fields ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {(s.fields as string[]).map((field: string) => {
-                      let parsed: any = {};
-                      try { parsed = JSON.parse(s.value || "{}"); } catch {}
-                      return (
-                        <div key={field}>
-                          <label className="text-xs text-muted-foreground capitalize">{field.replace(/([A-Z])/g, " $1")}</label>
-                          <Input
-                            value={parsed[field] || ""}
-                            onChange={(e) => {
-                              parsed[field] = e.target.value;
-                              handleSectionUpdate(s.key, JSON.stringify(parsed), s.completed);
-                            }}
-                            className="mt-1"
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <Textarea
-                    value={s.value || ""}
-                    onChange={(e) => handleSectionUpdate(s.key, e.target.value)}
-                    rows={4}
-                    placeholder={`Enter ${s.title.toLowerCase()}...`}
-                  />
-                )}
-              </CardContent>
-            </Card>
-          ))}
-
-          {/* Submit for Review */}
-          {r.status === "draft" || r.status === "in_progress" || r.status === "revision_requested" ? (
-            <div className="flex justify-end gap-2 pt-4 border-t border-border/50">
-              <Button variant="outline" onClick={onClose}>Save & Close</Button>
-              <Button
-                onClick={() => submitForReview.mutate({ reportId: reportId! })}
-                disabled={submitForReview.isPending || progress < 50}
-                className="gap-2"
-              >
-                <Send className="h-4 w-4" />
-                Submit for Review
-              </Button>
-            </div>
-          ) : null}
-
-          {r.status === "approved" || r.status === "finalised" ? (
-            <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-4 text-center">
-              <CheckCircle2 className="h-8 w-8 mx-auto text-emerald-400 mb-2" />
-              <p className="text-emerald-400 font-medium">Report {r.status === "finalised" ? "Finalised" : "Approved"}</p>
-              {r.reviewerName && <p className="text-xs text-muted-foreground mt-1">Reviewed by {r.reviewerName}</p>}
-            </div>
-          ) : null}
-
-          {r.reviewNotes && (
-            <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4">
-              <p className="text-sm font-medium text-amber-400 mb-1">Reviewer Notes</p>
-              <p className="text-sm">{r.reviewNotes}</p>
-            </div>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
   );
 }

@@ -316,6 +316,12 @@ export default function CmsDashboard() {
     { enabled: expandedCase !== null }
   );
 
+  // ─── Linked Reports (dedicated report tables) ────────────────────────────
+  const { data: linkedReports = [] } = trpc.caseToReport.getLinkedReports.useQuery(
+    { caseId: expandedCase! },
+    { enabled: expandedCase !== null }
+  );
+
   // ─── On-shift analysts ────────────────────────────────────────────────────
   const { data: teamList = [] } = trpc.cms.team.list.useQuery({});
   const { data: onShiftAnalysts = [] } = trpc.cms.admin.getOnShiftAnalysts.useQuery(
@@ -859,6 +865,37 @@ export default function CmsDashboard() {
                         </div>
                       );
                     })()}
+                  </div>
+                )}
+
+                {/* Linked Reports Panel */}
+                {linkedReports.length > 0 && (
+                  <div className="mb-4 rounded-lg border border-border bg-card/50 p-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                        <Link2 size={12} /> Linked Reports ({linkedReports.length})
+                      </span>
+                    </div>
+                    <div className="space-y-1.5">
+                      {(linkedReports as any[]).map((r: any) => (
+                        <button
+                          key={`${r.type}-${r.id}`}
+                          onClick={() => navigate(r.url)}
+                          className="w-full flex items-center gap-2 p-2 rounded-md hover:bg-muted/50 transition-colors text-left"
+                        >
+                          <FileText size={14} className="text-primary flex-shrink-0" />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-medium text-foreground">{r.type}</span>
+                              <span className="text-xs font-mono text-muted-foreground">{r.ref}</span>
+                            </div>
+                            <div className="text-xs text-muted-foreground truncate">{r.title}</div>
+                          </div>
+                          <Badge variant="outline" className="text-[10px] h-5 shrink-0">{(r.status ?? "").replace(/_/g, " ")}</Badge>
+                          <ExternalLink size={12} className="text-muted-foreground flex-shrink-0" />
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
 

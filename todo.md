@@ -1941,3 +1941,43 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Quick links to public blockchain explorers (Etherscan, Blockchain.com, Arkham, Breadcrumbs)
 - [x] "External Lookup" button on wallet addresses
 - [x] Integrate free APIs for automated address screening
+
+## CMS-to-Report Bridge (Auto-Population & AI Pre-Draft)
+- [x] Add createFromCase mutation to IR router (auto-populate subject, ref, investigator, dates, region, category from case)
+- [x] Add createFromCase mutation to DDRS router (auto-populate subject, company, region from case)
+- [x] Add createFromCase mutation to ORP router (auto-populate subject, caseRef from case)
+- [x] Add createFromCase mutation to RA router (auto-populate subject, region, category from case)
+- [x] Add createFromCase mutation to FinCrime router (auto-populate from case)
+- [x] Add createFromCase mutation to Crypto router (auto-populate from case)
+- [x] Add AI aiAssist per-section to DDRS router (corporate, financial, legal, reputational, sanctions, adverse media, PEPs, cyber)
+- [x] Add AI aiAssist per-section to ORP router
+- [x] Add AI aiAssist per-section to RA router
+- [ ] Add auto-sanctions screening trigger on case creation
+- [ ] Add auto-corporate lookup trigger on case creation (when DDRS template)
+- [x] Update AnalystQueue to show report type picker (IR/DDRS/ORP/RA/FinCrime/Crypto) based on case template
+- [x] Add "AI Pre-Draft All Sections" button that runs AI on all empty sections using case data
+- [ ] Cross-report data sharing — when DDRS exists for a case, pull sanctions/corporate data into related IR
+
+## Report System Consolidation (Merge case_reports into standalone tables)
+- [x] Add caseId + caseRef columns to ir_reports, ddrs_reports, orp_profiles, ra_reports, fincrime_reports, crypto_reports
+- [x] Update drizzle schema to include caseId/caseRef on all 6 report tables
+- [x] Add createFromCase mutation to IR router (auto-populate from case data)
+- [x] Add createFromCase mutation to DDRS router
+- [x] Add createFromCase mutation to ORP router
+- [x] Add createFromCase mutation to RA router
+- [x] Add createFromCase mutation to FinCrime router
+- [x] Add createFromCase mutation to Crypto router
+- [x] Add AI aiAssist per-section to DDRS router
+- [x] Add AI aiAssist per-section to ORP router
+- [x] Add AI aiAssist per-section to RA router
+- [x] Rewire AnalystQueue to detect serviceType and create correct report type
+- [x] Deep-link from AnalystQueue to the correct report editor page after creation
+- [x] Keep existing case_reports readable (no data loss)
+- [ ] Add auto-sanctions screening trigger on case creation
+- [ ] Add auto-corporate lookup trigger on DDRS case creation
+- [x] Add "AI Pre-Draft All Sections" button to DDRS, ORP, RA editors
+
+## Hidden Templates & Documentation Audit
+- [ ] Audit all hardcoded templates, seed data, playbook definitions, and static content arrays in server routers
+- [ ] Surface hidden templates/drafts to a user-editable admin UI (Template Manager)
+- [ ] Update all documentation and templates to reflect current system state
