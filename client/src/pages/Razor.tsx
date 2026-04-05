@@ -1188,18 +1188,37 @@ function GeoMapView({ feed }: { feed: any[] }) {
   const { regions: REGIONS } = useRegions();
   const mapRef = useRef<google.maps.Map | null>(null);
   const markersRef = useRef<any[]>([]);
+  const choroplethRef = useRef<google.maps.Polygon[]>([]);
   const infoWindowRef = useRef<google.maps.InfoWindow | null>(null);
   const [filterSeverity, setFilterSeverity] = useState<string>("all");
   const [filterRegion, setFilterRegion] = useState<string>("all");
+  const [filterCategory, setFilterCategory] = useState<string>("all");
+  const [filterDateRange, setFilterDateRange] = useState<string>("all");
+  const [showChoropleth, setShowChoropleth] = useState(false);
+  const [choroplethCountry, setChoroplethCountry] = useState<any>(null);
   const [selectedEntry, setSelectedEntry] = useState<any>(null);
+
+  // Country risk data for choropleth
+  const { data: countryRisks = [] } = trpc.countryRisk.list.useQuery({}, { staleTime: 300000 });
+
+  // Extract unique categories from feed
+  const categories = Array.from(new Set(feed.filter(e => e.category).map(e => e.category))).sort();
 
   // Entries with coordinates
   const geoEntries = feed.filter((e: any) => e.lat && e.lng);
   const noGeoCount = feed.length - geoEntries.length;
 
+  // Date range filter helper
+  const dateRangeMs: Record<string, number> = { "24h": 86400000, "7d": 604800000, "30d": 2592000000 };
+
   const filteredEntries = geoEntries.filter((e: any) => {
     if (filterSeverity !== "all" && e.severity !== filterSeverity) return false;
     if (filterRegion !== "all" && e.region !== filterRegion) return false;
+    if (filterCategory !== "all" && e.category !== filterCategory) return false;
+    if (filterDateRange !== "all" && e.created_at) {
+      const age = Date.now() - Number(e.created_at);
+      if (age > (dateRangeMs[filterDateRange] ?? Infinity)) return false;
+    }
     return true;
   });
 
@@ -1274,7 +1293,85 @@ function GeoMapView({ feed }: { feed: any[] }) {
   // Re-plot when filters change
   useEffect(() => {
     if (mapRef.current) plotMarkers(mapRef.current);
-  }, [filteredEntries.length, filterSeverity, filterRegion, plotMarkers]);
+  }, [filteredEntries.length, filterSeverity, filterRegion, filterCategory, filterDateRange, plotMarkers]);
+
+  // ── Country Risk Choropleth ──────────────────────────────────────────────
+  const RISK_COLORS: Record<string, string> = { Critical: "rgba(239,68,68,0.35)", High: "rgba(249,115,22,0.3)", Medium: "rgba(234,179,8,0.2)", Low: "rgba(34,197,94,0.12)" };
+  const RISK_STROKE: Record<string, string> = { Critical: "#ef4444", High: "#f97316", Medium: "#eab308", Low: "#22c55e" };
+
+  const clearChoropleth = useCallback(() => {
+    choroplethRef.current.forEach(p => p.setMap(null));
+    choroplethRef.current = [];
+  }, []);
+
+  useEffect(() => {
+    if (!mapRef.current || !showChoropleth || countryRisks.length === 0) {
+      clearChoropleth();
+      return;
+    }
+    // Use Google Maps Data layer to load GeoJSON boundaries
+    // For simplicity, we'll use circle overlays centered on approximate country centroids
+    clearChoropleth();
+    const COUNTRY_CENTROIDS: Record<string, { lat: number; lng: number }> = {
+      AF: { lat: 33.9, lng: 67.7 }, AL: { lat: 41.2, lng: 20.2 }, DZ: { lat: 28.0, lng: 1.7 },
+      AO: { lat: -11.2, lng: 17.9 }, AR: { lat: -38.4, lng: -63.6 }, AM: { lat: 40.1, lng: 45.0 },
+      AU: { lat: -25.3, lng: 133.8 }, AT: { lat: 47.5, lng: 14.6 }, AZ: { lat: 40.1, lng: 47.6 },
+      BH: { lat: 26.0, lng: 50.6 }, BD: { lat: 23.7, lng: 90.4 }, BY: { lat: 53.7, lng: 27.9 },
+      BE: { lat: 50.5, lng: 4.5 }, BR: { lat: -14.2, lng: -51.9 }, BG: { lat: 42.7, lng: 25.5 },
+      KH: { lat: 12.6, lng: 105.0 }, CA: { lat: 56.1, lng: -106.3 }, CL: { lat: -35.7, lng: -71.5 },
+      CN: { lat: 35.9, lng: 104.2 }, CO: { lat: 4.6, lng: -74.3 }, HR: { lat: 45.1, lng: 15.2 },
+      CY: { lat: 35.1, lng: 33.4 }, CZ: { lat: 49.8, lng: 15.5 }, DK: { lat: 56.3, lng: 9.5 },
+      EG: { lat: 26.8, lng: 30.8 }, EE: { lat: 58.6, lng: 25.0 }, ET: { lat: 9.1, lng: 40.5 },
+      FI: { lat: 61.9, lng: 25.7 }, FR: { lat: 46.2, lng: 2.2 }, GE: { lat: 42.3, lng: 43.4 },
+      DE: { lat: 51.2, lng: 10.5 }, GH: { lat: 7.9, lng: -1.0 }, GR: { lat: 39.1, lng: 21.8 },
+      HK: { lat: 22.4, lng: 114.1 }, HU: { lat: 47.2, lng: 19.5 }, IN: { lat: 20.6, lng: 79.0 },
+      ID: { lat: -0.8, lng: 113.9 }, IR: { lat: 32.4, lng: 53.7 }, IQ: { lat: 33.2, lng: 43.7 },
+      IE: { lat: 53.1, lng: -7.7 }, IL: { lat: 31.0, lng: 34.9 }, IT: { lat: 41.9, lng: 12.6 },
+      JP: { lat: 36.2, lng: 138.3 }, JO: { lat: 30.6, lng: 36.2 }, KZ: { lat: 48.0, lng: 68.0 },
+      KE: { lat: -0.0, lng: 37.9 }, KW: { lat: 29.3, lng: 47.5 }, LV: { lat: 56.9, lng: 24.1 },
+      LB: { lat: 33.9, lng: 35.9 }, LY: { lat: 26.3, lng: 17.2 }, LT: { lat: 55.2, lng: 23.9 },
+      MY: { lat: 4.2, lng: 101.9 }, MX: { lat: 23.6, lng: -102.6 }, MA: { lat: 31.8, lng: -7.1 },
+      MM: { lat: 21.9, lng: 96.0 }, NL: { lat: 52.1, lng: 5.3 }, NZ: { lat: -40.9, lng: 174.9 },
+      NG: { lat: 9.1, lng: 8.7 }, KP: { lat: 40.3, lng: 127.5 }, NO: { lat: 60.5, lng: 8.5 },
+      OM: { lat: 21.5, lng: 55.9 }, PK: { lat: 30.4, lng: 69.3 }, PH: { lat: 12.9, lng: 121.8 },
+      PL: { lat: 51.9, lng: 19.1 }, PT: { lat: 39.4, lng: -8.2 }, QA: { lat: 25.4, lng: 51.2 },
+      RO: { lat: 45.9, lng: 25.0 }, RU: { lat: 61.5, lng: 105.3 }, SA: { lat: 23.9, lng: 45.1 },
+      RS: { lat: 44.0, lng: 21.0 }, SG: { lat: 1.4, lng: 103.8 }, SK: { lat: 48.7, lng: 19.7 },
+      ZA: { lat: -30.6, lng: 22.9 }, KR: { lat: 35.9, lng: 128.0 }, ES: { lat: 40.5, lng: -3.7 },
+      LK: { lat: 7.9, lng: 80.8 }, SD: { lat: 12.9, lng: 30.2 }, SE: { lat: 60.1, lng: 18.6 },
+      CH: { lat: 46.8, lng: 8.2 }, SY: { lat: 34.8, lng: 39.0 }, TW: { lat: 23.7, lng: 121.0 },
+      TH: { lat: 15.9, lng: 100.9 }, TR: { lat: 38.9, lng: 35.2 }, UA: { lat: 48.4, lng: 31.2 },
+      AE: { lat: 23.4, lng: 53.8 }, GB: { lat: 55.4, lng: -3.4 }, US: { lat: 37.1, lng: -95.7 },
+      VE: { lat: 6.4, lng: -66.6 }, VN: { lat: 14.1, lng: 108.3 }, YE: { lat: 15.6, lng: 48.5 },
+      ZM: { lat: -13.1, lng: 28.3 }, ZW: { lat: -19.0, lng: 29.2 },
+    };
+
+    countryRisks.forEach((cr: any) => {
+      const code = cr.countryCode ?? cr.country_code;
+      const rating = cr.riskRating ?? cr.risk_rating ?? "Medium";
+      const centroid = COUNTRY_CENTROIDS[code];
+      if (!centroid) return;
+
+      const circle = new google.maps.Circle({
+        map: mapRef.current!,
+        center: centroid,
+        radius: 350000, // ~350km radius
+        fillColor: RISK_COLORS[rating] ?? "rgba(100,100,100,0.1)",
+        fillOpacity: 0.6,
+        strokeColor: RISK_STROKE[rating] ?? "#666",
+        strokeWeight: 1,
+        strokeOpacity: 0.5,
+        clickable: true,
+      });
+
+      circle.addListener("click", () => {
+        setChoroplethCountry(cr);
+        setSelectedEntry(null);
+      });
+
+      choroplethRef.current.push(circle as any);
+    });
+  }, [showChoropleth, countryRisks, clearChoropleth]);
 
   const severityCounts = { critical: 0, high: 0, medium: 0, low: 0 };
   geoEntries.forEach((e: any) => { if (e.severity in severityCounts) (severityCounts as any)[e.severity]++; });
@@ -1314,6 +1411,34 @@ function GeoMapView({ feed }: { feed: any[] }) {
             <option value="all">All regions</option>
             {REGIONS.map(r => <option key={r} value={r}>{r}</option>)}
           </select>
+          {categories.length > 0 && (
+            <select
+              value={filterCategory}
+              onChange={e => setFilterCategory(e.target.value)}
+              className="bg-card border border-border text-foreground text-xs rounded px-2 py-1"
+            >
+              <option value="all">All types</option>
+              {categories.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+          )}
+          <select
+            value={filterDateRange}
+            onChange={e => setFilterDateRange(e.target.value)}
+            className="bg-card border border-border text-foreground text-xs rounded px-2 py-1"
+          >
+            <option value="all">All time</option>
+            <option value="24h">Last 24h</option>
+            <option value="7d">Last 7 days</option>
+            <option value="30d">Last 30 days</option>
+          </select>
+          <button
+            onClick={() => setShowChoropleth(v => !v)}
+            className={`flex items-center gap-1 text-xs px-2 py-1 rounded border transition-colors ${
+              showChoropleth ? 'bg-primary/20 border-primary text-primary' : 'bg-card border-border text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <Globe size={10} /> Risk Overlay
+          </button>
         </div>
       </div>
 
@@ -1328,6 +1453,20 @@ function GeoMapView({ feed }: { feed: any[] }) {
         ))}
       </div>
 
+      {/* Choropleth legend */}
+      {showChoropleth && (
+        <div className="flex items-center gap-4 flex-wrap">
+          <span className="text-[10px] text-muted-foreground font-medium">Country Risk:</span>
+          {[{ label: 'Critical', color: '#ef4444' }, { label: 'High', color: '#f97316' }, { label: 'Medium', color: '#eab308' }, { label: 'Low', color: '#22c55e' }].map(r => (
+            <div key={r.label} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <div className="w-3 h-3 rounded-full opacity-60" style={{ background: r.color }} />
+              <span>{r.label}</span>
+            </div>
+          ))}
+          <span className="text-[10px] text-muted-foreground italic">({countryRisks.length} countries)</span>
+        </div>
+      )}
+
       {/* Map + side panel */}
       <div className="flex gap-4">
         {/* Map */}
@@ -1339,6 +1478,96 @@ function GeoMapView({ feed }: { feed: any[] }) {
             onMapReady={handleMapReady}
           />
         </div>
+
+        {/* Country risk drill-down panel */}
+        {choroplethCountry && !selectedEntry && (
+          <div className="w-80 shrink-0 bg-background border border-border rounded-xl p-4 space-y-3 overflow-y-auto" style={{ maxHeight: 520 }}>
+            <div className="flex items-start justify-between">
+              <div>
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                  (choroplethCountry.riskRating ?? choroplethCountry.risk_rating) === 'Critical' ? 'bg-red-600 text-foreground' :
+                  (choroplethCountry.riskRating ?? choroplethCountry.risk_rating) === 'High' ? 'bg-orange-500 text-foreground' :
+                  (choroplethCountry.riskRating ?? choroplethCountry.risk_rating) === 'Medium' ? 'bg-yellow-500 text-black' :
+                  'bg-green-600 text-foreground'
+                }`}>
+                  {(choroplethCountry.riskRating ?? choroplethCountry.risk_rating)?.toUpperCase()} RISK
+                </span>
+                <div className="text-sm font-semibold text-foreground mt-2">{choroplethCountry.countryName ?? choroplethCountry.country_name}</div>
+                <div className="text-[10px] text-muted-foreground">{choroplethCountry.countryCode ?? choroplethCountry.country_code} · {choroplethCountry.region}</div>
+              </div>
+              <button onClick={() => setChoroplethCountry(null)} className="text-muted-foreground hover:text-foreground">
+                <X size={14} />
+              </button>
+            </div>
+
+            {/* Risk scores */}
+            <div className="space-y-1.5">
+              <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Threat Scores</div>
+              {[
+                { label: 'Terrorism', val: choroplethCountry.terrorismScore ?? choroplethCountry.terrorism_score },
+                { label: 'Crime', val: choroplethCountry.crimeScore ?? choroplethCountry.crime_score },
+                { label: 'Civil Unrest', val: choroplethCountry.civilUnrestScore ?? choroplethCountry.civil_unrest_score },
+                { label: 'Health', val: choroplethCountry.healthScore ?? choroplethCountry.health_score },
+                { label: 'Natural Disaster', val: choroplethCountry.naturalDisasterScore ?? choroplethCountry.natural_disaster_score },
+                { label: 'Transport', val: choroplethCountry.transportScore ?? choroplethCountry.transport_score },
+              ].map(({ label, val }) => (
+                <div key={label} className="flex items-center gap-2">
+                  <span className="text-[10px] text-muted-foreground w-24 shrink-0">{label}</span>
+                  <div className="flex-1 h-1.5 bg-card rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all"
+                      style={{
+                        width: `${Math.min((val ?? 0) * 20, 100)}%`,
+                        background: (val ?? 0) >= 4 ? '#ef4444' : (val ?? 0) >= 3 ? '#f97316' : (val ?? 0) >= 2 ? '#eab308' : '#22c55e',
+                      }}
+                    />
+                  </div>
+                  <span className="text-[10px] font-mono text-foreground w-4 text-right">{val ?? 0}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Trend */}
+            <div className="flex items-center gap-2 text-xs">
+              <span className="text-muted-foreground">Trend:</span>
+              <span className={`font-medium ${
+                choroplethCountry.trend === 'Deteriorating' ? 'text-red-400' :
+                choroplethCountry.trend === 'Improving' ? 'text-green-400' : 'text-muted-foreground'
+              }`}>{choroplethCountry.trend ?? 'Stable'}</span>
+            </div>
+
+            {/* Summary */}
+            {(choroplethCountry.summary) && (
+              <div>
+                <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Summary</div>
+                <p className="text-xs text-muted-foreground leading-relaxed">{choroplethCountry.summary}</p>
+              </div>
+            )}
+
+            {/* Key Threats */}
+            {(choroplethCountry.keyThreats ?? choroplethCountry.key_threats) && (
+              <div>
+                <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Key Threats</div>
+                <p className="text-xs text-muted-foreground leading-relaxed">{choroplethCountry.keyThreats ?? choroplethCountry.key_threats}</p>
+              </div>
+            )}
+
+            {/* Travel Advice */}
+            {(choroplethCountry.travelAdvice ?? choroplethCountry.travel_advice) && (
+              <div>
+                <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Travel Advisory</div>
+                <p className="text-xs text-muted-foreground leading-relaxed">{choroplethCountry.travelAdvice ?? choroplethCountry.travel_advice}</p>
+              </div>
+            )}
+
+            {/* Last reviewed */}
+            {(choroplethCountry.lastReviewedAt ?? choroplethCountry.last_reviewed_at) && (
+              <div className="text-[10px] text-muted-foreground">
+                Last reviewed: {new Date(choroplethCountry.lastReviewedAt ?? choroplethCountry.last_reviewed_at).toLocaleDateString()}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Selected entry detail panel */}
         {selectedEntry && (

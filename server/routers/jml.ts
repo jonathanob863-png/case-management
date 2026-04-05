@@ -79,7 +79,8 @@ export const jmlRouter = router({
       }
       sql += " ORDER BY j.created_at DESC";
       if (input.limit) {
-        sql += ` LIMIT ${input.limit}`;
+        sql += " LIMIT ?";
+        params.push(input.limit);
       }
       const [rows] = await (db as any).execute(sql, params) as any;
       return rows as any[];

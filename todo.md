@@ -2005,4 +2005,17 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Align RAZOR dashboards (Central Command, Monitors, Escalations) with consistent layout
 - [x] Cross-link from case detail to RAZOR map view (razorEntryId on cases)
 - [x] Add template selector to RAZOR escalation dialog
-- [ ] Add geospatial filtering on RAZOR map (region, threat type, date range)
+- [x] Add geospatial filtering on RAZOR map (region, threat type, date range)
+
+## RAZOR Map Enhancements (Apr 2026)
+- [x] Add geospatial filtering controls to RAZOR Geo Map (region, threat type, date range, severity)
+- [x] Add country risk choropleth overlay on Geo Map using country_risk_register data
+- [x] Add choropleth drill-down: click country → side panel with full risk profile
+- [x] Build Shift Brief → Google Slides export (already existed, verified working)
+
+## Code Review & Breaking Points Audit (Apr 2026)
+- [x] Audit all server routers for error handling, input validation, and edge cases
+- [x] Audit all frontend pages for loading/error states and null safety
+- [x] Check database schema for missing indexes, orphaned references, and data integrity
+- [x] Identify and fix breaking points across the platform
+- [x] Document findings in a comprehensive report

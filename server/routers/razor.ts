@@ -507,7 +507,9 @@ export const razorRouter = router({
   exportBriefToSlides: protectedProcedure
     .input(z.object({ briefId: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      const { execSync } = await import("child_process");
+      const { exec } = await import("child_process");
+      const { promisify } = await import("util");
+      const execAsync = promisify(exec);
       const conn = await getRawConn();
       try {
         const [[brief]] = await conn.execute(
@@ -538,10 +540,10 @@ export const razorRouter = router({
 
         // Create a blank presentation
         const titleStr = "RAZOR " + shiftType + " Brief - " + createdAt;
-        const createResult = JSON.parse(execSync(
-          `gws slides presentations create --json '{"title": "${titleStr.replace(/'/g, "")}"}'`,
-          { encoding: "utf8" }
-        ));
+        const { stdout: createStdout } = await execAsync(
+          `gws slides presentations create --json '{"title": "${titleStr.replace(/'/g, "")}"}'`
+        );
+        const createResult = JSON.parse(createStdout);
         const presentationId = createResult.presentationId;
         const firstSlide = createResult.slides?.[0];
 
@@ -590,9 +592,8 @@ export const razorRouter = router({
         if (requests.length > 0) {
           const batchBody = JSON.stringify({ requests });
           const safeBody = batchBody.replace(/'/g, "\'");
-          execSync(
-            `gws slides presentations batchUpdate --params '{"presentationId": "${presentationId}"}' --json '${safeBody}'`,
-            { encoding: "utf8" }
+          await execAsync(
+            `gws slides presentations batchUpdate --params '{"presentationId": "${presentationId}"}' --json '${safeBody}'`
           );
         }
 

@@ -17,11 +17,17 @@ export const automatedReportsRouter = router({
       limit: z.number().default(20),
     }))
     .query(async ({ input, ctx }) => {
-      const typeFilter = input.reportType !== "all" ? `WHERE reportType = '${input.reportType}'` : "";
+      const params: any[] = [];
+      let typeFilter = "";
+      if (input.reportType !== "all") {
+        typeFilter = "WHERE reportType = ?";
+        params.push(input.reportType);
+      }
+      params.push(input.limit);
       const rows = await rawQuery(
         `SELECT id, reportType, title, periodStart, periodEnd, status, generatedBy, approvedBy, approvedAt, rejectionReason, sentAt, recipientEmails, createdAt 
          FROM automated_reports ${typeFilter} ORDER BY createdAt DESC LIMIT ?`,
-        [input.limit]
+        params
       );
       return rows;
     }),

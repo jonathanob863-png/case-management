@@ -1047,9 +1047,10 @@ export const financialInvestigationsRouter = router({
         if (input.reportId) { conditions.push('report_id = ?'); params.push(input.reportId); }
         if (input.entityType) { conditions.push('entity_type = ?'); params.push(input.entityType); }
         const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+        params.push(input.limit);
         const [rows] = await conn.execute(
           `SELECT id, action, entity_type, entity_id, report_id, actor_name, notes, created_at
-           FROM fin_inv_audit_log ${where} ORDER BY created_at DESC LIMIT ${input.limit}`,
+           FROM fin_inv_audit_log ${where} ORDER BY created_at DESC LIMIT ?`,
           params
         ) as any;
         await conn.end();
