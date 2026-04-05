@@ -2290,3 +2290,10 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add sandbox mode toggle — visual indicator + data isolation for testers
 - [x] Sandbox mode: banner showing "Sandbox Mode" so testers know they're in safe mode
 - [x] Sandbox mode: prevent real data modifications when active
+
+### Typography Refresh v2 (Apr 2026)
+- [x] Replace Sora/Plus Jakarta Sans with Playfair Display (headings) + Inter (body)
+- [x] Update Google Fonts imports in index.html
+- [x] Update CSS font-family variables in index.css
+- [x] Update landing page heading classes to use new serif font
+- [x] Verify visual contrast across landing page and dashboard

@@ -227,7 +227,7 @@ export default function BuildYourOwn() {
   const selectedArray = Array.from(selectedModules);
 
   return (
-    <div className="flex flex-col h-full bg-background text-foreground overflow-hidden" style={{ fontFamily: "'Space Grotesk', 'Inter', sans-serif" }}>
+    <div className="flex flex-col h-full bg-background text-foreground overflow-hidden" style={{ fontFamily: "'Inter', sans-serif" }}>
 
       {/* ── Header ── */}
       <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-background/90 backdrop-blur-sm shrink-0">

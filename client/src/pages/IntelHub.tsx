@@ -730,7 +730,7 @@ export default function IntelHub() {
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className="flex flex-col h-full bg-background text-foreground overflow-hidden" style={{ fontFamily: "'Space Grotesk', 'Inter', sans-serif" }}>
+    <div className="flex flex-col h-full bg-background text-foreground overflow-hidden" style={{ fontFamily: "'Inter', sans-serif" }}>
 
       {/* ── Top bar ── */}
       <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-background/95 backdrop-blur-sm shrink-0 z-10">

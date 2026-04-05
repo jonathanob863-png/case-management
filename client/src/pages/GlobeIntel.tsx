@@ -352,7 +352,7 @@ export default function GlobeIntel() {
   }, []);
 
   return (
-    <div className="flex flex-col bg-background text-foreground overflow-hidden" style={{ height: "calc(100vh - 0px)", fontFamily: "'Space Grotesk', 'Inter', sans-serif" }}>
+    <div className="flex flex-col bg-background text-foreground overflow-hidden" style={{ height: "calc(100vh - 0px)", fontFamily: "'Inter', sans-serif" }}>
 
       {/* ── Top bar ── */}
       <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-background/90 backdrop-blur-sm z-20 shrink-0">

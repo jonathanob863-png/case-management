@@ -16,7 +16,7 @@ interface TcBadgeProps {
 /**
  * TriveraCore "TC" monogram badge.
  * Geometric hexagonal shield with interlocking T/C letterforms.
- * Uses Space Grotesk for a distinctive, technical feel.
+ * Uses Playfair Display for a distinctive, editorial feel.
  */
 export function TcBadge({
   size = 32,

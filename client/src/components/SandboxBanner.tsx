@@ -11,7 +11,7 @@ export function SandboxBanner() {
       style={{
         background: "linear-gradient(90deg, #f59e0b 0%, #d97706 50%, #f59e0b 100%)",
         color: "#1c1917",
-        fontFamily: "'Plus Jakarta Sans', 'DM Sans', sans-serif",
+        fontFamily: "'Inter', sans-serif",
       }}>
       <FlaskConical className="w-4 h-4 shrink-0" />
       <span className="text-xs font-bold tracking-wide uppercase">

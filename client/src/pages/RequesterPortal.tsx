@@ -196,7 +196,7 @@ export default function RequesterPortal() {
           </div>
           <h1
             className="text-2xl font-bold mb-2 tracking-widest"
-            style={{ fontFamily: "'Space Grotesk', sans-serif", color: "var(--foreground)", letterSpacing: "0.15em" }}
+            style={{ fontFamily: "'Playfair Display', serif", color: "var(--foreground)", letterSpacing: "0.15em" }}
           >
             TriveraCore
           </h1>
@@ -251,7 +251,7 @@ export default function RequesterPortal() {
             <span
               className="text-sm font-bold tracking-widest"
               style={{
-                fontFamily: "'Space Grotesk', sans-serif",
+                fontFamily: "'Playfair Display', serif",
                 color: "var(--foreground)",
                 letterSpacing: "0.15em",
               }}
@@ -284,7 +284,7 @@ export default function RequesterPortal() {
         <div className="mb-6">
           <h1
             className="text-xl font-bold mb-1"
-            style={{ fontFamily: "'Space Grotesk', sans-serif", color: "var(--foreground)" }}
+            style={{ fontFamily: "'Playfair Display', serif", color: "var(--foreground)" }}
           >
             Welcome back, {user.name?.split(" ")[0]}
           </h1>
@@ -311,7 +311,7 @@ export default function RequesterPortal() {
             >
               <div
                 className="text-2xl font-bold mb-0.5"
-                style={{ fontFamily: "'Space Grotesk', sans-serif", color: stat.color }}
+                style={{ fontFamily: "'Playfair Display', serif", color: stat.color }}
               >
                 {stat.value}
               </div>

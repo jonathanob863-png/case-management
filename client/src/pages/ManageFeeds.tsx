@@ -137,7 +137,7 @@ export default function ManageFeeds() {
   const activeCount = sorted.filter(t => t.active).length;
 
   return (
-    <div className="min-h-screen bg-background text-foreground p-6" style={{ fontFamily: "'Space Grotesk', 'Inter', sans-serif" }}>
+    <div className="min-h-screen bg-background text-foreground p-6" style={{ fontFamily: "'Inter', sans-serif" }}>
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>

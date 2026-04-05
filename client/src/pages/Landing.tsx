@@ -244,7 +244,7 @@ export default function Landing() {
           <TcBadge size={32} />
           <span
             className="text-sm font-bold tracking-[0.2em]"
-            style={{ fontFamily: "'Sora', sans-serif", color: "#e2e8f0" }}
+            style={{ fontFamily: "'Playfair Display', serif", color: "#e2e8f0" }}
           >
             TRIVERACORE
           </span>
@@ -316,7 +316,7 @@ export default function Landing() {
 
           <h1
             className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold mb-8 leading-[1.1]"
-            style={{ fontFamily: "'Sora', sans-serif" }}
+            style={{ fontFamily: "'Playfair Display', serif" }}
           >
             <span style={{ color: "#f1f5f9" }}>
               Real-Time Intelligence.
@@ -361,7 +361,7 @@ export default function Landing() {
           <div className="flex flex-wrap justify-center gap-10 mt-20">
             {STATS.map(s => (
               <div key={s.label} className="text-center">
-                <div className="text-3xl font-bold" style={{ fontFamily: "'Sora', sans-serif", color: "#f1f5f9" }}>{s.value}</div>
+                <div className="text-3xl font-bold" style={{ fontFamily: "'Playfair Display', serif", color: "#f1f5f9" }}>{s.value}</div>
                 <div className="text-xs mt-1 font-medium tracking-wide" style={{ color: "#64748b" }}>{s.label}</div>
               </div>
             ))}
@@ -394,7 +394,7 @@ export default function Landing() {
             <p className="text-xs font-semibold tracking-[0.2em] mb-3" style={{ color: "#10b981" }}>
               WORKSPACES
             </p>
-            <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ fontFamily: "'Sora', sans-serif", color: "#0f172a" }}>
+            <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ fontFamily: "'Playfair Display', serif", color: "#0f172a" }}>
               Ten integrated workspaces.
               <br />
               One platform.
@@ -433,7 +433,7 @@ export default function Landing() {
                       }}
                     />
                   </div>
-                  <h3 className="text-lg font-bold mb-3" style={{ fontFamily: "'Sora', sans-serif", color: "#0f172a" }}>
+                  <h3 className="text-lg font-bold mb-3" style={{ fontFamily: "'Playfair Display', serif", color: "#0f172a" }}>
                     {ws.title}
                   </h3>
                   <p className="text-sm leading-relaxed mb-5" style={{ color: "#64748b" }}>
@@ -508,7 +508,7 @@ export default function Landing() {
           <div className="w-1 h-10 mx-auto mb-8 rounded-full" style={{ background: "linear-gradient(to bottom, #10b981, #f59e0b)" }} />
           <h2
             className="text-2xl sm:text-3xl lg:text-4xl font-bold leading-relaxed"
-            style={{ fontFamily: "'Sora', sans-serif", color: "#e2e8f0" }}
+            style={{ fontFamily: "'Playfair Display', serif", color: "#e2e8f0" }}
           >
             From the operations centre to the boardroom — TriveraCore delivers the intelligence
             infrastructure your team needs to protect what matters most.
@@ -523,7 +523,7 @@ export default function Landing() {
             <p className="text-xs font-semibold tracking-[0.2em] mb-3" style={{ color: "#10b981" }}>
               HOW IT WORKS
             </p>
-            <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ fontFamily: "'Sora', sans-serif", color: "#0f172a" }}>
+            <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ fontFamily: "'Playfair Display', serif", color: "#0f172a" }}>
               Three layers of operational depth
             </h2>
             <p className="text-base max-w-xl mx-auto" style={{ color: "#64748b" }}>
@@ -537,7 +537,7 @@ export default function Landing() {
               <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-6" style={{ background: "rgba(239,68,68,0.08)" }}>
                 <Eye className="w-6 h-6" style={{ color: "#ef4444" }} />
               </div>
-              <h3 className="text-xl font-bold mb-3" style={{ fontFamily: "'Sora', sans-serif", color: "#0f172a" }}>
+              <h3 className="text-xl font-bold mb-3" style={{ fontFamily: "'Playfair Display', serif", color: "#0f172a" }}>
                 Layer 1: Collect
               </h3>
               <p className="text-sm leading-relaxed mb-6" style={{ color: "#64748b" }}>
@@ -558,7 +558,7 @@ export default function Landing() {
               <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-6" style={{ background: "rgba(59,130,246,0.08)" }}>
                 <Search className="w-6 h-6" style={{ color: "#3b82f6" }} />
               </div>
-              <h3 className="text-xl font-bold mb-3" style={{ fontFamily: "'Sora', sans-serif", color: "#0f172a" }}>
+              <h3 className="text-xl font-bold mb-3" style={{ fontFamily: "'Playfair Display', serif", color: "#0f172a" }}>
                 Layer 2: Investigate
               </h3>
               <p className="text-sm leading-relaxed mb-6" style={{ color: "#64748b" }}>
@@ -579,7 +579,7 @@ export default function Landing() {
               <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-6" style={{ background: "rgba(16,185,129,0.08)" }}>
                 <Shield className="w-6 h-6" style={{ color: "#10b981" }} />
               </div>
-              <h3 className="text-xl font-bold mb-3" style={{ fontFamily: "'Sora', sans-serif", color: "#0f172a" }}>
+              <h3 className="text-xl font-bold mb-3" style={{ fontFamily: "'Playfair Display', serif", color: "#0f172a" }}>
                 Layer 3: Govern
               </h3>
               <p className="text-sm leading-relaxed mb-6" style={{ color: "#64748b" }}>
@@ -605,7 +605,7 @@ export default function Landing() {
             <p className="text-xs font-semibold tracking-[0.2em] mb-3" style={{ color: "#10b981" }}>
               PLATFORM-WIDE CAPABILITIES
             </p>
-            <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ fontFamily: "'Sora', sans-serif", color: "#0f172a" }}>
+            <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ fontFamily: "'Playfair Display', serif", color: "#0f172a" }}>
               Built into every workspace
             </h2>
             <p className="text-base max-w-xl mx-auto" style={{ color: "#64748b" }}>
@@ -636,7 +636,7 @@ export default function Landing() {
       {/* ── CTA Section ─────────────────────────────────────────────────────── */}
       <section className="py-24 px-6 sm:px-12" style={{ background: "#ffffff" }}>
         <div className="max-w-3xl mx-auto text-center">
-          <h2 className="text-3xl sm:text-4xl font-bold mb-6" style={{ fontFamily: "'Sora', sans-serif", color: "#0f172a" }}>
+          <h2 className="text-3xl sm:text-4xl font-bold mb-6" style={{ fontFamily: "'Playfair Display', serif", color: "#0f172a" }}>
             Ready to transform your operations?
           </h2>
           <p className="text-base mb-10" style={{ color: "#64748b" }}>
@@ -672,7 +672,7 @@ export default function Landing() {
           <div className="grid md:grid-cols-2 gap-12 items-start">
             {/* Left: Info */}
             <div>
-              <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ fontFamily: "'Sora', sans-serif", color: "#f1f5f9" }}>
+              <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ fontFamily: "'Playfair Display', serif", color: "#f1f5f9" }}>
                 Get in Touch
               </h2>
               <p className="text-base mb-8" style={{ color: "#94a3b8" }}>
@@ -807,7 +807,7 @@ export default function Landing() {
             <div>
               <div className="flex items-center gap-3 mb-3">
                 <TcBadge size={28} />
-                <span className="text-sm font-bold tracking-[0.18em]" style={{ fontFamily: "'Sora', sans-serif", color: "#e2e8f0" }}>
+                <span className="text-sm font-bold tracking-[0.18em]" style={{ fontFamily: "'Playfair Display', serif", color: "#e2e8f0" }}>
                   TRIVERACORE
                 </span>
               </div>

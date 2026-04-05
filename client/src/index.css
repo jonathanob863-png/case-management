@@ -2,7 +2,7 @@
  * Design Philosophy: Professional Intelligence Platform
  * Clean light default for most workspaces.
  * Dark operational mode for RAZOR / monitoring screens.
- * Typography: Inter — clean, legible, professional.
+ * Typography: Playfair Display (headings) + Inter (body) — editorial contrast.
  */
 
 @import "tailwindcss";
@@ -164,7 +164,7 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     font-weight: 400;
     line-height: 1.6;
@@ -172,15 +172,15 @@
     -moz-osx-font-smoothing: grayscale;
   }
   h1, h2, h3 {
-    font-family: 'Sora', 'Space Grotesk', sans-serif;
+    font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
     font-weight: 700;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.01em;
     line-height: 1.15;
   }
   h4, h5, h6 {
-    font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+    font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
     font-weight: 600;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.005em;
     line-height: 1.3;
   }
   code, .font-mono {

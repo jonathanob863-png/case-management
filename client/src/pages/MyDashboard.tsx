@@ -263,7 +263,7 @@ export default function MyDashboard() {
   const enabledCount = sortedLayout.filter(l => l.enabled).length;
 
   return (
-    <div className="min-h-screen bg-background text-foreground p-4 sm:p-6" style={{ fontFamily: "'Space Grotesk', 'Inter', sans-serif" }}>
+    <div className="min-h-screen bg-background text-foreground p-4 sm:p-6" style={{ fontFamily: "'Inter', sans-serif" }}>
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="flex items-start justify-between mb-6 gap-4">
