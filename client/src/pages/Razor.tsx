@@ -18,6 +18,7 @@ import {
   Save, History, Play, Pause, Archive, Bookmark
 } from "lucide-react";
 import { MapView } from "@/components/Map";
+import { useReportExport } from "@/hooks/useReportExport";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 type View = "central" | "monitors" | "search" | "sentinel" | "escalations" | "brief" | "watchlist" | "map" | "feeds";
@@ -844,9 +845,11 @@ function ShiftBriefView() {
   const { data: briefs = [], refetch } = trpc.razor.getShiftBriefs.useQuery({ limit: 5 });
   const generateBrief = trpc.razor.generateShiftBrief.useMutation();
   const exportToSlides = trpc.razor.exportBriefToSlides.useMutation();
+  const { exportShiftBrief } = useReportExport();
   const [shiftType, setShiftType] = useState("Day Shift");
   const [isGenerating, setIsGenerating] = useState(false);
   const [exportingId, setExportingId] = useState<number | null>(null);
+  const [pdfExportingId, setPdfExportingId] = useState<number | null>(null);
   const handleExportToSlides = async (briefId: number) => {
     setExportingId(briefId);
     try {
@@ -905,6 +908,23 @@ function ShiftBriefView() {
           </div>
           <pre className="text-xs text-foreground whitespace-pre-wrap font-mono bg-card/50 rounded p-3 max-h-80 overflow-y-auto">{b.content}</pre>
           <div className="flex justify-end mt-3">
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 text-xs border-purple-700/50 text-purple-300 hover:bg-purple-900/30 bg-transparent"
+              disabled={pdfExportingId === b.id}
+              onClick={async () => {
+                setPdfExportingId(b.id);
+                try {
+                  await exportShiftBrief.mutateAsync({ id: b.id });
+                } finally {
+                  setPdfExportingId(null);
+                }
+              }}
+            >
+              {pdfExportingId === b.id ? <RefreshCw size={11} className="animate-spin mr-1" /> : <FileText size={11} className="mr-1" />}
+              Download Report PDF
+            </Button>
             <Button
               size="sm"
               variant="outline"

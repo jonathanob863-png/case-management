@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
 import { usePdfExport } from "@/hooks/usePdfExport";
+import { useReportExport } from "@/hooks/useReportExport";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import {
   Search, Plus, Trash2, Edit2, Save, ChevronRight, ChevronLeft,
   AlertTriangle, Clock, FileText, User, Brain, Wand2, Copy,
   RefreshCw, X, CheckCircle, Info, Loader2, ArrowRight, ArrowLeft,
-  ClipboardList, ListChecks, Star, Recycle, RotateCcw
+  ClipboardList, ListChecks, Star, Recycle, RotateCcw, Download
 } from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -78,6 +79,7 @@ export default function InvestigationReport() {
   // List view state
   const [view, setView] = useState<"list" | "editor">("list");
   const { exportToPdf, exporting } = usePdfExport();
+  const { exportIr } = useReportExport();
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
@@ -483,6 +485,18 @@ export default function InvestigationReport() {
           >
             <FileText className="w-4 h-4 mr-2" />
             Export to Google Docs
+          </Button>
+          <Button
+            onClick={() => {
+              if (!report.id) { toast.error("Save the report first"); return; }
+              exportIr.mutate({ id: report.id! });
+            }}
+            disabled={!report.id || exportIr.isPending}
+            variant="outline"
+            className="border-purple-500/30 text-purple-400 hover:bg-purple-500/10"
+          >
+            <Download className="w-4 h-4 mr-2" />
+            {exportIr.isPending ? "Generating..." : "Download PDF"}
           </Button>
         </div>
       </div>

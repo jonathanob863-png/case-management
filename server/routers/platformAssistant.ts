@@ -13,6 +13,43 @@ import { invokeLLM } from "../_core/llm";
 import { rawQuery, rawExecute } from "../rawDb";
 import { notifyOwner } from "../_core/notification";
 
+// ─── Global search helper ──────────────────────────────────────────────────
+async function globalSearch(query: string): Promise<string> {
+  try {
+    const pattern = `%${query}%`;
+    const searches = [
+      { label: "Case", sql: `SELECT id, caseRef, title, status, analyst FROM cases WHERE title LIKE ? OR caseRef LIKE ? LIMIT 5`, params: [pattern, pattern] },
+      { label: "RAZOR Entry", sql: `SELECT id, title, source, category, severity FROM razor_entries WHERE title LIKE ? OR source LIKE ? LIMIT 5`, params: [pattern, pattern] },
+      { label: "SOP", sql: `SELECT id, title, category FROM sops WHERE deleted_at IS NULL AND title LIKE ? LIMIT 5`, params: [pattern] },
+      { label: "Service Request", sql: `SELECT id, requestRef, requestType, subjectName, status FROM service_requests WHERE requestRef LIKE ? OR subjectName LIKE ? LIMIT 5`, params: [pattern, pattern] },
+      { label: "Entity", sql: `SELECT id, name, type, risk_level FROM entity_register WHERE name LIKE ? LIMIT 5`, params: [pattern] },
+      { label: "IR Report", sql: `SELECT id, title, status, analyst FROM ir_reports WHERE title LIKE ? LIMIT 5`, params: [pattern] },
+      { label: "DDRS Report", sql: `SELECT id, subjectName, status, analyst FROM ddrs_reports WHERE subjectName LIKE ? LIMIT 5`, params: [pattern] },
+      { label: "ORP", sql: `SELECT id, subjectName, status FROM orp_profiles WHERE subjectName LIKE ? LIMIT 5`, params: [pattern] },
+      { label: "Watchlist", sql: `SELECT id, name, category, risk_level FROM watchlist WHERE name LIKE ? LIMIT 5`, params: [pattern] },
+      { label: "HR Investigation", sql: `SELECT id, caseRef, title, status FROM hr_investigations WHERE title LIKE ? OR caseRef LIKE ? LIMIT 5`, params: [pattern, pattern] },
+    ];
+    const results: string[] = [];
+    for (const src of searches) {
+      try {
+        const rows = await rawQuery(src.sql, src.params) as any[];
+        if (rows.length > 0) {
+          results.push(`### ${src.label}s Found (${rows.length})`);
+          for (const r of rows) {
+            const name = r.title || r.subjectName || r.name || r.caseRef || r.requestRef || "Untitled";
+            const extra = r.status ? ` [${r.status}]` : "";
+            const analyst = r.analyst ? ` \u2014 ${r.analyst}` : "";
+            results.push(`- **${name}**${extra}${analyst}`);
+          }
+        }
+      } catch { /* table may not exist */ }
+    }
+    return results.length > 0 ? results.join("\n") : "No results found across the platform.";
+  } catch {
+    return "Search unavailable.";
+  }
+}
+
 // ─── SOP search helper ──────────────────────────────────────────────────────
 async function searchSops(query: string): Promise<string> {
   try {
@@ -91,9 +128,24 @@ export const platformAssistantRouter = router({
     .mutation(async ({ input }) => {
       // Search SOPs for relevant context
       const sopContext = await searchSops(input.question);
+      const questionLower = input.question.toLowerCase();
+
+      // Run global search if the question looks like a search query
+      const searchTerms = ["find", "search", "look up", "locate", "where is", "show me", "get me", "pull up", "any", "list"];
+      const isSearchQuery = searchTerms.some(t => questionLower.includes(t));
+      let globalSearchContext = "";
+      if (isSearchQuery) {
+        let searchQuery = input.question;
+        for (const prefix of ["find ", "search for ", "look up ", "locate ", "where is ", "show me ", "get me ", "pull up ", "can you find ", "list all "]) {
+          if (questionLower.startsWith(prefix)) {
+            searchQuery = input.question.substring(prefix.length);
+            break;
+          }
+        }
+        globalSearchContext = await globalSearch(searchQuery.trim());
+      }
 
       // Check if user is asking for navigation help
-      const questionLower = input.question.toLowerCase();
       let navigationHint = "";
       for (const [key, page] of Object.entries(PAGE_MAP)) {
         if (questionLower.includes(key)) {
@@ -120,7 +172,10 @@ PLATFORM NAVIGATION:
 ${navigationHint || "No specific page match found for this query."}
 
 RELEVANT SOPs:
-${sopContext}`;
+${sopContext}
+
+${globalSearchContext ? `GLOBAL SEARCH RESULTS:
+${globalSearchContext}` : ""}`.trim();
 
       const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
         { role: "system", content: systemPrompt },

@@ -1877,3 +1877,16 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Enhance Requester Portal with request tracking dashboard (status timeline, request details, delivery preferences)
 - [x] Add comm type selector to Case AI Comms Drafter (Update/Escalation/Closure/Interview Request/Referral) — already implemented
 - [x] Verify service request end-to-end flow (submit → approve → CMS case creation)
+
+## Global Search, Report Export & Shift Brief (Apr 2026)
+- [x] Build global search backend (searches cases, RAZOR, SOPs, IR, DDRS, ORP, service requests, entities, watchlist)
+- [x] Rewrite GlobalSearch component to use new unified search API with grouped results and Ctrl+K shortcut
+- [x] Enhance AI Platform Assistant with global search capability (auto-detects search intent)
+- [x] Build reportExport backend router with PDFKit (IR, DDRS, ORP, RA, Shift Brief)
+- [x] Add "Download PDF" button to Investigation Report page
+- [x] Add "Download PDF Report" button to DDRS Report page
+- [x] Add "Download PDF" button to Online Risk Profile page
+- [x] Add "Download Report PDF" button to RAZOR Shift Brief view
+- [x] Create useReportExport hook for reusable server-side PDF export
+- [x] Fix TRPCError compliance in reportExport.ts (raw Error → TRPCError)
+- [x] 200 tests passing across 15 test files, 0 TS errors

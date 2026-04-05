@@ -1,8 +1,24 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
-import { Search, X, FileText, FolderOpen, BookOpen } from "lucide-react";
+import {
+  Search, X, FileText, FolderOpen, BookOpen, Shield, AlertTriangle,
+  Users, Briefcase, Eye, Globe, ClipboardList
+} from "lucide-react";
 import { useDebounce } from "@/hooks/useDebounce";
+
+const TYPE_CONFIG: Record<string, { icon: typeof Search; color: string; label: string }> = {
+  case: { icon: FolderOpen, color: "text-blue-400", label: "Case" },
+  razor: { icon: AlertTriangle, color: "text-amber-400", label: "RAZOR" },
+  sop: { icon: BookOpen, color: "text-green-400", label: "SOP" },
+  ir_report: { icon: FileText, color: "text-purple-400", label: "IR Report" },
+  ddrs_report: { icon: Briefcase, color: "text-cyan-400", label: "DDRS" },
+  orp: { icon: Eye, color: "text-orange-400", label: "ORP" },
+  service_request: { icon: ClipboardList, color: "text-teal-400", label: "Request" },
+  entity: { icon: Globe, color: "text-indigo-400", label: "Entity" },
+  watchlist: { icon: Shield, color: "text-red-400", label: "Watchlist" },
+  hr_investigation: { icon: Users, color: "text-pink-400", label: "HR Investigation" },
+};
 
 export function GlobalSearch() {
   const [open, setOpen] = useState(false);
@@ -37,8 +53,17 @@ export function GlobalSearch() {
     }
   }, [open]);
 
-  const totalResults = (data?.cases?.length ?? 0) + (data?.sops?.length ?? 0) + (data?.reports?.length ?? 0);
+  const results = data?.results ?? [];
+  const totalResults = results.length;
   const hasResults = totalResults > 0;
+
+  // Group results by type for display
+  const grouped = results.reduce<Record<string, typeof results>>((acc, r) => {
+    const key = r.type;
+    if (!acc[key]) acc[key] = [];
+    acc[key].push(r);
+    return acc;
+  }, {});
 
   const handleNavigate = useCallback((path: string) => {
     navigate(path);
@@ -77,7 +102,7 @@ export function GlobalSearch() {
                 ref={inputRef}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search cases, SOPs, reports..."
+                placeholder="Search cases, SOPs, reports, entities, requests..."
                 className="flex-1 bg-transparent text-foreground placeholder-white/30 outline-none text-base"
               />
               {query && (
@@ -96,7 +121,7 @@ export function GlobalSearch() {
             {/* Results */}
             <div className="max-h-96 overflow-y-auto">
               {isLoading && (
-                <div className="px-4 py-6 text-center text-foreground/40 text-sm">Searching...</div>
+                <div className="px-4 py-6 text-center text-foreground/40 text-sm">Searching across all sources...</div>
               )}
 
               {!isLoading && debouncedQuery.length >= 2 && !hasResults && (
@@ -107,78 +132,45 @@ export function GlobalSearch() {
 
               {!isLoading && debouncedQuery.length < 2 && (
                 <div className="px-4 py-6 text-center text-foreground/30 text-sm">
-                  Type at least 2 characters to search across cases, SOPs, and reports
+                  Type at least 2 characters to search across cases, SOPs, reports, entities, and more
                 </div>
               )}
 
-              {/* Cases */}
-              {(data?.cases?.length ?? 0) > 0 && (
-                <div>
-                  <div className="px-4 py-2 text-xs font-semibold text-foreground/40 uppercase tracking-wider border-b border-white/5">
-                    Cases ({data!.cases.length})
+              {/* Grouped results */}
+              {Object.entries(grouped).map(([type, items]) => {
+                const config = TYPE_CONFIG[type] ?? { icon: FileText, color: "text-foreground/50", label: type };
+                const Icon = config.icon;
+                return (
+                  <div key={type}>
+                    <div className="px-4 py-2 text-xs font-semibold text-foreground/40 uppercase tracking-wider border-b border-white/5">
+                      {config.label}s ({items.length})
+                    </div>
+                    {items.map((item) => (
+                      <button
+                        key={`${type}-${item.id}`}
+                        onClick={() => handleNavigate(item.path)}
+                        className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 text-left transition-colors"
+                      >
+                        <Icon size={16} className={`${config.color} shrink-0`} />
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm text-foreground truncate">{item.title}</div>
+                          <div className="text-xs text-foreground/40 truncate">{item.subtitle}</div>
+                        </div>
+                        {item.status && (
+                          <span className={`text-xs px-2 py-0.5 rounded-full shrink-0 ${
+                            item.status === "high" || item.status === "critical" ? "bg-red-500/20 text-red-400" :
+                            item.status === "active" || item.status === "open" ? "bg-blue-500/20 text-blue-400" :
+                            item.status === "completed" || item.status === "closed" ? "bg-green-500/20 text-green-400" :
+                            "bg-white/10 text-foreground/50"
+                          }`}>
+                            {item.status}
+                          </span>
+                        )}
+                      </button>
+                    ))}
                   </div>
-                  {data!.cases.map((c) => (
-                    <button
-                      key={c.id}
-                      onClick={() => handleNavigate("/cms")}
-                      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 text-left transition-colors"
-                    >
-                      <FolderOpen size={16} className="text-blue-400 shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm text-foreground truncate">{c.title}</div>
-                        <div className="text-xs text-foreground/40">{c.caseRef} · {c.region} · {c.status}</div>
-                      </div>
-                      <span className={`text-xs px-2 py-0.5 rounded-full shrink-0 ${c.priority === "high" ? "bg-red-500/20 text-red-400" : "bg-white/10 text-foreground/50"}`}>
-                        {c.priority}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {/* SOPs */}
-              {(data?.sops?.length ?? 0) > 0 && (
-                <div>
-                  <div className="px-4 py-2 text-xs font-semibold text-foreground/40 uppercase tracking-wider border-b border-white/5">
-                    SOPs ({data!.sops.length})
-                  </div>
-                  {data!.sops.map((s) => (
-                    <button
-                      key={s.id}
-                      onClick={() => handleNavigate("/sop-bot")}
-                      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 text-left transition-colors"
-                    >
-                      <BookOpen size={16} className="text-green-400 shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm text-foreground truncate">{s.title}</div>
-                        <div className="text-xs text-foreground/40">{s.category}{s.tags ? ` · ${s.tags}` : ""}</div>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {/* Reports */}
-              {(data?.reports?.length ?? 0) > 0 && (
-                <div>
-                  <div className="px-4 py-2 text-xs font-semibold text-foreground/40 uppercase tracking-wider border-b border-white/5">
-                    Reports ({data!.reports.length})
-                  </div>
-                  {data!.reports.map((r) => (
-                    <button
-                      key={r.id}
-                      onClick={() => handleNavigate("/reports")}
-                      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 text-left transition-colors"
-                    >
-                      <FileText size={16} className="text-purple-400 shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm text-foreground truncate">{r.title}</div>
-                        <div className="text-xs text-foreground/40">{r.type} · {r.status}</div>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
+                );
+              })}
             </div>
 
             {/* Footer */}

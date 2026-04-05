@@ -3,6 +3,7 @@ import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
 import { usePdfExport } from "@/hooks/usePdfExport";
+import { useReportExport } from "@/hooks/useReportExport";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 type ReportType = "entity" | "individual" | "hrsa" | "affiliations";
@@ -500,6 +501,7 @@ function DdrsBuilder({
   const [subjectWebsite, setSubjectWebsite] = useState(initial?.subjectWebsite || "");
   const [subjectCountry, setSubjectCountry] = useState(initial?.region || "");
   const { exportToPdf, exporting } = usePdfExport();
+  const { exportDdrs } = useReportExport();
   const [reportDate, setReportDate] = useState(initial?.reportDate || new Date().toISOString().split("T")[0]);
   const [workflowStage, setWorkflowStage] = useState<WorkflowStage>(initial?.workflowStatus || "analyst_draft");
   const [activeView, setActiveView] = useState<"research" | "template">("research");
@@ -593,7 +595,14 @@ function DdrsBuilder({
           disabled={exporting}
           style={{ padding: "8px 14px", border: "1px solid #9c5fff", borderRadius: 8, background: "transparent", color: "#9c5fff", cursor: "pointer", fontSize: 13, fontWeight: 600 }}
         >
-          {exporting ? "⏳ Generating PDF..." : "📥 Export as PDF"}
+          {exporting ? "⏳ Generating PDF..." : "📥 Export as PDF (Screenshot)"}
+        </button>
+        <button
+          onClick={() => { if (savedId) exportDdrs.mutate({ id: savedId }); else toast.error("Save the report first"); }}
+          disabled={!savedId || exportDdrs.isPending}
+          style={{ padding: "8px 14px", border: "1px solid #a855f7", borderRadius: 8, background: "transparent", color: "#a855f7", cursor: !savedId ? "not-allowed" : "pointer", fontSize: 13, fontWeight: 600, opacity: !savedId ? 0.5 : 1 }}
+        >
+          {exportDdrs.isPending ? "⏳ Generating..." : "📄 Download PDF Report"}
         </button>
         {lastSaved && <span style={{ fontSize: 12, color: "#34a853" }}>✓ Saved {lastSaved.toLocaleTimeString()}</span>}
         <div style={{ flex: 1 }} />

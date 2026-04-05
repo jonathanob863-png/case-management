@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { SectionEditor } from "@/components/SectionEditor";
 import { Badge } from "@/components/ui/badge";
+import { useReportExport } from "@/hooks/useReportExport";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
@@ -339,6 +340,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
     onError: (e) => toast.error(e.message),
   });
 
+  const { exportOrp } = useReportExport();
   const exportDocsMut = trpc.orp.exportToGoogleDocs.useMutation({
     onSuccess: (data) => {
       toast.success("Exported to Google Docs — opening now");
@@ -499,6 +501,15 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
             disabled={exportDocsMut.isPending}
           >
             📄 Export to Docs
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-purple-500/50 text-purple-700 hover:bg-purple-50 text-xs gap-1"
+            onClick={() => exportOrp.mutate({ id: profile.id })}
+            disabled={exportOrp.isPending}
+          >
+            {exportOrp.isPending ? "⏳ Generating..." : "📥 Download PDF"}
           </Button>
         </div>
       </div>
