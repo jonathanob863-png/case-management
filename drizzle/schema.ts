@@ -1108,10 +1108,15 @@ export const automatedReports = mysqlTable("automated_reports", {
   title: varchar("title", { length: 512 }).notNull(),
   periodStart: varchar("periodStart", { length: 10 }).notNull(),
   periodEnd: varchar("periodEnd", { length: 10 }).notNull(),
-  status: mysqlEnum("status", ["generating", "ready", "sent", "archived"]).default("generating"),
+  status: mysqlEnum("status", ["generating", "draft", "ready", "approved", "sent", "rejected", "archived"]).default("generating"),
   content: longtext("content"),
   recipientEmails: text("recipientEmails"),
   generatedBy: varchar("generatedBy", { length: 256 }),
+  // Approval workflow
+  approvedBy: varchar("approvedBy", { length: 256 }),
+  approvedByEmail: varchar("approvedByEmail", { length: 320 }),
+  approvedAt: timestamp("approvedAt"),
+  rejectionReason: text("rejectionReason"),
   sentAt: timestamp("sentAt"),
   createdBy: int("createdBy"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
@@ -1794,3 +1799,20 @@ export const recapSchedules = mysqlTable("recap_schedules", {
 });
 export type RecapSchedule = typeof recapSchedules.$inferSelect;
 export type InsertRecapSchedule = typeof recapSchedules.$inferInsert;
+
+// ─── INQUIRIES (Contact Form Submissions) ────────────────────────────────────
+export const inquiries = mysqlTable("inquiries", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 256 }).notNull(),
+  email: varchar("email", { length: 320 }).notNull(),
+  company: varchar("company", { length: 256 }),
+  phone: varchar("phone", { length: 64 }),
+  message: text("message").notNull(),
+  source: varchar("source", { length: 64 }).default("landing_page"),
+  status: mysqlEnum("status", ["new", "contacted", "closed"]).default("new"),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type Inquiry = typeof inquiries.$inferSelect;
+export type InsertInquiry = typeof inquiries.$inferInsert;

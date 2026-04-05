@@ -1810,3 +1810,13 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Build DST-aware weekly recap automation system
 - [x] Add "Generate Now" button for ad-hoc report generation
 - [ ] Add Chart.js visualizations for WoW trends in reports
+
+## Approval Workflow, Contact Form, Colour Refresh (Apr 2026)
+- [x] Add approval workflow to automated reports (draft → approved → sent pipeline)
+- [x] Update automated_reports DB schema with approvalStatus, approvedBy, approvedAt fields
+- [x] Add approve/reject mutations to backend routers
+- [x] Update WeeklyRecap and AutomatedReports frontend with approval UI
+- [x] Add contact/inquiry form to landing page
+- [x] Create inquiries DB table and backend router
+- [x] Build contact form section on Landing page
+- [x] Refresh landing page colour scheme to be more distinctive

@@ -10,6 +10,8 @@ import {
   Clock, Database, MessageSquare, Layers
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
 import { useLocation } from "wouter";
 
 /* ─── Screenshots ──────────────────────────────────────────────────────────── */
@@ -143,6 +145,27 @@ export default function Landing() {
   const [scrolled, setScrolled] = useState(false);
   const [expandedWs, setExpandedWs] = useState<string | null>(null);
 
+  // Contact form state
+  const [contactName, setContactName] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactCompany, setContactCompany] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+  const [contactMessage, setContactMessage] = useState("");
+  const [contactSubmitted, setContactSubmitted] = useState(false);
+
+  const submitInquiry = trpc.inquiries.submit.useMutation({
+    onSuccess: () => {
+      setContactSubmitted(true);
+      setContactName(""); setContactEmail(""); setContactCompany(""); setContactPhone(""); setContactMessage("");
+    },
+    onError: (e: any) => toast.error("Failed to submit", { description: e.message }),
+  });
+
+  const handleContactSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    submitInquiry.mutate({ name: contactName, email: contactEmail, company: contactCompany || undefined, phone: contactPhone || undefined, message: contactMessage, source: "landing_page" });
+  };
+
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 40);
     window.addEventListener("scroll", handleScroll);
@@ -171,7 +194,7 @@ export default function Landing() {
       <header
         className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 sm:px-12 py-4 transition-all duration-300"
         style={{
-          background: scrolled ? "rgba(12,18,32,0.95)" : "transparent",
+          background: scrolled ? "rgba(6,10,18,0.96)" : "transparent",
           backdropFilter: scrolled ? "blur(16px)" : "none",
           borderBottom: scrolled ? "1px solid rgba(255,255,255,0.06)" : "1px solid transparent",
         }}
@@ -191,6 +214,7 @@ export default function Landing() {
           <a href="#workspaces" className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8" }}>Workspaces</a>
           <a href="#capabilities" className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8" }}>Capabilities</a>
           <a href="#depth" className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8" }}>How It Works</a>
+          <a href="#contact" className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8" }}>Contact</a>
         </nav>
 
         <div className="flex items-center gap-3">
@@ -199,9 +223,9 @@ export default function Landing() {
               onClick={handleGoToDashboard}
               className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold transition-all"
               style={{
-                background: "linear-gradient(135deg, #1d4ed8, #0891b2)",
+                background: "linear-gradient(135deg, #059669, #0d9488)",
                 color: "#fff",
-                boxShadow: "0 0 20px rgba(37,99,235,0.25)",
+                boxShadow: "0 0 20px rgba(5,150,105,0.3)",
               }}
             >
               Go to Dashboard <ArrowRight className="w-3.5 h-3.5" />
@@ -211,9 +235,9 @@ export default function Landing() {
               onClick={handleSignIn}
               className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold transition-all"
               style={{
-                background: "linear-gradient(135deg, #1d4ed8, #0891b2)",
+                background: "linear-gradient(135deg, #059669, #0d9488)",
                 color: "#fff",
-                boxShadow: "0 0 20px rgba(37,99,235,0.25)",
+                boxShadow: "0 0 20px rgba(5,150,105,0.3)",
               }}
             >
               Access Platform <ArrowRight className="w-3.5 h-3.5" />
@@ -226,7 +250,7 @@ export default function Landing() {
       <section
         className="relative flex flex-col items-center justify-center text-center px-6 pt-32 pb-24 sm:pt-40 sm:pb-32"
         style={{
-          background: "linear-gradient(170deg, #0c1220 0%, #111827 50%, #0f172a 100%)",
+          background: "linear-gradient(170deg, #060a12 0%, #0c1220 50%, #0a0f1a 100%)",
           minHeight: "90vh",
         }}
       >
@@ -237,13 +261,13 @@ export default function Landing() {
             backgroundSize: "60px 60px",
           }}
         />
-        <div className="absolute pointer-events-none" style={{ top: "-10%", left: "10%", width: 600, height: 600, borderRadius: "50%", background: "radial-gradient(circle, rgba(37,99,235,0.08) 0%, transparent 60%)" }} />
-        <div className="absolute pointer-events-none" style={{ bottom: "0", right: "10%", width: 500, height: 500, borderRadius: "50%", background: "radial-gradient(circle, rgba(8,145,178,0.06) 0%, transparent 60%)" }} />
+        <div className="absolute pointer-events-none" style={{ top: "-10%", left: "10%", width: 600, height: 600, borderRadius: "50%", background: "radial-gradient(circle, rgba(5,150,105,0.08) 0%, transparent 60%)" }} />
+        <div className="absolute pointer-events-none" style={{ bottom: "0", right: "10%", width: 500, height: 500, borderRadius: "50%", background: "radial-gradient(circle, rgba(245,158,11,0.05) 0%, transparent 60%)" }} />
 
         <div className="relative z-10 max-w-4xl mx-auto">
           <div
             className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-medium mb-10"
-            style={{ background: "rgba(59,130,246,0.08)", border: "1px solid rgba(59,130,246,0.2)", color: "#60a5fa" }}
+            style={{ background: "rgba(5,150,105,0.08)", border: "1px solid rgba(5,150,105,0.2)", color: "#34d399" }}
           >
             <Zap className="w-3 h-3" />
             Intelligence Operations Platform — 9 Workspaces · 116 Pages · 62 Routers
@@ -260,7 +284,7 @@ export default function Landing() {
             <span style={{ color: "#f1f5f9" }}>
               Decisive
             </span>{" "}
-            <span style={{ background: "linear-gradient(90deg, #3b82f6, #06b6d4)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
+            <span style={{ background: "linear-gradient(90deg, #10b981, #f59e0b)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
               Action.
             </span>
           </h1>
@@ -276,9 +300,9 @@ export default function Landing() {
               onClick={isAuthenticated ? handleGoToDashboard : handleSignIn}
               className="flex items-center gap-2 px-8 py-3.5 rounded-xl text-sm font-semibold transition-all"
               style={{
-                background: "linear-gradient(135deg, #1d4ed8, #0891b2)",
+                background: "linear-gradient(135deg, #059669, #0d9488)",
                 color: "#fff",
-                boxShadow: "0 4px 30px rgba(37,99,235,0.3)",
+                boxShadow: "0 4px 30px rgba(5,150,105,0.3)",
               }}
             >
               {isAuthenticated ? "Go to Dashboard" : "Access Platform"} <ArrowRight className="w-4 h-4" />
@@ -286,7 +310,7 @@ export default function Landing() {
             <button
               onClick={() => setLocation("/demo")}
               className="flex items-center gap-2 px-7 py-3.5 rounded-xl text-sm font-medium transition-all"
-              style={{ color: "#94a3b8", border: "1px solid rgba(255,255,255,0.1)", background: "rgba(255,255,255,0.03)" }}
+              style={{ color: "#94a3b8", border: "1px solid rgba(245,158,11,0.2)", background: "rgba(245,158,11,0.04)" }}
             >
               Interactive Demo <ChevronRight className="w-3.5 h-3.5" />
             </button>
@@ -303,7 +327,7 @@ export default function Landing() {
           </div>
         </div>
 
-        <div className="absolute bottom-0 left-0 right-0 h-32" style={{ background: "linear-gradient(to bottom, transparent, #ffffff)" }} />
+        <div className="absolute bottom-0 left-0 right-0 h-32" style={{ background: "linear-gradient(to bottom, transparent, #f8fafc)" }} />
       </section>
 
       {/* ── Built For ───────────────────────────────────────────────────────── */}
@@ -326,7 +350,7 @@ export default function Landing() {
       <section id="workspaces" className="py-24 px-6 sm:px-12" style={{ background: "#f8fafc" }}>
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
-            <p className="text-xs font-semibold tracking-[0.2em] mb-3" style={{ color: "#3b82f6" }}>
+            <p className="text-xs font-semibold tracking-[0.2em] mb-3" style={{ color: "#10b981" }}>
               WORKSPACES
             </p>
             <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ fontFamily: "'Sora', sans-serif", color: "#0f172a" }}>
@@ -422,9 +446,9 @@ export default function Landing() {
       </section>
 
       {/* ── Platform Statement ──────────────────────────────────────────────── */}
-      <section id="platform" className="py-24 px-6 sm:px-12" style={{ background: "#0f172a" }}>
+      <section id="platform" className="py-24 px-6 sm:px-12" style={{ background: "#0a0f1a" }}>
         <div className="max-w-4xl mx-auto text-center">
-          <div className="w-1 h-10 mx-auto mb-8 rounded-full" style={{ background: "linear-gradient(to bottom, #3b82f6, #06b6d4)" }} />
+          <div className="w-1 h-10 mx-auto mb-8 rounded-full" style={{ background: "linear-gradient(to bottom, #10b981, #f59e0b)" }} />
           <h2
             className="text-2xl sm:text-3xl lg:text-4xl font-bold leading-relaxed"
             style={{ fontFamily: "'Sora', sans-serif", color: "#e2e8f0" }}
@@ -439,7 +463,7 @@ export default function Landing() {
       <section id="depth" className="py-24 px-6 sm:px-12" style={{ background: "#ffffff" }}>
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
-            <p className="text-xs font-semibold tracking-[0.2em] mb-3" style={{ color: "#3b82f6" }}>
+            <p className="text-xs font-semibold tracking-[0.2em] mb-3" style={{ color: "#10b981" }}>
               HOW IT WORKS
             </p>
             <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ fontFamily: "'Sora', sans-serif", color: "#0f172a" }}>
@@ -521,7 +545,7 @@ export default function Landing() {
       <section id="capabilities" className="py-24 px-6 sm:px-12" style={{ background: "#f8fafc" }}>
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
-            <p className="text-xs font-semibold tracking-[0.2em] mb-3" style={{ color: "#3b82f6" }}>
+            <p className="text-xs font-semibold tracking-[0.2em] mb-3" style={{ color: "#10b981" }}>
               PLATFORM-WIDE CAPABILITIES
             </p>
             <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ fontFamily: "'Sora', sans-serif", color: "#0f172a" }}>
@@ -539,9 +563,9 @@ export default function Landing() {
                 <div key={cap.title} className="p-6 rounded-xl" style={{ background: "#ffffff", border: "1px solid #e2e8f0" }}>
                   <div
                     className="w-10 h-10 rounded-lg flex items-center justify-center mb-4"
-                    style={{ background: "rgba(59,130,246,0.08)", border: "1px solid rgba(59,130,246,0.15)" }}
+                    style={{ background: "rgba(5,150,105,0.08)", border: "1px solid rgba(5,150,105,0.15)" }}
                   >
-                    <Icon className="w-5 h-5" style={{ color: "#3b82f6" }} />
+                    <Icon className="w-5 h-5" style={{ color: "#10b981" }} />
                   </div>
                   <h3 className="text-sm font-bold mb-2" style={{ color: "#0f172a" }}>{cap.title}</h3>
                   <p className="text-xs leading-relaxed" style={{ color: "#64748b" }}>{cap.desc}</p>
@@ -567,9 +591,9 @@ export default function Landing() {
               onClick={isAuthenticated ? handleGoToDashboard : handleSignIn}
               className="flex items-center gap-2 px-8 py-3.5 rounded-xl text-sm font-semibold transition-all"
               style={{
-                background: "linear-gradient(135deg, #1d4ed8, #0891b2)",
+                background: "linear-gradient(135deg, #059669, #0d9488)",
                 color: "#fff",
-                boxShadow: "0 4px 30px rgba(37,99,235,0.25)",
+                boxShadow: "0 4px 30px rgba(5,150,105,0.25)",
               }}
             >
               {isAuthenticated ? "Go to Dashboard" : "Access Platform"} <ArrowRight className="w-4 h-4" />
@@ -585,8 +609,135 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* ── Contact Form ─────────────────────────────────────────────────── */}
+      <section id="contact" className="py-24 px-6 sm:px-12" style={{ background: "#0a0f1a" }}>
+        <div className="max-w-4xl mx-auto">
+          <div className="grid md:grid-cols-2 gap-12 items-start">
+            {/* Left: Info */}
+            <div>
+              <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ fontFamily: "'Sora', sans-serif", color: "#f1f5f9" }}>
+                Get in Touch
+              </h2>
+              <p className="text-base mb-8" style={{ color: "#94a3b8" }}>
+                Interested in TriveraCore for your team? Fill out the form and we'll schedule a walkthrough tailored to your operations.
+              </p>
+              <div className="space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-lg flex items-center justify-center" style={{ background: "rgba(5,150,105,0.1)" }}>
+                    <MessageSquare className="h-5 w-5" style={{ color: "#10b981" }} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium" style={{ color: "#e2e8f0" }}>Personalised Demo</p>
+                    <p className="text-xs" style={{ color: "#64748b" }}>We'll walk through the workspaces relevant to your team</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-lg flex items-center justify-center" style={{ background: "rgba(245,158,11,0.1)" }}>
+                    <Clock className="h-5 w-5" style={{ color: "#f59e0b" }} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium" style={{ color: "#e2e8f0" }}>Quick Response</p>
+                    <p className="text-xs" style={{ color: "#64748b" }}>We typically respond within 24 hours</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-lg flex items-center justify-center" style={{ background: "rgba(5,150,105,0.1)" }}>
+                    <Lock className="h-5 w-5" style={{ color: "#10b981" }} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium" style={{ color: "#e2e8f0" }}>Confidential</p>
+                    <p className="text-xs" style={{ color: "#64748b" }}>Your information is handled with strict confidentiality</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Form */}
+            <div className="rounded-2xl p-6 sm:p-8" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
+              {contactSubmitted ? (
+                <div className="text-center py-8">
+                  <div className="h-14 w-14 rounded-full mx-auto mb-4 flex items-center justify-center" style={{ background: "rgba(34,197,94,0.15)" }}>
+                    <CheckCircle2 className="h-7 w-7" style={{ color: "#22c55e" }} />
+                  </div>
+                  <h3 className="text-xl font-bold mb-2" style={{ color: "#f1f5f9" }}>Thank you!</h3>
+                  <p className="text-sm" style={{ color: "#94a3b8" }}>We've received your inquiry and will be in touch shortly.</p>
+                  <button onClick={() => setContactSubmitted(false)} className="mt-6 text-sm font-medium" style={{ color: "#10b981" }}>Send another message</button>
+                </div>
+              ) : (
+                <form onSubmit={handleContactSubmit} className="space-y-4">
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-medium mb-1.5" style={{ color: "#94a3b8" }}>Name *</label>
+                      <input
+                        required value={contactName} onChange={(e) => setContactName(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-lg text-sm outline-none transition-colors"
+                        style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "#f1f5f9" }}
+                        placeholder="Your name"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium mb-1.5" style={{ color: "#94a3b8" }}>Email *</label>
+                      <input
+                        required type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-lg text-sm outline-none transition-colors"
+                        style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "#f1f5f9" }}
+                        placeholder="you@company.com"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-medium mb-1.5" style={{ color: "#94a3b8" }}>Company</label>
+                      <input
+                        value={contactCompany} onChange={(e) => setContactCompany(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-lg text-sm outline-none transition-colors"
+                        style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "#f1f5f9" }}
+                        placeholder="Company name"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium mb-1.5" style={{ color: "#94a3b8" }}>Phone</label>
+                      <input
+                        value={contactPhone} onChange={(e) => setContactPhone(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-lg text-sm outline-none transition-colors"
+                        style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "#f1f5f9" }}
+                        placeholder="+44 7xxx xxx xxx"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium mb-1.5" style={{ color: "#94a3b8" }}>Message *</label>
+                    <textarea
+                      required value={contactMessage} onChange={(e) => setContactMessage(e.target.value)}
+                      rows={4}
+                      className="w-full px-3.5 py-2.5 rounded-lg text-sm outline-none transition-colors resize-none"
+                      style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "#f1f5f9" }}
+                      placeholder="Tell us about your team and what you're looking for..."
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={submitInquiry.isPending}
+                    className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold transition-all"
+                    style={{
+                      background: "linear-gradient(135deg, #059669, #0d9488)",
+                      color: "#fff",
+                      opacity: submitInquiry.isPending ? 0.7 : 1,
+                    }}
+                  >
+                    {submitInquiry.isPending ? "Sending..." : "Send Inquiry"}
+                    {!submitInquiry.isPending && <ArrowRight className="w-4 h-4" />}
+                  </button>
+                  <p className="text-xs text-center" style={{ color: "#475569" }}>Your information is kept confidential and never shared.</p>
+                </form>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ── Footer ──────────────────────────────────────────────────────────── */}
-      <footer className="py-12 px-6 sm:px-12" style={{ background: "#0f172a", borderTop: "1px solid rgba(255,255,255,0.06)" }}>
+      <footer className="py-12 px-6 sm:px-12" style={{ background: "#060a12", borderTop: "1px solid rgba(16,185,129,0.08)" }}>
         <div className="max-w-6xl mx-auto">
           <div className="flex flex-col md:flex-row items-start justify-between gap-10 mb-10">
             <div>

@@ -19,8 +19,8 @@ interface TcBadgeProps {
  */
 export function TcBadge({
   size = 32,
-  colorStart = "#1d4ed8",
-  colorEnd = "#0891b2",
+  colorStart = "#059669",
+  colorEnd = "#0d9488",
   className = "",
   variant = "gradient",
 }: TcBadgeProps) {

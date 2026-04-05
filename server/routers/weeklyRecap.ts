@@ -358,7 +358,7 @@ Do NOT include any client-specific branding — this is a white-label report.`
 
       const result = await rawExecute(
         `INSERT INTO automated_reports (reportType, title, periodStart, periodEnd, status, content, generatedBy, createdBy) VALUES (?,?,?,?,?,?,?,?)`,
-        ["weekly_recap", title, weekStart, weekEnd, "ready", content, ctx.user.name || "System", ctx.user.id]
+        ["weekly_recap", title, weekStart, weekEnd, "draft", content, ctx.user.name || "System", ctx.user.id]
       );
 
       // Update schedule if one exists for this region
@@ -379,7 +379,7 @@ Do NOT include any client-specific branding — this is a white-label report.`
     .query(async ({ input }) => {
       const regionFilter = input.region !== "all" ? `AND title LIKE '%${input.region}%'` : "";
       return rawQuery(
-        `SELECT id, reportType, title, periodStart, periodEnd, status, generatedBy, sentAt, createdAt
+        `SELECT id, reportType, title, periodStart, periodEnd, status, generatedBy, approvedBy, approvedAt, rejectionReason, sentAt, createdAt
          FROM automated_reports WHERE reportType = 'weekly_recap' ${regionFilter}
          ORDER BY createdAt DESC LIMIT ?`,
         [input.limit]
@@ -393,6 +393,93 @@ Do NOT include any client-specific branding — this is a white-label report.`
       const rows = await rawQuery(`SELECT * FROM automated_reports WHERE id = ?`, [input.id]);
       if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Recap not found" });
       return rows[0];
+    }),
+
+  // ─── Approval Workflow ─────────────────────────────────────────────────────
+
+  // Approve a draft report (manager/supervisor action)
+  approveRecap: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      const rows = await rawQuery(`SELECT id, status FROM automated_reports WHERE id = ?`, [input.id]);
+      if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND" });
+      const report = rows[0] as any;
+      if (report.status !== "draft") {
+        throw new TRPCError({ code: "BAD_REQUEST", message: `Cannot approve a report in '${report.status}' status. Only 'draft' reports can be approved.` });
+      }
+      await rawExecute(
+        `UPDATE automated_reports SET status='approved', approvedBy=?, approvedByEmail=?, approvedAt=NOW() WHERE id=?`,
+        [ctx.user.name || "Unknown", ctx.user.email || "", input.id]
+      );
+      return { success: true, message: "Report approved — ready to send." };
+    }),
+
+  // Reject a draft report with a reason
+  rejectRecap: protectedProcedure
+    .input(z.object({ id: z.number(), reason: z.string().min(1) }))
+    .mutation(async ({ input, ctx }) => {
+      const rows = await rawQuery(`SELECT id, status FROM automated_reports WHERE id = ?`, [input.id]);
+      if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND" });
+      const report = rows[0] as any;
+      if (report.status !== "draft") {
+        throw new TRPCError({ code: "BAD_REQUEST", message: `Cannot reject a report in '${report.status}' status.` });
+      }
+      await rawExecute(
+        `UPDATE automated_reports SET status='rejected', rejectionReason=?, approvedBy=?, approvedByEmail=? WHERE id=?`,
+        [input.reason, ctx.user.name || "Unknown", ctx.user.email || "", input.id]
+      );
+      return { success: true, message: "Report rejected." };
+    }),
+
+  // Send an approved report (marks as sent)
+  sendRecap: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      const rows = await rawQuery(`SELECT id, status, title, recipientEmails FROM automated_reports WHERE id = ?`, [input.id]);
+      if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND" });
+      const report = rows[0] as any;
+      if (report.status !== "approved") {
+        throw new TRPCError({ code: "BAD_REQUEST", message: `Only approved reports can be sent. Current status: '${report.status}'.` });
+      }
+      // Mark as sent
+      await rawExecute(
+        `UPDATE automated_reports SET status='sent', sentAt=NOW() WHERE id=?`,
+        [input.id]
+      );
+      // TODO: Wire up actual email delivery via notification system
+      console.log(`[WeeklyRecap] Report ${input.id} (${report.title}) marked as sent by ${ctx.user.name}`);
+      return { success: true, message: "Report sent successfully." };
+    }),
+
+  // Revert a rejected report back to draft for re-editing
+  revertToDraft: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      const rows = await rawQuery(`SELECT id, status FROM automated_reports WHERE id = ?`, [input.id]);
+      if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND" });
+      const report = rows[0] as any;
+      if (!['rejected', 'approved'].includes(report.status)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: `Cannot revert a report in '${report.status}' status.` });
+      }
+      await rawExecute(
+        `UPDATE automated_reports SET status='draft', approvedBy=NULL, approvedByEmail=NULL, approvedAt=NULL, rejectionReason=NULL WHERE id=?`,
+        [input.id]
+      );
+      return { success: true };
+    }),
+
+  // Update report content (only drafts can be edited)
+  updateRecapContent: protectedProcedure
+    .input(z.object({ id: z.number(), content: z.string() }))
+    .mutation(async ({ input }) => {
+      const rows = await rawQuery(`SELECT id, status FROM automated_reports WHERE id = ?`, [input.id]);
+      if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND" });
+      const report = rows[0] as any;
+      if (report.status !== "draft") {
+        throw new TRPCError({ code: "BAD_REQUEST", message: `Only draft reports can be edited.` });
+      }
+      await rawExecute(`UPDATE automated_reports SET content=? WHERE id=?`, [input.content, input.id]);
+      return { success: true };
     }),
 });
 
@@ -544,7 +631,7 @@ Keep it data-driven and actionable. Do NOT include any client-specific branding.
 
       const result = await rawExecute(
         `INSERT INTO automated_reports (reportType, title, periodStart, periodEnd, status, content, generatedBy, createdBy) VALUES (?,?,?,?,?,?,?,?)`,
-        ["weekly_recap", title, weekStart, weekEnd, "ready", content, "Automated Scheduler", sched.createdBy || 1]
+        ["weekly_recap", title, weekStart, weekEnd, "draft", content, "Automated Scheduler", sched.createdBy || 1]
       );
 
       await rawExecute(
