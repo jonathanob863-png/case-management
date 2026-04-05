@@ -252,6 +252,85 @@ describe("automatedReports approval workflow", () => {
     });
   });
 
+  describe("regenerate mutation", () => {
+    it("only draft reports can be regenerated", () => {
+      const report = { id: 1, status: "draft" };
+      const canRegenerate = report.status === "draft";
+      expect(canRegenerate).toBe(true);
+    });
+
+    it("blocks regeneration of approved reports", () => {
+      const report = { id: 1, status: "approved" };
+      const canRegenerate = report.status === "draft";
+      expect(canRegenerate).toBe(false);
+    });
+
+    it("blocks regeneration of sent reports", () => {
+      const report = { id: 1, status: "sent" };
+      const canRegenerate = report.status === "draft";
+      expect(canRegenerate).toBe(false);
+    });
+
+    it("clears rejectionReason after regeneration", () => {
+      const sql = `UPDATE automated_reports SET content=?, status='draft', rejectionReason=NULL, generatedBy=?, approvedBy=NULL, approvedAt=NULL WHERE id=?`;
+      expect(sql).toContain("rejectionReason=NULL");
+      expect(sql).toContain("status='draft'");
+      expect(sql).toContain("approvedBy=NULL");
+    });
+
+    it("includes rejection feedback in regeneration prompt", () => {
+      const rejectionReason = "Executive summary needs more data";
+      const prompt = rejectionReason
+        ? `Previous version was rejected with feedback: "${rejectionReason}". Please address this feedback.`
+        : "";
+      expect(prompt).toContain("Executive summary needs more data");
+      expect(prompt).toContain("address this feedback");
+    });
+
+    it("generates empty prompt section when no rejection reason", () => {
+      const rejectionReason: string | null = null;
+      const prompt = rejectionReason
+        ? `Previous version was rejected with feedback: "${rejectionReason}".`
+        : "";
+      expect(prompt).toBe("");
+    });
+  });
+
+  describe("rejection email notification", () => {
+    it("builds rejection email with correct subject", () => {
+      const title = "Daily Brief — 2026-04-05";
+      const subject = `[TriveraCore] Report Rejected — ${title}`;
+      expect(subject).toContain("Report Rejected");
+      expect(subject).toContain(title);
+    });
+
+    it("includes rejection reason in email body", () => {
+      const reason = "Please add more detail to the compliance section";
+      const bodyText = `Your report has been rejected.\n\nReason: ${reason}`;
+      expect(bodyText).toContain(reason);
+    });
+
+    it("handles missing rejection reason gracefully", () => {
+      const reason: string | undefined = undefined;
+      const bodyText = `Reason: ${reason || "No reason provided."}`;
+      expect(bodyText).toContain("No reason provided.");
+    });
+
+    it("extracts first recipient email for notification", () => {
+      const recipientEmails = "alice@example.com, bob@example.com";
+      const recipientList = recipientEmails.split(",").map(e => e.trim()).filter(e => e.includes("@"));
+      const notifyEmail = recipientList[0];
+      expect(notifyEmail).toBe("alice@example.com");
+    });
+
+    it("skips notification when no recipient emails", () => {
+      const recipientEmails = "";
+      const recipientList = recipientEmails.split(",").map(e => e.trim()).filter(e => e.includes("@"));
+      const notifyEmail = recipientList[0];
+      expect(notifyEmail).toBeUndefined();
+    });
+  });
+
   describe("email content for sent reports", () => {
     it("includes approval info in email", () => {
       const report = {

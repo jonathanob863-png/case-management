@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import {
   FileText, Calendar, BarChart2, TrendingUp, Plus, Eye, Archive,
-  Loader2, Send, Trash2, CheckCircle, XCircle, Clock, ShieldCheck, AlertTriangle
+  Loader2, Send, Trash2, CheckCircle, XCircle, Clock, ShieldCheck, AlertTriangle, RefreshCw
 } from "lucide-react";
 import { Streamdown } from "streamdown";
 
@@ -109,6 +109,11 @@ export default function AutomatedReports() {
 
   const deleteMutation = trpc.automatedReports.delete.useMutation({
     onSuccess: () => { toast.success("Report deleted"); refetch(); },
+  });
+
+  const regenerateMutation = trpc.automatedReports.regenerate.useMutation({
+    onSuccess: (d: any) => { toast.success(d.message || "Report regenerated"); refetch(); },
+    onError: (e: any) => toast.error("Regeneration failed", { description: e.message }),
   });
 
   const handleGenerate = () => {
@@ -234,9 +239,16 @@ export default function AutomatedReports() {
                         <Eye className="h-4 w-4" />
                       </Button>
 
-                      {/* Draft: Approve or Reject */}
+                      {/* Draft: Approve, Reject, or Regenerate */}
                       {report.status === "draft" && (
                         <>
+                          {report.rejectionReason && (
+                            <Button variant="ghost" size="sm" className="text-amber-400 hover:text-amber-300"
+                              onClick={() => regenerateMutation.mutate({ id: report.id })} title="Regenerate (address feedback)"
+                              disabled={regenerateMutation.isPending}>
+                              {regenerateMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                            </Button>
+                          )}
                           <Button variant="ghost" size="sm" className="text-emerald-400 hover:text-emerald-300"
                             onClick={() => approveMutation.mutate({ id: report.id })} title="Approve"
                             disabled={approveMutation.isPending}>
@@ -395,6 +407,14 @@ export default function AutomatedReports() {
             <div className="flex justify-end gap-2 pt-4 border-t border-border mt-4">
               {viewReport.status === "draft" && (
                 <>
+                  {viewReport.rejectionReason && (
+                    <Button variant="outline" className="text-amber-400 border-amber-500/30"
+                      onClick={() => { regenerateMutation.mutate({ id: viewReport.id }); setViewReport(null); }}
+                      disabled={regenerateMutation.isPending}>
+                      {regenerateMutation.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-2" />}
+                      Regenerate
+                    </Button>
+                  )}
                   <Button variant="outline" className="text-red-400 border-red-500/30"
                     onClick={() => { setRejectDialogId(viewReport.id); setRejectReason(""); }}>
                     <XCircle className="h-4 w-4 mr-2" />Reject

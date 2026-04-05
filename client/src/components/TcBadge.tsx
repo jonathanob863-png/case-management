@@ -15,7 +15,8 @@ interface TcBadgeProps {
 
 /**
  * TriveraCore "TC" monogram badge.
- * Renders an inline SVG — no external assets required.
+ * Geometric hexagonal shield with interlocking T/C letterforms.
+ * Uses Space Grotesk for a distinctive, technical feel.
  */
 export function TcBadge({
   size = 32,
@@ -26,6 +27,10 @@ export function TcBadge({
 }: TcBadgeProps) {
   const id = React.useId();
   const gradId = `tc-grad-${id}`;
+  const glowId = `tc-glow-${id}`;
+
+  // Hexagonal shield path (slightly rounded, asymmetric for character)
+  const shieldPath = "M20 1 L36 8 L38 24 L28 37 L12 37 L2 24 L4 8 Z";
 
   if (variant === "outline") {
     return (
@@ -38,28 +43,34 @@ export function TcBadge({
         className={className}
         aria-label="TriveraCore badge"
       >
-        <rect
-          x="1.5"
-          y="1.5"
-          width="37"
-          height="37"
-          rx="8"
+        <path
+          d={shieldPath}
           stroke={colorStart}
-          strokeWidth="2"
+          strokeWidth="1.5"
+          fill="none"
+          strokeLinejoin="round"
+        />
+        {/* T crossbar */}
+        <rect x="11" y="12" width="18" height="2.5" rx="0.5" fill={colorStart} />
+        {/* T stem */}
+        <rect x="18.5" y="14.5" width="3" height="10" rx="0.5" fill={colorStart} />
+        {/* C arc */}
+        <path
+          d="M28 22 C28 17, 24 14.5, 20 14.5"
+          stroke={colorStart}
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          fill="none"
+          opacity="0"
+        />
+        {/* Stylised C as underline sweep */}
+        <path
+          d="M28 28 C24 32, 14 32, 12 26"
+          stroke={colorStart}
+          strokeWidth="2.5"
+          strokeLinecap="round"
           fill="none"
         />
-        <text
-          x="20"
-          y="26.5"
-          textAnchor="middle"
-          fontFamily="'Sora', 'Inter', system-ui, sans-serif"
-          fontWeight="800"
-          fontSize="18"
-          letterSpacing="1"
-          fill={colorStart}
-        >
-          TC
-        </text>
       </svg>
     );
   }
@@ -75,24 +86,24 @@ export function TcBadge({
         className={className}
         aria-label="TriveraCore badge"
       >
-        <rect width="40" height="40" rx="9" fill={colorStart} />
-        <text
-          x="20"
-          y="26.5"
-          textAnchor="middle"
-          fontFamily="'Sora', 'Inter', system-ui, sans-serif"
-          fontWeight="800"
-          fontSize="18"
-          letterSpacing="1"
-          fill="white"
-        >
-          TC
-        </text>
+        <path d={shieldPath} fill={colorStart} strokeLinejoin="round" />
+        {/* T crossbar */}
+        <rect x="11" y="12" width="18" height="2.5" rx="0.5" fill="white" />
+        {/* T stem */}
+        <rect x="18.5" y="14.5" width="3" height="10" rx="0.5" fill="white" />
+        {/* Stylised C sweep */}
+        <path
+          d="M28 28 C24 32, 14 32, 12 26"
+          stroke="white"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          fill="none"
+        />
       </svg>
     );
   }
 
-  // Default: gradient
+  // Default: gradient with glow
   return (
     <svg
       width={size}
@@ -108,20 +119,32 @@ export function TcBadge({
           <stop offset="0%" stopColor={colorStart} />
           <stop offset="100%" stopColor={colorEnd} />
         </linearGradient>
+        <filter id={glowId} x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="1" />
+        </filter>
       </defs>
-      <rect width="40" height="40" rx="9" fill={`url(#${gradId})`} />
-      <text
-        x="20"
-        y="26.5"
-        textAnchor="middle"
-        fontFamily="'Sora', 'Inter', system-ui, sans-serif"
-        fontWeight="800"
-        fontSize="18"
-        letterSpacing="1"
-        fill="white"
-      >
-        TC
-      </text>
+
+      {/* Subtle glow behind shield */}
+      <path d={shieldPath} fill={`url(#${gradId})`} opacity="0.15" filter={`url(#${glowId})`} />
+
+      {/* Main shield */}
+      <path d={shieldPath} fill={`url(#${gradId})`} strokeLinejoin="round" />
+
+      {/* T crossbar */}
+      <rect x="11" y="12" width="18" height="2.5" rx="0.5" fill="white" fillOpacity="0.95" />
+      {/* T stem */}
+      <rect x="18.5" y="14.5" width="3" height="10" rx="0.5" fill="white" fillOpacity="0.95" />
+      {/* Stylised C sweep — curves under the T */}
+      <path
+        d="M28 28 C24 32, 14 32, 12 26"
+        stroke="white"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        fill="none"
+        opacity="0.95"
+      />
+      {/* Small accent dot — top right of shield */}
+      <circle cx="32" cy="11" r="1.5" fill="white" fillOpacity="0.6" />
     </svg>
   );
 }

@@ -415,7 +415,7 @@ export default function AdminConsole() {
         <div className="flex items-center gap-3">
           <TcBadge size={32} colorStart="#7c3aed" colorEnd="#2563eb" />
           <div>
-            <div className="text-sm font-bold tracking-widest" style={{ fontFamily: "'Sora', sans-serif", letterSpacing: "0.15em" }}>
+            <div className="text-sm font-bold tracking-widest" style={{ fontFamily: "'Space Grotesk', sans-serif", letterSpacing: "0.15em" }}>
               TriveraCore
             </div>
             <div className="text-xs" style={{ color: "#475569" }}>Admin Console</div>
@@ -442,7 +442,7 @@ export default function AdminConsole() {
 
       {/* Page header */}
       <div className="px-8 pt-8 pb-4">
-        <h1 className="text-2xl font-bold mb-1" style={{ fontFamily: "'Sora', sans-serif" }}>
+        <h1 className="text-2xl font-bold mb-1" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
           Admin Console
         </h1>
         <p className="text-sm" style={{ color: "#475569" }}>
@@ -496,7 +496,7 @@ export default function AdminConsole() {
                       <span className="text-xs" style={{ color: "#475569" }}>{m.label}</span>
                       <Icon className="w-4 h-4" style={{ color: m.color }} />
                     </div>
-                    <div className="text-2xl font-bold" style={{ color: m.color, fontFamily: "'Sora', sans-serif" }}>
+                    <div className="text-2xl font-bold" style={{ color: m.color, fontFamily: "'Space Grotesk', sans-serif" }}>
                       {m.value}
                     </div>
                   </div>

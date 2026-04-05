@@ -487,15 +487,21 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
   const [selectedType, setSelectedType] = useState<string>("");
   const [form, setForm] = useState({
     subjectName: "", subjectType: "Individual", subjectNationality: "", subjectRegion: "EU/EEA",
-    requesterName: "", requesterEmail: "", requesterTeam: "",
+    requesterName: "", requesterEmail: "", requesterTeam: "", requesterPhone: "",
     gdprLawfulBasis: "", gdprPurpose: "", gdprRetentionDays: 90, gdprConfirmed: false,
     priority: "medium", description: "", deadline: "", location: "",
+    // Delivery preferences
+    deliveryMethod: "email_report" as string,
+    deliveryFrequency: "one_time" as string,
+    deliveryRecipients: "",
+    dateNeeded: "",
+    additionalNotes: "",
   });
 
   const { data: gdprOptions } = trpc.serviceRequests.getGdprOptions.useQuery({ region: form.subjectRegion });
   const { data: assignSuggestion, isLoading: assignLoading } = trpc.serviceRequests.getAutoAssignSuggestion.useQuery(
     { requestType: selectedType, subjectRegion: form.subjectRegion },
-    { enabled: step === 4 && !!selectedType }
+    { enabled: step === 5 && !!selectedType }
   );
 
   const createMutation = trpc.serviceRequests.create.useMutation({
@@ -533,10 +539,17 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
       requesterName: form.requesterName,
       requesterEmail: form.requesterEmail,
       requesterDepartment: form.requesterTeam || undefined,
+      requesterPhone: form.requesterPhone || undefined,
       gdprLawfulBasis: form.gdprLawfulBasis || undefined,
       gdprRetentionDays: form.gdprRetentionDays,
       gdprConfirmed: form.gdprConfirmed,
       assignedAnalystName: assignSuggestion?.analyst?.name || undefined,
+      // Delivery preferences
+      deliveryMethod: form.deliveryMethod as any,
+      deliveryFrequency: form.deliveryFrequency as any,
+      deliveryRecipients: form.deliveryRecipients || undefined,
+      dateNeeded: form.dateNeeded || undefined,
+      additionalNotes: form.additionalNotes || undefined,
     });
   };
 
@@ -544,6 +557,7 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
     if (step === 1) return !!selectedType;
     if (step === 2) return !!form.requesterName && !!form.requesterEmail && (!requiresSubject || !!form.subjectName);
     if (step === 3) return !requiresGdpr || (!!form.gdprLawfulBasis && !!form.gdprPurpose && form.gdprConfirmed);
+    if (step === 4) return true; // delivery prefs are optional
     return true;
   };
 
@@ -554,13 +568,13 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
           <DialogTitle className="text-foreground">New Service Request</DialogTitle>
           {/* Step indicator */}
           <div className="flex items-center gap-2 mt-3">
-            {["Service Type", "Subject & Requester", "GDPR Compliance", "Review & Submit"].map((label, i) => (
+            {["Service", "Details", "GDPR", "Delivery", "Review"].map((label, i) => (
               <div key={i} className="flex items-center gap-1">
                 <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${step > i + 1 ? "bg-green-500 text-foreground" : step === i + 1 ? "bg-blue-500 text-foreground" : "bg-muted text-muted-foreground"}`}>
                   {step > i + 1 ? "✓" : i + 1}
                 </div>
                 <span className={`text-xs hidden sm:block ${step === i + 1 ? "text-foreground" : "text-muted-foreground"}`}>{label}</span>
-                {i < 3 && <ChevronRight className="h-3 w-3 text-muted-foreground" />}
+                {i < 4 && <ChevronRight className="h-3 w-3 text-muted-foreground" />}
               </div>
             ))}
           </div>
@@ -748,8 +762,69 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
             </div>
           )}
 
-          {/* Step 4: Review & Auto-Assign */}
+          {/* Step 4: Delivery Preferences & Scheduling */}
           {step === 4 && (
+            <div className="space-y-4">
+              <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
+                <p className="text-primary text-sm font-medium flex items-center gap-2"><FileText className="h-4 w-4" />Delivery Preferences</p>
+                <p className="text-muted-foreground text-xs mt-1">How would you like to receive the results of this request?</p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-muted-foreground text-xs">Delivery Method</Label>
+                  <Select value={form.deliveryMethod} onValueChange={v => setForm(f => ({ ...f, deliveryMethod: v }))}>
+                    <SelectTrigger className="bg-muted border-border text-foreground"><SelectValue /></SelectTrigger>
+                    <SelectContent className="bg-card border-border">
+                      <SelectItem value="email_report">Email Report (PDF/Doc)</SelectItem>
+                      <SelectItem value="google_docs">Google Docs / Slides</SelectItem>
+                      <SelectItem value="dashboard_only">Dashboard Only</SelectItem>
+                      <SelectItem value="presentation">Presentation Deck</SelectItem>
+                      <SelectItem value="monitoring_alerts">Monitoring Alerts</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-muted-foreground text-xs">Update Frequency</Label>
+                  <Select value={form.deliveryFrequency} onValueChange={v => setForm(f => ({ ...f, deliveryFrequency: v }))}>
+                    <SelectTrigger className="bg-muted border-border text-foreground"><SelectValue /></SelectTrigger>
+                    <SelectContent className="bg-card border-border">
+                      <SelectItem value="one_time">One-Time Delivery</SelectItem>
+                      <SelectItem value="daily">Daily Updates</SelectItem>
+                      <SelectItem value="weekly">Weekly Updates</SelectItem>
+                      <SelectItem value="monthly">Monthly Updates</SelectItem>
+                      <SelectItem value="ongoing">Ongoing / Continuous</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-muted-foreground text-xs">Date Needed By</Label>
+                  <Input type="date" value={form.dateNeeded} onChange={e => setForm(f => ({ ...f, dateNeeded: e.target.value }))} className="bg-muted border-border text-foreground" />
+                </div>
+                <div>
+                  <Label className="text-muted-foreground text-xs">Contact Phone (optional)</Label>
+                  <Input value={form.requesterPhone} onChange={e => setForm(f => ({ ...f, requesterPhone: e.target.value }))} placeholder="+44 7XXX XXXXXX" className="bg-muted border-border text-foreground" />
+                </div>
+              </div>
+
+              <div>
+                <Label className="text-muted-foreground text-xs">Additional Report Recipients</Label>
+                <Input value={form.deliveryRecipients} onChange={e => setForm(f => ({ ...f, deliveryRecipients: e.target.value }))} placeholder="email1@company.com, email2@company.com" className="bg-muted border-border text-foreground" />
+                <p className="text-muted-foreground text-[10px] mt-1">Comma-separated email addresses who should also receive the deliverables</p>
+              </div>
+
+              <div>
+                <Label className="text-muted-foreground text-xs">Additional Notes</Label>
+                <Textarea value={form.additionalNotes} onChange={e => setForm(f => ({ ...f, additionalNotes: e.target.value }))} placeholder="Any special formatting requirements, distribution restrictions, or additional context..." className="bg-muted border-border text-foreground" rows={3} />
+              </div>
+            </div>
+          )}
+
+          {/* Step 5: Review & Auto-Assign */}
+          {step === 5 && (
             <div className="space-y-4">
               <div className="p-3 rounded-lg bg-muted/50 border border-border/50">
                 <p className="text-muted-foreground text-xs mb-2 font-medium uppercase tracking-wide">Request Summary</p>
@@ -760,6 +835,11 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
                   <div className="flex gap-2"><span className="text-muted-foreground w-32">Priority:</span><span className="text-foreground capitalize">{form.priority}</span></div>
                   {form.deadline && <div className="flex gap-2"><span className="text-muted-foreground w-32">Deadline:</span><span className="text-foreground">{form.deadline}</span></div>}
                   {form.gdprConfirmed && <div className="flex gap-2"><span className="text-muted-foreground w-32">GDPR:</span><span className="text-green-400">Confirmed — {form.gdprLawfulBasis?.replace(/_/g, " ")}</span></div>}
+                  <div className="flex gap-2"><span className="text-muted-foreground w-32">Delivery:</span><span className="text-foreground capitalize">{form.deliveryMethod.replace(/_/g, " ")}</span></div>
+                  <div className="flex gap-2"><span className="text-muted-foreground w-32">Frequency:</span><span className="text-foreground capitalize">{form.deliveryFrequency.replace(/_/g, " ")}</span></div>
+                  {form.dateNeeded && <div className="flex gap-2"><span className="text-muted-foreground w-32">Date Needed:</span><span className="text-foreground">{form.dateNeeded}</span></div>}
+                  {form.requesterPhone && <div className="flex gap-2"><span className="text-muted-foreground w-32">Phone:</span><span className="text-foreground">{form.requesterPhone}</span></div>}
+                  {form.deliveryRecipients && <div className="flex gap-2"><span className="text-muted-foreground w-32">CC Recipients:</span><span className="text-foreground">{form.deliveryRecipients}</span></div>}
                 </div>
               </div>
 
@@ -800,7 +880,7 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
             <Button variant="outline" onClick={step === 1 ? onClose : () => setStep(s => s - 1)}>
               {step === 1 ? "Cancel" : <><ChevronLeft className="h-4 w-4 mr-1" />Back</>}
             </Button>
-            {step < 4 ? (
+            {step < 5 ? (
               <Button onClick={() => setStep(s => s + 1)} disabled={!canAdvance()}>
                 Next <ChevronRight className="h-4 w-4 ml-1" />
               </Button>

@@ -343,7 +343,99 @@ Challenges & Mitigations, Q${input.quarter + 1} Roadmap & Priorities.`
         `UPDATE automated_reports SET status='draft', rejectionReason=?, approvedBy=NULL, approvedAt=NULL WHERE id=?`,
         [input.reason || null, input.id]
       );
+
+      // Notify the original author via email
+      try {
+        const fullReport = (await rawQuery(`SELECT title, generatedBy, recipientEmails, reportType FROM automated_reports WHERE id=?`, [input.id]))[0] as any;
+        if (fullReport) {
+          const authorEmail = fullReport.generatedBy; // generatedBy stores the user name; try recipientEmails as fallback
+          const recipientList = (fullReport.recipientEmails || "").split(",").map((e: string) => e.trim()).filter((e: string) => e.includes("@"));
+          const notifyEmail = recipientList[0]; // first recipient as proxy for author
+          if (notifyEmail) {
+            await sendEmailNotification({
+              to: notifyEmail,
+              subject: `[TriveraCore] Report Rejected — ${fullReport.title}`,
+              bodyText: `Your report "${fullReport.title}" has been rejected.\n\nReason: ${input.reason || "No reason provided."}\n\nPlease review and regenerate the report.`,
+              bodyHtml: `
+                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+                  <div style="background: linear-gradient(135deg, #ef4444, #dc2626); padding: 20px 28px; border-radius: 8px 8px 0 0;">
+                    <h2 style="color: white; margin: 0; font-size: 18px;">Report Rejected</h2>
+                    <p style="color: rgba(255,255,255,0.85); margin: 6px 0 0; font-size: 13px;">${fullReport.title}</p>
+                  </div>
+                  <div style="background: #fef2f2; padding: 20px 28px; border: 1px solid #fecaca; border-top: none; border-radius: 0 0 8px 8px;">
+                    <p style="color: #991b1b; font-size: 14px; font-weight: 600; margin: 0 0 8px;">Rejection Reason:</p>
+                    <p style="color: #1e293b; font-size: 14px; line-height: 1.5; margin: 0;">${(input.reason || "No reason provided.").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>
+                    <p style="color: #64748b; font-size: 13px; margin: 16px 0 0;">Please review the feedback and regenerate the report from the Automated Reports page.</p>
+                  </div>
+                </div>`,
+              referenceId: input.id,
+              referenceRef: `REPORT-REJECT-${input.id}`,
+            });
+          }
+        }
+      } catch (err) {
+        console.error("[AutomatedReports] Failed to send rejection notification:", err);
+      }
+
       return { success: true, message: "Report rejected and returned to draft." };
+    }),
+
+  // Regenerate a rejected/draft report — re-runs the AI generation while keeping the same record
+  regenerate: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      const rows = await rawQuery(`SELECT * FROM automated_reports WHERE id = ?`, [input.id]);
+      if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND" });
+      const report = rows[0] as any;
+      if (report.status !== "draft") {
+        throw new TRPCError({ code: "BAD_REQUEST", message: `Only draft reports can be regenerated. Current status: '${report.status}'.` });
+      }
+
+      // Re-gather data based on report type and period
+      const periodStart = report.periodStart;
+      const periodEnd = report.periodEnd;
+      const reportType = report.reportType;
+
+      let dataContext = "";
+      try {
+        const cases = await rawQuery(
+          `SELECT COUNT(*) as cnt FROM cases WHERE createdAt >= ? AND createdAt <= ?`,
+          [periodStart, periodEnd]
+        );
+        const caseCount = (cases[0] as any)?.cnt || 0;
+        dataContext += `Cases in period: ${caseCount}. `;
+      } catch { /* ignore */ }
+
+      const typeLabels: Record<string, string> = {
+        daily_brief: "Daily Intelligence Brief",
+        weekly_ops: "Weekly Operations Report",
+        monthly_summary: "Monthly Summary",
+        qbr_pack: "Quarterly Business Review Pack",
+      };
+
+      const prompt = `Regenerate a ${typeLabels[reportType] || reportType} for the period ${periodStart} to ${periodEnd}.
+
+Context data: ${dataContext || "Limited data available."}
+
+${report.rejectionReason ? `Previous version was rejected with feedback: "${report.rejectionReason}". Please address this feedback in the regenerated version.` : ""}
+
+Provide a professional, structured report with sections, bullet points, and data-backed insights. Use markdown formatting.`;
+
+      const llmResponse = await invokeLLM({
+        messages: [
+          { role: "system", content: "You are an intelligence operations report writer for TriveraCore. Generate professional, data-driven reports." },
+          { role: "user", content: prompt },
+        ],
+      });
+
+      const newContent = llmResponse.choices?.[0]?.message?.content || "(Failed to regenerate content)";
+
+      await rawExecute(
+        `UPDATE automated_reports SET content=?, status='draft', rejectionReason=NULL, generatedBy=?, approvedBy=NULL, approvedAt=NULL WHERE id=?`,
+        [newContent, ctx.user.name || ctx.user.openId, input.id]
+      );
+
+      return { success: true, message: "Report regenerated successfully." };
     }),
 
   // Send an approved report via email

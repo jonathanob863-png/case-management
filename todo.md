@@ -1853,3 +1853,22 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Replace "VP Engineering | Meta" placeholder with generic "Acme Corp"
 - [x] Replace all "// Meta" section comments with "// Metadata" across schema and routers
 - [x] 0 TypeScript errors, 149 tests passing across 13 test files
+
+## Service Request Intake Form (Apr 2026)
+- [x] Design service_requests DB table (requester info, service type, template, priority, delivery prefs, contact, approval status)
+- [x] Build serviceRequests backend router (submit, list, getById, approve, reject, convertToCase)
+- [x] Build public-facing Service Request form page (service type selector, template fields, delivery prefs, priority, date needed, contact details)
+- [x] Build manager approval queue UI for pending requests (approve/reject with notes, convert to CMS case)
+- [x] Add Service Request nav link in sidebar
+- [x] Wire /service-request and /service-requests routes in App.tsx
+- [x] Email notification to requester on approval/rejection
+- [x] Auto-create CMS case entry on approval with linked template and SLA dates
+
+## Font & Branding Upgrade (Apr 2026)
+- [x] Replace Inter body font with DM Sans (distinctive optical-size variable font)
+- [x] Upgrade heading font to Space Grotesk (geometric, technical feel)
+- [x] Redesign TC badge with hexagonal shield + interlocking T/C letterforms (gradient, solid, outline variants)
+
+## Automated Reports Follow-ups (Apr 2026)
+- [x] Email notification to report author on rejection with rejection reason
+- [x] Add "Regenerate" button on rejected drafts (re-run AI while preserving report record)

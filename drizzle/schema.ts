@@ -1280,6 +1280,22 @@ export const serviceRequests = mysqlTable("service_requests", {
   subjectName: varchar("subjectName", { length: 256 }),
   subjectType: varchar("subjectType", { length: 64 }),
   subjectRegion: varchar("subjectRegion", { length: 64 }),
+  title: varchar("sr_title", { length: 512 }),
+  description: text("sr_description"),
+  requesterPhone: varchar("requesterPhone", { length: 64 }),
+  // Template link
+  templateId: int("templateId"),
+  templateName: varchar("templateName", { length: 256 }),
+  // Delivery preferences
+  deliveryMethod: mysqlEnum("deliveryMethod", [
+    "email_report", "google_docs", "dashboard_only", "presentation", "monitoring_alerts"
+  ]).default("email_report"),
+  deliveryFrequency: mysqlEnum("deliveryFrequency", [
+    "one_time", "daily", "weekly", "monthly", "ongoing"
+  ]).default("one_time"),
+  deliveryRecipients: text("deliveryRecipients"),
+  dateNeeded: varchar("dateNeeded", { length: 32 }),
+  additionalNotes: text("additionalNotes"),
   requestDetails: json("requestDetails"),
   businessJustification: text("businessJustification"),
   gdprLawfulBasis: varchar("gdprLawfulBasis", { length: 128 }),
@@ -1816,3 +1832,5 @@ export const inquiries = mysqlTable("inquiries", {
 });
 export type Inquiry = typeof inquiries.$inferSelect;
 export type InsertInquiry = typeof inquiries.$inferInsert;
+
+
