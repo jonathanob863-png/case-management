@@ -3,6 +3,7 @@
  * TriveraCore vs Dataminr, Kaseware, ServiceNow GRC, Recorded Future,
  * World-Check / Refinitiv, and DigitalStakeout.
  */
+import React from "react";
 import { useState } from "react";
 import {
   CheckCircle2, XCircle, MinusCircle, ChevronRight, ArrowRight,
@@ -394,8 +395,8 @@ export default function Compare() {
               </thead>
               <tbody>
                 {categories.map(cat => (
-                  <>
-                    <tr key={`cat-${cat}`}>
+                  <React.Fragment key={`cat-${cat}`}>
+                    <tr>
                       <td colSpan={8} style={{ padding: "12px 12px 6px", fontWeight: 800, fontSize: 11, color: "var(--primary)", letterSpacing: "0.04em", textTransform: "uppercase", borderBottom: "1px solid var(--border)" }}>{cat}</td>
                     </tr>
                     {FEATURES.filter(f => f.category === cat).map((f, i) => (
@@ -408,7 +409,7 @@ export default function Compare() {
                         ))}
                       </tr>
                     ))}
-                  </>
+                  </React.Fragment>
                 ))}
               </tbody>
             </table>

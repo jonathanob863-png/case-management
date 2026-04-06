@@ -2788,3 +2788,8 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Competitor comparison page (TriveraCore vs Dataminr, Kaseware, ServiceNow GRC, Recorded Future, World-Check, DigitalStakeout)
 - [x] Add navigation links to both new pages from the main site
 - [x] Create test user accounts (admin, manager, analyst) with email/password for external testers
+
+## Platform Audit, Business Plan & Case Studies (Apr 2026)
+- [x] Comprehensive platform audit — test all public pages, dashboard, workspaces, and key workflows
+- [x] Create business launch plan with social media and go-to-market strategy document
+- [x] Add 2 realistic case studies to the website

@@ -87,6 +87,7 @@ const TenantOnboard = lazy(() => import("./pages/TenantOnboard"));
 const Pricing = lazy(() => import("./pages/Pricing"));
 const WhitePaper = lazy(() => import("./pages/WhitePaper"));
 const Compare = lazy(() => import("./pages/Compare"));
+const CaseStudies = lazy(() => import("./pages/CaseStudies"));
 const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
 const Payments = lazy(() => import("./pages/Payments"));
 const AiAnalysts = lazy(() => import("./pages/AiAnalysts"));
@@ -343,6 +344,7 @@ function Router() {
       <Route path={"/pricing"} component={Pricing} />
       <Route path={"/white-paper"} component={WhitePaper} />
       <Route path={"/compare"} component={Compare} />
+      <Route path={"/case-studies"} component={CaseStudies} />
       <Route path={"/payment-success"} component={PaymentSuccess} />
       <Route path={"/payments"} component={Payments} />
       {/* Tenant onboarding wizard — public invite acceptance */}
