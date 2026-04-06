@@ -38,7 +38,7 @@ export const periodicReviewsRouter = router({
     .query(async ({ input, ctx }) => {
       
         const tid = ctx.user?.tenantId ?? 1;
-        let sql = "SELECT * FROM periodic_reviews WHERE tenant_id = ?";
+        let sql = "SELECT * FROM periodic_reviews WHERE tenantId = ?";
         const params: any[] = [tid];
         if (input.search) {
           sql += " AND (title LIKE ? OR subject LIKE ? OR review_ref LIKE ?)";
@@ -58,7 +58,7 @@ export const periodicReviewsRouter = router({
       
         const tid = ctx.user?.tenantId ?? 1;
         const rows = await rawQuery(
-          "SELECT * FROM periodic_reviews WHERE id = ? AND tenant_id = ? LIMIT 1",
+          "SELECT * FROM periodic_reviews WHERE id = ? AND tenantId = ? LIMIT 1",
           [input.id, tid]
         ) as any[];
         if (!rows[0]) return null;
@@ -82,14 +82,14 @@ export const periodicReviewsRouter = router({
     .mutation(async ({ input, ctx }) => {
       
         const tid = ctx.user?.tenantId ?? 1;
-        const countRows = await rawQuery("SELECT COUNT(*) as cnt FROM periodic_reviews WHERE tenant_id = ?", [tid]) as any[];
+        const countRows = await rawQuery("SELECT COUNT(*) as cnt FROM periodic_reviews WHERE tenantId = ?", [tid]) as any[];
         const reviewRef = `PRV-${String((countRows[0]?.cnt ?? 0) + 1).padStart(4, "0")}`;
         const template = REVIEW_TEMPLATES[input.reviewType];
         const emptySections: Record<string, string> = {};
         template.sections.forEach(s => { emptySections[s] = ""; });
 
         await rawExecute(
-        `INSERT INTO periodic_reviews (review_ref, title, subject, review_type, review_frequency, status, sections_json, analyst, version_number, created_by, tenant_id, created_at, updated_at)
+        `INSERT INTO periodic_reviews (review_ref, title, subject, review_type, review_frequency, status, sections_json, analyst, version_number, created_by, tenantId, created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, 'draft', ?, ?, 1, ?, ?, NOW(), NOW())`,
           [
             reviewRef, input.title, input.subject, input.reviewType,
@@ -127,7 +127,7 @@ export const periodicReviewsRouter = router({
         const tid = ctx.user?.tenantId ?? 1;
         values.push(input.id, tid);
         await rawExecute(
-        `UPDATE periodic_reviews SET ${updates.join(", ")} WHERE id = ? AND tenant_id = ?`, values);
+        `UPDATE periodic_reviews SET ${updates.join(", ")} WHERE id = ? AND tenantId = ?`, values);
         return { success: true };
     }),
 
@@ -142,7 +142,7 @@ export const periodicReviewsRouter = router({
       
         const tid = ctx.user?.tenantId ?? 1;
         const rows = await rawQuery(
-          "SELECT * FROM periodic_reviews WHERE id = ? AND tenant_id = ? LIMIT 1",
+          "SELECT * FROM periodic_reviews WHERE id = ? AND tenantId = ? LIMIT 1",
           [input.id, tid]
         ) as any[];
         if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Review not found" });
@@ -177,7 +177,7 @@ export const periodicReviewsRouter = router({
     .mutation(async ({ input, ctx }) => {
       
         const tid = ctx.user?.tenantId ?? 1;
-        const rows = await rawQuery("SELECT * FROM periodic_reviews WHERE id = ? AND tenant_id = ? LIMIT 1", [input.id, tid]) as any[];
+        const rows = await rawQuery("SELECT * FROM periodic_reviews WHERE id = ? AND tenantId = ? LIMIT 1", [input.id, tid]) as any[];
         if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Review not found" });
         const current = rows[0] as any;
 
@@ -225,7 +225,7 @@ Generate a structured delta analysis.`,
     .mutation(async ({ input, ctx }) => {
       
         const tid = ctx.user?.tenantId ?? 1;
-        const rows = await rawQuery("SELECT * FROM periodic_reviews WHERE id = ? AND tenant_id = ? LIMIT 1", [input.id, tid]) as any[];
+        const rows = await rawQuery("SELECT * FROM periodic_reviews WHERE id = ? AND tenantId = ? LIMIT 1", [input.id, tid]) as any[];
         if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Review not found" });
         const review = rows[0] as any;
         const template = REVIEW_TEMPLATES[review.review_type as keyof typeof REVIEW_TEMPLATES];
@@ -286,7 +286,7 @@ Draft all sections in order.`,
 
         // Update the review with drafted sections
         await rawExecute(
-        "UPDATE periodic_reviews SET sections_json = ?, updated_at = NOW() WHERE id = ? AND tenant_id = ?",
+        "UPDATE periodic_reviews SET sections_json = ?, updated_at = NOW() WHERE id = ? AND tenantId = ?",
           [JSON.stringify(sections), input.id, tid]
         );
 
@@ -300,7 +300,7 @@ Draft all sections in order.`,
       try {
         await rawTransaction(async (conn) => {
           await conn.execute("DELETE FROM periodic_review_versions WHERE review_id = ?", [input.id]);
-          await conn.execute("DELETE FROM periodic_reviews WHERE id = ? AND tenant_id = ?", [input.id, tid]);
+          await conn.execute("DELETE FROM periodic_reviews WHERE id = ? AND tenantId = ?", [input.id, tid]);
         });
         return { success: true };
       } catch (err) {

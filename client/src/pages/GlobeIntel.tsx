@@ -127,6 +127,7 @@ function GlobeVisualization({
   onArcClick: (arc: GlobeArc) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const globeWrapperRef = useRef<HTMLDivElement>(null);
   const globeRef = useRef<any>(null);
   const [ready, setReady] = useState(false);
 
@@ -147,13 +148,19 @@ function GlobeVisualization({
   );
 
   useEffect(() => {
-    if (!containerRef.current) return;
+    if (!globeWrapperRef.current) return;
+    // Create a fresh inner div each mount to avoid React removeChild conflicts
+    const innerDiv = document.createElement('div');
+    innerDiv.style.width = '100%';
+    innerDiv.style.height = '100%';
+    globeWrapperRef.current.appendChild(innerDiv);
+    containerRef.current = innerDiv;
     let globe: any;
     let destroyed = false;
 
     import("globe.gl").then(({ default: Globe }) => {
-      if (destroyed || !containerRef.current) return;
-      globe = new Globe(containerRef.current);
+      if (destroyed || !innerDiv.isConnected) return;
+      globe = new Globe(innerDiv);
       globeRef.current = globe;
 
       globe
@@ -200,14 +207,11 @@ function GlobeVisualization({
         } catch {}
         globeRef.current = null;
       }
-      // Clear the container to prevent React removeChild errors on remount
-      if (containerRef.current) {
-        try {
-          while (containerRef.current.firstChild) {
-            containerRef.current.removeChild(containerRef.current.firstChild);
-          }
-        } catch {}
+      // Remove the inner div we created (not managed by React, so safe)
+      if (innerDiv.parentNode) {
+        try { innerDiv.parentNode.removeChild(innerDiv); } catch {}
       }
+      containerRef.current = null;
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -282,7 +286,7 @@ function GlobeVisualization({
   }, [choropleth, showChoropleth, ready]);
 
   return (
-    <div ref={containerRef} className="w-full h-full relative" style={{ background: "#020617" }}>
+    <div ref={globeWrapperRef} className="w-full h-full relative" style={{ background: "#020617" }}>
       {!ready && (
         <div className="absolute inset-0 flex items-center justify-center bg-background">
           <div className="text-center">

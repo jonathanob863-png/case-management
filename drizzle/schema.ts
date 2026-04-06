@@ -1,5 +1,5 @@
 import {
-  int, mysqlEnum, mysqlTable, text, longtext, timestamp, varchar, boolean, json, float
+  int, mysqlEnum, mysqlTable, text, longtext, timestamp, varchar, boolean, json, float, date
 } from "drizzle-orm/mysql-core";
 
 /**
@@ -1478,6 +1478,7 @@ export const trainingModuleProgress = mysqlTable("training_module_progress", {
   completedAt: timestamp("completedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  tenantId: int("tenantId").notNull().default(1),
 });
 export type TrainingModuleProgress = typeof trainingModuleProgress.$inferSelect;
 export type InsertTrainingModuleProgress = typeof trainingModuleProgress.$inferInsert;
@@ -1504,6 +1505,7 @@ export const analystSchedules = mysqlTable("analyst_schedules", {
   createdBy: int("createdBy"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  tenantId: int("tenantId").notNull().default(1),
 });
 export type AnalystSchedule = typeof analystSchedules.$inferSelect;
 export type InsertAnalystSchedule = typeof analystSchedules.$inferInsert;
@@ -1562,6 +1564,7 @@ export const kycProfiles = mysqlTable("kyc_profiles", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   deletedAt: timestamp("deletedAt"),
+  tenantId: int("tenantId").notNull().default(1),
 });
 export type KycProfile = typeof kycProfiles.$inferSelect;
 export type InsertKycProfile = typeof kycProfiles.$inferInsert;
@@ -1617,6 +1620,7 @@ export const hrInvestigations = mysqlTable("hr_investigations", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   deletedAt: timestamp("deletedAt"),
+  tenantId: int("tenantId").notNull().default(1),
 });
 export type HrInvestigation = typeof hrInvestigations.$inferSelect;
 export type InsertHrInvestigation = typeof hrInvestigations.$inferInsert;
@@ -1669,6 +1673,7 @@ export const investigationCaseFiles = mysqlTable("investigation_case_files", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   deletedAt: timestamp("deletedAt"),
+  tenantId: int("tenantId").notNull().default(1),
 });
 export type InvestigationCaseFile = typeof investigationCaseFiles.$inferSelect;
 export type InsertInvestigationCaseFile = typeof investigationCaseFiles.$inferInsert;
@@ -1689,6 +1694,7 @@ export const amlSearchLog = mysqlTable("aml_search_log", {
   conductedBy: varchar("conductedBy", { length: 256 }),
   gdprLawfulBasis: varchar("gdprLawfulBasis", { length: 128 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
+  tenantId: int("tenantId").notNull().default(1),
 });
 export type AmlSearchLog = typeof amlSearchLog.$inferSelect;
 export type InsertAmlSearchLog = typeof amlSearchLog.$inferInsert;
@@ -1865,6 +1871,7 @@ export const inquiries = mysqlTable("inquiries", {
   notes: text("notes"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  tenantId: int("tenantId").notNull().default(1),
 });
 export type Inquiry = typeof inquiries.$inferSelect;
 export type InsertInquiry = typeof inquiries.$inferInsert;
@@ -1903,6 +1910,7 @@ export const sanctionsScreenings = mysqlTable("sanctions_screenings", {
   reviewedAt: timestamp("reviewedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  tenantId: int("tenantId").notNull().default(1),
 });
 export type SanctionsScreening = typeof sanctionsScreenings.$inferSelect;
 export type InsertSanctionsScreening = typeof sanctionsScreenings.$inferInsert;
@@ -1930,6 +1938,7 @@ export const countryRiskProfiles = mysqlTable("country_risk_profiles", {
   lastRefreshed: timestamp("lastRefreshed"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  tenantId: int("tenantId").notNull().default(1),
 });
 export type CountryRiskProfile = typeof countryRiskProfiles.$inferSelect;
 export type InsertCountryRiskProfile = typeof countryRiskProfiles.$inferInsert;
@@ -1958,6 +1967,7 @@ export const corporateRegistryLookups = mysqlTable("corporate_registry_lookups",
   lookupByUserId: int("lookupByUserId"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  tenantId: int("tenantId").notNull().default(1),
 });
 export type CorporateRegistryLookup = typeof corporateRegistryLookups.$inferSelect;
 export type InsertCorporateRegistryLookup = typeof corporateRegistryLookups.$inferInsert;
@@ -1984,6 +1994,7 @@ export const digitalFootprintScans = mysqlTable("digital_footprint_scans", {
   scannedByUserId: int("scannedByUserId"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  tenantId: int("tenantId").notNull().default(1),
 });
 export type DigitalFootprintScan = typeof digitalFootprintScans.$inferSelect;
 export type InsertDigitalFootprintScan = typeof digitalFootprintScans.$inferInsert;
@@ -2300,3 +2311,192 @@ export const caseEvidenceFiles = mysqlTable("case_evidence_files", {
 });
 export type CaseEvidenceFile = typeof caseEvidenceFiles.$inferSelect;
 export type InsertCaseEvidenceFile = typeof caseEvidenceFiles.$inferInsert;
+
+
+// ─── EXECUTIVE PROTECTION TABLES ──────────────────────────────────────────────
+
+export const execCompanies = mysqlTable("exec_companies", {
+  id: int("id").autoincrement().primaryKey(),
+  companyName: varchar("companyName", { length: 512 }).notNull(),
+  industry: varchar("industry", { length: 256 }),
+  region: varchar("region", { length: 64 }).default("Global"),
+  riskLevel: mysqlEnum("riskLevel", ["low", "medium", "high", "critical"]).default("medium"),
+  status: mysqlEnum("status", ["active", "paused", "archived"]).default("active"),
+  notes: text("notes"),
+  createdBy: varchar("createdBy", { length: 256 }),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+  tenantId: int("tenantId"),
+});
+export type ExecCompany = typeof execCompanies.$inferSelect;
+export type InsertExecCompany = typeof execCompanies.$inferInsert;
+
+export const execProfiles = mysqlTable("exec_profiles", {
+  id: int("id").autoincrement().primaryKey(),
+  companyId: int("companyId").notNull(),
+  fullName: varchar("fullName", { length: 512 }).notNull(),
+  title: varchar("title", { length: 512 }),
+  region: mysqlEnum("region", ["EMEA", "APAC", "AMER", "LATAM", "Global"]).default("Global"),
+  email: varchar("email", { length: 320 }),
+  photoUrl: text("photoUrl"),
+  linkedinUrl: text("linkedinUrl"),
+  twitterHandle: varchar("twitterHandle", { length: 256 }),
+  riskLevel: mysqlEnum("riskLevel", ["low", "medium", "high", "critical"]).default("medium"),
+  status: mysqlEnum("status", ["active", "paused", "archived"]).default("active"),
+  approvalStatus: mysqlEnum("approvalStatus", ["pending", "approved", "rejected"]).default("pending"),
+  approvedBy: varchar("approvedBy", { length: 256 }),
+  approvedAt: timestamp("approvedAt"),
+  notes: text("notes"),
+  createdBy: varchar("createdBy", { length: 256 }),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+  orpProfileId: int("orpProfileId"),
+  tenantId: int("tenantId").default(1),
+});
+export type ExecProfile = typeof execProfiles.$inferSelect;
+export type InsertExecProfile = typeof execProfiles.$inferInsert;
+
+export const execMonitoringEntries = mysqlTable("exec_monitoring_entries", {
+  id: int("id").autoincrement().primaryKey(),
+  execId: int("execId").notNull(),
+  companyId: int("companyId").notNull(),
+  analystName: varchar("analystName", { length: 256 }).notNull(),
+  monitoringDate: date("monitoringDate").notNull(),
+  cadenceType: mysqlEnum("cadenceType", ["daily", "weekly", "monthly", "quarterly"]).notNull().default("daily"),
+  sentiment: mysqlEnum("sentiment", ["negative", "neutral", "positive", "nstr"]).notNull(),
+  summary: text("summary").notNull(),
+  potentialThreatActor: boolean("potentialThreatActor").default(false),
+  sourceUrl: text("sourceUrl"),
+  sourceType: varchar("sourceType", { length: 256 }),
+  piiIdentified: boolean("piiIdentified").default(false),
+  piiDetails: text("piiDetails"),
+  severity: mysqlEnum("severity", ["low", "medium", "high", "critical"]).default("medium"),
+  actionRequired: boolean("actionRequired").default(false),
+  actionTaken: text("actionTaken"),
+  status: mysqlEnum("status", ["draft", "submitted", "reviewed", "escalated"]).default("submitted"),
+  reviewedBy: varchar("reviewedBy", { length: 256 }),
+  reviewedAt: timestamp("reviewedAt"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+  tenantId: int("tenantId").default(1),
+});
+export type ExecMonitoringEntry = typeof execMonitoringEntries.$inferSelect;
+export type InsertExecMonitoringEntry = typeof execMonitoringEntries.$inferInsert;
+
+export const execPiiGaps = mysqlTable("exec_pii_gaps", {
+  id: int("id").autoincrement().primaryKey(),
+  execId: int("execId").notNull(),
+  companyId: int("companyId").notNull(),
+  piiType: varchar("piiType", { length: 256 }).notNull(),
+  platform: varchar("platform", { length: 256 }),
+  discoveredDate: date("discoveredDate").notNull(),
+  removalStatus: mysqlEnum("removalStatus", ["identified", "requested", "in_progress", "removed", "unable_to_remove"]).default("identified"),
+  removalRequestedAt: timestamp("removalRequestedAt"),
+  removalConfirmedAt: timestamp("removalConfirmedAt"),
+  analystName: varchar("analystName", { length: 256 }),
+  notes: text("notes"),
+  priority: mysqlEnum("priority", ["low", "medium", "high", "critical"]).default("medium"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+  tenantId: int("tenantId").default(1),
+});
+export type ExecPiiGap = typeof execPiiGaps.$inferSelect;
+export type InsertExecPiiGap = typeof execPiiGaps.$inferInsert;
+
+export const execSentimentReports = mysqlTable("exec_sentiment_reports", {
+  id: int("id").autoincrement().primaryKey(),
+  companyId: int("companyId"),
+  execId: int("execId"),
+  reportType: mysqlEnum("reportType", ["daily", "weekly", "monthly", "quarterly"]).notNull(),
+  periodStart: date("periodStart").notNull(),
+  periodEnd: date("periodEnd").notNull(),
+  totalEntries: int("totalEntries").default(0),
+  negativeCount: int("negativeCount").default(0),
+  neutralCount: int("neutralCount").default(0),
+  positiveCount: int("positiveCount").default(0),
+  nstrCount: int("nstrCount").default(0),
+  piiIssuesFound: int("piiIssuesFound").default(0),
+  threatActorsIdentified: int("threatActorsIdentified").default(0),
+  summaryText: text("summaryText"),
+  generatedBy: varchar("generatedBy", { length: 256 }),
+  sentTo: text("sentTo"),
+  sentAt: timestamp("sentAt"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  tenantId: int("tenantId").default(1),
+});
+export type ExecSentimentReport = typeof execSentimentReports.$inferSelect;
+export type InsertExecSentimentReport = typeof execSentimentReports.$inferInsert;
+
+export const execSearchSchedules = mysqlTable("exec_search_schedules", {
+  id: int("id").autoincrement().primaryKey(),
+  execId: int("execId").notNull(),
+  companyId: int("companyId").notNull(),
+  searchType: varchar("searchType", { length: 128 }).notNull(),
+  platform: varchar("platform", { length: 256 }).notNull(),
+  query: text("query").notNull(),
+  frequency: mysqlEnum("frequency", ["daily", "weekly", "monthly", "quarterly"]).notNull().default("daily"),
+  isActive: boolean("isActive").default(true),
+  lastRunAt: timestamp("lastRunAt"),
+  nextRunAt: timestamp("nextRunAt"),
+  resultCount: int("resultCount").default(0),
+  createdBy: varchar("createdBy", { length: 256 }),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+  tenantId: int("tenantId").default(1),
+});
+export type ExecSearchSchedule = typeof execSearchSchedules.$inferSelect;
+export type InsertExecSearchSchedule = typeof execSearchSchedules.$inferInsert;
+
+export const execApprovalRequests = mysqlTable("exec_approval_requests", {
+  id: int("id").autoincrement().primaryKey(),
+  execId: int("execId").notNull(),
+  companyId: int("companyId").notNull(),
+  requestedBy: varchar("requestedBy", { length: 256 }).notNull(),
+  requestType: mysqlEnum("requestType", ["initial_monitoring", "extended_monitoring", "pii_removal", "report_sharing"]).default("initial_monitoring"),
+  justification: text("justification"),
+  status: mysqlEnum("status", ["pending", "approved", "rejected", "expired"]).default("pending"),
+  approverName: varchar("approverName", { length: 256 }),
+  approverEmail: varchar("approverEmail", { length: 320 }),
+  approvedAt: timestamp("approvedAt"),
+  rejectionReason: text("rejectionReason"),
+  expiresAt: timestamp("expiresAt"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+  tenantId: int("tenantId").default(1),
+});
+export type ExecApprovalRequest = typeof execApprovalRequests.$inferSelect;
+export type InsertExecApprovalRequest = typeof execApprovalRequests.$inferInsert;
+
+export const execCadenceConfig = mysqlTable("exec_cadence_config", {
+  id: int("id").autoincrement().primaryKey(),
+  execId: int("execId").notNull(),
+  companyId: int("companyId"),
+  cadenceType: mysqlEnum("cadenceType", ["daily", "weekly", "monthly", "quarterly"]).default("weekly"),
+  isActive: boolean("isActive").default(true),
+  dailyEnabled: boolean("dailyEnabled").default(true),
+  weeklyEnabled: boolean("weeklyEnabled").default(true),
+  monthlyEnabled: boolean("monthlyEnabled").default(false),
+  quarterlyEnabled: boolean("quarterlyEnabled").default(false),
+  dailyTime: varchar("dailyTime", { length: 8 }).default("09:00"),
+  weeklyDay: mysqlEnum("weeklyDay", ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]).default("monday"),
+  assignedAnalyst: varchar("assignedAnalyst", { length: 256 }),
+  autoSearchEnabled: boolean("autoSearchEnabled").default(false),
+  searchKeywords: text("searchKeywords"),
+  searchPlatforms: varchar("searchPlatforms", { length: 512 }).default("google,twitter,linkedin,news"),
+  lastDailyRun: timestamp("lastDailyRun"),
+  lastWeeklyRun: timestamp("lastWeeklyRun"),
+  lastMonthlyRun: timestamp("lastMonthlyRun"),
+  lastQuarterlyRun: timestamp("lastQuarterlyRun"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+  enableSentiment: boolean("enableSentiment").default(true),
+  enablePiiScan: boolean("enablePiiScan").default(true),
+  enableThreatMonitor: boolean("enableThreatMonitor").default(true),
+  enableImpersonation: boolean("enableImpersonation").default(false),
+  enableDarkWeb: boolean("enableDarkWeb").default(false),
+  enableCourtRecords: boolean("enableCourtRecords").default(false),
+  createdBy: varchar("createdBy", { length: 256 }),
+  tenantId: int("tenantId").default(1),
+});
+export type ExecCadenceConfig = typeof execCadenceConfig.$inferSelect;
+export type InsertExecCadenceConfig = typeof execCadenceConfig.$inferInsert;

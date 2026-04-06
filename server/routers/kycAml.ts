@@ -182,12 +182,13 @@ Respond in JSON format with these exact fields:
     }),
 
   // ─── Stats ──────────────────────────────────────────────────────────────────
-  getStats: protectedProcedure.query(async () => {
-    const [total] = await rawQuery<any>("SELECT COUNT(*) as cnt FROM kyc_profiles WHERE deletedAt IS NULL", []);
-    const [highRisk] = await rawQuery<any>("SELECT COUNT(*) as cnt FROM kyc_profiles WHERE overallRisk IN ('High','Critical') AND deletedAt IS NULL", []);
-    const [peps] = await rawQuery<any>("SELECT COUNT(*) as cnt FROM kyc_profiles WHERE pepStatus != 'None' AND deletedAt IS NULL", []);
-    const [sanctions] = await rawQuery<any>("SELECT COUNT(*) as cnt FROM kyc_profiles WHERE sanctionsHit = 1 AND deletedAt IS NULL", []);
-    const [searches] = await rawQuery<any>("SELECT COUNT(*) as cnt FROM aml_search_log WHERE createdAt > DATE_SUB(NOW(), INTERVAL 30 DAY)", []);
+  getStats: tenantProcedure.query(async ({ ctx }) => {
+    const tid = (ctx as any).tenantId ?? 1;
+    const [total] = await rawQuery<any>("SELECT COUNT(*) as cnt FROM kyc_profiles WHERE deletedAt IS NULL AND tenantId = ?", [tid]);
+    const [highRisk] = await rawQuery<any>("SELECT COUNT(*) as cnt FROM kyc_profiles WHERE overallRisk IN ('High','Critical') AND deletedAt IS NULL AND tenantId = ?", [tid]);
+    const [peps] = await rawQuery<any>("SELECT COUNT(*) as cnt FROM kyc_profiles WHERE pepStatus != 'None' AND deletedAt IS NULL AND tenantId = ?", [tid]);
+    const [sanctions] = await rawQuery<any>("SELECT COUNT(*) as cnt FROM kyc_profiles WHERE sanctionsHit = 1 AND deletedAt IS NULL AND tenantId = ?", [tid]);
+    const [searches] = await rawQuery<any>("SELECT COUNT(*) as cnt FROM aml_search_log WHERE createdAt > DATE_SUB(NOW(), INTERVAL 30 DAY) AND tenantId = ?", [tid]);
     return {
       total: total?.cnt ?? 0,
       highRisk: highRisk?.cnt ?? 0,

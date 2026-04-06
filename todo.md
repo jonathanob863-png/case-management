@@ -2683,3 +2683,18 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Fix performanceReportPdf.ts: scheduledHours → allocatedHours, productionHours → allocatedHours, reviewHours → meetingHours
 - [x] Fix performanceReportPdfBuffer.ts: same column name fixes as above
 - [x] All 305 tests passing, 0 TypeScript errors
+
+## Follow-up Tasks (Apr 6)
+- [x] Add tenantId column to Drizzle schema for 8 exec tables + 11 other tables missing it
+- [x] Fix /knowledge route (redirects to /sop-bot)
+- [x] Fix /team-dashboard route (redirects to /td-dashboard)
+- [ ] Deep-dive sub-page audit: Case Management
+- [ ] Deep-dive sub-page audit: RAZOR Intelligence
+- [ ] Deep-dive sub-page audit: Investigations
+- [ ] Deep-dive sub-page audit: Executive Protection
+- [ ] Deep-dive sub-page audit: Operations & Team
+- [ ] Deep-dive sub-page audit: Compliance
+- [ ] Deep-dive sub-page audit: Knowledge Base
+- [ ] Deep-dive sub-page audit: Training
+- [ ] Deep-dive sub-page audit: Financial Intelligence
+- [ ] Deep-dive sub-page audit: Admin Console

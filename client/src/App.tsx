@@ -149,6 +149,8 @@ const InquiryManagement = lazy(() => import("./pages/InquiryManagement"));
 const DomainManagement = lazy(() => import("./pages/DomainManagement"));
 const McpSecurity = lazy(() => import("./pages/McpSecurity"));
 const DashboardPresets = lazy(() => import("./pages/DashboardPresets"));
+const Knowledge = lazy(() => import("./pages/Knowledge"));
+const TeamDashboard = lazy(() => import("./pages/TeamDashboard"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -185,7 +187,9 @@ function AuthenticatedApp() {
           <Route path={"/projects/:id"} component={ProjectDashboard} />
           <Route path={"/"} component={MyDashboard} />
           <Route path={"/sop-bot"} component={SopBot} />
+          <Route path={"/knowledge"} component={Knowledge} />
           <Route path={"/td-dashboard"} component={TdDashboard} />
+          <Route path={"/team-dashboard"} component={TeamDashboard} />
           <Route path={"/reports"} component={Reports} />
           <Route path={"/cases"} component={Cases} />
           <Route path={"/scorecard"} component={Scorecard} />
