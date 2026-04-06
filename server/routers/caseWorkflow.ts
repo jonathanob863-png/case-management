@@ -159,6 +159,36 @@ export const caseWorkflowRouter = router({
         // Update case status to in_progress
         await rawExecute(`UPDATE cases SET status = 'in_progress', updatedAt = NOW() WHERE id = ? AND tenantId = ? AND status = 'new'`, [input.caseId, tid]);
 
+        // ─── Workflow Auto-Advance: report launched → advance past "assigned" ───
+        try {
+          const stageRows = await rawQuery(`SELECT serviceType, workflowStage FROM cases WHERE id = ?`, [input.caseId]) as any[];
+          const st = stageRows[0];
+          if (st?.serviceType && st?.workflowStage) {
+            const WORKFLOW_CONFIGS: Record<string, string[]> = {
+              ORP: ["requested","gdpr_confirmed","assigned","research","drafting","qc","delivered"],
+              IR: ["requested","gdpr_confirmed","assigned","scoping","research","analysis","drafting","qc","delivered"],
+              DDRS: ["requested","gdpr_confirmed","assigned","research","sanctions_check","adverse_media","drafting","qc","delivered"],
+              FinCrime: ["requested","assigned","transaction_analysis","entity_mapping","sanctions_check","drafting","qc","delivered"],
+              Crypto: ["requested","assigned","wallet_tracing","exchange_analysis","risk_scoring","drafting","qc","delivered"],
+              RA: ["requested","assigned","threat_assessment","vulnerability_review","risk_matrix","recommendations","qc","delivered"],
+              Monitoring: ["requested","gdpr_confirmed","assigned","search_setup","active_monitoring","alert_review","escalation","closed"],
+              LocationMonitor: ["requested","assigned","location_setup","active","alert","closed"],
+              GDPR: ["received","identity_verified","assigned","data_search","review","response_drafted","delivered"],
+              AdHoc: ["requested","assigned","in_progress","review","delivered"],
+            };
+            const stages = WORKFLOW_CONFIGS[st.serviceType];
+            if (stages) {
+              const curIdx = stages.indexOf(st.workflowStage);
+              const assignedIdx = stages.indexOf("assigned");
+              // If currently at or before "assigned", advance to the stage right after "assigned"
+              if (curIdx >= 0 && assignedIdx >= 0 && curIdx <= assignedIdx && assignedIdx + 1 < stages.length) {
+                const nextStage = stages[assignedIdx + 1];
+                await rawExecute(`UPDATE cases SET workflowStage = ? WHERE id = ?`, [nextStage, input.caseId]);
+              }
+            }
+          }
+        } catch { /* non-fatal */ }
+
         // If monitoring product, auto-create search builder config
         const isMonitoring = productName.toLowerCase().includes("monitoring") || productName.toLowerCase().includes("scrub") || productName.toLowerCase().includes("360");
         if (isMonitoring || caseData.isMonitoring) {
@@ -346,6 +376,31 @@ export const caseWorkflowRouter = router({
 
         // Update case status
         await rawExecute(`UPDATE cases SET status = 'in_review', updatedAt = NOW() WHERE id = ? AND tenantId = ?`, [report.caseId, tid]);
+
+        // ─── Workflow Auto-Advance: submitted for review → qc stage ───
+        try {
+          const stageRows = await rawQuery(`SELECT serviceType, workflowStage FROM cases WHERE id = ?`, [report.caseId]) as any[];
+          const st = stageRows[0];
+          if (st?.serviceType && st?.workflowStage) {
+            const WORKFLOW_CONFIGS: Record<string, string[]> = {
+              ORP: ["requested","gdpr_confirmed","assigned","research","drafting","qc","delivered"],
+              IR: ["requested","gdpr_confirmed","assigned","scoping","research","analysis","drafting","qc","delivered"],
+              DDRS: ["requested","gdpr_confirmed","assigned","research","sanctions_check","adverse_media","drafting","qc","delivered"],
+              FinCrime: ["requested","assigned","transaction_analysis","entity_mapping","sanctions_check","drafting","qc","delivered"],
+              Crypto: ["requested","assigned","wallet_tracing","exchange_analysis","risk_scoring","drafting","qc","delivered"],
+              RA: ["requested","assigned","threat_assessment","vulnerability_review","risk_matrix","recommendations","qc","delivered"],
+              AdHoc: ["requested","assigned","in_progress","review","delivered"],
+            };
+            const stages = WORKFLOW_CONFIGS[st.serviceType];
+            if (stages && stages.includes("qc")) {
+              const curIdx = stages.indexOf(st.workflowStage);
+              const qcIdx = stages.indexOf("qc");
+              if (curIdx < qcIdx) {
+                await rawExecute(`UPDATE cases SET workflowStage = 'qc' WHERE id = ?`, [report.caseId]);
+              }
+            }
+          }
+        } catch { /* non-fatal */ }
 
         return { success: true };
       }),

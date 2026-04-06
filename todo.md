@@ -2545,3 +2545,21 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add vitest specs for rawTransaction (commit, rollback, release, multi-op)
 - [x] Upgrade MonthlyReport from unicode sparklines to Chart.js trend visualizations
 - [x] All 305 tests passing, 0 TypeScript errors
+
+## 3 Follow-ups Sprint (Apr 6 2026)
+
+### Workflow Auto-Advance
+- [x] Auto-advance workflow stage on analyst assignment (→ assigned)
+- [x] Auto-advance workflow stage on report launch (→ next stage after assigned)
+- [x] Auto-advance workflow stage on submit for review (→ qc)
+- [x] Auto-advance workflow stage on case completed (→ delivered/closed)
+- [x] Wire auto-advance into cms.ts update mutation + caseWorkflow.ts reports.create + submitForReview
+
+### Global Search
+- [x] Global search already fully built — backend router (10 data sources), frontend Cmd+K modal, wired in DashboardLayout
+- [x] Verified: globalSearch router registered in routers.ts, GlobalSearch component in DashboardLayout sidebar header
+
+### SOP Bot Re-seeding
+- [x] Wrote 18 new SOP docs covering all missing features (gdpr-compliance-gate, domain-management, global-search, workflow-stages, stream-view, location-monitor, subject-monitoring, jml-tracker, entity-graph, custom-dashboard, regulatory-monitor, gdpr-compliance, iso-27009, mcp-security, data-classification, requester-portal, tenant-admin, case-workflow)
+- [x] Total SOP docs: 85 (up from 67). Auto-seeded on server restart via seedSops.ts
+- [x] All 305 tests passing, 0 TypeScript errors

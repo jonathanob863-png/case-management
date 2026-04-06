@@ -274,6 +274,52 @@ export const cmsRouter = router({
           updateData.completedDate = new Date();
         }
 
+        // ─── Workflow Auto-Advance ──────────────────────────────────
+        // Auto-advance workflowStage when key actions occur
+        const serviceType = (currentCase as any).serviceType;
+        const currentStage = (currentCase as any).workflowStage;
+        if (serviceType && currentStage) {
+          const WORKFLOW_CONFIGS: Record<string, string[]> = {
+            ORP: ["requested","gdpr_confirmed","assigned","research","drafting","qc","delivered"],
+            IR: ["requested","gdpr_confirmed","assigned","scoping","research","analysis","drafting","qc","delivered"],
+            DDRS: ["requested","gdpr_confirmed","assigned","research","sanctions_check","adverse_media","drafting","qc","delivered"],
+            FinCrime: ["requested","assigned","transaction_analysis","entity_mapping","sanctions_check","drafting","qc","delivered"],
+            Crypto: ["requested","assigned","wallet_tracing","exchange_analysis","risk_scoring","drafting","qc","delivered"],
+            RA: ["requested","assigned","threat_assessment","vulnerability_review","risk_matrix","recommendations","qc","delivered"],
+            Monitoring: ["requested","gdpr_confirmed","assigned","search_setup","active_monitoring","alert_review","escalation","closed"],
+            LocationMonitor: ["requested","assigned","location_setup","active","alert","closed"],
+            GDPR: ["received","identity_verified","assigned","data_search","review","response_drafted","delivered"],
+            AdHoc: ["requested","assigned","in_progress","review","delivered"],
+          };
+          const stages = WORKFLOW_CONFIGS[serviceType];
+          if (stages) {
+            const currentIdx = stages.indexOf(currentStage);
+            // Auto-advance to "assigned" when analyst is first assigned
+            if (rest.analyst && !currentCase.analyst && stages.includes("assigned")) {
+              const assignedIdx = stages.indexOf("assigned");
+              if (currentIdx < assignedIdx) {
+                updateData.workflowStage = "assigned";
+              }
+            }
+            // Auto-advance to next stage after "assigned" when status moves to in_progress
+            if (rest.status === "in_progress" && currentStage === "assigned" && currentIdx + 1 < stages.length) {
+              updateData.workflowStage = stages[currentIdx + 1];
+            }
+            // Auto-advance to "qc" when status moves to in_review
+            if (rest.status === "in_review" && stages.includes("qc")) {
+              const qcIdx = stages.indexOf("qc");
+              if (currentIdx < qcIdx) {
+                updateData.workflowStage = "qc";
+              }
+            }
+            // Auto-advance to "delivered"/"closed" when status moves to completed
+            if (rest.status === "completed") {
+              const finalStage = stages[stages.length - 1]; // "delivered" or "closed"
+              updateData.workflowStage = finalStage;
+            }
+          }
+        }
+
         await db.update(cases).set(updateData).where(and(eq(cases.id, id), eq(cases.tenantId, ctx.user.tenantId ?? 1), isNull(cases.deletedAt)));
 
         // ─── Stage Transition Tracking ──────────────────────────────
