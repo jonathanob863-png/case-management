@@ -1830,6 +1830,8 @@ export const appRouter = router({
         doneMedia: z.boolean().optional(),
         doneFamily: z.boolean().optional(),
         doneCyber: z.boolean().optional(),
+        doneRecommendations: z.boolean().optional(),
+        recommendations: z.string().optional(),
         timeSpentSeconds: z.number().optional(),
       }))
       .mutation(async ({ input }) => {
@@ -1929,6 +1931,37 @@ export const appRouter = router({
           }
         }
         return searches;
+      }),
+    generateRecommendations: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        const rows = await db.select().from(orpProfiles).where(eq(orpProfiles.id, input.id)).limit(1);
+        const profile = rows[0];
+        if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Profile not found" });
+        const sections = [
+          profile.execSummary && `EXECUTIVE SUMMARY:\n${profile.execSummary}`,
+          profile.subjectNotes && `SUBJECT PROFILE:\n${profile.subjectNotes}`,
+          profile.addressNotes && `ASSOCIATED ADDRESS:\n${profile.addressNotes}`,
+          profile.socialMediaNotes && `SOCIAL MEDIA PRESENCE:\n${profile.socialMediaNotes}`,
+          profile.mediaNegative && `NEGATIVE MEDIA:\n${profile.mediaNegative}`,
+          profile.mediaAffiliations && `AFFILIATIONS:\n${profile.mediaAffiliations}`,
+          profile.familyNotes && `FAMILY CONNECTIONS:\n${profile.familyNotes}`,
+          profile.cyberNotes && `CYBER RISK:\n${profile.cyberNotes}`,
+        ].filter(Boolean).join("\n\n");
+        if (!sections.trim()) {
+          return { recommendations: "No findings available to generate recommendations. Please complete at least one section first." };
+        }
+        const response = await invokeLLM({
+          messages: [
+            { role: "system", content: `You are a senior intelligence analyst writing the Recommendations & Mitigations section of an Online Risk Profile (ORP). Based on the findings provided, generate structured, actionable recommendations. Format your output as follows:\n\n## Risk Summary\nA 2-3 sentence summary of the overall risk posture.\n\n## Immediate Actions\n- Numbered list of urgent actions the client should take now\n\n## Ongoing Mitigations\n- Numbered list of ongoing security measures and monitoring recommendations\n\n## Digital Hygiene Recommendations\n- Numbered list of recommendations for improving online privacy and security posture\n\n## Monitoring Recommendations\n- What should be monitored going forward and at what frequency\n\nBe specific, professional, and actionable. Reference specific findings from the profile. Do not fabricate information not present in the findings.` },
+            { role: "user", content: `Generate recommendations for the following Online Risk Profile:\n\nSubject: ${profile.subjectName}\nRisk Category: ${profile.riskCategory}\n\n${sections}` }
+          ],
+        });
+        const recommendations = response?.choices?.[0]?.message?.content ?? "Unable to generate recommendations. Please try again.";
+        await db.update(orpProfiles).set({ recommendations }).where(eq(orpProfiles.id, input.id));
+        return { recommendations };
       }),
   }),
 
@@ -2292,6 +2325,39 @@ export const appRouter = router({
         await doRestoreDeleted(db, irReports, eq(irReports.id, input.id));
         logRestore({ actor_id: String(ctx.user.id), actor_name: ctx.user.name ?? undefined, actor_role: ctx.user.role ?? undefined, resource: `ir_reports/${input.id}`, record_id: input.id, table_name: 'ir_reports' }).catch(() => {});
         return { success: true };
+      }),
+    importFromDdrs: protectedProcedure
+      .input(z.object({ irId: z.number(), ddrsId: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
+        const [ddrs] = await db.select().from(ddrsReports).where(eq(ddrsReports.id, input.ddrsId)).limit(1);
+        if (!ddrs) throw new TRPCError({ code: "NOT_FOUND", message: 'DDRS report not found' });
+        const sections = ddrs.sectionResponses ?? {};
+        const findingsArr: string[] = [];
+        if (ddrs.adverseMediaNotes) findingsArr.push(`**Adverse Media:**\n${ddrs.adverseMediaNotes}`);
+        if (ddrs.sanctionsNotes) findingsArr.push(`**Sanctions:**\n${ddrs.sanctionsNotes}`);
+        if (ddrs.pepsNotes) findingsArr.push(`**PEPs:**\n${ddrs.pepsNotes}`);
+        if (ddrs.legalNotes) findingsArr.push(`**Legal:**\n${ddrs.legalNotes}`);
+        if (ddrs.financialNotes) findingsArr.push(`**Financial:**\n${ddrs.financialNotes}`);
+        if (ddrs.reputationalNotes) findingsArr.push(`**Reputational:**\n${ddrs.reputationalNotes}`);
+        // Also pull from sectionResponses JSON
+        for (const [key, val] of Object.entries(sections)) {
+          if (val && typeof val === 'string' && val.trim()) findingsArr.push(`**${key}:**\n${val}`);
+        }
+        const importedFindings = findingsArr.length > 0
+          ? `## Imported from DDRS ${ddrs.reportRef}\n\n${findingsArr.join('\n\n')}`
+          : '';
+        const basisText = `Investigation initiated based on DDRS ${ddrs.reportRef} (${ddrs.ddrsType}) for subject: ${ddrs.subjectName}. Risk rating: ${ddrs.riskRating ?? 'Unrated'}.`;
+        const updateData: any = {
+          caseName: `[DDRS Import] ${ddrs.subjectName}`,
+          basisOfInvestigation: basisText,
+        };
+        if (importedFindings) updateData.findings = importedFindings;
+        if (ddrs.execSummary) updateData.summaryOfInvestigation = ddrs.execSummary;
+        if (ddrs.region) updateData.incidentLocation = ddrs.region;
+        await db.update(irReports).set(updateData).where(eq(irReports.id, input.irId));
+        const [updated] = await db.select().from(irReports).where(eq(irReports.id, input.irId)).limit(1);
+        return updated;
       }),
     exportToGoogleDocs: protectedProcedure
       .input(z.object({ id: z.number() }))
@@ -2783,99 +2849,97 @@ export const appRouter = router({
   // Hub live metrics
   hub: router({
     getManagerMetrics: protectedProcedure.query(async () => {
-      const conn = await mysql.createConnection(process.env.DATABASE_URL!);
-      try {
         // Approval queue — service requests awaiting manager approval
-        const [_srPending] = await conn.execute(
+        const _srPending_arr = await rawQuery(
           "SELECT COUNT(*) as cnt FROM service_requests WHERE status IN ('pending_approval','pending_gdpr')"
         );
-        const srPending = (_srPending as any[])[0];
+        const srPending = (_srPending_arr as any[])[0];
 
         // SLA breaches — active cases older than 7 days (cases.status has no 'closed'; use 'completed')
-        const [_slaBreach] = await conn.execute(
+        const _slaBreach_arr = await rawQuery(
           "SELECT COUNT(*) as cnt FROM cases WHERE status != 'completed' AND createdAt < DATE_SUB(NOW(), INTERVAL 7 DAY)"
         );
-        const slaBreach = (_slaBreach as any[])[0];
+        const slaBreach = (_slaBreach_arr as any[])[0];
 
         // SLA approaching — active cases 5–7 days old
-        const [_slaWarn] = await conn.execute(
+        const _slaWarn_arr = await rawQuery(
           "SELECT COUNT(*) as cnt FROM cases WHERE status != 'completed' AND createdAt BETWEEN DATE_SUB(NOW(), INTERVAL 7 DAY) AND DATE_SUB(NOW(), INTERVAL 5 DAY)"
         );
-        const slaWarn = (_slaWarn as any[])[0];
+        const slaWarn = (_slaWarn_arr as any[])[0];
 
         // Total active (non-completed) cases
-        const [_openCases] = await conn.execute(
+        const _openCases_arr = await rawQuery(
           "SELECT COUNT(*) as cnt FROM cases WHERE status != 'completed'"
         );
-        const openCases = (_openCases as any[])[0];
+        const openCases = (_openCases_arr as any[])[0];
 
         // Cases completed this week (Mon–Sun)
-        const [_closedWeek] = await conn.execute(
+        const _closedWeek_arr = await rawQuery(
           "SELECT COUNT(*) as cnt FROM cases WHERE status = 'completed' AND updatedAt >= DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)"
         );
-        const closedWeek = (_closedWeek as any[])[0];
+        const closedWeek = (_closedWeek_arr as any[])[0];
 
         // Active service requests (in progress)
-        const [_srActive] = await conn.execute(
+        const _srActive_arr = await rawQuery(
           "SELECT COUNT(*) as cnt FROM service_requests WHERE status = 'active'"
         );
-        const srActive = (_srActive as any[])[0];
+        const srActive = (_srActive_arr as any[])[0];
 
         // High-priority active cases (priority enum: 'regular' | 'high')
-        const [_highPri] = await conn.execute(
+        const _highPri_arr = await rawQuery(
           "SELECT COUNT(*) as cnt FROM cases WHERE status != 'completed' AND priority = 'high'"
         );
-        const highPri = (_highPri as any[])[0];
+        const highPri = (_highPri_arr as any[])[0];
 
         // Team capacity: distinct analysts assigned to active cases / total analyst users
-        const [_totalAnalysts] = await conn.execute(
+        const _totalAnalysts_arr = await rawQuery(
           "SELECT COUNT(*) as cnt FROM users WHERE role IN ('analyst','manager')"
         );
-        const totalAnalysts = (_totalAnalysts as any[])[0];
-        const [_busyAnalysts] = await conn.execute(
+        const totalAnalysts = (_totalAnalysts_arr as any[])[0];
+        const _busyAnalysts_arr = await rawQuery(
           "SELECT COUNT(DISTINCT analyst) as cnt FROM cases WHERE status != 'completed' AND analyst IS NOT NULL AND analyst != ''"
         );
-        const busyAnalysts = (_busyAnalysts as any[])[0];
+        const busyAnalysts = (_busyAnalysts_arr as any[])[0];
         const totalA = Number(totalAnalysts?.cnt ?? 0);
         const busyA = Number(busyAnalysts?.cnt ?? 0);
         const capacityPct = totalA > 0 ? Math.round((busyA / totalA) * 100) : null;
 
         // ── Week-over-week deltas ─────────────────────────────────────────────
         // Last week's open cases (Mon–Sun of previous week)
-        const [_lastWkOpen] = await conn.execute(
+        const _lastWkOpen_arr = await rawQuery(
           "SELECT COUNT(*) as cnt FROM cases WHERE status != 'completed' AND createdAt < DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)"
         );
-        const lastWkOpen = Number((_lastWkOpen as any[])[0]?.cnt ?? 0);
+        const lastWkOpen = Number((_lastWkOpen_arr as any[])[0]?.cnt ?? 0);
 
         // Last week's SLA breaches
-        const [_lastWkSla] = await conn.execute(
+        const _lastWkSla_arr = await rawQuery(
           "SELECT COUNT(*) as cnt FROM cases WHERE status != 'completed' AND createdAt < DATE_SUB(NOW(), INTERVAL 14 DAY)"
         );
-        const lastWkSla = Number((_lastWkSla as any[])[0]?.cnt ?? 0);
+        const lastWkSla = Number((_lastWkSla_arr as any[])[0]?.cnt ?? 0);
 
         // Last week's high priority
-        const [_lastWkHigh] = await conn.execute(
+        const _lastWkHigh_arr = await rawQuery(
           "SELECT COUNT(*) as cnt FROM cases WHERE status != 'completed' AND priority = 'high' AND createdAt < DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)"
         );
-        const lastWkHigh = Number((_lastWkHigh as any[])[0]?.cnt ?? 0);
+        const lastWkHigh = Number((_lastWkHigh_arr as any[])[0]?.cnt ?? 0);
 
         // Last week's completed
-        const [_lastWkClosed] = await conn.execute(
+        const _lastWkClosed_arr = await rawQuery(
           "SELECT COUNT(*) as cnt FROM cases WHERE status = 'completed' AND updatedAt >= DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) + 7 DAY) AND updatedAt < DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)"
         );
-        const lastWkClosed = Number((_lastWkClosed as any[])[0]?.cnt ?? 0);
+        const lastWkClosed = Number((_lastWkClosed_arr as any[])[0]?.cnt ?? 0);
 
         // Last week's active SRs
-        const [_lastWkSr] = await conn.execute(
+        const _lastWkSr_arr = await rawQuery(
           "SELECT COUNT(*) as cnt FROM service_requests WHERE status = 'active' AND createdAt < DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)"
         );
-        const lastWkSr = Number((_lastWkSr as any[])[0]?.cnt ?? 0);
+        const lastWkSr = Number((_lastWkSr_arr as any[])[0]?.cnt ?? 0);
 
         // Helper: compute delta (positive = increase, negative = decrease)
         const delta = (now: number, prev: number) => prev === 0 ? null : now - prev;
 
         // 30-day trend: completed cases per day for last 30 days
-        const [_trend30Completed] = await conn.execute(`
+        const _trend30Completed = await rawQuery(`
           SELECT DATE(updatedAt) as day, COUNT(*) as cnt
           FROM cases
           WHERE status = 'completed' AND updatedAt >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
@@ -2883,7 +2947,7 @@ export const appRouter = router({
           ORDER BY day ASC
         `);
         // 30-day trend: SLA breaches per day (cases older than 7 days, grouped by creation date)
-        const [_trend30Sla] = await conn.execute(`
+        const _trend30Sla = await rawQuery(`
           SELECT DATE(createdAt) as day, COUNT(*) as cnt
           FROM cases
           WHERE status != 'completed' AND createdAt < DATE_SUB(NOW(), INTERVAL 7 DAY)
@@ -2909,7 +2973,7 @@ export const appRouter = router({
         const trend30SlaBreaches = build30Trend(_trend30Sla as Array<{ day: string; cnt: number }>);
 
         // 7-day trends: cases opened per day for last 7 days
-        const [_caseTrend] = await conn.execute(`
+        const _caseTrend = await rawQuery(`
           SELECT DATE(createdAt) as day, COUNT(*) as cnt
           FROM cases
           WHERE createdAt >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
@@ -2933,7 +2997,7 @@ export const appRouter = router({
         const openCasesTrend = buildTrend(caseTrendRows);
 
         // 7-day SLA breach trend
-        const [_slaTrend] = await conn.execute(`
+        const _slaTrend = await rawQuery(`
           SELECT DATE(createdAt) as day, COUNT(*) as cnt
           FROM cases
           WHERE status != 'completed' AND createdAt < DATE_SUB(NOW(), INTERVAL 7 DAY)
@@ -2944,7 +3008,7 @@ export const appRouter = router({
         const slaBreachTrend = buildTrend(_slaTrend as Array<{ day: string; cnt: number }>);
 
         // 7-day completed cases trend
-        const [_completedTrend] = await conn.execute(`
+        const _completedTrend = await rawQuery(`
           SELECT DATE(updatedAt) as day, COUNT(*) as cnt
           FROM cases
           WHERE status = 'completed' AND updatedAt >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
@@ -2954,7 +3018,7 @@ export const appRouter = router({
         const completedTrend = buildTrend(_completedTrend as Array<{ day: string; cnt: number }>);
 
         // 7-day SR trend
-        const [_srTrend] = await conn.execute(`
+        const _srTrend = await rawQuery(`
           SELECT DATE(createdAt) as day, COUNT(*) as cnt
           FROM service_requests
           WHERE createdAt >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
@@ -2992,55 +3056,49 @@ export const appRouter = router({
           // 30-day trend data for print/share view
           trend30Completed,
           trend30SlaBreaches,
-        };
-      } finally {
-        await conn.end();
-      }
+         };
     }),
-
     getLiveMetrics: protectedProcedure.query(async ({ ctx }) => {
       const { cacheWrap, TTL } = await import("./cache");
       const cacheKey = `hub:liveMetrics:${ctx.user.tenantId ?? 0}`;
       return cacheWrap(cacheKey, TTL.LIVE_METRICS, async () => {
-      const conn = await mysql.createConnection(process.env.DATABASE_URL!);
-      try {
         // Open cases
-        const [_rows_casesRow] = await conn.execute(
+        const _rows_casesRow_arr = await rawQuery(
           "SELECT COUNT(*) as cnt FROM cases WHERE status NOT IN ('closed','archived')"
         );
-        const casesRow = (_rows_casesRow as any[])[0]
+        const casesRow = (_rows_casesRow_arr as any[])[0]
         // Cases breaching SLA (open > 7 days) — column is camelCase 'createdAt'
-        const [_rows_slaRow] = await conn.execute(
+        const _rows_slaRow_arr = await rawQuery(
           "SELECT COUNT(*) as cnt FROM cases WHERE status NOT IN ('closed','archived') AND createdAt < DATE_SUB(NOW(), INTERVAL 7 DAY)"
         );
-        const slaRow = (_rows_slaRow as any[])[0]
+        const slaRow = (_rows_slaRow_arr as any[])[0]
         // RAZOR critical/high in last 7 days — table is razor_osint_entries, column is created_at (YYYYMMDDHHMMSS int)
-        const [_rows_razorRow] = await conn.execute(
+        const _rows_razorRow_arr = await rawQuery(
           "SELECT COUNT(*) as cnt FROM razor_osint_entries WHERE UPPER(severity) IN ('CRITICAL','HIGH') AND created_at > DATE_FORMAT(NOW() - INTERVAL 7 DAY, '%Y%m%d%H%i%S')"
         );
-        const razorRow = (_rows_razorRow as any[])[0]
+        const razorRow = (_rows_razorRow_arr as any[])[0]
         // ISO compliance: average complianceScore from completed audits that have a score
-        const [_rows_isoScoreRows] = await conn.execute(
+        const _rows_isoScoreRows_arr = await rawQuery(
           "SELECT AVG(complianceScore) as avgScore FROM iso_audits WHERE status = 'completed' AND complianceScore IS NOT NULL"
         );
-        const isoScoreRow = (_rows_isoScoreRows as any[])[0];
+        const isoScoreRow = (_rows_isoScoreRows_arr as any[])[0];
         const rawIsoScore = isoScoreRow?.avgScore != null ? Number(isoScoreRow.avgScore) : null;
         const isoPercent: number | null = rawIsoScore !== null ? Math.round(rawIsoScore) : null;
         // Overdue ISO corrective actions
-        const [_rows_overdueRow] = await conn.execute(
+        const _rows_overdueRow_arr = await rawQuery(
           "SELECT COUNT(*) as cnt FROM iso_corrective_actions WHERE status = 'Overdue' OR (status NOT IN ('Closed', 'Overdue') AND targetDate < CURDATE())"
         );
-        const overdueRow = (_rows_overdueRow as any[])[0]
+        const overdueRow = (_rows_overdueRow_arr as any[])[0]
         // Active escalations — use the escalations table, status field
-        const [_rows_escalationsRow] = await conn.execute(
+        const _rows_escalationsRow_arr = await rawQuery(
           "SELECT COUNT(*) as cnt FROM escalations WHERE status = 'open'"
         );
-        const escalationsRow = (_rows_escalationsRow as any[])[0]
+        const escalationsRow = (_rows_escalationsRow_arr as any[])[0]
         // Country risk: HIGH/CRITICAL count — column is risk_rating
-        const [_rows_highRiskRow] = await conn.execute(
+        const _rows_highRiskRow_arr = await rawQuery(
           "SELECT COUNT(*) as cnt FROM country_risk_register WHERE risk_rating IN ('High', 'Critical')"
         );
-        const highRiskRow = (_rows_highRiskRow as any[])[0]
+        const highRiskRow = (_rows_highRiskRow_arr as any[])[0]
         return {
           openCases: Number(casesRow?.cnt ?? 0),
           slaCases: Number(slaRow?.cnt ?? 0),
@@ -3050,17 +3108,12 @@ export const appRouter = router({
           activeEscalations: Number(escalationsRow?.cnt ?? 0),
           highRiskCountries: Number(highRiskRow?.cnt ?? 0),
         };
-      } finally {
-        await conn.end();
-      }
       }); // end cacheWrap
     }),
 
     // ── Saved Snapshots (DB-backed) ──────────────────────────────────────────
     listSnapshots: protectedProcedure.query(async ({ ctx }) => {
-      const conn = await mysql.createConnection(process.env.DATABASE_URL!);
-      try {
-        const [rows] = await conn.execute(
+        const rows = await rawQuery(
           'SELECT * FROM hub_snapshots WHERE userId = ? ORDER BY savedAt DESC LIMIT 50',
           [ctx.user.id]
         ) as any;
@@ -3069,7 +3122,6 @@ export const appRouter = router({
           metrics: typeof r.metrics === 'string' ? JSON.parse(r.metrics) : r.metrics,
           isBaseline: r.isBaseline === 1,
         }));
-      } finally { await conn.end(); }
     }),
 
     saveSnapshot: protectedProcedure
@@ -3081,42 +3133,31 @@ export const appRouter = router({
         metrics: z.record(z.string(), z.any()),
       }))
       .mutation(async ({ ctx, input }) => {
-        const conn = await mysql.createConnection(process.env.DATABASE_URL!);
-        try {
-          await conn.execute(
+          await rawExecute(
             'INSERT INTO hub_snapshots (id, userId, label, isBaseline, savedAt, metrics) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE label=VALUES(label), isBaseline=VALUES(isBaseline), metrics=VALUES(metrics)',
             [input.id, ctx.user.id, input.label, input.isBaseline ? 1 : 0, input.savedAt, JSON.stringify(input.metrics)]
           );
           return { ok: true };
-        } finally { await conn.end(); }
       }),
 
     deleteSnapshot: protectedProcedure
       .input(z.object({ id: z.string() }))
       .mutation(async ({ ctx, input }) => {
-        const conn = await mysql.createConnection(process.env.DATABASE_URL!);
-        try {
-          await conn.execute('DELETE FROM hub_snapshots WHERE id = ? AND userId = ?', [input.id, ctx.user.id]);
+          await rawExecute('DELETE FROM hub_snapshots WHERE id = ? AND userId = ?', [input.id, ctx.user.id]);
           return { ok: true };
-        } finally { await conn.end(); }
       }),
 
     setBaseline: protectedProcedure
       .input(z.object({ id: z.string() }))
       .mutation(async ({ ctx, input }) => {
-        const conn = await mysql.createConnection(process.env.DATABASE_URL!);
-        try {
-          await conn.execute('UPDATE hub_snapshots SET isBaseline = 0 WHERE userId = ?', [ctx.user.id]);
-          await conn.execute('UPDATE hub_snapshots SET isBaseline = 1 WHERE id = ? AND userId = ?', [input.id, ctx.user.id]);
+          await rawExecute('UPDATE hub_snapshots SET isBaseline = 0 WHERE userId = ?', [ctx.user.id]);
+          await rawExecute('UPDATE hub_snapshots SET isBaseline = 1 WHERE id = ? AND userId = ?', [input.id, ctx.user.id]);
           return { ok: true };
-        } finally { await conn.end(); }
       }),
 
     // ── User Preferences (DB-backed) ─────────────────────────────────────────
     getPrefs: protectedProcedure.query(async ({ ctx }) => {
-      const conn = await mysql.createConnection(process.env.DATABASE_URL!);
-      try {
-        const [rows] = await conn.execute('SELECT * FROM hub_user_prefs WHERE userId = ?', [ctx.user.id]) as any;
+        const rows = await rawQuery('SELECT * FROM hub_user_prefs WHERE userId = ?', [ctx.user.id]) as any;
         const row = (rows as any[])[0];
         if (!row) return { exportCadence: 'none', exportFormat: 'csv', notificationThreshold: 5, recentExports: [] };
         return {
@@ -3125,7 +3166,6 @@ export const appRouter = router({
           notificationThreshold: row.notificationThreshold,
           recentExports: typeof row.recentExports === 'string' ? JSON.parse(row.recentExports || '[]') : (row.recentExports ?? []),
         };
-      } finally { await conn.end(); }
     }),
 
     savePrefs: protectedProcedure
@@ -3136,9 +3176,7 @@ export const appRouter = router({
         recentExports: z.array(z.any()).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        const conn = await mysql.createConnection(process.env.DATABASE_URL!);
-        try {
-          await conn.execute(
+          await rawExecute(
             `INSERT INTO hub_user_prefs (userId, exportCadence, exportFormat, notificationThreshold, recentExports, updatedAt)
              VALUES (?, ?, ?, ?, ?, ?)
              ON DUPLICATE KEY UPDATE
@@ -3151,20 +3189,16 @@ export const appRouter = router({
              input.notificationThreshold ?? 5, JSON.stringify(input.recentExports ?? []), Date.now()]
           );
           return { ok: true };
-        } finally { await conn.end(); }
       }),
 
     // ── Reassignment History (DB-backed) ─────────────────────────────────────
     listReassignments: protectedProcedure
       .input(z.object({ limit: z.number().optional() }).optional())
       .query(async () => {
-        const conn = await mysql.createConnection(process.env.DATABASE_URL!);
-        try {
-          const [rows] = await conn.execute(
+          const rows = await rawQuery(
             'SELECT * FROM case_reassignment_history ORDER BY reassignedAt DESC LIMIT 50'
           ) as any;
           return rows as any[];
-        } finally { await conn.end(); }
       }),
 
     logReassignment: protectedProcedure
@@ -3176,44 +3210,39 @@ export const appRouter = router({
         reason: z.string().max(1024).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        const conn = await mysql.createConnection(process.env.DATABASE_URL!);
-        try {
-          await conn.execute(
+          await rawExecute(
             'INSERT INTO case_reassignment_history (caseId, caseTitle, fromAnalyst, toAnalyst, reason, reassignedBy, reassignedAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
             [input.caseId, input.caseTitle ?? null, input.fromAnalyst ?? null, input.toAnalyst, input.reason ?? null, ctx.user.name ?? String(ctx.user.id), Date.now()]
           );
           return { ok: true };
-        } finally { await conn.end(); }
       }),
     // ── Executive Summary KPIs ────────────────────────────────────────────────
     getExecSummary: protectedProcedure.query(async () => {
-      const conn = await mysql.createConnection(process.env.DATABASE_URL!);
-      try {
-        const [[openCasesRow]] = await conn.execute("SELECT COUNT(*) as cnt FROM cases WHERE status NOT IN ('closed','archived','completed')") as any;
-        const [[slaPassRow]] = await conn.execute("SELECT COUNT(*) as cnt FROM cases WHERE status IN ('completed','closed') AND completedDate IS NOT NULL AND TIMESTAMPDIFF(DAY, createdAt, completedDate) <= 7 AND createdAt >= DATE_SUB(NOW(), INTERVAL 30 DAY)") as any;
-        const [[slaTotalRow]] = await conn.execute("SELECT COUNT(*) as cnt FROM cases WHERE status IN ('completed','closed') AND createdAt >= DATE_SUB(NOW(), INTERVAL 30 DAY)") as any;
+        const [openCasesRow] = await rawQuery("SELECT COUNT(*) as cnt FROM cases WHERE status NOT IN ('closed','archived','completed')") as any;
+        const [slaPassRow] = await rawQuery("SELECT COUNT(*) as cnt FROM cases WHERE status IN ('completed','closed') AND completedDate IS NOT NULL AND TIMESTAMPDIFF(DAY, createdAt, completedDate) <= 7 AND createdAt >= DATE_SUB(NOW(), INTERVAL 30 DAY)") as any;
+        const [slaTotalRow] = await rawQuery("SELECT COUNT(*) as cnt FROM cases WHERE status IN ('completed','closed') AND createdAt >= DATE_SUB(NOW(), INTERVAL 30 DAY)") as any;
         const slaTotal = Number(slaTotalRow?.cnt ?? 0);
         const slaPass = Number(slaPassRow?.cnt ?? 0);
         const slaRate = slaTotal > 0 ? Math.round((slaPass / slaTotal) * 100) : null;
-        const [[isoRow]] = await conn.execute("SELECT value FROM scorecard_metrics WHERE metricType = 'customerSatisfaction' ORDER BY weekKey DESC LIMIT 1") as any;
-        const [[razorRow]] = await conn.execute("SELECT COUNT(*) as cnt FROM razor_osint_entries WHERE UPPER(severity) IN ('HIGH','CRITICAL') AND created_at >= DATE_FORMAT(NOW() - INTERVAL 7 DAY, '%Y%m%d%H%i%S')") as any;
-        const [[sopRow]] = await conn.execute("SELECT value FROM scorecard_metrics WHERE metricType = 'sop_compliance_pct' ORDER BY weekKey DESC LIMIT 1") as any;
-        const [[activeAnalystsRow]] = await conn.execute("SELECT COUNT(DISTINCT analyst) as cnt FROM cases WHERE status NOT IN ('closed','archived','completed') AND analyst IS NOT NULL AND analyst != ''") as any;
-        const [[highRiskRow]] = await conn.execute("SELECT COUNT(*) as cnt FROM country_risk_register WHERE UPPER(risk_rating) IN ('HIGH','CRITICAL')") as any;
-        const [[overdueRow]] = await conn.execute("SELECT COUNT(*) as cnt FROM cases WHERE dueDate < NOW() AND status NOT IN ('completed','closed','archived')") as any;
-        const [[highPriorityRow]] = await conn.execute("SELECT COUNT(*) as cnt FROM cases WHERE priority = 'high' AND status NOT IN ('completed','closed','archived')") as any;
-        const [trendRows] = await conn.execute(`
+        const [isoRow] = await rawQuery("SELECT value FROM scorecard_metrics WHERE metricType = 'customerSatisfaction' ORDER BY weekKey DESC LIMIT 1") as any;
+        const [razorRow] = await rawQuery("SELECT COUNT(*) as cnt FROM razor_osint_entries WHERE UPPER(severity) IN ('HIGH','CRITICAL') AND created_at >= DATE_FORMAT(NOW() - INTERVAL 7 DAY, '%Y%m%d%H%i%S')") as any;
+        const [sopRow] = await rawQuery("SELECT value FROM scorecard_metrics WHERE metricType = 'sop_compliance_pct' ORDER BY weekKey DESC LIMIT 1") as any;
+        const [activeAnalystsRow] = await rawQuery("SELECT COUNT(DISTINCT analyst) as cnt FROM cases WHERE status NOT IN ('closed','archived','completed') AND analyst IS NOT NULL AND analyst != ''") as any;
+        const [highRiskRow] = await rawQuery("SELECT COUNT(*) as cnt FROM country_risk_register WHERE UPPER(risk_rating) IN ('HIGH','CRITICAL')") as any;
+        const [overdueRow] = await rawQuery("SELECT COUNT(*) as cnt FROM cases WHERE dueDate < NOW() AND status NOT IN ('completed','closed','archived')") as any;
+        const [highPriorityRow] = await rawQuery("SELECT COUNT(*) as cnt FROM cases WHERE priority = 'high' AND status NOT IN ('completed','closed','archived')") as any;
+        const trendRows = await rawQuery(`
           SELECT DATE_FORMAT(createdAt, '%Y-W%u') as week,
             COUNT(*) as opened,
             SUM(status IN ('completed','closed')) as closed
           FROM cases WHERE createdAt >= DATE_SUB(NOW(), INTERVAL 28 DAY)
           GROUP BY week ORDER BY week ASC
         `) as any;
-        const [regionRows] = await conn.execute(`
+        const regionRows = await rawQuery(`
           SELECT region, COUNT(*) as cnt FROM cases
           WHERE status NOT IN ('closed','archived','completed') GROUP BY region ORDER BY cnt DESC
         `) as any;
-        const [priorityRows] = await conn.execute(`
+        const priorityRows = await rawQuery(`
           SELECT priority, COUNT(*) as cnt FROM cases
           WHERE status NOT IN ('closed','archived','completed') GROUP BY priority
         `) as any;
@@ -3231,13 +3260,10 @@ export const appRouter = router({
           byRegion: (regionRows as any[]).map((r: any) => ({ region: r.region ?? 'Unknown', count: Number(r.cnt) })),
           byPriority: (priorityRows as any[]).map((r: any) => ({ priority: r.priority ?? 'unknown', count: Number(r.cnt) })),
         };
-      } finally { await conn.end(); }
     }),
     // ── Real analyst workload from cases table ──────────────────────────────────────────────────────────────────────────────────
     getAnalystWorkload: protectedProcedure.query(async () => {
-      const conn = await mysql.createConnection(process.env.DATABASE_URL!);
-      try {
-        const [caseRows] = await conn.execute(`
+        const caseRows = await rawQuery(`
           SELECT
             analyst,
             region,
@@ -3257,11 +3283,11 @@ export const appRouter = router({
         const weekStart = new Date();
         weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
         const weekStartStr = weekStart.toISOString().slice(0, 10);
-        const [capRows] = await conn.execute(
+        const capRows = await rawQuery(
           `SELECT * FROM analyst_capacity WHERE weekStart = ? ORDER BY analystName ASC`,
           [weekStartStr]
         ) as any;
-        const [recentRows] = await conn.execute(`
+        const recentRows = await rawQuery(`
           SELECT analyst, id, caseRef, title, status, priority, dueDate, serviceType
           FROM cases
           WHERE analyst IS NOT NULL AND analyst != ''
@@ -3290,7 +3316,6 @@ export const appRouter = router({
           recentCases: recentByAnalyst[row.analyst] ?? [],
         }));
         return analysts;
-      } finally { await conn.end(); }
     }),
   }),
   analystSchedule: analystScheduleRouter,

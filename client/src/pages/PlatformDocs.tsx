@@ -161,13 +161,11 @@ export default function PlatformDocs() {
         </nav>
         <div className="mt-6 px-2">
           <a
-            href="https://github.com"
-            target="_blank"
-            rel="noopener noreferrer"
+            href="/help"
             className="flex items-center gap-1.5 text-xs"
             style={{ color: "oklch(0.50 0.008 250)" }}
           >
-            <ExternalLink size={11} /> View on GitHub
+            <ExternalLink size={11} /> Help Centre
           </a>
         </div>
       </aside>

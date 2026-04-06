@@ -421,6 +421,8 @@ export const orpProfiles = mysqlTable("orp_profiles", {
   mediaAffiliations: text("mediaAffiliations"),
   familyNotes: text("familyNotes"),
   cyberNotes: text("cyberNotes"),
+  // Recommendations & Mitigations
+  recommendations: text("recommendations"),
   // PII (stored as text — encrypt at application layer)
   piiAka: text("piiAka"),
   piiDob: text("piiDob"),
@@ -438,6 +440,7 @@ export const orpProfiles = mysqlTable("orp_profiles", {
   doneMedia: boolean("doneMedia").default(false),
   doneFamily: boolean("doneFamily").default(false),
   doneCyber: boolean("doneCyber").default(false),
+  doneRecommendations: boolean("doneRecommendations").default(false),
   // Metadata
   analyst: varchar("analyst", { length: 256 }),
   timeSpentSeconds: int("timeSpentSeconds").default(0),

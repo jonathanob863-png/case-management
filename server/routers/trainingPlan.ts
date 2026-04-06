@@ -735,7 +735,36 @@ export const trainingPlanRouter = router({
       const [day] = await db.select().from(trainingPlanDays).where(eq(trainingPlanDays.id, input.dayId));
       if (!day) throw new TRPCError({ code: 'NOT_FOUND', message: 'Day not found' });
 
+      // ── Progressive lifecycle enforcement ──────────────────────────────
+      // Cannot mark a block complete on Day N unless Day N-1 is completed
+      if (input.completed && day.dayNumber > 1) {
+        const prevDays = await db.select().from(trainingPlanDays)
+          .where(and(
+            eq(trainingPlanDays.planId, day.planId),
+            eq(trainingPlanDays.dayNumber, day.dayNumber - 1),
+          ));
+        const prevDay = prevDays[0];
+        if (prevDay && prevDay.status !== 'completed') {
+          throw new TRPCError({
+            code: 'PRECONDITION_FAILED',
+            message: `Day ${day.dayNumber - 1} must be completed before progressing to Day ${day.dayNumber}. Complete all non-break blocks on the previous day first.`,
+          });
+        }
+      }
+
+      // Cannot mark a block complete if earlier blocks on the same day are incomplete
       const blocks = day.scheduleBlocks as ScheduleBlock[];
+      if (input.completed && input.blockIndex > 0) {
+        for (let i = 0; i < input.blockIndex; i++) {
+          if (blocks[i].type !== 'break' && !blocks[i].completed) {
+            throw new TRPCError({
+              code: 'PRECONDITION_FAILED',
+              message: `Complete "${blocks[i].title}" before progressing to "${blocks[input.blockIndex]?.title}". Blocks must be completed in sequence.`,
+            });
+          }
+        }
+      }
+
       if (input.blockIndex >= 0 && input.blockIndex < blocks.length) {
         blocks[input.blockIndex].completed = input.completed;
       }

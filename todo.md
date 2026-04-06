@@ -2480,3 +2480,54 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Convert threatIntel.ts to use tenant-scoped queries
 - [x] All 301 tests pass across 22 test files
 - [x] Zero TypeScript compilation errors
+
+## Actionable Next Steps & Follow-Ups (Apr 6 2026)
+
+### Critical Bug Fixes
+- [x] Migrate 12 createConnection calls in routers.ts to shared pool (rawQuery/rawExecute) — eliminates connection leaks
+- [x] Migrate 4 createConnection calls in isoAudit.ts to shared pool
+- [x] Fix 22 double-unwrap patterns from rawQuery migration (rawQuery returns T[] not [T[], fields])
+- [x] Update hub.liveMetrics.test.ts to mock rawDb instead of mysql2/promise.createConnection
+- [x] Fix Country Risk Assessment AI — add fallback retry without response_format when structured output fails
+- [x] Fix PlatformDocs.tsx — replace placeholder GitHub link with Help Centre link
+
+### ORP Recommendations Feature
+- [x] Add recommendations and doneRecommendations columns to ORP schema
+- [x] Run ALTER TABLE migration to add columns to existing database
+- [x] Add generateRecommendations AI procedure to ORP router (uses invokeLLM with full profile context)
+- [x] Add recommendations and doneRecommendations to ORP update input schema
+- [x] Add Recommendations & Mitigations section to OnlineRiskProfile.tsx frontend
+- [x] Add AI-powered "Generate Recommendations" button with loading state
+- [x] Add Recommendations to sidebar progress checklist (8 sections total)
+
+### Cross-Report Data Sharing (DDRS → IR)
+- [x] Add importFromDdrs procedure to IR router — pulls subject, risk rating, sections, adverse media, sanctions, PEPs
+- [x] Add "Import from DDRS" button to Investigation Report toolbar
+- [x] Add DDRS selection dialog with list of available DDRS reports
+- [x] Auto-populate IR fields from selected DDRS report
+
+### Route Guards (Role-Based Access Control)
+- [x] Create RequireRole component with AdminOnly and ManagerOnly wrappers
+- [x] Wrap 9 admin-only routes with AdminOnly guard (/admin, /saas-admin, /security-log, etc.)
+- [x] Non-admin users see "Access Denied" with redirect to dashboard
+
+### Training Progressive Lifecycle
+- [x] Add progressive lifecycle enforcement to updateBlockStatus procedure
+- [x] Enforce: Day N blocks cannot be completed until Day N-1 is fully completed
+- [x] Enforce: Blocks within a day must be completed in sequence (no skipping)
+- [x] Clear error messages explaining which prerequisite must be completed first
+
+### Performance Optimization
+- [x] Add Vite manual chunk splitting for vendor libraries (React, tRPC, Radix, Chart.js, docx, lucide, date-fns, framer-motion)
+- [x] Reduce chunk size warning limit from 1500 to 800
+
+### Items Verified as Already Working (marked N/A)
+- [x] N/A: Auto-create case from service request — already implemented in approve procedure
+- [x] N/A: RA sub-types (TRA/ERA) — already fully implemented with ERA-specific sections
+- [x] N/A: SOP bot powered by actual SOP content — already pulls from DB with relevance scoring
+- [x] N/A: Intel Report Generator — already working with RAZOR/country risk/entity context
+- [x] N/A: SOP download buttons — already working with docx library
+- [x] N/A: Default landing page — already set to Landing page (not Operations Hub)
+- [x] N/A: ISO corrective actions overdue scan — schema is correct
+- [x] N/A: Background job connection leaks (intelReportGen.ts, sanctionsRefresh.ts, ddReviewReminder.ts) — files don't exist
+- [x] N/A: Background jobs (jobScheduler.ts, gdprNotificationJob.ts) — already have proper try/finally/conn.end()

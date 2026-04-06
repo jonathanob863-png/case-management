@@ -5,24 +5,27 @@
  * - Response shape contains all expected numeric fields
  * - All numeric fields are non-negative integers
  * - isoCompliancePercent is null when no audits exist, or 0-100 when audits exist
- * - DB connection errors surface as INTERNAL_SERVER_ERROR (not unhandled rejections)
+ * - DB errors surface correctly (not unhandled rejections)
+ *
+ * Now uses rawQuery from the shared pool (rawDb.ts) instead of per-request createConnection.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// ─── Mock mysql2/promise ──────────────────────────────────────────────────────
-const { mockExecute, mockEnd } = vi.hoisted(() => {
-  const mockExecute = vi.fn();
-  const mockEnd = vi.fn().mockResolvedValue(undefined);
-  return { mockExecute, mockEnd };
+// ─── Mock rawDb (shared pool) ─────────────────────────────────────────────────
+const { mockRawQuery, mockRawExecute } = vi.hoisted(() => {
+  const mockRawQuery = vi.fn();
+  const mockRawExecute = vi.fn();
+  return { mockRawQuery, mockRawExecute };
 });
 
-vi.mock("mysql2/promise", () => ({
-  default: {
-    createConnection: vi.fn().mockResolvedValue({
-      execute: mockExecute,
-      end: mockEnd,
-    }),
-  },
+vi.mock("./rawDb", () => ({
+  rawQuery: mockRawQuery,
+  rawExecute: mockRawExecute,
+  rawQueryScoped: vi.fn(),
+  rawExecuteScoped: vi.fn(),
+  getRawDb: vi.fn(),
+  closeDb: vi.fn(),
+  validateEnvironment: vi.fn(),
 }));
 
 // ─── Mock cache (bypass caching so tests always hit the mocked DB) ──────────
@@ -40,51 +43,22 @@ vi.mock("../db", () => ({
   upsertUser: vi.fn(),
 }));
 
-// ─── Import after mocks are set up ───────────────────────────────────────────
-import mysql from "mysql2/promise";
-
-// Helper: build a mock execute that returns COUNT(*) results in order
-function buildCountExecute(counts: (number | null)[]) {
-  let callIndex = 0;
-  return vi.fn().mockImplementation((_sql: string) => {
-    const cnt = counts[callIndex++] ?? 0;
-    return Promise.resolve([[{ cnt }], []]);
-  });
-}
-
-// Helper: call getLiveMetrics by directly invoking the procedure logic
-// (We test the logic by importing the router and calling the underlying function)
-async function callGetLiveMetrics(counts: (number | null)[]) {
-  mockExecute.mockImplementation((_sql: string) => {
-    const idx = mockExecute.mock.calls.length - 1;
-    const cnt = counts[idx] ?? 0;
-    return Promise.resolve([[{ cnt }], []]);
-  });
-
-  // Re-import the router to get fresh state
-  const { appRouter } = await import("./routers");
-  const caller = appRouter.createCaller({
-    user: { id: 1, name: "Test User", email: "test@example.com", role: "admin", openId: "test-open-id" },
-    req: {} as any,
-    res: {} as any,
-  });
-  return caller.hub.getLiveMetrics();
-}
-
 describe("hub.getLiveMetrics", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockEnd.mockResolvedValue(undefined);
   });
 
   it("returns all expected fields with correct types", async () => {
-    // 7 COUNT queries: openCases, slaCases, razorAlerts24h, isoTotal, isoCompliant, overdueCA, highRisk
-    // Plus escalations = 8 total
-    const counts = [20, 3, 5, 10, 7, 2, 4, 8];
+    // rawQuery now returns T[] directly (not [rows, fields])
+    // getLiveMetrics makes 7 rawQuery calls: openCases, slaCases, razorAlerts, isoScore, overdueCA, escalations, highRisk
+    // Each uses `const [x] = await rawQuery(...)` which gets first element of the array
+    const counts = [20, 3, 5, null, 7, 2, 4];
     let callIdx = 0;
-    mockExecute.mockImplementation(() => {
-      const cnt = counts[callIdx++] ?? 0;
-      return Promise.resolve([[{ cnt }], []]);
+    mockRawQuery.mockImplementation(() => {
+      const val = counts[callIdx++];
+      // 4th call is ISO AVG query — returns avgScore
+      if (callIdx === 4) return Promise.resolve([{ avgScore: val }]);
+      return Promise.resolve([{ cnt: val ?? 0 }]);
     });
 
     const { appRouter } = await import("./routers");
@@ -123,13 +97,12 @@ describe("hub.getLiveMetrics", () => {
   });
 
   it("returns isoCompliancePercent as null when no audits exist", async () => {
-    // AVG(complianceScore) returns null when no completed audits with scores exist
     let callIdx = 0;
-    mockExecute.mockImplementation(() => {
+    mockRawQuery.mockImplementation(() => {
       callIdx++;
       // 4th query is the ISO AVG query — return null avgScore to simulate no audits
-      if (callIdx === 4) return Promise.resolve([[{ avgScore: null }], []]);
-      return Promise.resolve([[{ cnt: 0 }], []]);
+      if (callIdx === 4) return Promise.resolve([{ avgScore: null }]);
+      return Promise.resolve([{ cnt: 0 }]);
     });
 
     const { appRouter } = await import("./routers");
@@ -143,13 +116,12 @@ describe("hub.getLiveMetrics", () => {
   });
 
   it("returns isoCompliancePercent between 0 and 100 when audits exist", async () => {
-    // AVG(complianceScore) returns 70 → isoCompliancePercent should be 70
     let callIdx = 0;
-    mockExecute.mockImplementation(() => {
+    mockRawQuery.mockImplementation(() => {
       callIdx++;
       // 4th query is the ISO AVG query — return avgScore: 70
-      if (callIdx === 4) return Promise.resolve([[{ avgScore: 70 }], []]);
-      return Promise.resolve([[{ cnt: 5 }], []]);
+      if (callIdx === 4) return Promise.resolve([{ avgScore: 70 }]);
+      return Promise.resolve([{ cnt: 5 }]);
     });
 
     const { appRouter } = await import("./routers");
@@ -166,7 +138,7 @@ describe("hub.getLiveMetrics", () => {
 
   it("returns zeros for all counts when DB returns null/undefined values", async () => {
     // Simulate DB returning rows with undefined cnt
-    mockExecute.mockResolvedValue([[{ cnt: undefined }], []]);
+    mockRawQuery.mockResolvedValue([{ cnt: undefined }]);
 
     const { appRouter } = await import("./routers");
     const caller = appRouter.createCaller({
@@ -184,8 +156,9 @@ describe("hub.getLiveMetrics", () => {
     expect(result.isoCompliancePercent).toBeNull();
   });
 
-  it("always closes the DB connection even when a query throws", async () => {
-    mockExecute.mockRejectedValueOnce(new Error("DB connection lost"));
+  it("propagates DB errors correctly", async () => {
+    // With shared pool, errors propagate directly (no conn.end needed)
+    mockRawQuery.mockRejectedValueOnce(new Error("DB connection lost"));
 
     const { appRouter } = await import("./routers");
     const caller = appRouter.createCaller({
@@ -195,7 +168,5 @@ describe("hub.getLiveMetrics", () => {
     });
 
     await expect(caller.hub.getLiveMetrics()).rejects.toThrow();
-    // conn.end() must be called even on error (finally block)
-    expect(mockEnd).toHaveBeenCalled();
   });
 });

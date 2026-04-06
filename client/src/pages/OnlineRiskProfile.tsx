@@ -5,7 +5,8 @@ import {
   Shield, FileText, IdCard, MapPin, Share2, Newspaper,
   Users, ShieldAlert, BookOpen, ChevronDown, ChevronRight,
   Plus, Search, Clock, CheckCircle, Circle, ExternalLink,
-  Bot, Trash2, AlertTriangle, Loader2, RefreshCw, Send
+  Bot, Trash2, AlertTriangle, Loader2, RefreshCw, Send,
+  Sparkles, FileCheck2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { SectionEditor } from "@/components/SectionEditor";
 import { Badge } from "@/components/ui/badge";
 import { useReportExport } from "@/hooks/useReportExport";
+import { Streamdown } from "streamdown";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
@@ -52,6 +54,8 @@ interface Profile {
   doneMedia: boolean | null;
   doneFamily: boolean | null;
   doneCyber: boolean | null;
+  doneRecommendations: boolean | null;
+  recommendations: string | null;
   timeSpentSeconds: number | null;
   analyst: string | null;
   createdAt: Date;
@@ -438,6 +442,16 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
     onError: (e) => toast.error(e.message),
   });
 
+  const [generatingRecs, setGeneratingRecs] = useState(false);
+  const generateRecsMut = trpc.orp.generateRecommendations.useMutation({
+    onSuccess: (data) => {
+      setProfile(prev => prev ? { ...prev, recommendations: data.recommendations as string } : prev);
+      toast.success("Recommendations generated successfully");
+      setGeneratingRecs(false);
+    },
+    onError: (e) => { toast.error("Failed to generate: " + e.message); setGeneratingRecs(false); },
+  });
+
   const { exportOrp } = useReportExport();
   const exportDocsMut = trpc.orp.exportToGoogleDocs.useMutation({
     onSuccess: (data) => {
@@ -491,9 +505,9 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
 
   const completedSections = [
     profile.doneExec, profile.doneSubject, profile.doneAddress,
-    profile.doneSocial, profile.doneMedia, profile.doneFamily, profile.doneCyber
+    profile.doneSocial, profile.doneMedia, profile.doneFamily, profile.doneCyber, profile.doneRecommendations
   ].filter(Boolean).length;
-  const progress = Math.round((completedSections / 7) * 100);
+  const progress = Math.round((completedSections / 8) * 100);
 
   const wfIndex = WF_STEPS.findIndex(s => s.key === profile.workflowStatus);
 
@@ -654,6 +668,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
           <ComplianceItem done={!!profile.doneMedia} label="Media & Affiliations" desc="Check mentions" onClick={() => {}} />
           <ComplianceItem done={!!profile.doneFamily} label="Family Connections" desc="Identify family" onClick={() => {}} />
           <ComplianceItem done={!!profile.doneCyber} label="Cyber Risk" desc="Router, breaches" onClick={() => {}} />
+          <ComplianceItem done={!!profile.doneRecommendations} label="Recommendations" desc="Mitigations & actions" onClick={() => {}} />
           {/* Progress bar */}
           <div className="mt-4 px-1">
             <div className="h-1.5 bg-secondary rounded-full overflow-hidden">
@@ -852,6 +867,43 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
               </div>
               <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1 mb-1"><Bot size={11} /> Cyber Risk Findings (Router info, breaches, network analysis)</label>
               <SectionEditor label="" value={profile.cyberNotes ?? ""} onChange={(v) => update("cyberNotes", v)} placeholder="Document router information (WiGLE), data breaches, exposed credentials..." rows={5} context="cyber risk findings" archiveConfig={profile.id ? { module: "online_risk_profile", recordId: profile.id, sectionKey: "cyberNotes" } : undefined} />
+            </Section>
+
+            {/* ── Section 8: Recommendations & Mitigations ── */}
+            <Section id="recommendations" icon={<FileCheck2 size={15} />} title="Recommendations & Mitigations" done={!!profile.doneRecommendations} onToggleDone={() => update("doneRecommendations", !profile.doneRecommendations)}>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
+                    <Sparkles size={11} className="text-amber-500" /> AI-Generated Recommendations
+                  </label>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs gap-1.5 border-blue-300 text-blue-700 hover:bg-blue-50"
+                    disabled={generatingRecs || generateRecsMut.isPending}
+                    onClick={() => {
+                      setGeneratingRecs(true);
+                      generateRecsMut.mutate({ id: profile.id });
+                    }}
+                  >
+                    {generatingRecs ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
+                    {profile.recommendations ? "Regenerate" : "Generate"} Recommendations
+                  </Button>
+                </div>
+                {profile.recommendations ? (
+                  <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 text-sm prose prose-sm max-w-none">
+                    <Streamdown>{profile.recommendations}</Streamdown>
+                  </div>
+                ) : (
+                  <div className="bg-slate-50 border border-dashed border-slate-300 rounded-lg p-6 text-center">
+                    <Sparkles size={24} className="mx-auto text-muted-foreground mb-2" />
+                    <p className="text-xs text-muted-foreground">Click "Generate Recommendations" to create AI-powered recommendations based on all completed sections.</p>
+                    <p className="text-[10px] text-muted-foreground mt-1">The AI will analyse all findings and produce structured, actionable mitigations.</p>
+                  </div>
+                )}
+                <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1 mt-2 mb-1"><Bot size={11} /> Manual Notes / Overrides</label>
+                <SectionEditor label="" value={profile.recommendations ?? ""} onChange={(v) => update("recommendations", v)} placeholder="Add or edit recommendations manually..." rows={5} context="ORP recommendations and mitigations" archiveConfig={profile.id ? { module: "online_risk_profile", recordId: profile.id, sectionKey: "recommendations" } : undefined} />
+              </div>
             </Section>
 
           </div>

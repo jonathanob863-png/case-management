@@ -11,6 +11,7 @@ import { eq, isNull, desc, and, lt, ne, inArray } from "drizzle-orm";
 import { invokeLLM } from "../_core/llm";
 import { evaluateNotificationRules } from "../notificationEvaluator";
 import { cacheDel } from "../cache";
+import { rawQuery, rawExecute } from "../rawDb";
 import { softDelete as doSoftDelete, withoutDeleted, restoreDeleted as doRestoreDeleted } from "../softDelete";
 
 // ─── Standalone scheduler helper (no auth context) ──────────────────────────
@@ -474,11 +475,8 @@ export const isoAuditRouter = router({
   // controls for specific industry sectors (finance, healthcare, cloud, telecoms).
 
   listIso27009Controls: protectedProcedure.query(async () => {
-    const conn = await (await import('mysql2/promise')).createConnection(process.env.DATABASE_URL!);
-    try {
-      const [rows] = await conn.execute('SELECT * FROM iso27009_controls ORDER BY clause_ref') as [any[], any];
+      const rows = await rawQuery('SELECT * FROM iso27009_controls ORDER BY clause_ref') as any[];
       return rows;
-    } finally { await conn.end(); }
   }),
 
   upsertIso27009Control: protectedProcedure
@@ -495,33 +493,27 @@ export const isoAuditRouter = router({
       notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await (await import('mysql2/promise')).createConnection(process.env.DATABASE_URL!);
-      try {
         if (input.id) {
-          await conn.execute(
+          await rawExecute(
             'UPDATE iso27009_controls SET clause_ref=?, clause_title=?, sector=?, requirement=?, guidance=?, status=?, owner=?, evidence=?, notes=?, last_reviewed=CURDATE(), updated_at=NOW() WHERE id=?',
             [input.clauseRef, input.clauseTitle, input.sector, input.requirement, input.guidance ?? null, input.status, input.owner ?? null, input.evidence ?? null, input.notes ?? null, input.id]
           );
           return { id: input.id };
         } else {
-          const [result] = await conn.execute(
+          const result = await rawExecute(
             'INSERT INTO iso27009_controls (clause_ref, clause_title, sector, requirement, guidance, status, owner, evidence, notes) VALUES (?,?,?,?,?,?,?,?,?)',
             [input.clauseRef, input.clauseTitle, input.sector, input.requirement, input.guidance ?? null, input.status, input.owner ?? null, input.evidence ?? null, input.notes ?? null]
-          ) as [any, any];
+          ) as any;
           return { id: result.insertId };
         }
-      } finally { await conn.end(); }
     }),
 
   aiAssessIso27009: protectedProcedure
     .input(z.object({ sector: z.string() }))
     .mutation(async ({ input, ctx }) => {
-      const conn = await (await import('mysql2/promise')).createConnection(process.env.DATABASE_URL!);
       let controls: any[] = [];
-      try {
-        const [rows] = await conn.execute('SELECT * FROM iso27009_controls ORDER BY clause_ref') as [any[], any];
+        const rows = await rawQuery('SELECT * FROM iso27009_controls ORDER BY clause_ref') as any[];
         controls = rows;
-      } finally { await conn.end(); }
 
       const summary = controls.map(c => `${c.clause_ref} — ${c.clause_title} [${c.status}]: ${c.requirement.slice(0, 120)}`).join('\n');
       const response = await invokeLLM({
@@ -534,10 +526,8 @@ export const isoAuditRouter = router({
     }),
 
   seedIso27009Controls: protectedProcedure.mutation(async () => {
-    const conn = await (await import('mysql2/promise')).createConnection(process.env.DATABASE_URL!);
-    try {
-      const [existing] = await conn.execute('SELECT COUNT(*) as cnt FROM iso27009_controls') as [any[], any];
-      if (existing[0].cnt > 0) return { seeded: false, message: 'ISO 27009 controls already seeded' };
+      const existing = await rawQuery('SELECT COUNT(*) as cnt FROM iso27009_controls') as any[];
+      if (existing[0]?.cnt > 0) return { seeded: false, message: 'ISO 27009 controls already seeded' };
 
       // Authoritative ISO/IEC 27009:2020 sector-specific control extensions
       // These supplement ISO 27001 Annex A controls with sector-specific requirements
@@ -576,13 +566,12 @@ export const isoAuditRouter = router({
       ];
 
       for (const c of controls) {
-        await conn.execute(
+        await rawExecute(
           'INSERT INTO iso27009_controls (clause_ref, clause_title, sector, requirement, guidance, status) VALUES (?,?,?,?,?,?)',
           [c.clauseRef, c.clauseTitle, c.sector, c.requirement, c.guidance ?? null, 'In Progress']
         );
       }
       return { seeded: true, count: controls.length };
-    } finally { await conn.end(); }
   }),
 
   // Seed GDPR controls

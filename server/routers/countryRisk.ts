@@ -277,52 +277,64 @@ Key Threats: ${country.key_threats ?? "No specific threats recorded"}`
         `Q${i + 1}. [${q.category}] ${q.label}: ${q.question}\nOptions:\n${q.options.map((o, j) => `  ${j + 1}. ${o}`).join('\n')}`
       ).join('\n\n');
 
-      const resp = await invokeLLM({
-        messages: [
-          {
-            role: 'system',
-            content: `You are a Geopolitical Specialist embedded within an Intelligence team. You are completing a structured country risk assessment form. For each question, select the most appropriate answer option based on current, verified information from reputable sources (US State Dept, UK FCDO, Canadian travel advisories, Australian Smartraveller, ISOS, Crisis Group, HIIK Conflict Barometer, CDC, UN sanctions lists). Be accurate, evidence-based, and conservative in your assessments. If uncertain, select the more cautious option.`,
-          },
-          {
-            role: 'user',
-            content: `Country being assessed: ${input.country}${input.context ? '\nAdditional context: ' + input.context : ''}\n\nPlease answer all 15 questions below. For each question, respond with:\n- The question ID (e.g. q1)\n- The selected option number (1-6)\n- The selected option text (exact match from the list)\n- A brief 1-2 sentence justification citing your source or reasoning\n- A risk score for this question from 1 (lowest risk) to 5 (highest risk)\n\nFormat your response as a JSON array with objects: { id, selectedOption, selectedText, justification, riskScore }\n\nQuestions:\n${questionsText}`,
-          },
-        ],
-        response_format: {
-          type: 'json_schema',
-          json_schema: {
-            name: 'country_risk_assessment',
-            strict: true,
-            schema: {
-              type: 'object',
-              properties: {
-                answers: {
-                  type: 'array',
-                  items: {
-                    type: 'object',
-                    properties: {
-                      id: { type: 'string' },
-                      selectedOption: { type: 'integer' },
-                      selectedText: { type: 'string' },
-                      justification: { type: 'string' },
-                      riskScore: { type: 'integer' },
+      const llmMessages = [
+        {
+          role: 'system' as const,
+          content: `You are a Geopolitical Specialist embedded within an Intelligence team. You are completing a structured country risk assessment form. For each question, select the most appropriate answer option based on current, verified information from reputable sources (US State Dept, UK FCDO, Canadian travel advisories, Australian Smartraveller, ISOS, Crisis Group, HIIK Conflict Barometer, CDC, UN sanctions lists). Be accurate, evidence-based, and conservative in your assessments. If uncertain, select the more cautious option.`,
+        },
+        {
+          role: 'user' as const,
+          content: `Country being assessed: ${input.country}${input.context ? '\nAdditional context: ' + input.context : ''}\n\nPlease answer all 15 questions below. For each question, respond with:\n- The question ID (e.g. q1)\n- The selected option number (1-6)\n- The selected option text (exact match from the list)\n- A brief 1-2 sentence justification citing your source or reasoning\n- A risk score for this question from 1 (lowest risk) to 5 (highest risk)\n\nRespond ONLY with valid JSON matching this structure:\n{ "answers": [{ "id": "q1", "selectedOption": 1, "selectedText": "...", "justification": "...", "riskScore": 1 }], "overallRiskRating": "Low|Medium|High|Critical", "overallRiskScore": 1, "executiveSummary": "...", "keyThreats": ["..."], "travelRecommendations": ["..."] }\n\nQuestions:\n${questionsText}`,
+        },
+      ];
+
+      let resp: any;
+      try {
+        resp = await invokeLLM({
+          messages: llmMessages,
+          response_format: {
+            type: 'json_schema',
+            json_schema: {
+              name: 'country_risk_assessment',
+              strict: true,
+              schema: {
+                type: 'object',
+                properties: {
+                  answers: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      properties: {
+                        id: { type: 'string' },
+                        selectedOption: { type: 'integer' },
+                        selectedText: { type: 'string' },
+                        justification: { type: 'string' },
+                        riskScore: { type: 'integer' },
+                      },
+                      required: ['id', 'selectedOption', 'selectedText', 'justification', 'riskScore'],
+                      additionalProperties: false,
                     },
-                    required: ['id', 'selectedOption', 'selectedText', 'justification', 'riskScore'],
-                    additionalProperties: false,
                   },
+                  overallRiskRating: { type: 'string' },
+                  overallRiskScore: { type: 'integer' },
+                  executiveSummary: { type: 'string' },
+                  keyThreats: { type: 'array', items: { type: 'string' } },
+                  travelRecommendations: { type: 'array', items: { type: 'string' } },
                 },
-                overallRiskRating: { type: 'string' },
-                overallRiskScore: { type: 'integer' },
-                executiveSummary: { type: 'string' },
-                keyThreats: { type: 'array', items: { type: 'string' } },
-                travelRecommendations: { type: 'array', items: { type: 'string' } },
+                required: ['answers', 'overallRiskRating', 'overallRiskScore', 'executiveSummary', 'keyThreats', 'travelRecommendations'],
+                additionalProperties: false,
               },
-              required: ['answers', 'overallRiskRating', 'overallRiskScore', 'executiveSummary', 'keyThreats', 'travelRecommendations'],
-              additionalProperties: false,
             },
           },
-        },
-      });
+        });
+      } catch (schemaErr) {
+        // Fallback: retry without strict json_schema (some models don't support it)
+        console.warn('[CountryRisk] json_schema failed, retrying with json_object:', (schemaErr as Error).message);
+        resp = await invokeLLM({
+          messages: llmMessages,
+          response_format: { type: 'json_object' },
+        });
+      }
 
       const raw = String(resp.choices?.[0]?.message?.content ?? '{}');
       let parsed: any;

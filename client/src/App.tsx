@@ -7,6 +7,7 @@ import WorkspaceLayout from "./components/WorkspaceLayout";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import SmartRoot from "./components/SmartRoot";
 import { FloatingHelpBot } from "./components/FloatingHelpBot";
+import { AdminOnly, ManagerOnly } from "./components/RequireRole";
 import { lazy, Suspense } from "react";
 import { Loader2 } from "lucide-react";
 
@@ -212,7 +213,7 @@ function AuthenticatedApp() {
           <Route path={"/cms/archive"} component={CmsArchive} />
           <Route path={"/cms/pto"} component={CmsPto} />
           <Route path={"/cms/som"} component={CmsSom} />
-          <Route path={"/cms/admin"} component={CmsAdmin} />
+          <Route path={"/cms/admin"}>{() => <AdminOnly><CmsAdmin /></AdminOnly>}</Route>
           <Route path={"/cms/schedule"} component={CmsSchedule} />
           <Route path={"/razor"} component={Razor} />
           <Route path={"/iso-audit"} component={IsoAuditTracker} />
@@ -269,7 +270,7 @@ function AuthenticatedApp() {
           <Route path={"/workspace-integrations"} component={WorkspaceIntegrations} />
           <Route path={"/service-requests"} component={ServiceRequests} />
           <Route path={"/case-stream"} component={CaseStream} />
-          <Route path={"/saas-admin"} component={SaasTenantAdmin} />
+          <Route path={"/saas-admin"}>{() => <AdminOnly><SaasTenantAdmin /></AdminOnly>}</Route>
           <Route path={"/ai-analysts"} component={AiAnalysts} />
           <Route path={"/onboard"} component={TenantOnboard} />
           <Route path={"/training"} component={TrainingCentre} />
@@ -280,18 +281,18 @@ function AuthenticatedApp() {
           <Route path={"/training/plans"} component={TrainingPlans} />
           <Route path={"/training/quizzes"} component={TrainingQuizzes} />
           <Route path={"/gdpr-breach"} component={GdprBreachRegister} />
-          <Route path={"/pii-removal"} component={PiiRemoval} />
+          <Route path={"/pii-removal"}>{() => <AdminOnly><PiiRemoval /></AdminOnly>}</Route>
           <Route path={"/intel-report"} component={IntelReportGenerator} />
-          <Route path={"/system-health"} component={SystemHealth} />
-          <Route path={"/security-log"} component={SecurityLog} />
+          <Route path={"/system-health"}>{() => <AdminOnly><SystemHealth /></AdminOnly>}</Route>
+          <Route path={"/security-log"}>{() => <AdminOnly><SecurityLog /></AdminOnly>}</Route>
           <Route path={"/help"} component={HelpCentre} />
           <Route path={"/system-presentation"} component={SystemPresentation} />
           <Route path={"/workspace-sharing"} component={WorkspaceSharing} />
-          <Route path={"/admin"} component={AdminConsole} />
+          <Route path={"/admin"}>{() => <AdminOnly><AdminConsole /></AdminOnly>}</Route>
           <Route path={"/analyst-schedules"} component={AnalystScheduleManager} />
           <Route path={"/analyst-coverage"} component={AnalystCoverageReport} />
           <Route path={"/attestation"} component={AttestationWorkflow} />
-          <Route path={"/ai-governance"} component={AiGovernanceDashboard} />
+          <Route path={"/ai-governance"}>{() => <AdminOnly><AiGovernanceDashboard /></AdminOnly>}</Route>
           <Route path={"/itil-audit"} component={ItilAudit} />
           <Route path={"/nist-audit"} component={NistAudit} />
           <Route path={"/soc2-audit"} component={Soc2Audit} />
@@ -301,8 +302,8 @@ function AuthenticatedApp() {
           <Route path={"/sanctions-screening"} component={SanctionsScreening} />
           <Route path={"/country-risk-profile/:code"} component={CountryRiskProfile} />
           <Route path={"/gdpr-case-gating"} component={GdprCaseGating} />
-          <Route path={"/admin/domains"} component={DomainManagement} />
-          <Route path={"/admin/mcp-security"} component={McpSecurity} />
+          <Route path={"/admin/domains"}>{() => <AdminOnly><DomainManagement /></AdminOnly>}</Route>
+          <Route path={"/admin/mcp-security"}>{() => <AdminOnly><McpSecurity /></AdminOnly>}</Route>
           <Route path={"/404"} component={NotFound} />
           <Route component={NotFound} />
           </Switch>

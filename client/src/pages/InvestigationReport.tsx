@@ -13,7 +13,7 @@ import {
   Search, Plus, Trash2, Edit2, Save, ChevronRight, ChevronLeft,
   AlertTriangle, Clock, FileText, User, Brain, Wand2, Copy,
   RefreshCw, X, CheckCircle, Info, Loader2, ArrowRight, ArrowLeft,
-  ClipboardList, ListChecks, Star, Recycle, RotateCcw, Download
+  ClipboardList, ListChecks, Star, Recycle, RotateCcw, Download, ArrowDownToLine
 } from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -135,6 +135,8 @@ export default function InvestigationReport() {
   });
 
   const [showIrRecycleBin, setShowIrRecycleBin] = useState(false);
+  const [showDdrsImport, setShowDdrsImport] = useState(false);
+  const [selectedDdrsId, setSelectedDdrsId] = useState<number | null>(null);
   const { data: deletedIrReports = [] } = trpc.ir.listDeleted.useQuery(undefined, { enabled: showIrRecycleBin });
   const restoreIrMut = trpc.ir.restore.useMutation({
     onSuccess: () => {
@@ -142,6 +144,19 @@ export default function InvestigationReport() {
       utils.ir.listDeleted.invalidate();
       toast.success('Report restored');
     },
+  });
+
+  const { data: ddrsReports = [] } = trpc.ddrs.list.useQuery({}, { enabled: showDdrsImport });
+  const importDdrsMut = trpc.ir.importFromDdrs.useMutation({
+    onSuccess: (data) => {
+      if (data) {
+        setReport(prev => ({ ...prev, ...data }));
+        setShowDdrsImport(false);
+        setSelectedDdrsId(null);
+        toast.success("DDRS findings imported into this report");
+      }
+    },
+    onError: (err) => toast.error("Import failed: " + err.message),
   });
 
   const aiAssistMut = trpc.ir.aiAssist.useMutation({
@@ -442,9 +457,73 @@ export default function InvestigationReport() {
     );
   }
 
+  // ─── DDRS Import Dialog ──────────────────────────────────────────────────────
+  const ddrsImportDialog = showDdrsImport && (
+    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+      <div className="bg-card border border-border rounded-xl w-full max-w-2xl max-h-[80vh] flex flex-col">
+        <div className="flex items-center justify-between px-5 py-3 border-b border-border">
+          <h2 className="text-base font-semibold text-foreground">Import from DDRS Report</h2>
+          <Button variant="ghost" size="sm" onClick={() => { setShowDdrsImport(false); setSelectedDdrsId(null); }}>
+            <X className="w-4 h-4" />
+          </Button>
+        </div>
+        <div className="flex-1 overflow-y-auto p-4 space-y-2">
+          {ddrsReports.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-8">No DDRS reports found</p>
+          ) : (
+            ddrsReports.map((d: any) => (
+              <div
+                key={d.id}
+                onClick={() => setSelectedDdrsId(d.id)}
+                className={`p-3 rounded-lg border cursor-pointer transition-colors ${
+                  selectedDdrsId === d.id
+                    ? 'border-amber-500 bg-amber-500/10'
+                    : 'border-border hover:border-muted-foreground/30'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-sm font-medium text-foreground">{d.subjectName}</span>
+                    <span className="ml-2 text-xs text-muted-foreground">{d.reportRef}</span>
+                  </div>
+                  <span className={`text-xs px-2 py-0.5 rounded-full ${
+                    d.riskRating === 'Critical' ? 'bg-red-500/20 text-red-400' :
+                    d.riskRating === 'High' ? 'bg-orange-500/20 text-orange-400' :
+                    d.riskRating === 'Medium' ? 'bg-yellow-500/20 text-yellow-400' :
+                    'bg-green-500/20 text-green-400'
+                  }`}>{d.riskRating}</span>
+                </div>
+                <div className="text-xs text-muted-foreground mt-1">
+                  {d.ddrsType} &middot; {d.company || 'No company'} &middot; {d.region || 'No region'}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+        <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-border">
+          <Button variant="outline" size="sm" onClick={() => { setShowDdrsImport(false); setSelectedDdrsId(null); }}>Cancel</Button>
+          <Button
+            size="sm"
+            disabled={!selectedDdrsId || !report.id || importDdrsMut.isPending}
+            className="bg-amber-600 hover:bg-amber-700 text-foreground"
+            onClick={() => {
+              if (selectedDdrsId && report.id) {
+                importDdrsMut.mutate({ irId: report.id, ddrsId: selectedDdrsId });
+              }
+            }}
+          >
+            {importDdrsMut.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <ArrowDownToLine className="w-4 h-4 mr-1" />}
+            Import Findings
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+
   // ─── Editor View ────────────────────────────────────────────────────────────
   return (
     <div className="flex flex-col h-full">
+      {ddrsImportDialog}
       {/* Top bar */}
       <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-card/50">
         <div className="flex items-center gap-3">
@@ -497,6 +576,14 @@ export default function InvestigationReport() {
           >
             <Download className="w-4 h-4 mr-2" />
             {exportIr.isPending ? "Generating..." : "Download PDF"}
+          </Button>
+          <Button
+            onClick={() => setShowDdrsImport(true)}
+            variant="outline"
+            className="border-amber-500/30 text-amber-400 hover:bg-amber-500/10"
+          >
+            <ArrowDownToLine className="w-4 h-4 mr-2" />
+            Import from DDRS
           </Button>
         </div>
       </div>

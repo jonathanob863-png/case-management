@@ -166,11 +166,31 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
-    // Raise the warning threshold — the large chunks (mermaid, cytoscape, wasm, syntax
-    // highlighters) are lazy-loaded by streamdown and do not block initial page load.
-    // The main app chunk (index.js) is ~1.2 MB gzipped which is acceptable for an
-    // internal tool; further splitting would require migrating to lazy routes.
-    chunkSizeWarningLimit: 1500,
+    chunkSizeWarningLimit: 800,
+    rollupOptions: {
+      output: {
+        manualChunks(id: string) {
+          if (id.includes("node_modules")) {
+            // React core
+            if (id.includes("react-dom") || id.includes("/react/")) return "vendor-react";
+            // tRPC + tanstack
+            if (id.includes("@trpc") || id.includes("@tanstack")) return "vendor-trpc";
+            // Radix UI primitives
+            if (id.includes("@radix-ui")) return "vendor-radix";
+            // Chart libraries
+            if (id.includes("chart.js") || id.includes("d3") || id.includes("recharts")) return "vendor-charts";
+            // Docx generation
+            if (id.includes("docx")) return "vendor-docx";
+            // Lucide icons
+            if (id.includes("lucide")) return "vendor-icons";
+            // Date utilities
+            if (id.includes("date-fns")) return "vendor-date";
+            // Framer motion
+            if (id.includes("framer-motion")) return "vendor-motion";
+          }
+        },
+      },
+    },
   },
   server: {
     host: true,
