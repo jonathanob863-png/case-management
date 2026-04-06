@@ -7,7 +7,7 @@
  * Tracked in: regulatory_monitor_state table (key/value store)
  */
 import mysql from "mysql2/promise";
-import { invokeLLM } from "./_core/llm";
+import { safeLLM } from "./llmCircuitBreaker";
 import { notifyOwner } from "./_core/notification";
 
 // ─── Feed definitions ────────────────────────────────────────────────────────
@@ -132,7 +132,7 @@ interface RelevanceResult {
 
 async function assessRelevance(item: FeedItem, feedName: string): Promise<RelevanceResult> {
   try {
-    const resp = await invokeLLM({
+    const resp = await safeLLM({
       messages: [
         {
           role: "system",

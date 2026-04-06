@@ -76,7 +76,8 @@ export const complianceVaultRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const buffer = Buffer.from(input.fileData, "base64");
-      const suffix = Math.random().toString(36).slice(2, 8);
+      const { randomBytes } = await import('crypto');
+      const suffix = randomBytes(8).toString('hex');
       const fileKey = `compliance-vault/${Date.now()}-${suffix}-${input.fileName}`;
       const { url } = await storagePut(fileKey, buffer, input.mimeType || "application/octet-stream");
 
@@ -120,7 +121,8 @@ export const complianceVaultRouter = router({
       const p = parent[0] as any;
 
       const buffer = Buffer.from(input.fileData, "base64");
-      const suffix = Math.random().toString(36).slice(2, 8);
+      const { randomBytes } = await import('crypto');
+      const suffix = randomBytes(8).toString('hex');
       const fileKey = `compliance-vault/${Date.now()}-${suffix}-${input.fileName}`;
       const { url } = await storagePut(fileKey, buffer, input.mimeType || "application/octet-stream");
 

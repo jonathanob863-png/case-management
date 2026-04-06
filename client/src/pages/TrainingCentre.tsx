@@ -274,10 +274,15 @@ function ModuleDetail({ module, onBack, allProgress }: { module: TrainingModule;
           </div>
         </div>`;
 
-      // Inject into DOM temporarily, export to PDF, then remove
+      // Sanitise certificate HTML before injecting into DOM (XSS defence-in-depth)
+      const DOMPurify = (await import('dompurify')).default;
+      const sanitisedHtml = DOMPurify.sanitize(certHtml, {
+        ALLOWED_TAGS: ['div', 'span'],
+        ALLOWED_ATTR: ['style', 'id'],
+      });
       const wrapper = document.createElement("div");
       wrapper.style.cssText = "position:fixed;top:-9999px;left:-9999px;z-index:-1;";
-      wrapper.innerHTML = certHtml;
+      wrapper.innerHTML = sanitisedHtml;
       document.body.appendChild(wrapper);
 
       const { default: jsPDF } = await import("jspdf");

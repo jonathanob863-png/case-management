@@ -141,7 +141,8 @@ export const backgroundInvestigationsRouter = router({
       }
       // Generate case ref: BGI-YYYYMMDD-XXXX
       const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-      const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+      const { randomBytes } = await import('crypto');
+      const rand = randomBytes(3).toString('hex').toUpperCase().slice(0, 4);
       const caseRef = `BGI-${dateStr}-${rand}`;
       const createdBy = ctx.user?.name || ctx.user?.openId || "system";
       const result = await rawExecute(

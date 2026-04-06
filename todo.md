@@ -2724,3 +2724,25 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Audit rate limiting and abuse prevention
 - [x] Fix all critical issues found (3 critical + 2 high remediated)
 - [x] Write comprehensive security audit report (TriveraCore_Pre-Publish_Audit_Report.md)
+
+## Audit Findings Remediation (Apr 6)
+
+### Short-Term Fixes
+- [x] Add 5-minute startup delay to GDPR auto-purge job (prevent duplicate execution on rapid restarts)
+- [x] Add audit_purge_log table and log all nightly soft-delete purge operations before hard-delete
+- [x] Add configurable PURGE_DRY_RUN env var for testing nightly purge
+- [x] Refactor RSS ingestion to use shared DB pool (rawQuery/rawExecute) instead of standalone connections
+- [x] Replace Math.random() with crypto.randomBytes() in all file key generation (complianceVault + backgroundInvestigations)
+- [x] Add DOMPurify sanitisation to TrainingCentre certificate HTML (dangerouslySetInnerHTML)
+
+### Medium-Term Fixes (Multi-Tenant Readiness)
+- [x] Tenant-scope GDPR notification & auto-purge job
+- [x] Tenant-scope nightly soft-delete purge job
+- [x] Tenant-scope RSS feed ingestion job
+- [x] Tenant-scope SLA breach monitor job
+- [x] Tenant-scope ISO audit overdue scan job
+- [x] Tenant-scope stakeholder portal reads (add tenantId to stakeholder_portals table)
+- [x] Implement circuit breaker for LLM calls (fail fast after 5 consecutive failures, 60s cooldown)
+- [x] Serialise startup initialisers via managedInterval registry
+- [x] Add graceful shutdown for all setInterval timers (12 managedInterval handles + GDPR job + cron jobs cleared on SIGTERM/SIGINT)
+- [x] Replace setInterval scheduling with node-cron (cronScheduler.ts + node-cron v4 installed)

@@ -246,9 +246,31 @@ async function startServer() {
 
 startServer().catch(console.error);
 
+// ─── Interval timer registry (for graceful shutdown) ────────────────────────
+const _intervalHandles: ReturnType<typeof setInterval>[] = [];
+function managedInterval(fn: () => Promise<void> | void, ms: number): ReturnType<typeof setInterval> {
+  const handle = setInterval(fn, ms);
+  _intervalHandles.push(handle);
+  return handle;
+}
+
 // ─── Graceful shutdown ────────────────────────────────────────────────────────
 async function gracefulShutdown(signal: string) {
   console.log(`\n[Server] ${signal} received — shutting down gracefully...`);
+  // 1. Clear all managed intervals
+  for (const h of _intervalHandles) clearInterval(h);
+  console.log(`[Server] Cleared ${_intervalHandles.length} interval timers`);
+  // 2. Stop GDPR job
+  try {
+    const { stopGdprNotificationJob } = await import('../gdprNotificationJob.js');
+    stopGdprNotificationJob();
+  } catch { /* ignore */ }
+  // 3. Stop all cron jobs
+  try {
+    const { stopAllCronJobs } = await import('../cronScheduler.js');
+    stopAllCronJobs();
+  } catch { /* ignore */ }
+  // 4. Close DB pool
   try {
     const { closeDb } = await import('../rawDb.js');
     await closeDb();
@@ -277,7 +299,7 @@ import("../rssIngestion.js").then(async ({ seedDefaultFeeds, pollRssFeeds }) => 
   }
 }).catch((e: any) => console.error('[RSS] Import error:', e?.message));
 
-setInterval(async () => {
+managedInterval(async () => {
   try {
     const { pollRssFeeds } = await import('../rssIngestion.js');
     const result = await pollRssFeeds();
@@ -306,7 +328,7 @@ import("../regulatoryMonitor.js").then(async ({ runRegulatoryMonitor }) => {
   }, 2 * 60 * 1000);
 
   // Run every 6 hours
-  setInterval(async () => {
+  managedInterval(async () => {
     try {
       const result = await runRegulatoryMonitor();
       if (result.alerts > 0) console.log(`[RegMonitor] Poll — ${result.alerts} new regulatory alerts`);
@@ -400,7 +422,7 @@ async function sendWeeklyRecap() {
 // ─── ISO Audit Overdue Corrective Actions Daily Scan ───────────────────────
 // Runs every day at 08:00 server time to flag overdue corrective actions
 // and fire notification rules for any that have passed their due date.
-setInterval(async () => {
+managedInterval(async () => {
   const now = new Date();
   const isEightAM = now.getHours() === 8 && now.getMinutes() === 0;
   if (!isEightAM) return;
@@ -416,7 +438,7 @@ setInterval(async () => {
 // ─── DST-aware Weekly Recap Scheduler ─────────────────────────────────────
 // Checks every 15 minutes against per-region schedules in recap_schedules table.
 // Replaces the old fixed Friday 17:00 trigger.
-setInterval(async () => {
+managedInterval(async () => {
   try {
     const { checkRecapSchedules } = await import('../routers/weeklyRecap.js');
     await checkRecapSchedules();
@@ -427,7 +449,7 @@ setInterval(async () => {
 
 // ─── Monthly Compliance Report (1st of month, 08:00 UTC) ────────────────────────
 // Sends a compliance summary email to all admin users on the 1st of each month
-setInterval(async () => {
+managedInterval(async () => {
   const now = new Date();
   const isFirstOfMonth = now.getUTCDate() === 1;
   const isEightAM = now.getUTCHours() === 8 && now.getUTCMinutes() === 0;
@@ -444,7 +466,7 @@ setInterval(async () => {
 
 // ─── Weekly SOP Expiry Digest (Monday 08:00 UTC) ────────────────────────────
 // Sends a digest of SOPs expiring within 30 days to the owner every Monday
-setInterval(async () => {
+managedInterval(async () => {
   const now = new Date();
   const isMonday = now.getUTCDay() === 1;
   const isEightAM = now.getUTCHours() === 8 && now.getUTCMinutes() === 0;
@@ -464,7 +486,7 @@ setInterval(async () => {
 }, 60 * 1000);
 // ─── Performance Report Scheduler (Weekly Mon 08:00 UTC, Monthly 1st 08:00 UTC) ──────
 // Sends Weekly PDF every Monday and Monthly PDF on the 1st of each month
-setInterval(async () => {
+managedInterval(async () => {
   const now = new Date();
   const isMonday = now.getUTCDay() === 1;
   const isFirstOfMonth = now.getUTCDate() === 1;
@@ -645,13 +667,28 @@ setInterval(async () => {
 })();
 
 // ─── Nightly Soft-Delete Purge (02:30 UTC) ────────────────────────────────────────────────────/ Permanently hard-deletes records where deletedAt < NOW() - 90 days
-setInterval(async () => {
+managedInterval(async () => {
   const now = new Date();
   const isTarget = now.getUTCHours() === 2 && now.getUTCMinutes() === 30;
   if (!isTarget) return;
   console.log('[Purge] 02:30 UTC — running nightly soft-delete purge...');
+  const isDryRun = process.env.PURGE_DRY_RUN === 'true';
+  if (isDryRun) console.log('[Purge] DRY RUN mode — no records will be deleted');
   try {
-    const { rawExecute } = await import('../rawDb.js');
+    const { rawExecute, rawQuery } = await import('../rawDb.js');
+    // Ensure audit_purge_log table exists
+    await rawExecute(`
+      CREATE TABLE IF NOT EXISTS audit_purge_log (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        tableName VARCHAR(64) NOT NULL,
+        recordId INT NOT NULL,
+        tenantId INT DEFAULT NULL,
+        deletedAt DATETIME DEFAULT NULL,
+        purgedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_purge_table (tableName),
+        INDEX idx_purge_date (purgedAt)
+      )
+    `);
     const cutoffMs = Date.now() - 90 * 24 * 60 * 60 * 1000;
     const cutoff = new Date(cutoffMs);
     const tables = [
@@ -662,11 +699,29 @@ setInterval(async () => {
     let totalPurged = 0;
     for (const table of tables) {
       try {
-        const result = await rawExecute(
-          `DELETE FROM \`${table}\` WHERE deletedAt IS NOT NULL AND deletedAt < ?`,
+        // Log IDs before deleting for audit trail
+        const toDelete = await rawQuery(
+          `SELECT id, ${table === 'api_keys' ? '1 as' : ''} tenantId, deletedAt FROM \`${table}\` WHERE deletedAt IS NOT NULL AND deletedAt < ?`,
           [cutoff]
-        );
-        totalPurged += (result as any).affectedRows ?? 0;
+        ) as any[];
+        if (toDelete.length > 0) {
+          // Write audit log entries
+          for (const row of toDelete) {
+            await rawExecute(
+              `INSERT INTO audit_purge_log (tableName, recordId, tenantId, deletedAt) VALUES (?, ?, ?, ?)`,
+              [table, row.id, row.tenantId ?? null, row.deletedAt]
+            ).catch(() => {});
+          }
+          if (!isDryRun) {
+            const result = await rawExecute(
+              `DELETE FROM \`${table}\` WHERE deletedAt IS NOT NULL AND deletedAt < ?`,
+              [cutoff]
+            );
+            totalPurged += (result as any).affectedRows ?? 0;
+          } else {
+            console.log(`[Purge] DRY RUN — would delete ${toDelete.length} records from ${table}`);
+          }
+        }
       } catch (e: any) {
         console.error(`[Purge] Error purging ${table}:`, e?.message);
       }
@@ -674,7 +729,7 @@ setInterval(async () => {
     if (totalPurged > 0) {
       console.log(`[Purge] Complete — permanently deleted ${totalPurged} soft-deleted records older than 90 days`);
     } else {
-      console.log('[Purge] Complete — no records to purge');
+      console.log(`[Purge] Complete — ${isDryRun ? 'dry run finished' : 'no records to purge'}`);
     }
   } catch (e: any) {
     console.error('[Purge] Unhandled error:', e?.message);
@@ -703,16 +758,16 @@ setInterval(async () => {
   }
 })();
 
-setInterval(async () => {
+managedInterval(async () => {
   try {
     const { rawQuery, rawExecute } = await import('../rawDb.js');
     const { notifyOwner } = await import('./notification.js');
 
-    // Get all active cases with due dates
+    // Get all active cases with due dates (tenant-scoped — tenantId column exists on cases)
     let activeCases: any[];
     try {
       const result = await rawQuery(
-        `SELECT id, caseRef, title, analyst, region, priority, status, dueDate
+        `SELECT id, caseRef, title, analyst, region, priority, status, dueDate, tenantId
          FROM cases
          WHERE status NOT IN ('completed', 'archived')
            AND dueDate IS NOT NULL
@@ -802,7 +857,7 @@ setInterval(async () => {
 // ─── 2nd-Tier SLA Escalation (every 30 min) ─────────────────────────────────
 // If a case has been overdue for 24+ hours, escalate to regional lead (SOM) via email
 // Uses sla_notifications_sent with alertLevel='escalation' for dedup
-setInterval(async () => {
+managedInterval(async () => {
   try {
     const { rawQuery, rawExecute } = await import('../rawDb.js');
     const { notifyOwner } = await import('./notification.js');
@@ -816,9 +871,9 @@ setInterval(async () => {
     const twentyFourHoursMs = 24 * 60 * 60 * 1000;
     const dedupWindowMs = 24 * 60 * 60 * 1000; // 24h dedup for escalations
 
-    // Find cases overdue by 24+ hours
+    // Find cases overdue by 24+ hours (includes tenantId for multi-tenant awareness)
     const overdueCasesResult = await rawQuery(
-      `SELECT c.id, c.caseRef, c.title, c.analyst, c.analystEmail, c.region, c.priority, c.dueDate
+      `SELECT c.id, c.caseRef, c.title, c.analyst, c.analystEmail, c.region, c.priority, c.dueDate, c.tenantId
        FROM cases c
        WHERE c.status NOT IN ('completed', 'archived')
          AND c.dueDate IS NOT NULL
@@ -909,7 +964,7 @@ setInterval(async () => {
 // ─── Cadence Work Scheduler (every 10 min, 24/7/365) ─────────────────────────
 // Checks case_schedules for active schedules where nextRunDate <= now
 // Auto-creates cases from templates and advances nextRunDate based on cadence
-setInterval(async () => {
+managedInterval(async () => {
   try {
     const { rawQuery, rawExecute } = await import('../rawDb.js');
     const now = new Date();
@@ -929,9 +984,10 @@ setInterval(async () => {
     let created = 0;
     for (const sched of dueSchedules) {
       try {
-        // Generate case ref
+        // Generate case ref (crypto-safe random)
+        const { randomBytes: rb } = await import('crypto');
         const prefix = (sched.templateName ?? 'CASE').substring(0, 4).toUpperCase().replace(/[^A-Z]/g, 'X');
-        const seq = Math.floor(Math.random() * 9000) + 1000;
+        const seq = (rb(2).readUInt16BE(0) % 9000) + 1000;
         const caseRef = `${prefix}-${new Date().getFullYear()}-${seq}`;
 
         // Parse template data

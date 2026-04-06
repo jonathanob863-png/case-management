@@ -9,7 +9,7 @@
 import mysql from "mysql2/promise";
 import { ENV } from "./_core/env";
 import { notifyOwner } from "./_core/notification";
-import { invokeLLM } from "./_core/llm";
+import { safeLLM } from "./llmCircuitBreaker";
 import { logPepTierUpgrade } from "./siemLogger";
 
 const DB_URL = ENV.databaseUrl;
@@ -56,7 +56,7 @@ export async function runPepRescreenScheduler() {
 
       try {
         // Run AI-powered re-screen
-        const aiResponse = await invokeLLM({
+        const aiResponse = await safeLLM({
           messages: [
             {
               role: "system",
