@@ -2775,3 +2775,10 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Wire Pricing page CTA buttons to Stripe checkout
 - [ ] Final workflow and automation audit
 - [ ] Build leadership presentation slide deck
+
+## Pricing & Deliverables Update (Apr 2026)
+- [x] Update Pricing page to flat site license model ($8.5K/$21.5K/$45K per month, 20-30% savings)
+- [x] Update Stripe backend product definitions to match new pricing
+- [x] Create TriveraCore white paper document
+- [x] Create TriveraCore product roadmap document
+- [x] Update leadership presentation with new pricing, white paper highlights, and roadmap

@@ -1,13 +1,15 @@
 /**
  * TriveraCore Pricing Page — public-facing
- * All prices set at 12% below market average across i2, Maltego, DigitalStakeout,
- * Thomson Reuters CLEAR, Clue Software, Ontic, ZeroFox, Babel Street, v-Comply.
+ * Flat site-license model priced at 20-30% below the cost of buying
+ * equivalent tools separately (Dataminr, Kaseware, ServiceNow/Archer,
+ * World-Check, Recorded Future).
  * Exchange rates: 1 GBP = 1.32 USD = 1.92 AUD = 1.15 EUR (Apr 2026)
  */
 import { useState } from "react";
 import {
   CheckCircle2, Shield, Zap, Building2, ChevronRight, Star,
-  Globe, Users, FileText, BarChart2, Lock, ArrowRight, Plus, Minus, Loader2
+  Globe, Users, FileText, BarChart2, Lock, ArrowRight, Plus, Minus, Loader2,
+  TrendingDown, Layers
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
@@ -23,101 +25,108 @@ const CURRENCY_SYMBOLS: Record<Currency, string> = { GBP: "£", USD: "$", AUD: "
 const FX: Record<Currency, number> = { GBP: 1, USD: 1.32, AUD: 1.92, EUR: 1.15 };
 
 function fx(gbp: number, currency: Currency): string {
-  const val = Math.round(gbp * FX[currency] / 10) * 10;
+  const val = Math.round(gbp * FX[currency] / 100) * 100;
   return `${CURRENCY_SYMBOLS[currency]}${val.toLocaleString()}`;
 }
 
 const PLANS = [
   {
-    id: "starter",
-    name: "Starter",
-    tagline: "For small security & intelligence teams getting started",
-    monthlyGBP: 660,
-    annualGBP: 540,
-    seats: "Up to 5 analysts",
-    color: "var(--muted-foreground)",
-    accentColor: "oklch(0.620 0.012 250)",
+    id: "professional",
+    name: "Professional",
+    tagline: "Core intelligence & case management",
+    monthlyGBP: 8500,
+    annualGBP: 7080,
+    replacesGBP: 11000,
+    savingPct: 23,
+    replaces: "Dataminr + Kaseware",
+    color: "var(--primary)",
+    accentColor: "oklch(0.720 0.180 250)",
     borderColor: "var(--border)",
     popular: false,
     features: [
-      "Case management (up to 200 active cases)",
-      "RAZOR intelligence feed (standard tier)",
-      "Service request workflow",
-      "Team schedule & PTO calendar",
-      "Basic reporting dashboard",
-      "SOP library (read-only)",
-      "Email support (48h SLA)",
-      "1 workspace",
-    ],
-  },
-  {
-    id: "professional",
-    name: "Professional",
-    tagline: "For established intelligence operations teams",
-    monthlyGBP: 3380,
-    annualGBP: 2770,
-    seats: "Up to 20 analysts",
-    color: "var(--primary)",
-    accentColor: "oklch(0.720 0.180 250)",
-    borderColor: "oklch(0.620 0.230 250 / 35%)",
-    popular: true,
-    features: [
-      "Everything in Starter",
-      "Unlimited active cases",
-      "RAZOR intelligence feed (premium tier + geo map)",
-      "AI-L1 Virtual Analyst (triage & FP closure)",
-      "GDPR compliance module",
-      "ISO 27001 audit tracker",
-      "Scorecard & performance analytics",
-      "Intel Hub (OSINT lookups)",
-      "Custom dashboard builder",
-      "Google Slides export",
-      "Priority support (8h SLA)",
-      "3 workspaces",
+      "Unlimited analyst seats",
+      "Case Management System (CMS)",
+      "Task & Delivery Dashboard",
+      "Analyst Portal & My Portal",
+      "Team Workload Management",
+      "Hours & Capacity Tracking",
+      "PTO Calendar with regional holidays",
+      "SOP Library & Help Centre",
+      "Basic reporting & weekly recaps",
+      "Email notifications & SLA alerts",
+      "5 compliance frameworks",
+      "Standard support (24h SLA)",
     ],
   },
   {
     id: "enterprise",
     name: "Enterprise",
-    tagline: "For large-scale multi-team deployments",
-    monthlyGBP: null,
-    annualGBP: null,
-    seats: "Unlimited analysts",
+    tagline: "Full-spectrum operations platform",
+    monthlyGBP: 21500,
+    annualGBP: 17900,
+    replacesGBP: 29000,
+    savingPct: 26,
+    replaces: "Dataminr + Kaseware + ServiceNow GRC + World-Check",
+    color: "oklch(0.720 0.180 250)",
+    accentColor: "oklch(0.760 0.150 250)",
+    borderColor: "oklch(0.620 0.230 250 / 35%)",
+    popular: true,
+    features: [
+      "Everything in Professional",
+      "All 10 operational workspaces",
+      "198 compliance controls (ISO 27001, DORA, NIST, SOX, ITIL, SOC 2)",
+      "AI Writing Assistant & Weekly Recap Generator",
+      "OSINT / RSS intelligence feeds with geo-mapping",
+      "Regulatory Monitor with AI analysis",
+      "Sanctions screening & PEP checks",
+      "Background investigations & due diligence",
+      "Stakeholder portal",
+      "SOM Performance Dashboard",
+      "GDPR compliance suite",
+      "Detection engine & SIEM integration",
+      "Google Slides export",
+      "Custom branding",
+      "Priority support (8h SLA)",
+    ],
+  },
+  {
+    id: "intelligence",
+    name: "Intelligence",
+    tagline: "Enterprise-grade intelligence at scale",
+    monthlyGBP: 45000,
+    annualGBP: 37500,
+    replacesGBP: 62000,
+    savingPct: 27,
+    replaces: "Full enterprise tool stack (OSINT + Case Mgmt + GRC + Screening + AI)",
     color: "oklch(0.680 0.180 290)",
     accentColor: "oklch(0.760 0.150 290)",
     borderColor: "oklch(0.680 0.180 290 / 30%)",
     popular: false,
     features: [
-      "Everything in Professional",
+      "Everything in Enterprise",
       "Full AI Analyst suite (L1 + L2 + L3)",
-      "All compliance modules (SOC 2, NIST, SOX, ITIL)",
-      "Per-tenant AI autonomy controls",
-      "Custom SOAR integrations",
-      "Multi-tenant admin panel",
-      "Dedicated account manager",
-      "Custom SLA agreements",
+      "PEP rescreen automation (scheduled)",
+      "Sanctions refresh automation",
+      "AI Governance framework",
+      "Supply chain risk module",
+      "Executive protection module",
+      "Advanced audit logging",
+      "Full API access & webhooks",
+      "Custom integrations & SOAR connectors",
+      "Dedicated Customer Success Manager",
+      "99.9% uptime SLA",
       "On-premise deployment option",
-      "Unlimited workspaces",
     ],
   },
 ];
 
-const MODULE_ADDONS = [
-  { name: "RAZOR Intelligence Feed", desc: "Premium threat intelligence feed with geo-mapping and entity alerts", monthlyGBP: 590 },
-  { name: "ISO 27001 Audit Tracker", desc: "Full ISO 27001 audit management, corrective actions, and evidence vault", monthlyGBP: 1060 },
-  { name: "NIST CSF Module", desc: "NIST Cybersecurity Framework assessment, gap tracking, and reporting", monthlyGBP: 890 },
-  { name: "SOC 2 Compliance", desc: "SOC 2 Type I/II readiness tracker with control library and evidence management", monthlyGBP: 1330 },
-  { name: "GDPR Compliance", desc: "GDPR workflow gates, data subject request management, and breach logging", monthlyGBP: 700 },
-  { name: "SOX Compliance", desc: "SOX control testing, financial risk assessment, and audit trail", monthlyGBP: 960 },
-  { name: "ITIL Service Management", desc: "ITIL-aligned service request, change, and incident management workflows", monthlyGBP: 560 },
-  { name: "Intel Hub (OSINT)", desc: "Location monitoring, CSV geo-upload, saved sets, and OSINT search tools", monthlyGBP: 560 },
-  { name: "Training LMS", desc: "12-week structured analyst training curriculum with quizzes and certificates", monthlyGBP: 200 },
-  { name: "SOP Management", desc: "Full SOP library with version control, expiry tracking, and team assignments", monthlyGBP: 220 },
-  { name: "Custom Dashboard Builder", desc: "Drag-and-drop investigation dashboard builder with live data widgets", monthlyGBP: 330 },
-  { name: "Collection Planning", desc: "Structured intelligence collection planning with tasking and gap analysis", monthlyGBP: 420 },
-  { name: "Country Risk Assessment", desc: "AI-assisted country risk profiling with PESTLE and threat landscape", monthlyGBP: 490 },
-  { name: "Regulatory Monitoring", desc: "Automated monitoring of regulatory changes across 50+ jurisdictions", monthlyGBP: 620 },
-  { name: "AI Analyst L1 (Triage)", desc: "Autonomous AI analyst for alert triage, FP closure, and case drafting", monthlyGBP: 780 },
+const TOOLS_REPLACED = [
+  { name: "Dataminr", category: "OSINT & Threat Intelligence", cost: "£72K–£500K/yr" },
+  { name: "Kaseware", category: "Case Management", cost: "£14K–£39K/yr" },
+  { name: "ServiceNow GRC / Archer", category: "Governance, Risk & Compliance", cost: "£40K–£240K/yr" },
+  { name: "Recorded Future", category: "Threat Intelligence", cost: "£60K–£240K/yr" },
+  { name: "World-Check / Refinitiv", category: "KYC / Sanctions Screening", cost: "£24K–£80K/yr" },
+  { name: "DigitalStakeout", category: "Digital Risk Monitoring", cost: "£18K–£60K/yr" },
 ];
 
 const REPORT_PRICES = [
@@ -135,12 +144,16 @@ const REPORT_PRICES = [
 
 const FAQS = [
   {
-    q: "What counts as a 'seat'?",
-    a: "A seat is one named analyst user with full platform access. Read-only stakeholder portal access is not counted as a seat.",
+    q: "How is TriveraCore licensed?",
+    a: "TriveraCore uses a flat site licence — one price for your entire organisation with unlimited analyst seats. No per-user charges, no surprise bills as your team grows.",
+  },
+  {
+    q: "What tools does TriveraCore replace?",
+    a: "TriveraCore consolidates OSINT intelligence (Dataminr, Recorded Future), case management (Kaseware), GRC/compliance (ServiceNow, Archer), and due diligence/screening (World-Check, Refinitiv) into a single platform — saving 20-30% vs buying each tool separately.",
   },
   {
     q: "How are per-report charges applied?",
-    a: "Report charges are logged when a completed intelligence deliverable is generated and delivered. Your account manager will invoice these monthly alongside your seat fee.",
+    a: "Report charges are logged when a completed intelligence deliverable is generated and delivered. Your account manager will invoice these monthly alongside your site licence fee.",
   },
   {
     q: "Can we trial the platform before committing?",
@@ -152,7 +165,7 @@ const FAQS = [
   },
   {
     q: "How are prices benchmarked?",
-    a: "All TriveraCore prices are set at 12% below the market average across equivalent products from i2 Analyst's Notebook, Maltego, Thomson Reuters CLEAR, DigitalStakeout, Clue Software, Ontic, ZeroFox, Babel Street, and v-Comply. Prices are reviewed quarterly.",
+    a: "All TriveraCore prices are set at 20-30% below the combined cost of equivalent products from Dataminr, Kaseware, ServiceNow GRC, Recorded Future, and World-Check. Prices are reviewed quarterly against market rates.",
   },
   {
     q: "What is the AI Analyst suite?",
@@ -164,7 +177,7 @@ export default function Pricing() {
   const [annual, setAnnual] = useState(false);
   const [currency, setCurrency] = useState<Currency>("GBP");
   const [openFaq, setOpenFaq] = useState<number | null>(null);
-  const [showAddons, setShowAddons] = useState(false);
+  const [showReports, setShowReports] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
 
   const { user, isAuthenticated } = useAuth();
@@ -182,7 +195,11 @@ export default function Pricing() {
     },
   });
 
-  const handleCheckout = (planId: "starter" | "professional") => {
+  const handleCheckout = (planId: "professional" | "enterprise" | "intelligence") => {
+    if (planId === "intelligence") {
+      window.location.href = "mailto:sales@triveracore.com?subject=TriveraCore Intelligence Tier Enquiry";
+      return;
+    }
     if (!isAuthenticated) {
       toast.info("Please sign in to start your subscription.");
       const loginUrl = getLoginUrl();
@@ -195,8 +212,6 @@ export default function Pricing() {
       interval: annual ? "year" : "month",
     });
   };
-
-  const sym = CURRENCY_SYMBOLS[currency];
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--background)", color: "var(--foreground)", fontFamily: "'Inter', -apple-system, sans-serif" }}>
@@ -215,19 +230,19 @@ export default function Pricing() {
         </div>
       </nav>
 
-      <div style={{ maxWidth: 1160, margin: "0 auto", padding: "64px 32px 96px" }}>
+      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "64px 32px 96px" }}>
 
         {/* ── Hero ─────────────────────────────────────────────────────────── */}
         <div style={{ textAlign: "center", marginBottom: 48 }}>
-          <div style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 12px", borderRadius: 20, background: "oklch(0.620 0.230 250 / 12%)", border: "1px solid oklch(0.620 0.230 250 / 25%)", fontSize: 11, fontWeight: 700, color: "var(--primary)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 20 }}>
-            <Star size={10} /> 12% Below Market Average — Verified Quarterly
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 12px", borderRadius: 20, background: "oklch(0.680 0.180 145 / 12%)", border: "1px solid oklch(0.680 0.180 145 / 25%)", fontSize: 11, fontWeight: 700, color: "oklch(0.760 0.150 145)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 20 }}>
+            <TrendingDown size={10} /> 20–30% Below Buying Separately
           </div>
           <h1 style={{ fontSize: 44, fontWeight: 900, letterSpacing: "-0.03em", margin: "0 0 14px", lineHeight: 1.1 }}>
-            Built for intelligence teams.<br />
-            <span style={{ color: "var(--primary)" }}>Priced for the work you do.</span>
+            One platform. Unlimited seats.<br />
+            <span style={{ color: "var(--primary)" }}>Replaces your entire tool stack.</span>
           </h1>
-          <p style={{ fontSize: 16, color: "oklch(0.580 0.012 250)", maxWidth: 540, margin: "0 auto 32px", lineHeight: 1.6 }}>
-            A flat monthly seat fee for platform access, plus per-report charges only when you deliver intelligence. All prices set 12% below the market average.
+          <p style={{ fontSize: 16, color: "oklch(0.580 0.012 250)", maxWidth: 600, margin: "0 auto 32px", lineHeight: 1.6 }}>
+            TriveraCore consolidates OSINT, case management, compliance, and due diligence into a single platform — at 20–30% less than buying each tool separately. Flat site licence, unlimited users.
           </p>
 
           {/* Controls row */}
@@ -249,7 +264,7 @@ export default function Pricing() {
               <button onClick={() => setAnnual(false)} style={{ fontSize: 12, fontWeight: !annual ? 700 : 400, padding: "6px 14px", border: "none", cursor: "pointer", background: !annual ? "oklch(0.620 0.230 250)" : "transparent", color: !annual ? "white" : "oklch(0.580 0.012 250)", fontFamily: "inherit" }}>Monthly</button>
               <button onClick={() => setAnnual(true)} style={{ fontSize: 12, fontWeight: annual ? 700 : 400, padding: "6px 14px", border: "none", cursor: "pointer", background: annual ? "oklch(0.620 0.230 250)" : "transparent", color: annual ? "white" : "oklch(0.580 0.012 250)", fontFamily: "inherit", display: "flex", alignItems: "center", gap: 5 }}>
                 Annual
-                <span style={{ fontSize: 9, fontWeight: 800, padding: "1px 5px", borderRadius: 3, background: "oklch(0.680 0.180 145 / 20%)", color: "oklch(0.760 0.150 145)" }}>SAVE 18%</span>
+                <span style={{ fontSize: 9, fontWeight: 800, padding: "1px 5px", borderRadius: 3, background: "oklch(0.680 0.180 145 / 20%)", color: "oklch(0.760 0.150 145)" }}>SAVE 17%</span>
               </button>
             </div>
           </div>
@@ -273,31 +288,40 @@ export default function Pricing() {
               <div style={{ marginBottom: 20 }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: plan.accentColor, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>{plan.name}</div>
                 <div style={{ fontSize: 13, color: "oklch(0.580 0.012 250)", marginBottom: 16, lineHeight: 1.4 }}>{plan.tagline}</div>
-                {plan.monthlyGBP ? (
-                  <div>
-                    <div style={{ display: "flex", alignItems: "baseline", gap: 4 }}>
-                      <span style={{ fontSize: 38, fontWeight: 900, color: plan.accentColor }}>
-                        {fx(annual ? plan.annualGBP! : plan.monthlyGBP, currency)}
-                      </span>
-                      <span style={{ fontSize: 12, color: "var(--muted-foreground)" }}>/mo</span>
-                    </div>
-                    {annual && (
-                      <div style={{ fontSize: 11, color: "oklch(0.680 0.180 145)", marginTop: 2 }}>
-                        Billed annually — save {fx((plan.monthlyGBP - plan.annualGBP!) * 12, currency)}/yr
-                      </div>
-                    )}
-                    {!annual && (
-                      <div style={{ fontSize: 11, color: "var(--muted-foreground)", marginTop: 2 }}>
-                        or {fx(plan.annualGBP!, currency)}/mo billed annually
-                      </div>
-                    )}
+
+                {/* Price */}
+                <div>
+                  <div style={{ display: "flex", alignItems: "baseline", gap: 4 }}>
+                    <span style={{ fontSize: 36, fontWeight: 900, color: plan.accentColor }}>
+                      {fx(annual ? plan.annualGBP : plan.monthlyGBP, currency)}
+                    </span>
+                    <span style={{ fontSize: 12, color: "var(--muted-foreground)" }}>/mo</span>
                   </div>
-                ) : (
-                  <div style={{ fontSize: 28, fontWeight: 900, color: plan.accentColor }}>Custom</div>
-                )}
-                <div style={{ fontSize: 11, color: "var(--muted-foreground)", marginTop: 6 }}>
+                  {annual && (
+                    <div style={{ fontSize: 11, color: "oklch(0.680 0.180 145)", marginTop: 2 }}>
+                      Billed annually — save {fx((plan.monthlyGBP - plan.annualGBP) * 12, currency)}/yr
+                    </div>
+                  )}
+                  {!annual && (
+                    <div style={{ fontSize: 11, color: "var(--muted-foreground)", marginTop: 2 }}>
+                      or {fx(plan.annualGBP, currency)}/mo billed annually
+                    </div>
+                  )}
+                </div>
+
+                {/* Replaces value */}
+                <div style={{ marginTop: 10, padding: "6px 10px", borderRadius: 6, background: "oklch(0.680 0.180 145 / 8%)", border: "1px solid oklch(0.680 0.180 145 / 15%)" }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: "oklch(0.760 0.150 145)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                    Replaces {fx(plan.replacesGBP, currency)}/mo in separate tools
+                  </div>
+                  <div style={{ fontSize: 10, color: "oklch(0.680 0.180 145)" }}>
+                    {plan.savingPct}% saving — {plan.replaces}
+                  </div>
+                </div>
+
+                <div style={{ fontSize: 11, color: "var(--muted-foreground)", marginTop: 8 }}>
                   <Users size={10} style={{ display: "inline", marginRight: 4 }} />
-                  {plan.seats}
+                  Unlimited analyst seats included
                 </div>
               </div>
               <div style={{ borderTop: "1px solid oklch(1 0 0 / 7%)", paddingTop: 18, marginBottom: 20 }}>
@@ -312,21 +336,15 @@ export default function Pricing() {
                 variant={plan.popular ? "default" : "outline"}
                 className="w-full gap-2"
                 style={plan.popular ? {} : { borderColor: "var(--border)", color: "oklch(0.720 0.008 250)" }}
-                onClick={() => {
-                  if (!plan.monthlyGBP) {
-                    window.location.href = "mailto:sales@triveracore.com";
-                    return;
-                  }
-                  handleCheckout(plan.id as "starter" | "professional");
-                }}
+                onClick={() => handleCheckout(plan.id as "professional" | "enterprise" | "intelligence")}
                 disabled={checkoutLoading === plan.id}
               >
                 {checkoutLoading === plan.id ? (
                   <><Loader2 size={13} className="animate-spin" /> Processing...</>
-                ) : plan.monthlyGBP ? (
-                  <>Start Free Trial <ArrowRight size={13} /></>
-                ) : (
+                ) : plan.id === "intelligence" ? (
                   <>Contact Sales <ArrowRight size={13} /></>
+                ) : (
+                  <>Start Free Trial <ArrowRight size={13} /></>
                 )}
               </Button>
             </div>
@@ -335,81 +353,87 @@ export default function Pricing() {
 
         {/* ── Pricing note ─────────────────────────────────────────────────── */}
         <div style={{ textAlign: "center", marginBottom: 64, fontSize: 11, color: "var(--muted-foreground)" }}>
-          All prices benchmarked at 12% below the market average across i2, Maltego, Thomson Reuters CLEAR, DigitalStakeout, Clue Software, Ontic, ZeroFox, and Babel Street. Prices reviewed quarterly.
+          Flat site licence — unlimited users. All prices benchmarked at 20–30% below the combined cost of equivalent enterprise tools. Prices reviewed quarterly.
         </div>
 
-        {/* ── Module add-ons ───────────────────────────────────────────────── */}
+        {/* ── Tools replaced ──────────────────────────────────────────────── */}
         <div style={{ marginBottom: 64 }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
-            <div>
-              <h2 style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.02em", margin: "0 0 6px" }}>Module Add-Ons</h2>
-              <p style={{ fontSize: 13, color: "oklch(0.580 0.012 250)", margin: 0 }}>Extend your plan with individual modules. Add only what your team needs.</p>
-            </div>
-            <button
-              onClick={() => setShowAddons(!showAddons)}
-              style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, color: "var(--primary)", background: "oklch(0.620 0.230 250 / 10%)", border: "1px solid oklch(0.620 0.230 250 / 25%)", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontFamily: "inherit" }}
-            >
-              {showAddons ? <Minus size={13} /> : <Plus size={13} />}
-              {showAddons ? "Hide" : "Show all modules"}
-            </button>
+          <div style={{ textAlign: "center", marginBottom: 28 }}>
+            <h2 style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.02em", margin: "0 0 8px" }}>What TriveraCore Replaces</h2>
+            <p style={{ fontSize: 14, color: "oklch(0.580 0.012 250)", maxWidth: 520, margin: "0 auto" }}>
+              One platform instead of six. Here is what organisations typically pay for each tool separately.
+            </p>
           </div>
-
-          {showAddons && (
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
-              {MODULE_ADDONS.map(m => (
-                <div key={m.name} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10 }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: "var(--foreground)", marginBottom: 3 }}>{m.name}</div>
-                    <div style={{ fontSize: 11, color: "var(--muted-foreground)", lineHeight: 1.4 }}>{m.desc}</div>
-                  </div>
-                  <div style={{ flexShrink: 0, textAlign: "right" }}>
-                    <div style={{ fontSize: 16, fontWeight: 800, color: "var(--primary)" }}>{fx(m.monthlyGBP, currency)}</div>
-                    <div style={{ fontSize: 10, color: "var(--muted-foreground)" }}>/mo</div>
-                  </div>
-                </div>
-              ))}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+            {TOOLS_REPLACED.map(t => (
+              <div key={t.name} style={{ padding: "16px 18px", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: "var(--foreground)", marginBottom: 4 }}>{t.name}</div>
+                <div style={{ fontSize: 11, color: "var(--muted-foreground)", marginBottom: 8, lineHeight: 1.4 }}>{t.category}</div>
+                <div style={{ fontSize: 16, fontWeight: 800, color: "oklch(0.650 0.180 25)" }}>{t.cost}</div>
+                <div style={{ fontSize: 10, color: "oklch(0.580 0.012 250)" }}>typical annual cost</div>
+              </div>
+            ))}
+          </div>
+          <div style={{ textAlign: "center", marginTop: 16, padding: "14px 20px", background: "oklch(0.680 0.180 145 / 8%)", border: "1px solid oklch(0.680 0.180 145 / 20%)", borderRadius: 10 }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: "oklch(0.760 0.150 145)" }}>
+              Combined tool stack: £228K–£1.16M/yr
             </div>
-          )}
-          {!showAddons && (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 8 }}>
-              {MODULE_ADDONS.slice(0, 5).map(m => (
-                <div key={m.name} style={{ padding: "12px 14px", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10, textAlign: "center" }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: "var(--foreground)", marginBottom: 4, lineHeight: 1.3 }}>{m.name}</div>
-                  <div style={{ fontSize: 15, fontWeight: 800, color: "var(--primary)" }}>{fx(m.monthlyGBP, currency)}<span style={{ fontSize: 10, fontWeight: 400, color: "var(--muted-foreground)" }}>/mo</span></div>
-                </div>
-              ))}
+            <div style={{ fontSize: 12, color: "oklch(0.680 0.180 145)" }}>
+              TriveraCore replaces all of the above from £85K/yr (annual billing) — saving 20–30%
             </div>
-          )}
+          </div>
         </div>
 
         {/* ── Per-report pricing ───────────────────────────────────────────── */}
         <div style={{ marginBottom: 72 }}>
-          <div style={{ textAlign: "center", marginBottom: 28 }}>
-            <h2 style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.02em", margin: "0 0 8px" }}>Intelligence Report Charges</h2>
-            <p style={{ fontSize: 14, color: "oklch(0.580 0.012 250)", maxWidth: 480, margin: "0 auto" }}>
-              Charged per delivered report on top of your base subscription. Only pay for the intelligence you actually produce.
-            </p>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
+            <div>
+              <h2 style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.02em", margin: "0 0 8px" }}>Intelligence Report Charges</h2>
+              <p style={{ fontSize: 13, color: "oklch(0.580 0.012 250)", margin: 0 }}>
+                Charged per delivered report on top of your site licence. Only pay for the intelligence you produce.
+              </p>
+            </div>
+            <button
+              onClick={() => setShowReports(!showReports)}
+              style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, color: "var(--primary)", background: "oklch(0.620 0.230 250 / 10%)", border: "1px solid oklch(0.620 0.230 250 / 25%)", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontFamily: "inherit" }}
+            >
+              {showReports ? <Minus size={13} /> : <Plus size={13} />}
+              {showReports ? "Hide reports" : "Show all reports"}
+            </button>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-            {REPORT_PRICES.map(r => (
-              <div key={r.type} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 18px", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10 }}>
-                <div style={{ width: 40, height: 40, borderRadius: 8, background: "oklch(0.620 0.230 250 / 10%)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                  <FileText size={16} style={{ color: "var(--primary)" }} />
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2 }}>
-                    <span style={{ fontSize: 10, fontWeight: 800, padding: "1px 6px", borderRadius: 4, background: "oklch(0.620 0.230 250 / 15%)", color: "var(--primary)", letterSpacing: "0.06em" }}>{r.type}</span>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: "var(--foreground)" }}>{r.name}</span>
+
+          {showReports && (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+              {REPORT_PRICES.map(r => (
+                <div key={r.type} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 18px", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10 }}>
+                  <div style={{ width: 40, height: 40, borderRadius: 8, background: "oklch(0.620 0.230 250 / 10%)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <FileText size={16} style={{ color: "var(--primary)" }} />
                   </div>
-                  <div style={{ fontSize: 11, color: "var(--muted-foreground)", lineHeight: 1.4 }}>{r.desc}</div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2 }}>
+                      <span style={{ fontSize: 10, fontWeight: 800, padding: "1px 6px", borderRadius: 4, background: "oklch(0.620 0.230 250 / 15%)", color: "var(--primary)", letterSpacing: "0.06em" }}>{r.type}</span>
+                      <span style={{ fontSize: 12, fontWeight: 600, color: "var(--foreground)" }}>{r.name}</span>
+                    </div>
+                    <div style={{ fontSize: 11, color: "var(--muted-foreground)", lineHeight: 1.4 }}>{r.desc}</div>
+                  </div>
+                  <div style={{ flexShrink: 0, textAlign: "right" }}>
+                    <div style={{ fontSize: 18, fontWeight: 800, color: "var(--primary)" }}>{fx(r.gbp, currency)}</div>
+                    <div style={{ fontSize: 10, color: "var(--muted-foreground)" }}>per report</div>
+                  </div>
                 </div>
-                <div style={{ flexShrink: 0, textAlign: "right" }}>
-                  <div style={{ fontSize: 18, fontWeight: 800, color: "var(--primary)" }}>{fx(r.gbp, currency)}</div>
-                  <div style={{ fontSize: 10, color: "var(--muted-foreground)" }}>per report</div>
+              ))}
+            </div>
+          )}
+          {!showReports && (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 8 }}>
+              {REPORT_PRICES.slice(0, 5).map(r => (
+                <div key={r.type} style={{ padding: "12px 14px", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10, textAlign: "center" }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: "var(--foreground)", marginBottom: 4, lineHeight: 1.3 }}>{r.name}</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: "var(--primary)" }}>{fx(r.gbp, currency)}<span style={{ fontSize: 10, fontWeight: 400, color: "var(--muted-foreground)" }}>/report</span></div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
           <div style={{ marginTop: 12, fontSize: 11, color: "var(--muted-foreground)", textAlign: "center" }}>
             Prices shown in {currency}. Enterprise clients may negotiate volume discounts. Prices exclude VAT/GST where applicable.
           </div>
@@ -454,8 +478,8 @@ export default function Pricing() {
 
         {/* ── CTA ──────────────────────────────────────────────────────────── */}
         <div style={{ textAlign: "center", padding: "48px 32px", background: "var(--card)", border: "1px solid oklch(0.620 0.230 250 / 20%)", borderRadius: 16 }}>
-          <h2 style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-0.02em", margin: "0 0 10px" }}>Ready to see TriveraCore in action?</h2>
-          <p style={{ fontSize: 14, color: "oklch(0.580 0.012 250)", margin: "0 0 24px" }}>Start your 30-day free trial. No credit card required.</p>
+          <h2 style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-0.02em", margin: "0 0 10px" }}>Ready to consolidate your tool stack?</h2>
+          <p style={{ fontSize: 14, color: "oklch(0.580 0.012 250)", margin: "0 0 24px" }}>Start your 30-day free trial. Unlimited seats, no credit card required.</p>
           <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
             <a href="/hub" style={{ textDecoration: "none" }}>
               <Button className="gap-2">Start Free Trial <ArrowRight size={13} /></Button>

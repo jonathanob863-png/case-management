@@ -5,7 +5,7 @@ import Stripe from "stripe";
 import { router, protectedProcedure } from "./_core/trpc";
 import { z } from "zod";
 import { rawQuery, rawExecute } from "./rawDb";
-import { PLANS, ADDONS } from "./stripeProducts";
+import { PLANS } from "./stripeProducts";
 import type { Request, Response } from "express";
 
 // ─── Stripe client (lazy init) ──────────────────────────────────────────────
@@ -44,7 +44,7 @@ async function getOrCreatePrice(
     productId = products.data[0].id;
   } else {
     const product = await stripe.products.create({
-      name: plan.name,
+      name: `TriveraCore ${plan.name}`,
       description: plan.description,
       metadata: { plan_id: planId },
     });
@@ -58,8 +58,9 @@ async function getOrCreatePrice(
     type: "recurring",
   });
 
+  // Flat site license — use monthly or annual price
   const unitAmount =
-    interval === "month" ? plan.monthlyPricePence : plan.annualPricePence;
+    interval === "month" ? plan.monthlyPricePence! : plan.annualPricePence!;
   const existing = prices.data.find(
     (p) =>
       p.recurring?.interval === interval &&
@@ -89,15 +90,21 @@ export const stripeRouter = router({
   createCheckout: protectedProcedure
     .input(
       z.object({
-        planId: z.enum(["starter", "professional"]),
+        planId: z.enum(["professional", "enterprise", "intelligence"]),
         interval: z.enum(["month", "year"]).default("month"),
         tenantId: z.number().optional(),
       })
     )
     .mutation(async ({ ctx, input }) => {
       const stripe = getStripe();
-      const priceId = await getOrCreatePrice(input.planId, input.interval);
       const plan = PLANS.find((p) => p.id === input.planId)!;
+
+      // Intelligence tier is contact-sales only
+      if (!plan.monthlyPricePence) {
+        throw new Error("Please contact sales for Intelligence tier pricing.");
+      }
+
+      const priceId = await getOrCreatePrice(input.planId, input.interval);
       const origin = ctx.req.headers.origin || ctx.req.headers.referer || "";
 
       const session = await stripe.checkout.sessions.create({
@@ -113,7 +120,6 @@ export const stripeRouter = router({
           customer_name: ctx.user.name || "",
           plan_id: input.planId,
           plan_name: plan.name,
-          seats: plan.seats.toString(),
           tenant_id: input.tenantId?.toString() || "",
         },
         success_url: `${origin}/payment-success?session_id={CHECKOUT_SESSION_ID}`,
@@ -123,77 +129,21 @@ export const stripeRouter = router({
       return { checkoutUrl: session.url };
     }),
 
-  createAddonCheckout: protectedProcedure
-    .input(
-      z.object({
-        addonId: z.string(),
-        tenantId: z.number().optional(),
-      })
-    )
-    .mutation(async ({ ctx, input }) => {
-      const stripe = getStripe();
-      const addon = ADDONS.find((a) => a.id === input.addonId);
-      if (!addon) throw new Error(`Unknown addon: ${input.addonId}`);
-      const origin = ctx.req.headers.origin || ctx.req.headers.referer || "";
-
-      const products = await stripe.products.search({
-        query: `metadata["addon_id"]:"${input.addonId}"`,
-      });
-
-      let productId: string;
-      if (products.data.length > 0) {
-        productId = products.data[0].id;
-      } else {
-        const product = await stripe.products.create({
-          name: addon.name,
-          description: addon.description,
-          metadata: { addon_id: input.addonId },
-        });
-        productId = product.id;
-      }
-
-      const prices = await stripe.prices.list({
-        product: productId,
-        active: true,
-      });
-      let priceId: string;
-      const existing = prices.data.find(
-        (p) =>
-          p.unit_amount === addon.monthlyPricePence && p.currency === "gbp"
-      );
-      if (existing) {
-        priceId = existing.id;
-      } else {
-        const price = await stripe.prices.create({
-          product: productId,
-          unit_amount: addon.monthlyPricePence,
-          currency: "gbp",
-          recurring: { interval: "month" },
-          metadata: { addon_id: input.addonId },
-        });
-        priceId = price.id;
-      }
-
-      const session = await stripe.checkout.sessions.create({
-        mode: "subscription",
-        payment_method_types: ["card"],
-        line_items: [{ price: priceId, quantity: 1 }],
-        customer_email: ctx.user.email || undefined,
-        client_reference_id: ctx.user.id.toString(),
-        allow_promotion_codes: true,
-        metadata: {
-          user_id: ctx.user.id.toString(),
-          customer_email: ctx.user.email || "",
-          addon_id: input.addonId,
-          addon_name: addon.name,
-          tenant_id: input.tenantId?.toString() || "",
-        },
-        success_url: `${origin}/payment-success?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${origin}/pricing`,
-      });
-
-      return { checkoutUrl: session.url };
-    }),
+  getPlans: protectedProcedure.query(async () => {
+    return PLANS.map((p) => ({
+      id: p.id,
+      name: p.name,
+      tagline: p.tagline,
+      description: p.description,
+      monthlyPrice: p.monthlyPricePence ? p.monthlyPricePence / 100 : null,
+      annualPrice: p.annualPricePence ? p.annualPricePence / 100 : null,
+      replacesValue: p.replacesValue,
+      savingsPercent: p.savingsPercent,
+      features: p.features,
+      highlighted: p.highlighted || false,
+      cta: p.cta,
+    }));
+  }),
 
   getPaymentHistory: protectedProcedure.query(async ({ ctx }) => {
     const rows = await rawQuery(
