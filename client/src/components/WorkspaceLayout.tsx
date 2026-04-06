@@ -500,7 +500,7 @@ function WorkspaceLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
     refetchInterval: 60_000,
     staleTime: 30_000,
   });
-  const razorEscalationCount = razorStats?.activeEscalations ?? 0;
+  const razorEscalationCount = razorStats?.criticalAlerts24h ?? 0;
 
   // Filter workspaces by role
   const visibleWorkspaces = useMemo(() =>

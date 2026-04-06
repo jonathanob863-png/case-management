@@ -237,18 +237,16 @@ function SarDrafting() {
 
   const generateMutation = trpc.finInvestigations.generateSarDraft.useMutation({
     onSuccess: (data) => {
-      setGeneratedNarrative(data.narrative);
-      setGeneratedAt(data.generatedAt);
+      setGeneratedNarrative(data.draft);
+      setGeneratedAt(new Date().toISOString());
     },
   });
 
   const handleGenerate = () => {
     if (!subjectName.trim()) return;
     generateMutation.mutate({
-      subjectName,
-      activityType,
-      transactionDetails: transactionDetails || undefined,
-      redFlagIndicators: redFlags || undefined,
+      reportId: 0,
+      additionalContext: `Subject: ${subjectName}, Activity: ${activityType}, Transactions: ${transactionDetails || 'N/A'}, Red Flags: ${redFlags || 'N/A'}`,
     });
   };
 

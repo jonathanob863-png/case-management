@@ -336,7 +336,8 @@ export const osintSearchRouter = router({
       subjectType: z.string().max(64).optional(),
       limit: z.number().default(50),
     }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
+          const tid = ctx.user.tenantId ?? 1;
       let sql = "SELECT * FROM osint_search_profiles WHERE 1=1";
       const params: any[] = [];
       if (input.search) { sql += " AND (subjectName LIKE ? OR profileRef LIKE ?)"; params.push(`%${input.search}%`, `%${input.search}%`); }
@@ -348,7 +349,8 @@ export const osintSearchRouter = router({
 
   getProfile: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
+          const tid = ctx.user.tenantId ?? 1;
       const rows = await rawQuery("SELECT * FROM osint_search_profiles WHERE id = ?", [input.id]);
       return (rows as any[])[0] ?? null;
     }),
@@ -362,6 +364,7 @@ export const osintSearchRouter = router({
       notes: z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
+          const tid = ctx.user.tenantId ?? 1;
       const now = Date.now();
       const ref = `OSP-${now.toString(36).toUpperCase()}`;
       await rawExecute(
@@ -376,16 +379,18 @@ export const osintSearchRouter = router({
       id: z.number(),
       status: z.enum(["pending", "in_progress", "completed", "monitoring"]),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
+          const tid = ctx.user.tenantId ?? 1;
       const now = Date.now();
-      await rawExecute("UPDATE osint_search_profiles SET searchStatus = ?, updatedAt = ? WHERE id = ?", [input.status, now, input.id]);
+      await rawExecuteScoped("UPDATE osint_search_profiles SET searchStatus = ?, updatedAt = ? WHERE id = ?", [input.status, now, input.id], tid);
       return { success: true };
     }),
 
   // ─── Search Results ────────────────────────────────────────────────────────
   getProfileResults: protectedProcedure
     .input(z.object({ profileId: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
+          const tid = ctx.user.tenantId ?? 1;
       return rawQuery("SELECT * FROM osint_search_results WHERE profileId = ? ORDER BY relevanceScore DESC", [input.profileId]);
     }),
 
@@ -401,7 +406,8 @@ export const osintSearchRouter = router({
       riskLevel: z.enum(["none", "low", "medium", "high", "critical"]).optional(),
       metadata: z.record(z.string(), z.unknown()).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
+          const tid = ctx.user.tenantId ?? 1;
       const now = Date.now();
       await rawExecute(
         `INSERT INTO osint_search_results (profileId, source, sourceType, title, url, snippet, relevanceScore, riskLevel, metadata, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -412,15 +418,16 @@ export const osintSearchRouter = router({
 
   toggleResultFlag: adminProcedure
     .input(z.object({ id: z.number(), flagged: z.boolean() }))
-    .mutation(async ({ input }) => {
-      await rawExecute("UPDATE osint_search_results SET flagged = ? WHERE id = ?", [input.flagged ? 1 : 0, input.id]);
+    .mutation(async ({ input, ctx }) => {
+          const tid = ctx.user.tenantId ?? 1;
+      await rawExecuteScoped("UPDATE osint_search_results SET flagged = ? WHERE id = ?", [input.flagged ? 1 : 0, input.id], tid);
       return { success: true };
     }),
 
   // ─── Search Templates ──────────────────────────────────────────────────────
   listTemplates: protectedProcedure
     .input(z.object({ category: z.string().optional() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       let sql = "SELECT * FROM osint_search_templates WHERE enabled = 1";
       const params: any[] = [];
       if (input.category) { sql += " AND category = ?"; params.push(input.category); }
@@ -430,13 +437,13 @@ export const osintSearchRouter = router({
 
   getTemplate: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const rows = await rawQuery("SELECT * FROM osint_search_templates WHERE id = ?", [input.id]);
       return (rows as any[])[0] ?? null;
     }),
 
   // ─── Watchlists ────────────────────────────────────────────────────────────
-  listWatchlists: protectedProcedure.query(async () => {
+  listWatchlists: protectedProcedure.query(async ({ ctx }) => {
     return rawQuery("SELECT * FROM osint_watchlists ORDER BY updatedAt DESC");
   }),
 
@@ -466,7 +473,7 @@ export const osintSearchRouter = router({
       knownInfo: z.string().optional(),
       searchDepth: z.enum(["quick", "standard", "deep"]).default("standard"),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const response = await invokeLLM({
         messages: [
           {
@@ -548,11 +555,12 @@ export const osintSearchRouter = router({
     }),
 
   // ─── Dashboard Stats ───────────────────────────────────────────────────────
-  getStats: protectedProcedure.query(async () => {
-    const [profiles] = await rawQuery("SELECT COUNT(*) as total, SUM(searchStatus='completed') as completed, SUM(searchStatus='monitoring') as monitoring FROM osint_search_profiles") as any[];
-    const [results] = await rawQuery("SELECT COUNT(*) as total, SUM(flagged=1) as flagged FROM osint_search_results") as any[];
-    const [templates] = await rawQuery("SELECT COUNT(*) as total FROM osint_search_templates WHERE enabled=1") as any[];
-    const [watchlists] = await rawQuery("SELECT COUNT(*) as total, SUM(enabled=1) as active FROM osint_watchlists") as any[];
+  getStats: protectedProcedure.query(async ({ ctx }) => {
+        const tid = ctx.user.tenantId ?? 1;
+    const [profiles] = await rawQueryScoped("SELECT COUNT(*) as total, SUM(searchStatus='completed') as completed, SUM(searchStatus='monitoring') as monitoring FROM osint_search_profiles", [], tid) as any[];
+    const [results] = await rawQueryScoped("SELECT COUNT(*) as total, SUM(flagged=1) as flagged FROM osint_search_results", [], tid) as any[];
+    const [templates] = await rawQueryScoped("SELECT COUNT(*) as total FROM osint_search_templates WHERE enabled=1", [], tid) as any[];
+    const [watchlists] = await rawQueryScoped("SELECT COUNT(*) as total, SUM(enabled=1) as active FROM osint_watchlists", [], tid) as any[];
     return {
       totalProfiles: profiles?.total || 0,
       completedSearches: profiles?.completed || 0,

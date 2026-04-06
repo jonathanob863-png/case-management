@@ -2459,3 +2459,24 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Channel selector (Slack/Google Chat/Teams/Email)
 - [ ] Pre-formatted message template matching Screenshot 2
 - [ ] Saved channel URLs/webhook URLs per team for one-click escalation
+
+## Systematic Code Audit & Tenant Scoping (Apr 2026)
+- [x] Fix all 67 TypeScript compilation errors across 15+ frontend and backend files
+- [x] Add 16 missing backend procedures to razor.ts (getDashboardStats, getLinkedRequests, createFromRequest, AI procedures, monitor tile CRUD, dashboard layout, globe arcs, platform configs)
+- [x] Add 2 missing procedures to execIntel.ts (listExecs, createExec)
+- [x] Add 5 missing procedures to financialInvestigations.ts (getReport, deleteReport, getTierUpgradeAlerts, quickSearchSanctions, generateSarDraft)
+- [x] Add 7 missing procedures to locationMonitor.ts (getStats, getTeamLocationSets, shareLocationSet, toggleLocationSet, loadLocationSet, loadTeamLocationSet, runProximityCheck)
+- [x] Fix 20+ frontend field name mismatches across Razor, IntelHub, ManageFeeds, SecurityLog, GlobeIntel, BuildYourOwn, FinancialInvestigations, FinancialIntelligence, LocationMonitor, DashboardLayout, WorkspaceLayout, Hub
+- [x] Tenant scoping audit: identified 8 routers with zero tenant filtering (financialInvestigations, siemEvents, piiRemoval, subjectMonitoring, detectionEngine, osintSearch, threatIntel, backgroundInvestigations)
+- [x] Run migration to add tenantId column to 27 raw SQL tables missing it
+- [x] Add tenantId to CREATE TABLE statements in detectionEngine.ts for new deployments
+- [x] Convert financialInvestigations.ts to use rawQueryScoped/rawExecuteScoped (35+ queries)
+- [x] Convert siemEvents.ts to use tenant-scoped queries
+- [x] Convert backgroundInvestigations.ts to use tenant-scoped queries
+- [x] Convert subjectMonitoring.ts to use tenant-scoped queries with tid declarations
+- [x] Convert piiRemoval.ts to use tenant-scoped queries with tid declarations
+- [x] Convert detectionEngine.ts to use tenant-scoped queries
+- [x] Convert osintSearch.ts to use tenant-scoped queries
+- [x] Convert threatIntel.ts to use tenant-scoped queries
+- [x] All 301 tests pass across 22 test files
+- [x] Zero TypeScript compilation errors

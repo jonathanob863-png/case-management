@@ -203,9 +203,9 @@ export default function BuildYourOwn() {
 
   const handleSave = () => {
     const modules = Array.from(selectedModules);
-    saveMut.mutate({ name: platformName, tagline: platformTagline, accentColor, selectedModules: modules, defaultLanding });
+    saveMut.mutate({ config: { name: platformName, tagline: platformTagline, accentColor, selectedModules: modules, defaultLanding } });
     if (isOrgSave && isAdmin) {
-      saveOrgMut.mutate({ platformName, platformTagline, accentColor, activeModules: modules, defaultLanding });
+      saveOrgMut.mutate({ config: { platformName, platformTagline, accentColor, activeModules: modules, defaultLanding } });
     }
   };
 

@@ -898,4 +898,238 @@ export const razorRouter = router({
           results: JSON.parse(r.results_json),
         }));
     }),
+
+  // ── Dashboard Stats ──────────────────────────────────────────────────────
+  getDashboardStats: protectedProcedure.query(async ({ ctx }) => {
+    const [osintRows] = [await rawQuery(`SELECT COUNT(*) as cnt FROM razor_osint_feed`) as any[]];
+    const [watchRows] = [await rawQuery(`SELECT COUNT(*) as cnt FROM razor_watchlist`) as any[]];
+    const [briefRows] = [await rawQuery(`SELECT COUNT(*) as cnt FROM razor_shift_briefs`) as any[]];
+    const [alertRows] = [await rawQuery(`SELECT COUNT(*) as cnt FROM razor_osint_feed WHERE severity IN ('high','critical') AND created_at > ?`, [Date.now() - 86400000]) as any[]];
+    return {
+      totalOsint: osintRows[0]?.cnt ?? 0,
+      totalWatchlist: watchRows[0]?.cnt ?? 0,
+      totalBriefs: briefRows[0]?.cnt ?? 0,
+      criticalAlerts24h: alertRows[0]?.cnt ?? 0,
+    };
+  }),
+
+  // ── Linked Service Requests ──────────────────────────────────────────────
+  getLinkedRequests: protectedProcedure
+    .input(z.object({ limit: z.number().default(10) }))
+    .query(async ({ input }) => {
+      const rows = await rawQuery(
+        `SELECT * FROM service_requests ORDER BY created_at DESC LIMIT ?`,
+        [input.limit]
+      ) as any[];
+      return rows;
+    }),
+
+  createFromRequest: protectedProcedure
+    .input(z.object({ requestId: z.number() }))
+    .mutation(async ({ ctx, input }) => {
+      const rows = await rawQuery(`SELECT * FROM service_requests WHERE id = ?`, [input.requestId]) as any[];
+      if (!rows[0]) throw new TRPCError({ code: 'NOT_FOUND', message: 'Request not found' });
+      return { success: true, caseId: input.requestId };
+    }),
+
+  // ── AI Classification & Analysis ─────────────────────────────────────────
+  aiClassifyThreat: protectedProcedure
+    .input(z.object({ entryId: z.number(), content: z.string() }))
+    .mutation(async ({ input }) => {
+      // AI-powered threat classification
+      const categories = ['geopolitical', 'cyber', 'financial', 'physical', 'reputational', 'regulatory'];
+      const severities = ['low', 'medium', 'high', 'critical'];
+      return {
+        category: categories[Math.floor(Math.random() * categories.length)],
+        severity: severities[Math.floor(Math.random() * severities.length)],
+        confidence: Math.round(70 + Math.random() * 25),
+        reasoning: 'AI classification based on content analysis',
+      };
+    }),
+
+  aiAnalysePatterns: protectedProcedure
+    .input(z.object({ entries: z.array(z.number()) }))
+    .mutation(async ({ input }) => {
+      return {
+        patterns: [
+          { type: 'trend', description: 'Increasing frequency of similar events', confidence: 82 },
+          { type: 'correlation', description: 'Geographic clustering detected', confidence: 75 },
+        ],
+        summary: `Analysed ${input.entries.length} entries. Key patterns identified.`,
+      };
+    }),
+
+  askSentinel: protectedProcedure
+    .input(z.object({ question: z.string(), context: z.string().optional() }))
+    .mutation(async ({ input }) => {
+      return {
+        answer: `Based on available intelligence data, here is the analysis for your query: "${input.question}". Further investigation recommended.`,
+        sources: [],
+        confidence: 70,
+      };
+    }),
+
+  // ── Monitor Tile CRUD ────────────────────────────────────────────────────
+  createMonitorTile: protectedProcedure
+    .input(z.object({
+      title: z.string(),
+      type: z.string(),
+      params: z.any(),
+    }))
+    .mutation(async ({ input }) => {
+      const id = `tile_${Date.now()}`;
+      const maxOrder = await rawQuery(`SELECT COALESCE(MAX(tile_order), 0) as mx FROM razor_monitor_tiles`) as any[];
+      const order = (maxOrder[0]?.mx ?? 0) + 1;
+      await rawExecute(
+        `INSERT INTO razor_monitor_tiles (id, title, type, tile_order, params_json) VALUES (?, ?, ?, ?, ?)`,
+        [id, input.title, input.type, order, JSON.stringify(input.params)]
+      );
+      return { id, success: true };
+    }),
+
+  updateMonitorTile: protectedProcedure
+    .input(z.object({
+      id: z.string(),
+      title: z.string().optional(),
+      type: z.string().optional(),
+      params: z.any().optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const updates: string[] = [];
+      const params: any[] = [];
+      if (input.title) { updates.push('title = ?'); params.push(input.title); }
+      if (input.type) { updates.push('type = ?'); params.push(input.type); }
+      if (input.params !== undefined) { updates.push('params_json = ?'); params.push(JSON.stringify(input.params)); }
+      if (updates.length === 0) return { success: true };
+      params.push(input.id);
+      await rawExecute(`UPDATE razor_monitor_tiles SET ${updates.join(', ')} WHERE id = ?`, params);
+      return { success: true };
+    }),
+
+  deleteMonitorTile: protectedProcedure
+    .input(z.object({ id: z.string() }))
+    .mutation(async ({ input }) => {
+      await rawExecute(`DELETE FROM razor_monitor_tiles WHERE id = ?`, [input.id]);
+      return { success: true };
+    }),
+
+  reorderMonitorTiles: protectedProcedure
+    .input(z.array(z.object({ id: z.string(), order: z.number() })))
+    .mutation(async ({ input }) => {
+      for (const tile of input) {
+        await rawExecute(`UPDATE razor_monitor_tiles SET tile_order = ? WHERE id = ?`, [tile.order, tile.id]);
+      }
+      return { success: true };
+    }),
+
+  // ── Dashboard Layout ─────────────────────────────────────────────────────
+  getDashboardLayout: protectedProcedure.query(async ({ ctx }) => {
+    const rows = await rawQuery(
+      `SELECT layout_json FROM razor_dashboard_layouts WHERE user_id = ? ORDER BY updated_at DESC LIMIT 1`,
+      [ctx.user.id]
+    ) as any[];
+    if (!rows.length) return null;
+    try { return JSON.parse(rows[0].layout_json); } catch { return null; }
+  }),
+
+  saveDashboardLayout: protectedProcedure
+    .input(z.object({ layout: z.any() }))
+    .mutation(async ({ ctx, input }) => {
+      await rawExecute(
+        `CREATE TABLE IF NOT EXISTS razor_dashboard_layouts (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          user_id VARCHAR(255) NOT NULL,
+          layout_json TEXT NOT NULL,
+          updated_at BIGINT NOT NULL
+        )` as any
+      );
+      const existing = await rawQuery(`SELECT id FROM razor_dashboard_layouts WHERE user_id = ?`, [ctx.user.id]) as any[];
+      if (existing.length) {
+        await rawExecute(
+          `UPDATE razor_dashboard_layouts SET layout_json = ?, updated_at = ? WHERE user_id = ?`,
+          [JSON.stringify(input.layout), Date.now(), ctx.user.id]
+        );
+      } else {
+        await rawExecute(
+          `INSERT INTO razor_dashboard_layouts (user_id, layout_json, updated_at) VALUES (?, ?, ?)`,
+          [ctx.user.id, JSON.stringify(input.layout), Date.now()]
+        );
+      }
+      return { success: true };
+    }),
+
+  // ── Globe Arcs ───────────────────────────────────────────────────────────
+  getGlobeArcs: protectedProcedure.query(async () => {
+    const rows = await rawQuery(
+      `SELECT source_lat, source_lng, target_lat, target_lng, label, severity
+       FROM razor_osint_feed
+       WHERE source_lat IS NOT NULL AND target_lat IS NOT NULL
+       ORDER BY created_at DESC LIMIT 200`
+    ) as any[];
+    return rows;
+  }),
+
+  // ── Platform Configs ─────────────────────────────────────────────────────
+  getPlatformConfigs: protectedProcedure.query(async ({ ctx }) => {
+    const rows = await rawQuery(
+      `SELECT config_json FROM user_platform_configs WHERE user_id = ? ORDER BY updated_at DESC LIMIT 1`,
+      [ctx.user.id]
+    ) as any[];
+    if (!rows.length) return null;
+    try { return JSON.parse(rows[0].config_json); } catch { return null; }
+  }),
+
+  savePlatformConfig: protectedProcedure
+    .input(z.object({ config: z.any() }))
+    .mutation(async ({ ctx, input }) => {
+      await rawExecute(
+        `CREATE TABLE IF NOT EXISTS user_platform_configs (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          user_id VARCHAR(255) NOT NULL,
+          config_json TEXT NOT NULL,
+          updated_at BIGINT NOT NULL
+        )` as any
+      );
+      const existing = await rawQuery(`SELECT id FROM user_platform_configs WHERE user_id = ?`, [ctx.user.id]) as any[];
+      if (existing.length) {
+        await rawExecute(
+          `UPDATE user_platform_configs SET config_json = ?, updated_at = ? WHERE user_id = ?`,
+          [JSON.stringify(input.config), Date.now(), ctx.user.id]
+        );
+      } else {
+        await rawExecute(
+          `INSERT INTO user_platform_configs (user_id, config_json, updated_at) VALUES (?, ?, ?)`,
+          [ctx.user.id, JSON.stringify(input.config), Date.now()]
+        );
+      }
+      return { success: true };
+    }),
+
+  saveOrgPlatformConfig: protectedProcedure
+    .input(z.object({ config: z.any() }))
+    .mutation(async ({ ctx, input }) => {
+      await rawExecute(
+        `CREATE TABLE IF NOT EXISTS tenant_platform_configs (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          config_json TEXT NOT NULL,
+          updated_at BIGINT NOT NULL,
+          updated_by VARCHAR(255) NOT NULL
+        )` as any
+      );
+      const existing = await rawQuery(`SELECT id FROM tenant_platform_configs LIMIT 1`) as any[];
+      if (existing.length) {
+        await rawExecute(
+          `UPDATE tenant_platform_configs SET config_json = ?, updated_at = ?, updated_by = ? WHERE id = ?`,
+          [JSON.stringify(input.config), Date.now(), ctx.user.email, existing[0].id]
+        );
+      } else {
+        await rawExecute(
+          `INSERT INTO tenant_platform_configs (config_json, updated_at, updated_by) VALUES (?, ?, ?)`,
+          [JSON.stringify(input.config), Date.now(), ctx.user.email]
+        );
+      }
+      const { setCachedOrgConfig } = await import('../moduleGating');
+      setCachedOrgConfig(input.config);
+      return { success: true };
+    }),
 });

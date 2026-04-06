@@ -35,9 +35,11 @@ export async function ensureDetectionEngineTables() {
       falsePositiveGuidance TEXT,
       responsePlaybook TEXT,
       enabled TINYINT(1) DEFAULT 1,
+      tenantId INT NOT NULL DEFAULT 1,
       createdBy VARCHAR(256),
       createdAt BIGINT NOT NULL,
-      updatedAt BIGINT NOT NULL
+      updatedAt BIGINT NOT NULL,
+      INDEX idx_detection_rules_tenantId (tenantId)
     )
   `);
 
@@ -60,9 +62,11 @@ export async function ensureDetectionEngineTables() {
       countermeasures TEXT,
       caseStudy TEXT,
       enabled TINYINT(1) DEFAULT 1,
+      tenantId INT NOT NULL DEFAULT 1,
       createdBy VARCHAR(256),
       createdAt BIGINT NOT NULL,
-      updatedAt BIGINT NOT NULL
+      updatedAt BIGINT NOT NULL,
+      INDEX idx_threat_paths_tenantId (tenantId)
     )
   `);
 
@@ -83,8 +87,10 @@ export async function ensureDetectionEngineTables() {
       resolution TEXT,
       resolvedAt BIGINT,
       resolvedBy VARCHAR(256),
+      tenantId INT NOT NULL DEFAULT 1,
       createdAt BIGINT NOT NULL,
-      updatedAt BIGINT NOT NULL
+      updatedAt BIGINT NOT NULL,
+      INDEX idx_detection_alerts_tenantId (tenantId)
     )
   `);
 
@@ -364,7 +370,8 @@ export const detectionEngineRouter = router({
       search: z.string().max(500).optional(),
       enabled: z.boolean().optional(),
     }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
+          const tid = ctx.user.tenantId ?? 1;
       let sql = "SELECT * FROM detection_rules WHERE 1=1";
       const params: any[] = [];
       if (input.category) { sql += " AND category = ?"; params.push(input.category); }
@@ -377,15 +384,17 @@ export const detectionEngineRouter = router({
 
   getRule: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
+          const tid = ctx.user.tenantId ?? 1;
       const rows = await rawQuery("SELECT * FROM detection_rules WHERE id = ?", [input.id]);
       return (rows as any[])[0] ?? null;
     }),
 
   toggleRule: adminProcedure
     .input(z.object({ id: z.number(), enabled: z.boolean() }))
-    .mutation(async ({ input }) => {
-      await rawExecute("UPDATE detection_rules SET enabled = ?, updatedAt = ? WHERE id = ?", [input.enabled ? 1 : 0, Date.now(), input.id]);
+    .mutation(async ({ input, ctx }) => {
+          const tid = ctx.user.tenantId ?? 1;
+      await rawExecuteScoped("UPDATE detection_rules SET enabled = ?, updatedAt = ? WHERE id = ?", [input.enabled ? 1 : 0, Date.now(), input.id], tid);
       return { success: true };
     }),
 
@@ -421,7 +430,7 @@ export const detectionEngineRouter = router({
       riskLevel: z.string().optional(),
       search: z.string().optional(),
     }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       let sql = "SELECT * FROM threat_paths WHERE 1=1";
       const params: any[] = [];
       if (input.category) { sql += " AND category = ?"; params.push(input.category); }
@@ -433,7 +442,7 @@ export const detectionEngineRouter = router({
 
   getPath: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const rows = await rawQuery("SELECT * FROM threat_paths WHERE id = ?", [input.id]);
       return (rows as any[])[0] ?? null;
     }),
@@ -446,7 +455,7 @@ export const detectionEngineRouter = router({
       search: z.string().max(500).optional(),
       limit: z.number().default(50),
     }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       let sql = "SELECT * FROM detection_alerts WHERE 1=1";
       const params: any[] = [];
       if (input.status) { sql += " AND status = ?"; params.push(input.status); }
@@ -505,7 +514,7 @@ export const detectionEngineRouter = router({
       scenario: z.string().min(10).max(5000),
       category: z.enum(["aml", "fraud", "cyber", "sanctions", "insider", "compliance"]),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const response = await invokeLLM({
         messages: [
           {
@@ -562,7 +571,7 @@ export const detectionEngineRouter = router({
       description: z.string().min(10).max(10000),
       context: z.string().optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const response = await invokeLLM({
         messages: [
           {
@@ -621,11 +630,12 @@ export const detectionEngineRouter = router({
     }),
 
   // ─── Dashboard Stats ───────────────────────────────────────────────────────
-  getStats: protectedProcedure.query(async () => {
-    const [rules] = await rawQuery("SELECT COUNT(*) as total, SUM(enabled=1) as active FROM detection_rules") as any[];
-    const [paths] = await rawQuery("SELECT COUNT(*) as total FROM threat_paths") as any[];
-    const [alerts] = await rawQuery("SELECT COUNT(*) as total, SUM(status='new') as newAlerts, SUM(status='investigating') as investigating, SUM(severity='critical') as critical FROM detection_alerts") as any[];
-    const categoryCounts = await rawQuery("SELECT category, COUNT(*) as cnt FROM detection_rules GROUP BY category ORDER BY cnt DESC") as any[];
+  getStats: protectedProcedure.query(async ({ ctx }) => {
+        const tid = ctx.user.tenantId ?? 1;
+    const [rules] = await rawQueryScoped("SELECT COUNT(*) as total, SUM(enabled=1) as active FROM detection_rules", [], tid) as any[];
+    const [paths] = await rawQueryScoped("SELECT COUNT(*) as total FROM threat_paths", [], tid) as any[];
+    const [alerts] = await rawQueryScoped("SELECT COUNT(*) as total, SUM(status='new') as newAlerts, SUM(status='investigating') as investigating, SUM(severity='critical') as critical FROM detection_alerts", [], tid) as any[];
+    const categoryCounts = await rawQueryScoped("SELECT category, COUNT(*) as cnt FROM detection_rules GROUP BY category ORDER BY cnt DESC", [], tid) as any[];
     return {
       totalRules: rules?.total || 0,
       activeRules: rules?.active || 0,

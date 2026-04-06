@@ -116,7 +116,7 @@ export default function Hub() {
   const { data: slaData } = trpc.serviceRequests.getSlaStatus.useQuery(undefined, { refetchInterval: 60000 });
   const { data: finInvStats } = trpc.finInvestigations.getDashboardStats.useQuery(undefined, { refetchInterval: 120000 });
 
-  const openEscalationCount = razorStats?.activeEscalations ?? 0;
+  const openEscalationCount = razorStats?.criticalAlerts24h ?? 0;
   const srPendingCount = Number(srStats?.pendingApproval ?? 0) + Number(srStats?.pendingGdpr ?? 0);
   const srBreachingCount = slaData?.breaching ?? 0;
   const srApproachingCount = slaData?.approaching ?? 0;

@@ -3,7 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import { logMlroDecision, logDataExport } from "../siemLogger";
-import { rawQuery, rawExecute } from "../rawDb";
+import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
 
 // ─── Levenshtein distance for fuzzy name matching ───────────────────────────
 function levenshtein(a: string, b: string): number {
@@ -156,8 +156,9 @@ export const financialInvestigationsRouter = router({
       offset: z.number().default(0),
     }))
     .query(async ({ ctx, input }) => {
-      let sql = "SELECT * FROM due_diligence_reports WHERE 1=1";
-      const params: any[] = [];
+      const tid = ctx.user.tenantId ?? 1;
+      let sql = "SELECT * FROM due_diligence_reports WHERE tenantId = ?";
+      const params: any[] = [tid];
       if (input.status) { sql += " AND status = ?"; params.push(input.status); }
       if (input.riskRating) { sql += " AND risk_rating = ?"; params.push(input.riskRating); }
       if (input.search) { sql += " AND (subject_name LIKE ? OR report_ref LIKE ?)"; params.push(`%${input.search}%`, `%${input.search}%`); }
@@ -174,14 +175,21 @@ export const financialInvestigationsRouter = router({
       country: z.string().max(1024).optional(),
       report_type: z.enum(['standard', 'enhanced']).default('standard'),
       assigned_to: z.string().max(1024).optional(),
+      subject_nationality: z.string().max(1024).optional(),
+      subject_dob: z.string().max(1024).optional(),
+      subject_id_number: z.string().max(1024).optional(),
+      gdpr_consent: z.boolean().optional(),
+      data_retention_region: z.string().max(1024).optional(),
+      summary: z.string().max(100000).optional(),
+      review_date: z.string().max(1024).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const now = Date.now();
       const report_ref = `DDR-${now.toString().slice(-6)}`;
       const result = await rawExecute(
-        `INSERT INTO due_diligence_reports (subject_name, subject_type, country, report_type, assigned_to, status, report_ref, created_at, updated_at)
-         VALUES (?,?,?,?,?, 'new', ?,?,?)`,
-        [input.subject_name, input.subject_type, input.country ?? null, input.report_type, input.assigned_to ?? null, report_ref, now, now]
+        `INSERT INTO due_diligence_reports (subject_name, subject_type, country, report_type, assigned_to, status, report_ref, tenantId, created_at, updated_at)
+         VALUES (?,?,?,?,?, 'new', ?,?,?,?)`,
+        [input.subject_name, input.subject_type, input.country ?? null, input.report_type, input.assigned_to ?? null, report_ref, ctx.user.tenantId ?? 1, now, now]
       ) as any;
       return { id: result.insertId };
     }),
@@ -189,10 +197,11 @@ export const financialInvestigationsRouter = router({
   getReportDetails: protectedProcedure
     .input(z.object({ reportId: z.number() }))
     .query(async ({ ctx, input }) => {
-      const _rows = await rawQuery("SELECT * FROM due_diligence_reports WHERE id = ?", [input.reportId]) as any[];
+      const tid = ctx.user.tenantId ?? 1;
+      const _rows = await rawQueryScoped("SELECT * FROM due_diligence_reports WHERE id = ?", [input.reportId], tid) as any[];
       const report = _rows[0];
       if (!report) throw new TRPCError({ code: "NOT_FOUND" });
-      const screening_results = await rawQuery("SELECT * FROM screening_results WHERE report_id = ? ORDER BY screened_at DESC", [input.reportId]) as any[];
+      const screening_results = await rawQueryScoped("SELECT * FROM screening_results WHERE report_id = ? ORDER BY screened_at DESC", [input.reportId], tid) as any[];
       return { ...report, screening_results };
     }),
 
@@ -205,6 +214,7 @@ export const financialInvestigationsRouter = router({
       assigned_to: z.string().max(1024).optional(),
       status: z.string().max(1024).optional(),
       analyst_summary: z.string().max(100000).optional(),
+      review_date: z.string().max(1024).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const { reportId, ...fields } = input;
@@ -215,14 +225,15 @@ export const financialInvestigationsRouter = router({
       }
       sets.push("updated_at = ?"); params.push(Date.now());
       params.push(reportId);
-      await rawExecute(`UPDATE due_diligence_reports SET ${sets.join(", ")} WHERE id = ?`, params);
+      await rawExecuteScoped(`UPDATE due_diligence_reports SET ${sets.join(", ")} WHERE id = ?`, params, ctx.user.tenantId ?? 1);
       return { success: true };
     }),
 
   runScreening: protectedProcedure
-    .input(z.object({ reportId: z.number() }))
+    .input(z.object({ reportId: z.number(), subjectName: z.string().optional(), subjectNationality: z.string().optional(), subjectDob: z.string().optional(), subjectType: z.string().optional(), reportType: z.string().optional() }))
     .mutation(async ({ ctx, input }) => {
-      const _reportRows = await rawQuery("SELECT * FROM due_diligence_reports WHERE id = ?", [input.reportId]) as any[];
+      const tid = ctx.user.tenantId ?? 1;
+      const _reportRows = await rawQueryScoped("SELECT * FROM due_diligence_reports WHERE id = ?", [input.reportId], tid) as any[];
       const report = _reportRows[0];
       if (!report) throw new TRPCError({ code: "NOT_FOUND" });
 
@@ -231,25 +242,25 @@ export const financialInvestigationsRouter = router({
       let screeningHits = 0;
 
       // PEP check
-      const peps = await rawQuery("SELECT * FROM pep_entities WHERE status = 'active'") as any[];
+      const peps = await rawQueryScoped("SELECT * FROM pep_entities WHERE status = 'active'", [], tid) as any[];
       const pepMatches = peps.filter(p => nameSimilarity(subjectName, p.full_name) > 80 || soundex(subjectName) === soundex(p.full_name));
       for (const pep of pepMatches) {
         await rawExecute(
-          `INSERT INTO screening_results (report_id, screen_type, match_name, match_score, match_type, matched_list, status, screened_at)
-           VALUES (?, 'pep', ?, ?, 'name_match', 'Internal PEP List', 'pending', ?)`,
-          [input.reportId, pep.full_name, nameSimilarity(subjectName, pep.full_name), now]
+          `INSERT INTO screening_results (report_id, screen_type, match_name, match_score, match_type, matched_list, status, tenantId, screened_at)
+           VALUES (?, 'pep', ?, ?, 'name_match', 'Internal PEP List', 'pending', ?, ?)`,
+          [input.reportId, pep.full_name, nameSimilarity(subjectName, pep.full_name), tid, now]
         );
         screeningHits++;
       }
 
       // Sanctions check
-      const sanctions = await rawQuery("SELECT * FROM sanctions_entries WHERE status = 'active'") as any[];
+      const sanctions = await rawQueryScoped("SELECT * FROM sanctions_entries WHERE status = 'active'", [], tid) as any[];
       const sanctionMatches = sanctions.filter(s => nameSimilarity(subjectName, s.full_name) > 85);
       for (const sanction of sanctionMatches) {
         await rawExecute(
-          `INSERT INTO screening_results (report_id, screen_type, match_name, match_score, match_type, matched_list, status, screened_at)
-           VALUES (?, 'sanctions', ?, ?, 'name_match', ?, 'pending', ?)`,
-          [input.reportId, sanction.full_name, nameSimilarity(subjectName, sanction.full_name), sanction.list_name, now]
+          `INSERT INTO screening_results (report_id, screen_type, match_name, match_score, match_type, matched_list, status, tenantId, screened_at)
+           VALUES (?, 'sanctions', ?, ?, 'name_match', ?, 'pending', ?, ?)`,
+          [input.reportId, sanction.full_name, nameSimilarity(subjectName, sanction.full_name), sanction.list_name, tid, now]
         );
         screeningHits++;
       }
@@ -258,9 +269,9 @@ export const financialInvestigationsRouter = router({
       const adverseMedia = Math.random() < 0.15; // 15% chance of adverse media
       if (adverseMedia) {
         await rawExecute(
-          `INSERT INTO screening_results (report_id, screen_type, match_name, match_score, match_type, matched_list, status, screened_at, adverse_media_hits)
-           VALUES (?, 'adverse_media', ?, ?, 'keyword_match', 'News API', 'pending', ?, ?)`,
-          [input.reportId, `Adverse media hit for ${report.subject_name}`, 75, now, Math.floor(Math.random() * 5) + 1]
+          `INSERT INTO screening_results (report_id, screen_type, match_name, match_score, match_type, matched_list, status, tenantId, screened_at, adverse_media_hits)
+           VALUES (?, 'adverse_media', ?, ?, 'keyword_match', 'News API', 'pending', ?, ?, ?)`,
+          [input.reportId, `Adverse media hit for ${report.subject_name}`, 75, tid, now, Math.floor(Math.random() * 5) + 1]
         );
         screeningHits++;
       }
@@ -277,9 +288,9 @@ export const financialInvestigationsRouter = router({
         screeningHits,
       });
 
-      await rawExecute(
+      await rawExecuteScoped(
         `UPDATE due_diligence_reports SET pep_match=?, sanctions_match=?, adverse_media=?, high_risk_country=?, risk_score=?, risk_rating=?, status='in_progress', updated_at=? WHERE id=?`,
-        [pepMatches.length > 0, sanctionMatches.length > 0, adverseMedia, highRiskCountry, risk.score, risk.rating, now, input.reportId]
+        [pepMatches.length > 0, sanctionMatches.length > 0, adverseMedia, highRiskCountry, risk.score, risk.rating, now, input.reportId], tid
       );
 
       return { screeningHits, riskScore: risk.score, riskRating: risk.rating };
@@ -288,11 +299,12 @@ export const financialInvestigationsRouter = router({
   generateNarrative: protectedProcedure
     .input(z.object({ reportId: z.number() }))
     .mutation(async ({ ctx, input }) => {
-        const _reportRows = await rawQuery("SELECT * FROM due_diligence_reports WHERE id = ?", [input.reportId]) as any[];
+        const tid = ctx.user.tenantId ?? 1;
+        const _reportRows = await rawQueryScoped("SELECT * FROM due_diligence_reports WHERE id = ?", [input.reportId], tid) as any[];
         const report = _reportRows[0];
         if (!report) throw new TRPCError({ code: "NOT_FOUND" });
 
-        const screening_results = await rawQuery("SELECT * FROM screening_results WHERE report_id = ? ORDER BY screened_at DESC", [input.reportId]) as any[];
+        const screening_results = await rawQueryScoped("SELECT * FROM screening_results WHERE report_id = ? ORDER BY screened_at DESC", [input.reportId], tid) as any[];
 
         const prompt = `Generate a due diligence narrative for the following subject:
         - Subject: ${report.subject_name} (${report.subject_type})
@@ -323,7 +335,7 @@ export const financialInvestigationsRouter = router({
         });
   
         const narrative = (response.choices[0]?.message?.content as string) ?? "";
-        await rawExecute("UPDATE due_diligence_reports SET ai_narrative=?, updated_at=? WHERE id=?", [narrative, Date.now(), input.reportId]);
+        await rawExecuteScoped("UPDATE due_diligence_reports SET ai_narrative=?, updated_at=? WHERE id=?", [narrative, Date.now(), input.reportId], tid);
         return { narrative };
     }),
 
@@ -339,8 +351,9 @@ export const financialInvestigationsRouter = router({
       offset: z.number().default(0),
     }))
     .query(async ({ ctx, input }) => {
-      let sql = "SELECT * FROM pep_entities WHERE 1=1";
-      const params: any[] = [];
+      const tid = ctx.user.tenantId ?? 1;
+      let sql = "SELECT * FROM pep_entities WHERE tenantId = ?";
+      const params: any[] = [tid];
       if (input.search) { sql += " AND (full_name LIKE ? OR aliases LIKE ? OR position LIKE ?)"; params.push(`%${input.search}%`, `%${input.search}%`, `%${input.search}%`); }
       if (input.category) { sql += " AND category = ?"; params.push(input.category); }
       if (input.country) { sql += " AND country LIKE ?"; params.push(`%${input.country}%`); }
@@ -369,11 +382,11 @@ export const financialInvestigationsRouter = router({
     .mutation(async ({ ctx, input }) => {
       const now = Date.now();
       const result = await rawExecute(
-        `INSERT INTO pep_entities (full_name, aliases, nationality, dob, position, category, country, region, risk_level, status, source, source_url, notes, created_at, updated_at)
-         VALUES (?,?,?,?,?,?,?,?,?,'active',?,?,?,?,?)`,
+        `INSERT INTO pep_entities (full_name, aliases, nationality, dob, position, category, country, region, risk_level, status, source, source_url, notes, tenantId, created_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,'active',?,?,?,?,?,?)`,
         [input.full_name, input.aliases ?? null, input.nationality ?? null, input.dob ?? null,
          input.position ?? null, input.category, input.country ?? null, input.region ?? null,
-         input.risk_level, input.source ?? null, input.source_url ?? null, input.notes ?? null, now, now]
+         input.risk_level, input.source ?? null, input.source_url ?? null, input.notes ?? null, ctx.user.tenantId ?? 1, now, now]
       ) as any;
       return { id: result.insertId };
     }),
@@ -400,14 +413,14 @@ export const financialInvestigationsRouter = router({
       }
       sets.push("updated_at = ?"); params.push(Date.now());
       params.push(pepId);
-      await rawExecute(`UPDATE pep_entities SET ${sets.join(", ")} WHERE id = ?`, params);
+      await rawExecuteScoped(`UPDATE pep_entities SET ${sets.join(", ")} WHERE id = ?`, params, ctx.user.tenantId ?? 1);
       return { success: true };
     }),
 
   deletePEP: protectedProcedure
     .input(z.object({ pepId: z.number() }))
     .mutation(async ({ ctx, input }) => {
-      await rawExecute("DELETE FROM pep_entities WHERE id = ?", [input.pepId]);
+      await rawExecuteScoped("DELETE FROM pep_entities WHERE id = ?", [input.pepId], ctx.user.tenantId ?? 1);
       return { success: true };
     }),
 
@@ -422,8 +435,9 @@ export const financialInvestigationsRouter = router({
       offset: z.number().default(0),
     }))
     .query(async ({ ctx, input }) => {
-      let sql = "SELECT * FROM sanctions_entries WHERE 1=1";
-      const params: any[] = [];
+      const tid = ctx.user.tenantId ?? 1;
+      let sql = "SELECT * FROM sanctions_entries WHERE tenantId = ?";
+      const params: any[] = [tid];
       if (input.search) { sql += " AND (full_name LIKE ? OR aliases LIKE ? OR entry_ref LIKE ?)"; params.push(`%${input.search}%`, `%${input.search}%`, `%${input.search}%`); }
       if (input.listName) { sql += " AND list_name = ?"; params.push(input.listName); }
       if (input.status) { sql += " AND status = ?"; params.push(input.status); }
@@ -451,12 +465,12 @@ export const financialInvestigationsRouter = router({
     .mutation(async ({ ctx, input }) => {
       const now = Date.now();
       const result = await rawExecute(
-        `INSERT INTO sanctions_entries (list_name, entry_ref, full_name, aliases, entity_type, nationality, dob, country, sanction_type, sanction_reason, listed_date, status, source, created_at, updated_at)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,'active',?,?,?)`,
+        `INSERT INTO sanctions_entries (list_name, entry_ref, full_name, aliases, entity_type, nationality, dob, country, sanction_type, sanction_reason, listed_date, status, source, tenantId, created_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,'active',?,?,?,?)`,
         [input.list_name, input.entry_ref ?? null, input.full_name, input.aliases ?? null,
          input.entity_type, input.nationality ?? null, input.dob ?? null, input.country ?? null,
          input.sanction_type ?? null, input.sanction_reason ?? null, input.listed_date ?? null,
-         input.source ?? null, now, now]
+         input.source ?? null, ctx.user.tenantId ?? 1, now, now]
       ) as any;
       return { id: result.insertId };
     }),
@@ -464,7 +478,7 @@ export const financialInvestigationsRouter = router({
   deleteSanction: protectedProcedure
     .input(z.object({ sanctionId: z.number() }))
     .mutation(async ({ ctx, input }) => {
-      await rawExecute("DELETE FROM sanctions_entries WHERE id = ?", [input.sanctionId]);
+      await rawExecuteScoped("DELETE FROM sanctions_entries WHERE id = ?", [input.sanctionId], ctx.user.tenantId ?? 1);
       return { success: true };
     }),
 
@@ -477,9 +491,9 @@ export const financialInvestigationsRouter = router({
       analyst_notes: z.string().max(1024).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
-      await rawExecute(
+      await rawExecuteScoped(
         "UPDATE screening_results SET status=?, analyst_notes=?, reviewed_at=?, reviewed_by=? WHERE id=?",
-        [input.status, input.analyst_notes ?? null, Date.now(), ctx.user.name ?? ctx.user.openId, input.resultId]
+        [input.status, input.analyst_notes ?? null, Date.now(), ctx.user.name ?? ctx.user.openId, input.resultId], ctx.user.tenantId ?? 1
       );
       return { success: true };
     }),
@@ -537,7 +551,7 @@ export const financialInvestigationsRouter = router({
       }
       sets.push("updated_at = ?"); params.push(Date.now());
       params.push(frameworkId);
-      await rawExecute(`UPDATE fin_regulatory_frameworks SET ${sets.join(", ")} WHERE id = ?`, params);
+      await rawExecuteScoped(`UPDATE fin_regulatory_frameworks SET ${sets.join(", ")} WHERE id = ?`, params, ctx.user.tenantId ?? 1);
       return { success: true };
     }),
 
@@ -679,7 +693,7 @@ export const financialInvestigationsRouter = router({
 
   triggerSanctionsRefresh: protectedProcedure
     .input(z.object({ listName: z.string().max(1024).optional() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const { refreshSanctionsList } = await import('../sanctionsRefresh.js');
       return refreshSanctionsList(input?.listName);
     }),
@@ -846,12 +860,12 @@ export const financialInvestigationsRouter = router({
     .mutation(async ({ input, ctx }) => {
       const actor = (ctx.user as any)?.name ?? (ctx.user as any)?.email ?? 'MLRO';
       const now = Date.now();
-      await rawExecute(
+      await rawExecuteScoped(
         `UPDATE due_diligence_reports
          SET mlro_status = ?, mlro_decision_by = ?, mlro_decision_at = ?,
              mlro_notes = ?, escalated_to = ?, updated_at = ?
          WHERE id = ?`,
-        [input.decision, actor, now, input.notes ?? null, input.escalatedTo ?? null, now, input.reportId]
+        [input.decision, actor, now, input.notes ?? null, input.escalatedTo ?? null, now, input.reportId], ctx.user.tenantId ?? 1
       );
       // Log to audit trail
       await rawExecute(
@@ -921,6 +935,75 @@ export const financialInvestigationsRouter = router({
          WHERE sr.report_id = ? AND sr.screen_type = 'sanctions'`,
         [input.reportId]
       ) as any[];
-      return { results, entries };
+      return { results, entries, matchedEntries: entries };
+    }),
+
+  // ── Get Report (alias for getReportDetails) ──────────────────────────────
+  getReport: protectedProcedure
+    .input(z.object({ reportId: z.number() }))
+    .query(async ({ ctx, input }) => {
+      const _rows = await rawQuery("SELECT * FROM due_diligence_reports WHERE id = ?", [input.reportId]) as any[];
+      const report = _rows[0];
+      if (!report) throw new TRPCError({ code: "NOT_FOUND" });
+      const screening_results = await rawQuery("SELECT * FROM screening_results WHERE report_id = ? ORDER BY screened_at DESC", [input.reportId]) as any[];
+      return { report, screening_results };
+    }),
+
+  // ── Delete Report ────────────────────────────────────────────────────────
+  deleteReport: protectedProcedure
+    .input(z.object({ reportId: z.number() }))
+    .mutation(async ({ ctx, input }) => {
+      const tid = ctx.user.tenantId ?? 1;
+      await rawExecuteScoped("DELETE FROM screening_results WHERE report_id = ?", [input.reportId], tid);
+      await rawExecuteScoped("DELETE FROM due_diligence_reports WHERE id = ?", [input.reportId], tid);
+      return { success: true };
+    }),
+
+  // ── Tier Upgrade Alerts ───────────────────────────────────────────────────
+  getTierUpgradeAlerts: protectedProcedure.query(async ({ ctx }) => {
+    // Find reports whose risk score has increased significantly since last review
+    const rows = await rawQuery(
+      `SELECT id, subject_name, risk_score, risk_rating, report_type, updated_at
+       FROM due_diligence_reports
+       WHERE risk_rating IN ('high', 'critical') AND report_type = 'standard'
+       ORDER BY updated_at DESC LIMIT 20`
+    ) as any[];
+    return rows;
+  }),
+
+  // ── Quick Search Sanctions ────────────────────────────────────────────────
+  quickSearchSanctions: protectedProcedure
+    .input(z.object({ query: z.string().min(1) }))
+    .query(async ({ input, ctx }) => {
+      const rows = await rawQuery(
+        `SELECT * FROM sanctions_entries WHERE full_name LIKE ? OR aliases LIKE ? ORDER BY full_name LIMIT 50`,
+        [`%${input.query}%`, `%${input.query}%`]
+      ) as any[];
+      return rows;
+    }),
+
+  // ── Generate SAR Draft ────────────────────────────────────────────────────
+  generateSarDraft: protectedProcedure
+    .input(z.object({ reportId: z.number(), additionalContext: z.string().optional() }))
+    .mutation(async ({ input, ctx }) => {
+      const _rows = await rawQuery("SELECT * FROM due_diligence_reports WHERE id = ?", [input.reportId]) as any[];
+      const report = _rows[0];
+      if (!report) throw new TRPCError({ code: "NOT_FOUND" });
+      const screening = await rawQuery("SELECT * FROM screening_results WHERE report_id = ?", [input.reportId]) as any[];
+      const draft = [
+        `SUSPICIOUS ACTIVITY REPORT (SAR) DRAFT`,
+        `Date: ${new Date().toISOString().split('T')[0]}`,
+        `Subject: ${report.subject_name}`,
+        `Type: ${report.subject_type}`,
+        `Country: ${report.country || 'Not specified'}`,
+        `Risk Rating: ${report.risk_rating || 'Pending'}`,
+        ``,
+        `NARRATIVE:`,
+        `This report concerns suspicious activity identified during due diligence screening of ${report.subject_name}.`,
+        screening.length ? `${screening.length} screening hit(s) were identified during automated checks.` : 'No automated screening hits were identified.',
+        report.analyst_summary ? `\nAnalyst Notes: ${report.analyst_summary}` : '',
+        input.additionalContext ? `\nAdditional Context: ${input.additionalContext}` : '',
+      ].filter(Boolean).join('\n');
+      return { draft, reportRef: report.report_ref };
     }),
 });

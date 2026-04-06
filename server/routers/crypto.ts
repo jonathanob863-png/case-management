@@ -212,13 +212,14 @@ export const cryptoRouter = router({
         const ts = Date.now().toString(36).toUpperCase();
         saveData.reportRef = `CR-${ts}`;
       }
+      const tid = ctx.user?.tenantId ?? 1;
       if (id) {
-        await db.update(cryptoReports).set(saveData).where(eq(cryptoReports.id, id));
-        const rows = await db.select().from(cryptoReports).where(eq(cryptoReports.id, id)).limit(1);
+        await db.update(cryptoReports).set(saveData).where(and(eq(cryptoReports.id, id), eq(cryptoReports.tenantId, tid)));
+        const rows = await db.select().from(cryptoReports).where(and(eq(cryptoReports.id, id), eq(cryptoReports.tenantId, tid))).limit(1);
         return rows[0];
       } else {
-        await db.insert(cryptoReports).values({ ...saveData, createdBy: ctx.user?.id });
-        const rows = await db.select().from(cryptoReports).orderBy(desc(cryptoReports.createdAt)).limit(1);
+        await db.insert(cryptoReports).values({ ...saveData, tenantId: tid, createdBy: ctx.user?.id });
+        const rows = await db.select().from(cryptoReports).where(eq(cryptoReports.reportRef, saveData.reportRef)).limit(1);
         return rows[0];
       }
     }),
@@ -228,7 +229,8 @@ export const cryptoRouter = router({
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-      await db.delete(cryptoReports).where(eq(cryptoReports.id, input.id));
+      const tid = ctx.user?.tenantId ?? 1;
+      await db.delete(cryptoReports).where(and(eq(cryptoReports.id, input.id), eq(cryptoReports.tenantId, tid)));
       return { success: true };
     }),
 
@@ -333,8 +335,9 @@ export const cryptoRouter = router({
       updates.riskRating = updates.riskScore >= 80 ? "Critical" : updates.riskScore >= 60 ? "High" : updates.riskScore >= 40 ? "Medium" : "Low";
       updates.workflowStatus = "sme_review";
 
-      await db.update(cryptoReports).set(updates).where(eq(cryptoReports.id, input.id));
-      const rows = await db.select().from(cryptoReports).where(eq(cryptoReports.id, input.id)).limit(1);
+      const tid = ctx.user?.tenantId ?? 1;
+      await db.update(cryptoReports).set(updates).where(and(eq(cryptoReports.id, input.id), eq(cryptoReports.tenantId, tid)));
+      const rows = await db.select().from(cryptoReports).where(and(eq(cryptoReports.id, input.id), eq(cryptoReports.tenantId, tid))).limit(1);
       return rows[0];
     }),
 

@@ -2472,24 +2472,27 @@ export const appRouter = router({
   ra: router({
     list: protectedProcedure
       .input(z.object({ search: z.string().max(1024).optional(), reportType: z.enum(['TRA','ERA']).optional() }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) return [];
-        let q = db.select().from(raReports);
+        const tid = ctx.user?.tenantId ?? 1;
+        const tenantFilter = eq(raReports.tenantId, tid);
         if (input.reportType) {
-          return db.select().from(raReports).where(eq(raReports.reportType, input.reportType)).orderBy(desc(raReports.updatedAt));
+          return db.select().from(raReports).where(and(tenantFilter, eq(raReports.reportType, input.reportType))).orderBy(desc(raReports.updatedAt));
         }
         if (input.search) {
-          return db.select().from(raReports).where(
+          return db.select().from(raReports).where(and(
+            tenantFilter,
             or(like(raReports.location, `%${input.search}%`), like(raReports.eventName, `%${input.search}%`), like(raReports.country, `%${input.search}%`))
-          ).orderBy(desc(raReports.updatedAt));
+          )).orderBy(desc(raReports.updatedAt));
         }
-        return db.select().from(raReports).orderBy(desc(raReports.updatedAt));
+        return db.select().from(raReports).where(tenantFilter).orderBy(desc(raReports.updatedAt));
       }),
     get: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) return null;
-        const rows = await db.select().from(raReports).where(eq(raReports.id, input.id)).limit(1);
+        const tid = ctx.user?.tenantId ?? 1;
+        const rows = await db.select().from(raReports).where(and(eq(raReports.id, input.id), eq(raReports.tenantId, tid))).limit(1);
         return rows[0] ?? null;
       }),
     create: protectedProcedure
@@ -2497,7 +2500,8 @@ export const appRouter = router({
       .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         const reportRef = (input.reportType === 'ERA' ? 'ERA_' : 'TRA_') + nanoid(8).toUpperCase();
-        await db.insert(raReports).values({ reportRef, reportType: input.reportType, location: input.location ?? '', country: input.country ?? '', eventName: input.eventName ?? '', venue: input.venue ?? '', analyst: ctx.user?.email ?? ctx.user?.name ?? 'unknown', createdBy: ctx.user?.id });
+        const tid = ctx.user?.tenantId ?? 1;
+        await db.insert(raReports).values({ reportRef, reportType: input.reportType, location: input.location ?? '', country: input.country ?? '', eventName: input.eventName ?? '', venue: input.venue ?? '', analyst: ctx.user?.email ?? ctx.user?.name ?? 'unknown', createdBy: ctx.user?.id, tenantId: tid });
         const rows = await db.select().from(raReports).where(eq(raReports.reportRef, reportRef)).limit(1);
         return rows[0];
       }),
@@ -2525,25 +2529,28 @@ export const appRouter = router({
         doneReputationalRisk: z.boolean().optional(),
         timeSpentSeconds: z.number().optional(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
         const { id, ...updates } = input;
-        await db.update(raReports).set(updates).where(eq(raReports.id, id));
-        const rows = await db.select().from(raReports).where(eq(raReports.id, id)).limit(1);
+        const tid = ctx.user?.tenantId ?? 1;
+        await db.update(raReports).set(updates).where(and(eq(raReports.id, id), eq(raReports.tenantId, tid)));
+        const rows = await db.select().from(raReports).where(and(eq(raReports.id, id), eq(raReports.tenantId, tid))).limit(1);
         return rows[0];
       }),
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
-        await db.delete(raReports).where(eq(raReports.id, input.id));
+        const tid = ctx.user?.tenantId ?? 1;
+        await db.delete(raReports).where(and(eq(raReports.id, input.id), eq(raReports.tenantId, tid)));
         return { success: true };
       }),
     exportToGoogleDocs: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
         const db = await getDb(); if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: 'DB unavailable' });
-        const [report] = await db.select().from(raReports).where(eq(raReports.id, input.id)).limit(1);
+        const tid = ctx.user?.tenantId ?? 1;
+        const [report] = await db.select().from(raReports).where(and(eq(raReports.id, input.id), eq(raReports.tenantId, tid))).limit(1);
         if (!report) throw new TRPCError({ code: "NOT_FOUND", message: 'Report not found' });
         
         const { execSync } = await import('child_process');
@@ -2585,13 +2592,14 @@ export const appRouter = router({
           execSummary: String(responses?.executive ?? responses?.exec ?? ''),
           workflowStatus: (workflowStage ?? 'analyst_draft') as any,
         };
+        const tid = ctx.user?.tenantId ?? 1;
         if (id) {
-          await db.update(raReports).set({ reportType: (reportType ?? 'TRA') as any, ...extras, updatedAt: new Date() }).where(eq(raReports.id, id));
-          const rows = await db.select().from(raReports).where(eq(raReports.id, id)).limit(1);
+          await db.update(raReports).set({ reportType: (reportType ?? 'TRA') as any, ...extras, updatedAt: new Date() }).where(and(eq(raReports.id, id), eq(raReports.tenantId, tid)));
+          const rows = await db.select().from(raReports).where(and(eq(raReports.id, id), eq(raReports.tenantId, tid))).limit(1);
           return { report: rows[0] };
         } else {
           const reportRef = (reportType === 'ERA' ? 'ERA_' : 'TRA_') + nanoid(8).toUpperCase();
-          await db.insert(raReports).values({ reportRef, reportType: (reportType ?? 'TRA') as any, analyst: ctx.user?.email ?? 'unknown', createdBy: ctx.user?.id, ...extras });
+          await db.insert(raReports).values({ reportRef, reportType: (reportType ?? 'TRA') as any, analyst: ctx.user?.email ?? 'unknown', createdBy: ctx.user?.id, tenantId: tid, ...extras });
           const rows = await db.select().from(raReports).where(eq(raReports.reportRef, reportRef)).limit(1);
           return { report: rows[0] };
         }

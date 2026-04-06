@@ -503,10 +503,10 @@ export default function LocationMonitor() {
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Monitored Locations", value: stats?.locations ?? 0, icon: MapPin, color: "text-primary" },
-          { label: "Monitored Personnel", value: stats?.personnel ?? 0, icon: Users, color: "text-purple-400" },
+          { label: "Monitored Locations", value: stats?.totalLocations ?? 0, icon: MapPin, color: "text-primary" },
+          { label: "Monitored Personnel", value: stats?.totalPersonnel ?? 0, icon: Users, color: "text-purple-400" },
           { label: "Active Alerts", value: stats?.activeAlerts ?? 0, icon: AlertTriangle, color: unacknowledgedAlerts.length > 0 ? "text-red-400" : "text-green-400" },
-          { label: "Acknowledged Today", value: stats?.acknowledgedToday ?? 0, icon: CheckCircle, color: "text-green-400" },
+          { label: "Active Alerts", value: stats?.activeAlerts ?? 0, icon: CheckCircle, color: "text-green-400" },
         ].map(s => (
           <Card key={s.label}>
             <CardContent className="pt-4 pb-4">

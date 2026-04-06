@@ -13,10 +13,11 @@ import { nanoid } from "nanoid";
 // Maps CMS case data to the correct standalone report type and auto-populates fields.
 // Also provides AI pre-drafting for all report sections.
 
-async function getCaseData(caseId: number) {
+async function getCaseData(caseId: number, tenantId?: number) {
   const db = await getDb();
   if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-  const rows = await db.execute(`SELECT * FROM cases WHERE id = ? AND deletedAt IS NULL LIMIT 1`, [caseId] as any) as any;
+  const tid = tenantId ?? 1;
+  const rows = await db.execute(`SELECT * FROM cases WHERE id = ? AND tenantId = ? AND deletedAt IS NULL LIMIT 1`, [caseId, tid] as any) as any;
   // db.execute returns [rows, fields] — extract the actual row array first
   const rowArray = Array.isArray(rows?.[0]) ? rows[0] : Array.isArray(rows) ? rows : [];
   const caseData = rowArray[0];
@@ -24,10 +25,11 @@ async function getCaseData(caseId: number) {
   return caseData;
 }
 
-async function getCaseNotes(caseId: number) {
+async function getCaseNotes(caseId: number, tenantId?: number) {
   const db = await getDb();
   if (!db) return "";
-  const rows = await db.execute(`SELECT content, type, authorName, createdAt FROM case_notes WHERE caseId = ? AND deletedAt IS NULL ORDER BY createdAt DESC LIMIT 20`, [caseId] as any) as any;
+  const tid = tenantId ?? 1;
+  const rows = await db.execute(`SELECT content, type, authorName, createdAt FROM case_notes WHERE caseId = ? AND tenantId = ? AND deletedAt IS NULL ORDER BY createdAt DESC LIMIT 20`, [caseId, tid] as any) as any;
   // db.execute returns [rows, fields] — extract the actual row array
   const notes = Array.isArray(rows?.[0]) ? rows[0] : Array.isArray(rows) ? rows : [];
   return (notes as any[]).map((n: any) => `[${n.type}] ${n.authorName}: ${n.content}`).join("\n");
@@ -72,8 +74,8 @@ export const caseToReportRouter = router({
   // Get available report types for a case based on its serviceType
   getAvailableTypes: protectedProcedure
     .input(z.object({ caseId: z.number() }))
-    .query(async ({ input }) => {
-      const caseData = await getCaseData(input.caseId);
+    .query(async ({ input, ctx }) => {
+      const caseData = await getCaseData(input.caseId, ctx.user.tenantId ?? 1);
       const serviceType = (caseData.serviceType ?? "").toUpperCase();
 
       // Map serviceType to recommended report type(s)
@@ -115,8 +117,9 @@ export const caseToReportRouter = router({
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
 
-      const caseData = await getCaseData(input.caseId);
-      const caseNotes = input.aiPreDraft ? await getCaseNotes(input.caseId) : "";
+      const tid = ctx.user.tenantId ?? 1;
+      const caseData = await getCaseData(input.caseId, tid);
+      const caseNotes = input.aiPreDraft ? await getCaseNotes(input.caseId, tid) : "";
       const analyst = ctx.user?.email ?? ctx.user?.name ?? "unknown";
       const userId = ctx.user?.id;
 
@@ -270,8 +273,8 @@ export const caseToReportRouter = router({
 
       // Update the case to link back to the report
       await db.execute(
-        `UPDATE cases SET status = 'in_progress', workflowStage = 'drafting', updatedAt = NOW() WHERE id = ? AND status = 'new'`,
-        [input.caseId] as any
+        `UPDATE cases SET status = 'in_progress', workflowStage = 'drafting', updatedAt = NOW() WHERE id = ? AND tenantId = ? AND status = 'new'`,
+        [input.caseId, tid] as any
       );
 
       return {
@@ -290,9 +293,9 @@ export const caseToReportRouter = router({
       caseId: z.number(),
       section: z.string(),
     }))
-    .mutation(async ({ input }) => {
-      const caseData = await getCaseData(input.caseId);
-      const caseNotes = await getCaseNotes(input.caseId);
+    .mutation(async ({ input, ctx }) => {
+      const caseData = await getCaseData(input.caseId, ctx.user.tenantId ?? 1);
+      const caseNotes = await getCaseNotes(input.caseId, ctx.user.tenantId ?? 1);
       const content = await aiPreDraft(input.section, caseData, caseNotes);
       return { content, section: input.section };
     }),

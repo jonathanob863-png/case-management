@@ -14,6 +14,7 @@ import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb
 
 // ─── DB Init ─────────────────────────────────────────────────────────────────
 export async function ensureThreatIntelTables() {
+  const tid = 1; // default tenant for init/seed functions
   await rawExecute(`
     CREATE TABLE IF NOT EXISTS threat_intel_feeds (
       id INT AUTO_INCREMENT PRIMARY KEY,
@@ -71,7 +72,7 @@ export async function ensureThreatIntelTables() {
   `);
 
   // Seed feeds and frameworks if empty
-  const [feedCount] = await rawQuery("SELECT COUNT(*) as cnt FROM threat_intel_feeds") as any[];
+  const [feedCount] = await rawQueryScoped("SELECT COUNT(*) as cnt FROM threat_intel_feeds", [], tid) as any[];
   if (feedCount?.cnt === 0) {
     await seedFeeds();
     await seedFrameworks();
@@ -225,7 +226,8 @@ export const threatIntelRouter = router({
   // ─── Feeds ─────────────────────────────────────────────────────────────────
   listFeeds: protectedProcedure
     .input(z.object({ feedType: z.string().max(64).optional(), region: z.string().max(128).optional() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
+          const tid = ctx.user.tenantId ?? 1;
       let sql = "SELECT * FROM threat_intel_feeds WHERE 1=1";
       const params: any[] = [];
       if (input.feedType) { sql += " AND feedType = ?"; params.push(input.feedType); }
@@ -236,8 +238,9 @@ export const threatIntelRouter = router({
 
   toggleFeed: adminProcedure
     .input(z.object({ id: z.number(), enabled: z.boolean() }))
-    .mutation(async ({ input }) => {
-      await rawExecute("UPDATE threat_intel_feeds SET enabled = ?, updatedAt = ? WHERE id = ?", [input.enabled ? 1 : 0, Date.now(), input.id]);
+    .mutation(async ({ input, ctx }) => {
+          const tid = ctx.user.tenantId ?? 1;
+      await rawExecuteScoped("UPDATE threat_intel_feeds SET enabled = ?, updatedAt = ? WHERE id = ?", [input.enabled ? 1 : 0, Date.now(), input.id], tid);
       return { success: true };
     }),
 
@@ -249,7 +252,8 @@ export const threatIntelRouter = router({
       feedId: z.number().optional(),
       limit: z.number().default(50),
     }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
+          const tid = ctx.user.tenantId ?? 1;
       let sql = `SELECT a.*, f.name as feedName, f.feedType, f.source as feedSource
                  FROM threat_intel_alerts a
                  LEFT JOIN threat_intel_feeds f ON a.feedId = f.id
@@ -269,17 +273,18 @@ export const threatIntelRouter = router({
       actionTaken: z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      await rawExecute(
+          const tid = ctx.user.tenantId ?? 1;
+      await rawExecuteScoped(
         "UPDATE threat_intel_alerts SET status = ?, actionTaken = ?, reviewedBy = ?, updatedAt = ? WHERE id = ?",
         [input.status, input.actionTaken || null, ctx.user?.name ?? "system", Date.now(), input.id]
-      );
+      , tid);
       return { success: true };
     }),
 
   // ─── Frameworks ────────────────────────────────────────────────────────────
   listFrameworks: protectedProcedure
     .input(z.object({ category: z.string().optional() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       let sql = "SELECT * FROM threat_intel_frameworks WHERE enabled = 1";
       const params: any[] = [];
       if (input.category) { sql += " AND category = ?"; params.push(input.category); }
@@ -294,7 +299,7 @@ export const threatIntelRouter = router({
       alertSummary: z.string().max(5000),
       frameworks: z.array(z.string()).optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const response = await invokeLLM({
         messages: [
           {
@@ -375,10 +380,11 @@ Return JSON with: { "impactAssessment": "string", "affectedFrameworks": [{"name"
     }),
 
   // ─── Dashboard Stats ───────────────────────────────────────────────────────
-  getStats: protectedProcedure.query(async () => {
-    const [feeds] = await rawQuery("SELECT COUNT(*) as total, SUM(enabled=1) as active FROM threat_intel_feeds") as any[];
-    const [alerts] = await rawQuery("SELECT COUNT(*) as total, SUM(status='new') as newAlerts, SUM(severity='critical') as critical, SUM(severity='high') as high FROM threat_intel_alerts") as any[];
-    const [frameworks] = await rawQuery("SELECT COUNT(*) as total FROM threat_intel_frameworks WHERE enabled=1") as any[];
+  getStats: protectedProcedure.query(async ({ ctx }) => {
+        const tid = ctx.user.tenantId ?? 1;
+    const [feeds] = await rawQueryScoped("SELECT COUNT(*) as total, SUM(enabled=1) as active FROM threat_intel_feeds", [], tid) as any[];
+    const [alerts] = await rawQueryScoped("SELECT COUNT(*) as total, SUM(status='new') as newAlerts, SUM(severity='critical') as critical, SUM(severity='high') as high FROM threat_intel_alerts", [], tid) as any[];
+    const [frameworks] = await rawQueryScoped("SELECT COUNT(*) as total FROM threat_intel_frameworks WHERE enabled=1", [], tid) as any[];
     return {
       totalFeeds: feeds?.total || 0,
       activeFeeds: feeds?.active || 0,

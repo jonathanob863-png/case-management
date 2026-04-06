@@ -59,8 +59,9 @@ export const serviceRequestsRouter = router({
       limit: z.number().default(50),
     }))
     .query(async ({ input, ctx }) => {
-      let sql = `SELECT * FROM service_requests WHERE 1=1`;
-      const params: any[] = [];
+      const tid = ctx.user?.tenantId ?? 1;
+      let sql = `SELECT * FROM service_requests WHERE tenantId = ?`;
+      const params: any[] = [tid];
       if (input.status && input.status !== "all") { sql += ` AND status = ?`; params.push(input.status); }
       if (input.requestType) { sql += ` AND requestType = ?`; params.push(input.requestType); }
       sql += ` ORDER BY createdAt DESC LIMIT ?`;
@@ -113,7 +114,8 @@ export const serviceRequestsRouter = router({
   get: protectedProcedure
     .input(z.object({ id: z.number() }))
     .query(async ({ input, ctx }) => {
-      const rows = await rawQuery(`SELECT * FROM service_requests WHERE id = ?`, [input.id]);
+      const tid = ctx.user?.tenantId ?? 1;
+      const rows = await rawQuery(`SELECT * FROM service_requests WHERE id = ? AND tenantId = ?`, [input.id, tid]);
       const row = rows[0];
       if (!row) return null;
       const comments = await rawQuery(
@@ -240,8 +242,8 @@ export const serviceRequestsRouter = router({
            dateNeeded, additionalNotes, priority, region,
            gdprLawfulBasis, gdprPurpose, gdprRetentionDays,
            gdprConfirmed,
-           assignedAnalystName, status, statusToken, requesterId)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+           assignedAnalystName, status, statusToken, requesterId, tenantId)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         [
           ref,
           input.requestType,
@@ -274,6 +276,7 @@ export const serviceRequestsRouter = router({
           status,
           statusToken,
           ctx.user.id,
+          ctx.user?.tenantId ?? 1,
         ]
       );
 
@@ -322,13 +325,14 @@ export const serviceRequestsRouter = router({
          SET gdprLawfulBasis=?, gdprDataCategories=?, gdprRetentionDays=?,
              gdprConfirmedAt=NOW(), gdprConfirmedBy=?,
              status='pending_approval', updatedAt=NOW()
-         WHERE id=?`,
+         WHERE id=? AND tenantId=?`,
         [
           input.gdprLawfulBasis,
           input.gdprDataCategories ? JSON.stringify(input.gdprDataCategories) : null,
           input.gdprRetentionDays,
           ctx.user.id,
           input.id,
+          ctx.user?.tenantId ?? 1,
         ]
       );
       await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
@@ -343,8 +347,8 @@ export const serviceRequestsRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       await rawExecute(
-        `UPDATE service_requests SET assignedAnalystName=?, updatedAt=NOW() WHERE id=?`,
-        [input.assignedAnalystName, input.id]
+        `UPDATE service_requests SET assignedAnalystName=?, updatedAt=NOW() WHERE id=? AND tenantId=?`,
+        [input.assignedAnalystName, input.id, ctx.user?.tenantId ?? 1]
       );
       await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
       return { success: true };
@@ -358,7 +362,8 @@ export const serviceRequestsRouter = router({
       overrideAnalystName: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const reqRows = await rawQuery(`SELECT * FROM service_requests WHERE id = ?`, [input.id]);
+      const tid = ctx.user?.tenantId ?? 1;
+      const reqRows = await rawQuery(`SELECT * FROM service_requests WHERE id = ? AND tenantId = ?`, [input.id, tid]);
       const req = reqRows[0];
       if (!req) throw new TRPCError({ code: "NOT_FOUND", message: "Request not found" });
 
@@ -425,7 +430,7 @@ export const serviceRequestsRouter = router({
          SET status=?, reviewedById=?, reviewedByName=?, managerNotes=?,
              reviewedAt=NOW(), assignedAnalystName=?,
              linkedCaseId=?, updatedAt=NOW()
-         WHERE id=?`,
+         WHERE id=? AND tenantId=?`,
         [
           caseId ? "active" : "approved",
           ctx.user.id,
@@ -434,6 +439,7 @@ export const serviceRequestsRouter = router({
           analystName,
           caseId,
           input.id,
+          tid,
         ]
       );
 
@@ -474,15 +480,16 @@ export const serviceRequestsRouter = router({
       managerNotes: z.string().min(1, "Rejection reason is required"),
     }))
     .mutation(async ({ input, ctx }) => {
-      const reqRowsR = await rawQuery(`SELECT requestType, requesterName, requestRef FROM service_requests WHERE id=?`, [input.id]);
+      const tid = ctx.user?.tenantId ?? 1;
+      const reqRowsR = await rawQuery(`SELECT requestType, requesterName, requestRef FROM service_requests WHERE id=? AND tenantId=?`, [input.id, tid]);
       const req = reqRowsR[0];
 
       await rawExecute(
         `UPDATE service_requests
          SET status='rejected', reviewedById=?, reviewedByName=?, managerNotes=?,
              reviewedAt=NOW(), updatedAt=NOW()
-         WHERE id=?`,
-        [ctx.user.id, ctx.user.name || ctx.user.email, input.managerNotes, input.id]
+         WHERE id=? AND tenantId=?`,
+        [ctx.user.id, ctx.user.name || ctx.user.email, input.managerNotes, input.id, tid]
       );
 
       try {
@@ -572,7 +579,8 @@ export const serviceRequestsRouter = router({
     }),
 
   // ─── Stats ─────────────────────────────────────────────────────────────────
-  getStats: protectedProcedure.query(async () => {
+  getStats: protectedProcedure.query(async ({ ctx }) => {
+    const tid = ctx.user?.tenantId ?? 1;
     const rows = await rawQuery(
       `SELECT
         COUNT(*) as total,
@@ -581,29 +589,30 @@ export const serviceRequestsRouter = router({
         SUM(status='approved' OR status='active') as active,
         SUM(status='completed') as completed,
         SUM(status='rejected') as rejected
-       FROM service_requests`
+       FROM service_requests WHERE tenantId = ?`, [tid]
     );
     return rows[0] ?? { total: 0, pendingGdpr: 0, pendingApproval: 0, active: 0, completed: 0, rejected: 0 };
   }),
 
   // ─── SLA Status (for Hub warning banner) ──────────────────────────────────
-  getSlaStatus: protectedProcedure.query(async () => {
+  getSlaStatus: protectedProcedure.query(async ({ ctx }) => {
     const now = new Date();
     const in12h = new Date(now.getTime() + 12 * 60 * 60 * 1000);
 
     // Breaching = dueDate is in the past and still pending
+    const tid = ctx.user?.tenantId ?? 1;
     const breachRows = await rawQuery(
       `SELECT COUNT(*) as cnt FROM service_requests
-       WHERE status IN ('pending_approval','pending_gdpr')
-         AND dueDate IS NOT NULL AND dueDate < NOW()`
+       WHERE tenantId = ? AND status IN ('pending_approval','pending_gdpr')
+         AND dueDate IS NOT NULL AND dueDate < NOW()`, [tid]
     );
 
     // Approaching = dueDate within next 12 hours and still pending
     const approachRows = await rawQuery(
       `SELECT COUNT(*) as cnt FROM service_requests
-       WHERE status IN ('pending_approval','pending_gdpr')
+       WHERE tenantId = ? AND status IN ('pending_approval','pending_gdpr')
          AND dueDate IS NOT NULL AND dueDate >= NOW() AND dueDate <= ?`,
-      [in12h]
+      [tid, in12h]
     );
 
     return {

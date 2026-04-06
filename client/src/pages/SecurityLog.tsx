@@ -274,7 +274,7 @@ function WebhooksTab() {
           </div>
           <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-xs"
             disabled={!form.name || !form.url || createMut.isPending}
-            onClick={() => createMut.mutate({ name: form.name, url: form.url, secret: form.secret || undefined, min_severity: form.min_severity as any, enabled: true })}>
+            onClick={() => createMut.mutate({ name: form.name, url: form.url, secret: form.secret || undefined, min_severity: form.min_severity as any })}>
             {createMut.isPending ? <Loader2 size={12} className="animate-spin mr-1" /> : <Plus size={12} className="mr-1" />}Create Webhook
           </Button>
         </div>

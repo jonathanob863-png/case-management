@@ -83,13 +83,14 @@ export const fincrimeRouter = router({
         const ts = Date.now().toString(36).toUpperCase();
         saveData.reportRef = `FC-${ts}`;
       }
+      const tid = ctx.user?.tenantId ?? 1;
       if (id) {
-        await db.update(fincrimeReports).set(saveData).where(eq(fincrimeReports.id, id));
-        const rows = await db.select().from(fincrimeReports).where(eq(fincrimeReports.id, id)).limit(1);
+        await db.update(fincrimeReports).set(saveData).where(and(eq(fincrimeReports.id, id), eq(fincrimeReports.tenantId, tid)));
+        const rows = await db.select().from(fincrimeReports).where(and(eq(fincrimeReports.id, id), eq(fincrimeReports.tenantId, tid))).limit(1);
         return rows[0];
       } else {
-        await db.insert(fincrimeReports).values({ ...saveData, createdBy: ctx.user?.id });
-        const rows = await db.select().from(fincrimeReports).orderBy(desc(fincrimeReports.createdAt)).limit(1);
+        await db.insert(fincrimeReports).values({ ...saveData, tenantId: tid, createdBy: ctx.user?.id });
+        const rows = await db.select().from(fincrimeReports).where(eq(fincrimeReports.reportRef, saveData.reportRef)).limit(1);
         return rows[0];
       }
     }),
@@ -99,7 +100,8 @@ export const fincrimeRouter = router({
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-      await db.delete(fincrimeReports).where(eq(fincrimeReports.id, input.id));
+      const tid = ctx.user?.tenantId ?? 1;
+      await db.delete(fincrimeReports).where(and(eq(fincrimeReports.id, input.id), eq(fincrimeReports.tenantId, tid)));
       return { success: true };
     }),
 
@@ -220,8 +222,9 @@ export const fincrimeRouter = router({
       updates.riskRating = validRatings.includes(ratingText) ? ratingText : "Medium";
       updates.workflowStatus = "sme_review";
 
-      await db.update(fincrimeReports).set(updates).where(eq(fincrimeReports.id, input.id));
-      const rows = await db.select().from(fincrimeReports).where(eq(fincrimeReports.id, input.id)).limit(1);
+      const tid = ctx.user?.tenantId ?? 1;
+      await db.update(fincrimeReports).set(updates).where(and(eq(fincrimeReports.id, input.id), eq(fincrimeReports.tenantId, tid)));
+      const rows = await db.select().from(fincrimeReports).where(and(eq(fincrimeReports.id, input.id), eq(fincrimeReports.tenantId, tid))).limit(1);
       return rows[0];
     }),
 

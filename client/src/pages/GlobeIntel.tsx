@@ -313,10 +313,9 @@ export default function GlobeIntel() {
     { refetchInterval: 60_000, staleTime: 30_000 }
   );
 
-  const { data: arcData } = trpc.razor.getGlobeArcs.useQuery(
-    { timeRange },
-    { refetchInterval: 120_000, staleTime: 60_000 }
-  );
+  const { data: arcData } = trpc.razor.getGlobeArcs.useQuery(undefined, {
+    refetchInterval: 120_000, staleTime: 60_000,
+  });
 
   const geocodeMut = trpc.razor.backfillGeocode.useMutation({
     onSuccess: (res) => {
@@ -344,7 +343,7 @@ export default function GlobeIntel() {
   const watchlist: WatchlistEntry[] = data?.watchlist ?? [];
   const feed: FeedEntry[] = data?.recentFeed ?? [];
   const counts = data?.counts ?? { critical: 0, high: 0, severe: 0, medium: 0, low: 0, total: 0 };
-  const arcs: GlobeArc[] = arcData?.arcs ?? [];
+  const arcs: GlobeArc[] = (arcData as any) ?? [];
   const choropleth: Record<string, number> = (data as any)?.choropleth ?? {};
 
   const handleArcClick = useCallback((arc: GlobeArc) => {

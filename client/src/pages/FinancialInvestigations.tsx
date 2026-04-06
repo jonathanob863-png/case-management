@@ -526,11 +526,11 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
             )}
 
             {/* Screening History */}
-            {(report.screenings as any[]).length > 0 && (
+            {(report.screening_results as any[])?.length > 0 && (
               <div>
-                <h3 className="text-foreground font-semibold text-sm mb-3">Screening History ({(report.screenings as any[]).length} results)</h3>
+                <h3 className="text-foreground font-semibold text-sm mb-3">Screening History ({(report.screening_results as any[])?.length} results)</h3>
                 <div className="space-y-2">
-                  {(report.screenings as any[]).map((s: any) => (
+                  {(report.screening_results as any[])?.map((s: any) => (
                     <div key={s.id} className="bg-white/5 rounded-lg p-3 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <span className={`text-xs px-2 py-0.5 rounded font-semibold ${s.screen_type === "pep" ? "bg-orange-900/40 text-orange-300" : "bg-red-900/40 text-red-300"}`}>

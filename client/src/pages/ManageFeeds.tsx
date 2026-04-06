@@ -106,11 +106,11 @@ export default function ManageFeeds() {
     if (direction === "down" && idx === sorted.length - 1) return;
     const swapIdx = direction === "up" ? idx - 1 : idx + 1;
     [sorted[idx], sorted[swapIdx]] = [sorted[swapIdx], sorted[idx]];
-    reorderMut.mutate({ orderedIds: sorted.map(t => t.id) });
+    reorderMut.mutate(sorted.map((t, i) => ({ id: String(t.id), order: i })));
   }, [tiles, reorderMut]);
 
   const handleToggle = (tile: MonitorTile) => {
-    toggleMut.mutate({ id: tile.id, active: !tile.active });
+    toggleMut.mutate({ id: String(tile.id), active: !tile.active } as any);
   };
 
   const handleSaveCreate = () => {
@@ -124,12 +124,8 @@ export default function ManageFeeds() {
   const handleSaveEdit = () => {
     if (!editTile) return;
     updateMut.mutate({
-      id: editTile.id,
-      label: editTile.label,
-      description: editTile.description,
-      layer: editTile.layer as any,
-      icon: editTile.icon,
-      region: editTile.region,
+      id: String(editTile.id),
+      title: editTile.label,
     });
   };
 
@@ -461,7 +457,7 @@ export default function ManageFeeds() {
           <DialogFooter>
             <Button variant="ghost" onClick={() => setDeleteConfirm(null)} className="text-muted-foreground">Cancel</Button>
             <Button
-              onClick={() => deleteConfirm && deleteMut.mutate({ id: deleteConfirm.id })}
+              onClick={() => deleteConfirm && deleteMut.mutate({ id: String(deleteConfirm.id) })}
               disabled={deleteMut.isPending}
               className="bg-red-700 hover:bg-red-600 text-foreground font-mono"
             >

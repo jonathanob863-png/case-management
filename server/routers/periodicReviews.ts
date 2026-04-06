@@ -37,8 +37,9 @@ export const periodicReviewsRouter = router({
     }))
     .query(async ({ input, ctx }) => {
       
-        let sql = "SELECT * FROM periodic_reviews WHERE 1=1";
-        const params: any[] = [];
+        const tid = ctx.user?.tenantId ?? 1;
+        let sql = "SELECT * FROM periodic_reviews WHERE tenant_id = ?";
+        const params: any[] = [tid];
         if (input.search) {
           sql += " AND (title LIKE ? OR subject LIKE ? OR review_ref LIKE ?)";
           const q = `%${input.search}%`;
@@ -55,9 +56,10 @@ export const periodicReviewsRouter = router({
     .input(z.object({ id: z.number() }))
     .query(async ({ input, ctx }) => {
       
+        const tid = ctx.user?.tenantId ?? 1;
         const rows = await rawQuery(
-          "SELECT * FROM periodic_reviews WHERE id = ? LIMIT 1",
-          [input.id]
+          "SELECT * FROM periodic_reviews WHERE id = ? AND tenant_id = ? LIMIT 1",
+          [input.id, tid]
         ) as any[];
         if (!rows[0]) return null;
         const review = rows[0] as any;
@@ -79,21 +81,23 @@ export const periodicReviewsRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       
-        const countRows = await rawQuery("SELECT COUNT(*) as cnt FROM periodic_reviews") as any[];
+        const tid = ctx.user?.tenantId ?? 1;
+        const countRows = await rawQuery("SELECT COUNT(*) as cnt FROM periodic_reviews WHERE tenant_id = ?", [tid]) as any[];
         const reviewRef = `PRV-${String((countRows[0]?.cnt ?? 0) + 1).padStart(4, "0")}`;
         const template = REVIEW_TEMPLATES[input.reviewType];
         const emptySections: Record<string, string> = {};
         template.sections.forEach(s => { emptySections[s] = ""; });
 
         await rawExecute(
-        `INSERT INTO periodic_reviews (review_ref, title, subject, review_type, review_frequency, status, sections_json, analyst, version_number, created_by, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, 'draft', ?, ?, 1, ?, NOW(), NOW())`,
+        `INSERT INTO periodic_reviews (review_ref, title, subject, review_type, review_frequency, status, sections_json, analyst, version_number, created_by, tenant_id, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, 'draft', ?, ?, 1, ?, ?, NOW(), NOW())`,
           [
             reviewRef, input.title, input.subject, input.reviewType,
             input.reviewFrequency ?? "monthly",
             JSON.stringify(emptySections),
             input.analyst ?? null,
             ctx.user.id,
+            tid,
           ]
         );
         return { success: true, reviewRef };
@@ -120,9 +124,10 @@ export const periodicReviewsRouter = router({
         if (input.reviewFrequency !== undefined) { updates.push("review_frequency = ?"); values.push(input.reviewFrequency); }
         if (updates.length === 0) return { success: true };
         updates.push("updated_at = NOW()");
-        values.push(input.id);
+        const tid = ctx.user?.tenantId ?? 1;
+        values.push(input.id, tid);
         await rawExecute(
-        `UPDATE periodic_reviews SET ${updates.join(", ")} WHERE id = ?`, values);
+        `UPDATE periodic_reviews SET ${updates.join(", ")} WHERE id = ? AND tenant_id = ?`, values);
         return { success: true };
     }),
 
@@ -135,9 +140,10 @@ export const periodicReviewsRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       
+        const tid = ctx.user?.tenantId ?? 1;
         const rows = await rawQuery(
-          "SELECT * FROM periodic_reviews WHERE id = ? LIMIT 1",
-          [input.id]
+          "SELECT * FROM periodic_reviews WHERE id = ? AND tenant_id = ? LIMIT 1",
+          [input.id, tid]
         ) as any[];
         if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Review not found" });
         const review = rows[0] as any;
@@ -170,7 +176,8 @@ export const periodicReviewsRouter = router({
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
       
-        const rows = await rawQuery("SELECT * FROM periodic_reviews WHERE id = ? LIMIT 1", [input.id]) as any[];
+        const tid = ctx.user?.tenantId ?? 1;
+        const rows = await rawQuery("SELECT * FROM periodic_reviews WHERE id = ? AND tenant_id = ? LIMIT 1", [input.id, tid]) as any[];
         if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Review not found" });
         const current = rows[0] as any;
 
@@ -217,7 +224,8 @@ Generate a structured delta analysis.`,
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
       
-        const rows = await rawQuery("SELECT * FROM periodic_reviews WHERE id = ? LIMIT 1", [input.id]) as any[];
+        const tid = ctx.user?.tenantId ?? 1;
+        const rows = await rawQuery("SELECT * FROM periodic_reviews WHERE id = ? AND tenant_id = ? LIMIT 1", [input.id, tid]) as any[];
         if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Review not found" });
         const review = rows[0] as any;
         const template = REVIEW_TEMPLATES[review.review_type as keyof typeof REVIEW_TEMPLATES];
@@ -278,8 +286,8 @@ Draft all sections in order.`,
 
         // Update the review with drafted sections
         await rawExecute(
-        "UPDATE periodic_reviews SET sections_json = ?, updated_at = NOW() WHERE id = ?",
-          [JSON.stringify(sections), input.id]
+        "UPDATE periodic_reviews SET sections_json = ?, updated_at = NOW() WHERE id = ? AND tenant_id = ?",
+          [JSON.stringify(sections), input.id, tid]
         );
 
         return { sections, razorEntriesUsed: (razorRows as any[]).length };
@@ -288,12 +296,13 @@ Draft all sections in order.`,
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
+      const tid = ctx.user?.tenantId ?? 1;
       try {
         await rawExecute("START TRANSACTION", []);
         await rawExecute(
           "DELETE FROM periodic_review_versions WHERE review_id = ?", [input.id]);
         await rawExecute(
-          "DELETE FROM periodic_reviews WHERE id = ?", [input.id]);
+          "DELETE FROM periodic_reviews WHERE id = ? AND tenant_id = ?", [input.id, tid]);
         await rawExecute("COMMIT", []);
         return { success: true };
       } catch (err) {

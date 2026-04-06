@@ -36,9 +36,10 @@ export const backgroundInvestigationsRouter = router({
       clientType: z.string().max(128).optional(),
       priority: z.string().max(64).optional(),
     }).optional())
-    .query(async ({ input }) => {
-      let sql = "SELECT * FROM background_investigations WHERE deletedAt IS NULL";
-      const params: any[] = [];
+    .query(async ({ input, ctx }) => {
+      const tenantId = ctx.user.tenantId ?? 1;
+      let sql = "SELECT * FROM background_investigations WHERE deletedAt IS NULL AND tenantId = ?";
+      const params: any[] = [tenantId];
       if (input?.search) {
         sql += " AND (title LIKE ? OR caseRef LIKE ? OR subjectName LIKE ? OR clientName LIKE ?)";
         params.push(`%${input.search}%`, `%${input.search}%`, `%${input.search}%`, `%${input.search}%`);
@@ -53,8 +54,9 @@ export const backgroundInvestigationsRouter = router({
 
   get: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
-      const rows = await rawQuery<any>("SELECT * FROM background_investigations WHERE id = ? AND deletedAt IS NULL", [input.id]);
+    .query(async ({ input, ctx }) => {
+      const tenantId = ctx.user.tenantId ?? 1;
+      const rows = await rawQuery<any>("SELECT * FROM background_investigations WHERE id = ? AND deletedAt IS NULL AND tenantId = ?", [input.id, tenantId]);
       return rows[0] ?? null;
     }),
 
@@ -132,7 +134,8 @@ export const backgroundInvestigationsRouter = router({
         if (setClauses.length > 0) {
           setClauses.push("updatedAt = NOW()");
           params.push(id);
-          await rawExecute(`UPDATE background_investigations SET ${setClauses.join(", ")} WHERE id = ?`, params);
+          params.push(ctx.user.tenantId ?? 1);
+          await rawExecute(`UPDATE background_investigations SET ${setClauses.join(", ")} WHERE id = ? AND tenantId = ?`, params);
         }
         return { id };
       }
@@ -147,8 +150,8 @@ export const backgroundInvestigationsRouter = router({
           subjectName, subjectDob, subjectAddress, subjectPhone, subjectEmployer, subjectNotes,
           caseDescription, courtName, courtCaseNumber, insurancePolicyNumber, claimAmount, jurisdiction,
           assignedInvestigator, assignedDate, dueDate, hoursWorked, hourlyRate, expenses,
-          gdprApplicable, createdBy)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          gdprApplicable, createdBy, tenantId)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           caseRef, data.title, data.caseType, data.severity || "Medium",
           data.status || "intake", data.priority || "Routine",
@@ -160,7 +163,7 @@ export const backgroundInvestigationsRouter = router({
           data.insurancePolicyNumber || null, data.claimAmount || null, data.jurisdiction || null,
           data.assignedInvestigator || null, data.assignedDate || null, data.dueDate || null,
           data.hoursWorked ?? 0, data.hourlyRate ?? 0, data.expenses ?? 0,
-          data.gdprApplicable ?? false, createdBy,
+          data.gdprApplicable ?? false, createdBy, ctx.user.tenantId ?? 1,
         ]
       );
       return { id: result.insertId, caseRef };
@@ -168,8 +171,9 @@ export const backgroundInvestigationsRouter = router({
 
   delete: adminProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
-      await rawExecute("UPDATE background_investigations SET deletedAt = NOW() WHERE id = ?", [input.id]);
+    .mutation(async ({ input, ctx }) => {
+      const tenantId = ctx.user.tenantId ?? 1;
+      await rawExecute("UPDATE background_investigations SET deletedAt = NOW() WHERE id = ? AND tenantId = ?", [input.id, tenantId]);
       return { success: true };
     }),
 
@@ -259,7 +263,8 @@ Surveillance: ${input.surveillanceLog || "N/A"}`
       return { findings: content };
     }),
 
-  getStats: protectedProcedure.query(async () => {
+  getStats: protectedProcedure.query(async ({ ctx }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
     const stats = await rawQuery(`
       SELECT
         COUNT(*) as total,
@@ -269,20 +274,20 @@ Surveillance: ${input.surveillanceLog || "N/A"}`
         COALESCE(SUM(hoursWorked),0) as totalHours,
         COALESCE(SUM(totalBilled),0) as totalBilled,
         COALESCE(SUM(expenses),0) as totalExpenses
-      FROM background_investigations WHERE deletedAt IS NULL
-    `);
+      FROM background_investigations WHERE deletedAt IS NULL AND tenantId = ?
+    `, [tenantId]);
     const byType = await rawQuery(`
       SELECT caseType, COUNT(*) as count
-      FROM background_investigations WHERE deletedAt IS NULL GROUP BY caseType ORDER BY count DESC
-    `);
+      FROM background_investigations WHERE deletedAt IS NULL AND tenantId = ? GROUP BY caseType ORDER BY count DESC
+    `, [tenantId]);
     const byClient = await rawQuery(`
       SELECT clientType, COUNT(*) as count
-      FROM background_investigations WHERE deletedAt IS NULL AND clientType IS NOT NULL GROUP BY clientType ORDER BY count DESC
-    `);
+      FROM background_investigations WHERE deletedAt IS NULL AND clientType IS NOT NULL AND tenantId = ? GROUP BY clientType ORDER BY count DESC
+    `, [tenantId]);
     const byStatus = await rawQuery(`
       SELECT status, COUNT(*) as count
-      FROM background_investigations WHERE deletedAt IS NULL GROUP BY status ORDER BY count DESC
-    `);
+      FROM background_investigations WHERE deletedAt IS NULL AND tenantId = ? GROUP BY status ORDER BY count DESC
+    `, [tenantId]);
     return { ...(stats[0] || {}), byType, byClient, byStatus };
   }),
 

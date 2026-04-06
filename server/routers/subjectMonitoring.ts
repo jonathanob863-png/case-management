@@ -2,7 +2,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
-import { rawQuery, rawExecute } from "../rawDb";
+import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
 import mysql from "mysql2/promise"; // Keep for types
 
 // ─── Search Query Schema ──────────────────────────────────────────────────────
@@ -124,9 +124,11 @@ export const subjectMonitoringRouter = router({
       search: z.string().max(1024).optional(),
     }).optional())
     .query(async ({ input, ctx }) => {
+      const tid = ctx.user.tenantId ?? 1;
       let sql = "SELECT * FROM subject_monitoring_profiles";
       const params: any[] = [];
-      const conditions: string[] = [];
+      const conditions: string[] = ["tenantId = ?"];
+      params.push(tid);
       if (input?.activeOnly) conditions.push("is_active = 1");
       if (input?.search) { conditions.push("subject_name LIKE ?"); params.push(`%${input.search}%`); }
       if (conditions.length) sql += " WHERE " + conditions.join(" AND ");
@@ -142,15 +144,16 @@ export const subjectMonitoringRouter = router({
   get: protectedProcedure
     .input(z.object({ id: z.number() }))
     .query(async ({ input, ctx }) => {
-      const _profileRows = await rawQuery(
+      const tid = ctx.user.tenantId ?? 1;
+      const _profileRows = await rawQueryScoped(
         "SELECT * FROM subject_monitoring_profiles WHERE id = ?", [input.id]
-      ) as any[];
+      , tid) as any[];
       const profile = _profileRows[0];
       if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Profile not found" });
-      const results = await rawQuery(
+      const results = await rawQueryScoped(
         "SELECT * FROM subject_monitoring_results WHERE profile_id = ? ORDER BY found_at DESC LIMIT 100",
         [input.id]
-      ) as any[];
+      , tid) as any[];
       // Sentiment breakdown
       const sentimentCounts = { positive: 0, negative: 0, neutral: 0, unknown: 0 };
       for (const r of results) { sentimentCounts[r.sentiment as keyof typeof sentimentCounts]++; }
@@ -179,17 +182,18 @@ export const subjectMonitoringRouter = router({
       notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
+      const tid = ctx.user.tenantId ?? 1;
       const nextRun = nextRunDate(input.schedule);
       const result = await rawExecute(
         `INSERT INTO subject_monitoring_profiles
          (subject_name, subject_type, linked_orp_id, linked_ddrs_id, linked_case_id,
-          search_queries, schedule, sentiment_threshold, is_active, created_by, next_run_at, notes)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+          search_queries, schedule, sentiment_threshold, is_active, created_by, next_run_at, notes, tenantId)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
         [
           input.subjectName, input.subjectType,
           input.linkedOrpId ?? null, input.linkedDdrsId ?? null, input.linkedCaseId ?? null,
           JSON.stringify(input.searchQueries), input.schedule, input.sentimentThreshold,
-          ctx.user.email, nextRun, input.notes ?? null,
+          ctx.user.email, nextRun, input.notes ?? null, tid,
         ]
       ) as any;
       return { id: result.insertId, success: true };
@@ -207,6 +211,7 @@ export const subjectMonitoringRouter = router({
       notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
+      const tid = ctx.user.tenantId ?? 1;
       const updates: string[] = [];
       const params: any[] = [];
       if (input.subjectName !== undefined) { updates.push("subject_name = ?"); params.push(input.subjectName); }
@@ -217,7 +222,7 @@ export const subjectMonitoringRouter = router({
       if (input.notes !== undefined) { updates.push("notes = ?"); params.push(input.notes); }
       if (!updates.length) return { success: true };
       params.push(input.id);
-      await rawExecute(`UPDATE subject_monitoring_profiles SET ${updates.join(", ")} WHERE id = ?`, params);
+      await rawExecuteScoped(`UPDATE subject_monitoring_profiles SET ${updates.join(", ")} WHERE id = ?`, params, tid);
       return { success: true };
     }),
 
@@ -225,10 +230,11 @@ export const subjectMonitoringRouter = router({
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
+      const tid = ctx.user.tenantId ?? 1;
       try {
         await rawExecute("START TRANSACTION");
-        await rawExecute("DELETE FROM subject_monitoring_results WHERE profile_id = ?", [input.id]);
-        await rawExecute("DELETE FROM subject_monitoring_profiles WHERE id = ?", [input.id]);
+        await rawExecuteScoped("DELETE FROM subject_monitoring_results WHERE profile_id = ?", [input.id], tid);
+        await rawExecuteScoped("DELETE FROM subject_monitoring_profiles WHERE id = ?", [input.id], tid);
         await rawExecute("COMMIT");
       } catch (txErr) {
         await rawExecute("ROLLBACK");
@@ -240,9 +246,10 @@ export const subjectMonitoringRouter = router({
   runNow: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      const _profileRows = await rawQuery(
+      const tid = ctx.user.tenantId ?? 1;
+      const _profileRows = await rawQueryScoped(
         "SELECT * FROM subject_monitoring_profiles WHERE id = ?", [input.id]
-      ) as any[];
+      , tid) as any[];
       const profile = _profileRows[0];
       if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Profile not found" });
       const queries: Array<{ query: string; label: string; active: boolean }> =
@@ -254,10 +261,10 @@ export const subjectMonitoringRouter = router({
         const results = await fetchSearchResults(q.query);
         for (const r of results) {
           // Check if already stored (same URL for this profile)
-          const _existingRows = await rawQuery(
+          const _existingRows = await rawQueryScoped(
             "SELECT id FROM subject_monitoring_results WHERE profile_id = ? AND result_url = ?",
             [input.id, r.url]
-          ) as any[];
+          , tid) as any[];
           const existing = _existingRows[0];
           if (existing) continue;
           // Classify sentiment
@@ -281,10 +288,10 @@ export const subjectMonitoringRouter = router({
       }
       // Update last_run and next_run
       const nextRun = nextRunDate(profile.schedule);
-      await rawExecute(
+      await rawExecuteScoped(
         "UPDATE subject_monitoring_profiles SET last_run_at = NOW(), next_run_at = ? WHERE id = ?",
         [nextRun, input.id]
-      );
+      , tid);
       return { success: true, newResults: totalInserted };
     }),
 
@@ -292,10 +299,11 @@ export const subjectMonitoringRouter = router({
   flagResult: protectedProcedure
     .input(z.object({ resultId: z.number(), flagged: z.boolean(), reason: z.string().optional() }))
     .mutation(async ({ input, ctx }) => {
-      await rawExecute(
+          const tid = ctx.user.tenantId ?? 1;
+      await rawExecuteScoped(
         "UPDATE subject_monitoring_results SET is_flagged = ?, flag_reason = ?, reviewed_by = ?, reviewed_at = NOW() WHERE id = ?",
         [input.flagged ? 1 : 0, input.reason ?? null, ctx.user.email, input.resultId]
-      );
+      , tid);
       return { success: true };
     }),
 
@@ -303,7 +311,8 @@ export const subjectMonitoringRouter = router({
   getSentimentTimeline: protectedProcedure
     .input(z.object({ id: z.number(), weeks: z.number().default(8) }))
     .query(async ({ input, ctx }) => {
-      const rows = await rawQuery(
+          const tid = ctx.user.tenantId ?? 1;
+      const rows = await rawQueryScoped(
         `SELECT
            YEARWEEK(found_at, 1) as yw,
            DATE_FORMAT(MIN(found_at), '%Y-W%v') as week_key,
@@ -314,7 +323,7 @@ export const subjectMonitoringRouter = router({
          GROUP BY yw, sentiment
          ORDER BY yw ASC`,
         [input.id, input.weeks]
-      ) as any[];
+      , tid) as any[];
       return rows;
     }),
 
@@ -326,9 +335,10 @@ export const subjectMonitoringRouter = router({
       toDate: z.string().max(1024).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const _profileRows = await rawQuery(
+          const tid = ctx.user.tenantId ?? 1;
+      const _profileRows = await rawQueryScoped(
         "SELECT * FROM subject_monitoring_profiles WHERE id = ?", [input.id]
-      ) as any[];
+      , tid) as any[];
       const profile = _profileRows[0];
       if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Profile not found" });
       let sql = "SELECT * FROM subject_monitoring_results WHERE profile_id = ?";
@@ -367,20 +377,22 @@ export const subjectMonitoringRouter = router({
     }),
 
   // Get all profiles due for a scheduled run
-  getDueProfiles: protectedProcedure.query(async () => {
-    const rows = await rawQuery(
+  getDueProfiles: protectedProcedure.query(async ({ ctx }) => {
+        const tid = ctx.user.tenantId ?? 1;
+    const rows = await rawQueryScoped(
       "SELECT id, subject_name, schedule FROM subject_monitoring_profiles WHERE is_active = 1 AND (next_run_at IS NULL OR next_run_at <= NOW())"
-    ) as any[];
+    , [], tid) as any[];
     return rows;
   }),
 
   // Get dashboard summary (all active profiles with latest result counts)
-  getDashboard: protectedProcedure.query(async () => {
-    const profiles = await rawQuery(
+  getDashboard: protectedProcedure.query(async ({ ctx }) => {
+        const tid = ctx.user.tenantId ?? 1;
+    const profiles = await rawQueryScoped(
       "SELECT * FROM subject_monitoring_profiles WHERE is_active = 1 ORDER BY updated_at DESC"
-    ) as any[];
+    , [], tid) as any[];
     const enriched = await Promise.all(profiles.map(async (p: any) => {
-      const _countsRows = await rawQuery(
+      const _countsRows = await rawQueryScoped(
         `SELECT
            COUNT(*) as total,
            SUM(CASE WHEN sentiment = 'negative' THEN 1 ELSE 0 END) as negative,
@@ -390,7 +402,7 @@ export const subjectMonitoringRouter = router({
            MAX(found_at) as latest_result
          FROM subject_monitoring_results WHERE profile_id = ?`,
         [p.id]
-      ) as any[];
+      , tid) as any[];
       const counts = _countsRows[0];
       return {
         ...p,

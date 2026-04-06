@@ -9,7 +9,7 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
-import { rawQuery, rawExecute } from "../rawDb";
+import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
 import { ENV } from "../_core/env";
 import crypto from "crypto";
 
@@ -172,8 +172,9 @@ export const siemEventsRouter = router({
       to_date: z.string().max(1024).optional(),
     }).optional())
     .query(async ({ input, ctx }) => {
-      const conditions: string[] = [];
-      const params: (string | number)[] = [];
+      const tid = ctx.user.tenantId ?? 1;
+      const conditions: string[] = ['tenantId = ?'];
+      const params: (string | number)[] = [tid];
       if (input?.event_type) { conditions.push("event_type LIKE ?"); params.push(`%${input.event_type}%`); }
       if (input?.severity) { conditions.push("severity = ?"); params.push(input.severity); }
       if (input?.outcome) { conditions.push("outcome = ?"); params.push(input.outcome); }
@@ -198,7 +199,8 @@ export const siemEventsRouter = router({
       return { events: rows, total: countRow?.total ?? 0 };
     }),
 
-  stats: protectedProcedure.query(async () => {
+  stats: protectedProcedure.query(async ({ ctx }) => {
+    const tid = ctx.user.tenantId ?? 1;
     const rows = await rawQuery(`
       SELECT
         COUNT(*) as total,
@@ -210,19 +212,21 @@ export const siemEventsRouter = router({
         SUM(CASE WHEN event_type = 'pep.tier_upgrade' THEN 1 ELSE 0 END) as tier_upgrades,
         SUM(CASE WHEN event_type = 'mlro.decision' THEN 1 ELSE 0 END) as mlro_decisions,
         SUM(CASE WHEN occurred_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR) THEN 1 ELSE 0 END) as last_24h
-      FROM security_events
-    `) as any[];
+      FROM security_events WHERE tenantId = ?
+    `, [tid]) as any[];
     return rows[0] ?? {};
   }),
 
   exportCsv: protectedProcedure
     .input(z.object({ limit: z.number().default(5000) }).optional())
     .query(async ({ input, ctx }) => {
+      const tid = ctx.user.tenantId ?? 1;
       const rows = await rawQuery(
         `SELECT id, event_type, severity, actor_id, actor_name, actor_role,
                 ip_address, resource, action, outcome, details,
                 session_id, request_id, occurred_at
-         FROM security_events ORDER BY occurred_at DESC LIMIT ${input?.limit ?? 5000}`
+         FROM security_events WHERE tenantId = ? ORDER BY occurred_at DESC LIMIT ${input?.limit ?? 5000}`,
+        [tid]
       ) as any[];
       const headers = ["ID","Event Type","Severity","Actor ID","Actor Name","Actor Role","IP Address","Resource","Action","Outcome","Details","Session ID","Request ID","Occurred At"];
       const csvRows = (rows as any[]).map((r: any) => [
@@ -235,6 +239,123 @@ export const siemEventsRouter = router({
         r.occurred_at ? new Date(r.occurred_at).toISOString() : "",
       ].join(","));
       return { csv: [headers.join(","), ...csvRows].join("\n"), count: (rows as any[]).length };
+    }),
+
+  // ── Webhook management ──────────────────────────────────────────────────────
+  listWebhooks: protectedProcedure.query(async ({ ctx }) => {
+    const rows = await rawQueryScoped(`SELECT * FROM siem_webhook_config ORDER BY created_at DESC`, [], ctx.user.tenantId ?? 1) as any[];
+    return rows;
+  }),
+
+  createWebhook: protectedProcedure
+    .input(z.object({
+      name: z.string().min(1).max(255),
+      url: z.string().url(),
+      secret: z.string().max(255).optional(),
+      event_types: z.array(z.string()).optional(),
+      min_severity: z.enum(["info", "low", "medium", "high", "critical"]).default("medium"),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      await rawExecute(
+        `INSERT INTO siem_webhook_config (name, url, secret, event_types, min_severity, enabled, tenantId, created_at)
+         VALUES (?, ?, ?, ?, ?, 1, ?, NOW())`,
+        [input.name, input.url, input.secret ?? null, input.event_types ? JSON.stringify(input.event_types) : null, input.min_severity, ctx.user.tenantId ?? 1]
+      );
+      return { success: true };
+    }),
+
+  updateWebhook: protectedProcedure
+    .input(z.object({
+      id: z.number(),
+      name: z.string().min(1).max(255).optional(),
+      url: z.string().url().optional(),
+      secret: z.string().max(255).optional(),
+      event_types: z.array(z.string()).optional(),
+      min_severity: z.enum(["info", "low", "medium", "high", "critical"]).optional(),
+      enabled: z.boolean().optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const updates: string[] = [];
+      const params: any[] = [];
+      if (input.name !== undefined) { updates.push("name = ?"); params.push(input.name); }
+      if (input.url !== undefined) { updates.push("url = ?"); params.push(input.url); }
+      if (input.secret !== undefined) { updates.push("secret = ?"); params.push(input.secret); }
+      if (input.event_types !== undefined) { updates.push("event_types = ?"); params.push(JSON.stringify(input.event_types)); }
+      if (input.min_severity !== undefined) { updates.push("min_severity = ?"); params.push(input.min_severity); }
+      if (input.enabled !== undefined) { updates.push("enabled = ?"); params.push(input.enabled ? 1 : 0); }
+      if (updates.length === 0) return { success: true };
+      params.push(input.id);
+      await rawExecuteScoped(`UPDATE siem_webhook_config SET ${updates.join(", ")} WHERE id = ?`, params, ctx.user.tenantId ?? 1);
+      return { success: true };
+    }),
+
+  deleteWebhook: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      await rawExecuteScoped(`DELETE FROM siem_webhook_config WHERE id = ?`, [input.id], ctx.user.tenantId ?? 1);
+      return { success: true };
+    }),
+
+  testWebhook: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      const rows = await rawQueryScoped(`SELECT * FROM siem_webhook_config WHERE id = ?`, [input.id], ctx.user.tenantId ?? 1) as any[];
+      const wh = rows[0];
+      if (!wh) throw new TRPCError({ code: "NOT_FOUND", message: "Webhook not found" });
+      const testEvent = {
+        id: 0,
+        event_type: "test.webhook",
+        severity: "info",
+        actor_id: ctx.user.openId,
+        actor_name: ctx.user.name ?? "Test User",
+        ip_address: "127.0.0.1",
+        resource: "siem_webhook_test",
+        action: "Test delivery",
+        outcome: "success" as const,
+        details: { test: true, triggered_by: ctx.user.email },
+        occurred_at: new Date(),
+      };
+      await dispatchWebhooks(testEvent);
+      return { success: true };
+    }),
+
+  webhookDeliveries: protectedProcedure
+    .input(z.object({ webhook_id: z.number(), limit: z.number().default(20) }))
+    .query(async ({ input, ctx }) => {
+      const rows = await rawQueryScoped(
+        `SELECT * FROM siem_webhook_deliveries WHERE webhook_id = ? ORDER BY delivered_at DESC LIMIT ?`,
+        [input.webhook_id, input.limit], ctx.user.tenantId ?? 1
+      ) as any[];
+      return rows;
+    }),
+
+  // ── Anomaly detection ──────────────────────────────────────────────────────
+  anomalyStats: protectedProcedure.query(async ({ ctx }) => {
+    const rows = await rawQuery(`
+      SELECT
+        (SELECT COUNT(*) FROM siem_blocked_ips WHERE unblocked_at IS NULL) as active_blocks,
+        (SELECT COUNT(*) FROM security_events WHERE event_type = 'auth.brute_force_blocked' AND occurred_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR)) as blocks_24h,
+        (SELECT COUNT(*) FROM security_events WHERE event_type = 'auth.failure' AND occurred_at >= DATE_SUB(NOW(), INTERVAL 1 HOUR)) as failures_1h,
+        (SELECT COUNT(DISTINCT ip_address) FROM security_events WHERE event_type = 'auth.failure' AND occurred_at >= DATE_SUB(NOW(), INTERVAL 1 HOUR)) as unique_ips_1h
+    `) as any[];
+    return rows[0] ?? { active_blocks: 0, blocks_24h: 0, failures_1h: 0, unique_ips_1h: 0 };
+  }),
+
+  listBlockedIps: protectedProcedure.query(async ({ ctx }) => {
+    const rows = await rawQuery(
+      `SELECT * FROM siem_blocked_ips WHERE unblocked_at IS NULL ORDER BY blocked_at DESC`
+    ) as any[];
+    return rows;
+  }),
+
+  unblockIp: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      await rawExecuteScoped(
+        `UPDATE siem_blocked_ips SET unblocked_at = NOW(), unblocked_by = ? WHERE id = ?`,
+        [ctx.user.email, input.id], ctx.user.tenantId ?? 1
+      );
+      return { success: true };
     }),
 
   // ── Per-user security history ───────────────────────────────────────────────

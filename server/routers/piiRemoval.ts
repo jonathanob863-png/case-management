@@ -2,7 +2,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
-import { rawQuery, rawExecute } from "../rawDb";
+import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
 
 // Platform opt-out URLs and instructions
 const PLATFORM_OPT_OUTS: Record<string, { url: string; instructions: string }> = {
@@ -78,8 +78,9 @@ const PLATFORM_OPT_OUTS: Record<string, { url: string; instructions: string }> =
 
 export const piiRemovalRouter = router({
   // ── List analyses ─────────────────────────────────────────────────────────
-  list: protectedProcedure.query(async () => {
-    const rows = await rawQuery(`
+  list: protectedProcedure.query(async ({ ctx }) => {
+        const tid = ctx.user.tenantId ?? 1;
+    const rows = await rawQueryScoped(`
       SELECT a.*, 
         COUNT(i.id) as total_items,
         SUM(CASE WHEN i.removal_status = 'removed' THEN 1 ELSE 0 END) as removed_items,
@@ -88,7 +89,7 @@ export const piiRemovalRouter = router({
       LEFT JOIN pii_removal_items i ON i.analysis_id = a.id
       GROUP BY a.id
       ORDER BY a.created_at DESC
-    `) as any[];
+    `, [], tid) as any[];
     return rows;
   }),
 
@@ -96,10 +97,11 @@ export const piiRemovalRouter = router({
   get: protectedProcedure
     .input(z.object({ id: z.number() }))
     .query(async ({ input, ctx }) => {
-      const _analysisRows = await rawQuery("SELECT * FROM pii_removal_analysis WHERE id = ?", [input.id]) as any[];
+          const tid = ctx.user.tenantId ?? 1;
+      const _analysisRows = await rawQueryScoped("SELECT * FROM pii_removal_analysis WHERE id = ?", [input.id], tid) as any[];
       const analysis = _analysisRows[0];
       if (!analysis) throw new TRPCError({ code: "NOT_FOUND", message: "Analysis not found" });
-      const items = await rawQuery("SELECT * FROM pii_removal_items WHERE analysis_id = ? ORDER BY pii_type", [input.id]) as any[];
+      const items = await rawQueryScoped("SELECT * FROM pii_removal_items WHERE analysis_id = ? ORDER BY pii_type", [input.id], tid) as any[];
       return { ...analysis, items };
     }),
 
@@ -115,6 +117,7 @@ export const piiRemovalRouter = router({
       orpId: z.number().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
+      const tid = ctx.user.tenantId ?? 1;
       const followUpAt = new Date();
       followUpAt.setDate(followUpAt.getDate() + 30);
 
@@ -227,7 +230,7 @@ For each finding, provide the specific data likely present and removal instructi
         );
       }
 
-      await rawExecute("UPDATE pii_removal_analysis SET status = 'in_progress' WHERE id = ?", [analysisId]);
+      await rawExecuteScoped("UPDATE pii_removal_analysis SET status = 'in_progress' WHERE id = ?", [analysisId], tid);
       return { id: analysisId, itemCount: items.length };
     }),
 
@@ -239,6 +242,7 @@ For each finding, provide the specific data likely present and removal instructi
       notes: z.string().max(100000).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
+          const tid = ctx.user.tenantId ?? 1;
       const updates: string[] = ["removal_status = ?"];
       const params: any[] = [input.status];
       if (input.status === "requested") { updates.push("requested_at = NOW()"); }
@@ -248,23 +252,23 @@ For each finding, provide the specific data likely present and removal instructi
       await rawExecute(`UPDATE pii_removal_items SET ${updates.join(", ")} WHERE id = ?`, params);
 
       // Check if all items are resolved and update analysis status
-      const _itemRows = await rawQuery("SELECT analysis_id FROM pii_removal_items WHERE id = ?", [input.itemId]) as any[];
+      const _itemRows = await rawQueryScoped("SELECT analysis_id FROM pii_removal_items WHERE id = ?", [input.itemId], tid) as any[];
       const item = _itemRows[0];
       if (item) {
-        const _pendingRows = await rawQuery(
+        const _pendingRows = await rawQueryScoped(
           "SELECT COUNT(*) as cnt FROM pii_removal_items WHERE analysis_id = ? AND removal_status = 'pending'",
           [item.analysis_id]
-        ) as any[];
+        , tid) as any[];
         const pending = _pendingRows[0];
         if (pending.cnt === 0) {
-          await rawExecute("UPDATE pii_removal_analysis SET status = 'completed' WHERE id = ?", [item.analysis_id]);
+          await rawExecuteScoped("UPDATE pii_removal_analysis SET status = 'completed' WHERE id = ?", [item.analysis_id], tid);
         }
       }
       return { success: true };
     }),
 
   // ── Get platform opt-out info ─────────────────────────────────────────────
-  getPlatformOptOuts: protectedProcedure.query(async () => {
+  getPlatformOptOuts: protectedProcedure.query(async ({ ctx }) => {
     return Object.entries(PLATFORM_OPT_OUTS).map(([platform, info]) => ({
       platform,
       ...info,

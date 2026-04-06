@@ -356,7 +356,7 @@ function DashboardLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
     refetchInterval: 60_000,
     staleTime: 30_000,
   });
-  const razorEscalationCount = razorStats?.activeEscalations ?? 0;
+  const razorEscalationCount = razorStats?.criticalAlerts24h ?? 0;
 
   // Filter groups by role and module gating
   const visibleGroups = NAV_GROUPS

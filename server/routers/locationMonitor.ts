@@ -5,6 +5,7 @@
  */
 
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { protectedProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
 import { notifyOwner } from "../_core/notification";
@@ -142,7 +143,7 @@ export const locationMonitorRouter = router({
 
   // ── Locations ──────────────────────────────────────────────────────────────
 
-  getLocations: protectedProcedure.query(async () => {
+  getLocations: protectedProcedure.query(async ({ ctx }) => {
     const rows = await rawQuery(
       `SELECT l.*, 
         (SELECT COUNT(*) FROM location_alerts a WHERE a.location_id = l.id AND a.is_acknowledged = 0) as active_alerts
@@ -244,7 +245,7 @@ export const locationMonitorRouter = router({
 
   // ── Personnel ──────────────────────────────────────────────────────────────
 
-  getPersonnel: protectedProcedure.query(async () => {
+  getPersonnel: protectedProcedure.query(async ({ ctx }) => {
     const rows = await rawQuery(
       `SELECT p.*, 
         (SELECT COUNT(*) FROM location_alerts a WHERE a.personnel_id = p.id AND a.is_acknowledged = 0) as active_alerts
@@ -257,7 +258,7 @@ export const locationMonitorRouter = router({
 
   getPersonnelWithItinerary: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const personnelRows = await rawQuery("SELECT * FROM monitored_personnel WHERE id = ?", [input.id]) as any[];
       if (personnelRows.length === 0) { return null; }
       const itineraryRows = await rawQuery("SELECT * FROM personnel_itinerary WHERE personnel_id = ? ORDER BY date_from ASC", [input.id]) as any[];
@@ -345,7 +346,7 @@ export const locationMonitorRouter = router({
 
   deletePersonnel: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       await rawExecute("UPDATE monitored_personnel SET is_active=0 WHERE id=?", [input.id]);
       return { success: true };
     }),
@@ -353,8 +354,8 @@ export const locationMonitorRouter = router({
   // ── Alerts ─────────────────────────────────────────────────────────────────
 
   getAlerts: protectedProcedure
-    .input(z.object({ type: z.enum(['location', 'personnel', 'all']).default('all') }))
-    .query(async ({ input }) => {
+    .input(z.object({ type: z.enum(['location', 'personnel', 'all']).default('all'), limit: z.number().default(200) }))
+    .query(async ({ input, ctx }) => {
       let whereClause = "";
       if (input.type === 'location') { whereClause = "WHERE a.location_id IS NOT NULL"; }
       if (input.type === 'personnel') { whereClause = "WHERE a.personnel_id IS NOT NULL"; }
@@ -418,6 +419,70 @@ export const locationMonitorRouter = router({
       );
       return { success: true };
     }),
+
+  // ── Stats ───────────────────────────────────────────────────────────────
+  getStats: protectedProcedure.query(async ({ ctx }) => {
+    const locRows = await rawQuery(`SELECT COUNT(*) as cnt FROM monitored_locations`) as any[];
+    const persRows = await rawQuery(`SELECT COUNT(*) as cnt FROM monitored_personnel`) as any[];
+    const alertRows = await rawQuery(`SELECT COUNT(*) as cnt FROM location_alerts WHERE is_acknowledged = 0`) as any[];
+    return {
+      totalLocations: locRows[0]?.cnt ?? 0,
+      totalPersonnel: persRows[0]?.cnt ?? 0,
+      activeAlerts: alertRows[0]?.cnt ?? 0,
+    };
+  }),
+
+  // ── Team Location Sets ───────────────────────────────────────────────────
+  getTeamLocationSets: protectedProcedure.query(async ({ ctx }) => {
+    const rows = await rawQuery(
+      "SELECT * FROM saved_location_sets WHERE is_shared = 1 AND is_active = 1 ORDER BY updated_at DESC"
+    );
+    return (rows as any[]).map(row => ({ ...row, locations: JSON.parse(row.locations) }));
+  }),
+
+  shareLocationSet: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ ctx, input }) => {
+      await rawExecute(
+        "UPDATE saved_location_sets SET is_shared = 1 WHERE id = ? AND user_id = ?",
+        [input.id, ctx.user.id]
+      );
+      return { success: true };
+    }),
+
+  toggleLocationSet: protectedProcedure
+    .input(z.object({ id: z.number(), active: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      await rawExecute(
+        "UPDATE saved_location_sets SET is_active = ? WHERE id = ? AND user_id = ?",
+        [input.active ? 1 : 0, input.id, ctx.user.id]
+      );
+      return { success: true };
+    }),
+
+  loadLocationSet: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ ctx, input }) => {
+      const rows = await rawQuery("SELECT * FROM saved_location_sets WHERE id = ? AND (user_id = ? OR is_shared = 1)", [input.id, ctx.user.id]);
+      const set = (rows as any[])[0];
+      if (!set) throw new TRPCError({ code: 'NOT_FOUND', message: 'Location set not found' });
+      return { ...set, locations: JSON.parse(set.locations) };
+    }),
+
+  loadTeamLocationSet: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ ctx, input }) => {
+      const rows = await rawQuery("SELECT * FROM saved_location_sets WHERE id = ? AND is_shared = 1", [input.id]);
+      const set = (rows as any[])[0];
+      if (!set) throw new TRPCError({ code: 'NOT_FOUND', message: 'Team location set not found' });
+      return { ...set, locations: JSON.parse(set.locations) };
+    }),
+
+  // ── Proximity Check (tRPC wrapper) ──────────────────────────────────────
+  runProximityCheck: protectedProcedure.mutation(async () => {
+    const result = await runProximityAlertCheck();
+    return result;
+  }),
 });
 
 // ── Background Proximity Check ─────────────────────────────────────────────

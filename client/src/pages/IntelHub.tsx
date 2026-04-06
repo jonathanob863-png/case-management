@@ -205,12 +205,15 @@ export default function IntelHub() {
     onSuccess: () => { toast.success('Set deleted'); refetchSavedSets(); },
   });
 
+  const loadLocationSetMutation = trpc.locationMonitor.loadLocationSet.useMutation();
+  const loadTeamLocationSetMutation = trpc.locationMonitor.loadTeamLocationSet.useMutation();
+
   const utils = trpc.useUtils();
 
   const handleLoadSet = async (id: number) => {
     setLoadingSetId(id);
     try {
-      const result = await utils.locationMonitor.loadLocationSet.fetch({ id });
+      const result = await loadLocationSetMutation.mutateAsync({ id });
       if (result && result.locations) {
         const locs: UploadedLocation[] = (result.locations as any[]).map((l: any, i: number) => ({
           id: `saved-${id}-${i}`,
@@ -1107,8 +1110,7 @@ export default function IntelHub() {
                             saveLocationSetMutation.mutate({
                               name: saveSetName.trim(),
                               description: saveSetDesc.trim() || undefined,
-                              isShared: saveSetShared,
-                              locations: uploadedLocations.map(l => ({ name: l.name, lat: l.lat, lng: l.lng, type: l.type, country: l.country })),
+                              locations: uploadedLocations.map(l => ({ id: 0, name: l.name })),
                             });
                           }}
                           disabled={saveLocationSetMutation.isPending}
@@ -1167,7 +1169,7 @@ export default function IntelHub() {
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <button
-                        onClick={() => toggleLocationSetMutation.mutate({ id: set.id, isActive: !set.is_active })}
+                        onClick={() => toggleLocationSetMutation.mutate({ id: set.id, active: !set.is_active })}
                         className={`text-xs px-2 py-0.5 rounded font-mono ${
                           set.is_active
                             ? 'text-emerald-400 bg-emerald-400/10 border border-emerald-400/20'
@@ -1198,7 +1200,7 @@ export default function IntelHub() {
                       )}
                     </button>
                     <button
-                      onClick={() => shareLocationSetMutation.mutate({ id: set.id, isShared: !set.is_shared })}
+                      onClick={() => shareLocationSetMutation.mutate({ id: set.id })}
                       className={`text-xs px-2 py-1.5 rounded-lg font-semibold flex items-center gap-1 ${
                         set.is_shared
                           ? 'text-purple-400 bg-purple-400/10 border border-purple-400/20'
@@ -1255,7 +1257,7 @@ export default function IntelHub() {
                     onClick={async () => {
                       setLoadingSetId(set.id);
                       try {
-                        const result = await utils.locationMonitor.loadTeamLocationSet.fetch({ id: set.id });
+                        const result = await loadTeamLocationSetMutation.mutateAsync({ id: set.id });
                         if (result && result.locations) {
                           const locs: UploadedLocation[] = (result.locations as any[]).map((l: any, i: number) => ({
                             id: `team-${set.id}-${i}`,

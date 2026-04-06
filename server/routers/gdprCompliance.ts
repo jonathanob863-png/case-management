@@ -34,27 +34,29 @@ export const gdprComplianceRouter = router({
     .query(async ({ input, ctx }) => {
       
         // Try exact match first, then fall back to GLOBAL
-        const [[rule]] = await rawQuery(
+        const rules = await rawQuery(
           `SELECT * FROM gdpr_retention_rules
            WHERE region = ? AND record_type = ? AND lawful_basis = ?
            LIMIT 1`,
           [input.region, input.recordType, input.lawfulBasis]
         ) as any[];
+        const rule = rules[0];
         if (rule) return { ...rule, regionLabel: REGION_LABELS[rule.region], basisLabel: BASIS_LABELS[rule.lawful_basis] };
         // Fallback to GLOBAL
-        const [[fallback]] = await rawQuery(
+        const fallbacks = await rawQuery(
           `SELECT * FROM gdpr_retention_rules
            WHERE region = 'GLOBAL' AND record_type = ? AND lawful_basis = ?
            LIMIT 1`,
           [input.recordType, input.lawfulBasis]
         ) as any[];
+        const fallback = fallbacks[0];
         if (fallback) return { ...fallback, regionLabel: REGION_LABELS["GLOBAL"], basisLabel: BASIS_LABELS[fallback.lawful_basis] };
         // Ultimate fallback
         return { retention_days: 90, legal_reference: "Global best practice — 90 days", regionLabel: REGION_LABELS["GLOBAL"], basisLabel: BASIS_LABELS[input.lawfulBasis] };
     }),
 
   // ── Get all retention rules (for settings page) ───────────────────────────
-  getAllRetentionRules: protectedProcedure.query(async () => {
+  getAllRetentionRules: protectedProcedure.query(async ({ ctx }) => {
     
       const rows = await rawQuery(
         "SELECT * FROM gdpr_retention_rules ORDER BY region, record_type, lawful_basis"
@@ -103,9 +105,10 @@ export const gdprComplianceRouter = router({
     .input(z.object({ id: z.number() }))
     .query(async ({ input, ctx }) => {
       
-        const [[record]] = await rawQuery(
+        const records = await rawQuery(
           "SELECT * FROM gdpr_compliance_records WHERE id = ?", [input.id]
         ) as any[];
+        const record = records[0];
         if (!record) throw new TRPCError({ code: "NOT_FOUND", message: "Record not found" });
         // Log access
         await rawExecute(
@@ -171,9 +174,10 @@ export const gdprComplianceRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       
-        const [[record]] = await rawQuery(
+        const recordRows = await rawQuery(
           "SELECT * FROM gdpr_compliance_records WHERE id = ?", [input.id]
         ) as any[];
+        const record = recordRows[0];
         if (!record) throw new TRPCError({ code: "NOT_FOUND", message: "Record not found" });
         const updates: string[] = ["last_reviewed_by = ?", "last_reviewed_at = NOW()", "status = 'compliant'"];
         const params: any[] = [ctx.user.email];
@@ -215,7 +219,7 @@ export const gdprComplianceRouter = router({
     }),
 
   // ── Get dashboard stats ───────────────────────────────────────────────────
-  getDashboard: protectedProcedure.query(async () => {
+  getDashboard: protectedProcedure.query(async ({ ctx }) => {
     
       // Update statuses first
       await rawQuery(`
@@ -228,7 +232,7 @@ export const gdprComplianceRouter = router({
         SET status = 'review_due'
         WHERE status = 'compliant' AND review_due_at <= NOW() AND purge_due_at > NOW()
       `);
-      const [[stats]] = await rawQuery(`
+      const statsRows = await rawQuery(`
         SELECT
           COUNT(*) as total,
           SUM(CASE WHEN status = 'compliant' THEN 1 ELSE 0 END) as compliant,
@@ -238,6 +242,7 @@ export const gdprComplianceRouter = router({
           SUM(CASE WHEN purge_due_at BETWEEN NOW() AND DATE_ADD(NOW(), INTERVAL 14 DAY) THEN 1 ELSE 0 END) as expiring_soon
         FROM gdpr_compliance_records WHERE status != 'purged'
       `) as any[];
+      const stats = statsRows[0];
       const byRegion = await rawQuery(`
         SELECT region, COUNT(*) as cnt, SUM(CASE WHEN status = 'purge_due' THEN 1 ELSE 0 END) as purge_due
         FROM gdpr_compliance_records WHERE status != 'purged'
@@ -249,13 +254,14 @@ export const gdprComplianceRouter = router({
         ORDER BY purge_due_at ASC LIMIT 20
       `) as any[];
       // DSAR stats
-      const [[dsarStats]] = await rawQuery(`
+      const dsarRows = await rawQuery(`
         SELECT
           COUNT(*) as total,
           SUM(CASE WHEN status = 'received' THEN 1 ELSE 0 END) as pending,
           SUM(CASE WHEN deadline_at < NOW() AND status NOT IN ('completed','rejected') THEN 1 ELSE 0 END) as overdue
         FROM gdpr_dsar_requests
       `) as any[];
+      const dsarStats = dsarRows[0];
       return {
         stats,
         byRegion: (byRegion as any[]).map(r => ({ ...r, regionLabel: REGION_LABELS[r.region] ?? r.region })),

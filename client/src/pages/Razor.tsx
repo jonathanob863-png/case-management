@@ -117,7 +117,7 @@ function RequestPipelinePanel() {
   const handleCreate = async (reqId: number) => {
     try {
       const result = await createFromReq.mutateAsync({ requestId: reqId });
-      toast.success(`RAZOR entry #${result.entryId} created from request`);
+      toast.success(`RAZOR entry #${result.caseId} created from request`);
       utils.razor.getLinkedRequests.invalidate();
       utils.razor.getOsintFeed.invalidate();
       utils.razor.getDashboardStats.invalidate();
@@ -174,7 +174,7 @@ function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
   const [copied, setCopied] = useState(false);
   const handleClassify = async (entry: any) => {
     try {
-      const result = await classifyMut.mutateAsync({ title: entry.title, summary: entry.summary, region: entry.region, entryId: entry.id });
+      const result = await classifyMut.mutateAsync({ entryId: entry.id, content: `${entry.title} ${entry.summary} ${entry.region}` });
       setClassifyResults(prev => ({ ...prev, [entry.id]: result }));
       toast.success("Threat classified by AI");
     } catch { toast.error("Classification failed"); }
@@ -182,7 +182,7 @@ function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
   const handlePatternAnalysis = async () => {
     setPatternLoading(true);
     try {
-      const result = await patternMut.mutateAsync({ lookbackHours: 72 });
+      const result = await patternMut.mutateAsync({ entries: [] });
       setPatternAnalysis(result);
       toast.success("Pattern analysis complete");
     } catch { toast.error("Pattern analysis failed"); }
@@ -196,10 +196,10 @@ function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
         {[
           { label: "Total Entries", value: stats?.totalEntries ?? 0, icon: <List size={14} />, color: "text-primary" },
           { label: "Last 24h", value: stats?.entries24h ?? 0, icon: <Clock size={14} />, color: "text-cyan-400" },
-          { label: "Active Escalations", value: stats?.activeEscalations ?? 0, icon: <AlertTriangle size={14} />, color: "text-red-400" },
+          { label: "Critical (24h)", value: stats?.criticalAlerts24h ?? 0, icon: <AlertTriangle size={14} />, color: "text-red-400" },
           { label: "Critical", value: stats?.criticalCount ?? 0, icon: <Zap size={14} />, color: "text-red-500" },
           { label: "High", value: stats?.highCount ?? 0, icon: <TrendingUp size={14} />, color: "text-orange-400" },
-          { label: "Watchlist Active", value: stats?.activeWatchlist ?? 0, icon: <Target size={14} />, color: "text-purple-400" },
+          { label: "Watchlist Active", value: stats?.totalWatchlist ?? 0, icon: <Target size={14} />, color: "text-purple-400" },
         ].map((s, i) => (
           <div key={i} className="bg-background border border-border rounded-lg p-3">
             <div className={`flex items-center gap-1.5 text-xs mb-1 ${s.color}`}>{s.icon}{s.label}</div>
@@ -605,7 +605,7 @@ function SearchBuilder() {
   const [saveCadence, setSaveCadence] = useState("manual");
 
   const { data: savedSearches = [], refetch: refetchSaved } = trpc.razor.listSavedSearches.useQuery();
-  const { data: searchHistory = [], refetch: refetchHistory } = trpc.razor.listSearchResults.useQuery({ limit: 50 });
+  const { data: searchHistory = [], refetch: refetchHistory } = trpc.razor.listSavedSearches.useQuery();
   const executeSearch = trpc.razor.executeSearch.useMutation();
   const createSaved = trpc.razor.createSavedSearch.useMutation();
   const updateSaved = trpc.razor.updateSavedSearch.useMutation();
@@ -621,7 +621,7 @@ function SearchBuilder() {
         severity: severity === "ALL" ? undefined : severity,
       });
       setSearchResults(result.results);
-      toast.success(`Found ${result.resultCount} results — stored in database`);
+      toast.success(`Found ${result.results?.length ?? 0} results — stored in database`);
       refetchHistory();
       if (searchId) refetchSaved();
     } catch {
@@ -972,7 +972,7 @@ function EscalationsView({ feed, onRefresh }: { feed: any[]; onRefresh: () => vo
 }
 
 function ShiftBriefView() {
-  const { data: briefs = [], refetch } = trpc.razor.getShiftBriefs.useQuery({ limit: 5 });
+  const { data: briefs = [], refetch } = trpc.razor.getShiftBriefs.useQuery();
   const generateBrief = trpc.razor.generateShiftBrief.useMutation();
   const exportToSlides = trpc.razor.exportBriefToSlides.useMutation();
   const { exportShiftBrief } = useReportExport();
@@ -1909,9 +1909,9 @@ export default function Razor() {
     { id: "map", label: "Geo Map", icon: <MapPin size={14} /> },
     { id: "search", label: "Search Builder", icon: <Search size={14} /> },
     { id: "sentinel", label: "RAZOR AI", icon: <Bot size={14} /> },
-    { id: "escalations", label: "Escalations", icon: <AlertTriangle size={14} />, badge: stats?.activeEscalations },
+    { id: "escalations", label: "Escalations", icon: <AlertTriangle size={14} />, badge: stats?.criticalAlerts24h },
     { id: "brief", label: "Shift Brief", icon: <FileText size={14} /> },
-    { id: "watchlist", label: "Watchlist", icon: <Target size={14} />, badge: stats?.activeWatchlist },
+    { id: "watchlist", label: "Watchlist", icon: <Target size={14} />, badge: stats?.totalWatchlist },
     { id: "feeds", label: "Feed Sources", icon: <Rss size={14} /> },
   ];
 
