@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { useReportExport } from "@/hooks/useReportExport";
 
 type WorkflowStatus = "analyst_draft" | "sme_review" | "analyst_accept" | "ready";
 type RiskRating = "Low" | "Medium" | "High" | "Critical";
@@ -252,6 +253,8 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
     onError: (err) => toast.error("Export failed: " + err.message),
   });
 
+  const { exportRa } = useReportExport();
+
   useEffect(() => {
     const t = setInterval(() => setElapsed(e => e + 1), 1000);
     return () => clearInterval(t);
@@ -359,6 +362,14 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
           </Select>
           <Button size="sm" onClick={save} disabled={saving} className="bg-white text-orange-800 hover:bg-orange-50 gap-1.5">
             {saving ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} Save
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => exportRa.mutate({ id: local.id })}
+            disabled={exportRa.isPending}
+            className="bg-blue-700 hover:bg-blue-600 text-foreground gap-1.5 text-xs"
+          >
+            {exportRa.isPending ? "⏳ Generating..." : "📥 Download PDF"}
           </Button>
           <Button
             size="sm"

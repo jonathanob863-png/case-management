@@ -368,10 +368,20 @@ export default function FinancialCrimeReport() {
             {saveMut.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
             Save
           </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => exportToPdf("fincrime-report-content", `FinCrime-${report.subjectName || "Report"}-${new Date().toISOString().slice(0,10)}`)}
+            disabled={exporting}
+            className="border-blue-500/40 text-primary hover:bg-blue-500/10 gap-1 text-xs"
+          >
+            {exporting ? <Loader2 className="w-3 h-3 animate-spin" /> : <span>📥</span>}
+            {exporting ? "Exporting..." : "Download PDF"}
+          </Button>
         </div>
       </div>
 
-      <div className="flex flex-1 overflow-hidden">
+      <div id="fincrime-report-content" className="flex flex-1 overflow-hidden">
         {/* Left sidebar — metadata */}
         <div className="w-72 border-r border-border/50 bg-background/40 p-4 overflow-y-auto flex-shrink-0">
           <h3 className="text-muted-foreground text-xs font-semibold uppercase tracking-wider mb-3">Case Details</h3>

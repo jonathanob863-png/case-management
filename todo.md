@@ -2652,3 +2652,26 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Case evidence folder API documented in CHANGELOG
 - [x] Workflow auto-advance triggers documented in CHANGELOG
 - [x] Inline code comments added to agenticInvestigation.ts and dashboardPresets.ts
+
+## Final Follow-ups Sprint (Apr 6 2026 — Part 3)
+
+### PDF Report Export
+- [ ] Add server-side HTML→PDF generation for Investigation Reports
+- [ ] Add server-side HTML→PDF generation for Due Diligence Reports
+- [ ] Add server-side HTML→PDF generation for Online Risk Profiles
+- [ ] Add server-side HTML→PDF generation for Risk Assessments
+- [ ] Add "Download as PDF" button on each report editor/viewer page
+- [ ] Style PDF output with professional formatting (headers, footers, page numbers)
+
+### Final Video Re-recording
+- [ ] Re-record all walkthrough videos against published domain showing current features
+- [ ] Add operations/metrics walkthrough video
+- [ ] Ensure all workspace areas have video coverage
+
+### AI-Generated Showcase Videos (Apr 6 2026)
+- [x] Generated Platform Overview video (4 clips, ~30s) — command center, team ops, dashboard analytics
+- [x] Generated Case Management Workflow video (4 clips, ~30s) — kanban board, case detail, evidence locker, workflow close
+- [x] Generated AI Full Investigation video (4 clips, ~30s) — 6-step pipeline progress, results, regeneration, PDF export
+- [x] Uploaded all 3 videos + thumbnails to CDN
+- [x] Updated Videos.tsx with new CDN URLs for overview, CMS, and AI investigation entries
+- [x] Updated Landing.tsx VIDEOS constant with new overview and CMS URLs

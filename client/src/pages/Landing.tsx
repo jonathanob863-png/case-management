@@ -32,7 +32,7 @@ const SCREENSHOTS: Record<string, string> = {
 /* ─── Demo Videos (updated from Videos catalogue) ───────────────────────── */
 const CDN = "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo";
 const VIDEOS: Record<string, { url: string; thumb: string }> = {
-  cases:          { url: `${CDN}/cms_38df4e67.mp4`,              thumb: `${CDN}/cms_thumb_f217de3f.jpg` },
+  cases:          { url: `${CDN}/casemgmt_final_ded994da.mp4`,   thumb: `${CDN}/casemgmt_thumb_62d7ab74.jpg` },
   razor:          { url: `${CDN}/razor_15836b54.mp4`,            thumb: `${CDN}/razor_thumb_57afaa46.jpg` },
   investigations: { url: `${CDN}/reports_b7290fa8.mp4`,          thumb: `${CDN}/reports_thumb_81e91e6d.jpg` },
   execProtection: { url: `${CDN}/orp_25a4a0f2.mp4`,             thumb: `${CDN}/orp_thumb_d6f1d1b1.jpg` },
@@ -40,7 +40,7 @@ const VIDEOS: Record<string, { url: string; thumb: string }> = {
   compliance:     { url: `${CDN}/iso_audit_247eed90.mp4`,        thumb: `${CDN}/iso_audit_thumb_59e2fbab.jpg` },
   operations:     { url: `${CDN}/td_7ee1aa7a.mp4`,              thumb: `${CDN}/td_thumb_5a5ff112.jpg` },
   knowledge:      { url: `${CDN}/sop_114b8e4f.mp4`,             thumb: `${CDN}/sop_thumb_8e21b53d.jpg` },
-  overview:       { url: `${CDN}/overview_0c8cd358.mp4`,         thumb: `${CDN}/overview_thumb_669d4488.jpg` },
+  overview:       { url: `${CDN}/overview_final_410eca94.mp4`,    thumb: `${CDN}/overview_thumb_4af657b2.jpg` },
 };
 
 /* ─── Workspaces (10 integrated workspaces) ────────────────────────────────── */

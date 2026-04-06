@@ -6,11 +6,11 @@ const CDN = "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvG
 // ─── Video data ──────────────────────────────────────────────────────────────
 
 const OVERVIEW_VIDEO = {
-  url: `${CDN}/overview_0c8cd358.mp4`,
-  thumbnail: `${CDN}/overview_thumb_669d4488.jpg`,
+  url: `${CDN}/overview_final_410eca94.mp4`,
+  thumbnail: `${CDN}/overview_thumb_4af657b2.jpg`,
   title: "Full Portal Overview",
   description:
-    "A complete walkthrough of the TriveraCore platform — navigating through all core dashboards including Case Management, RAZOR Intelligence, T&D, ISO Audit Tracker, Reports, Scorecard, and more.",
+    "A cinematic overview of the operations platform — showcasing the command center dashboard, real-time analytics, global intelligence map, case management board, and team collaboration across all core modules.",
   duration: "~30 sec",
 };
 
@@ -39,10 +39,10 @@ const CORE_VIDEOS: VideoEntry[] = [
   {
     id: "cms",
     title: "Case Management",
-    description: "Full case lifecycle — create, assign, track, and close cases with kanban board, analyst workload view, AI summariser, and comms drafter.",
-    url: `${CDN}/cms_38df4e67.mp4`,
-    thumbnail: `${CDN}/cms_thumb_f217de3f.jpg`,
-    duration: "~18 sec",
+    description: "Full case lifecycle — kanban board with priority-coded cards, tabbed case detail (Overview/Investigation/Activity/Actions), evidence locker with S3-backed uploads, SLA countdown timers, and workflow auto-advance.",
+    url: `${CDN}/casemgmt_final_ded994da.mp4`,
+    thumbnail: `${CDN}/casemgmt_thumb_62d7ab74.jpg`,
+    duration: "~30 sec",
     tag: "CORE",
     tagColor: "bg-blue-500/20 text-primary border-blue-500/30",
   },
@@ -79,10 +79,10 @@ const CORE_VIDEOS: VideoEntry[] = [
   {
     id: "agentic-investigation",
     title: "AI Full Investigation",
-    description: "Agentic AI-powered investigation — one click runs a 6-step LLM chain (background research, risk assessment, evidence analysis, findings, recommendations, executive summary) with real-time progress and per-section regeneration.",
-    url: `${CDN}/agentic_investigation_overview.mp4`,
-    thumbnail: `${CDN}/agentic_investigation_thumb.jpg`,
-    duration: "~25 sec",
+    description: "Agentic AI-powered investigation — one click runs a 6-step LLM chain (background research, risk assessment, evidence analysis, findings, recommendations, executive summary) with real-time progress, per-section regeneration, and PDF export.",
+    url: `${CDN}/ai_investigation_final_498be31e.mp4`,
+    thumbnail: `${CDN}/ai_investigation_thumb_d4f1f3bc.jpg`,
+    duration: "~30 sec",
     tag: "AI POWERED",
     tagColor: "bg-purple-500/20 text-purple-400 border-purple-500/30",
   },
@@ -530,7 +530,7 @@ export default function Videos() {
         <div className="mb-8">
           <div className="flex items-center gap-2 text-xs text-foreground/40 uppercase tracking-widest mb-3">
             <span className="w-4 h-px bg-white/20" />
-            TriveraCore
+            Operations Portal
           </div>
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div>
