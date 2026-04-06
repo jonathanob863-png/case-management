@@ -84,6 +84,8 @@ import { projectsRouter } from "./routers/projects";
 import { domainManagementRouter } from "./routers/domainManagement";
 import { mcpSecurityRouter } from "./routers/mcpSecurity";
 import { caseEvidenceRouter } from "./routers/caseEvidence";
+import { agenticInvestigationRouter } from "./routers/agenticInvestigation";
+import { dashboardPresetsRouter } from "./routers/dashboardPresets";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -190,6 +192,8 @@ export const appRouter = router({
   domainManagement: domainManagementRouter,
   mcpSecurity: mcpSecurityRouter,
   caseEvidence: caseEvidenceRouter,
+  agenticInvestigation: agenticInvestigationRouter,
+  dashboardPresets: dashboardPresetsRouter,
   // ── Admin: user management ─────────────────────────────────────────────────
   admin: router({
     // ── Report Scheduling ─────────────────────────────────────────────────────

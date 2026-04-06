@@ -237,6 +237,9 @@ const NAV_GROUPS = [
       { icon: Cpu,        label: "AI Provider Settings",   path: "/ai-provider-settings" },
       { icon: BarChart3,   label: "Team Analytics",          path: "/team-analytics" },
       { icon: Inbox,        label: "Inquiry Management",     path: "/inquiry-management" },
+      { icon: LayoutDashboard, label: "Dashboard Presets",    path: "/admin/dashboard-presets" },
+      { icon: Globe,      label: "Domain Management",     path: "/admin/domains" },
+      { icon: ShieldCheck, label: "MCP Security",          path: "/admin/mcp-security" },
     ],
   },
   {

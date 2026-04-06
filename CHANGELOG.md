@@ -5,6 +5,32 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2.4.0] — 2026-04-06
+
+### Added
+- **Agentic AI Investigation** — `server/routers/agenticInvestigation.ts` + `AgenticInvestigationPanel.tsx`: 6-step LLM chain (background research → risk assessment → evidence analysis → findings → recommendations → executive summary) with dependency graph, real-time progress, per-section regeneration, and copy-to-clipboard
+- **Role-Based Dashboard Presets** — `server/routers/dashboardPresets.ts` + `DashboardPresets.tsx`: admins define default widget layouts per role (analyst/manager/admin), push presets to all users of a role, fallback chain (personal → role preset → built-in default)
+- **Case Evidence Folder** — `server/routers/caseEvidence.ts` + `CaseEvidencePanel.tsx`: per-case S3-backed evidence locker with upload, metadata (category, classification, description), download, soft-delete, and audit trail; gated per tenant + case
+- **`rawTransaction()` helper** — `server/rawDb.ts`: shared connection pool transaction wrapper with auto-commit/rollback, replacing 8 manual `pool.getConnection()` patterns
+- **18 new SOP documents** — total SOP library: 85 (up from 67), covering GDPR compliance gate, domain management, global search, workflow stages, stream view, location monitor, subject monitoring, JML tracker, entity graph, custom dashboard, regulatory monitor, GDPR compliance, ISO 27009, MCP security, data classification, requester portal, tenant admin, case workflow
+- **12 new video entries** — Videos page now covers 40 features across 6 sections (Case Evidence, AI Investigation, Due Diligence, Operations Metrics, Custom Dashboard, Compliance Workspace, AI Governance, Entity Graph, Detection Engine, Dashboard Presets, Domain Management)
+- **Smart empty states** — contextual Getting Started cards on CMS Dashboard, T&D Tracker, and SOP Bot with feature discovery icons and direct CTA buttons
+
+### Changed
+- **DDRS → "Due Diligence Report"** — 121+ display text references renamed across 53 files; internal code identifiers (`ddrs`) preserved for stability
+- **CMS Dashboard modernised** — expanded case detail restructured from 10+ vertically stacked sections into 4 tabs (Overview, Investigation, Activity, Actions); sticky filter bar; date range filter added
+- **SOP page redesigned** — categories default to collapsed (accordion pattern), auto-expand on search/filter, sticky search bar, enhanced empty state
+- **T&D Tracker upgraded** — area-of-focus filter, date quick-filter chips (All/Today/This Week/Overdue), "Done This Week" stat, sticky filter bar
+- **MonthlyReport Chart.js upgrade** — replaced unicode sparklines with proper Chart.js trend visualisations for Products, Hi-Priority Cases, Total Hours, and Staffing metrics
+- **Connection pool migration** — 8 routers (cms, customDashboard, entityGraph, jml, locationMonitor, periodicReviews, razor, subjectMonitoring) migrated from manual `pool.getConnection()` / `START TRANSACTION` to `rawTransaction()`
+- **Workflow auto-advance** — cases auto-progress through stages on 4 trigger points: analyst assignment, report launch, submit for review, QC approval
+
+### Fixed
+- Eliminated connection leak risks across 8 routers by replacing manual connection management with shared pool transactions
+- Removed unused `mysql2` import from `subjectMonitoring.ts`
+
+---
+
 ## [Unreleased]
 
 ### Added

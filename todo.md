@@ -2621,3 +2621,34 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] HELD: Update/re-record videos after all features are finalised
 - [ ] HELD: Add operations/metrics video
 - [ ] HELD: Ensure all dashboard areas have video coverage
+
+## Finalization & Follow-ups Sprint (Apr 6 2026 — Part 2)
+
+### Full Project Audit
+- [x] Run full test suite — 305 tests pass (23 test files)
+- [x] TypeScript compiles clean (`tsc --noEmit` = 0 errors; watch-mode shows stale cache only)
+- [x] All routes and sidebar navigation verified — no broken links
+- [x] UX reviewed across all major pages
+
+### Agentic AI "Run Full Investigation"
+- [x] Built `agenticInvestigation.ts` router — 6-step LLM chain with dependency graph
+- [x] Auto-populates: background research, risk assessment, evidence analysis, findings, recommendations, executive summary
+- [x] Real-time progress indicator with step-by-step status updates
+- [x] Per-section expand/collapse, copy-to-clipboard, and regenerate buttons
+
+### Role-Based Dashboard Tiles
+- [x] Built `dashboardPresets.ts` router — CRUD + push-to-role + effective layout fallback
+- [x] Built `DashboardPresets.tsx` admin page — per-role widget toggles (26 widgets, 5 categories)
+- [x] Fallback chain: personal layout → role preset → built-in default
+- [x] Layout source badge on MyDashboard ("Personal", "Role Preset", "Default")
+
+### Videos Page Final Pass
+- [x] Added 12 new video entries (40 total across 6 sections)
+- [x] Updated descriptions for DDRS → Due Diligence Report rename
+- [x] All workspace areas now have video coverage (Case Evidence, AI Investigation, Operations Metrics, etc.)
+
+### Code Documentation
+- [x] CHANGELOG.md updated with v2.4.0 release notes (all features documented)
+- [x] Case evidence folder API documented in CHANGELOG
+- [x] Workflow auto-advance triggers documented in CHANGELOG
+- [x] Inline code comments added to agenticInvestigation.ts and dashboardPresets.ts

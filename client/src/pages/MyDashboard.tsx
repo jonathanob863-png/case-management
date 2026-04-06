@@ -177,10 +177,10 @@ function PreviewCard({ widget }: { widget: WidgetDef }) {
 export default function MyDashboard() {
   const utils = trpc.useUtils();
 
-  const { data: savedLayout, isLoading } = trpc.razor.getDashboardLayout.useQuery();
+  const { data: effectiveLayout, isLoading } = trpc.dashboardPresets.getEffectiveLayout.useQuery();
 
   const saveMut = trpc.razor.saveDashboardLayout.useMutation({
-    onSuccess: () => { toast.success("Dashboard saved"); utils.razor.getDashboardLayout.invalidate(); },
+    onSuccess: () => { toast.success("Dashboard saved"); utils.dashboardPresets.getEffectiveLayout.invalidate(); },
     onError: (e) => toast.error(e.message),
   });
 
@@ -194,20 +194,20 @@ export default function MyDashboard() {
   useEffect(() => {
     if (initialized) return;
     if (isLoading) return;
-    if (savedLayout?.layout) {
+    if (effectiveLayout?.layout) {
       // Merge saved with catalogue (add any new widgets not in saved)
-      const savedIds = new Set(savedLayout.layout.map((l: any) => l.id));
+      const savedIds = new Set(effectiveLayout.layout.map((l: any) => l.id));
       const newWidgets = ALL_WIDGETS.filter(w => !savedIds.has(w.id)).map((w, i) => ({
-        id: w.id, enabled: false, order: savedLayout.layout.length + i, size: "md" as const,
+        id: w.id, enabled: false, order: effectiveLayout.layout.length + i, size: "md" as const,
       }));
-      setLayout([...savedLayout.layout, ...newWidgets]);
+      setLayout([...effectiveLayout.layout, ...newWidgets]);
     } else {
       setLayout(DEFAULT_LAYOUT.concat(
         ALL_WIDGETS.slice(8).map((w, i) => ({ id: w.id, enabled: false, order: 8 + i, size: "md" as const }))
       ));
     }
     setInitialized(true);
-  }, [savedLayout, isLoading, initialized]);
+  }, [effectiveLayout, isLoading, initialized]);
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -276,6 +276,12 @@ export default function MyDashboard() {
             <p className="text-muted-foreground text-sm">
               Drag to reorder · toggle to show/hide · save to persist your layout.
               <span className="text-primary ml-2 font-mono">{enabledCount} active</span>
+              {effectiveLayout?.source === "role_preset" && (
+                <span className="ml-2 text-amber-400 font-mono text-xs">· Using role preset</span>
+              )}
+              {effectiveLayout?.source === "default" && (
+                <span className="ml-2 text-muted-foreground font-mono text-xs">· Default layout</span>
+              )}
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">

@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Plus, Search, RefreshCw, Archive, Trash2, ChevronDown, ChevronUp, ExternalLink, Users, BarChart2, Calendar, FileText, Shield, Settings, Zap, Sparkles, Pencil, Bot, Copy, CheckCheck, Recycle, RotateCcw, Globe, AlertTriangle, Link2, Clock, Timer, History, UserCheck, CheckSquare, Square, ListChecks, BookOpen, Loader2, Printer } from "lucide-react";
+import { AgenticInvestigationPanel } from "@/components/AgenticInvestigationPanel";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { Link, useLocation } from "wouter";
 import { WorkflowProgressBar } from "@/components/WorkflowProgressBar";
@@ -1112,6 +1113,11 @@ export default function CmsDashboard() {
                       <div className="text-xs text-foreground whitespace-pre-wrap leading-relaxed bg-background rounded p-2 max-h-40 overflow-y-auto">{aiDraft[c.id]}</div>
                     </div>
                   )}
+                </div>
+
+                {/* Agentic AI Full Investigation */}
+                <div className="rounded-lg border border-purple-900/40 bg-purple-950/20 p-3">
+                  <AgenticInvestigationPanel caseId={c.id} caseRef={c.caseRef ?? `CASE-${c.id}`} />
                 </div>
                   </div>
                 )}
