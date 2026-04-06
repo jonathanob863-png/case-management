@@ -223,7 +223,7 @@ export const agenticInvestigationRouter = router({
     .input(z.object({
       caseId: z.number(),
       stepId: z.string(),
-      previousResults: z.record(z.string()).optional(),
+      previousResults: z.record(z.string(), z.string()).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const tid = ctx.user.tenantId ?? 1;
@@ -234,7 +234,7 @@ export const agenticInvestigationRouter = router({
       const caseNotes = await getCaseNotes(input.caseId, tid);
       const caseEvidence = await getCaseEvidence(input.caseId, tid);
 
-      const content = await runStep(step, caseData, caseNotes, caseEvidence, input.previousResults ?? {});
+      const content = await runStep(step, caseData, caseNotes, caseEvidence, (input.previousResults ?? {}) as Record<string, string>);
 
       return {
         id: step.id,

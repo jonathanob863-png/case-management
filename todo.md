@@ -2675,3 +2675,11 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Uploaded all 3 videos + thumbnails to CDN
 - [x] Updated Videos.tsx with new CDN URLs for overview, CMS, and AI investigation entries
 - [x] Updated Landing.tsx VIDEOS constant with new overview and CMS URLs
+
+### Landing Page & TS Fixes (Apr 6 2026)
+- [x] Remove all video embeds from Landing page (VIDEOS constant + workspace card video sections)
+- [x] Fix agenticInvestigation.ts TS errors: z.record(z.string()) → z.record(z.string(), z.string()), Record<string,string> cast
+- [x] Fix sopExpiryDigest.ts: deleted_at → deletedAt column name in raw SQL
+- [x] Fix performanceReportPdf.ts: scheduledHours → allocatedHours, productionHours → allocatedHours, reviewHours → meetingHours
+- [x] Fix performanceReportPdfBuffer.ts: same column name fixes as above
+- [x] All 305 tests passing, 0 TypeScript errors

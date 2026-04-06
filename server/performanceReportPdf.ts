@@ -139,7 +139,7 @@ performanceReportPdfRouter.get("/weekly-pdf", async (req, res) => {
 
     const schedRows = await rawQuery<any>(`SELECT
       COALESCE(region,'Global') as region,
-      SUM(scheduledHours) as scheduled,
+      SUM(allocatedHours) as scheduled,
       SUM(loggedHours) as actual
      FROM analyst_capacity WHERE weekStart = ? GROUP BY region`, [weekStart]);
 
@@ -284,8 +284,8 @@ performanceReportPdfRouter.get("/monthly-pdf", async (req, res) => {
        FROM cases WHERE deletedAt IS NULL AND DATE(updatedAt) >= ? AND DATE(updatedAt) < ?
        GROUP BY region`, [monthStart, nextMonth]),
       rawQuery<any>(`SELECT
-        SUM(productionHours) as production,
-        SUM(reviewHours) as review,
+        SUM(allocatedHours) as production,
+        SUM(meetingHours) as review,
         SUM(trainingHours) as training,
         SUM(loggedHours) as total
        FROM analyst_capacity WHERE weekStart >= ? AND weekStart < ?`,

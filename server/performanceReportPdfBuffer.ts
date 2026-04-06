@@ -110,7 +110,7 @@ export async function generateWeeklyPdfBuffer(weekStart: string): Promise<Buffer
    FROM analyst_capacity WHERE weekStart = ? GROUP BY region`, [weekStart]);
 
   const schedRows = await rawQuery<any>(`SELECT COALESCE(region,'Global') as region,
-    SUM(scheduledHours) as scheduled, SUM(loggedHours) as actual
+    SUM(allocatedHours) as scheduled, SUM(loggedHours) as actual
    FROM analyst_capacity WHERE weekStart = ? GROUP BY region`, [weekStart]);
 
   const highlights = await rawQuery<any>(`SELECT title, priority, status, region
@@ -223,7 +223,7 @@ export async function generateMonthlyPdfBuffer(year: number, month: number): Pro
       SUM(CASE WHEN isMonitoring=1 THEN 1 ELSE 0 END) as monitorings
      FROM cases WHERE deletedAt IS NULL AND DATE(updatedAt) >= ? AND DATE(updatedAt) < ?
      GROUP BY region`, [monthStart, nextMonth]),
-    rawQuery<any>(`SELECT SUM(productionHours) as production, SUM(reviewHours) as review,
+    rawQuery<any>(`SELECT SUM(allocatedHours) as production, SUM(meetingHours) as review,
       SUM(trainingHours) as training, SUM(loggedHours) as total
      FROM analyst_capacity WHERE weekStart >= ? AND weekStart < ?`,
       [monthStart, nextMonth]),

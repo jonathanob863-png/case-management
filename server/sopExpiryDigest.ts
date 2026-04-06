@@ -43,7 +43,7 @@ export async function sendSopExpiryDigest(): Promise<SopExpiryDigestResult> {
      WHERE expires_at IS NOT NULL
        AND expires_at >= ?
        AND expires_at <= ?
-       AND deleted_at IS NULL
+       AND deletedAt IS NULL
      ORDER BY expires_at ASC`,
     [now, in30Days]
   );
