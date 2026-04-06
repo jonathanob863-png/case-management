@@ -73,7 +73,7 @@ export const entityRegisterRouter = router({
       if (linkedRazorIds.length > 0) {
         const placeholders = linkedRazorIds.map(() => "?").join(",");
         razorEntries = await rawQuery(
-          `SELECT id, title, severity, category, created_at FROM razor_osint_feed WHERE id IN (${placeholders}) LIMIT 20`,
+          `SELECT id, title, severity, category, created_at FROM razor_osint_entries WHERE id IN (${placeholders}) LIMIT 20`,
           linkedRazorIds
         );
       }
@@ -187,7 +187,7 @@ export const entityRegisterRouter = router({
       if (linkedRazorIds.length > 0) {
         const placeholders = linkedRazorIds.map(() => "?").join(",");
         const razorRows = await rawQuery(
-          `SELECT title, summary, severity FROM razor_osint_feed WHERE id IN (${placeholders})`,
+          `SELECT title, summary, severity FROM razor_osint_entries WHERE id IN (${placeholders})`,
           linkedRazorIds
         );
         razorContext = razorRows.map((r: any) => `[${r.severity}] ${r.title}: ${r.summary?.slice(0, 200) ?? ""}`).join("\n");

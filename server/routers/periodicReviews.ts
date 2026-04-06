@@ -232,7 +232,7 @@ Generate a structured delta analysis.`,
 
         // Pull relevant RAZOR entries
         const razorRows = await rawQuery(
-          "SELECT title, summary, severity, category FROM razor_osint_feed WHERE (location LIKE ? OR country LIKE ? OR summary LIKE ?) ORDER BY created_at DESC LIMIT 15",
+          "SELECT title, summary, severity, category FROM razor_osint_entries WHERE (location LIKE ? OR region LIKE ? OR summary LIKE ?) ORDER BY created_at DESC LIMIT 15",
           [`%${review.subject}%`, `%${review.subject}%`, `%${review.subject}%`]
         ) as any[];
 

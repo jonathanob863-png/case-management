@@ -899,10 +899,10 @@ export const razorRouter = router({
 
   // ── Dashboard Stats ──────────────────────────────────────────────────────
   getDashboardStats: protectedProcedure.query(async ({ ctx }) => {
-    const [osintRows] = [await rawQuery(`SELECT COUNT(*) as cnt FROM razor_osint_feed`) as any[]];
+    const [osintRows] = [await rawQuery(`SELECT COUNT(*) as cnt FROM razor_osint_entries`) as any[]];
     const [watchRows] = [await rawQuery(`SELECT COUNT(*) as cnt FROM razor_watchlist`) as any[]];
     const [briefRows] = [await rawQuery(`SELECT COUNT(*) as cnt FROM razor_shift_briefs`) as any[]];
-    const [alertRows] = [await rawQuery(`SELECT COUNT(*) as cnt FROM razor_osint_feed WHERE severity IN ('high','critical') AND created_at > ?`, [Date.now() - 86400000]) as any[]];
+    const [alertRows] = [await rawQuery(`SELECT COUNT(*) as cnt FROM razor_osint_entries WHERE severity IN ('high','critical') AND created_at > ?`, [Date.now() - 86400000]) as any[]];
     return {
       totalOsint: osintRows[0]?.cnt ?? 0,
       totalWatchlist: watchRows[0]?.cnt ?? 0,
@@ -1059,9 +1059,9 @@ export const razorRouter = router({
   // ── Globe Arcs ───────────────────────────────────────────────────────────
   getGlobeArcs: protectedProcedure.query(async () => {
     const rows = await rawQuery(
-      `SELECT source_lat, source_lng, target_lat, target_lng, label, severity
-       FROM razor_osint_feed
-       WHERE source_lat IS NOT NULL AND target_lat IS NOT NULL
+      `SELECT lat as source_lat, lng as source_lng, lat as target_lat, lng as target_lng, title as label, severity
+       FROM razor_osint_entries
+       WHERE lat IS NOT NULL AND lng IS NOT NULL
        ORDER BY created_at DESC LIMIT 200`
     ) as any[];
     return rows;

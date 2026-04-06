@@ -202,7 +202,7 @@ export const countryRiskRouter = router({
         const region = country?.region ?? "GLOBAL";
         const since = Date.now() - 30 * 24 * 60 * 60 * 1000; // last 30 days
         const razorRows = await rawQuery(
-          "SELECT title, summary, severity, category, created_at FROM razor_osint_feed WHERE (region = ? OR region = 'GLOBAL') AND created_at > ? AND dismissed = 0 ORDER BY created_at DESC LIMIT 15",
+          "SELECT title, summary, severity, category, created_at FROM razor_osint_entries WHERE (region = ? OR region = 'GLOBAL') AND created_at > ? AND dismissed = 0 ORDER BY created_at DESC LIMIT 15",
           [region, since]
         ) as any[];
 
