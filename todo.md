@@ -2746,3 +2746,7 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Serialise startup initialisers via managedInterval registry
 - [x] Add graceful shutdown for all setInterval timers (12 managedInterval handles + GDPR job + cron jobs cleared on SIGTERM/SIGINT)
 - [x] Replace setInterval scheduling with node-cron (cronScheduler.ts + node-cron v4 installed)
+
+## Post-Audit Hardening (Apr 6)
+- [x] Add composite database indexes on high-volume query columns (36 indexes across 24 tables: cases, razor_osint, analyst_capacity, service_requests, case_time_logs, etc.)
+- [x] Configure strict Content Security Policy (CSP) headers via Helmet for production (10 directives, Google Maps/Fonts/CDN allowlisted, frame-ancestors: none, upgrade-insecure-requests)

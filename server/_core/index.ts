@@ -79,13 +79,42 @@ async function startServer() {
     contentSecurityPolicy: process.env.NODE_ENV === 'production' ? {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'"],
-        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
-        fontSrc: ["'self'", "https://fonts.gstatic.com"],
-        imgSrc: ["'self'", "data:", "https:"],
-        connectSrc: ["'self'"],
+        scriptSrc: [
+          "'self'",
+          "https://maps.googleapis.com",       // Google Maps JS API
+        ],
+        styleSrc: [
+          "'self'",
+          "'unsafe-inline'",                    // Tailwind + shadcn runtime styles
+          "https://fonts.googleapis.com",       // Google Fonts CSS
+        ],
+        fontSrc: [
+          "'self'",
+          "https://fonts.gstatic.com",          // Google Fonts files
+        ],
+        imgSrc: [
+          "'self'",
+          "data:",                               // Base64 inline images
+          "blob:",                               // Canvas / generated images
+          "https://d2xsxph8kpxj0f.cloudfront.net", // CDN static assets
+          "https://maps.googleapis.com",         // Google Maps tiles
+          "https://maps.gstatic.com",            // Google Maps static assets
+          "https://*.ggpht.com",                 // Google Maps Street View
+          "https://*.google.com",                // Google Maps satellite
+          "https://*.googleapis.com",            // Google Maps API images
+        ],
+        connectSrc: [
+          "'self'",
+          "https://maps.googleapis.com",         // Google Maps API
+          "https://api.manus.im",                // Manus OAuth
+          "https://*.manus.im",                  // Manus services
+        ],
         frameSrc: ["'none'"],
         objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        frameAncestors: ["'none'"],
+        upgradeInsecureRequests: [],
       },
     } : false,
     // Don't set COEP in dev — breaks Vite HMR
