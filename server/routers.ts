@@ -71,6 +71,7 @@ import { osintSearchRouter } from "./routers/osintSearch";
 import { threatIntelRouter } from "./routers/threatIntel";
 import { weeklyRecapRouter } from "./routers/weeklyRecap";
 import { inquiriesRouter } from "./routers/inquiries";
+import { whitepaperRouter } from "./routers/whitepaper";
 import { regionsRouter } from "./routers/regions";
 import { sanctionsScreeningRouter } from "./routers/sanctionsScreening";
 import { corporateRegistryRouter } from "./routers/corporateRegistry";
@@ -185,6 +186,7 @@ export const appRouter = router({
   ragRecommender: ragRecommenderRouter,
   weeklyRecap: weeklyRecapRouter,
   inquiries: inquiriesRouter,
+  whitepaper: whitepaperRouter,
   regions: regionsRouter,
   system: systemRouter,
   apiKeys: apiKeysRouter,

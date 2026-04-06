@@ -2782,3 +2782,9 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Create TriveraCore white paper document
 - [x] Create TriveraCore product roadmap document
 - [x] Update leadership presentation with new pricing, white paper highlights, and roadmap
+
+## New Pages (Apr 2026)
+- [x] Request White Paper lead capture form page (name, email, company, role) with backend storage and owner notification
+- [x] Competitor comparison page (TriveraCore vs Dataminr, Kaseware, ServiceNow GRC, Recorded Future, World-Check, DigitalStakeout)
+- [x] Add navigation links to both new pages from the main site
+- [x] Create test user accounts (admin, manager, analyst) with email/password for external testers

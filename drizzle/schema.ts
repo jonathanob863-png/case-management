@@ -2500,3 +2500,21 @@ export const execCadenceConfig = mysqlTable("exec_cadence_config", {
 });
 export type ExecCadenceConfig = typeof execCadenceConfig.$inferSelect;
 export type InsertExecCadenceConfig = typeof execCadenceConfig.$inferInsert;
+
+// ─── White Paper Leads ──────────────────────────────────────────────────────
+export const whitepaperLeads = mysqlTable("whitepaper_leads", {
+  id: int("id").primaryKey().autoincrement(),
+  refNumber: varchar("refNumber", { length: 32 }).notNull(),
+  name: varchar("name", { length: 256 }).notNull(),
+  email: varchar("email", { length: 320 }).notNull(),
+  company: varchar("company", { length: 256 }).notNull(),
+  role: varchar("role", { length: 128 }),
+  teamSize: varchar("teamSize", { length: 64 }),
+  gdprConsent: boolean("gdprConsent").notNull().default(false),
+  status: varchar("status", { length: 32 }).notNull().default("new"),
+  notes: text("notes"),
+  createdAt: int("createdAt").notNull(),
+  updatedAt: int("updatedAt"),
+});
+export type WhitepaperLead = typeof whitepaperLeads.$inferSelect;
+export type InsertWhitepaperLead = typeof whitepaperLeads.$inferInsert;

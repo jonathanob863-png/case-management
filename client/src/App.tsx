@@ -85,6 +85,8 @@ const RequestStatus = lazy(() => import("./pages/RequestStatus"));
 const SaasTenantAdmin = lazy(() => import("./pages/SaasTenantAdmin"));
 const TenantOnboard = lazy(() => import("./pages/TenantOnboard"));
 const Pricing = lazy(() => import("./pages/Pricing"));
+const WhitePaper = lazy(() => import("./pages/WhitePaper"));
+const Compare = lazy(() => import("./pages/Compare"));
 const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
 const Payments = lazy(() => import("./pages/Payments"));
 const AiAnalysts = lazy(() => import("./pages/AiAnalysts"));
@@ -339,6 +341,8 @@ function Router() {
       <Route path={"/verify-certificate/:certId"} component={VerifyCertificate} />
       {/* Public pricing page */}
       <Route path={"/pricing"} component={Pricing} />
+      <Route path={"/white-paper"} component={WhitePaper} />
+      <Route path={"/compare"} component={Compare} />
       <Route path={"/payment-success"} component={PaymentSuccess} />
       <Route path={"/payments"} component={Payments} />
       {/* Tenant onboarding wizard — public invite acceptance */}
