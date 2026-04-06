@@ -129,10 +129,12 @@ async function startServer() {
           secure: false,
           maxAge: ONE_YEAR_MS,
         });
-        const redirect = (req.query.to as string) || '/';
+        // Prevent open redirect — only allow relative paths
+        const rawRedirect = (req.query.to as string) || '/';
+        const redirect = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '/';
         res.redirect(redirect);
       } catch (e: any) {
-        res.status(500).send('Auto-login failed: ' + e.message);
+        res.status(500).send('Auto-login failed');
       }
     });
   }
@@ -158,7 +160,7 @@ async function startServer() {
       res.status(503).json({
         status: 'error',
         latency_ms: Date.now() - start,
-        message: e.message,
+        message: process.env.NODE_ENV === 'development' ? e.message : 'Database connectivity check failed',
         timestamp: new Date().toISOString(),
       });
     }
@@ -176,21 +178,39 @@ async function startServer() {
         checks,
       });
     } catch (e: any) {
-      res.status(500).json({ status: 'error', message: e.message });
+      res.status(500).json({ status: 'error', message: process.env.NODE_ENV === 'development' ? e.message : 'Health check failed' });
     }
   });
 
-  // CSV Bulk Import REST endpoints
+  // ─── Session auth guard for REST endpoints ─────────────────────────────────
+  // Protects non-tRPC REST routes that handle sensitive data (CSV import, PDF export)
+  const requireSessionAuth: express.RequestHandler = async (req, res, next) => {
+    try {
+      // Skip if already authenticated via API key middleware
+      if ((req as any).apiKey) return next();
+      const user = await sdk.authenticateRequest(req);
+      if (!user) {
+        res.status(401).json({ error: 'Authentication required' });
+        return;
+      }
+      (req as any).user = user;
+      next();
+    } catch {
+      res.status(401).json({ error: 'Authentication required' });
+    }
+  };
+
+  // CSV Bulk Import REST endpoints (auth required — admin-level data ingestion)
   const { csvImportRouter } = await import('../csvImport.js');
-  app.use('/api/import', csvImportRouter);
+  app.use('/api/import', requireSessionAuth, csvImportRouter);
 
-  // Due Diligence PDF Export
+  // Due Diligence PDF Export (auth required — contains sensitive case data)
   const { ddPdfRouter } = await import('../ddPdfExport.js');
-  app.use('/api/dd-report', ddPdfRouter);
+  app.use('/api/dd-report', requireSessionAuth, ddPdfRouter);
 
-  // Performance Report PDF Export (Weekly + Monthly)
+  // Performance Report PDF Export (auth required — contains operational metrics)
   const { performanceReportPdfRouter } = await import('../performanceReportPdf.js');
-  app.use('/api/reports', performanceReportPdfRouter);
+  app.use('/api/reports', requireSessionAuth, performanceReportPdfRouter);
 
   // tRPC API
   app.use("/api/trpc", trpcLimiter);

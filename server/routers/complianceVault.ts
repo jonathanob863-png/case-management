@@ -67,7 +67,7 @@ export const complianceVaultRouter = router({
       subcategory: z.string().optional(),
       description: z.string().optional(),
       fileName: z.string(),
-      fileData: z.string(), // base64 encoded
+      fileData: z.string().max(35_000_000), // base64 encoded (~25 MB decoded)
       mimeType: z.string().optional(),
       expiryDate: z.string().optional(), // ISO date string
       expiryAlertDays: z.number().optional(),
@@ -110,7 +110,7 @@ export const complianceVaultRouter = router({
     .input(z.object({
       parentDocId: z.number(),
       fileName: z.string(),
-      fileData: z.string(),
+      fileData: z.string().max(35_000_000), // base64 (~25 MB decoded)
       mimeType: z.string().optional(),
       notes: z.string().optional(),
     }))

@@ -2710,3 +2710,17 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Optimize SOM Performance query (SQL GROUP BY region)
 - [x] Write capacity assessment report (capacity_assessment.md)
 - [x] Verify optimized queries in browser (CMS Dashboard, Team Workload, SOM Dashboard)
+
+## Pre-Publish Security & Resilience Audit (Apr 6)
+- [x] Audit authentication flow (OAuth, session cookies, JWT handling)
+- [x] Audit authorization (role-based access, admin vs user procedure gating)
+- [x] Audit tenant isolation (all queries scoped to tenantId, no cross-tenant leaks)
+- [x] Audit SQL injection vectors (raw SQL queries, parameterization)
+- [x] Audit API input validation (zod schemas, missing validations)
+- [x] Audit error handling (sensitive data in error messages, stack traces)
+- [x] Audit workflow automations (RSS polling, saved searches, scheduled tasks)
+- [x] Audit file upload/S3 security (access control, file type validation)
+- [x] Audit frontend security (XSS, CSRF, sensitive data exposure in client)
+- [x] Audit rate limiting and abuse prevention
+- [x] Fix all critical issues found (3 critical + 2 high remediated)
+- [x] Write comprehensive security audit report (TriveraCore_Pre-Publish_Audit_Report.md)

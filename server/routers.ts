@@ -269,7 +269,12 @@ export const appRouter = router({
       }),
   }),
   auth: router({
-    me: publicProcedure.query(opts => opts.ctx.user),
+    me: publicProcedure.query(opts => {
+      if (!opts.ctx.user) return null;
+      // Strip sensitive fields before sending to client
+      const { passwordHash, ...safeUser } = opts.ctx.user;
+      return safeUser;
+    }),
     /** Returns server-side auth configuration flags for the frontend. */
     config: publicProcedure.query(() => ({
       localAuthEnabled: ENV.localAuthEnabled,

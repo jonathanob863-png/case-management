@@ -35,7 +35,7 @@ export const caseEvidenceRouter = router({
       caseId: z.number(),
       caseRef: z.string(),
       fileName: z.string().min(1).max(512),
-      fileData: z.string(), // base64 encoded
+      fileData: z.string().max(35_000_000), // base64 encoded (~25 MB decoded)
       mimeType: z.string().default("application/octet-stream"),
       category: z.enum(EVIDENCE_CATEGORIES).default("other"),
       description: z.string().max(2000).optional(),
@@ -47,6 +47,16 @@ export const caseEvidenceRouter = router({
       const maxSize = 25 * 1024 * 1024; // 25 MB limit per file
       if (buffer.length > maxSize) {
         throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "File exceeds 25 MB limit" });
+      }
+      // Block dangerous executable MIME types
+      const blockedMimePatterns = ['application/x-executable', 'application/x-msdownload', 'application/x-msdos-program', 'application/x-sh', 'application/x-shellscript'];
+      const blockedExtensions = ['.exe', '.bat', '.cmd', '.com', '.msi', '.scr', '.ps1', '.sh', '.bash'];
+      if (blockedMimePatterns.some(p => input.mimeType.toLowerCase().includes(p))) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Executable file types are not allowed" });
+      }
+      const ext = input.fileName.toLowerCase().split('.').pop() ?? '';
+      if (blockedExtensions.includes('.' + ext)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: `File extension .${ext} is not allowed` });
       }
 
       const suffix = crypto.randomBytes(6).toString("hex");
