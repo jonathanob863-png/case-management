@@ -282,7 +282,7 @@ function DdrsDashboard({ onOpen, onNew }: { onOpen: (r: any) => void; onNew: () 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
         <div>
           <h1 style={{ fontSize: 24, fontWeight: 700, color: "#1a3c6e", margin: 0 }}>
-            🛡️ DDRS — Due Diligence Risk Scanner
+            🛡️ Due Diligence — Due Diligence Risk Scanner
           </h1>
           <p style={{ color: "#65676b", fontSize: 14, marginTop: 4 }}>
             4 Report Templates: Entity · Individual · Affiliations · Human Rights
@@ -331,7 +331,7 @@ function DdrsDashboard({ onOpen, onNew }: { onOpen: (r: any) => void; onNew: () 
         <div style={{ textAlign: "center", padding: 60, color: "#65676b", background: "var(--card)", borderRadius: 12, border: "1px solid #e4e6eb" }}>
           <div style={{ fontSize: 48, marginBottom: 12 }}>🛡️</div>
           <h3 style={{ margin: 0, marginBottom: 8 }}>No reports yet</h3>
-          <p style={{ margin: 0, marginBottom: 20 }}>Create your first DDRS report to get started</p>
+          <p style={{ margin: 0, marginBottom: 20 }}>Create your first Due Diligence report to get started</p>
           <button onClick={onNew} style={{ background: "#1a5fb4", color: "#fff", border: "none", borderRadius: 8, padding: "10px 20px", cursor: "pointer", fontWeight: 600 }}>
             + New Report
           </button>
@@ -652,7 +652,7 @@ function DdrsBuilder({
           {exportDocsMut.isPending ? "⏳ Exporting..." : "📄 Export to Google Docs"}
         </button>
         <button
-          onClick={() => exportToPdf("ddrs-report-content", `DDRS-${subjectName || "Report"}-${new Date().toISOString().slice(0,10)}`)}
+          onClick={() => exportToPdf("ddrs-report-content", `DDR-${subjectName || "Report"}-${new Date().toISOString().slice(0,10)}`)}
           disabled={exporting}
           style={{ padding: "8px 14px", border: "1px solid #9c5fff", borderRadius: 8, background: "transparent", color: "#9c5fff", cursor: "pointer", fontSize: 13, fontWeight: 600 }}
         >

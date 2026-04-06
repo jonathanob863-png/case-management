@@ -43,7 +43,7 @@ Training plans are automatically generated in TriveraCore based on the following
 |-------|-------------|
 | Trainee Name | The analyst being trained |
 | Role / Level | Analyst, Senior Analyst, or Specialist |
-| Tools / Modules | Which platform tools the trainee needs to learn (ORP, DDRS, IR, RA, etc.) |
+| Tools / Modules | Which platform tools the trainee needs to learn (ORP, Due Diligence, IR, RA, etc.) |
 | Trainer / Mentor | Who is supporting the trainee |
 | Plan Duration | Number of weeks (default: 1 week = 5 days) |
 | Start Date | When the training begins (must be a Monday) |
@@ -75,7 +75,7 @@ When a manager creates a training plan, the system:
 2. Calculates the total estimated training time based on the `estimatedMinutes` field of each SOP/WI.
 3. Distributes the SOPs/WIs across the available training days, respecting the daily schedule structure.
 4. Assigns foundational SOPs first (Analyst Routines, Writing Style Guide) before tool-specific SOPs.
-5. Groups related SOPs together (e.g., all DDRS types on the same day or consecutive days).
+5. Groups related SOPs together (e.g., all Due Diligence types on the same day or consecutive days).
 6. Creates a day-by-day schedule with specific SOPs/WIs assigned to each training block.
 
 ---

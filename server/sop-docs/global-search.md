@@ -30,7 +30,7 @@ Global Search queries the following data sources simultaneously:
 | RAZOR Intelligence | Title, description, indicators | `razor` |
 | SOPs & Working Instructions | Title, content, tags, category | `sop` |
 | IR Reports | Title, case reference | `ir_report` |
-| DDRS Reports | Title, case reference, sub-type | `ddrs_report` |
+| Due Diligence Reports | Title, case reference, sub-type | `ddrs_report` |
 | Online Risk Profiles | Subject name, case reference | `orp` |
 | Service Requests | Title, requester, description | `service_request` |
 | Entities | Name, jurisdiction, type | `entity` |
@@ -51,7 +51,7 @@ Results are ranked by relevance using a weighted scoring system:
 5. Press **Escape** to close the search modal.
 ---
 ## 5. Tips for Effective Searching
-- Use specific terms: "DDRS Smith" rather than just "Smith"
+- Use specific terms: "Due Diligence Smith" rather than just "Smith"
 - Search by case reference: "CS-2026-0042"
 - Search by entity name for cross-referencing
 - Results update in real-time as you type (with 300ms debounce)

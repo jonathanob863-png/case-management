@@ -24,6 +24,8 @@ export default function TdDashboard() {
   const { user } = useAuth();
   const [statusFilter, setStatusFilter] = useState("all");
   const [assigneeFilter, setAssigneeFilter] = useState("all");
+  const [areaFilter, setAreaFilter] = useState("all");
+  const [dateFilter, setDateFilter] = useState<"all"|"today"|"this_week"|"overdue">("all");
   const [addOpen, setAddOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"list"|"kanban">("list");
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -67,11 +69,35 @@ export default function TdDashboard() {
     onError: (err) => toast.error("Report failed: " + err.message),
   });
 
+  // Client-side date + area filtering
+  const filteredTasks = (tasks ?? []).filter(t => {
+    if (areaFilter !== "all" && t.areaOfFocus !== areaFilter) return false;
+    if (dateFilter === "today") {
+      return t.dueDate && new Date(t.dueDate).toDateString() === new Date().toDateString();
+    }
+    if (dateFilter === "this_week") {
+      if (!t.dueDate) return false;
+      const d = new Date(t.dueDate);
+      const now = new Date();
+      const weekStart = new Date(now); weekStart.setDate(now.getDate() - now.getDay());
+      const weekEnd = new Date(weekStart); weekEnd.setDate(weekStart.getDate() + 6);
+      return d >= weekStart && d <= weekEnd;
+    }
+    if (dateFilter === "overdue") {
+      return t.dueDate && new Date(t.dueDate) < new Date() && t.status !== "completed";
+    }
+    return true;
+  });
+
+  const startOfWeek = new Date(); startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
+  const completedThisWeek = (tasks ?? []).filter(t => t.status === "completed" && t.updatedAt && new Date(t.updatedAt) >= startOfWeek).length;
+
   const stats = {
-    total: tasks?.length ?? 0,
-    completed: tasks?.filter(t => t.status === "completed").length ?? 0,
-    inProgress: tasks?.filter(t => t.status === "in_progress").length ?? 0,
-    overdue: tasks?.filter(t => t.dueDate && new Date(t.dueDate) < new Date() && t.status !== "completed").length ?? 0,
+    total: filteredTasks.length,
+    completed: filteredTasks.filter(t => t.status === "completed").length,
+    inProgress: filteredTasks.filter(t => t.status === "in_progress").length,
+    overdue: filteredTasks.filter(t => t.dueDate && new Date(t.dueDate) < new Date() && t.status !== "completed").length,
+    completedThisWeek,
   };
 
   return (
@@ -135,11 +161,12 @@ export default function TdDashboard() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         {[
           { label: "Total Tasks", value: stats.total, color: "var(--muted-foreground)" },
           { label: "In Progress", value: stats.inProgress, color: "var(--primary)" },
           { label: "Completed", value: stats.completed, color: "#2ed573" },
+          { label: "Done This Week", value: stats.completedThisWeek, color: "#9c5fff" },
           { label: "Overdue", value: stats.overdue, color: "#ff4757" },
         ].map(s => (
           <div key={s.label} className="rounded-xl p-4 text-center" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
@@ -188,8 +215,8 @@ export default function TdDashboard() {
         </div>
       )}
 
-      {/* Filters + View toggle */}
-      <div className="flex gap-3 flex-wrap items-center">
+      {/* Filters + View toggle — sticky */}
+      <div className="flex gap-3 flex-wrap items-center sticky top-0 z-20 py-3" style={{ background: "var(--background)" }}>
         <button onClick={()=>setViewMode(v=>v==="list"?"kanban":"list")} className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium text-muted-foreground hover:text-foreground transition-colors border border-border shrink-0">
           {viewMode==="list" ? <><LayoutGrid className="w-3.5 h-3.5 mr-1"/>Kanban</> : <><List className="w-3.5 h-3.5 mr-1"/>List</>}
         </button>
@@ -212,15 +239,59 @@ export default function TdDashboard() {
             {TEAM.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
           </SelectContent>
         </Select>
+        <Select value={areaFilter} onValueChange={setAreaFilter}>
+          <SelectTrigger className="w-40"><SelectValue placeholder="All areas" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All areas</SelectItem>
+            {AREAS.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <div className="flex gap-1.5 ml-auto">
+          {(["all","today","this_week","overdue"] as const).map(d => (
+            <button key={d} onClick={() => setDateFilter(d)} className="text-xs px-3 py-1.5 rounded-full transition-colors" style={{ background: dateFilter === d ? "rgba(30,144,255,0.25)" : "rgba(30,144,255,0.06)", color: dateFilter === d ? "#60a5fa" : "#64748b", border: `1px solid ${dateFilter === d ? "rgba(30,144,255,0.4)" : "transparent"}` }}>
+              {d === "all" ? "All dates" : d === "today" ? "Due Today" : d === "this_week" ? "This Week" : "Overdue"}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Task list */}
       {!tasks ? (
         <div className="flex items-center justify-center h-32"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
-      ) : tasks.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground">
-          <CheckSquare className="w-10 h-10 mx-auto mb-3 opacity-30" />
-          <p className="text-sm">No tasks found. Add a task to get started.</p>
+      ) : filteredTasks.length === 0 ? (
+        <div className="text-center py-16 text-muted-foreground border border-dashed border-border rounded-xl bg-background">
+          <div className="w-16 h-16 rounded-full bg-card border border-border flex items-center justify-center mx-auto mb-4">
+            <CheckSquare size={28} className="opacity-40" />
+          </div>
+          <p className="text-foreground/70 font-medium mb-1">
+            {statusFilter !== "all" || assigneeFilter !== "all" || areaFilter !== "all" || dateFilter !== "all" ? "No tasks match your filters" : "No tasks yet"}
+          </p>
+          <p className="text-xs text-muted-foreground mb-4">
+            {statusFilter !== "all" || assigneeFilter !== "all" || areaFilter !== "all" || dateFilter !== "all"
+              ? "Try adjusting your filter criteria"
+              : "Create your first task to start tracking T&D activities"}
+          </p>
+          {statusFilter === "all" && assigneeFilter === "all" && areaFilter === "all" && dateFilter === "all" && (
+            <div className="flex flex-col items-center gap-3">
+              <Button size="sm" onClick={() => setAddOpen(true)} style={{ background: "linear-gradient(135deg,#1e90ff,#9c5fff)", border: "none" }}>
+                <Plus className="w-4 h-4 mr-1" /> Create First Task
+              </Button>
+              <div className="flex gap-4 mt-2">
+                <div className="text-center">
+                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center mx-auto mb-1"><List size={14} className="text-primary" /></div>
+                  <span className="text-[10px]">Track tasks</span>
+                </div>
+                <div className="text-center">
+                  <div className="w-8 h-8 rounded-lg bg-green-500/10 flex items-center justify-center mx-auto mb-1"><Bot size={14} className="text-green-500" /></div>
+                  <span className="text-[10px]">AI recaps</span>
+                </div>
+                <div className="text-center">
+                  <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center mx-auto mb-1"><LayoutGrid size={14} className="text-purple-500" /></div>
+                  <span className="text-[10px]">Kanban view</span>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       ) : viewMode==="kanban" ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
@@ -229,9 +300,9 @@ export default function TdDashboard() {
               <div className="flex items-center gap-2 mb-2">
                 <div className="w-2 h-2 rounded-full" style={{background:STATUS_COLORS[status]}}/>
                 <span className="text-xs font-semibold text-foreground">{STATUS_LABELS[status]}</span>
-                <span className="ml-auto text-xs text-muted-foreground">{tasks.filter(t=>t.status===status).length}</span>
+                <span className="ml-auto text-xs text-muted-foreground">{filteredTasks.filter(t=>t.status===status).length}</span>
               </div>
-              {tasks.filter(t=>t.status===status).map(task=>{
+              {filteredTasks.filter(t=>t.status===status).map(task=>{
                 const isOverdue=task.dueDate&&new Date(task.dueDate)<new Date()&&task.status!=="completed";
                 return (
                   <div key={task.id} className="rounded-lg p-2.5 text-xs space-y-1" style={{background:"rgba(255,255,255,0.05)",border:`1px solid ${isOverdue?"rgba(255,71,87,0.4)":"rgba(255,255,255,0.08)"}`}}>
@@ -252,7 +323,7 @@ export default function TdDashboard() {
         </div>
       ) : (
         <div className="grid gap-2">
-          {tasks.map(task => {
+          {filteredTasks.map(task => {
             const isOverdue=task.dueDate&&new Date(task.dueDate)<new Date()&&task.status!=="completed";
             const isDueToday=task.dueDate&&new Date(task.dueDate).toDateString()===new Date().toDateString()&&task.status!=="completed";
             return (

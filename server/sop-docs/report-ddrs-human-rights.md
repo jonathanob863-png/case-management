@@ -13,7 +13,7 @@
 
 ## 1. Purpose
 
-A Human Rights Due Diligence Report (DDRS-HRA) is a structured intelligence product used to assess an entity's exposure to human rights risks across its operations, supply chain, and business relationships. It is produced when an organisation needs to evaluate compliance with international human rights standards, identify potential human rights abuses, and assess reputational and legal risk. The report is produced within TriveraCore using the DDRS module with the HRSA Entity (Human Rights) report type selected.
+A Human Rights Due Diligence Report (DDRS-HRA) is a structured intelligence product used to assess an entity's exposure to human rights risks across its operations, supply chain, and business relationships. It is produced when an organisation needs to evaluate compliance with international human rights standards, identify potential human rights abuses, and assess reputational and legal risk. The report is produced within TriveraCore using the Due Diligence module with the HRSA Entity (Human Rights) report type selected.
 
 ---
 
@@ -43,7 +43,7 @@ Raise a DDRS-HRA when:
 - A periodic review of an existing relationship requires human rights reassessment.
 - Regulatory requirements mandate human rights due diligence (e.g., Modern Slavery Act, EU Corporate Sustainability Due Diligence Directive).
 
-Do not raise a DDRS-HRA for:
+Do not raise a Due Diligence-HRA for:
 - General corporate background checks (use DDRS-Entity).
 - Individual person assessments (use DDRS-Individual).
 - Affiliation mapping without a human rights focus (use DDRS-Affiliations).
@@ -182,7 +182,7 @@ Click the checkbox next to each section header as you complete it. The progress 
 
 ## 7. Workflow and Review Process
 
-The DDRS-HRA follows the standard DDRS case workflow: Requested, GDPR Confirmed, Assigned, Research, Sanctions Check, Adverse Media, Drafting, QC Review, Delivered.
+The Due Diligence-HRA follows the standard DDRS case workflow: Requested, GDPR Confirmed, Assigned, Research, Sanctions Check, Adverse Media, Drafting, QC Review, Delivered.
 
 ### 7.1 Review Checklist
 
@@ -217,7 +217,7 @@ The DDRS-HRA follows the standard DDRS case workflow: Requested, GDPR Confirmed,
 
 ## 10. Related Documents
 
-- SOP: Due Diligence Report — Individual (DDRS-IND)
+- SOP: Due Diligence Report — Individual (Due Diligence-IND)
 - SOP: Due Diligence Report — Entity (DDRS-ENT)
 - SOP: Due Diligence Report — Affiliations (DDRS-AFF)
 - SOP: Online Risk Profile (ORP)

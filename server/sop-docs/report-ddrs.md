@@ -161,7 +161,7 @@ Before submitting to a reviewer:
 5. Check for spelling, grammar, and formatting consistency.
 
 ### 6.2 Peer Review
-A second analyst must review all DDRS reports rated **Medium** or above:
+A second analyst must review all Due Diligence reports rated **Medium** or above:
 1. Reviewer checks source citations are valid and accessible.
 2. Reviewer confirms the risk rating is appropriate.
 3. Reviewer checks the recommendations are clear and actionable.
@@ -188,7 +188,7 @@ All **High** and **Critical** rated reports require sign-off from a Senior Analy
 - **Accuracy:** All personal data must be accurate and current. Note the date of each check.
 - **Data Minimisation:** Include only data necessary for the stated purpose. Do not include irrelevant personal information.
 - **Purpose Limitation:** The report may only be used for the stated purpose. Do not repurpose without a new lawful basis assessment.
-- **Retention:** DDRS reports are retained for 5 years, then securely deleted or anonymised.
+- **Retention:** Due Diligence reports are retained for 5 years, then securely deleted or anonymised.
 - **Subject Rights:** If the data subject requests access to the report, escalate to the DPO immediately. Do not share the report directly.
 
 ---

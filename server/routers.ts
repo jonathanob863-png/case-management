@@ -83,6 +83,7 @@ import { trainingQuizRouter } from "./routers/trainingQuiz";
 import { projectsRouter } from "./routers/projects";
 import { domainManagementRouter } from "./routers/domainManagement";
 import { mcpSecurityRouter } from "./routers/mcpSecurity";
+import { caseEvidenceRouter } from "./routers/caseEvidence";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -188,6 +189,7 @@ export const appRouter = router({
   projects: projectsRouter,
   domainManagement: domainManagementRouter,
   mcpSecurity: mcpSecurityRouter,
+  caseEvidence: caseEvidenceRouter,
   // ── Admin: user management ─────────────────────────────────────────────────
   admin: router({
     // ── Report Scheduling ─────────────────────────────────────────────────────
@@ -2345,9 +2347,9 @@ export const appRouter = router({
           if (val && typeof val === 'string' && val.trim()) findingsArr.push(`**${key}:**\n${val}`);
         }
         const importedFindings = findingsArr.length > 0
-          ? `## Imported from DDRS ${ddrs.reportRef}\n\n${findingsArr.join('\n\n')}`
+          ? `## Imported from Due Diligence ${ddrs.reportRef}\n\n${findingsArr.join('\n\n')}`
           : '';
-        const basisText = `Investigation initiated based on DDRS ${ddrs.reportRef} (${ddrs.ddrsType}) for subject: ${ddrs.subjectName}. Risk rating: ${ddrs.riskRating ?? 'Unrated'}.`;
+        const basisText = `Investigation initiated based on Due Diligence ${ddrs.reportRef} (${ddrs.ddrsType}) for subject: ${ddrs.subjectName}. Risk rating: ${ddrs.riskRating ?? 'Unrated'}.`;
         const updateData: any = {
           caseName: `[DDRS Import] ${ddrs.subjectName}`,
           basisOfInvestigation: basisText,
@@ -2386,7 +2388,7 @@ export const appRouter = router({
       }),
   }),
 
-  // ─── DDRS REPORTS ───────────────────────────────────────────────────────────
+  // ─── DUE DILIGENCE REPORTS ───────────────────────────────────────────────────────────
   ddrs: router({
     list: protectedProcedure
       .input(z.object({ search: z.string().optional(), ddrsType: z.enum(['individual','entity','affiliations','human_rights']).optional() }))
@@ -2711,7 +2713,7 @@ export const appRouter = router({
 
   // ─── AGENTIC AI: Report Orchestrators ────────────────────────────────────────
   aiReport: router({
-    // Auto-generate DDRS narrative from subject data
+    // Auto-generate Due Diligence narrative from subject data
     generateDdrsNarrative: protectedProcedure
       .input(z.object({
         subjectName: z.string().max(1024),
@@ -2724,7 +2726,7 @@ export const appRouter = router({
         const resp = await invokeLLM({
           messages: [
             { role: "system", content: "You are a senior due diligence analyst. Generate a professional, structured due diligence report narrative. Include: Executive Summary, Subject Background, Adverse Media Findings, Regulatory & Legal Findings, Reputational Risk Assessment, and Recommendations. Use formal investigative language. Do not fabricate specific facts — note where further research is required." },
-            { role: "user", content: `Subject: ${input.subjectName}\nCompany: ${input.company ?? "Unknown"}\nRegion: ${input.region ?? "Unknown"}\nReport Type: ${input.reportType ?? "Standard DDRS"}\n\nExisting Findings:\n${input.existingFindings ?? "No prior findings provided. Generate a template narrative with placeholder sections."}` },
+            { role: "user", content: `Subject: ${input.subjectName}\nCompany: ${input.company ?? "Unknown"}\nRegion: ${input.region ?? "Unknown"}\nReport Type: ${input.reportType ?? "Standard Due Diligence"}\n\nExisting Findings:\n${input.existingFindings ?? "No prior findings provided. Generate a template narrative with placeholder sections."}` },
           ],
         });
         return { narrative: String(resp.choices?.[0]?.message?.content ?? "") };

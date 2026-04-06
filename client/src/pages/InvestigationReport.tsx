@@ -153,7 +153,7 @@ export default function InvestigationReport() {
         setReport(prev => ({ ...prev, ...data }));
         setShowDdrsImport(false);
         setSelectedDdrsId(null);
-        toast.success("DDRS findings imported into this report");
+        toast.success("Due Diligence findings imported into this report");
       }
     },
     onError: (err) => toast.error("Import failed: " + err.message),
@@ -457,19 +457,19 @@ export default function InvestigationReport() {
     );
   }
 
-  // ─── DDRS Import Dialog ──────────────────────────────────────────────────────
+  // ─── Due Diligence Import Dialog ──────────────────────────────────────────────────────
   const ddrsImportDialog = showDdrsImport && (
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
       <div className="bg-card border border-border rounded-xl w-full max-w-2xl max-h-[80vh] flex flex-col">
         <div className="flex items-center justify-between px-5 py-3 border-b border-border">
-          <h2 className="text-base font-semibold text-foreground">Import from DDRS Report</h2>
+          <h2 className="text-base font-semibold text-foreground">Import from Due Diligence Report</h2>
           <Button variant="ghost" size="sm" onClick={() => { setShowDdrsImport(false); setSelectedDdrsId(null); }}>
             <X className="w-4 h-4" />
           </Button>
         </div>
         <div className="flex-1 overflow-y-auto p-4 space-y-2">
           {ddrsReports.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-8">No DDRS reports found</p>
+            <p className="text-sm text-muted-foreground text-center py-8">No Due Diligence reports found</p>
           ) : (
             ddrsReports.map((d: any) => (
               <div
@@ -583,7 +583,7 @@ export default function InvestigationReport() {
             className="border-amber-500/30 text-amber-400 hover:bg-amber-500/10"
           >
             <ArrowDownToLine className="w-4 h-4 mr-2" />
-            Import from DDRS
+            Import from Due Diligence
           </Button>
         </div>
       </div>

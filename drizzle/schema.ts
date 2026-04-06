@@ -2272,3 +2272,31 @@ export const projectTasks = mysqlTable("project_tasks", {
 });
 export type ProjectTask = typeof projectTasks.$inferSelect;
 export type InsertProjectTask = typeof projectTasks.$inferInsert;
+
+// ─── CASE EVIDENCE FILES ──────────────────────────────────────────────────────
+export const caseEvidenceFiles = mysqlTable("case_evidence_files", {
+  id: int("id").autoincrement().primaryKey(),
+  caseId: int("caseId").notNull(),
+  caseRef: varchar("caseRef", { length: 64 }).notNull(),
+  fileName: varchar("fileName", { length: 512 }).notNull(),
+  fileKey: varchar("fileKey", { length: 1024 }).notNull(),
+  fileUrl: varchar("fileUrl", { length: 2048 }).notNull(),
+  fileSize: int("fileSize").default(0),
+  mimeType: varchar("mimeType", { length: 128 }).default("application/octet-stream"),
+  category: mysqlEnum("category", [
+    "witness_statement", "cctv_footage", "email_correspondence", "financial_record",
+    "identity_document", "contract", "screenshot", "audio_recording",
+    "forensic_report", "legal_document", "other"
+  ]).default("other"),
+  description: text("description"),
+  classification: mysqlEnum("classification", [
+    "UNCLASSIFIED", "RESTRICTED", "CONFIDENTIAL", "SECRET"
+  ]).default("RESTRICTED"),
+  uploadedById: varchar("uploadedById", { length: 128 }).notNull(),
+  uploadedByName: varchar("uploadedByName", { length: 256 }).notNull(),
+  isoAuditId: int("isoAuditId"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  deletedAt: timestamp("deletedAt"),
+});
+export type CaseEvidenceFile = typeof caseEvidenceFiles.$inferSelect;
+export type InsertCaseEvidenceFile = typeof caseEvidenceFiles.$inferInsert;

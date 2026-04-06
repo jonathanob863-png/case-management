@@ -243,7 +243,7 @@ Reports are delivered through the portal notification and download system. They 
 ## 13. Related Documents
 
 - SOP: Online Risk Profile (ORP)
-- SOP: Due Diligence Report — Individual (DDRS-IND)
+- SOP: Due Diligence Report — Individual (Due Diligence-IND)
 - SOP: Due Diligence Report — Entity (DDRS-ENT)
 - SOP: Case Management
 - SOP: Risk Assessment (RA)

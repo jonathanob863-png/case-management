@@ -18,7 +18,7 @@ import SopDownloadButton from "@/components/SopDownloadButton";
 
 const CATEGORY_META: Record<string, { label: string; icon: React.ReactNode; color: string; desc: string }> = {
   case: { label: "Case Templates", icon: <FolderOpen size={16} />, color: "text-blue-400", desc: "Service request & case type definitions with SLAs, PHC, and search requirements" },
-  report: { label: "Report Templates", icon: <FileText size={16} />, color: "text-emerald-400", desc: "Structured report section layouts for IR, DDRS, ORP, RA, FinCrime, Crypto" },
+  report: { label: "Report Templates", icon: <FileText size={16} />, color: "text-emerald-400", desc: "Structured report section layouts for IR, Due Diligence, ORP, RA, FinCrime, Crypto" },
   playbook: { label: "IR Playbooks", icon: <Shield size={16} />, color: "text-red-400", desc: "Incident response playbooks with MITRE ATT&CK mapping and step-by-step procedures" },
   review: { label: "Review Templates", icon: <ClipboardList size={16} />, color: "text-purple-400", desc: "Periodic intelligence review structures for country, subject, topic, and incident reviews" },
   search: { label: "Search Configs", icon: <Search size={16} />, color: "text-cyan-400", desc: "OSINT and monitoring search configurations and saved queries" },
@@ -405,7 +405,7 @@ function TemplateEditDialog({ template, category, onSave, onClose, isPending }: 
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Service Type</label>
-              <Input value={serviceType} onChange={e => setServiceType(e.target.value)} className="bg-card border-border text-sm" placeholder="IR, DDRS, ORP, RA..." />
+              <Input value={serviceType} onChange={e => setServiceType(e.target.value)} className="bg-card border-border text-sm" placeholder="IR, Due Diligence, ORP, RA..." />
             </div>
           </div>
           <div>
@@ -504,7 +504,7 @@ function TemplateCreateDialog({ defaultCategory, onCreate, onClose, isPending }:
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Service Type</label>
-              <Input value={serviceType} onChange={e => setServiceType(e.target.value)} className="bg-card border-border text-sm" placeholder="e.g. IR, DDRS, ORP..." />
+              <Input value={serviceType} onChange={e => setServiceType(e.target.value)} className="bg-card border-border text-sm" placeholder="e.g. IR, Due Diligence, ORP..." />
             </div>
           </div>
           <div>

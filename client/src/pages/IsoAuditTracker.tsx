@@ -1398,7 +1398,7 @@ function SopsReferenceTab() {
     {
       key: "reports-dashboard",
       title: "Reports Dashboard — SOP & Working Instructions",
-      description: "Report generation procedures for DDRS, ORP, IR, RA, FCR, and Crypto reports. Provides audit trail evidence for reporting obligations.",
+      description: "Report generation procedures for Due Diligence, ORP, IR, RA, FCR, and Crypto reports. Provides audit trail evidence for reporting obligations.",
       standards: ["GDPR Art.33", "DORA Art.19"],
       color: S.danger,
     },

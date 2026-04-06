@@ -239,7 +239,7 @@ const WORKSPACES: WorkspaceDef[] = [
       { icon: Database,     label: "Country Risk Register", path: "/country-risk" },
       { icon: Search,       label: "Search Builder",       path: "/search-builder" },
       { icon: FileText,     label: "Investigation Report", path: "/investigation-report" },
-      { icon: FileText,     label: "DDRS Report",          path: "/ddrs-report" },
+      { icon: FileText,     label: "Due Diligence Report",          path: "/ddrs-report" },
       { icon: FileText,     label: "Risk Assessment",      path: "/risk-assessment" },
     ],
   },

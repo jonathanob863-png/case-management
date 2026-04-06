@@ -119,7 +119,7 @@ const MODULE_ADDONS = [
 const REPORT_PRICES = [
   { type: "ORP", name: "Operational Risk Profile", desc: "Comprehensive threat and risk assessment for an individual or entity", gbp: 750 },
   { type: "IR", name: "Incident Investigation Report", desc: "Structured investigation report with timeline, findings, and recommendations", gbp: 1250 },
-  { type: "DDRS", name: "Due Diligence Report (Standard)", desc: "Background screening — individual, entity, or affiliation", gbp: 950 },
+  { type: "Due Diligence", name: "Due Diligence Report (Standard)", desc: "Background screening — individual, entity, or affiliation", gbp: 950 },
   { type: "DDRE", name: "Due Diligence Report (Enhanced)", desc: "In-depth due diligence with financial, reputational, and network analysis", gbp: 2500 },
   { type: "RA", name: "Risk Assessment", desc: "Event, travel, or location risk assessment with mitigation guidance", gbp: 820 },
   { type: "ERA/TRA", name: "Event / Travel Risk Assessment", desc: "Pre-event or travel intelligence briefing with threat landscape", gbp: 690 },

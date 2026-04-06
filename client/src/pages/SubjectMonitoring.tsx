@@ -393,7 +393,7 @@ export default function SubjectMonitoring() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">Subject Monitoring</h1>
-          <p className="text-muted-foreground text-sm mt-1">Automated sentiment monitoring for individuals and organisations — linked to ORP, DDRS, and Case Management</p>
+          <p className="text-muted-foreground text-sm mt-1">Automated sentiment monitoring for individuals and organisations — linked to ORP, Due Diligence, and Case Management</p>
         </div>
         <CreateProfileDialog onSuccess={refetch} />
       </div>

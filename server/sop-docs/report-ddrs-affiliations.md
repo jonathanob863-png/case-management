@@ -38,7 +38,7 @@ This SOP applies to all analysts responsible for conducting affiliation-based du
 Raise a DDRS-AFF when:
 - A subject's network of connections needs to be formally mapped and assessed.
 - An individual or entity has been flagged for potential links to sanctioned, debarred, or controversial parties.
-- A DDRS-Individual or DDRS-Entity report has identified affiliations that require deeper investigation.
+- A Due Diligence-Individual or DDRS-Entity report has identified affiliations that require deeper investigation.
 - A client requests a dedicated affiliation mapping exercise.
 - A periodic review identifies new or changed affiliations that require assessment.
 
@@ -163,7 +163,7 @@ Click the checkbox next to each section header as you complete it. The progress 
 
 ## 7. Workflow and Review Process
 
-The DDRS-AFF follows the standard DDRS case workflow: Requested, GDPR Confirmed, Assigned, Research, Sanctions Check, Adverse Media, Drafting, QC Review, Delivered.
+The Due Diligence-AFF follows the standard DDRS case workflow: Requested, GDPR Confirmed, Assigned, Research, Sanctions Check, Adverse Media, Drafting, QC Review, Delivered.
 
 ### 7.1 Review Checklist
 
@@ -197,7 +197,7 @@ The DDRS-AFF follows the standard DDRS case workflow: Requested, GDPR Confirmed,
 
 ## 10. Related Documents
 
-- SOP: Due Diligence Report — Individual (DDRS-IND)
+- SOP: Due Diligence Report — Individual (Due Diligence-IND)
 - SOP: Due Diligence Report — Entity (DDRS-ENT)
 - SOP: Due Diligence Report — Human Rights (DDRS-HRA)
 - SOP: Online Risk Profile (ORP)

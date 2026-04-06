@@ -28,7 +28,7 @@ Templates contain pre-defined sections based on the product type:
 |---------|-------------|
 | ORP | Subject Overview, Social Media, Digital Footprint, Risk Assessment |
 | IR | Executive Summary, Methodology, Findings, Analysis, Recommendations |
-| DDRS | Subject Profile, Sanctions Check, Adverse Media, Corporate Records, Risk Rating |
+| Due Diligence | Subject Profile, Sanctions Check, Adverse Media, Corporate Records, Risk Rating |
 ---
 ## 4. Search Builder
 1. When a report is launched, the Search Builder auto-configures based on the template's search requirements.

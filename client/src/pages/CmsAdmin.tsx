@@ -819,7 +819,7 @@ export default function CmsAdmin() {
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground">Service Type</Label>
-                <Input value={tplForm.serviceType} onChange={e => setTplForm(f => ({ ...f, serviceType: e.target.value }))} placeholder="e.g. DDRS" className="mt-1 bg-background border-border text-foreground" />
+                <Input value={tplForm.serviceType} onChange={e => setTplForm(f => ({ ...f, serviceType: e.target.value }))} placeholder="e.g. Due Diligence" className="mt-1 bg-background border-border text-foreground" />
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground">Default Priority</Label>

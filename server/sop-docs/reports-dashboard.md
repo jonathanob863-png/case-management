@@ -88,7 +88,7 @@ Before any report is finalised:
 
 | Report Type | Retention Period |
 |------------|-----------------|
-| DDRS | 5 years |
+| Due Diligence | 5 years |
 | ORP | 3 years |
 | IR | 7 years |
 | RA | 5 years |

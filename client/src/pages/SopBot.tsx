@@ -330,7 +330,7 @@ export default function SopBot() {
   const [tagFilter, setTagFilter] = useState("");
   const [historyForSopId, setHistoryForSopId] = useState<number | null>(null);
   const [form, setForm] = useState({ title: "", category: "", content: "", tags: "", driveUrl: "", version: "", owner: "" });
-  const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
+  const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set(CATEGORIES));
 
   const { data: sops, refetch } = trpc.sop.list.useQuery({ search: search || undefined, category: category === "all" ? undefined : category });
   const createMut = trpc.sop.create.useMutation({ onSuccess: () => { refetch(); setAddOpen(false); setForm({ title: "", category: "", content: "", tags: "", driveUrl: "", version: "", owner: "" }); toast.success("SOP added"); } });
@@ -447,6 +447,10 @@ export default function SopBot() {
 
   const totalCount = filteredSops.length;
   const categoriesWithSops = Object.entries(groupedSops).filter(([, list]) => list.length > 0);
+
+  // Auto-expand categories when search/tag/status filter is active
+  const hasActiveFilter = !!(search || tagFilter || statusFilter !== "all");
+  const isCategoryCollapsed = (cat: string) => hasActiveFilter ? false : collapsedCategories.has(cat);
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
@@ -591,55 +595,85 @@ export default function SopBot() {
         )}
       </div>
 
-      {/* Search & filter bar */}
-      <div className="flex gap-3 flex-wrap">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Search SOPs..." className="pl-9" value={search} onChange={e => setSearch(e.target.value)} />
+      {/* Search & filter bar — sticky */}
+      <div className="sticky top-0 z-20 py-3 space-y-3" style={{ background: "var(--background)" }}>
+        <div className="flex gap-3 flex-wrap">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input placeholder="Search SOPs..." className="pl-9" value={search} onChange={e => setSearch(e.target.value)} />
+          </div>
+          <Select value={category} onValueChange={setCategory}>
+            <SelectTrigger className="w-44"><SelectValue placeholder="All categories" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All categories</SelectItem>
+              {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </div>
-        <Select value={category} onValueChange={setCategory}>
-          <SelectTrigger className="w-44"><SelectValue placeholder="All categories" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All categories</SelectItem>
-            {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      </div>
 
-      {/* Tags row */}
-      {allTags.length > 0 && (
-        <div className="flex gap-1.5 flex-wrap items-center">
-          <Tag className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-          {tagFilter && <button onClick={() => setTagFilter("")} className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground hover:text-foreground">✕ Clear</button>}
-          {allTags.map(tag => (
-            <button key={tag} onClick={() => setTagFilter(tf => tf === tag ? "" : tag)} className="text-xs px-2 py-0.5 rounded-full transition-colors" style={{ background: tagFilter === tag ? "rgba(30,144,255,0.25)" : "rgba(30,144,255,0.08)", color: "var(--primary)", border: `1px solid ${tagFilter === tag ? "rgba(30,144,255,0.5)" : "transparent"}` }}>{tag}</button>
+        {/* Tags row */}
+        {allTags.length > 0 && (
+          <div className="flex gap-1.5 flex-wrap items-center">
+            <Tag className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+            {tagFilter && <button onClick={() => setTagFilter("")} className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground hover:text-foreground">✕ Clear</button>}
+            {allTags.map(tag => (
+              <button key={tag} onClick={() => setTagFilter(tf => tf === tag ? "" : tag)} className="text-xs px-2 py-0.5 rounded-full transition-colors" style={{ background: tagFilter === tag ? "rgba(30,144,255,0.25)" : "rgba(30,144,255,0.08)", color: "var(--primary)", border: `1px solid ${tagFilter === tag ? "rgba(30,144,255,0.5)" : "transparent"}` }}>{tag}</button>
+            ))}
+          </div>
+        )}
+
+        {/* Status filter */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-xs text-muted-foreground">Status:</span>
+          {(["all","draft","in_review","approved"] as const).map(s => (
+            <button key={s} onClick={() => setStatusFilter(s)} className="text-xs px-3 py-1 rounded-full transition-colors" style={{ background: statusFilter === s ? "rgba(30,144,255,0.25)" : "rgba(30,144,255,0.06)", color: statusFilter === s ? "#60a5fa" : "#64748b", border: `1px solid ${statusFilter === s ? "rgba(30,144,255,0.4)" : "transparent"}` }}>
+              {s === "all" ? "All" : s === "draft" ? "Draft" : s === "in_review" ? "In Review" : "Approved"}
+            </button>
           ))}
         </div>
-      )}
-
-      {/* Status filter */}
-      <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-xs text-muted-foreground">Status:</span>
-        {(["all","draft","in_review","approved"] as const).map(s => (
-          <button key={s} onClick={() => setStatusFilter(s)} className="text-xs px-3 py-1 rounded-full transition-colors" style={{ background: statusFilter === s ? "rgba(30,144,255,0.25)" : "rgba(30,144,255,0.06)", color: statusFilter === s ? "#60a5fa" : "#64748b", border: `1px solid ${statusFilter === s ? "rgba(30,144,255,0.4)" : "transparent"}` }}>
-            {s === "all" ? "All" : s === "draft" ? "Draft" : s === "in_review" ? "In Review" : "Approved"}
-          </button>
-        ))}
       </div>
 
       {/* ── Categorised SOP Grid ─────────────────────────────────────────────── */}
       {!sops ? (
         <div className="flex items-center justify-center h-32"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
       ) : filteredSops.length === 0 ? (
-        <div className="text-center py-16 text-muted-foreground">
-          <BookOpen className="w-10 h-10 mx-auto mb-3 opacity-30" />
-          <p className="text-sm">No SOPs found. Add your first SOP to get started.</p>
+        <div className="text-center py-16 text-muted-foreground border border-dashed border-border rounded-xl bg-background">
+          <div className="w-16 h-16 rounded-full bg-card border border-border flex items-center justify-center mx-auto mb-4">
+            <BookOpen size={28} className="opacity-40" />
+          </div>
+          <p className="text-foreground/70 font-medium mb-1">
+            {search || category !== "all" || tagFilter || statusFilter !== "all" ? "No SOPs match your filters" : "No SOPs yet"}
+          </p>
+          <p className="text-xs text-muted-foreground mb-4">
+            {search || category !== "all" || tagFilter || statusFilter !== "all"
+              ? "Try adjusting your search, category, or status filters"
+              : "Create your first SOP to build your team's knowledge base"}
+          </p>
+          {!(search || category !== "all" || tagFilter || statusFilter !== "all") && (
+            <div className="flex flex-col items-center gap-3">
+              <p className="text-xs text-muted-foreground max-w-sm">SOPs are auto-seeded on server startup. If you're seeing this, the seed data may not have loaded yet. Try refreshing the page.</p>
+              <div className="flex gap-4 mt-2">
+                <div className="text-center">
+                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center mx-auto mb-1"><BookOpen size={14} className="text-primary" /></div>
+                  <span className="text-[10px]">85 SOPs</span>
+                </div>
+                <div className="text-center">
+                  <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center mx-auto mb-1"><span className="text-sm">🤖</span></div>
+                  <span className="text-[10px]">AI chat</span>
+                </div>
+                <div className="text-center">
+                  <div className="w-8 h-8 rounded-lg bg-green-500/10 flex items-center justify-center mx-auto mb-1"><span className="text-sm">📋</span></div>
+                  <span className="text-[10px]">8 categories</span>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <div className="space-y-4">
           {categoriesWithSops.map(([cat, sopList]) => {
             const catInfo = CATEGORY_ICONS[cat] || CATEGORY_ICONS["General"];
-            const isCollapsed = collapsedCategories.has(cat);
+            const isCollapsed = isCategoryCollapsed(cat);
             return (
               <div key={cat} className="rounded-xl overflow-hidden" style={{ border: `1px solid ${catInfo.color}20` }}>
                 {/* Category header */}
@@ -654,6 +688,7 @@ export default function SopBot() {
                     <span className="text-[10px] ml-2 text-muted-foreground">{sopList.length} document{sopList.length !== 1 ? 's' : ''}</span>
                   </div>
                   {isCollapsed ? <ChevronRight className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+                  {isCollapsed && <span className="text-[10px] text-muted-foreground ml-2">Click to expand</span>}
                 </button>
                 {/* SOP cards grid */}
                 {!isCollapsed && (

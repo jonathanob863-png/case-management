@@ -41,7 +41,7 @@ This SOP applies to all team members involved in producing or contributing to th
 2. Click **+ Generate Recap**.
 3. Select the week period (defaults to the current week, Monday to Friday).
 4. The system automatically pulls:
-   - **Completed reports** — count and type breakdown (ORP, DDRS, IR, RA, FCR, Crypto).
+   - **Completed reports** — count and type breakdown (ORP, Due Diligence, IR, RA, FCR, Crypto).
    - **Cases opened and closed** — with case type breakdown.
    - **RAZOR items published** — count and category breakdown.
    - **Monitoring alerts triaged** — count and priority breakdown.

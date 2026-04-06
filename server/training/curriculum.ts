@@ -125,7 +125,7 @@ This is the core of the intelligence function. The analyst evaluates the collect
 
 ### Phase 5 — Dissemination
 The intelligence product is delivered to the requester in a format appropriate to their needs. This may be:
-- A written report (ORP, IR, DDRS, RA)
+- A written report (ORP, IR, Due Diligence, RA)
 - A verbal briefing
 - A dashboard update
 - An alert or escalation
@@ -594,7 +594,7 @@ Every case must contain:
 |-------------|-------------|------------------|
 | Online Risk Profile (ORP) | 5 business days | 48 hours |
 | Investigation Report (IR) | 10 business days | 72 hours |
-| Due Diligence (DDRS) | 5 business days | 48 hours |
+| Due Diligence (Due Diligence) | 5 business days | 48 hours |
 | Financial Crime (FinCrime) | 7 business days | 72 hours |
 | Risk Assessment (RA) | 7 business days | 72 hours |
 | GDPR DSAR | 30 calendar days (statutory) | 30 calendar days |
@@ -703,7 +703,7 @@ Escalate to your manager or supervisor if:
   },
 
   // ═══════════════════════════════════════════════════════════════════
-  // WEEK 2 — CORE REPORTS: ORP AND DDRS
+  // WEEK 2 — CORE REPORTS: ORP AND Due Diligence
   // ═══════════════════════════════════════════════════════════════════
 
   {
@@ -902,11 +902,11 @@ Before submitting for QC review:
     id: "w2m2",
     weekNumber: 2,
     moduleNumber: 2,
-    title: "Due Diligence Report (DDRS) — Corporate Structure, Sanctions, and Risk Assessment",
+    title: "Due Diligence Report (Due Diligence) — Corporate Structure, Sanctions, and Risk Assessment",
     estimatedMinutes: 65,
     videoUrl: "https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/financial_inv_a900018d.mp4",
     content: `
-# Module 2.2 — Due Diligence Report (DDRS)
+# Module 2.2 — Due Diligence Report (Due Diligence)
 
 ## Learning Objectives
 - Understand the purpose and scope of a DDRS
@@ -925,7 +925,7 @@ A DDRS answers: *"Is this organisation or individual who they say they are, and 
 
 ---
 
-## 2. When to Raise a DDRS
+## 2. When to Raise a Due Diligence
 
 Raise a DDRS when:
 - A new vendor, supplier, or third-party partner is being onboarded
@@ -1033,7 +1033,7 @@ State clearly:
     quiz: [
       {
         id: "w2m2q1",
-        question: "When should you complete sanctions screening in a DDRS?",
+        question: "When should you complete sanctions screening in a Due Diligence?",
         options: [
           "After completing all other research sections",
           "Before any other research — it is the most critical step",
@@ -1135,7 +1135,7 @@ Raise an IR when:
 
 **Do NOT raise an IR for:**
 - Routine monitoring alerts (use Monitoring Escalation)
-- Standard due diligence checks (use DDRS)
+- Standard due diligence checks (use Due Diligence)
 - Informal enquiries that do not meet the threshold for formal investigation
 
 ---
@@ -3036,7 +3036,7 @@ Based on the information provided, outline your collection plan:
 The request involves research on a named individual (the founder). What steps must you take before beginning research? What lawful basis would you document, and why?
 
 **Part 4 — Output Planning (150–200 words)**
-- What type of report would you produce (ORP, DDRS, IR, RA)?
+- What type of report would you produce (ORP, Due Diligence, IR, RA)?
 - What would the executive summary of your report look like?
 - What SLA would you apply, and why?
 
@@ -3073,7 +3073,7 @@ The request involves research on a named individual (the founder). What steps mu
 - **Needs Improvement (0–12):** Incorrect lawful basis or compliance steps missing or incorrect.
 
 ### Part 4 — Output Planning (25 points)
-- **Excellent (23–25):** Appropriate report type (DDRS for entity + ORP for individual, or combined). Executive summary structure is correct (risk rating, key findings, recommendation). SLA is appropriate and justified.
+- **Excellent (23–25):** Appropriate report type (Due Diligence for entity + ORP for individual, or combined). Executive summary structure is correct (risk rating, key findings, recommendation). SLA is appropriate and justified.
 - **Good (18–22):** Appropriate report type. Executive summary mostly correct. SLA is reasonable.
 - **Satisfactory (13–17):** Report type is acceptable. Executive summary is incomplete. SLA is present but not justified.
 - **Needs Improvement (0–12):** Inappropriate report type, or executive summary and SLA are missing or incorrect.
@@ -3082,10 +3082,10 @@ The request involves research on a named individual (the founder). What steps mu
   {
     id: "pa-w2",
     weekNumber: 2,
-    title: "Week 2 Assignment — ORP and DDRS Methodology",
+    title: "Week 2 Assignment — ORP and Due Diligence Methodology",
     scenarioType: "Core Reports",
     brief: `
-# Week 2 Practice Assignment — ORP and DDRS Methodology
+# Week 2 Practice Assignment — ORP and Due Diligence Methodology
 
 **Time allowed:** 3 hours  
 **Submission format:** Structured report (800–1,200 words)

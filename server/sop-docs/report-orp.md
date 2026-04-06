@@ -38,7 +38,7 @@ This SOP applies to all analysts within the Security Operations team who are res
 Raise an ORP when:
 - A subject requires a focused digital footprint assessment
 - Reputational risk from online content needs to be quantified
-- A DDRS requires supplementary digital intelligence
+- A Due Diligence requires supplementary digital intelligence
 - A monitoring alert has identified significant online activity requiring formal assessment
 - A subject is being assessed for a public-facing or sensitive role
 - A client requests an assessment of their own digital exposure
@@ -236,7 +236,7 @@ The ORP module includes an automatic time tracker. The timer starts when you ope
 
 ## 13. Related Documents
 
-- SOP: Due Diligence Report — Individual (DDRS-IND)
+- SOP: Due Diligence Report — Individual (Due Diligence-IND)
 - SOP: Due Diligence Report — Entity (DDRS-ENT)
 - SOP: Monitoring Searches
 - SOP: Case Management

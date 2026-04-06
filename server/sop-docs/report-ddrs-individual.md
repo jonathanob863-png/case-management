@@ -150,7 +150,7 @@ Set the overall risk rating using the dropdown:
 
 ## 7. Workflow and Review Process
 
-The DDRS-IND follows the standard DDRS workflow:
+The Due Diligence-IND follows the standard DDRS workflow:
 
 | Stage | Description |
 |-------|-------------|
@@ -211,7 +211,7 @@ Reports are delivered through the portal. They are not emailed directly.
 
 ## 11. Related Documents
 
-- SOP: Due Diligence Report — Entity (DDRS-ENT)
+- SOP: Due Diligence Report — Entity (Due Diligence-ENT)
 - SOP: Due Diligence Report — Affiliations (DDRS-AFF)
 - SOP: Due Diligence Report — Human Rights (DDRS-HRA)
 - SOP: Online Risk Profile (ORP)

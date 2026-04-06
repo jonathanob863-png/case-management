@@ -2563,3 +2563,61 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Wrote 18 new SOP docs covering all missing features (gdpr-compliance-gate, domain-management, global-search, workflow-stages, stream-view, location-monitor, subject-monitoring, jml-tracker, entity-graph, custom-dashboard, regulatory-monitor, gdpr-compliance, iso-27009, mcp-security, data-classification, requester-portal, tenant-admin, case-workflow)
 - [x] Total SOP docs: 85 (up from 67). Auto-seeded on server restart via seedSops.ts
 - [x] All 305 tests passing, 0 TypeScript errors
+
+## Major Improvements Sprint (Apr 6 2026)
+
+### Rename DDRS → Due Diligence Report
+- [x] Rename all display text from DDRS to "Due Diligence Report" (121+ lines across 53 files)
+- [x] Keep internal code identifiers as `ddrs` for stability
+- [x] Route paths kept as /ddrs (URL doesn't matter, display text is correct)
+- [x] Updated SOP docs referencing DDRS
+
+### Genericise Investigation Report Dropdowns
+- [x] Verified: CCURE/SVS/Genetec don't exist in codebase — dropdowns already generic
+- [x] Categories: Workplace Violence, Theft, Fraud, Data Breach, etc. (industry-agnostic)
+- [x] Locations: HQ/Main Office, Regional Office EMEA/APAC/Americas, Remote, Off-site
+
+### Case Document Storage (S3)
+- [x] Built case_evidence_files table (schema + migration)
+- [x] Built caseEvidence router: upload (S3 via storagePut), list, download, soft-delete
+- [x] Storage gated per tenant + case (tenantId filter on all queries)
+- [x] Evidence metadata: category, classification, description, uploadedBy, timestamps
+- [x] Built CaseEvidencePanel component integrated into CMS expanded case detail
+- [x] S3 capacity: unlimited (platform-managed), no local storage used
+
+### Case Management Dashboard Modernisation
+- [x] Added date range filter (from/to date inputs)
+- [x] Region filter already existed — verified working
+- [x] Status filter already existed — verified working
+- [x] Restructured expanded case detail into 4 tabs: Overview, Investigation, Activity, Actions
+- [x] Made filter bar sticky so it stays visible while scrolling
+- [x] Summary stats bar already existed at top
+
+### SOP Page Redesign
+- [x] Categories now default to collapsed (accordion pattern)
+- [x] Auto-expand categories when search/filter is active
+- [x] Search bar made sticky, filters in real-time as you type
+- [x] SOPs grouped by 8 categories with icons and doc counts
+- [x] Enhanced empty state with contextual messaging
+
+### T&D Task Tracker UX Modernisation
+- [x] Added area-of-focus filter dropdown
+- [x] Added date quick-filter chips (All dates, Due Today, This Week, Overdue)
+- [x] Added "Done This Week" stat to summary bar (5 stats total)
+- [x] Made filter bar sticky
+- [x] Enhanced empty state with Getting Started card and feature icons
+
+### ISO Audit Findings Register
+- [x] Already built in previous sprint — findings with severity, corrective actions, evidence upload
+- [x] Wired into ISO audit tracker with S3 evidence storage
+
+### First-Time User Onboarding
+- [x] Enhanced empty states on CMS Dashboard, T&D Tracker, SOP Bot with:
+  - Contextual messaging (different text for "no data" vs "no filter match")
+  - Direct CTA buttons ("Create First Task", "Create a case")
+  - Feature discovery icons showing available capabilities
+
+### Videos Page Update
+- [ ] HELD: Update/re-record videos after all features are finalised
+- [ ] HELD: Add operations/metrics video
+- [ ] HELD: Ensure all dashboard areas have video coverage

@@ -45,7 +45,7 @@ When a new service request is submitted:
 ### Step 2 — Review the Service Request
 
 For each pending request, review:
-1. **Service type** — ORP, IR, DDRS, FinCrime, Crypto, RA, Monitoring, Location Monitor, GDPR DSAR, Ad-Hoc
+1. **Service type** — ORP, IR, Due Diligence, FinCrime, Crypto, RA, Monitoring, Location Monitor, GDPR DSAR, Ad-Hoc
 2. **Subject details** — name, type (individual/entity), nationality, region
 3. **Requester details** — name, email, team
 4. **Request specifics** — scope, urgency, any special instructions

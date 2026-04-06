@@ -138,7 +138,7 @@ This SOP applies to all analysts regardless of seniority or specialisation. It c
 - SOP: Intel Monitoring
 - SOP: Case Management
 - Guide: Writing Style and Language Standards
-- All report-specific SOPs (ORP, DDRS, IR, RA, FCR, Crypto)
+- All report-specific SOPs (ORP, Due Diligence, IR, RA, FCR, Crypto)
 
 ---
 

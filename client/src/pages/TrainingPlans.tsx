@@ -55,10 +55,10 @@ const ASSIGNED_TO_CONFIG: Record<string, { label: string; color: string; icon: R
 
 const TOOL_LABELS: Record<string, string> = {
   orp: "Online Risk Profile (ORP)",
-  ddrs_individual: "DDRS — Individual",
-  ddrs_entity: "DDRS — Entity",
-  ddrs_affiliations: "DDRS — Affiliations",
-  ddrs_human_rights: "DDRS — Human Rights",
+  ddrs_individual: "Due Diligence — Individual",
+  ddrs_entity: "Due Diligence — Entity",
+  ddrs_affiliations: "Due Diligence — Affiliations",
+  ddrs_human_rights: "Due Diligence — Human Rights",
   ir: "Investigation Report (IR)",
   ra: "Risk Assessment (TRA/ERA)",
   fcr: "Financial Crime Report (FCR)",
@@ -79,7 +79,7 @@ const TOOL_LABELS: Record<string, string> = {
 
 const TOOL_CATEGORIES: Record<string, string[]> = {
   "Core Reports": ["orp", "ir", "ra", "fcr", "crypto"],
-  "Due Diligence (DDRS)": ["ddrs_individual", "ddrs_entity", "ddrs_affiliations", "ddrs_human_rights"],
+  "Due Diligence (Due Diligence)": ["ddrs_individual", "ddrs_entity", "ddrs_affiliations", "ddrs_human_rights"],
   "Operations": ["case_management", "monitoring", "razor", "watchlist", "intel_monitoring"],
   "Admin & Standards": ["scorecard", "hours", "recap", "writing_style", "analyst_routines", "video_review", "training_development"],
 };

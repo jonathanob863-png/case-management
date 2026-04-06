@@ -31,7 +31,7 @@ const WEEKS: TrainingWeek[] = [
     3: [
       { n: "GSII Protective Intelligence Products & Processes", m: 60, t: "Q", o: "Protective Intelligence products, ORP, PII Removal, Badge Requests, VR/IR processes.", q: "https://forms.gle/4sVx8w6D3aeWbQ5RA" },
       { n: "GSII Intelligence & Analytics Overview", m: 30, t: "Q", o: "Intel & Analytics: Event Scrubs, ERA, TRA, OSINT, Periodic Reviews, Intel Monitoring.", q: "https://forms.gle/71uxC2VD9JXYMjE9A" },
-      { n: "GSII Due Diligence Overview", m: 30, t: "Q", o: "Due Diligence: DDRS Individual, Entity, HRSA, Affiliation Reports.", q: "https://forms.gle/L4pjgmKJqsVfcjV28" },
+      { n: "GSII Due Diligence Overview", m: 30, t: "Q", o: "Due Diligence: Due Diligence Individual, Entity, HRSA, Affiliation Reports.", q: "https://forms.gle/L4pjgmKJqsVfcjV28" },
       { n: "GSII Counterterrorism & DOI Overview", m: 30, t: "Q", o: "CT-DOI team purpose, DOI list management, intelligence products.", q: "https://forms.gle/fhD2Z15NbuT2Njwv7" },
     ],
     4: [
@@ -172,58 +172,58 @@ const WEEKS: TrainingWeek[] = [
       { n: "Walkthrough & Q&A", m: 60, t: "M", o: "Review with SME." },
     ],
   }},
-  { w: 8, ph: "DDRS Individual", tp: "DDRS Individual Report", d: {
+  { w: 8, ph: "Due Diligence Individual", tp: "Due Diligence Individual Report", d: {
     1: [
-      { n: "DDRS Individual Report: Process & Standards", m: 90, t: "Q", o: "DDRS Individual methodology, research sources, compliance screening, report structure.", q: "https://forms.gle/DDRS_Ind1" },
-      { n: "DDRS Walkthrough with SME", m: 45, t: "M", o: "Walk through DDRS Individual examples." },
-      { n: "Assessment: DDRS Individual #1", m: 120, t: "R", o: "Start first DDRS Individual report.", p: ["How did you approach individual profiling?", "What sources used?"] },
+      { n: "Due Diligence Individual Report: Process & Standards", m: 90, t: "Q", o: "Due Diligence Individual methodology, research sources, compliance screening, report structure.", q: "https://forms.gle/DDRS_Ind1" },
+      { n: "Due Diligence Walkthrough with SME", m: 45, t: "M", o: "Walk through Due Diligence Individual examples." },
+      { n: "Assessment: Due Diligence Individual #1", m: 120, t: "R", o: "Start first Due Diligence Individual report.", p: ["How did you approach individual profiling?", "What sources used?"] },
     ],
-    2: [{ n: "Assessment: DDRS Individual #1 (Cont'd)", m: 300, t: "R", o: "Continue DDRS Individual #1.", p: ["Progress?", "Challenges with compliance screening?"] }],
+    2: [{ n: "Assessment: Due Diligence Individual #1 (Cont'd)", m: 300, t: "R", o: "Continue Due Diligence Individual #1.", p: ["Progress?", "Challenges with compliance screening?"] }],
     3: [
-      { n: "DDRS Individual #1 Review & Feedback", m: 60, t: "M", o: "Review submission." },
-      { n: "Assessment: DDRS Individual #2", m: 210, t: "R", o: "Start second DDRS Individual.", p: ["Applying feedback?", "Improvements?"] },
+      { n: "Due Diligence Individual #1 Review & Feedback", m: 60, t: "M", o: "Review submission." },
+      { n: "Assessment: Due Diligence Individual #2", m: 210, t: "R", o: "Start second Due Diligence Individual.", p: ["Applying feedback?", "Improvements?"] },
     ],
-    4: [{ n: "Assessment: DDRS Individual #2 (Cont'd)", m: 300, t: "R", o: "Finalize DDRS Individual #2.", p: ["Improvements from #1?", "Confidence?"] }],
+    4: [{ n: "Assessment: Due Diligence Individual #2 (Cont'd)", m: 300, t: "R", o: "Finalize Due Diligence Individual #2.", p: ["Improvements from #1?", "Confidence?"] }],
     5: [
-      { n: "DDRS Individual #2 Review", m: 60, t: "M", o: "Review and feedback." },
-      { n: "Week 8 Assessment", m: 120, t: "Q", o: "DDRS Individual knowledge check.", q: "https://forms.gle/Week8Assessment" },
+      { n: "Due Diligence Individual #2 Review", m: 60, t: "M", o: "Review and feedback." },
+      { n: "Week 8 Assessment", m: 120, t: "Q", o: "Due Diligence Individual knowledge check.", q: "https://forms.gle/Week8Assessment" },
     ],
   }},
-  { w: 9, ph: "DDRS Entity", tp: "DDRS Entity Report", d: {
+  { w: 9, ph: "Due Diligence Entity", tp: "Due Diligence Entity Report", d: {
     1: [
-      { n: "DDRS Entity Report: Process & Standards", m: 90, t: "Q", o: "DDRS Entity methodology, corporate research, beneficial ownership, compliance screening.", q: "https://forms.gle/DDRS_Ent1" },
-      { n: "Entity Report Walkthrough with SME", m: 45, t: "M", o: "Walk through DDRS Entity examples." },
-      { n: "Assessment: DDRS Entity #1", m: 120, t: "R", o: "Start first DDRS Entity report.", p: ["How did you approach corporate research?", "What sources used?"] },
+      { n: "Due Diligence Entity Report: Process & Standards", m: 90, t: "Q", o: "Due Diligence Entity methodology, corporate research, beneficial ownership, compliance screening.", q: "https://forms.gle/DDRS_Ent1" },
+      { n: "Entity Report Walkthrough with SME", m: 45, t: "M", o: "Walk through Due Diligence Entity examples." },
+      { n: "Assessment: Due Diligence Entity #1", m: 120, t: "R", o: "Start first Due Diligence Entity report.", p: ["How did you approach corporate research?", "What sources used?"] },
     ],
-    2: [{ n: "Assessment: DDRS Entity #1 (Cont'd)", m: 300, t: "R", o: "Continue DDRS Entity #1.", p: ["Progress?", "Challenges with entity structure?"] }],
+    2: [{ n: "Assessment: Due Diligence Entity #1 (Cont'd)", m: 300, t: "R", o: "Continue Due Diligence Entity #1.", p: ["Progress?", "Challenges with entity structure?"] }],
     3: [
-      { n: "DDRS Entity #1 Review & Feedback", m: 60, t: "M", o: "Review submission." },
-      { n: "Assessment: DDRS Entity #2", m: 210, t: "R", o: "Start second DDRS Entity.", p: ["Applying feedback?", "Improvements?"] },
+      { n: "Due Diligence Entity #1 Review & Feedback", m: 60, t: "M", o: "Review submission." },
+      { n: "Assessment: Due Diligence Entity #2", m: 210, t: "R", o: "Start second Due Diligence Entity.", p: ["Applying feedback?", "Improvements?"] },
     ],
-    4: [{ n: "Assessment: DDRS Entity #2 (Cont'd)", m: 300, t: "R", o: "Finalize DDRS Entity #2.", p: ["Improvements from #1?", "Confidence?"] }],
+    4: [{ n: "Assessment: Due Diligence Entity #2 (Cont'd)", m: 300, t: "R", o: "Finalize Due Diligence Entity #2.", p: ["Improvements from #1?", "Confidence?"] }],
     5: [
-      { n: "DDRS Entity #2 Review", m: 60, t: "M", o: "Review and feedback." },
-      { n: "Week 9 Assessment", m: 120, t: "Q", o: "DDRS Entity knowledge check.", q: "https://forms.gle/Week9Assessment" },
+      { n: "Due Diligence Entity #2 Review", m: 60, t: "M", o: "Review and feedback." },
+      { n: "Week 9 Assessment", m: 120, t: "Q", o: "Due Diligence Entity knowledge check.", q: "https://forms.gle/Week9Assessment" },
     ],
   }},
-  { w: 10, ph: "DDRS HRSA", tp: "DDRS HRSA Report", d: {
+  { w: 10, ph: "Due Diligence HRSA", tp: "Due Diligence HRSA Report", d: {
     1: [
-      { n: "DDRS HRSA: Process & Standards", m: 90, t: "Q", o: "Human Rights Specialized Analysis methodology, UN Guiding Principles, enhanced screening.", q: "https://forms.gle/HRSA1" },
+      { n: "Due Diligence HRSA: Process & Standards", m: 90, t: "Q", o: "Human Rights Specialized Analysis methodology, UN Guiding Principles, enhanced screening.", q: "https://forms.gle/HRSA1" },
       { n: "HRSA Walkthrough with SME", m: 45, t: "M", o: "Walk through HRSA examples." },
-      { n: "Assessment: DDRS HRSA #1", m: 120, t: "R", o: "Start first HRSA.", p: ["How did you approach human rights research?", "What sources used?"] },
+      { n: "Assessment: Due Diligence HRSA #1", m: 120, t: "R", o: "Start first HRSA.", p: ["How did you approach human rights research?", "What sources used?"] },
     ],
-    2: [{ n: "Assessment: DDRS HRSA #1 (Cont'd)", m: 300, t: "R", o: "Continue HRSA #1.", p: ["Progress?", "Challenges with enhanced screening?"] }],
+    2: [{ n: "Assessment: Due Diligence HRSA #1 (Cont'd)", m: 300, t: "R", o: "Continue HRSA #1.", p: ["Progress?", "Challenges with enhanced screening?"] }],
     3: [
-      { n: "DDRS HRSA #1 Review & Feedback", m: 60, t: "M", o: "Review HRSA submission." },
-      { n: "Assessment: DDRS HRSA #2", m: 210, t: "R", o: "Start second HRSA.", p: ["Applying feedback?", "Improvements?"] },
+      { n: "Due Diligence HRSA #1 Review & Feedback", m: 60, t: "M", o: "Review HRSA submission." },
+      { n: "Assessment: Due Diligence HRSA #2", m: 210, t: "R", o: "Start second HRSA.", p: ["Applying feedback?", "Improvements?"] },
     ],
-    4: [{ n: "Assessment: DDRS HRSA #2 (Cont'd)", m: 300, t: "R", o: "Finalize HRSA #2.", p: ["Improvements from #1?", "Confidence?"] }],
+    4: [{ n: "Assessment: Due Diligence HRSA #2 (Cont'd)", m: 300, t: "R", o: "Finalize HRSA #2.", p: ["Improvements from #1?", "Confidence?"] }],
     5: [
-      { n: "DDRS HRSA #2 Review", m: 60, t: "M", o: "Review and feedback." },
-      { n: "Week 10 Assessment", m: 120, t: "Q", o: "DDRS HRSA knowledge check.", q: "https://forms.gle/Week10Assessment" },
+      { n: "Due Diligence HRSA #2 Review", m: 60, t: "M", o: "Review and feedback." },
+      { n: "Week 10 Assessment", m: 120, t: "Q", o: "Due Diligence HRSA knowledge check.", q: "https://forms.gle/Week10Assessment" },
     ],
   }},
-  { w: 11, ph: "DDRS Affiliation Report", tp: "DDRS Affiliation Report", d: {
+  { w: 11, ph: "Due Diligence Affiliation Report", tp: "Due Diligence Affiliation Report", d: {
     1: [
       { n: "Understanding Affiliation Report Process", m: 90, t: "Q", o: "Affiliation Report purpose, scope, research methodology, network analysis.", q: "https://forms.gle/Affiliation1" },
       { n: "Walkthrough & Q&A with SME", m: 45, t: "M", o: "Walk through Affiliation Report examples." },
@@ -237,7 +237,7 @@ const WEEKS: TrainingWeek[] = [
     4: [{ n: "Assessment: Affiliation Report #2 (Cont'd)", m: 300, t: "R", o: "Finalize Affiliation Report #2.", p: ["Improvements from #1?", "Confidence?"] }],
     5: [
       { n: "Affiliation Report #2 Review", m: 60, t: "M", o: "Review and feedback." },
-      { n: "Week 11 Assessment", m: 120, t: "Q", o: "DDRS Affiliation Report knowledge check.", q: "https://forms.gle/Week11Assessment" },
+      { n: "Week 11 Assessment", m: 120, t: "Q", o: "Due Diligence Affiliation Report knowledge check.", q: "https://forms.gle/Week11Assessment" },
     ],
   }},
   { w: 12, ph: "ORP", tp: "ORP", d: {
@@ -353,9 +353,9 @@ const COMP_AREAS = [
   { name: "Video Review", weeks: [6, 7], icon: "🎥" },
   { name: "Investigation Report", weeks: [6, 7], icon: "📝" },
   { name: "LIS", weeks: [6, 7], icon: "📍" },
-  { name: "DDRS Individual", weeks: [8], icon: "👤" },
-  { name: "DDRS Entity", weeks: [9], icon: "🏢" },
-  { name: "DDRS HRSA", weeks: [10], icon: "🤝" },
+  { name: "Due Diligence Individual", weeks: [8], icon: "👤" },
+  { name: "Due Diligence Entity", weeks: [9], icon: "🏢" },
+  { name: "Due Diligence HRSA", weeks: [10], icon: "🤝" },
   { name: "Affiliation Report", weeks: [11], icon: "🔗" },
   { name: "ORP", weeks: [12, 13], icon: "🛡️" },
   { name: "PII Removal", weeks: [13], icon: "🔒" },

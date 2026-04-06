@@ -349,7 +349,7 @@ export default function RequesterPortal() {
                 New Intelligence Request
               </div>
               <div className="text-xs" style={{ color: "#475569" }}>
-                Monitoring, ORP, IR, DDRS, Risk Assessment, and more
+                Monitoring, ORP, IR, Due Diligence, Risk Assessment, and more
               </div>
             </div>
           </div>

@@ -83,7 +83,7 @@ const SEARCH_SOURCES = [
       const dt = r.ddrsType || "entity";
       return {
         id: r.id, type: "ddrs_report", typeLabel: `DDRS — ${typeLabels[dt] || dt}`,
-        title: r.subjectName || "Untitled DDRS", subtitle: `${typeLabels[dt] || "Entity"} · Analyst: ${r.analyst || "N/A"}`,
+        title: r.subjectName || "Untitled Due Diligence", subtitle: `${typeLabels[dt] || "Entity"} · Analyst: ${r.analyst || "N/A"}`,
         status: r.status, date: r.createdAt, path: `/ddrs-report?id=${r.id}&type=${dt}`, relevance: 0,
       };
     },

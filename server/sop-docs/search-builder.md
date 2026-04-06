@@ -70,7 +70,7 @@ Each product template can define custom search requirements. Common configuratio
 | Product Type | Typical Searches |
 |-------------|-----------------|
 | ORP | Google, LinkedIn, Companies House, Court Records, Adverse Media, Social Media |
-| DDRS | Google, Bing, LinkedIn, OpenCorporates, Sanctions, PEP, Adverse Media, Offshore Leaks |
+| Due Diligence | Google, Bing, LinkedIn, OpenCorporates, Sanctions, PEP, Adverse Media, Offshore Leaks |
 | Monitoring | Google Alerts, RSS Feeds, Social Media Monitoring, Adverse Media Alerts |
 | FinCrime | Sanctions, PEP, Adverse Media, OpenCorporates, Offshore Leaks, SEC/FCA |
 | Crypto | Blockchain Explorer, Dark Web, Data Breaches, IP Lookup |

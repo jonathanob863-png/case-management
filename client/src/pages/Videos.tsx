@@ -82,7 +82,7 @@ const REPORTS_VIDEOS: VideoEntry[] = [
   {
     id: "reports",
     title: "Reports Dashboard",
-    description: "Build and export Investigation Reports, DDRS, Online Risk Profiles, Risk Assessments, Crypto Reports, and Financial Crime Reports to Google Docs.",
+    description: "Build and export Investigation Reports, Due Diligence, Online Risk Profiles, Risk Assessments, Crypto Reports, and Financial Crime Reports to Google Docs.",
     url: `${CDN}/reports_b7290fa8.mp4`,
     thumbnail: `${CDN}/reports_thumb_81e91e6d.jpg`,
     duration: "~18 sec",

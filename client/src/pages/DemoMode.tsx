@@ -57,7 +57,7 @@ const WORKSPACES: WorkspaceTab[] = [
     ],
     features: [
       { title: "AI Report Writer", desc: "Draft, improve, and summarise report sections with AI. Grammar and spelling checks built in.", icon: <Brain size={18} /> },
-      { title: "Template Library", desc: "Pre-built templates for Due Diligence, Background Checks, Financial Crime, DDRS, Risk Assessment, and custom formats.", icon: <FileText size={18} /> },
+      { title: "Template Library", desc: "Pre-built templates for Due Diligence, Background Checks, Financial Crime, Due Diligence, Risk Assessment, and custom formats.", icon: <FileText size={18} /> },
       { title: "Auto-Archive & Retention", desc: "When a case closes, reports archive automatically and GDPR data retention rules flag deletion dates.", icon: <Lock size={18} /> },
       { title: "Section Management", desc: "Add, edit, delete, and undo report sections. Full version history on every change.", icon: <Layers size={18} /> },
     ],

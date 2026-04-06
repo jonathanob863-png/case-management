@@ -157,7 +157,7 @@ Click the checkbox next to each section header as you complete it. The progress 
 
 ## 7. Workflow and Review Process
 
-The DDRS-ENT follows the standard DDRS case workflow: Requested, GDPR Confirmed, Assigned, Research, Sanctions Check, Adverse Media, Drafting, QC Review, Delivered.
+The Due Diligence-ENT follows the standard DDRS case workflow: Requested, GDPR Confirmed, Assigned, Research, Sanctions Check, Adverse Media, Drafting, QC Review, Delivered.
 
 ### 7.1 Review Checklist
 
@@ -194,7 +194,7 @@ Reports are delivered through the portal. They are not emailed directly.
 
 ## 10. Related Documents
 
-- SOP: Due Diligence Report — Individual (DDRS-IND)
+- SOP: Due Diligence Report — Individual (Due Diligence-IND)
 - SOP: Due Diligence Report — Affiliations (DDRS-AFF)
 - SOP: Due Diligence Report — Human Rights (DDRS-HRA)
 - SOP: Online Risk Profile (ORP)

@@ -225,7 +225,7 @@ If you are unsure whether an action constitutes tipping-off, stop and consult Co
 
 - Crypto Report SOP
 - Investigation Report (IR) SOP
-- Due Diligence Report (DDRS) SOP
+- Due Diligence Report (Due Diligence) SOP
 - SAR Filing Procedure
 - Tipping-Off Policy
 - AML Policy

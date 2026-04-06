@@ -31,7 +31,7 @@ const STATUS_COLORS: Record<string, string> = {
 
 const TYPE_LABELS: Record<string, string> = {
   investigation: "Investigation",
-  ddrs: "DDRS",
+  ddrs: "Due Diligence",
   orp: "ORP",
   tra: "TRA",
   era: "ERA",
@@ -88,7 +88,7 @@ const REPORT_CARDS: ReportCard[] = [
   },
   {
     id: "ddrs",
-    title: "DDRS Report",
+    title: "Due Diligence Report",
     description: "Due Diligence Risk Scanner — structured research tool with AI-powered prompts, OSINT search launchers, and professional report export.",
     icon: <Shield className="w-7 h-7" />,
     accentClass: "ddrs",
@@ -195,7 +195,7 @@ const REPORT_CARDS: ReportCard[] = [
 
 const QUICK_ACTIONS = [
   { label: "New Investigation", icon: <Search className="w-4 h-4" />, type: "investigation", path: "/tool/investigation-report" },
-  { label: "New DDRS", icon: <Shield className="w-4 h-4" />, type: "ddrs", path: "/tool/ddrs-report" },
+  { label: "New Due Diligence", icon: <Shield className="w-4 h-4" />, type: "ddrs", path: "/tool/ddrs-report" },
   { label: "New ORP", icon: <Globe className="w-4 h-4" />, type: "orp", path: "/tool/online-risk-profile" },
   { label: "New TRA", icon: <AlertTriangle className="w-4 h-4" />, type: "tra", path: "/tool/risk-assessment" },
   { label: "New FinCrime", icon: <Shield className="w-4 h-4" />, type: "investigation", path: "/tool/financial-crime-report" },
@@ -559,7 +559,7 @@ export default function Reports() {
             <div className="space-y-3">
               {[
                 { label: "Investigation", key: "investigation", color: "#1a5fb4" },
-                { label: "DDRS", key: "ddrs", color: "#1a3c6e" },
+                { label: "Due Diligence", key: "ddrs", color: "#1a3c6e" },
                 { label: "ORP", key: "orp", color: "#7c3aed" },
                 { label: "Risk Assessments", key: "ra", color: "#FF6B35" },
               ].map(row => {

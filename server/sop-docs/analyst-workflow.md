@@ -53,7 +53,7 @@ Before starting work, review the full service request:
 
 ### Step 3 — GDPR Confirmation (where applicable)
 
-For ORP, IR, DDRS, and Subject Monitoring requests involving named individuals:
+For ORP, IR, Due Diligence, and Subject Monitoring requests involving named individuals:
 1. Confirm the GDPR lawful basis is documented on the service request (completed by manager at approval)
 2. If the subject is in the EU/EEA, ensure the purpose, retention period, and data minimisation principle are noted
 3. Do **not** begin research on a named individual until GDPR confirmation is complete
@@ -65,7 +65,7 @@ For ORP, IR, DDRS, and Subject Monitoring requests involving named individuals:
 
 In **Case Management**:
 1. Open the case → expand the detail view
-2. Set the **Service Type** field to match the request type (ORP, IR, DDRS, etc.)
+2. Set the **Service Type** field to match the request type (ORP, IR, Due Diligence, etc.)
 3. Set the initial **Workflow Stage** (the progress bar will appear)
 4. Log your estimated hours in the **PHC** (Projected Hours to Complete) field
 5. Add a note confirming you have reviewed the request and are commencing work
@@ -171,7 +171,7 @@ To escalate from Case Management: click **Escalate to RAZOR** on the case, or ad
 |---|---|---|
 | ORP | 5 business days | 48 hours |
 | IR | 10 business days | 72 hours |
-| DDRS | 5 business days | 48 hours |
+| Due Diligence | 5 business days | 48 hours |
 | FinCrime | 7 business days | 72 hours |
 | Crypto | 5 business days | 48 hours |
 | RA | 7 business days | 72 hours |

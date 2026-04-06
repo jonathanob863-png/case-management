@@ -16,6 +16,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip
 import { Link, useLocation } from "wouter";
 import { WorkflowProgressBar } from "@/components/WorkflowProgressBar";
 import { RagRecommendationPanel } from "@/components/RagRecommendationPanel";
+import CaseEvidencePanel from "@/components/CaseEvidencePanel";
 
 const STATUS_COLORS: Record<string, string> = {
   new:         "oklch(0.620 0.230 250)",
@@ -47,6 +48,8 @@ export default function CmsDashboard() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [regionFilter, setRegionFilter] = useState<string>("all");
   const [priorityFilter, setPriorityFilter] = useState<string>("all");
+  const [dateFilter, setDateFilter] = useState<string>("all");
+  const [caseDetailTab, setCaseDetailTab] = useState<"overview" | "investigation" | "activity" | "actions">("overview");
   const [expandedCase, setExpandedCase] = useState<number | null>(() => {
     const params = new URLSearchParams(window.location.search);
     const caseId = params.get('case');
@@ -155,9 +158,27 @@ export default function CmsDashboard() {
     priority: priorityFilter !== "all" ? priorityFilter as any : undefined,
     search: search || undefined,
   });
-  const cases = casesQuery.data?.items ?? [];
+  const rawCases = casesQuery.data?.items ?? [];
   const isLoading = casesQuery.isLoading;
   const refetch = casesQuery.refetch;
+
+  // Date filter logic
+  const cases = useMemo(() => {
+    if (dateFilter === "all") return rawCases;
+    const now = Date.now();
+    const cutoffs: Record<string, number> = {
+      today: now - 86400000,
+      "7d": now - 7 * 86400000,
+      "30d": now - 30 * 86400000,
+      "90d": now - 90 * 86400000,
+    };
+    const cutoff = cutoffs[dateFilter];
+    if (!cutoff) return rawCases;
+    return rawCases.filter(c => {
+      const created = c.createdAt ? new Date(c.createdAt).getTime() : 0;
+      return created >= cutoff;
+    });
+  }, [rawCases, dateFilter]);
 
   const { data: stats } = trpc.cms.cases.stats.useQuery({
     region: regionFilter !== "all" ? regionFilter as any : undefined,
@@ -481,7 +502,7 @@ export default function CmsDashboard() {
       )}
 
       {/* Filters */}
-      <div className="flex items-center gap-3 mb-4 flex-wrap">
+      <div className="flex items-center gap-3 mb-4 flex-wrap sticky top-0 z-20 py-3 -mx-4 px-4" style={{ background: "var(--background)" }}>
         <div className="relative flex-1 min-w-[200px]">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -517,6 +538,18 @@ export default function CmsDashboard() {
             <SelectItem value="all">All Priority</SelectItem>
             <SelectItem value="regular">Regular</SelectItem>
             <SelectItem value="high">High</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={dateFilter} onValueChange={setDateFilter}>
+          <SelectTrigger className="w-32 h-9">
+            <SelectValue placeholder="Date" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Dates</SelectItem>
+            <SelectItem value="today">Today</SelectItem>
+            <SelectItem value="7d">Last 7 Days</SelectItem>
+            <SelectItem value="30d">Last 30 Days</SelectItem>
+            <SelectItem value="90d">Last 90 Days</SelectItem>
           </SelectContent>
         </Select>
         <Button variant="outline" size="sm" onClick={() => refetch()} className="h-9">
@@ -654,18 +687,39 @@ export default function CmsDashboard() {
 
             {/* Expanded detail */}
             {expandedCase === c.id && (
-              <div className="p-4" style={{ borderTop: "1px solid var(--border)", background: "var(--background)" }}>
-                {/* RAG Escalation Recommender */}
-                <div className="mb-4">
-                  <RagRecommendationPanel
-                    caseId={c.id}
-                    caseType="case"
-                    title={c.title ?? ""}
-                    description={c.notes ?? ""}
-                    severity={c.priority === "high" ? "high" : "medium"}
-                    category={c.template ?? c.region ?? ""}
-                  />
+              <div style={{ borderTop: "1px solid var(--border)", background: "var(--background)" }}>
+                {/* Tab Navigation */}
+                <div className="flex border-b border-border px-4 pt-2 gap-0">
+                  {(["overview", "investigation", "activity", "actions"] as const).map(tab => (
+                    <button
+                      key={tab}
+                      onClick={() => setCaseDetailTab(tab)}
+                      className={`px-4 py-2 text-xs font-medium capitalize transition-colors relative ${
+                        caseDetailTab === tab
+                          ? "text-primary"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {tab}
+                      {caseDetailTab === tab && (
+                        <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-t" />
+                      )}
+                    </button>
+                  ))}
                 </div>
+                <div className="p-4">
+                {/* ═══ OVERVIEW TAB ═══ */}
+                {caseDetailTab === "overview" && (
+                  <div className="space-y-4">
+                    {/* RAG Escalation Recommender */}
+                    <RagRecommendationPanel
+                      caseId={c.id}
+                      caseType="case"
+                      title={c.title ?? ""}
+                      description={c.notes ?? ""}
+                      severity={c.priority === "high" ? "high" : "medium"}
+                      category={c.template ?? c.region ?? ""}
+                    />
                 {/* Workflow Progress Bar — shown when case has a service type */}
                 {(c as any).serviceType && (
                   <div className="mb-4 p-3 rounded-lg bg-card border border-border">
@@ -826,7 +880,12 @@ export default function CmsDashboard() {
                     </div>
                   )}
                 </div>
+                  </div>
+                )}
 
+                {/* ═══ INVESTIGATION TAB ═══ */}
+                {caseDetailTab === "investigation" && (
+                  <div className="space-y-4">
                 {/* Template Checklist & Search Requirements */}
                 {((c as any).templateChecklist || (c as any).templateSearchReqs) && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
@@ -920,6 +979,16 @@ export default function CmsDashboard() {
                   </div>
                 )}
 
+                {/* Evidence Locker */}
+                <div className="mb-3 rounded-lg border border-border bg-card p-3">
+                  <CaseEvidencePanel caseId={c.id} caseRef={c.caseRef} />
+                </div>
+                  </div>
+                )}
+
+                {/* ═══ ACTIVITY TAB ═══ */}
+                {caseDetailTab === "activity" && (
+                  <div className="space-y-4">
                 {/* Notes */}
                 <div className="mb-3">
                   <div className="flex items-center justify-between mb-2">
@@ -1044,7 +1113,12 @@ export default function CmsDashboard() {
                     </div>
                   )}
                 </div>
+                  </div>
+                )}
 
+                {/* ═══ ACTIONS TAB ═══ */}
+                {caseDetailTab === "actions" && (
+                  <div className="space-y-4">
                 {/* Actions */}
                 <div className="flex items-center gap-2 pt-2 border-t border-border">
                   <Button size="sm" variant="outline" className="h-7 text-xs border-border text-primary hover:bg-primary/10 bg-transparent" onClick={() => openEdit(c)}>
@@ -1113,6 +1187,9 @@ export default function CmsDashboard() {
                       <Users size={12} className="mr-1" /> HR Investigation
                     </Button>
                   </div>
+                </div>
+                  </div>
+                )}
                 </div>
               </div>
             )}

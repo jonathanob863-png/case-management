@@ -136,7 +136,7 @@ TriveraCore supports multiple report types, each designed for a specific operati
 |---|---|---|
 | **Online Risk Profile (ORP)** | `/online-risk-profile` | Digital footprint and exposure assessment |
 | **Investigation Report (IR)** | `/investigation-report` | Structured investigation findings |
-| **DDRS Report** | `/ddrs-report` | Due Diligence Research Summary |
+| **Due Diligence Report** | `/ddrs-report` | Due Diligence Research Summary |
 | **Financial Crime Report (FCR)** | `/financial-crime-report` | Financial crime investigation findings |
 | **Crypto Report (CR)** | `/crypto-report` | Cryptocurrency investigation analysis |
 | **Risk Assessment (RA)** | `/risk-assessment` | Travel, event, or geopolitical risk assessment |

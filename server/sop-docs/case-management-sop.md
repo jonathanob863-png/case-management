@@ -106,7 +106,7 @@ To close a case:
 
 | Case Type | Standard SLA | Urgent SLA |
 |-----------|-------------|------------|
-| Due Diligence (DDRS) | 5 business days | 2 business days |
+| Due Diligence (Due Diligence) | 5 business days | 2 business days |
 | Online Risk Profile (ORP) | 3 business days | 1 business day |
 | Investigation Report (IR) | Per scope agreement | As directed |
 | Risk Assessment (RA) | 3 business days | 1 business day |

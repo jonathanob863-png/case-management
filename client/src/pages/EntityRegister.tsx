@@ -77,7 +77,7 @@ export default function EntityRegister() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-foreground">Entity / Subject Register</h1>
-            <p className="text-sm text-muted-foreground">Central register linking subjects across Cases, ORP, DDRS, Watchlist, RAZOR</p>
+            <p className="text-sm text-muted-foreground">Central register linking subjects across Cases, ORP, Due Diligence, Watchlist, RAZOR</p>
           </div>
         </div>
         <Button size="sm" className="bg-purple-600 hover:bg-purple-700" onClick={() => setShowAddDialog(true)}>

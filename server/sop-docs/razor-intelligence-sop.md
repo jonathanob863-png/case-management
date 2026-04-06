@@ -13,7 +13,7 @@
 
 ## 1. Purpose
 
-RAZOR Intelligence is the team's rapid intelligence dissemination product. RAZOR items are short-form intelligence assessments that communicate emerging threats, significant developments, or time-sensitive information to stakeholders. Unlike full reports (ORP, DDRS, IR), RAZOR items are designed for speed — they should be produced and distributed within hours of the triggering event, not days.
+RAZOR Intelligence is the team's rapid intelligence dissemination product. RAZOR items are short-form intelligence assessments that communicate emerging threats, significant developments, or time-sensitive information to stakeholders. Unlike full reports (ORP, Due Diligence, IR), RAZOR items are designed for speed — they should be produced and distributed within hours of the triggering event, not days.
 
 ---
 

@@ -371,7 +371,7 @@ export const TRAINING_MODULES: TrainingModule[] = [
     icon: "FileText",
     duration: "45 min",
     level: "intermediate",
-    overview: "The Reports Dashboard is the central hub for generating all intelligence deliverables. It supports seven report types: Investigation Report (IR), Due Diligence Report (DDRS), Online Risk Profile (ORP), Risk Assessment (RA), Financial Crime Report (FCR), Crypto Tracing Report, and Environmental Risk Assessment. All reports can be exported to Google Docs.",
+    overview: "The Reports Dashboard is the central hub for generating all intelligence deliverables. It supports seven report types: Investigation Report (IR), Due Diligence Report (Due Diligence), Online Risk Profile (ORP), Risk Assessment (RA), Financial Crime Report (FCR), Crypto Tracing Report, and Environmental Risk Assessment. All reports can be exported to Google Docs.",
     objectives: [
       "Select and generate the appropriate report type for a given request",
       "Complete all required fields for each report type",
@@ -380,7 +380,7 @@ export const TRAINING_MODULES: TrainingModule[] = [
       "Link reports to cases and service requests",
     ],
     walkthrough: [
-      { stepNumber: 1, title: "Report Type Selection", description: "The Reports Dashboard shows all available report types as cards. Each card shows: report name, description, typical use case, and average completion time. Click a card to begin a new report of that type.", tips: ["IR = investigation findings", "DDRS = background checks on individuals/entities", "ORP = online presence and reputation analysis"] },
+      { stepNumber: 1, title: "Report Type Selection", description: "The Reports Dashboard shows all available report types as cards. Each card shows: report name, description, typical use case, and average completion time. Click a card to begin a new report of that type.", tips: ["IR = investigation findings", "Due Diligence = background checks on individuals/entities", "ORP = online presence and reputation analysis"] },
       { stepNumber: 2, title: "Completing Report Fields", description: "Each report type has a structured form with required and optional fields. Required fields are marked with an asterisk. Complete all required fields before the AI drafting step. The more detail you provide, the better the AI output.", tips: ["Save progress frequently using the auto-save indicator", "Use the field hints (?) for guidance on what each field requires"] },
       { stepNumber: 3, title: "AI-Assisted Drafting", description: "Click 'Generate Draft' to have the AI produce a narrative based on your inputs. The draft appears in the text editor below the form. Review and edit the draft — it is a starting point, not a final product.", tips: ["The AI uses your inputs plus the platform knowledge base", "Always verify AI-generated facts against source material"] },
       { stepNumber: 4, title: "Review and Finalise", description: "Review the complete report including all sections. Check: accuracy of all facts, completeness of findings, appropriate classification level, and correct case reference. Use the preview button to see the formatted output.", tips: ["Reports must be reviewed by a second analyst before export for Critical cases"] },

@@ -44,7 +44,7 @@ The Entity Register is the central record of all subjects, organisations, locati
    - Case IDs (comma-separated)
    - RAZOR Entry IDs
    - ORP IDs
-   - DDRS IDs
+   - Due Diligence IDs
 6. Set Watchlist Status (Active / Inactive / Cleared)
 7. Save
 

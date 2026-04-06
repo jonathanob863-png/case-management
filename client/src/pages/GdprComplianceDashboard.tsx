@@ -334,7 +334,7 @@ export default function GdprComplianceDashboard() {
             <div className="text-center py-16 text-muted-foreground">
               <Shield size={40} className="mx-auto mb-3 opacity-30" />
               <p className="font-medium">No compliance records</p>
-              <p className="text-sm mt-1">Records are created automatically when ORP, DDRS, or monitoring profiles are created with GDPR acknowledgement</p>
+              <p className="text-sm mt-1">Records are created automatically when ORP, Due Diligence, or monitoring profiles are created with GDPR acknowledgement</p>
             </div>
           ) : (
             <div className="space-y-2">

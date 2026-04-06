@@ -12,7 +12,7 @@ const TYPE_CONFIG: Record<string, { icon: typeof Search; color: string; label: s
   razor: { icon: AlertTriangle, color: "text-amber-400", label: "RAZOR" },
   sop: { icon: BookOpen, color: "text-green-400", label: "SOP" },
   ir_report: { icon: FileText, color: "text-purple-400", label: "IR Report" },
-  ddrs_report: { icon: Briefcase, color: "text-cyan-400", label: "DDRS" },  // typeLabel from backend includes sub-type
+  ddrs_report: { icon: Briefcase, color: "text-cyan-400", label: "Due Diligence" },  // typeLabel from backend includes sub-type
   orp: { icon: Eye, color: "text-orange-400", label: "ORP" },
   service_request: { icon: ClipboardList, color: "text-teal-400", label: "Request" },
   entity: { icon: Globe, color: "text-indigo-400", label: "Entity" },
