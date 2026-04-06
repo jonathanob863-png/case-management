@@ -7,7 +7,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
-import { rawQuery, rawExecute } from "../rawDb";
+import { rawQuery, rawExecute, rawTransaction } from "../rawDb";
 
 const REVIEW_TEMPLATES = {
   country: {
@@ -298,15 +298,12 @@ Draft all sections in order.`,
     .mutation(async ({ input, ctx }) => {
       const tid = ctx.user?.tenantId ?? 1;
       try {
-        await rawExecute("START TRANSACTION", []);
-        await rawExecute(
-          "DELETE FROM periodic_review_versions WHERE review_id = ?", [input.id]);
-        await rawExecute(
-          "DELETE FROM periodic_reviews WHERE id = ? AND tenant_id = ?", [input.id, tid]);
-        await rawExecute("COMMIT", []);
+        await rawTransaction(async (conn) => {
+          await conn.execute("DELETE FROM periodic_review_versions WHERE review_id = ?", [input.id]);
+          await conn.execute("DELETE FROM periodic_reviews WHERE id = ? AND tenant_id = ?", [input.id, tid]);
+        });
         return { success: true };
       } catch (err) {
-        await rawExecute("ROLLBACK", []).catch(() => {});
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Failed to delete review' });
       }
     }),

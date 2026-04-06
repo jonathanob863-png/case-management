@@ -2531,3 +2531,17 @@ Analysts and managers can register office locations and individual people (trave
 - [x] N/A: ISO corrective actions overdue scan — schema is correct
 - [x] N/A: Background job connection leaks (intelReportGen.ts, sanctionsRefresh.ts, ddReviewReminder.ts) — files don't exist
 - [x] N/A: Background jobs (jobScheduler.ts, gdprNotificationJob.ts) — already have proper try/finally/conn.end()
+
+## Sprint: Connection Pool Migration & Chart.js Upgrade (Apr 6 2026)
+- [x] Add rawTransaction() helper to rawDb.ts for safe transactional operations
+- [x] Migrate cms.ts — pool.getConnection() → rawTransaction()
+- [x] Migrate customDashboard.ts — pool.getConnection() → rawTransaction()
+- [x] Migrate entityGraph.ts — pool.getConnection() → rawTransaction()
+- [x] Migrate jml.ts — pool.getConnection() → rawTransaction()
+- [x] Migrate locationMonitor.ts — START TRANSACTION → rawTransaction()
+- [x] Migrate periodicReviews.ts — START TRANSACTION → rawTransaction()
+- [x] Migrate razor.ts — START TRANSACTION → rawTransaction()
+- [x] Migrate subjectMonitoring.ts — START TRANSACTION → rawTransaction() + remove unused mysql2 import
+- [x] Add vitest specs for rawTransaction (commit, rollback, release, multi-op)
+- [x] Upgrade MonthlyReport from unicode sparklines to Chart.js trend visualizations
+- [x] All 305 tests passing, 0 TypeScript errors

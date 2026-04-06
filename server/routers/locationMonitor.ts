@@ -7,7 +7,7 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { protectedProcedure, router } from "../_core/trpc";
-import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
+import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped, rawTransaction } from "../rawDb";
 import { notifyOwner } from "../_core/notification";
 
 // ── Table Initialization ─────────────────────────────────────────────────────
@@ -266,9 +266,8 @@ export const locationMonitorRouter = router({
     }),
 
   addPersonnel: protectedProcedure.input(PersonnelInput).mutation(async ({ ctx, input }) => {
-    await rawExecute("START TRANSACTION");
-    try {
-      const result = await rawExecute(
+     const personnelId = await rawTransaction(async (conn) => {
+      const [result] = await conn.execute(
         `INSERT INTO monitored_personnel (name, role, email, current_location_name, current_location_lat, current_location_lng, current_location_country, alert_radius_km, alert_severity_threshold, travel_date_from, travel_date_to, is_ongoing, home_base_location_id, gdpr_compliance_record_id, created_by, notes)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
@@ -283,31 +282,26 @@ export const locationMonitorRouter = router({
           input.notes ?? null,
         ]
       );
-      const personnelId = result.insertId;
-
+      const pid = (result as any).insertId;
       if (input.itinerary && input.itinerary.length > 0) {
         for (const item of input.itinerary) {
-          await rawExecute(
+          await conn.execute(
             `INSERT INTO personnel_itinerary (personnel_id, location_name, lat, lng, country, date_from, date_to, notes)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-            [personnelId, item.locationName, item.lat ?? null, item.lng ?? null, item.country ?? null, new Date(item.dateFrom), new Date(item.dateTo), item.notes ?? null]
+            [pid, item.locationName, item.lat ?? null, item.lng ?? null, item.country ?? null, new Date(item.dateFrom), new Date(item.dateTo), item.notes ?? null]
           );
         }
       }
-      await rawExecute("COMMIT");
-      return { id: personnelId };
-    } catch (e) {
-      await rawExecute("ROLLBACK");
-      throw e;
-    }
+      return pid;
+    });
+    return { id: personnelId };
   }),
 
   updatePersonnel: protectedProcedure
     .input(PersonnelInput.extend({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      await rawExecute("START TRANSACTION");
-      try {
-        await rawExecute(
+       await rawTransaction(async (conn) => {
+        await conn.execute(
           `UPDATE monitored_personnel SET
             name=?, role=?, email=?, current_location_name=?, current_location_lat=?, current_location_lng=?, current_location_country=?,
             alert_radius_km=?, alert_severity_threshold=?, travel_date_from=?, travel_date_to=?, is_ongoing=?,
@@ -325,23 +319,18 @@ export const locationMonitorRouter = router({
             input.id,
           ]
         );
-
-        await rawExecute("DELETE FROM personnel_itinerary WHERE personnel_id = ?", [input.id]);
+        await conn.execute("DELETE FROM personnel_itinerary WHERE personnel_id = ?", [input.id]);
         if (input.itinerary && input.itinerary.length > 0) {
           for (const item of input.itinerary) {
-            await rawExecute(
+            await conn.execute(
               `INSERT INTO personnel_itinerary (personnel_id, location_name, lat, lng, country, date_from, date_to, notes)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
               [input.id, item.locationName, item.lat ?? null, item.lng ?? null, item.country ?? null, new Date(item.dateFrom), new Date(item.dateTo), item.notes ?? null]
             );
           }
         }
-        await rawExecute("COMMIT");
-        return { success: true };
-      } catch (e) {
-        await rawExecute("ROLLBACK");
-        throw e;
-      }
+      });
+      return { success: true };
     }),
 
   deletePersonnel: protectedProcedure

@@ -8,7 +8,7 @@ import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import { notifyOwner } from "../_core/notification";
 import { makeRequest, GeocodingResult } from "../_core/map";
-import { rawQuery, rawExecute } from "../rawDb";
+import { rawQuery, rawExecute, rawTransaction } from "../rawDb";
 import { cacheDel } from "../cache";
 
 /** Geocode a location string to lat/lng using the Maps proxy. Returns null on failure. */
@@ -572,19 +572,18 @@ export const razorRouter = router({
       params: z.any(),
     })))
     .mutation(async ({ input }) => {
-        await rawExecute("START TRANSACTION");
         try {
-          await rawExecute("DELETE FROM razor_monitor_tiles");
-          for (const tile of input) {
-            await rawExecute(
-              `INSERT INTO razor_monitor_tiles (id, title, type, tile_order, params_json) VALUES (?, ?, ?, ?, ?)`,
-              [tile.id, tile.title, tile.type, tile.order, JSON.stringify(tile.params)]
-            );
-          }
-          await rawExecute("COMMIT");
+          await rawTransaction(async (conn) => {
+            await conn.execute("DELETE FROM razor_monitor_tiles", []);
+            for (const tile of input) {
+              await conn.execute(
+                `INSERT INTO razor_monitor_tiles (id, title, type, tile_order, params_json) VALUES (?, ?, ?, ?, ?)`,
+                [tile.id, tile.title, tile.type, tile.order, JSON.stringify(tile.params)]
+              );
+            }
+          });
           return { success: true };
         } catch (err) {
-          await rawExecute("ROLLBACK");
           throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Failed to save tiles' });
         }
     }),
@@ -794,13 +793,12 @@ export const razorRouter = router({
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input }) => {
       try {
-        await rawExecute("START TRANSACTION");
-        await rawExecute(`DELETE FROM razor_search_results WHERE search_id = ?`, [input.id]);
-        await rawExecute(`DELETE FROM razor_saved_searches WHERE id = ?`, [input.id]);
-        await rawExecute("COMMIT");
+        await rawTransaction(async (conn) => {
+          await conn.execute(`DELETE FROM razor_search_results WHERE search_id = ?`, [input.id]);
+          await conn.execute(`DELETE FROM razor_saved_searches WHERE id = ?`, [input.id]);
+        });
         return { success: true };
       } catch (txErr) {
-        await rawExecute("ROLLBACK");
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Failed to delete search' });
       }
     }),

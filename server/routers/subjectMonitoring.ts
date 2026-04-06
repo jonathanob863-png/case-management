@@ -2,8 +2,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
-import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
-import mysql from "mysql2/promise"; // Keep for types
+import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped, rawTransaction } from "../rawDb";
 
 // ─── Search Query Schema ──────────────────────────────────────────────────────
 const SearchQuerySchema = z.object({
@@ -232,12 +231,11 @@ export const subjectMonitoringRouter = router({
     .mutation(async ({ input, ctx }) => {
       const tid = ctx.user.tenantId ?? 1;
       try {
-        await rawExecute("START TRANSACTION");
-        await rawExecuteScoped("DELETE FROM subject_monitoring_results WHERE profile_id = ?", [input.id], tid);
-        await rawExecuteScoped("DELETE FROM subject_monitoring_profiles WHERE id = ?", [input.id], tid);
-        await rawExecute("COMMIT");
+        await rawTransaction(async (conn) => {
+          await conn.execute("DELETE FROM subject_monitoring_results WHERE profile_id = ? AND tenantId = ?", [input.id, tid]);
+          await conn.execute("DELETE FROM subject_monitoring_profiles WHERE id = ? AND tenantId = ?", [input.id, tid]);
+        });
       } catch (txErr) {
-        await rawExecute("ROLLBACK");
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Failed to delete profile' });
       }
     }),

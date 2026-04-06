@@ -5,7 +5,7 @@
 import { router, protectedProcedure } from "../_core/trpc";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { rawQuery, rawExecute, getRawDb } from "../rawDb";
+import { rawQuery, rawExecute, rawTransaction } from "../rawDb";
 
 // ─── DB Init ─────────────────────────────────────────────────────────────────
 export async function ensureEntityGraphTables() {
@@ -191,21 +191,16 @@ export const entityGraphRouter = router({
       if (graphs[0].created_by !== ctx.user.openId) throw new TRPCError({ code: "FORBIDDEN" });
 
       // Transaction: cascade delete all related data atomically
-      const pool = await getRawDb();
-      const conn = await pool.getConnection();
       try {
-        await conn.beginTransaction();
-        await conn.execute(`DELETE FROM graph_node_evidence WHERE graph_id = ?`, [input.graphId]);
-        await conn.execute(`DELETE FROM graph_edges WHERE graph_id = ?`, [input.graphId]);
-        await conn.execute(`DELETE FROM graph_nodes WHERE graph_id = ?`, [input.graphId]);
-        await conn.execute(`DELETE FROM entity_graphs WHERE id = ?`, [input.graphId]);
-        await conn.commit();
+        await rawTransaction(async (conn) => {
+          await conn.execute(`DELETE FROM graph_node_evidence WHERE graph_id = ?`, [input.graphId]);
+          await conn.execute(`DELETE FROM graph_edges WHERE graph_id = ?`, [input.graphId]);
+          await conn.execute(`DELETE FROM graph_nodes WHERE graph_id = ?`, [input.graphId]);
+          await conn.execute(`DELETE FROM entity_graphs WHERE id = ?`, [input.graphId]);
+        });
       } catch (txErr) {
-        await conn.rollback();
         console.error('[EntityGraph] Delete transaction failed:', txErr);
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Failed to delete graph' });
-      } finally {
-        conn.release();
       }
       return { ok: true };
     }),

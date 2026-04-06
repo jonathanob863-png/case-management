@@ -17,11 +17,26 @@ import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import {
   Loader2, Download, RefreshCw, TrendingUp, TrendingDown,
-  ChevronLeft, ChevronRight
+  ChevronLeft, ChevronRight, BarChart3
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import { Line, Bar } from "react-chartjs-2";
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  BarElement,
+  Title,
+  Tooltip,
+  Legend,
+  Filler,
+} from "chart.js";
+
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend, Filler);
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -405,55 +420,112 @@ export default function MonthlyReport() {
             </section>
           )}
 
-          {/* ── 6-WEEK TREND ── */}
+          {/* ── 6-WEEK TREND — Chart.js Visualizations ── */}
           <section>
             <div className="bg-card border border-border px-3 py-1.5 rounded-t flex items-center gap-2">
-              <span>📈</span>
-              <span className="font-bold text-foreground uppercase tracking-wide text-xs">Trend (Last 6 Weeks)</span>
+              <BarChart3 size={14} className="text-primary" />
+              <span className="font-bold text-foreground uppercase tracking-wide text-xs">6-Week Trend</span>
+              <span className="text-muted-foreground text-xs ml-1">Week-over-week performance</span>
             </div>
-            <div className="border border-border rounded-b overflow-hidden">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="bg-card/50 text-muted-foreground">
-                    <th className="text-left px-3 py-2">Metric</th>
-                    <th className="text-center px-3 py-2">Sparkline</th>
-                    <th className="text-right px-3 py-2">Low</th>
-                    <th className="text-right px-3 py-2">High</th>
-                    <th className="text-right px-3 py-2">Avg</th>
-                    <th className="text-right px-3 py-2">Current</th>
-                    <th className="text-right px-3 py-2">Direction</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[
-                    { label: "🛍️ Products", values: trendProducts },
-                    { label: "🔥 Hi-Pris", values: trendHiPris },
-                    { label: "📡 Monitorings", values: trendMonitorings },
-                    { label: "⏱️ Total Hours", values: trendHours },
-                  ].map((row, i) => {
-                    const vals = row.values;
-                    if (!vals.length) return null;
-                    const low = Math.min(...vals);
-                    const high = Math.max(...vals);
-                    const avg = (vals.reduce((s, v) => s + v, 0) / vals.length).toFixed(1);
-                    const current = vals[vals.length - 1];
-                    const prev = vals[vals.length - 2] ?? current;
-                    const dir = current > prev ? "↗ Up" : current < prev ? "↘ Down" : "→ Flat";
-                    const dirColor = current > prev ? "text-green-400" : current < prev ? "text-red-400" : "text-muted-foreground";
-                    return (
-                      <tr key={row.label} className={i % 2 === 0 ? "bg-background" : "bg-background/50"}>
-                        <td className="px-3 py-1.5 text-foreground">{row.label}</td>
-                        <td className="text-center px-3 py-1.5"><Sparkline values={vals} /></td>
-                        <td className="text-right px-3 py-1.5 text-muted-foreground">{low}</td>
-                        <td className="text-right px-3 py-1.5 text-muted-foreground">{high}</td>
-                        <td className="text-right px-3 py-1.5 text-foreground">{avg}</td>
-                        <td className="text-right px-3 py-1.5 font-bold text-foreground">{current}</td>
-                        <td className={`text-right px-3 py-1.5 ${dirColor}`}>{dir}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+            <div className="border border-border rounded-b bg-background/50 p-3">
+              {(() => {
+                const trendData = data?.trend ?? [];
+                if (!trendData.length) return <p className="text-muted-foreground text-xs text-center py-4">No trend data available.</p>;
+                const labels = trendData.map((t: any) => t.weekKey);
+                const chartOpts = {
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  plugins: {
+                    legend: { display: false },
+                    tooltip: { backgroundColor: 'rgba(0,0,0,0.8)', titleColor: '#fff', bodyColor: '#ccc', padding: 8, cornerRadius: 4 },
+                  },
+                  scales: {
+                    x: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#888', font: { size: 10 } } },
+                    y: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#888', font: { size: 10 } }, beginAtZero: true },
+                  },
+                };
+                const legendOpts = { ...chartOpts, plugins: { ...chartOpts.plugins, legend: { display: true, position: 'top' as const, labels: { color: '#888', font: { size: 9 }, boxWidth: 12 } } } };
+                return (
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1 font-semibold">Products & Monitorings</p>
+                      <div style={{ height: 160 }}>
+                        <Line data={{
+                          labels,
+                          datasets: [
+                            { label: 'Products', data: trendProducts, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.15)', fill: true, tension: 0.3, pointRadius: 3, pointBackgroundColor: '#3b82f6' },
+                            { label: 'Monitorings', data: trendMonitorings, borderColor: '#8b5cf6', backgroundColor: 'transparent', borderDash: [4, 2], tension: 0.3, pointRadius: 2, pointBackgroundColor: '#8b5cf6' },
+                          ],
+                        }} options={legendOpts} />
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1 font-semibold">Hi-Priority Cases</p>
+                      <div style={{ height: 160 }}>
+                        <Bar data={{
+                          labels,
+                          datasets: [{
+                            label: 'Hi-Pris',
+                            data: trendHiPris,
+                            backgroundColor: trendHiPris.map((_: number, i: number) => i === trendHiPris.length - 1 ? '#ef4444' : 'rgba(239,68,68,0.5)'),
+                            borderRadius: 3,
+                          }],
+                        }} options={chartOpts as any} />
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1 font-semibold">Total Hours</p>
+                      <div style={{ height: 160 }}>
+                        <Line data={{
+                          labels,
+                          datasets: [{ label: 'Total Hours', data: trendHours, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.15)', fill: true, tension: 0.3, pointRadius: 3, pointBackgroundColor: '#10b981' }],
+                        }} options={chartOpts as any} />
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1 font-semibold">Summary Table</p>
+                      <table className="w-full text-xs">
+                        <thead>
+                          <tr className="bg-card/50 text-muted-foreground">
+                            <th className="text-left px-2 py-1">Metric</th>
+                            <th className="text-right px-2 py-1">Low</th>
+                            <th className="text-right px-2 py-1">High</th>
+                            <th className="text-right px-2 py-1">Avg</th>
+                            <th className="text-right px-2 py-1">Dir</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {[
+                            { label: "Products", values: trendProducts },
+                            { label: "Hi-Pris", values: trendHiPris },
+                            { label: "Monitorings", values: trendMonitorings },
+                            { label: "Hours", values: trendHours },
+                          ].map((row, i) => {
+                            const vals = row.values;
+                            if (!vals.length) return null;
+                            const low = Math.min(...vals);
+                            const high = Math.max(...vals);
+                            const avg = (vals.reduce((s: number, v: number) => s + v, 0) / vals.length).toFixed(1);
+                            const current = vals[vals.length - 1];
+                            const prev = vals[vals.length - 2] ?? current;
+                            const dir = current > prev ? "↗" : current < prev ? "↘" : "→";
+                            const dirColor = current > prev ? "text-green-500" : current < prev ? "text-red-500" : "text-muted-foreground";
+                            return (
+                              <tr key={row.label} className={i % 2 === 0 ? "bg-background" : "bg-background/50"}>
+                                <td className="px-2 py-1 text-foreground">{row.label}</td>
+                                <td className="text-right px-2 py-1 text-muted-foreground">{low}</td>
+                                <td className="text-right px-2 py-1 text-muted-foreground">{high}</td>
+                                <td className="text-right px-2 py-1 text-foreground">{avg}</td>
+                                <td className={`text-right px-2 py-1 font-bold ${dirColor}`}>{dir}</td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </section>
 

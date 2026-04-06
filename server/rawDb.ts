@@ -167,6 +167,29 @@ export async function rawExecute(sql: string, params: any[] = []): Promise<mysql
   return result as mysql.ResultSetHeader;
 }
 
+/**
+ * Run a series of SQL statements inside a single transaction.
+ * Automatically commits on success and rolls back on error.
+ * Returns the result of the callback.
+ */
+export async function rawTransaction<T>(
+  fn: (conn: mysql.PoolConnection) => Promise<T>
+): Promise<T> {
+  const p = await getRawDb();
+  const conn = await p.getConnection();
+  try {
+    await conn.beginTransaction();
+    const result = await fn(conn);
+    await conn.commit();
+    return result;
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+}
+
 // ─── Lifecycle helpers ────────────────────────────────────────────────────────
 
 /**

@@ -8,7 +8,7 @@ import { notifyOwner } from "../_core/notification";
 import { invokeLLM } from "../_core/llm";
 import { evaluateNotificationRules } from "../notificationEvaluator";
 import { getDb } from "../db";
-import { rawQuery, rawExecute, getRawDb } from "../rawDb";
+import { rawQuery, rawExecute, rawTransaction } from "../rawDb";
 import {
   cases, caseNotes, caseArchive, caseTemplates,
   teamMembers, ptoRequests, somPassdowns, caseAuditLog,
@@ -118,33 +118,28 @@ export const cmsRouter = router({
         const caseRef = generateCaseRef();
 
         // ── Transaction: core insert + audit log ──────────────────────────────
-        const pool = await getRawDb();
-        const conn = await pool.getConnection();
         try {
-          await conn.beginTransaction();
-          await conn.execute(
-            `INSERT INTO cases (title, template, priority, region, analyst, analystEmail, supporting, reviewer, phc, ahc, dueDate, notes, isMonitoring, isLis, razorEntryId, caseRef, status, createdBy, tenantId)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?)`,
-            [
-              input.title, input.template ?? null, input.priority ?? 'regular', input.region,
-              input.analyst ?? null, input.analystEmail ?? null, input.supporting ?? null,
-              input.reviewer ?? null, input.phc ?? null, input.ahc ?? null,
-              input.dueDate ?? null, input.notes ?? null, input.isMonitoring ?? false,
-              input.isLis ?? false, input.razorEntryId ?? null, caseRef, ctx.user.id, ctx.user.tenantId ?? 1
-            ]
-          );
-          await conn.execute(
-            `INSERT INTO case_audit_log (action, userEmail, userName, caseRef, detail, tenantId, createdAt)
-             VALUES ('CASE_CREATED', ?, ?, ?, ?, ?, NOW())`,
-            [ctx.user.email ?? '', ctx.user.name ?? '', caseRef, `Created case: ${input.title}`, ctx.user.tenantId ?? 0]
-          );
-          await conn.commit();
+          await rawTransaction(async (conn) => {
+            await conn.execute(
+              `INSERT INTO cases (title, template, priority, region, analyst, analystEmail, supporting, reviewer, phc, ahc, dueDate, notes, isMonitoring, isLis, razorEntryId, caseRef, status, createdBy, tenantId)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?)`,
+              [
+                input.title, input.template ?? null, input.priority ?? 'regular', input.region,
+                input.analyst ?? null, input.analystEmail ?? null, input.supporting ?? null,
+                input.reviewer ?? null, input.phc ?? null, input.ahc ?? null,
+                input.dueDate ?? null, input.notes ?? null, input.isMonitoring ?? false,
+                input.isLis ?? false, input.razorEntryId ?? null, caseRef, ctx.user.id, ctx.user.tenantId ?? 1
+              ]
+            );
+            await conn.execute(
+              `INSERT INTO case_audit_log (action, userEmail, userName, caseRef, detail, tenantId, createdAt)
+               VALUES ('CASE_CREATED', ?, ?, ?, ?, ?, NOW())`,
+              [ctx.user.email ?? '', ctx.user.name ?? '', caseRef, `Created case: ${input.title}`, ctx.user.tenantId ?? 0]
+            );
+          });
         } catch (txErr) {
-          await conn.rollback();
           console.error('[CMS] Case creation transaction failed:', txErr);
           throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Failed to create case' });
-        } finally {
-          conn.release();
         }
         
         // Fire-and-forget notification rules evaluation
