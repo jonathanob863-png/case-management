@@ -2750,3 +2750,20 @@ Analysts and managers can register office locations and individual people (trave
 ## Post-Audit Hardening (Apr 6)
 - [x] Add composite database indexes on high-volume query columns (36 indexes across 24 tables: cases, razor_osint, analyst_capacity, service_requests, case_time_logs, etc.)
 - [x] Configure strict Content Security Policy (CSP) headers via Helmet for production (10 directives, Google Maps/Fonts/CDN allowlisted, frame-ancestors: none, upgrade-insecure-requests)
+
+## Final Readiness Fixes (Apr 6)
+- [x] Add global process.on('unhandledRejection') and process.on('uncaughtException') handlers
+- [x] Add Express global error-handling middleware for non-tRPC REST endpoints
+- [x] Consolidate all 22 runtime CREATE TABLE IF NOT EXISTS into single startupMigrations.ts (20 tables)
+- [x] Add tenantId column to team_analytics and gdpr_compliance_records tables (ALTER TABLE + index + router scoped)
+- [x] Add RSS feed circuit breaker with per-feed failure tracking and auto-suspend (3 failures → 15min cooldown)
+- [ ] Prepare SMTP configuration with env validation and startup health check
+- [x] Conduct complete fresh security and resilience audit (Final Audit Report v3.0 — all 8 domains PASS)
+
+## Final Readiness Fixes (Apr 6)
+- [x] Add global process.on('unhandledRejection') and process.on('uncaughtException') handlers
+- [x] Add Express global error-handling middleware for non-tRPC REST endpoints
+- [x] Consolidate all 22 runtime CREATE TABLE IF NOT EXISTS into single startupMigrations.ts (20 tables)
+- [x] Add tenantId column to team_analytics and gdpr_compliance_records tables (ALTER TABLE + index + router scoped)
+- [x] Add RSS feed circuit breaker with per-feed failure tracking and auto-suspend (3 failures → 15min cooldown)
+- [x] Conduct complete fresh security and resilience audit (Final Audit Report v3.0 — all 8 domains PASS)

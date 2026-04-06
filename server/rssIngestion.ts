@@ -8,6 +8,7 @@
 import Parser from "rss-parser";
 import { rawQuery, rawExecute } from "./rawDb";
 import { safeLLM } from "./llmCircuitBreaker";
+import { isFeedSuspended, recordFeedSuccess, recordFeedFailure } from "./rssCircuitBreaker";
 
 const parser = new Parser({ timeout: 10000, maxRedirects: 5 });
 
@@ -72,6 +73,12 @@ export async function pollRssFeeds(): Promise<{ processed: number; created: numb
         console.warn(`[RSS] Skipping feed "${feed.name}" (id=${feed.id}) — no URL configured`);
         continue;
       }
+
+      // Circuit breaker check — skip feeds that have failed too many times
+      if (isFeedSuspended(feedUrl)) {
+        continue;
+      }
+
       const feedData = await parser.parseURL(feedUrl);
       const items = feedData.items?.slice(0, 10) ?? []; // max 10 per poll
       let newCount = 0;
@@ -151,13 +158,16 @@ export async function pollRssFeeds(): Promise<{ processed: number; created: numb
         } catch { /* non-fatal */ }
       }
 
-      // Update feed source stats
+      // Update feed source stats and record success in circuit breaker
+      recordFeedSuccess(feedUrl);
       await rawExecute(
         `UPDATE rss_feed_sources SET last_polled_at = NOW(), last_entry_count = ?, total_entries_created = total_entries_created + ?, error_count = 0, last_error = NULL, updated_at = NOW() WHERE id = ?`,
         [items.length, newCount, feed.id]
       );
     } catch (feedErr: any) {
       errors++;
+      const feedUrl = feed.feed_url || feed.url;
+      if (feedUrl) recordFeedFailure(feedUrl, String(feedErr?.message ?? "Unknown error"));
       await rawExecute(
         `UPDATE rss_feed_sources SET error_count = error_count + 1, last_error = ?, updated_at = NOW() WHERE id = ?`,
         [String(feedErr?.message ?? "Unknown error").slice(0, 500), feed.id]

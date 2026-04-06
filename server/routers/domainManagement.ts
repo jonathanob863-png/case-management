@@ -2,6 +2,7 @@ import { z } from "zod";
 import { router, protectedProcedure } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { TRPCError } from "@trpc/server";
+import { randomBytes } from "crypto";
 
 /**
  * Domain Management Router
@@ -10,12 +11,9 @@ import { TRPCError } from "@trpc/server";
  * Currently uses mock verification logic; can be wired to real DNS APIs later.
  */
 
-// Generate a random verification token
+// Generate a cryptographically secure verification token
 function generateVerificationToken(): string {
-  const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
-  let token = "manus-verify-";
-  for (let i = 0; i < 32; i++) token += chars[Math.floor(Math.random() * chars.length)];
-  return token;
+  return 'manus-verify-' + randomBytes(16).toString('hex');
 }
 
 // Mock DNS record lookup (showcase — returns realistic sample data)

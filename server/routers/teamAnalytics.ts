@@ -18,8 +18,8 @@ export const teamAnalyticsRouter = router({
       status: z.enum(["active", "exited", "all"]).default("all"),
     }).optional())
     .query(async ({ ctx, input }) => {
-      let sql = "SELECT * FROM team_analytics WHERE 1=1";
-      const params: any[] = [];
+      let sql = "SELECT * FROM team_analytics WHERE tenantId = ?";
+      const params: any[] = [ctx.user!.tenantId ?? 1];
       if (input?.department) { sql += " AND department = ?"; params.push(input.department); }
       if (input?.region) { sql += " AND region = ?"; params.push(input.region); }
       if (input?.status === "active") { sql += " AND isActive = 1"; }
@@ -30,14 +30,15 @@ export const teamAnalyticsRouter = router({
 
   // Dashboard aggregate stats
   dashboardStats: adminProcedure.query(async ({ ctx }) => {
-    const [total] = await rawQueryScoped("SELECT COUNT(*) as cnt FROM team_analytics", [], ctx.user!.tenantId ?? 1);
-    const [active] = await rawQueryScoped("SELECT COUNT(*) as cnt FROM team_analytics WHERE isActive = 1", [], ctx.user!.tenantId ?? 1);
-    const [exited] = await rawQueryScoped("SELECT COUNT(*) as cnt FROM team_analytics WHERE isActive = 0", [], ctx.user!.tenantId ?? 1);
-    const [avgSat] = await rawQueryScoped("SELECT AVG(satisfactionScore) as avg FROM team_analytics WHERE isActive = 1", [], ctx.user!.tenantId ?? 1);
-    const [avgPerf] = await rawQueryScoped("SELECT AVG(performanceScore) as avg FROM team_analytics WHERE isActive = 1", [], ctx.user!.tenantId ?? 1);
-    const [avgEng] = await rawQueryScoped("SELECT AVG(engagementScore) as avg FROM team_analytics WHERE isActive = 1", [], ctx.user!.tenantId ?? 1);
-    const [avgTenure] = await rawQueryScoped("SELECT AVG(tenure) as avg FROM team_analytics WHERE isActive = 1", [], ctx.user!.tenantId ?? 1);
-    const [highRisk] = await rawQueryScoped("SELECT COUNT(*) as cnt FROM team_analytics WHERE attritionRisk = 'High' AND isActive = 1", [], ctx.user!.tenantId ?? 1);
+    const tid = ctx.user!.tenantId ?? 1;
+    const [total] = await rawQueryScoped("SELECT COUNT(*) as cnt FROM team_analytics", [], tid);
+    const [active] = await rawQueryScoped("SELECT COUNT(*) as cnt FROM team_analytics WHERE isActive = 1", [], tid);
+    const [exited] = await rawQueryScoped("SELECT COUNT(*) as cnt FROM team_analytics WHERE isActive = 0", [], tid);
+    const [avgSat] = await rawQueryScoped("SELECT AVG(satisfactionScore) as avg FROM team_analytics WHERE isActive = 1", [], tid);
+    const [avgPerf] = await rawQueryScoped("SELECT AVG(performanceScore) as avg FROM team_analytics WHERE isActive = 1", [], tid);
+    const [avgEng] = await rawQueryScoped("SELECT AVG(engagementScore) as avg FROM team_analytics WHERE isActive = 1", [], tid);
+    const [avgTenure] = await rawQueryScoped("SELECT AVG(tenure) as avg FROM team_analytics WHERE isActive = 1", [], tid);
+    const [highRisk] = await rawQueryScoped("SELECT COUNT(*) as cnt FROM team_analytics WHERE attritionRisk = 'High' AND isActive = 1", [], tid);
     
     return {
       totalEmployees: Number(total?.cnt || 0),
@@ -55,8 +56,8 @@ export const teamAnalyticsRouter = router({
   }),
 
   // Department breakdown
-  byDepartment: adminProcedure.query(async () => {
-    return rawQuery(`
+  byDepartment: adminProcedure.query(async ({ ctx }) => {
+    return rawQueryScoped(`
       SELECT department, 
         COUNT(*) as total,
         SUM(CASE WHEN isActive = 1 THEN 1 ELSE 0 END) as active,
@@ -66,12 +67,12 @@ export const teamAnalyticsRouter = router({
         AVG(overtimeHours) as avgOvertime,
         AVG(tenure) as avgTenure
       FROM team_analytics GROUP BY department ORDER BY department
-    `);
+    `, [], ctx.user!.tenantId ?? 1);
   }),
 
   // Region breakdown
-  byRegion: adminProcedure.query(async () => {
-    return rawQuery(`
+  byRegion: adminProcedure.query(async ({ ctx }) => {
+    return rawQueryScoped(`
       SELECT region,
         COUNT(*) as total,
         SUM(CASE WHEN isActive = 1 THEN 1 ELSE 0 END) as active,
@@ -79,32 +80,32 @@ export const teamAnalyticsRouter = router({
         AVG(satisfactionScore) as avgSatisfaction,
         AVG(performanceScore) as avgPerformance
       FROM team_analytics GROUP BY region ORDER BY region
-    `);
+    `, [], ctx.user!.tenantId ?? 1);
   }),
 
   // Attrition by reason
-  attritionReasons: adminProcedure.query(async () => {
-    return rawQuery(`
+  attritionReasons: adminProcedure.query(async ({ ctx }) => {
+    return rawQueryScoped(`
       SELECT exitReason, COUNT(*) as cnt
       FROM team_analytics WHERE isActive = 0 AND exitReason IS NOT NULL
       GROUP BY exitReason ORDER BY cnt DESC
-    `);
+    `, [], ctx.user!.tenantId ?? 1);
   }),
 
   // Contract type breakdown
-  byContractType: adminProcedure.query(async () => {
-    return rawQuery(`
+  byContractType: adminProcedure.query(async ({ ctx }) => {
+    return rawQueryScoped(`
       SELECT contractType,
         COUNT(*) as total,
         SUM(CASE WHEN isActive = 1 THEN 1 ELSE 0 END) as active,
         SUM(CASE WHEN isActive = 0 THEN 1 ELSE 0 END) as exited
       FROM team_analytics GROUP BY contractType ORDER BY contractType
-    `);
+    `, [], ctx.user!.tenantId ?? 1);
   }),
 
   // Salary band distribution
-  bySalaryBand: adminProcedure.query(async () => {
-    return rawQuery(`
+  bySalaryBand: adminProcedure.query(async ({ ctx }) => {
+    return rawQueryScoped(`
       SELECT salaryBand,
         COUNT(*) as total,
         AVG(satisfactionScore) as avgSatisfaction,
@@ -112,28 +113,28 @@ export const teamAnalyticsRouter = router({
         SUM(CASE WHEN isActive = 0 THEN 1 ELSE 0 END) as exited
       FROM team_analytics WHERE salaryBand IS NOT NULL
       GROUP BY salaryBand ORDER BY salaryBand
-    `);
+    `, [], ctx.user!.tenantId ?? 1);
   }),
 
   // Travel frequency impact
-  byTravelFrequency: adminProcedure.query(async () => {
-    return rawQuery(`
+  byTravelFrequency: adminProcedure.query(async ({ ctx }) => {
+    return rawQueryScoped(`
       SELECT travelFrequency,
         COUNT(*) as total,
         SUM(CASE WHEN isActive = 0 THEN 1 ELSE 0 END) as exited,
         AVG(satisfactionScore) as avgSatisfaction
       FROM team_analytics GROUP BY travelFrequency ORDER BY travelFrequency
-    `);
+    `, [], ctx.user!.tenantId ?? 1);
   }),
 
   // Risk distribution
-  byRiskLevel: adminProcedure.query(async () => {
-    return rawQuery(`
+  byRiskLevel: adminProcedure.query(async ({ ctx }) => {
+    return rawQueryScoped(`
       SELECT attritionRisk,
         COUNT(*) as cnt
       FROM team_analytics WHERE isActive = 1
       GROUP BY attritionRisk ORDER BY FIELD(attritionRisk, 'High', 'Medium', 'Low')
-    `);
+    `, [], ctx.user!.tenantId ?? 1);
   }),
 
   // Add employee
@@ -155,12 +156,13 @@ export const teamAnalyticsRouter = router({
       attritionRisk: z.string().default("Low"),
       joinDate: z.number().optional(),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const now = Date.now();
+      const tid = ctx.user!.tenantId ?? 1;
       await rawExecute(
-        `INSERT INTO team_analytics (employeeId, name, department, region, role, tenure, satisfactionScore, performanceScore, engagementScore, overtimeHours, travelFrequency, contractType, salaryBand, attritionRisk, joinDate, createdAt, updatedAt)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [input.employeeId, input.name, input.department, input.region, input.role, input.tenure,
+        `INSERT INTO team_analytics (tenantId, employeeId, name, department, region, role, tenure, satisfactionScore, performanceScore, engagementScore, overtimeHours, travelFrequency, contractType, salaryBand, attritionRisk, joinDate, createdAt, updatedAt)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [tid, input.employeeId, input.name, input.department, input.region, input.role, input.tenure,
          input.satisfactionScore, input.performanceScore, input.engagementScore, input.overtimeHours,
          input.travelFrequency, input.contractType, input.salaryBand, input.attritionRisk,
          input.joinDate || now, now, now]

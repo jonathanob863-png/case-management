@@ -254,6 +254,24 @@ async function startServer() {
       createContext,
     })
   );
+  // ─── Global Express error-handling middleware ──────────────────────────────
+  // Catches unhandled errors from non-tRPC REST endpoints (CSV import, PDF export, health)
+  // Must be registered AFTER all routes but BEFORE Vite/static middleware
+  app.use((err: any, _req: any, res: any, _next: any) => {
+    const statusCode = err.statusCode || err.status || 500;
+    console.error('[Express] Unhandled route error:', {
+      message: err.message,
+      stack: process.env.NODE_ENV === 'development' ? err.stack : undefined,
+      path: _req?.path,
+      method: _req?.method,
+    });
+    // Never leak stack traces or internal details in production
+    res.status(statusCode).json({
+      error: statusCode === 500 ? 'Internal server error' : err.message || 'Request failed',
+      ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
+    });
+  });
+
   // development mode uses Vite, production mode uses static files
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);
@@ -310,6 +328,40 @@ async function gracefulShutdown(signal: string) {
 }
 process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
 process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
+// ─── Global error handlers — prevent unhandled errors from crashing the process ─
+process.on('unhandledRejection', (reason: unknown) => {
+  console.error('[FATAL] Unhandled promise rejection:', reason);
+  // Attempt to notify the owner (best-effort, non-blocking)
+  import('../emailNotifications.js')
+    .then(({ sendEmailNotification }) =>
+      sendEmailNotification({
+        to: process.env.NOTIFY_EMAIL || '',
+        subject: 'TriveraCore — Unhandled Promise Rejection',
+        html: `<pre>${String(reason)}</pre>`,
+      }).catch(() => {})
+    )
+    .catch(() => {});
+  // Do NOT call process.exit — keep the server alive
+});
+
+process.on('uncaughtException', (err: Error) => {
+  console.error('[FATAL] Uncaught exception:', err);
+  // Attempt to notify the owner (best-effort, non-blocking)
+  import('../emailNotifications.js')
+    .then(({ sendEmailNotification }) =>
+      sendEmailNotification({
+        to: process.env.NOTIFY_EMAIL || '',
+        subject: 'TriveraCore — Uncaught Exception',
+        html: `<pre>${err.stack || err.message}</pre>`,
+      }).catch(() => {})
+    )
+    .catch(() => {});
+  // Do NOT call process.exit — keep the server alive for recoverable errors
+});
+
+// ─── Consolidated table creation (single source of truth) ────────────────────
+import("../startupMigrations.js").then(({ runStartupMigrations }) => runStartupMigrations()).catch((e: any) => console.error("[StartupMigrations] Error:", e?.message));
 
 // Seed SOP documents into the database on startup
 import("../seedSops.js").then(({ seedSops }) => seedSops()).catch((e: any) => console.error("[SOP Seed] Error:", e));

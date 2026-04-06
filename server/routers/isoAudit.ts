@@ -13,6 +13,7 @@ import { evaluateNotificationRules } from "../notificationEvaluator";
 import { cacheDel } from "../cache";
 import { rawQuery, rawExecute } from "../rawDb";
 import { softDelete as doSoftDelete, withoutDeleted, restoreDeleted as doRestoreDeleted } from "../softDelete";
+import { randomBytes } from "crypto";
 
 // ─── Standalone scheduler helper (no auth context) ──────────────────────────
 export async function scanOverdueCorrectiveActions(): Promise<{ flagged: number }> {
@@ -159,7 +160,7 @@ export const isoAuditRouter = router({
       mimeType: z.string().max(127).default("application/octet-stream"),
     }))
     .mutation(async ({ input, ctx }) => {
-      const suffix = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const suffix = Date.now().toString(36) + randomBytes(4).toString('hex');
       const fileKey = `iso-evidence/${ctx.user.id}/${suffix}-${input.fileName.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
       const buffer = Buffer.from(input.fileBase64, "base64");
       const { url } = await storagePut(fileKey, buffer, input.mimeType);
@@ -241,7 +242,7 @@ export const isoAuditRouter = router({
       mimeType: z.string().max(127).default("application/octet-stream"),
     }))
     .mutation(async ({ input, ctx }) => {
-      const suffix = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const suffix = Date.now().toString(36) + randomBytes(4).toString('hex');
       const fileKey = `iso-ca-evidence/${ctx.user.id}/${suffix}-${input.fileName.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
       const buffer = Buffer.from(input.fileBase64, "base64");
       const { url } = await storagePut(fileKey, buffer, input.mimeType);
