@@ -495,23 +495,22 @@ export const cmsRouter = router({
         return { success: true };
       }),
 
-    // Dashboard summary stats
+    // Dashboard summary stats — optimised for scale (SQL aggregation, not in-memory)
     stats: protectedProcedure
       .input(z.object({ region: z.string().max(64).optional() }))
       .query(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) return { new: 0, in_progress: 0, in_review: 0, on_hold: 0, completed: 0, total: 0, highPriority: 0 };
-        const allCases = await db.select().from(cases).where(
-          and(
-            isNull(cases.deletedAt),
-            eq(cases.tenantId, ctx.user.tenantId ?? 1),
-            input.region ? eq(cases.region, input.region) : sql`1=1`
-          )
-        );
-        const stats = { new: 0, in_progress: 0, in_review: 0, on_hold: 0, completed: 0, total: allCases.length, highPriority: 0 };
-        for (const c of allCases) {
-          if (c.status) stats[c.status as keyof typeof stats] = (stats[c.status as keyof typeof stats] as number) + 1;
-          if (c.priority === "high") stats.highPriority++;
+        const rows = await rawQuery(
+          `SELECT status, priority, COUNT(*) as cnt FROM cases WHERE deletedAt IS NULL AND tenantId = ? ${input.region ? 'AND region = ?' : ''} GROUP BY status, priority`,
+          input.region ? [ctx.user.tenantId ?? 1, input.region] : [ctx.user.tenantId ?? 1]
+        ) as { status: string; priority: string; cnt: number }[];
+        const stats = { new: 0, in_progress: 0, in_review: 0, on_hold: 0, completed: 0, total: 0, highPriority: 0 };
+        for (const r of rows) {
+          const count = Number(r.cnt);
+          stats.total += count;
+          if (r.status && r.status in stats) (stats as any)[r.status] += count;
+          if (r.priority === 'high') stats.highPriority += count;
         }
         return stats;
       }),
@@ -748,34 +747,51 @@ export const cmsRouter = router({
         const conditions: any[] = [eq(teamMembers.isActive, true), eq(teamMembers.tenantId, ctx.user.tenantId ?? 1)];
         if (input.region) conditions.push(eq(teamMembers.region, input.region));
         const members = await db.select().from(teamMembers).where(and(...conditions)).orderBy(teamMembers.name);
-        const activeCases = await db.select().from(cases).where(
-          and(
-            eq(cases.tenantId, ctx.user.tenantId ?? 1),
-            isNull(cases.deletedAt),
-            input.region ? eq(cases.region, input.region) : sql`1=1`
-          )
-        );
+        // Optimised: use SQL aggregation per analyst instead of loading all cases
+        const regionClause = input.region ? 'AND region = ?' : '';
+        const regionParams = input.region ? [ctx.user.tenantId ?? 1, input.region] : [ctx.user.tenantId ?? 1];
+        const leadAgg = await rawQuery(
+          `SELECT analyst as name, analystEmail as email, COUNT(*) as cnt, COALESCE(SUM(phc),0) as totalPhc, COALESCE(SUM(ahc),0) as totalAhc FROM cases WHERE tenantId = ? AND deletedAt IS NULL ${regionClause} GROUP BY analyst, analystEmail`,
+          regionParams
+        ) as { name: string; email: string; cnt: number; totalPhc: number; totalAhc: number }[];
+        const supportAgg = await rawQuery(
+          `SELECT name, COUNT(*) as cnt FROM (SELECT TRIM(SUBSTRING_INDEX(SUBSTRING_INDEX(supporting, ',', n.n), ',', -1)) as name FROM cases CROSS JOIN (SELECT 1 n UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5) n WHERE tenantId = ? AND deletedAt IS NULL ${regionClause} AND supporting IS NOT NULL AND TRIM(SUBSTRING_INDEX(SUBSTRING_INDEX(supporting, ',', n.n), ',', -1)) != '') sub GROUP BY name`,
+          regionParams
+        ) as { name: string; cnt: number }[];
+        const reviewAgg = await rawQuery(
+          `SELECT reviewer as name, COUNT(*) as cnt FROM cases WHERE tenantId = ? AND deletedAt IS NULL ${regionClause} AND reviewer IS NOT NULL GROUP BY reviewer`,
+          regionParams
+        ) as { name: string; cnt: number }[];
 
-        return members.map(m => {
-          const leadCases = activeCases.filter(c => c.analyst === m.name || c.analystEmail === m.email);
-          const supportCases = activeCases.filter(c => c.supporting?.includes(m.name));
-          const reviewCases = activeCases.filter(c => c.reviewer === m.name);
-          const totalPhc = leadCases.reduce((sum, c) => sum + (c.phc ?? 0), 0);
-          const totalAhc = leadCases.reduce((sum, c) => sum + (c.ahc ?? 0), 0);
+        const leadMap = new Map(leadAgg.map(r => [r.name, r]));
+        const leadEmailMap = new Map(leadAgg.map(r => [r.email, r]));
+        const supportMap = new Map(supportAgg.map(r => [r.name, Number(r.cnt)]));
+        const reviewMap = new Map(reviewAgg.map(r => [r.name, Number(r.cnt)]));
+
+        return Promise.all(members.map(async m => {
+          const lead = leadMap.get(m.name) ?? leadEmailMap.get(m.email ?? '') ?? { cnt: 0, totalPhc: 0, totalAhc: 0 };
+          const leadCount = Number(lead.cnt);
+          const totalPhc = Number(lead.totalPhc);
+          const totalAhc = Number(lead.totalAhc);
           const efficiency = totalAhc > 0 ? Math.round((totalPhc / totalAhc) * 100) : 0;
           const ptoRemaining = (m.ptoAllowance ?? 25) - (m.ptoUsed ?? 0);
+          // Fetch top 5 lead cases only for this analyst
+          const topCases = leadCount > 0 ? await rawQuery(
+            `SELECT * FROM cases WHERE tenantId = ? AND deletedAt IS NULL AND (analyst = ? OR analystEmail = ?) ${regionClause} ORDER BY updatedAt DESC LIMIT 5`,
+            input.region ? [ctx.user.tenantId ?? 1, m.name, m.email ?? '', input.region] : [ctx.user.tenantId ?? 1, m.name, m.email ?? '']
+          ) : [];
           return {
             ...m,
-            leadCases: leadCases.length,
-            supportCases: supportCases.length,
-            reviewCases: reviewCases.length,
+            leadCases: leadCount,
+            supportCases: supportMap.get(m.name) ?? 0,
+            reviewCases: reviewMap.get(m.name) ?? 0,
             totalPhc: Math.round(totalPhc * 10) / 10,
             totalAhc: Math.round(totalAhc * 10) / 10,
             efficiency,
             ptoRemaining,
-            activeCasesList: leadCases.slice(0, 5),
+            activeCasesList: topCases,
           };
-        });
+        }));
       }),
 
     // Analyst portal — personal data
@@ -789,18 +805,27 @@ export const cmsRouter = router({
         const member = memberRows[0];
         if (!member) return { error: "Analyst not found in team roster" };
 
-        const allCases = await db.select().from(cases).where(and(eq(cases.tenantId, ctx.user.tenantId ?? 1), isNull(cases.deletedAt)));
-        const leadCases = allCases.filter(c => c.analyst === member.name || c.analystEmail === member.email);
-        const supportCases = allCases.filter(c => c.supporting?.includes(member.name));
-        const reviewCases = allCases.filter(c => c.reviewer === member.name);
+        // Optimised: targeted queries instead of loading all cases
+        const tid = ctx.user.tenantId ?? 1;
+        const leadCases = await rawQuery(
+          `SELECT * FROM cases WHERE tenantId = ? AND deletedAt IS NULL AND (analyst = ? OR analystEmail = ?) ORDER BY updatedAt DESC`,
+          [tid, member.name, email]
+        ) as any[];
+        const [supportCount] = await rawQuery(
+          `SELECT COUNT(*) as cnt FROM cases WHERE tenantId = ? AND deletedAt IS NULL AND supporting LIKE ?`,
+          [tid, `%${member.name}%`]
+        ) as { cnt: number }[];
+        const [reviewCount] = await rawQuery(
+          `SELECT COUNT(*) as cnt FROM cases WHERE tenantId = ? AND deletedAt IS NULL AND reviewer = ?`,
+          [tid, member.name]
+        ) as { cnt: number }[];
 
         const now = new Date();
         const weekStart = new Date(now);
         weekStart.setDate(now.getDate() - now.getDay());
         weekStart.setHours(0, 0, 0, 0);
-
         const upcomingCases = leadCases.filter(c => c.dueDate && new Date(c.dueDate) > now && c.status !== "completed");
-        const currentWeekCases = leadCases.filter(c => c.updatedAt >= weekStart);
+        const currentWeekCases = leadCases.filter(c => c.updatedAt && new Date(c.updatedAt) >= weekStart);
         const completedCases = leadCases.filter(c => c.status === "completed");
 
         const totalPhc = leadCases.reduce((sum, c) => sum + (c.phc ?? 0), 0);
@@ -811,8 +836,8 @@ export const cmsRouter = router({
           member,
           totals: {
             leadCases: leadCases.length,
-            supportCases: supportCases.length,
-            reviewCases: reviewCases.length,
+            supportCases: Number(supportCount?.cnt ?? 0),
+            reviewCases: Number(reviewCount?.cnt ?? 0),
             totalPhc: Math.round(totalPhc * 10) / 10,
             totalAhc: Math.round(totalAhc * 10) / 10,
             efficiency,
@@ -1346,20 +1371,29 @@ export const cmsRouter = router({
         const db = await getDb();
         if (!db) return [];
         const soms = await db.select().from(teamMembers).where(and(eq(teamMembers.role, "som"), eq(teamMembers.tenantId, ctx.user.tenantId ?? 1)));
-        const allCases = await db.select().from(cases).where(and(eq(cases.tenantId, ctx.user.tenantId ?? 1), isNull(cases.deletedAt)));
-        const archiveCases = input.weekKey
-          ? await db.select().from(caseArchive).where(and(eq(caseArchive.weekKey, input.weekKey), eq(caseArchive.tenantId, ctx.user.tenantId ?? 1)))
-          : await db.select().from(caseArchive).where(eq(caseArchive.tenantId, ctx.user.tenantId ?? 1));
+        // Optimised: SQL aggregation per region instead of loading all cases
+        const tid = ctx.user.tenantId ?? 1;
+        const caseAgg = await rawQuery(
+          `SELECT region, COUNT(*) as cnt FROM cases WHERE tenantId = ? AND deletedAt IS NULL GROUP BY region`,
+          [tid]
+        ) as { region: string; cnt: number }[];
+        const caseMap = new Map(caseAgg.map(r => [r.region, Number(r.cnt)]));
+
+        const archiveQuery = input.weekKey
+          ? `SELECT region, COUNT(*) as cnt, COALESCE(SUM(phc),0) as totalPhc, COALESCE(SUM(ahc),0) as totalAhc FROM case_archive WHERE tenantId = ? AND weekKey = ? GROUP BY region`
+          : `SELECT region, COUNT(*) as cnt, COALESCE(SUM(phc),0) as totalPhc, COALESCE(SUM(ahc),0) as totalAhc FROM case_archive WHERE tenantId = ? GROUP BY region`;
+        const archiveParams = input.weekKey ? [tid, input.weekKey] : [tid];
+        const archiveAgg = await rawQuery(archiveQuery, archiveParams) as { region: string; cnt: number; totalPhc: number; totalAhc: number }[];
+        const archiveMap = new Map(archiveAgg.map(r => [r.region, r]));
 
         return soms.map(som => {
-          const somRegionCases = allCases.filter(c => c.region === som.region);
-          const somArchiveCases = archiveCases.filter(c => c.region === som.region);
-          const totalPhc = somArchiveCases.reduce((s, c) => s + (c.phc ?? 0), 0);
-          const totalAhc = somArchiveCases.reduce((s, c) => s + (c.ahc ?? 0), 0);
+          const archive = archiveMap.get(som.region ?? '') ?? { cnt: 0, totalPhc: 0, totalAhc: 0 };
+          const totalPhc = Number(archive.totalPhc);
+          const totalAhc = Number(archive.totalAhc);
           return {
             ...som,
-            activeCases: somRegionCases.length,
-            archivedCases: somArchiveCases.length,
+            activeCases: caseMap.get(som.region ?? '') ?? 0,
+            archivedCases: Number(archive.cnt),
             totalPhc: Math.round(totalPhc * 10) / 10,
             totalAhc: Math.round(totalAhc * 10) / 10,
             efficiency: totalAhc > 0 ? Math.round((totalPhc / totalAhc) * 100) : 0,

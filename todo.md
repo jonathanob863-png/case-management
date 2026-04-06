@@ -2688,13 +2688,25 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add tenantId column to Drizzle schema for 8 exec tables + 11 other tables missing it
 - [x] Fix /knowledge route (redirects to /sop-bot)
 - [x] Fix /team-dashboard route (redirects to /td-dashboard)
-- [ ] Deep-dive sub-page audit: Case Management
-- [ ] Deep-dive sub-page audit: RAZOR Intelligence
-- [ ] Deep-dive sub-page audit: Investigations
-- [ ] Deep-dive sub-page audit: Executive Protection
-- [ ] Deep-dive sub-page audit: Operations & Team
-- [ ] Deep-dive sub-page audit: Compliance
-- [ ] Deep-dive sub-page audit: Knowledge Base
-- [ ] Deep-dive sub-page audit: Training
-- [ ] Deep-dive sub-page audit: Financial Intelligence
-- [ ] Deep-dive sub-page audit: Admin Console
+- [x] Deep-dive sub-page audit: Case Management
+- [x] Deep-dive sub-page audit: RAZOR Intelligence
+- [x] Deep-dive sub-page audit: Investigations
+- [x] Deep-dive sub-page audit: Executive Protection
+- [x] Deep-dive sub-page audit: Operations & Team
+- [x] Deep-dive sub-page audit: Compliance
+- [x] Deep-dive sub-page audit: Knowledge Base
+- [x] Deep-dive sub-page audit: Training
+- [x] Deep-dive sub-page audit: Financial Intelligence
+- [x] Deep-dive sub-page audit: Admin Console
+
+## Follow-up Tasks Round 2 (Apr 6)
+- [x] Seed compliance frameworks (ISO 27001: 93, DORA: 22, NIST CSF 2.0: 31, SOX: 15, ITIL 4: 16, SOC 2: 21 = 198 total controls)
+- [x] Configure SMTP notification infrastructure (nodemailer ready, credentials deferred to go-live)
+- [x] Fix T&D Dashboard task duplication bug (48 → 12 unique tasks, DB-level dedup)
+- [x] Assess and optimize system capacity for 2,500 cases/month volume
+- [x] Optimize CMS Dashboard stats query (SQL GROUP BY instead of full-table scan)
+- [x] Optimize Team Workload query (SQL aggregation per analyst)
+- [x] Optimize My Portal query (targeted WHERE instead of full scan)
+- [x] Optimize SOM Performance query (SQL GROUP BY region)
+- [x] Write capacity assessment report (capacity_assessment.md)
+- [x] Verify optimized queries in browser (CMS Dashboard, Team Workload, SOM Dashboard)
