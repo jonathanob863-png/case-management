@@ -373,6 +373,25 @@ const TABLES: { name: string; ddl: string }[] = [
       updatedAt BIGINT NOT NULL
     )`,
   },
+  // ─── Stripe Events ──────────────────────────────────────────────────────
+  {
+    name: "stripe_events",
+    ddl: `CREATE TABLE IF NOT EXISTS stripe_events (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      eventId VARCHAR(255) UNIQUE,
+      eventType VARCHAR(100),
+      userId INT,
+      stripeCustomerId VARCHAR(255),
+      stripeSubscriptionId VARCHAR(255),
+      planId VARCHAR(100),
+      metadata JSON,
+      createdAt BIGINT,
+      INDEX idx_se_userId (userId),
+      INDEX idx_se_eventType (eventType),
+      INDEX idx_se_customerId (stripeCustomerId)
+    )`,
+  },
+
   {
     name: "cw_documents",
     ddl: `CREATE TABLE IF NOT EXISTS cw_documents (
@@ -422,4 +441,12 @@ export async function runStartupMigrations(): Promise<void> {
   }
 
   console.log(`[StartupMigrations] Complete — ${created} created/verified, ${skipped} skipped`);
+
+  // ─── ALTER TABLE additions (idempotent) ─────────────────────────────────────────
+  const alterStatements = [
+    `ALTER TABLE users ADD COLUMN IF NOT EXISTS stripeCustomerId VARCHAR(255) DEFAULT NULL`,
+  ];
+  for (const stmt of alterStatements) {
+    try { await rawExecute(stmt); } catch { /* column may already exist */ }
+  }
 }

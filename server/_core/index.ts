@@ -121,6 +121,10 @@ async function startServer() {
     crossOriginEmbedderPolicy: process.env.NODE_ENV === 'production',
   }));
 
+  // ─── Stripe webhook (MUST be before express.json to get raw body) ─────────
+  const { handleStripeWebhook } = await import("../stripeIntegration");
+  app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), handleStripeWebhook);
+
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
@@ -217,7 +221,8 @@ async function startServer() {
     try {
       // Skip if already authenticated via API key middleware
       if ((req as any).apiKey) return next();
-      const user = await sdk.authenticateRequest(req);
+      const { sdk: authSdk } = await import('./sdk');
+      const user = await authSdk.authenticateRequest(req);
       if (!user) {
         res.status(401).json({ error: 'Authentication required' });
         return;
@@ -338,7 +343,7 @@ process.on('unhandledRejection', (reason: unknown) => {
       sendEmailNotification({
         to: process.env.NOTIFY_EMAIL || '',
         subject: 'TriveraCore — Unhandled Promise Rejection',
-        html: `<pre>${String(reason)}</pre>`,
+        bodyText: String(reason),
       }).catch(() => {})
     )
     .catch(() => {});
@@ -353,7 +358,7 @@ process.on('uncaughtException', (err: Error) => {
       sendEmailNotification({
         to: process.env.NOTIFY_EMAIL || '',
         subject: 'TriveraCore — Uncaught Exception',
-        html: `<pre>${err.stack || err.message}</pre>`,
+        bodyText: err.stack || err.message,
       }).catch(() => {})
     )
     .catch(() => {});

@@ -86,6 +86,7 @@ import { mcpSecurityRouter } from "./routers/mcpSecurity";
 import { caseEvidenceRouter } from "./routers/caseEvidence";
 import { agenticInvestigationRouter } from "./routers/agenticInvestigation";
 import { dashboardPresetsRouter } from "./routers/dashboardPresets";
+import { stripeRouter } from "./stripeIntegration";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -2855,6 +2856,7 @@ export const appRouter = router({
   teamUpdates: teamUpdatesRouter,
   sarGenerator: sarGeneratorRouter,
   saas: saasRouter,
+  stripe: stripeRouter,
   aiAnalysts: aiAnalystsRouter,
   workspaceSharing: workspaceSharingRouter,
   // Hub live metrics

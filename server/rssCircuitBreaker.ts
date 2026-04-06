@@ -99,7 +99,7 @@ export function getFeedCircuitStatus(): Array<{
     cooldownRemainingMs: number;
   }> = [];
 
-  for (const [feedUrl, state] of feedStates) {
+  for (const [feedUrl, state] of Array.from(feedStates.entries())) {
     const suspended = isFeedSuspended(feedUrl);
     result.push({
       feedUrl,

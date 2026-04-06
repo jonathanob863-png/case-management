@@ -7,9 +7,13 @@
 import { useState } from "react";
 import {
   CheckCircle2, Shield, Zap, Building2, ChevronRight, Star,
-  Globe, Users, FileText, BarChart2, Lock, ArrowRight, Plus, Minus
+  Globe, Users, FileText, BarChart2, Lock, ArrowRight, Plus, Minus, Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { getLoginUrl } from "@/const";
+import { toast } from "sonner";
 
 type Currency = "GBP" | "USD" | "AUD" | "EUR";
 
@@ -161,6 +165,36 @@ export default function Pricing() {
   const [currency, setCurrency] = useState<Currency>("GBP");
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [showAddons, setShowAddons] = useState(false);
+  const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
+
+  const { user, isAuthenticated } = useAuth();
+  const checkoutMutation = trpc.stripe.createCheckout.useMutation({
+    onSuccess: (data) => {
+      setCheckoutLoading(null);
+      if (data.checkoutUrl) {
+        toast.success("Redirecting to checkout — a new tab will open with the Stripe payment page.");
+        window.open(data.checkoutUrl, "_blank");
+      }
+    },
+    onError: (err) => {
+      setCheckoutLoading(null);
+      toast.error(err.message || "Checkout failed. Please try again.");
+    },
+  });
+
+  const handleCheckout = (planId: "starter" | "professional") => {
+    if (!isAuthenticated) {
+      toast.info("Please sign in to start your subscription.");
+      const loginUrl = getLoginUrl();
+      if (loginUrl) window.location.href = loginUrl;
+      return;
+    }
+    setCheckoutLoading(planId);
+    checkoutMutation.mutate({
+      planId,
+      interval: annual ? "year" : "month",
+    });
+  };
 
   const sym = CURRENCY_SYMBOLS[currency];
 
@@ -278,10 +312,22 @@ export default function Pricing() {
                 variant={plan.popular ? "default" : "outline"}
                 className="w-full gap-2"
                 style={plan.popular ? {} : { borderColor: "var(--border)", color: "oklch(0.720 0.008 250)" }}
-                onClick={() => window.location.href = plan.monthlyGBP ? "/hub" : "mailto:sales@triveracore.com"}
+                onClick={() => {
+                  if (!plan.monthlyGBP) {
+                    window.location.href = "mailto:sales@triveracore.com";
+                    return;
+                  }
+                  handleCheckout(plan.id as "starter" | "professional");
+                }}
+                disabled={checkoutLoading === plan.id}
               >
-                {plan.monthlyGBP ? "Start Free Trial" : "Contact Sales"}
-                <ArrowRight size={13} />
+                {checkoutLoading === plan.id ? (
+                  <><Loader2 size={13} className="animate-spin" /> Processing...</>
+                ) : plan.monthlyGBP ? (
+                  <>Start Free Trial <ArrowRight size={13} /></>
+                ) : (
+                  <>Contact Sales <ArrowRight size={13} /></>
+                )}
               </Button>
             </div>
           ))}
