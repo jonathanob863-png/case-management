@@ -2836,3 +2836,6 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Update business launch plan with partner revenue projections
 - [x] Update product roadmap with partner programme milestones
 - [x] Update leadership presentation with partner revenue slides
+
+## Registration Lockdown (Apr 2026)
+- [x] Set ALLOW_REGISTRATION=false to prevent random signups during demo period
