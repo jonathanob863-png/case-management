@@ -2817,3 +2817,8 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add "Book a Demo" CTA button to landing page hero section
 - [x] Build email drip sequence backend (DB schema, scheduler, email templates)
 - [x] Add testimonial quotes from case studies to landing page
+
+## Footer & FAQ Page (Apr 2026)
+- [x] Add Book a Demo link to landing page footer
+- [x] Build public FAQ/Knowledge Base page for prospects
+- [x] Add FAQ route and navigation links

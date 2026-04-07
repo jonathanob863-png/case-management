@@ -854,6 +854,8 @@ export default function Landing() {
                   <li><button onClick={() => setLocation("/demo")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Interactive Demo</button></li>
                   <li><button onClick={() => setLocation("/case-studies")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Case Studies</button></li>
                   <li><button onClick={() => setLocation("/roi-calculator")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>ROI Calculator</button></li>
+                  <li><button onClick={() => setLocation("/book-demo")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Book a Demo</button></li>
+                  <li><button onClick={() => setLocation("/faq")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>FAQ</button></li>
                 </ul>
               </div>
               <div>
@@ -861,6 +863,8 @@ export default function Landing() {
                 <ul className="space-y-2">
                   <li><button onClick={isAuthenticated ? handleGoToDashboard : handleSignIn} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>{isAuthenticated ? "Dashboard" : "Sign In"}</button></li>
                   <li><button onClick={() => setLocation("/request-status")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Request Status</button></li>
+                  <li><button onClick={() => setLocation("/white-paper")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>White Paper</button></li>
+                  <li><button onClick={() => setLocation("/compare")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Compare</button></li>
                 </ul>
               </div>
             </div>
