@@ -11,6 +11,7 @@ import { apiKeyMiddleware, createApiV1Router } from "../routers/apiKeys";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
+import { startDripProcessor, stopDripProcessor } from "../emailDrip";
 import rateLimit from "express-rate-limit";
 
 // ─── Rate limiters ────────────────────────────────────────────────────────────
@@ -293,6 +294,7 @@ async function startServer() {
 
   server.listen(port, () => {
     console.log(`Server running on http://localhost:${port}/`);
+    startDripProcessor();
   });
 }
 
@@ -317,7 +319,9 @@ async function gracefulShutdown(signal: string) {
     const { stopGdprNotificationJob } = await import('../gdprNotificationJob.js');
     stopGdprNotificationJob();
   } catch { /* ignore */ }
-  // 3. Stop all cron jobs
+  // 3. Stop email drip processor
+  try { stopDripProcessor(); } catch { /* ignore */ }
+  // 4. Stop all cron jobs
   try {
     const { stopAllCronJobs } = await import('../cronScheduler.js');
     stopAllCronJobs();

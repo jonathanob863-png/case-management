@@ -9,6 +9,7 @@ import { TRPCError } from "@trpc/server";
 import { protectedProcedure, publicProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { notifyOwner } from "../_core/notification";
+import { enqueueDripEmails } from "../emailDrip";
 
 /** Generate a unique reference number like WP-20260406-B4K9 */
 function generateRefNumber(): string {
@@ -58,6 +59,19 @@ export const whitepaperRouter = router({
         });
       } catch (e) {
         console.error("[Whitepaper] Failed to notify owner:", e);
+      }
+
+      // Enqueue drip email sequence
+      try {
+        await enqueueDripEmails({
+          triggerEvent: "whitepaper_download",
+          recipientEmail: input.email,
+          recipientName: input.name,
+          company: input.company,
+          metadata: { refNumber, role: input.role, teamSize: input.teamSize },
+        });
+      } catch (e) {
+        console.error("[Whitepaper] Failed to enqueue drip emails:", e);
       }
 
       return {

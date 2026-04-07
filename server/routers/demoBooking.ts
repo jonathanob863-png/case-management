@@ -9,6 +9,7 @@ import { TRPCError } from "@trpc/server";
 import { protectedProcedure, publicProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { notifyOwner } from "../_core/notification";
+import { enqueueDripEmails } from "../emailDrip";
 
 /** Generate a unique reference number like DEMO-20260407-B4K9 */
 function generateRefNumber(): string {
@@ -61,6 +62,19 @@ export const demoBookingRouter = router({
         });
       } catch (e) {
         console.error("[DemoBooking] Failed to notify owner:", e);
+      }
+
+      // Enqueue drip email sequence
+      try {
+        await enqueueDripEmails({
+          triggerEvent: "demo_booking",
+          recipientEmail: input.email,
+          recipientName: input.name,
+          company: input.company,
+          metadata: { refNumber, preferredDate: input.preferredDate, preferredTime: input.preferredTime, interests: input.interests },
+        });
+      } catch (e) {
+        console.error("[DemoBooking] Failed to enqueue drip emails:", e);
       }
 
       return {

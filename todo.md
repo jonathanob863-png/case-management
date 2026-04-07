@@ -2812,3 +2812,8 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Build Book a Demo scheduling page with form and calendar integration
 - [x] Add navigation links to Book a Demo page
 - [x] Test all new currencies and demo booking page
+
+## Hero CTA, Email Drip & Testimonials (Apr 2026)
+- [x] Add "Book a Demo" CTA button to landing page hero section
+- [x] Build email drip sequence backend (DB schema, scheduler, email templates)
+- [x] Add testimonial quotes from case studies to landing page

@@ -337,6 +337,17 @@ export default function Landing() {
             >
               Interactive Demo <ChevronRight className="w-3.5 h-3.5" />
             </button>
+            <button
+              onClick={() => setLocation("/book-demo")}
+              className="flex items-center gap-2 px-7 py-3.5 rounded-xl text-sm font-semibold transition-all"
+              style={{
+                background: "linear-gradient(135deg, #f59e0b, #d97706)",
+                color: "#fff",
+                boxShadow: "0 4px 30px rgba(245,158,11,0.25)",
+              }}
+            >
+              Book a Demo <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
 
           {/* Stats */}
@@ -600,8 +611,58 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ── CTA Section ─────────────────────────────────────────────────────── */}
+      {/* ── Testimonials ──────────────────────────────────────────────────── */}
       <section className="py-24 px-6 sm:px-12" style={{ background: "#ffffff" }}>
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-16">
+            <p className="text-xs font-semibold tracking-[0.2em] uppercase mb-3" style={{ color: "#059669" }}>Client Results</p>
+            <h2 className="text-3xl sm:text-4xl font-bold" style={{ fontFamily: "'Playfair Display', serif", color: "#0f172a" }}>Trusted by Intelligence Teams</h2>
+          </div>
+          <div className="grid md:grid-cols-2 gap-8">
+            {/* Meridian Capital Group */}
+            <div className="p-8 rounded-2xl" style={{ background: "#f8fafc", border: "1px solid #e2e8f0" }}>
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-10 h-10 rounded-lg flex items-center justify-center text-sm font-bold" style={{ background: "linear-gradient(135deg, #059669, #0d9488)", color: "#fff" }}>MC</div>
+                <div>
+                  <div className="font-semibold text-sm" style={{ color: "#0f172a" }}>Meridian Capital Group</div>
+                  <div className="text-xs" style={{ color: "#64748b" }}>Tier-2 Investment Bank &bull; London</div>
+                </div>
+              </div>
+              <blockquote className="text-sm leading-relaxed mb-6" style={{ color: "#475569", fontStyle: "italic" }}>
+                &ldquo;TriveraCore replaced four separate platforms and gave us capabilities we didn&rsquo;t have before. Our analysts now complete enhanced due diligence in 2.1 days instead of 5.7 — and the AI report writer alone saves us 12 hours per week.&rdquo;
+              </blockquote>
+              <div className="flex gap-6">
+                <div><div className="text-xl font-bold" style={{ color: "#059669" }}>63%</div><div className="text-xs" style={{ color: "#94a3b8" }}>Faster Turnaround</div></div>
+                <div><div className="text-xl font-bold" style={{ color: "#059669" }}>&pound;340K</div><div className="text-xs" style={{ color: "#94a3b8" }}>Annual Savings</div></div>
+                <div><div className="text-xl font-bold" style={{ color: "#059669" }}>4&rarr;1</div><div className="text-xs" style={{ color: "#94a3b8" }}>Tools Consolidated</div></div>
+              </div>
+              <button onClick={() => setLocation("/case-studies")} className="mt-6 text-xs font-semibold flex items-center gap-1" style={{ color: "#059669", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Read Full Case Study <ChevronRight className="w-3 h-3" /></button>
+            </div>
+            {/* Sentinel Risk Advisory */}
+            <div className="p-8 rounded-2xl" style={{ background: "#f8fafc", border: "1px solid #e2e8f0" }}>
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-10 h-10 rounded-lg flex items-center justify-center text-sm font-bold" style={{ background: "linear-gradient(135deg, #f59e0b, #d97706)", color: "#fff" }}>SR</div>
+                <div>
+                  <div className="font-semibold text-sm" style={{ color: "#0f172a" }}>Sentinel Risk Advisory</div>
+                  <div className="text-xs" style={{ color: "#64748b" }}>Intelligence Consultancy &bull; Dubai</div>
+                </div>
+              </div>
+              <blockquote className="text-sm leading-relaxed mb-6" style={{ color: "#475569", fontStyle: "italic" }}>
+                &ldquo;Before TriveraCore, our analysts juggled five different platforms. Now everything flows through one system — from OSINT collection to final report delivery. We&rsquo;ve increased throughput by 75% without adding headcount.&rdquo;
+              </blockquote>
+              <div className="flex gap-6">
+                <div><div className="text-xl font-bold" style={{ color: "#f59e0b" }}>60%</div><div className="text-xs" style={{ color: "#94a3b8" }}>Faster Delivery</div></div>
+                <div><div className="text-xl font-bold" style={{ color: "#f59e0b" }}>75%</div><div className="text-xs" style={{ color: "#94a3b8" }}>Throughput Increase</div></div>
+                <div><div className="text-xl font-bold" style={{ color: "#f59e0b" }}>5&rarr;1</div><div className="text-xs" style={{ color: "#94a3b8" }}>Tools Consolidated</div></div>
+              </div>
+              <button onClick={() => setLocation("/case-studies")} className="mt-6 text-xs font-semibold flex items-center gap-1" style={{ color: "#f59e0b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Read Full Case Study <ChevronRight className="w-3 h-3" /></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── CTA Section ─────────────────────────────────────────────────────── */}
+      <section className="py-24 px-6 sm:px-12" style={{ background: "#f8fafc" }}>
         <div className="max-w-3xl mx-auto text-center">
           <h2 className="text-3xl sm:text-4xl font-bold mb-6" style={{ fontFamily: "'Playfair Display', serif", color: "#0f172a" }}>
             Ready to transform your operations?
