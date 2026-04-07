@@ -236,6 +236,8 @@ export default function Landing() {
           <a href="#capabilities" className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8" }}>Capabilities</a>
           <button onClick={() => setLocation("/platform-flow")} className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Platform Flow</button>
           <a href="#contact" className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8" }}>Contact</a>
+          <button onClick={() => setLocation("/case-studies")} className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Case Studies</button>
+          <button onClick={() => setLocation("/roi-calculator")} className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8", background: "none", border: "none", cursor: "pointer", padding: 0 }}>ROI Calculator</button>
         </nav>
 
         <div className="flex items-center gap-3">
@@ -789,6 +791,8 @@ export default function Landing() {
                   <li><a href="#capabilities" className="text-xs" style={{ color: "#64748b" }}>Capabilities</a></li>
                   <li><button onClick={() => setLocation("/platform-flow")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Platform Flow</button></li>
                   <li><button onClick={() => setLocation("/demo")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Interactive Demo</button></li>
+                  <li><button onClick={() => setLocation("/case-studies")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Case Studies</button></li>
+                  <li><button onClick={() => setLocation("/roi-calculator")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>ROI Calculator</button></li>
                 </ul>
               </div>
               <div>

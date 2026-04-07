@@ -2793,3 +2793,8 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Comprehensive platform audit — test all public pages, dashboard, workspaces, and key workflows
 - [x] Create business launch plan with social media and go-to-market strategy document
 - [x] Add 2 realistic case studies to the website
+
+## Navigation & ROI Calculator (Apr 2026)
+- [x] Add Case Studies link to landing page main navigation
+- [x] Build interactive ROI calculator page (/roi-calculator)
+- [x] Add ROI calculator route and navigation links

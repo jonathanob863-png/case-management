@@ -88,6 +88,7 @@ const Pricing = lazy(() => import("./pages/Pricing"));
 const WhitePaper = lazy(() => import("./pages/WhitePaper"));
 const Compare = lazy(() => import("./pages/Compare"));
 const CaseStudies = lazy(() => import("./pages/CaseStudies"));
+const RoiCalculator = lazy(() => import("./pages/RoiCalculator"));
 const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
 const Payments = lazy(() => import("./pages/Payments"));
 const AiAnalysts = lazy(() => import("./pages/AiAnalysts"));
@@ -345,6 +346,7 @@ function Router() {
       <Route path={"/white-paper"} component={WhitePaper} />
       <Route path={"/compare"} component={Compare} />
       <Route path={"/case-studies"} component={CaseStudies} />
+      <Route path={"/roi-calculator"} component={RoiCalculator} />
       <Route path={"/payment-success"} component={PaymentSuccess} />
       <Route path={"/payments"} component={Payments} />
       {/* Tenant onboarding wizard — public invite acceptance */}
