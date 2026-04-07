@@ -10,18 +10,11 @@ import {
   ChevronDown, ChevronUp, Zap, Globe, Building2, FileText
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useCurrency } from "@/contexts/CurrencyContext";
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
 
-type Currency = "GBP" | "USD" | "AUD" | "EUR";
-
-const CURRENCY_SYMBOLS: Record<Currency, string> = { GBP: "£", USD: "$", AUD: "A$", EUR: "€" };
-const FX: Record<Currency, number> = { GBP: 1, USD: 1.32, AUD: 1.92, EUR: 1.15 };
-
-function fmt(gbp: number, currency: Currency): string {
-  const val = Math.round(gbp * FX[currency]);
-  return `${CURRENCY_SYMBOLS[currency]}${val.toLocaleString()}`;
-}
+// Currency conversion now handled by shared CurrencyContext (live rates from ECB via Frankfurter API)
 
 /* ─── Tool cost benchmarks (annual GBP) ──────────────────────────────────── */
 
@@ -55,7 +48,7 @@ const TIERS = [
 /* ─── Component ──────────────────────────────────────────────────────────── */
 
 export default function RoiCalculator() {
-  const [currency, setCurrency] = useState<Currency>("GBP");
+  const { currency, setCurrency, fx: fmt, fxRaw, symbol, currencies } = useCurrency();
   const [teamSize, setTeamSize] = useState(20);
   const [hoursOnAdmin, setHoursOnAdmin] = useState(3);
   const [avgSalaryGBP, setAvgSalaryGBP] = useState(55000);
@@ -165,7 +158,7 @@ export default function RoiCalculator() {
 
         {/* ── Currency Selector ────────────────────────────────────────── */}
         <div style={{ display: "flex", justifyContent: "center", gap: 8, marginBottom: 40 }}>
-          {(["GBP", "USD", "EUR", "AUD"] as Currency[]).map(c => (
+          {currencies.map(c => (
             <button
               key={c}
               onClick={() => setCurrency(c)}
@@ -177,7 +170,7 @@ export default function RoiCalculator() {
                 cursor: "pointer",
               }}
             >
-              {CURRENCY_SYMBOLS[c]} {c}
+              {c}
             </button>
           ))}
         </div>
@@ -205,7 +198,7 @@ export default function RoiCalculator() {
                         <div style={{ fontSize: 11, color: "oklch(0.550 0.012 250)" }}>{tool.description}</div>
                       </div>
                       <div style={{ fontSize: 16, fontWeight: 800, color: toolSpend[tool.id] > 0 ? "oklch(0.720 0.180 250)" : "oklch(0.550 0.012 250)", minWidth: 100, textAlign: "right" }}>
-                        {fmt(toolSpend[tool.id], currency)}<span style={{ fontSize: 11, fontWeight: 500 }}>/yr</span>
+                        {fmt(toolSpend[tool.id])}<span style={{ fontSize: 11, fontWeight: 500 }}>/yr</span>
                       </div>
                     </div>
                     <input
@@ -218,8 +211,8 @@ export default function RoiCalculator() {
                       style={sliderStyle}
                     />
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "oklch(0.500 0.012 250)", marginTop: 2 }}>
-                      <span>{fmt(0, currency)}</span>
-                      <span>{fmt(tool.highGBP, currency)}</span>
+                      <span>{fmt(0)}</span>
+                      <span>{fmt(tool.highGBP)}</span>
                     </div>
                   </div>
                 ))}
@@ -242,8 +235,8 @@ export default function RoiCalculator() {
                   <input type="number" min={1} max={500} value={teamSize} onChange={e => setTeamSize(Number(e.target.value) || 1)} style={inputStyle} />
                 </div>
                 <div>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: "oklch(0.550 0.012 250)", display: "block", marginBottom: 6 }}>Avg. Analyst Salary ({CURRENCY_SYMBOLS[currency]}/yr)</label>
-                  <input type="number" min={20000} max={200000} step={1000} value={Math.round(avgSalaryGBP * FX[currency])} onChange={e => setAvgSalaryGBP(Math.round((Number(e.target.value) || 20000) / FX[currency]))} style={inputStyle} />
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "oklch(0.550 0.012 250)", display: "block", marginBottom: 6 }}>Avg. Analyst Salary ({symbol}/yr)</label>
+                  <input type="number" min={20000} max={200000} step={1000} value={fxRaw(avgSalaryGBP)} onChange={e => setAvgSalaryGBP(Math.round((Number(e.target.value) || 20000) / (fxRaw(1) || 1)))} style={inputStyle} />
                 </div>
               </div>
 
@@ -271,7 +264,7 @@ export default function RoiCalculator() {
               </div>
 
               <div style={{ fontSize: 48, fontWeight: 900, color: "oklch(0.720 0.180 250)", letterSpacing: "-0.04em", lineHeight: 1 }}>
-                {fmt(Math.max(0, results.totalAnnualBenefit), currency)}
+                {fmt(Math.max(0, results.totalAnnualBenefit))}
               </div>
               <div style={{ fontSize: 14, color: "oklch(0.700 0.010 250)", marginTop: 4, marginBottom: 24 }}>
                 total annual benefit ({results.roiPct > 0 ? `${results.roiPct}% ROI` : "—"})
@@ -281,7 +274,7 @@ export default function RoiCalculator() {
                 <div style={{ padding: "14px 12px", borderRadius: 10, background: "oklch(1 0 0 / 5%)" }}>
                   <div style={{ fontSize: 10, color: "oklch(0.650 0.010 250)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 4 }}>Tool Cost Savings</div>
                   <div style={{ fontSize: 20, fontWeight: 800, color: results.toolSavings > 0 ? "oklch(0.650 0.200 145)" : "oklch(0.650 0.200 25)" }}>
-                    {results.toolSavings > 0 ? fmt(results.toolSavings, currency) : fmt(Math.abs(results.toolSavings), currency)}
+                    {results.toolSavings > 0 ? fmt(results.toolSavings) : fmt(Math.abs(results.toolSavings))}
                   </div>
                   <div style={{ fontSize: 11, color: "oklch(0.600 0.010 250)" }}>
                     {results.savingsPct > 0 ? `${results.savingsPct}% reduction` : "Upgrade investment"}
@@ -290,7 +283,7 @@ export default function RoiCalculator() {
                 <div style={{ padding: "14px 12px", borderRadius: 10, background: "oklch(1 0 0 / 5%)" }}>
                   <div style={{ fontSize: 10, color: "oklch(0.650 0.010 250)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 4 }}>Productivity Gains</div>
                   <div style={{ fontSize: 20, fontWeight: 800, color: "oklch(0.650 0.200 145)" }}>
-                    {fmt(results.annualProductivitySaving, currency)}
+                    {fmt(results.annualProductivitySaving)}
                   </div>
                   <div style={{ fontSize: 11, color: "oklch(0.600 0.010 250)" }}>
                     {results.hoursRecovered} hrs/day recovered per analyst
@@ -305,11 +298,11 @@ export default function RoiCalculator() {
                 </div>
                 <div style={{ padding: "12px", borderRadius: 10, background: "oklch(1 0 0 / 5%)", textAlign: "center" }}>
                   <div style={{ fontSize: 10, color: "oklch(0.650 0.010 250)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 4 }}>Effective/Seat</div>
-                  <div style={{ fontSize: 18, fontWeight: 800, color: "oklch(0.950 0 0)" }}>{fmt(results.effectivePerSeat, currency)}<span style={{ fontSize: 10, fontWeight: 500 }}>/mo</span></div>
+                  <div style={{ fontSize: 18, fontWeight: 800, color: "oklch(0.950 0 0)" }}>{fmt(results.effectivePerSeat)}<span style={{ fontSize: 10, fontWeight: 500 }}>/mo</span></div>
                 </div>
                 <div style={{ padding: "12px", borderRadius: 10, background: "oklch(1 0 0 / 5%)", textAlign: "center" }}>
                   <div style={{ fontSize: 10, color: "oklch(0.650 0.010 250)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 4 }}>Current/Seat</div>
-                  <div style={{ fontSize: 18, fontWeight: 800, color: "oklch(0.650 0.200 25)", textDecoration: "line-through", opacity: 0.7 }}>{fmt(results.currentPerSeat, currency)}<span style={{ fontSize: 10, fontWeight: 500 }}>/mo</span></div>
+                  <div style={{ fontSize: 18, fontWeight: 800, color: "oklch(0.650 0.200 25)", textDecoration: "line-through", opacity: 0.7 }}>{fmt(results.currentPerSeat)}<span style={{ fontSize: 10, fontWeight: 500 }}>/mo</span></div>
                 </div>
               </div>
             </div>
@@ -324,9 +317,9 @@ export default function RoiCalculator() {
               <div style={{ fontSize: 22, fontWeight: 800, color: "var(--foreground)", marginBottom: 4 }}>{results.recommendedTier.name}</div>
               <div style={{ fontSize: 13, color: "oklch(0.620 0.012 250)", marginBottom: 12 }}>{results.recommendedTier.label}</div>
               <div style={{ display: "flex", alignItems: "baseline", gap: 4 }}>
-                <span style={{ fontSize: 28, fontWeight: 900, color: "oklch(0.720 0.180 250)" }}>{fmt(Math.round(results.recommendedTier.annualGBP / 12), currency)}</span>
+                <span style={{ fontSize: 28, fontWeight: 900, color: "oklch(0.720 0.180 250)" }}>{fmt(Math.round(results.recommendedTier.annualGBP / 12))}</span>
                 <span style={{ fontSize: 13, color: "oklch(0.620 0.012 250)" }}>/month</span>
-                <span style={{ fontSize: 12, color: "oklch(0.550 0.012 250)", marginLeft: 8 }}>({fmt(results.recommendedTier.annualGBP, currency)}/year)</span>
+                <span style={{ fontSize: 12, color: "oklch(0.550 0.012 250)", marginLeft: 8 }}>({fmt(results.recommendedTier.annualGBP)}/year)</span>
               </div>
             </div>
 
@@ -336,7 +329,7 @@ export default function RoiCalculator() {
               <div style={{ marginBottom: 12 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 4 }}>
                   <span style={{ color: "oklch(0.620 0.012 250)" }}>Current Tools</span>
-                  <span style={{ fontWeight: 700, color: "oklch(0.650 0.200 25)" }}>{fmt(results.totalCurrentSpend, currency)}</span>
+                  <span style={{ fontWeight: 700, color: "oklch(0.650 0.200 25)" }}>{fmt(results.totalCurrentSpend)}</span>
                 </div>
                 <div style={{ height: 8, borderRadius: 4, background: "oklch(0.650 0.200 25 / 20%)", overflow: "hidden" }}>
                   <div style={{ height: "100%", borderRadius: 4, background: "oklch(0.650 0.200 25)", width: "100%" }} />
@@ -345,7 +338,7 @@ export default function RoiCalculator() {
               <div>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 4 }}>
                   <span style={{ color: "oklch(0.620 0.012 250)" }}>TriveraCore {results.recommendedTier.name}</span>
-                  <span style={{ fontWeight: 700, color: "oklch(0.650 0.200 145)" }}>{fmt(results.triveraCost, currency)}</span>
+                  <span style={{ fontWeight: 700, color: "oklch(0.650 0.200 145)" }}>{fmt(results.triveraCost)}</span>
                 </div>
                 <div style={{ height: 8, borderRadius: 4, background: "oklch(0.650 0.200 145 / 20%)", overflow: "hidden" }}>
                   <div style={{

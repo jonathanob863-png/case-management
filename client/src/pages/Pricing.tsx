@@ -16,18 +16,9 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
 import { toast } from "sonner";
+import { useCurrency, type Currency } from "@/contexts/CurrencyContext";
 
-type Currency = "GBP" | "USD" | "AUD" | "EUR";
-
-const CURRENCY_SYMBOLS: Record<Currency, string> = { GBP: "£", USD: "$", AUD: "A$", EUR: "€" };
-
-// Multipliers from GBP base
-const FX: Record<Currency, number> = { GBP: 1, USD: 1.32, AUD: 1.92, EUR: 1.15 };
-
-function fx(gbp: number, currency: Currency): string {
-  const val = Math.round(gbp * FX[currency] / 100) * 100;
-  return `${CURRENCY_SYMBOLS[currency]}${val.toLocaleString()}`;
-}
+// Currency conversion now handled by shared CurrencyContext (live rates from ECB via Frankfurter API)
 
 const PLANS = [
   {
@@ -175,7 +166,7 @@ const FAQS = [
 
 export default function Pricing() {
   const [annual, setAnnual] = useState(false);
-  const [currency, setCurrency] = useState<Currency>("GBP");
+  const { currency, setCurrency, fx, currencies, symbol } = useCurrency();
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [showReports, setShowReports] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
@@ -210,6 +201,7 @@ export default function Pricing() {
     checkoutMutation.mutate({
       planId,
       interval: annual ? "year" : "month",
+      currency: currency.toLowerCase() as "gbp" | "usd" | "eur",
     });
   };
 
@@ -249,7 +241,7 @@ export default function Pricing() {
           <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
             {/* Currency selector */}
             <div style={{ display: "inline-flex", background: "var(--card)", borderRadius: 8, border: "1px solid var(--border)", overflow: "hidden" }}>
-              {(["GBP", "USD", "AUD", "EUR"] as Currency[]).map(c => (
+              {currencies.map(c => (
                 <button
                   key={c}
                   onClick={() => setCurrency(c)}
@@ -293,18 +285,18 @@ export default function Pricing() {
                 <div>
                   <div style={{ display: "flex", alignItems: "baseline", gap: 4 }}>
                     <span style={{ fontSize: 36, fontWeight: 900, color: plan.accentColor }}>
-                      {fx(annual ? plan.annualGBP : plan.monthlyGBP, currency)}
+                      {fx(annual ? plan.annualGBP : plan.monthlyGBP)}
                     </span>
                     <span style={{ fontSize: 12, color: "var(--muted-foreground)" }}>/mo</span>
                   </div>
                   {annual && (
                     <div style={{ fontSize: 11, color: "oklch(0.680 0.180 145)", marginTop: 2 }}>
-                      Billed annually — save {fx((plan.monthlyGBP - plan.annualGBP) * 12, currency)}/yr
+                      Billed annually — save {fx((plan.monthlyGBP - plan.annualGBP) * 12)}/yr
                     </div>
                   )}
                   {!annual && (
                     <div style={{ fontSize: 11, color: "var(--muted-foreground)", marginTop: 2 }}>
-                      or {fx(plan.annualGBP, currency)}/mo billed annually
+                      or {fx(plan.annualGBP)}/mo billed annually
                     </div>
                   )}
                 </div>
@@ -312,7 +304,7 @@ export default function Pricing() {
                 {/* Replaces value */}
                 <div style={{ marginTop: 10, padding: "6px 10px", borderRadius: 6, background: "oklch(0.680 0.180 145 / 8%)", border: "1px solid oklch(0.680 0.180 145 / 15%)" }}>
                   <div style={{ fontSize: 10, fontWeight: 700, color: "oklch(0.760 0.150 145)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                    Replaces {fx(plan.replacesGBP, currency)}/mo in separate tools
+                    Replaces {fx(plan.replacesGBP)}/mo in separate tools
                   </div>
                   <div style={{ fontSize: 10, color: "oklch(0.680 0.180 145)" }}>
                     {plan.savingPct}% saving — {plan.replaces}
@@ -417,7 +409,7 @@ export default function Pricing() {
                     <div style={{ fontSize: 11, color: "var(--muted-foreground)", lineHeight: 1.4 }}>{r.desc}</div>
                   </div>
                   <div style={{ flexShrink: 0, textAlign: "right" }}>
-                    <div style={{ fontSize: 18, fontWeight: 800, color: "var(--primary)" }}>{fx(r.gbp, currency)}</div>
+                    <div style={{ fontSize: 18, fontWeight: 800, color: "var(--primary)" }}>{fx(r.gbp)}</div>
                     <div style={{ fontSize: 10, color: "var(--muted-foreground)" }}>per report</div>
                   </div>
                 </div>
@@ -429,7 +421,7 @@ export default function Pricing() {
               {REPORT_PRICES.slice(0, 5).map(r => (
                 <div key={r.type} style={{ padding: "12px 14px", background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10, textAlign: "center" }}>
                   <div style={{ fontSize: 11, fontWeight: 700, color: "var(--foreground)", marginBottom: 4, lineHeight: 1.3 }}>{r.name}</div>
-                  <div style={{ fontSize: 15, fontWeight: 800, color: "var(--primary)" }}>{fx(r.gbp, currency)}<span style={{ fontSize: 10, fontWeight: 400, color: "var(--muted-foreground)" }}>/report</span></div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: "var(--primary)" }}>{fx(r.gbp)}<span style={{ fontSize: 10, fontWeight: 400, color: "var(--muted-foreground)" }}>/report</span></div>
                 </div>
               ))}
             </div>

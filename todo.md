@@ -2798,3 +2798,10 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add Case Studies link to landing page main navigation
 - [x] Build interactive ROI calculator page (/roi-calculator)
 - [x] Add ROI calculator route and navigation links
+
+## Multi-Currency Support (Apr 2026)
+- [x] Create shared CurrencyContext with locale auto-detect and manual toggle (GBP/USD/EUR)
+- [x] Update Pricing page with currency switcher UI
+- [x] Update ROI Calculator with currency conversion
+- [x] Update Stripe checkout to pass correct currency
+- [x] Test all currency-related pages

@@ -23,11 +23,15 @@ function getStripe(): Stripe {
 // ─── Price cache ────────────────────────────────────────────────────────────
 const priceCache = new Map<string, string>();
 
+// Exchange rates for Stripe price creation (GBP base)
+const STRIPE_FX: Record<string, number> = { gbp: 1, usd: 1.27, eur: 1.17 };
+
 async function getOrCreatePrice(
   planId: string,
-  interval: "month" | "year"
+  interval: "month" | "year",
+  currency: string = "gbp"
 ): Promise<string> {
-  const cacheKey = `${planId}:${interval}`;
+  const cacheKey = `${planId}:${interval}:${currency}`;
   if (priceCache.has(cacheKey)) return priceCache.get(cacheKey)!;
 
   const stripe = getStripe();
@@ -58,14 +62,16 @@ async function getOrCreatePrice(
     type: "recurring",
   });
 
-  // Flat site license — use monthly or annual price
-  const unitAmount =
+  // Flat site license — convert GBP base price to target currency
+  const fxRate = STRIPE_FX[currency] || 1;
+  const baseAmount =
     interval === "month" ? plan.monthlyPricePence! : plan.annualPricePence!;
+  const unitAmount = Math.round(baseAmount * fxRate);
   const existing = prices.data.find(
     (p) =>
       p.recurring?.interval === interval &&
       p.unit_amount === unitAmount &&
-      p.currency === "gbp"
+      p.currency === currency
   );
 
   if (existing) {
@@ -76,9 +82,9 @@ async function getOrCreatePrice(
   const price = await stripe.prices.create({
     product: productId,
     unit_amount: unitAmount,
-    currency: "gbp",
+    currency,
     recurring: { interval },
-    metadata: { plan_id: planId },
+    metadata: { plan_id: planId, base_currency: "gbp", fx_rate: fxRate.toString() },
   });
 
   priceCache.set(cacheKey, price.id);
@@ -92,6 +98,7 @@ export const stripeRouter = router({
       z.object({
         planId: z.enum(["professional", "enterprise", "intelligence"]),
         interval: z.enum(["month", "year"]).default("month"),
+        currency: z.enum(["gbp", "usd", "eur"]).default("gbp"),
         tenantId: z.number().optional(),
       })
     )
@@ -104,7 +111,7 @@ export const stripeRouter = router({
         throw new Error("Please contact sales for Intelligence tier pricing.");
       }
 
-      const priceId = await getOrCreatePrice(input.planId, input.interval);
+      const priceId = await getOrCreatePrice(input.planId, input.interval, input.currency);
       const origin = ctx.req.headers.origin || ctx.req.headers.referer || "";
 
       const session = await stripe.checkout.sessions.create({
