@@ -2822,3 +2822,17 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add Book a Demo link to landing page footer
 - [x] Build public FAQ/Knowledge Base page for prospects
 - [x] Add FAQ route and navigation links
+
+## Analytics, Partners & Auth (Apr 2026)
+- [x] Add Google Analytics tracking across all pages (placeholder G-XXXXXXXXXX)
+- [x] Build Partners/Resellers page with tiers, commission structure, and application form
+- [x] Add partner pricing structure to backend (Referral 15%, Reseller 25%, White-Label OEM)
+- [x] Update leadership materials with partner programme details
+- [x] Switch auth to email/password only — remove Manus OAuth dependency
+- [x] Update login page to be email/password focused (already was — LocalLogin.tsx)
+- [x] Add registration page for new users (built into LocalLogin.tsx with register tab)
+- [x] Create owner demo account (TriveraCore@proton.me) with admin role
+- [x] Update white paper with partner/reseller revenue stream
+- [x] Update business launch plan with partner revenue projections
+- [x] Update product roadmap with partner programme milestones
+- [x] Update leadership presentation with partner revenue slides

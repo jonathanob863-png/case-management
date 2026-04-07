@@ -3,7 +3,7 @@
  */
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
-import { getLoginUrl } from "@/const";
+// Auth redirects to local email/password login
 import {
   CreditCard, Calendar, CheckCircle2, XCircle, Clock,
   ArrowRight, Loader2, Receipt, AlertCircle
@@ -56,7 +56,7 @@ export default function Payments() {
           <p style={{ fontSize: 14, color: "oklch(0.580 0.012 250)", marginBottom: 24 }}>
             You need to be signed in to view your payment history and subscription details.
           </p>
-          <Button onClick={() => { const url = getLoginUrl(); if (url) window.location.href = url; }} className="gap-2">
+          <Button onClick={() => { window.location.href = "/login"; }} className="gap-2">
             Sign In <ArrowRight size={13} />
           </Button>
         </div>

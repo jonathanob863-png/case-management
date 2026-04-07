@@ -14,7 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { getLoginUrl } from "@/const";
+// Auth redirects to local email/password login
 import { toast } from "sonner";
 import { useCurrency, type Currency } from "@/contexts/CurrencyContext";
 
@@ -193,8 +193,7 @@ export default function Pricing() {
     }
     if (!isAuthenticated) {
       toast.info("Please sign in to start your subscription.");
-      const loginUrl = getLoginUrl();
-      if (loginUrl) window.location.href = loginUrl;
+      window.location.href = "/login";
       return;
     }
     setCheckoutLoading(planId);
