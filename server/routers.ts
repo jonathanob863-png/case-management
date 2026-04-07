@@ -72,6 +72,7 @@ import { threatIntelRouter } from "./routers/threatIntel";
 import { weeklyRecapRouter } from "./routers/weeklyRecap";
 import { inquiriesRouter } from "./routers/inquiries";
 import { whitepaperRouter } from "./routers/whitepaper";
+import { demoBookingRouter } from "./routers/demoBooking";
 import { regionsRouter } from "./routers/regions";
 import { sanctionsScreeningRouter } from "./routers/sanctionsScreening";
 import { corporateRegistryRouter } from "./routers/corporateRegistry";
@@ -187,6 +188,7 @@ export const appRouter = router({
   weeklyRecap: weeklyRecapRouter,
   inquiries: inquiriesRouter,
   whitepaper: whitepaperRouter,
+  demoBooking: demoBookingRouter,
   regions: regionsRouter,
   system: systemRouter,
   apiKeys: apiKeysRouter,

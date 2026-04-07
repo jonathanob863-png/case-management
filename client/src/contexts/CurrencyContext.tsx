@@ -2,12 +2,12 @@
  * CurrencyContext — shared currency state with:
  * 1. Auto-detect visitor locale → default currency
  * 2. Live exchange rates from Frankfurter API (ECB source, no key required)
- * 3. Manual toggle override (GBP / USD / EUR)
+ * 3. Manual toggle override (GBP / USD / EUR / AUD / CAD / CHF)
  * 4. Formatting helper
  */
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
 
-export type Currency = "GBP" | "USD" | "EUR";
+export type Currency = "GBP" | "USD" | "EUR" | "AUD" | "CAD" | "CHF";
 
 interface CurrencyContextValue {
   currency: Currency;
@@ -24,10 +24,16 @@ interface CurrencyContextValue {
   currencies: Currency[];
 }
 
-const SYMBOLS: Record<Currency, string> = { GBP: "£", USD: "$", EUR: "€" };
+const SYMBOLS: Record<Currency, string> = {
+  GBP: "£", USD: "$", EUR: "€", AUD: "A$", CAD: "C$", CHF: "CHF ",
+};
+
+const ALL_CURRENCIES: Currency[] = ["GBP", "USD", "EUR", "AUD", "CAD", "CHF"];
 
 // Fallback rates if the API is unreachable (Apr 2026 approximate)
-const FALLBACK_RATES: Record<Currency, number> = { GBP: 1, USD: 1.27, EUR: 1.17 };
+const FALLBACK_RATES: Record<Currency, number> = {
+  GBP: 1, USD: 1.27, EUR: 1.17, AUD: 1.92, CAD: 1.73, CHF: 1.10,
+};
 
 const CurrencyContext = createContext<CurrencyContextValue | null>(null);
 
@@ -38,12 +44,23 @@ function detectCurrency(): Currency {
     const lang = navigator.language || "";
 
     // US timezones or en-US locale → USD
-    if (tz.startsWith("America/") || lang.startsWith("en-US")) return "USD";
+    if (tz.startsWith("America/") && !tz.includes("Toronto") && !tz.includes("Vancouver") && !tz.includes("Montreal")) return "USD";
+    if (lang.startsWith("en-US")) return "USD";
 
-    // European timezones (but not UK) → EUR
-    if (tz.startsWith("Europe/") && !tz.includes("London") && !tz.includes("Belfast") && !tz.includes("Dublin")) return "EUR";
+    // Canadian timezones or locale → CAD
+    if (tz.includes("Toronto") || tz.includes("Vancouver") || tz.includes("Montreal") || tz.includes("Winnipeg") || tz.includes("Edmonton") || tz.includes("Halifax")) return "CAD";
+    if (lang.startsWith("en-CA") || lang.startsWith("fr-CA")) return "CAD";
 
-    // Explicit locale checks
+    // Australian timezones or locale → AUD
+    if (tz.startsWith("Australia/") || lang.startsWith("en-AU")) return "AUD";
+
+    // Swiss timezones or locale → CHF
+    if (tz.includes("Zurich") || lang.startsWith("de-CH") || lang.startsWith("fr-CH") || lang.startsWith("it-CH")) return "CHF";
+
+    // European timezones (but not UK/Ireland/Switzerland) → EUR
+    if (tz.startsWith("Europe/") && !tz.includes("London") && !tz.includes("Belfast") && !tz.includes("Dublin") && !tz.includes("Zurich")) return "EUR";
+
+    // Explicit locale checks for EUR countries
     if (lang.startsWith("de") || lang.startsWith("fr") || lang.startsWith("es") || lang.startsWith("it") || lang.startsWith("nl") || lang.startsWith("pt")) return "EUR";
 
     // Default to GBP (home market)
@@ -53,11 +70,15 @@ function detectCurrency(): Currency {
   }
 }
 
+function isValidCurrency(val: string): val is Currency {
+  return ALL_CURRENCIES.includes(val as Currency);
+}
+
 export function CurrencyProvider({ children }: { children: ReactNode }) {
   const [currency, setCurrency] = useState<Currency>(() => {
     // Check localStorage for saved preference
     const saved = localStorage.getItem("triveracore-currency");
-    if (saved && (saved === "GBP" || saved === "USD" || saved === "EUR")) return saved as Currency;
+    if (saved && isValidCurrency(saved)) return saved;
     return detectCurrency();
   });
 
@@ -69,7 +90,7 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     async function fetchRates() {
       try {
-        const res = await fetch("https://api.frankfurter.dev/v1/latest?base=GBP&symbols=USD,EUR");
+        const res = await fetch("https://api.frankfurter.dev/v1/latest?base=GBP&symbols=USD,EUR,AUD,CAD,CHF");
         if (!res.ok) throw new Error("API error");
         const data = await res.json();
         if (!cancelled && data.rates) {
@@ -77,6 +98,9 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
             GBP: 1,
             USD: data.rates.USD ?? FALLBACK_RATES.USD,
             EUR: data.rates.EUR ?? FALLBACK_RATES.EUR,
+            AUD: data.rates.AUD ?? FALLBACK_RATES.AUD,
+            CAD: data.rates.CAD ?? FALLBACK_RATES.CAD,
+            CHF: data.rates.CHF ?? FALLBACK_RATES.CHF,
           });
         }
       } catch {
@@ -116,7 +140,7 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
         fxRaw,
         symbol: SYMBOLS[currency],
         loading,
-        currencies: ["GBP", "USD", "EUR"],
+        currencies: ALL_CURRENCIES,
       }}
     >
       {children}

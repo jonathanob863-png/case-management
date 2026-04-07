@@ -2805,3 +2805,10 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Update ROI Calculator with currency conversion
 - [x] Update Stripe checkout to pass correct currency
 - [x] Test all currency-related pages
+
+## Additional Currencies & Book a Demo (Apr 2026)
+- [x] Add AUD, CAD, CHF to CurrencyContext (live rates from Frankfurter API)
+- [x] Update Stripe checkout to support AUD, CAD, CHF currencies
+- [x] Build Book a Demo scheduling page with form and calendar integration
+- [x] Add navigation links to Book a Demo page
+- [x] Test all new currencies and demo booking page

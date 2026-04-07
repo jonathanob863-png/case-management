@@ -24,7 +24,7 @@ function getStripe(): Stripe {
 const priceCache = new Map<string, string>();
 
 // Exchange rates for Stripe price creation (GBP base)
-const STRIPE_FX: Record<string, number> = { gbp: 1, usd: 1.27, eur: 1.17 };
+const STRIPE_FX: Record<string, number> = { gbp: 1, usd: 1.27, eur: 1.17, aud: 1.92, cad: 1.73, chf: 1.10 };
 
 async function getOrCreatePrice(
   planId: string,
@@ -98,7 +98,7 @@ export const stripeRouter = router({
       z.object({
         planId: z.enum(["professional", "enterprise", "intelligence"]),
         interval: z.enum(["month", "year"]).default("month"),
-        currency: z.enum(["gbp", "usd", "eur"]).default("gbp"),
+        currency: z.enum(["gbp", "usd", "eur", "aud", "cad", "chf"]).default("gbp"),
         tenantId: z.number().optional(),
       })
     )
