@@ -951,7 +951,7 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Replace storagePut/storageGet (Manus S3 proxy) with standard AWS S3 or S3-compatible storage
 - [ ] Replace notifyOwner (Manus notification API) with SMTP email via nodemailer
 - [ ] Replace Google Maps proxy (Manus map helper) with standard Google Maps JS API key
-- [ ] Create self-hosting setup guide in README.md
+- [x] Create self-hosting setup guide in README.md
 
 ## Self-Hosting Audit Fixes (Apr 2026)
 
@@ -2339,7 +2339,7 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Build Domain Management backend router (CRUD for domains, mock DNS verification, mock SSL status)
 - [ ] Build Domain Management frontend page (wizard UI, status badges, DNS records viewer)
 - [ ] Add Domain Management nav link to SaaS/Admin sidebar section
-- [ ] Update README with all session work
+- [x] Update README with all session work — partner programme, Stripe, pricing, drip sequences, detection engine, multi-currency
 
 
 ## Next Steps — April 5
@@ -2839,3 +2839,6 @@ Analysts and managers can register office locations and individual people (trave
 
 ## Registration Lockdown (Apr 2026)
 - [x] Set ALLOW_REGISTRATION=false to prevent random signups during demo period
+
+## Documentation (Apr 2026)
+- [x] Update README with comprehensive TriveraCore overview and sync to GitHub
