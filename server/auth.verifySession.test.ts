@@ -150,6 +150,7 @@ describe("POST /api/auth/register — input validation", () => {
 
   it("returns 400 when email is missing", async () => {
     vi.stubEnv("LOCAL_AUTH_ENABLED", "true");
+    vi.stubEnv("ALLOW_REGISTRATION", "true");
     const app = buildTestApp();
     const res = await request(app)
       .post("/api/auth/register")
@@ -160,6 +161,7 @@ describe("POST /api/auth/register — input validation", () => {
 
   it("returns 400 when password is too short", async () => {
     vi.stubEnv("LOCAL_AUTH_ENABLED", "true");
+    vi.stubEnv("ALLOW_REGISTRATION", "true");
     const app = buildTestApp();
     const res = await request(app)
       .post("/api/auth/register")

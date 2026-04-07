@@ -2842,3 +2842,7 @@ Analysts and managers can register office locations and individual people (trave
 
 ## Documentation (Apr 2026)
 - [x] Update README with comprehensive TriveraCore overview and sync to GitHub
+
+## Vite Security Patch (Apr 2026)
+- [x] Update Vite 7.3.1→7.3.2 + Vitest 2.1.9→4.1.3 to resolve 3 Dependabot alerts (WebSocket file read, fs.deny bypass, path traversal)
+- [x] Sync with GitHub remote changes
