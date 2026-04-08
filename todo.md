@@ -2898,3 +2898,10 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Extract residual value from remaining 7 repos (proxy references, self-hosted tool refs)
 - [x] Update README with all new integrations and data sources
 - [x] Sync to GitHub
+
+## Feed Intelligence Features — Apr 2026
+- [x] Build News Source Validator widget on Monitoring Searches (domain input → green/amber badge from 6,583-domain dataset)
+- [x] Build Feed Discovery page with RSSHub catalogue search and one-click add to RAZOR feed sources
+- [x] Build Regional Feed Dashboard with country-selector showing feed coverage per region
+- [x] Register new routes in App.tsx and sidebar navigation
+- [x] Run tests, save checkpoint, sync GitHub

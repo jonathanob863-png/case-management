@@ -5,7 +5,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { Search, Plus, Trash2, ExternalLink, Eye, Shield, User, BookOpen, Activity, ChevronDown, ChevronUp, Wrench, Briefcase, Lock, Users, BarChart2, Copy, RefreshCw, Sparkles, Radar, AlertTriangle } from "lucide-react";
+import { Search, Plus, Trash2, ExternalLink, Eye, Shield, User, BookOpen, Activity, ChevronDown, ChevronUp, Wrench, Briefcase, Lock, Users, BarChart2, Copy, RefreshCw, Sparkles, Radar, AlertTriangle, CheckCircle } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const BUILTIN_CATEGORIES = [
@@ -202,6 +202,7 @@ const TABS = [
   { id: "ai_suggest", label: "✨ AI Suggest", icon: Sparkles },
   { id: "reverse_lookup", label: "🔍 Reverse Lookup", icon: Radar },
   { id: "watchlist_scanner", label: "⚠️ Watchlist Scanner", icon: AlertTriangle },
+  { id: "news_validator", label: "📰 News Validator", icon: CheckCircle },
 ];
 
 const PLATFORMS = [
@@ -399,6 +400,22 @@ export default function MonitoringSearches() {
   const [reverseLookupQuery, setReverseLookupQuery] = useState("");
   const [reverseLookupType, setReverseLookupType] = useState("email");
   const [reverseLookupResults, setReverseLookupResults] = useState<any[]>([]);
+
+  // News Source Validator state
+  const [validatorDomain, setValidatorDomain] = useState("");
+  const [validatorTrigger, setValidatorTrigger] = useState(0);
+  const [validatorSearch, setValidatorSearch] = useState("");
+  const [validatorSearchTrigger, setValidatorSearchTrigger] = useState(0);
+  const validatorQuery = trpc.razor.checkNewsOutlet.useQuery(
+    { domain: validatorDomain },
+    { enabled: validatorTrigger > 0 && validatorDomain.length >= 2 }
+  );
+  const validatorResult = validatorQuery.data ?? null;
+  const searchNewsQuery = trpc.razor.searchNewsOutlets.useQuery(
+    { query: validatorSearch, limit: 25 },
+    { enabled: validatorSearchTrigger > 0 && validatorSearch.length >= 2 }
+  );
+  const searchResults = searchNewsQuery.data ?? null;
 
   // Watchlist Scanner state
   const scanOsint = trpc.watchlistScanner.scanOsintEntries.useMutation({ onSuccess: (d) => { scanResults.refetch(); toast.success(`Scanned ${d.scanned} entries, found ${d.matches} matches`); } });
@@ -1484,6 +1501,97 @@ export default function MonitoringSearches() {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {activeTab === "news_validator" && (
+          <div style={{ padding: "20px 0" }}>
+            <div style={{ background: "rgba(46,213,115,0.08)", border: "1px solid rgba(46,213,115,0.25)", borderRadius: 12, padding: 20, marginBottom: 20 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+                <span style={{ fontSize: 18 }}>📰</span>
+                <span style={{ fontWeight: 700, fontSize: 15 }}>US News Source Validator</span>
+                <span style={{ fontSize: 11, color: "var(--muted-foreground)", marginLeft: "auto" }}>Dataset: 6,583 verified US news domains</span>
+              </div>
+              <p style={{ fontSize: 13, color: "var(--muted-foreground)", marginBottom: 16 }}>
+                Paste a domain to instantly verify if it is a known US news outlet. Green = verified, Amber = unknown source.
+              </p>
+              <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
+                <input
+                  value={validatorDomain}
+                  onChange={e => setValidatorDomain(e.target.value)}
+                  onKeyDown={e => { if (e.key === "Enter" && validatorDomain.length >= 2) setValidatorTrigger(t => t + 1); }}
+                  placeholder="e.g. nytimes.com, foxnews.com, unknownsite.xyz"
+                  style={{ flex: 1, background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "10px 14px", color: "var(--foreground)", fontSize: 13 }}
+                />
+                <Button onClick={() => setValidatorTrigger(t => t + 1)} disabled={validatorDomain.length < 2}
+                  style={{ background: "rgba(46,213,115,0.3)", color: "#2ed573", border: "1px solid rgba(46,213,115,0.5)" }}>
+                  <CheckCircle size={14} style={{ marginRight: 6 }} /> Validate
+                </Button>
+              </div>
+              {validatorResult && (
+                <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 18px", borderRadius: 10,
+                  background: validatorResult.isNewsOutlet ? "rgba(46,213,115,0.12)" : "rgba(255,165,2,0.12)",
+                  border: `1px solid ${validatorResult.isNewsOutlet ? "rgba(46,213,115,0.4)" : "rgba(255,165,2,0.4)"}` }}>
+                  <div style={{ width: 40, height: 40, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
+                    background: validatorResult.isNewsOutlet ? "rgba(46,213,115,0.25)" : "rgba(255,165,2,0.25)",
+                    fontSize: 20 }}>
+                    {validatorResult.isNewsOutlet ? "✅" : "⚠️"}
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontWeight: 700, fontSize: 14, color: validatorResult.isNewsOutlet ? "#2ed573" : "#ffa502" }}>
+                      {validatorResult.isNewsOutlet ? "Verified US News Outlet" : "Unknown / Unverified Source"}
+                    </div>
+                    <div style={{ fontSize: 12, color: "var(--muted-foreground)", marginTop: 2 }}>
+                      Domain: <code style={{ color: "#79c0ff" }}>{validatorResult.domain}</code>
+                      {validatorResult.matchedDomain && validatorResult.matchedDomain !== validatorResult.domain && (
+                        <span> — matched parent: <code style={{ color: "#79c0ff" }}>{validatorResult.matchedDomain}</code></span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Domain Search */}
+            <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 12, padding: 20 }}>
+              <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12 }}>🔍 Search News Outlet Database</div>
+              <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
+                <input
+                  value={validatorSearch}
+                  onChange={e => setValidatorSearch(e.target.value)}
+                  onKeyDown={e => { if (e.key === "Enter" && validatorSearch.length >= 2) setValidatorSearchTrigger(t => t + 1); }}
+                  placeholder="Search by keyword e.g. 'fox', 'cnn', 'tribune'"
+                  style={{ flex: 1, background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "10px 14px", color: "var(--foreground)", fontSize: 13 }}
+                />
+                <Button onClick={() => setValidatorSearchTrigger(t => t + 1)} disabled={validatorSearch.length < 2}
+                  style={{ background: "rgba(79,142,247,0.2)", color: "#4f8ef7", border: "1px solid rgba(79,142,247,0.4)" }}>
+                  <Search size={14} style={{ marginRight: 6 }} /> Search
+                </Button>
+              </div>
+              {searchResults && searchResults.matches.length > 0 && (
+                <div>
+                  <div style={{ fontSize: 12, color: "var(--muted-foreground)", marginBottom: 8 }}>
+                    Found {searchResults.total} matches for "{searchResults.query}" (showing up to 25)
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 8 }}>
+                    {searchResults.matches.map((d: string) => (
+                      <div key={d} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", background: "rgba(46,213,115,0.08)", border: "1px solid rgba(46,213,115,0.2)", borderRadius: 8 }}>
+                        <span style={{ color: "#2ed573", fontSize: 14 }}>✅</span>
+                        <code style={{ fontSize: 12, color: "#79c0ff" }}>{d}</code>
+                        <a href={`https://${d}`} target="_blank" rel="noopener noreferrer" style={{ marginLeft: "auto", color: "var(--muted-foreground)" }}>
+                          <ExternalLink size={12} />
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {searchResults && searchResults.matches.length === 0 && (
+                <div style={{ textAlign: "center", padding: 20, color: "var(--muted-foreground)", fontSize: 13 }}>
+                  No matches found for "{searchResults.query}"
+                </div>
+              )}
+            </div>
           </div>
         )}
 

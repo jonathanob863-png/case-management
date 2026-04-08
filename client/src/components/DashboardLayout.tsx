@@ -148,6 +148,8 @@ const NAV_GROUPS = [
       { icon: Network,     label: "Entity Graph Analysis",  path: "/entity-graph" },
       { icon: Globe,       label: "MonitorCore (3D)",      path: "/globe-intel" },
       { icon: Sliders,      label: "Manage Feeds",          path: "/manage-feeds",    roles: ["admin"] },
+      { icon: Rss,         label: "Feed Discovery",        path: "/feed-discovery" },
+      { icon: MapPin,      label: "Regional Feed Coverage", path: "/regional-feeds" },
       { icon: FileSearch,  label: "Intel Reports",        path: "/intel-report" },
       { icon: Target,      label: "Collection Planning",   path: "/intel-collection-plan" },
       { icon: ClipboardList, label: "Country Risk Assessment", path: "/country-risk-assessment" },

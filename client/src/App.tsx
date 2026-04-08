@@ -160,6 +160,8 @@ const McpSecurity = lazy(() => import("./pages/McpSecurity"));
 const DashboardPresets = lazy(() => import("./pages/DashboardPresets"));
 const Knowledge = lazy(() => import("./pages/Knowledge"));
 const TeamDashboard = lazy(() => import("./pages/TeamDashboard"));
+const FeedDiscovery = lazy(() => import("./pages/FeedDiscovery"));
+const RegionalFeedDashboard = lazy(() => import("./pages/RegionalFeedDashboard"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -185,6 +187,8 @@ function AuthenticatedApp() {
           <Route path={"/intel-hub"} component={IntelHub} />
           <Route path={"/globe-intel"} component={GlobeIntel} />
           <Route path={"/manage-feeds"} component={ManageFeeds} />
+          <Route path={"/feed-discovery"} component={FeedDiscovery} />
+          <Route path={"/regional-feeds"} component={RegionalFeedDashboard} />
           <Route path={"/my-dashboard"} component={MyDashboard} />
           <Route path={"/intel-collection-plan"} component={IntelCollectionPlan} />
           <Route path={"/country-risk-assessment"} component={CountryRiskAssessment} />
