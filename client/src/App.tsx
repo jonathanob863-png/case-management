@@ -162,6 +162,7 @@ const Knowledge = lazy(() => import("./pages/Knowledge"));
 const TeamDashboard = lazy(() => import("./pages/TeamDashboard"));
 const FeedDiscovery = lazy(() => import("./pages/FeedDiscovery"));
 const RegionalFeedDashboard = lazy(() => import("./pages/RegionalFeedDashboard"));
+const FeedHealthMonitor = lazy(() => import("./pages/FeedHealthMonitor"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -189,6 +190,7 @@ function AuthenticatedApp() {
           <Route path={"/manage-feeds"} component={ManageFeeds} />
           <Route path={"/feed-discovery"} component={FeedDiscovery} />
           <Route path={"/regional-feeds"} component={RegionalFeedDashboard} />
+          <Route path={"/feed-health"} component={FeedHealthMonitor} />
           <Route path={"/my-dashboard"} component={MyDashboard} />
           <Route path={"/intel-collection-plan"} component={IntelCollectionPlan} />
           <Route path={"/country-risk-assessment"} component={CountryRiskAssessment} />

@@ -2,7 +2,7 @@
  * Feed Discovery — Search RSSHub's 5,000+ route catalogue and one-click add feeds to RAZOR.
  * Also browse curated feeds from the awesome-rss-feeds collection.
  */
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import {
   Search, Plus, ExternalLink, Rss, Globe, Filter, CheckCircle,
-  Newspaper, Radio, Shield, Users, Anchor, Cpu, Flame, TrendingUp
+  Newspaper, Radio, Shield, Users, Anchor, Cpu, Flame, TrendingUp,
+  Upload, FileText, X, Loader2, AlertTriangle
 } from "lucide-react";
 
 // ── RSSHub Route Catalogue (curated subset of popular routes) ─────────────────
@@ -108,6 +109,199 @@ const CATEGORY_ICONS: Record<string, any> = {
   "Defence": Anchor,
   "Finance": Flame,
 };
+
+// ── Bulk OPML Import Component ────────────────────────────────────────────────
+function OpmlImportSection({ existingFeeds }: { existingFeeds: any }) {
+  const [isDragging, setIsDragging] = useState(false);
+  const [opmlContent, setOpmlContent] = useState<string | null>(null);
+  const [fileName, setFileName] = useState("");
+  const [importMonitor, setImportMonitor] = useState("idc");
+  const [importRegion, setImportRegion] = useState("GLOBAL");
+  const [selectedForImport, setSelectedForImport] = useState<Set<number>>(new Set());
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const preview = trpc.rssFeeds.previewOpml.useMutation();
+  const importFeeds = trpc.rssFeeds.importOpml.useMutation({
+    onSuccess: (data) => {
+      toast.success(`Imported ${data.imported} feeds (${data.skipped} skipped)`);
+      existingFeeds.refetch();
+      setOpmlContent(null);
+      setFileName("");
+      preview.reset();
+      setSelectedForImport(new Set());
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const handleFile = useCallback((file: File) => {
+    if (!file.name.endsWith(".opml") && !file.name.endsWith(".xml")) {
+      toast.error("Please upload an OPML or XML file");
+      return;
+    }
+    setFileName(file.name);
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const content = e.target?.result as string;
+      setOpmlContent(content);
+      preview.mutate({ opmlContent: content });
+    };
+    reader.readAsText(file);
+  }, []);
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  }, [handleFile]);
+
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  }, []);
+
+  const handleDragLeave = useCallback(() => setIsDragging(false), []);
+
+  const toggleFeed = (idx: number) => {
+    setSelectedForImport(prev => {
+      const next = new Set(prev);
+      if (next.has(idx)) next.delete(idx); else next.add(idx);
+      return next;
+    });
+  };
+
+  const selectAllNew = () => {
+    if (!preview.data) return;
+    const newIdxs = preview.data.feeds
+      .map((f: any, i: number) => ({ f, i }))
+      .filter(({ f }: any) => !f.alreadyExists)
+      .map(({ i }: any) => i);
+    setSelectedForImport(new Set(newIdxs));
+  };
+
+  const handleImport = () => {
+    if (!preview.data || selectedForImport.size === 0) return;
+    const feeds = Array.from(selectedForImport).map(idx => {
+      const f = preview.data!.feeds[idx];
+      return { name: f.name, feedUrl: f.feedUrl, monitorId: importMonitor, region: importRegion };
+    });
+    importFeeds.mutate({ feeds });
+  };
+
+  return (
+    <div style={{ background: S.cardBg, border: `1px solid ${isDragging ? "rgba(79,142,247,0.5)" : S.border}`, borderRadius: 12, padding: 18, marginBottom: 20, transition: "border-color 0.2s" }}>
+      <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
+        <Upload size={16} color={S.accent} /> Bulk OPML Import
+      </div>
+
+      {!preview.data && !preview.isPending && (
+        <div
+          onDrop={handleDrop}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onClick={() => fileInputRef.current?.click()}
+          style={{
+            border: `2px dashed ${isDragging ? "rgba(79,142,247,0.6)" : "rgba(255,255,255,0.1)"}`,
+            borderRadius: 10, padding: "32px 20px", textAlign: "center", cursor: "pointer",
+            background: isDragging ? "rgba(79,142,247,0.06)" : "transparent", transition: "all 0.2s"
+          }}
+        >
+          <Upload size={28} color={S.muted} style={{ margin: "0 auto 10px" }} />
+          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Drop an OPML file here or click to browse</div>
+          <div style={{ fontSize: 11, color: S.muted }}>Supports .opml and .xml files exported from any RSS reader</div>
+          <input ref={fileInputRef} type="file" accept=".opml,.xml" style={{ display: "none" }}
+            onChange={e => { if (e.target.files?.[0]) handleFile(e.target.files[0]); }} />
+        </div>
+      )}
+
+      {preview.isPending && (
+        <div style={{ textAlign: "center", padding: 30 }}>
+          <Loader2 size={24} className="animate-spin" color={S.accent} style={{ margin: "0 auto 10px" }} />
+          <div style={{ fontSize: 13, color: S.muted }}>Parsing {fileName}…</div>
+        </div>
+      )}
+
+      {preview.data && (
+        <div>
+          {/* Preview Summary */}
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14, padding: "10px 14px", background: "rgba(79,142,247,0.06)", borderRadius: 8 }}>
+            <FileText size={16} color={S.accent} />
+            <span style={{ fontSize: 13, fontWeight: 600 }}>{fileName}</span>
+            <Badge variant="outline" style={{ borderColor: "rgba(46,213,115,0.3)", color: "#2ed573" }}>{preview.data.newFeeds} new</Badge>
+            <Badge variant="outline" style={{ borderColor: "rgba(255,165,2,0.3)", color: "#ffa502" }}>{preview.data.duplicates} duplicates</Badge>
+            <Badge variant="outline" style={{ borderColor: S.border }}>{preview.data.total} total</Badge>
+            <div style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
+              <Button size="sm" variant="outline" onClick={selectAllNew} style={{ fontSize: 11 }}>Select All New</Button>
+              <Button size="sm" variant="outline" onClick={() => { setOpmlContent(null); setFileName(""); preview.reset(); setSelectedForImport(new Set()); }}
+                style={{ fontSize: 11, color: "#ff4757" }}>
+                <X size={12} style={{ marginRight: 2 }} /> Clear
+              </Button>
+            </div>
+          </div>
+
+          {/* Monitor & Region for import */}
+          <div style={{ display: "flex", gap: 10, marginBottom: 14, alignItems: "center" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <span style={{ fontSize: 11, color: S.muted }}>Import to monitor:</span>
+              <Select value={importMonitor} onValueChange={setImportMonitor}>
+                <SelectTrigger style={{ width: 180, height: 32, background: "rgba(0,0,0,0.3)", border: `1px solid ${S.border}`, fontSize: 12 }}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {MONITOR_OPTIONS.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <span style={{ fontSize: 11, color: S.muted }}>Region:</span>
+              <Select value={importRegion} onValueChange={setImportRegion}>
+                <SelectTrigger style={{ width: 140, height: 32, background: "rgba(0,0,0,0.3)", border: `1px solid ${S.border}`, fontSize: 12 }}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {REGION_OPTIONS.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div style={{ marginLeft: "auto" }}>
+              <Button onClick={handleImport} disabled={selectedForImport.size === 0 || importFeeds.isPending}
+                style={{ background: "rgba(46,213,115,0.3)", color: "#2ed573", border: "1px solid rgba(46,213,115,0.5)", fontSize: 12 }}>
+                {importFeeds.isPending ? <><Loader2 size={12} className="animate-spin" style={{ marginRight: 4 }} /> Importing…</> : <><Plus size={12} style={{ marginRight: 4 }} /> Import {selectedForImport.size} Feeds</>}
+              </Button>
+            </div>
+          </div>
+
+          {/* Feed List */}
+          <div style={{ maxHeight: 350, overflowY: "auto", display: "grid", gap: 4 }}>
+            {preview.data.feeds.map((feed: any, idx: number) => (
+              <div key={idx} onClick={() => !feed.alreadyExists && toggleFeed(idx)} style={{
+                display: "flex", alignItems: "center", gap: 10, padding: "8px 12px",
+                background: feed.alreadyExists ? "rgba(100,116,139,0.06)" : selectedForImport.has(idx) ? "rgba(79,142,247,0.08)" : "transparent",
+                border: `1px solid ${selectedForImport.has(idx) ? "rgba(79,142,247,0.3)" : "transparent"}`,
+                borderRadius: 6, cursor: feed.alreadyExists ? "default" : "pointer", opacity: feed.alreadyExists ? 0.5 : 1,
+                transition: "all 0.15s"
+              }}>
+                <input type="checkbox" checked={selectedForImport.has(idx)} disabled={feed.alreadyExists}
+                  onChange={() => toggleFeed(idx)} style={{ accentColor: S.accent }} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{feed.name}</div>
+                  <code style={{ fontSize: 10, color: "#79c0ff" }}>{feed.feedUrl}</code>
+                </div>
+                {feed.alreadyExists ? (
+                  <span style={{ fontSize: 10, color: "#ffa502", display: "flex", alignItems: "center", gap: 3 }}>
+                    <AlertTriangle size={10} /> Duplicate
+                  </span>
+                ) : (
+                  <Badge variant="outline" style={{ fontSize: 9, borderColor: S.border }}>{feed.category}</Badge>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function FeedDiscovery() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -237,6 +431,9 @@ export default function FeedDiscovery() {
           Full Catalogue <ExternalLink size={12} />
         </a>
       </div>
+
+      {/* ═══ BULK OPML IMPORT ═══════════════════════════════════════════════ */}
+      <OpmlImportSection existingFeeds={existingFeeds} />
 
       {/* Custom URL Add */}
       <div style={{ background: S.cardBg, border: `1px solid ${S.border}`, borderRadius: 12, padding: 18, marginBottom: 20 }}>

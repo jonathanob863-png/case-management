@@ -2905,3 +2905,9 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Build Regional Feed Dashboard with country-selector showing feed coverage per region
 - [x] Register new routes in App.tsx and sidebar navigation
 - [x] Run tests, save checkpoint, sync GitHub
+
+## Feed Intelligence Enhancements — Apr 2026 (Batch 2)
+- [x] Build choropleth world map on Regional Feed Dashboard with country click → side panel drill-down
+- [x] Build Feed Health Monitor — track feed errors/staleness, auto-disable unhealthy feeds, admin alerts
+- [x] Build bulk OPML import on Feed Discovery page with drag-and-drop file upload
+- [x] Run tests, save checkpoint, sync GitHub

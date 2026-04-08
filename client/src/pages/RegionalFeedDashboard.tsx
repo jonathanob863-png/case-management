@@ -1,6 +1,7 @@
 /**
- * Regional Feed Dashboard — Country-selector view showing feed coverage per region,
- * monitor distribution, and geographic intelligence gaps.
+ * Regional Feed Dashboard — Choropleth world map + country-selector showing feed coverage
+ * per region, monitor distribution, and geographic intelligence gaps.
+ * Click a country on the map to open a side panel with feed details + risk profile link.
  */
 import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
@@ -9,8 +10,9 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import {
   Globe, MapPin, BarChart2, Rss, ChevronRight, ExternalLink,
-  AlertTriangle, CheckCircle, TrendingUp, Filter, Plus
+  AlertTriangle, CheckCircle, TrendingUp, Filter, Plus, Shield, X
 } from "lucide-react";
+import WorldChoroplethMap from "@/components/WorldChoroplethMap";
 
 // ── Country → Region mapping (matches awesomeRssFeeds.ts) ─────────────────────
 const COUNTRY_DATA: { name: string; code: string; region: string; flag: string }[] = [
@@ -111,6 +113,19 @@ export default function RegionalFeedDashboard() {
     return Math.max(...COUNTRY_DATA.map(c => stats.byCountry[c.code] || 0), 1);
   }, [stats.byCountry]);
 
+  // Prepare data for choropleth map
+  const choroplethData = useMemo(() => {
+    return COUNTRY_DATA.map(c => ({
+      code: c.code,
+      name: c.name,
+      feedCount: stats.byCountry[c.code] || 0,
+      region: c.region,
+      flag: c.flag,
+    }));
+  }, [stats.byCountry]);
+
+  const selectedCountryData = COUNTRY_DATA.find(c => c.code === selectedCountry);
+
   return (
     <div style={{ maxWidth: 1200, margin: "0 auto" }}>
       {/* Header */}
@@ -151,6 +166,20 @@ export default function RegionalFeedDashboard() {
             </div>
           );
         })}
+      </div>
+
+      {/* ═══ CHOROPLETH WORLD MAP ═══ */}
+      <div style={{ marginBottom: 24 }}>
+        <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 10, display: "flex", alignItems: "center", gap: 8 }}>
+          <Globe size={16} color={S.accent} /> Intelligence Coverage Map
+          <span style={{ fontSize: 11, color: S.muted, fontWeight: 400 }}>— click a country to drill down</span>
+        </div>
+        <WorldChoroplethMap
+          countries={choroplethData}
+          selectedCountry={selectedCountry}
+          onSelectCountry={setSelectedCountry}
+          maxFeeds={maxCountryFeeds}
+        />
       </div>
 
       {/* Region Distribution Bar */}
@@ -227,7 +256,7 @@ export default function RegionalFeedDashboard() {
         ))}
       </div>
 
-      {/* Country Grid */}
+      {/* Country Grid + Detail Panel */}
       <div style={{ display: "grid", gridTemplateColumns: selectedCountry ? "1fr 1fr" : "1fr", gap: 20 }}>
         <div>
           <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
@@ -277,14 +306,45 @@ export default function RegionalFeedDashboard() {
           </div>
         </div>
 
-        {/* Country Detail Panel */}
-        {selectedCountry && (
-          <div>
-            <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
-              <Rss size={16} color={S.accent} />
-              {COUNTRY_DATA.find(c => c.code === selectedCountry)?.flag}{" "}
-              {COUNTRY_DATA.find(c => c.code === selectedCountry)?.name} — {countryFeeds.length} Feeds
+        {/* ═══ Country Detail Side Panel ═══ */}
+        {selectedCountry && selectedCountryData && (
+          <div style={{ position: "sticky", top: 20 }}>
+            {/* Panel Header */}
+            <div style={{
+              background: S.cardBg, border: `1px solid ${S.border}`, borderRadius: 12, padding: 18, marginBottom: 12
+            }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <span style={{ fontSize: 28 }}>{selectedCountryData.flag}</span>
+                  <div>
+                    <h3 style={{ fontSize: 16, fontWeight: 800, margin: 0 }}>{selectedCountryData.name}</h3>
+                    <span style={{ fontSize: 12, color: S.muted }}>
+                      {selectedCountryData.region} Region — {countryFeeds.length} feeds active
+                    </span>
+                  </div>
+                </div>
+                <button onClick={() => setSelectedCountry(null)} style={{ background: "none", border: "none", cursor: "pointer", color: S.muted, padding: 4 }}>
+                  <X size={16} />
+                </button>
+              </div>
+
+              {/* Risk Profile Link */}
+              <a href={`/country-risk-assessment?country=${encodeURIComponent(selectedCountryData.name)}`}
+                style={{
+                  display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderRadius: 8,
+                  background: "rgba(156,95,255,0.08)", border: "1px solid rgba(156,95,255,0.2)",
+                  textDecoration: "none", color: "var(--foreground)", transition: "all 0.2s"
+                }}>
+                <Shield size={16} color="#9c5fff" />
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700 }}>View Country Risk Profile</div>
+                  <div style={{ fontSize: 10, color: S.muted }}>Compliance data, sanctions status, and risk indicators</div>
+                </div>
+                <ExternalLink size={12} color="#9c5fff" />
+              </a>
             </div>
+
+            {/* Feed List */}
             {countryFeeds.length === 0 ? (
               <div style={{ background: "rgba(255,71,87,0.08)", border: "1px solid rgba(255,71,87,0.2)", borderRadius: 12, padding: 24, textAlign: "center" }}>
                 <AlertTriangle size={24} color="#ff4757" style={{ marginBottom: 8 }} />
@@ -331,4 +391,3 @@ export default function RegionalFeedDashboard() {
     </div>
   );
 }
-

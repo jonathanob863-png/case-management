@@ -150,6 +150,7 @@ const NAV_GROUPS = [
       { icon: Sliders,      label: "Manage Feeds",          path: "/manage-feeds",    roles: ["admin"] },
       { icon: Rss,         label: "Feed Discovery",        path: "/feed-discovery" },
       { icon: MapPin,      label: "Regional Feed Coverage", path: "/regional-feeds" },
+      { icon: Activity,    label: "Feed Health Monitor",   path: "/feed-health",    roles: ["admin"] },
       { icon: FileSearch,  label: "Intel Reports",        path: "/intel-report" },
       { icon: Target,      label: "Collection Planning",   path: "/intel-collection-plan" },
       { icon: ClipboardList, label: "Country Risk Assessment", path: "/country-risk-assessment" },
