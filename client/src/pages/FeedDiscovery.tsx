@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import {
   Search, Plus, ExternalLink, Rss, Globe, Filter, CheckCircle,
   Newspaper, Radio, Shield, Users, Anchor, Cpu, Flame, TrendingUp,
-  Upload, FileText, X, Loader2, AlertTriangle
+  Upload, FileText, X, Loader2, AlertTriangle, Sparkles
 } from "lucide-react";
 
 // ── RSSHub Route Catalogue (curated subset of popular routes) ─────────────────
@@ -120,6 +120,32 @@ function OpmlImportSection({ existingFeeds }: { existingFeeds: any }) {
   const [selectedForImport, setSelectedForImport] = useState<Set<number>>(new Set());
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [autoCatResults, setAutoCatResults] = useState<Record<number, { monitorId: string; region: string; confidence: string }>>({});
+  const [isAutoCategorising, setIsAutoCategorising] = useState(false);
+
+  const autoCategorise = trpc.rssFeeds.autoCategorise.useMutation({
+    onSuccess: (data) => {
+      const map: Record<number, { monitorId: string; region: string; confidence: string }> = {};
+      data.results.forEach((r: any) => { map[r.index] = { monitorId: r.monitorId, region: r.region, confidence: r.confidence }; });
+      setAutoCatResults(map);
+      setIsAutoCategorising(false);
+      toast.success(`AI categorised ${data.results.length} feeds`);
+    },
+    onError: (err) => { toast.error("Auto-categorise failed: " + err.message); setIsAutoCategorising(false); },
+  });
+
+  const handleAutoCategorise = () => {
+    if (!preview.data) return;
+    const newFeeds = preview.data.feeds
+      .map((f: any, i: number) => ({ f, i }))
+      .filter(({ f }: any) => !f.alreadyExists);
+    if (newFeeds.length === 0) { toast.error("No new feeds to categorise"); return; }
+    setIsAutoCategorising(true);
+    autoCategorise.mutate({
+      feeds: newFeeds.map(({ f }: any) => ({ name: f.name, feedUrl: f.feedUrl, category: f.category })),
+    });
+  };
+
   const preview = trpc.rssFeeds.previewOpml.useMutation();
   const importFeeds = trpc.rssFeeds.importOpml.useMutation({
     onSuccess: (data) => {
@@ -183,7 +209,14 @@ function OpmlImportSection({ existingFeeds }: { existingFeeds: any }) {
     if (!preview.data || selectedForImport.size === 0) return;
     const feeds = Array.from(selectedForImport).map(idx => {
       const f = preview.data!.feeds[idx];
-      return { name: f.name, feedUrl: f.feedUrl, monitorId: importMonitor, region: importRegion };
+      // Use AI-categorised values if available, otherwise fall back to manual selection
+      const aiCat = autoCatResults[idx];
+      return {
+        name: f.name,
+        feedUrl: f.feedUrl,
+        monitorId: aiCat?.monitorId || importMonitor,
+        region: aiCat?.region || importRegion,
+      };
     });
     importFeeds.mutate({ feeds });
   };
@@ -231,6 +264,10 @@ function OpmlImportSection({ existingFeeds }: { existingFeeds: any }) {
             <Badge variant="outline" style={{ borderColor: "rgba(255,165,2,0.3)", color: "#ffa502" }}>{preview.data.duplicates} duplicates</Badge>
             <Badge variant="outline" style={{ borderColor: S.border }}>{preview.data.total} total</Badge>
             <div style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
+              <Button size="sm" variant="outline" onClick={handleAutoCategorise} disabled={isAutoCategorising || preview.data?.newFeeds === 0}
+                style={{ fontSize: 11, background: isAutoCategorising ? "rgba(156,95,255,0.15)" : "rgba(156,95,255,0.08)", color: "#9c5fff", borderColor: "rgba(156,95,255,0.3)" }}>
+                {isAutoCategorising ? <><Loader2 size={10} className="animate-spin" style={{ marginRight: 4 }} /> Categorising…</> : <><Sparkles size={10} style={{ marginRight: 4 }} /> AI Auto-Categorise</>}
+              </Button>
               <Button size="sm" variant="outline" onClick={selectAllNew} style={{ fontSize: 11 }}>Select All New</Button>
               <Button size="sm" variant="outline" onClick={() => { setOpmlContent(null); setFileName(""); preview.reset(); setSelectedForImport(new Set()); }}
                 style={{ fontSize: 11, color: "#ff4757" }}>
@@ -291,6 +328,19 @@ function OpmlImportSection({ existingFeeds }: { existingFeeds: any }) {
                   <span style={{ fontSize: 10, color: "#ffa502", display: "flex", alignItems: "center", gap: 3 }}>
                     <AlertTriangle size={10} /> Duplicate
                   </span>
+                ) : autoCatResults[idx] ? (
+                  <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                    <Badge variant="outline" style={{ fontSize: 9, borderColor: "rgba(156,95,255,0.3)", color: "#9c5fff" }}>
+                      <Sparkles size={8} style={{ marginRight: 2 }} />
+                      {MONITOR_OPTIONS.find(m => m.value === autoCatResults[idx].monitorId)?.label || autoCatResults[idx].monitorId}
+                    </Badge>
+                    <Badge variant="outline" style={{ fontSize: 9, borderColor: S.border }}>
+                      {REGION_OPTIONS.find(r => r.value === autoCatResults[idx].region)?.label || autoCatResults[idx].region}
+                    </Badge>
+                    <span style={{ fontSize: 8, color: autoCatResults[idx].confidence === "high" ? "#2ed573" : autoCatResults[idx].confidence === "medium" ? "#ffa502" : "#ff4757" }}>
+                      {autoCatResults[idx].confidence}
+                    </span>
+                  </div>
                 ) : (
                   <Badge variant="outline" style={{ fontSize: 9, borderColor: S.border }}>{feed.category}</Badge>
                 )}

@@ -2911,3 +2911,11 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Build Feed Health Monitor — track feed errors/staleness, auto-disable unhealthy feeds, admin alerts
 - [x] Build bulk OPML import on Feed Discovery page with drag-and-drop file upload
 - [x] Run tests, save checkpoint, sync GitHub
+
+## Stability, UI Refinement & Follow-ups — Apr 2026
+- [x] Full stability audit — tests, server health, browser smoke test all new pages
+- [x] UI refinement — Feed Discovery layout, Feed Health Monitor spacing, Regional Feed Dashboard map, Cyber Recon panel
+- [x] Feed auto-categorisation — LLM-based monitor detection on OPML import
+- [x] Feed health alerting — wire auto-disable events into notification system
+- [x] Regional gap analysis report — export button on Regional Feed Dashboard
+- [x] Run tests, save checkpoint, sync GitHub

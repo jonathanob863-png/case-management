@@ -195,6 +195,121 @@ export const rssFeedsRouter = router({
       };
     }),
 
+  // ═══ LLM AUTO-CATEGORISATION ═══════════════════════════════════════════════
+  // Use LLM to auto-detect the best monitor + region for a batch of feeds
+  autoCategorise: protectedProcedure
+    .input(z.object({
+      feeds: z.array(z.object({
+        name: z.string(),
+        feedUrl: z.string(),
+        category: z.string().optional(),
+      })).max(50),
+    }))
+    .mutation(async ({ input }) => {
+      const { invokeLLM } = await import("../_core/llm.js");
+
+      const MONITORS = [
+        { id: "elections", desc: "Elections, politics, government, legislation, policy" },
+        { id: "worldleaders", desc: "World leaders, heads of state, diplomacy, summits" },
+        { id: "protest", desc: "Protests, civil unrest, riots, demonstrations, activism" },
+        { id: "cyber", desc: "Cybersecurity, hacking, data breaches, malware, vulnerabilities" },
+        { id: "naval", desc: "Naval, maritime, shipping, ports, piracy, coast guard" },
+        { id: "idc", desc: "General intelligence, defence, military, counterterrorism" },
+        { id: "insider", desc: "Insider threats, corporate espionage, fraud, whistleblowers" },
+      ];
+
+      const REGIONS = ["AMER", "EMEA", "APAC", "LATAM", "GLOBAL"];
+
+      // Batch feeds into a single LLM call for efficiency
+      const feedList = input.feeds.map((f, i) => `${i + 1}. "${f.name}" (${f.category || "unknown"}) — ${f.feedUrl}`).join("\n");
+
+      try {
+        const response = await invokeLLM({
+          messages: [
+            {
+              role: "system",
+              content: `You are an intelligence analyst categorising RSS feeds into monitoring categories and geographic regions.
+
+Available monitors:\n${MONITORS.map(m => `- ${m.id}: ${m.desc}`).join("\n")}
+
+Available regions: ${REGIONS.join(", ")}
+
+For each feed, determine the best monitor and region based on the feed name, URL, and category. If unsure, default to monitor "idc" and region "GLOBAL".`
+            },
+            {
+              role: "user",
+              content: `Categorise these ${input.feeds.length} feeds:\n\n${feedList}`
+            }
+          ],
+          response_format: {
+            type: "json_schema" as const,
+            json_schema: {
+              name: "feed_categorisation",
+              strict: true,
+              schema: {
+                type: "object",
+                properties: {
+                  feeds: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        index: { type: "integer", description: "1-based index of the feed" },
+                        monitorId: { type: "string", description: "Best matching monitor ID" },
+                        region: { type: "string", description: "Best matching region code" },
+                        confidence: { type: "string", enum: ["high", "medium", "low"], description: "Confidence level" },
+                      },
+                      required: ["index", "monitorId", "region", "confidence"],
+                      additionalProperties: false,
+                    },
+                  },
+                },
+                required: ["feeds"],
+                additionalProperties: false,
+              },
+            },
+          },
+        });
+
+        const rawContent = response.choices?.[0]?.message?.content;
+        const content = typeof rawContent === "string" ? rawContent : JSON.stringify(rawContent);
+        if (!content) return { results: input.feeds.map((f, i) => ({ index: i, name: f.name, monitorId: "idc", region: "GLOBAL", confidence: "low" as const })) };
+
+        const parsed = JSON.parse(content) as { feeds: { index: number; monitorId: string; region: string; confidence: string }[] };
+
+        // Map back to input feeds with validation
+        const validMonitorIds = new Set(MONITORS.map(m => m.id));
+        const validRegions = new Set(REGIONS);
+
+        const results = input.feeds.map((f, i) => {
+          const match = parsed.feeds.find(r => r.index === i + 1);
+          return {
+            index: i,
+            name: f.name,
+            feedUrl: f.feedUrl,
+            monitorId: match && validMonitorIds.has(match.monitorId) ? match.monitorId : "idc",
+            region: match && validRegions.has(match.region) ? match.region : "GLOBAL",
+            confidence: (match?.confidence || "low") as "high" | "medium" | "low",
+          };
+        });
+
+        return { results };
+      } catch (err) {
+        console.error("[AutoCategorise] LLM error:", err);
+        // Fallback: return defaults
+        return {
+          results: input.feeds.map((f, i) => ({
+            index: i,
+            name: f.name,
+            feedUrl: f.feedUrl,
+            monitorId: "idc",
+            region: "GLOBAL",
+            confidence: "low" as const,
+          })),
+        };
+      }
+    }),
+
   // Import selected feeds from OPML preview
   importOpml: protectedProcedure
     .input(z.object({

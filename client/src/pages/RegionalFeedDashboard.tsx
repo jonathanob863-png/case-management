@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import {
   Globe, MapPin, BarChart2, Rss, ChevronRight, ExternalLink,
-  AlertTriangle, CheckCircle, TrendingUp, Filter, Plus, Shield, X
+  AlertTriangle, CheckCircle, TrendingUp, Filter, Plus, Shield, X, Download, FileText
 } from "lucide-react";
 import WorldChoroplethMap from "@/components/WorldChoroplethMap";
 
@@ -126,6 +126,114 @@ export default function RegionalFeedDashboard() {
 
   const selectedCountryData = COUNTRY_DATA.find(c => c.code === selectedCountry);
 
+  // ── Gap Analysis Report Export ─────────────────────────────────────────────
+  const exportGapReport = () => {
+    const now = new Date().toISOString().slice(0, 10);
+    const lines: string[] = [];
+
+    lines.push("REGIONAL FEED COVERAGE — GAP ANALYSIS REPORT");
+    lines.push(`Generated: ${now}`);
+    lines.push(`Total Feeds: ${stats.total} | Active: ${stats.active}`);
+    lines.push("=".repeat(70));
+    lines.push("");
+
+    // Executive Summary
+    lines.push("EXECUTIVE SUMMARY");
+    lines.push("-".repeat(40));
+    const coveredCountries = COUNTRY_DATA.filter(c => (stats.byCountry[c.code] || 0) > 0);
+    const gapCountries = COUNTRY_DATA.filter(c => (stats.byCountry[c.code] || 0) === 0);
+    const weakCountries = COUNTRY_DATA.filter(c => {
+      const count = stats.byCountry[c.code] || 0;
+      return count > 0 && count < 5;
+    });
+    lines.push(`Countries with coverage: ${coveredCountries.length} / ${COUNTRY_DATA.length}`);
+    lines.push(`Countries with NO coverage: ${gapCountries.length}`);
+    lines.push(`Countries with WEAK coverage (<5 feeds): ${weakCountries.length}`);
+    lines.push("");
+
+    // Regional Breakdown
+    lines.push("REGIONAL BREAKDOWN");
+    lines.push("-".repeat(40));
+    REGIONS.filter(r => r.id !== "ALL").forEach(region => {
+      const count = stats.byRegion[region.id] || 0;
+      const regionCountries = COUNTRY_DATA.filter(c => c.region === region.id);
+      const coveredInRegion = regionCountries.filter(c => (stats.byCountry[c.code] || 0) > 0).length;
+      const status = count === 0 ? "[CRITICAL GAP]" : count < 10 ? "[WEAK]" : count < 30 ? "[MODERATE]" : "[STRONG]";
+      lines.push(`  ${region.label.padEnd(20)} ${String(count).padStart(4)} feeds | ${coveredInRegion}/${regionCountries.length} countries | ${status}`);
+    });
+    lines.push("");
+
+    // Monitor Distribution
+    lines.push("MONITOR DISTRIBUTION");
+    lines.push("-".repeat(40));
+    MONITORS.forEach(m => {
+      const count = stats.byMonitor[m.id] || 0;
+      const bar = "\u2588".repeat(Math.min(Math.round(count / 3), 30));
+      lines.push(`  ${m.label.padEnd(22)} ${String(count).padStart(4)} feeds  ${bar}`);
+    });
+    lines.push("");
+
+    // Critical Gaps
+    if (gapCountries.length > 0) {
+      lines.push("CRITICAL GAPS — NO COVERAGE");
+      lines.push("-".repeat(40));
+      gapCountries.forEach(c => {
+        lines.push(`  ${c.flag} ${c.name.padEnd(20)} Region: ${c.region.padEnd(6)} — 0 feeds`);
+      });
+      lines.push("");
+    }
+
+    // Weak Coverage
+    if (weakCountries.length > 0) {
+      lines.push("WEAK COVERAGE — BELOW 5 FEEDS");
+      lines.push("-".repeat(40));
+      weakCountries.forEach(c => {
+        lines.push(`  ${c.flag} ${c.name.padEnd(20)} Region: ${c.region.padEnd(6)} — ${stats.byCountry[c.code] || 0} feeds`);
+      });
+      lines.push("");
+    }
+
+    // Strong Coverage
+    const strongCountries = COUNTRY_DATA.filter(c => (stats.byCountry[c.code] || 0) >= 10).sort((a, b) => (stats.byCountry[b.code] || 0) - (stats.byCountry[a.code] || 0));
+    if (strongCountries.length > 0) {
+      lines.push("STRONG COVERAGE — 10+ FEEDS");
+      lines.push("-".repeat(40));
+      strongCountries.forEach(c => {
+        lines.push(`  ${c.flag} ${c.name.padEnd(20)} Region: ${c.region.padEnd(6)} — ${stats.byCountry[c.code]} feeds`);
+      });
+      lines.push("");
+    }
+
+    // Recommendations
+    lines.push("RECOMMENDATIONS");
+    lines.push("-".repeat(40));
+    if (gapCountries.length > 0) {
+      lines.push(`  1. PRIORITY: Add feeds for ${gapCountries.slice(0, 5).map(c => c.name).join(", ")}${gapCountries.length > 5 ? ` (+${gapCountries.length - 5} more)` : ""}`);
+    }
+    if (weakCountries.length > 0) {
+      lines.push(`  2. STRENGTHEN: Increase feed count for ${weakCountries.slice(0, 5).map(c => c.name).join(", ")}`);
+    }
+    const underservedMonitors = MONITORS.filter(m => (stats.byMonitor[m.id] || 0) < 10);
+    if (underservedMonitors.length > 0) {
+      lines.push(`  3. DIVERSIFY: Add more feeds for monitors: ${underservedMonitors.map(m => m.label).join(", ")}`);
+    }
+    lines.push(`  4. Use Feed Discovery to search RSSHub for feeds in gap countries`);
+    lines.push(`  5. Enable AI Auto-Categorise on OPML imports to accelerate onboarding`);
+    lines.push("");
+    lines.push("=".repeat(70));
+    lines.push("End of Report");
+
+    // Download as text file
+    const blob = new Blob([lines.join("\n")], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `feed-gap-analysis-${now}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("Gap analysis report downloaded");
+  };
+
   return (
     <div style={{ maxWidth: 1200, margin: "0 auto" }}>
       {/* Header */}
@@ -140,9 +248,15 @@ export default function RegionalFeedDashboard() {
               Geographic intelligence coverage across {COUNTRY_DATA.length} countries and {REGIONS.length - 1} regions
             </p>
           </div>
-          <Button variant="outline" size="sm" onClick={() => feedSources.refetch()} style={{ marginLeft: "auto" }}>
-            Refresh
-          </Button>
+          <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
+            <Button variant="outline" size="sm" onClick={exportGapReport}
+              style={{ background: "rgba(255,165,2,0.08)", color: "#ffa502", borderColor: "rgba(255,165,2,0.3)" }}>
+              <Download size={14} style={{ marginRight: 6 }} /> Export Gap Report
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => feedSources.refetch()}>
+              Refresh
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -282,7 +396,7 @@ export default function RegionalFeedDashboard() {
                       <span style={{ fontSize: 13, fontWeight: 600 }}>{country.name}</span>
                       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                         {hasGap && count > 0 && (
-                          <AlertTriangle size={12} color="#ffa502" title="Low coverage — consider adding more feeds" />
+                          <span title="Low coverage — consider adding more feeds"><AlertTriangle size={12} color="#ffa502" /></span>
                         )}
                         {count === 0 && (
                           <Badge variant="outline" style={{ borderColor: "rgba(255,71,87,0.3)", color: "#ff4757", fontSize: 10 }}>No feeds</Badge>

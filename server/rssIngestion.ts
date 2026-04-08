@@ -176,6 +176,39 @@ export async function pollRssFeeds(): Promise<{ processed: number; created: numb
     }
   }
 
+  // ── Auto-disable unhealthy feeds after polling ──────────────────────────────
+  try {
+    const ERROR_THRESHOLD = 5;
+    const unhealthy = await rawQuery(
+      `SELECT id, name, feed_url, error_count, last_error FROM rss_feed_sources
+       WHERE is_active = 1 AND error_count >= ?`,
+      [ERROR_THRESHOLD]
+    ) as any[];
+
+    if (unhealthy.length > 0) {
+      const ids = unhealthy.map((f: any) => f.id);
+      await rawExecute(
+        `UPDATE rss_feed_sources SET is_active = 0, updated_at = NOW() WHERE id IN (${ids.map(() => "?").join(",")})`,
+        ids
+      );
+      console.log(`[RSS] Auto-disabled ${unhealthy.length} unhealthy feeds (threshold: ${ERROR_THRESHOLD})`);
+
+      // Notify owner
+      try {
+        const { notifyOwner } = await import("./_core/notification.js");
+        const feedList = unhealthy.map((f: any) => `\u2022 ${f.name} (${f.error_count} errors): ${f.last_error || "unknown"}`).join("\n");
+        await notifyOwner({
+          title: `\u26A0\uFE0F Feed Health Alert: ${unhealthy.length} feeds auto-disabled`,
+          content: `The following feeds exceeded ${ERROR_THRESHOLD} consecutive errors and have been automatically disabled after the latest polling cycle:\n\n${feedList}\n\nReview and re-enable from Feed Health Monitor when upstream issues are resolved.`,
+        });
+      } catch (notifyErr) {
+        console.error("[RSS] Failed to send health alert notification:", notifyErr);
+      }
+    }
+  } catch (healthErr) {
+    console.error("[RSS] Auto-disable health check failed:", healthErr);
+  }
+
   return { processed, created, errors };
 }
 
