@@ -2,7 +2,7 @@
 
 TriveraCore is a unified, full-stack operations platform built for intelligence, investigations, executive protection, compliance, and case management teams. It consolidates over 120 operational modules — including case lifecycle management, OSINT monitoring, regulatory compliance across 9 frameworks (ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, COBIT), financial crime analysis, sanctions screening, identity governance, HR investigations, KYC/AML due diligence, automated training with quizzes, project management, and AI-powered reporting — into a single authenticated web application with 7 dedicated workspaces and 96 sidebar navigation items.
 
-The platform ships with 161 routes, 89 tRPC routers, 85 standard operating procedures, 75 reusable UI components, 305 automated tests across 23 test suites, 11 scheduled background jobs, and 150+ pre-seeded compliance controls. All modules share a common authentication layer, notification system, activity audit log, tenant isolation, and role-based access control.
+The platform ships with 161 routes, 89 tRPC routers, 85 standard operating procedures, 75 reusable UI components, 305 automated tests across 23 test suites, 12 scheduled background jobs, 150+ pre-seeded compliance controls, 303 curated RSS feeds from 20 countries, and a 6,583-domain US news outlet reference dataset. All modules share a common authentication layer, notification system, activity audit log, tenant isolation, and role-based access control.
 
 **Codebase:** ~140,000 lines of TypeScript across 400 source files (55K server, 82K client, 3K schema).
 
@@ -46,7 +46,7 @@ The platform ships with 161 routes, 89 tRPC routers, 85 standard operating proce
 TriveraCore is designed for operational teams that need a single pane of glass across:
 
 - **Case management** — intake via service request forms, triage, SLA tracking with breach escalation, analyst assignment with shift-aware scheduling, kanban workflow (Requested through Delivered), template-driven checklists, @mention notifications, AI-powered weekly recap generation, and Google Slides export
-- **OSINT and intelligence** — RAZOR feed monitoring with 9 customisable monitors (user-renamable), RSS ingestion with AI threat classification, Cyber Recon Quick-Launch panel (10 tools with search history and replay), live threat intel polling from AlienVault OTX, NVD, and Hybrid Analysis, geo-intel mapping with country risk choropleth, subject profiling, intel collection planning, saved search scheduling, shift briefs, and watchlist management
+- **OSINT and intelligence** — RAZOR feed monitoring with 9 customisable monitors (user-renamable), RSS ingestion with AI threat classification from 313 feed sources (10 built-in + 303 curated regional feeds from 20 countries via awesome-rss-feeds), Cyber Recon Quick-Launch panel (10 tools with search history and replay), live threat intel polling from AlienVault OTX, NVD, and Hybrid Analysis, US News Outlets domain validation (6,583 domains), geo-intel mapping with country risk choropleth, subject profiling, intel collection planning, saved search scheduling, shift briefs, and watchlist management
 - **Regulatory compliance** — ISO 27001, ISO 27009, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, DORA, and COBIT audit tracking with findings registers, corrective action management, MCA/RCSA attestation workflows, document vault, and periodic review scheduling
 - **Financial crime** — PEP/sanctions screening via OpenSanctions API, MLRO workflows, crypto investigation reporting with on-chain toolkit, SAR drafting, and transaction monitoring review
 - **Executive protection** — executive intelligence monitoring, online risk profiling, PII exposure tracking with data broker removal across 21 platforms, digital footprint scanning across 51 platforms in 8 categories, sentiment analysis, and impersonation detection
@@ -810,6 +810,9 @@ CMD ["node", "dist/index.js"]
 - Cyber Recon Quick-Launch — 10-tool rapid investigation panel on RAZOR Central Command with domain/IP/hash/CVE support, search history log, and one-click replay
 - RAZOR Monitor Tile Customisation — User-renamable monitor tiles with per-tenant persistence
 - Cyber Threat Detection Rules — 4 new detection rules (DL-0022–025) for NVD CVE enrichment, OTX IOC correlation, Hybrid Analysis sandbox, and DNS infrastructure
+- Regional RSS Feed Expansion — 303 curated feeds from 20 countries (US, UK, Germany, France, Italy, Spain, Ireland, Poland, Ukraine, Russia, South Africa, Nigeria, Australia, India, Japan, Philippines, Indonesia, Brazil, Mexico, Canada) auto-seeded into RAZOR feed sources via awesome-rss-feeds OPML import
+- US News Outlets Dataset — 6,583 unique domains from the CHOUAKIsalim/US_News_Outlets_Dataset integrated as a server-side reference for OSINT domain validation and news source enrichment
+- Feed Intelligence Resource Hub — RSSHub, FreshRSS, Selfoss, RSS Monster, and PROXY-List added to the Advanced Tools resource hub for analyst self-service feed discovery and infrastructure
 
 ### Planned
 

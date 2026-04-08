@@ -131,6 +131,13 @@ const ADVANCED_TOOLS = [
   { label: "SpiderFoot", icon: "🕷️", url: "https://github.com/smicallef/spiderfoot", category: "Advanced Recon" },
   { label: "theHarvester", icon: "🌾", url: "https://github.com/laramies/theHarvester", category: "Advanced Recon" },
   { label: "Recon-ng", icon: "🔧", url: "https://github.com/lanmaster53/recon-ng", category: "Advanced Recon" },
+  { label: "RSSHub", icon: "📡", url: "https://docs.rsshub.app/", category: "Feed Intelligence" },
+  { label: "Awesome RSS Feeds", icon: "📰", url: "https://github.com/plenaryapp/awesome-rss-feeds", category: "Feed Intelligence" },
+  { label: "FreshRSS", icon: "🔄", url: "https://github.com/FreshRSS/FreshRSS", category: "Feed Intelligence" },
+  { label: "Selfoss", icon: "📖", url: "https://github.com/fossar/selfoss", category: "Feed Intelligence" },
+  { label: "RSS Monster", icon: "👾", url: "https://github.com/pietheinstrengholt/rssmonster", category: "Feed Intelligence" },
+  { label: "PROXY-List", icon: "🔀", url: "https://github.com/TheSpeedX/PROXY-List", category: "Scraping Infrastructure" },
+  { label: "US News Outlets (8.5k)", icon: "🗞️", url: "https://github.com/CHOUAKIsalim/US_News_Outlets_Dataset", category: "News & Media" },
 ];
 
 const REVERSE_LOOKUP_SOURCES: Record<string, Array<{ name: string; icon: string; desc: string; url: (q: string) => string }>> = {

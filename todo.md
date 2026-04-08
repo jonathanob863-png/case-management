@@ -2889,3 +2889,12 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Update project README.md with all new features and architecture
 - [x] Sync to GitHub
 - [x] Create leadership valuation document for the platform
+
+## GitHub Repo Integrations — Apr 2026
+- [x] Add RSSHub as tool reference in Resource Hub, Feed Sources UI, and OSINT Search Builder
+- [x] Download and parse awesome-rss-feeds OPML files (UK, US, EU countries)
+- [x] Bulk-seed awesome-rss-feeds into rss_feed_sources with monitor mapping
+- [x] Import US News Outlets 8,488 domains as reference dataset for OSINT domain lookups
+- [x] Extract residual value from remaining 7 repos (proxy references, self-hosted tool refs)
+- [x] Update README with all new integrations and data sources
+- [x] Sync to GitHub

@@ -9,6 +9,7 @@ import Parser from "rss-parser";
 import { rawQuery, rawExecute } from "./rawDb";
 import { safeLLM } from "./llmCircuitBreaker";
 import { isFeedSuspended, recordFeedSuccess, recordFeedFailure } from "./rssCircuitBreaker";
+import { AWESOME_RSS_FEEDS } from "./awesomeRssFeeds";
 
 const parser = new Parser({ timeout: 10000, maxRedirects: 5 });
 
@@ -179,7 +180,9 @@ export async function pollRssFeeds(): Promise<{ processed: number; created: numb
 }
 
 export async function seedDefaultFeeds(): Promise<void> {
-  for (const feed of DEFAULT_RSS_FEEDS) {
+  // Seed built-in defaults + awesome-rss-feeds (303 curated regional sources)
+  const allFeeds = [...DEFAULT_RSS_FEEDS, ...AWESOME_RSS_FEEDS];
+  for (const feed of allFeeds) {
     const existing = await rawQuery(
       "SELECT id FROM rss_feed_sources WHERE feed_url = ? LIMIT 1",
       [feed.feedUrl]

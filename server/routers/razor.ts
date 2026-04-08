@@ -10,6 +10,7 @@ import { notifyOwner } from "../_core/notification";
 import { makeRequest, GeocodingResult } from "../_core/map";
 import { rawQuery, rawExecute, rawTransaction } from "../rawDb";
 import { cacheDel } from "../cache";
+import { US_NEWS_DOMAIN_SET, US_NEWS_DOMAINS } from "../usNewsDomains";
 
 /** Geocode a location string to lat/lng using the Maps proxy. Returns null on failure. */
 async function geocodeLocation(location: string): Promise<{ lat: number; lng: number } | null> {
@@ -1186,6 +1187,31 @@ export const razorRouter = router({
         `INSERT INTO razor_monitor_custom_names (tenantId, monitorId, customName, customIcon, updatedAt) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE customName = VALUES(customName), customIcon = COALESCE(VALUES(customIcon), customIcon), updatedAt = VALUES(updatedAt)`,
         [tid, input.monitorId, input.customName, input.customIcon ?? null, now]
       );
-      return { success: true };
+       return { success: true };
+    }),
+
+  // ── US News Outlets Domain Lookup ──────────────────────────────────────────
+  checkNewsOutlet: protectedProcedure
+    .input(z.object({ domain: z.string().min(2) }))
+    .query(({ input }) => {
+      const d = input.domain.toLowerCase().replace(/^(https?:\/\/)?(www\.)?/, "").split("/")[0];
+      const isKnown = US_NEWS_DOMAIN_SET.has(d);
+      // Also check if it's a subdomain of a known outlet
+      const parentMatch = isKnown ? d : US_NEWS_DOMAINS.find(nd => d.endsWith("." + nd)) || null;
+      return {
+        domain: d,
+        isNewsOutlet: isKnown || !!parentMatch,
+        matchedDomain: isKnown ? d : parentMatch,
+        datasetSize: US_NEWS_DOMAINS.length,
+        source: "US News Outlets Dataset (CHOUAKIsalim/US_News_Outlets_Dataset)",
+      };
+    }),
+
+  searchNewsOutlets: protectedProcedure
+    .input(z.object({ query: z.string().min(2), limit: z.number().min(1).max(100).default(25) }))
+    .query(({ input }) => {
+      const q = input.query.toLowerCase();
+      const matches = US_NEWS_DOMAINS.filter(d => d.includes(q)).slice(0, input.limit);
+      return { query: q, matches, total: matches.length, datasetSize: US_NEWS_DOMAINS.length };
     }),
 });
