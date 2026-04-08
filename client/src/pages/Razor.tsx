@@ -15,7 +15,7 @@ import {
   Plus, RefreshCw, ChevronRight, MapPin, Clock, Globe,
   TrendingUp, Zap, Target, Radio, X, ExternalLink, Send,
   Sparkles, BrainCircuit, Copy, CheckCheck, Filter, Rss, ToggleLeft, ToggleRight, Trash2, FolderOpen,
-  Save, History, Play, Pause, Archive, Bookmark
+  Save, History, Play, Pause, Archive, Bookmark, Settings
 } from "lucide-react";
 import { MapView } from "@/components/Map";
 import { useReportExport } from "@/hooks/useReportExport";
@@ -382,12 +382,39 @@ const RECON_TOOLS = [
 function CyberReconPanel() {
   const [query, setQuery] = useState("");
   const [queryType, setQueryType] = useState<"domain" | "ip" | "hash" | "cve">("domain");
+  const [showHistory, setShowHistory] = useState(false);
   const filteredTools = RECON_TOOLS.filter(t => t.types.includes(queryType));
+  const logMut = trpc.razor.logReconSearch.useMutation();
+  const historyQ = trpc.razor.getReconHistory.useQuery({ limit: 30 }, { enabled: showHistory });
+  const utils = trpc.useUtils();
+
+  const doLaunch = (tools: typeof RECON_TOOLS, q: string, type: string) => {
+    tools.forEach(t => window.open(t.urlTemplate(q), "_blank"));
+    logMut.mutate(
+      { queryType: type, queryValue: q, toolsLaunched: tools.map(t => t.name), toolCount: tools.length },
+      { onSuccess: () => { if (showHistory) utils.razor.getReconHistory.invalidate(); } }
+    );
+  };
 
   const launchAll = () => {
     if (!query.trim()) { toast.error("Enter a search target"); return; }
-    filteredTools.forEach(t => window.open(t.urlTemplate(query.trim()), "_blank"));
+    doLaunch(filteredTools, query.trim(), queryType);
     toast.success(`Launched ${filteredTools.length} tools`);
+  };
+
+  const launchSingle = (tool: typeof RECON_TOOLS[0]) => {
+    if (!query.trim()) { toast.error("Enter a search target"); return; }
+    doLaunch([tool], query.trim(), queryType);
+  };
+
+  const replaySearch = (entry: any) => {
+    setQueryType(entry.queryType);
+    setQuery(entry.queryValue);
+    const tools = RECON_TOOLS.filter(t => (entry.toolsLaunched ?? []).includes(t.name));
+    if (tools.length) {
+      doLaunch(tools, entry.queryValue, entry.queryType);
+      toast.success(`Replayed ${tools.length} tools for ${entry.queryValue}`);
+    }
   };
 
   return (
@@ -414,15 +441,15 @@ function CyberReconPanel() {
         <Button size="sm" className="h-8 text-xs bg-emerald-700 hover:bg-emerald-600" onClick={launchAll}>
           <Zap size={11} className="mr-1" /> Launch All ({filteredTools.length})
         </Button>
+        <Button size="sm" variant="ghost" className="h-8 text-xs text-muted-foreground hover:text-foreground" onClick={() => setShowHistory(!showHistory)}>
+          <History size={11} className="mr-1" /> {showHistory ? "Hide" : "History"}
+        </Button>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
         {filteredTools.map(t => (
           <button
             key={t.name}
-            onClick={() => {
-              if (!query.trim()) { toast.error("Enter a search target"); return; }
-              window.open(t.urlTemplate(query.trim()), "_blank");
-            }}
+            onClick={() => launchSingle(t)}
             className="flex items-center gap-1.5 px-2.5 py-2 rounded border border-border bg-card hover:bg-card/80 transition-colors text-left"
           >
             <span className="text-sm">{t.icon}</span>
@@ -431,6 +458,36 @@ function CyberReconPanel() {
           </button>
         ))}
       </div>
+      {showHistory && (
+        <div className="border-t border-border pt-3 mt-2">
+          <div className="flex items-center gap-2 mb-2">
+            <History size={12} className="text-muted-foreground" />
+            <span className="text-xs font-semibold text-foreground">Recent Searches</span>
+          </div>
+          {historyQ.isLoading ? (
+            <p className="text-xs text-muted-foreground">Loading...</p>
+          ) : !historyQ.data?.length ? (
+            <p className="text-xs text-muted-foreground">No search history yet.</p>
+          ) : (
+            <div className="space-y-1 max-h-48 overflow-y-auto">
+              {historyQ.data.map((entry: any) => (
+                <div key={entry.id} className="flex items-center justify-between px-2 py-1.5 rounded bg-card/50 hover:bg-card">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-[10px] text-muted-foreground uppercase bg-background px-1.5 py-0.5 rounded">{entry.queryType}</span>
+                    <span className="text-xs text-foreground truncate">{entry.queryValue}</span>
+                    <span className="text-[10px] text-muted-foreground">{entry.toolCount} tools</span>
+                    {entry.userName && <span className="text-[10px] text-muted-foreground">by {entry.userName}</span>}
+                    <span className="text-[10px] text-muted-foreground">{timeAgo(Number(entry.createdAt))}</span>
+                  </div>
+                  <Button size="sm" variant="ghost" className="h-5 text-[10px] text-primary hover:bg-primary/10 px-1.5" onClick={() => replaySearch(entry)}>
+                    <Play size={8} className="mr-0.5" /> Replay
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -440,6 +497,25 @@ function MonitorGrid({ configs, feed, onSelectMonitor }: {
   feed: any[];
   onSelectMonitor: (id: string) => void;
 }) {
+  const customNamesQ = trpc.razor.getMonitorCustomNames.useQuery();
+  const renameMut = trpc.razor.renameMonitor.useMutation();
+  const utils = trpc.useUtils();
+  const [renameTarget, setRenameTarget] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+
+  const customNames = customNamesQ.data ?? {};
+
+  const handleRename = async () => {
+    if (!renameTarget || !renameValue.trim()) return;
+    try {
+      await renameMut.mutateAsync({ monitorId: renameTarget, customName: renameValue.trim() });
+      utils.razor.getMonitorCustomNames.invalidate();
+      toast.success("Monitor renamed");
+      setRenameTarget(null);
+      setRenameValue("");
+    } catch { toast.error("Rename failed"); }
+  };
+
   // Count entries per monitor
   const counts: Record<string, { total: number; critical: number; high: number; escalated: number }> = {};
   for (const e of feed) {
@@ -451,39 +527,82 @@ function MonitorGrid({ configs, feed, onSelectMonitor }: {
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-      {configs.map((cfg: any) => {
-        const c = counts[cfg.id] ?? { total: 0, critical: 0, high: 0, escalated: 0 };
-        const hasAlert = c.critical > 0 || c.escalated > 0;
-        return (
-          <button
-            key={cfg.id}
-            onClick={() => onSelectMonitor(cfg.id)}
-            className={`text-left bg-background border rounded-lg p-4 hover:border-blue-600 transition-colors ${hasAlert ? 'border-red-700' : 'border-border'}`}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <span className="text-2xl">{cfg.icon}</span>
-                <div>
-                  <div className="text-sm font-semibold text-foreground">{cfg.name}</div>
-                  <div className={`text-xs ${REGION_COLORS[cfg.region] ?? 'text-muted-foreground'}`}>{cfg.region} · {cfg.category}</div>
+    <>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {configs.map((cfg: any) => {
+          const c = counts[cfg.id] ?? { total: 0, critical: 0, high: 0, escalated: 0 };
+          const hasAlert = c.critical > 0 || c.escalated > 0;
+          const displayName = customNames[cfg.id]?.name ?? cfg.name;
+          const displayIcon = customNames[cfg.id]?.icon ?? cfg.icon;
+          return (
+            <div
+              key={cfg.id}
+              className={`text-left bg-background border rounded-lg p-4 hover:border-blue-600 transition-colors ${hasAlert ? 'border-red-700' : 'border-border'}`}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <button onClick={() => onSelectMonitor(cfg.id)} className="flex items-center gap-2 min-w-0">
+                  <span className="text-2xl">{displayIcon}</span>
+                  <div>
+                    <div className="text-sm font-semibold text-foreground">{displayName}</div>
+                    <div className={`text-xs ${REGION_COLORS[cfg.region] ?? 'text-muted-foreground'}`}>{cfg.region} · {cfg.category}</div>
+                  </div>
+                </button>
+                <div className="flex items-center gap-1">
+                  {hasAlert && <AlertTriangle size={16} className="text-red-400" />}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
+                    onClick={(e) => { e.stopPropagation(); setRenameTarget(cfg.id); setRenameValue(displayName); }}
+                  >
+                    <Settings size={11} />
+                  </Button>
                 </div>
               </div>
-              {hasAlert && <AlertTriangle size={16} className="text-red-400" />}
+              <button onClick={() => onSelectMonitor(cfg.id)} className="w-full text-left">
+                <div className="flex gap-3 text-xs">
+                  <span className="text-muted-foreground">{c.total} entries</span>
+                  {c.critical > 0 && <span className="text-red-400 font-semibold">{c.critical} critical</span>}
+                  {c.high > 0 && <span className="text-orange-400">{c.high} high</span>}
+                  {c.escalated > 0 && <span className="text-red-300">🚨 {c.escalated} escalated</span>}
+                </div>
+                <div className="mt-2 flex items-center gap-1 text-xs text-primary">
+                  <span>View feed</span><ChevronRight size={12} />
+                </div>
+              </button>
             </div>
-            <div className="flex gap-3 text-xs">
-              <span className="text-muted-foreground">{c.total} entries</span>
-              {c.critical > 0 && <span className="text-red-400 font-semibold">{c.critical} critical</span>}
-              {c.high > 0 && <span className="text-orange-400">{c.high} high</span>}
-              {c.escalated > 0 && <span className="text-red-300">🚨 {c.escalated} escalated</span>}
+          );
+        })}
+      </div>
+
+      {/* Rename Dialog */}
+      <Dialog open={!!renameTarget} onOpenChange={(open) => { if (!open) setRenameTarget(null); }}>
+        <DialogContent className="bg-background border-border sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-foreground">Rename Monitor Tile</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 pt-2">
+            <div>
+              <Label className="text-xs text-muted-foreground">Custom Name</Label>
+              <Input
+                value={renameValue}
+                onChange={e => setRenameValue(e.target.value)}
+                className="mt-1 bg-card border-border"
+                placeholder="Enter custom name..."
+                onKeyDown={e => e.key === "Enter" && handleRename()}
+              />
             </div>
-            <div className="mt-2 flex items-center gap-1 text-xs text-primary">
-              <span>View feed</span><ChevronRight size={12} />
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" size="sm" onClick={() => setRenameTarget(null)}>Cancel</Button>
+              <Button size="sm" onClick={handleRename} disabled={renameMut.isPending || !renameValue.trim()}>
+                {renameMut.isPending ? <RefreshCw size={11} className="animate-spin mr-1" /> : <Save size={11} className="mr-1" />}
+                Save
+              </Button>
             </div>
-          </button>
-        );
-      })}
-    </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

@@ -414,6 +414,34 @@ const TABLES: { name: string; ddl: string }[] = [
       deletedAt BIGINT
     )`,
   },
+  // ─── Cyber Recon History Log ─────────────────────────────────────────────────
+  {
+    name: "recon_history",
+    ddl: `CREATE TABLE IF NOT EXISTS recon_history (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      userId INT NOT NULL,
+      queryType VARCHAR(32) NOT NULL,
+      queryValue VARCHAR(512) NOT NULL,
+      toolsLaunched TEXT,
+      toolCount INT DEFAULT 0,
+      createdAt BIGINT NOT NULL,
+      INDEX idx_recon_user (userId),
+      INDEX idx_recon_created (createdAt)
+    )`,
+  },
+  // ─── RAZOR Monitor Custom Names ────────────────────────────────────────────
+  {
+    name: "razor_monitor_custom_names",
+    ddl: `CREATE TABLE IF NOT EXISTS razor_monitor_custom_names (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      tenantId INT NOT NULL DEFAULT 1,
+      monitorId VARCHAR(64) NOT NULL,
+      customName VARCHAR(255) NOT NULL,
+      customIcon VARCHAR(16),
+      updatedAt BIGINT NOT NULL,
+      UNIQUE KEY uq_tenant_monitor (tenantId, monitorId)
+    )`,
+  },
 ];
 
 /**

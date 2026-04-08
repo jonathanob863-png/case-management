@@ -1130,4 +1130,62 @@ export const razorRouter = router({
       setCachedOrgConfig(input.config);
       return { success: true };
     }),
+
+  // ── Cyber Recon History Log ──────────────────────────────────────────────
+  logReconSearch: protectedProcedure
+    .input(z.object({
+      queryType: z.string().max(32),
+      queryValue: z.string().max(512),
+      toolsLaunched: z.array(z.string()),
+      toolCount: z.number().int().min(0),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const now = Date.now();
+      await rawExecute(
+        `INSERT INTO recon_history (userId, queryType, queryValue, toolsLaunched, toolCount, createdAt) VALUES (?, ?, ?, ?, ?, ?)`,
+        [ctx.user.id, input.queryType, input.queryValue, JSON.stringify(input.toolsLaunched), input.toolCount, now]
+      );
+      return { success: true };
+    }),
+
+  getReconHistory: protectedProcedure
+    .input(z.object({ limit: z.number().int().min(1).max(200).default(50) }))
+    .query(async ({ input, ctx }) => {
+      const rows = await rawQuery(
+        `SELECT rh.*, u.name as userName FROM recon_history rh LEFT JOIN users u ON rh.userId = u.id ORDER BY rh.createdAt DESC LIMIT ?`,
+        [input.limit]
+      ) as any[];
+      return rows.map((r: any) => ({
+        ...r,
+        toolsLaunched: r.toolsLaunched ? JSON.parse(r.toolsLaunched) : [],
+      }));
+    }),
+
+  // ── RAZOR Monitor Tile Customisation ───────────────────────────────────
+  getMonitorCustomNames: protectedProcedure.query(async ({ ctx }) => {
+    const tid = ctx.user.tenantId ?? 1;
+    const rows = await rawQuery(
+      `SELECT monitorId, customName, customIcon FROM razor_monitor_custom_names WHERE tenantId = ?`,
+      [tid]
+    ) as any[];
+    const map: Record<string, { name: string; icon?: string }> = {};
+    for (const r of rows) map[r.monitorId] = { name: r.customName, icon: r.customIcon };
+    return map;
+  }),
+
+  renameMonitor: protectedProcedure
+    .input(z.object({
+      monitorId: z.string().max(64),
+      customName: z.string().min(1).max(255),
+      customIcon: z.string().max(16).optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const tid = ctx.user.tenantId ?? 1;
+      const now = Date.now();
+      await rawExecute(
+        `INSERT INTO razor_monitor_custom_names (tenantId, monitorId, customName, customIcon, updatedAt) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE customName = VALUES(customName), customIcon = COALESCE(VALUES(customIcon), customIcon), updatedAt = VALUES(updatedAt)`,
+        [tid, input.monitorId, input.customName, input.customIcon ?? null, now]
+      );
+      return { success: true };
+    }),
 });

@@ -83,6 +83,35 @@ function parseNvdCves(data: any): ThreatItem[] {
   });
 }
 
+// ─── Hybrid Analysis parser ──────────────────────────────────────────────────
+
+function parseHybridAnalysis(data: any): ThreatItem[] {
+  if (!data || !Array.isArray(data)) return [];
+  return data.slice(0, 15).map((sample: any) => {
+    const threatScore = sample.threat_score ?? sample.av_detect ?? 0;
+    let severity: ThreatItem["severity"] = "low";
+    if (threatScore >= 80) severity = "critical";
+    else if (threatScore >= 60) severity = "high";
+    else if (threatScore >= 30) severity = "medium";
+
+    const indicators: string[] = [];
+    if (sample.sha256) indicators.push(`SHA256: ${sample.sha256.slice(0, 16)}...`);
+    if (sample.type_short) indicators.push(sample.type_short);
+    if (sample.verdict) indicators.push(`Verdict: ${sample.verdict}`);
+    if (sample.vx_family) indicators.push(`Family: ${sample.vx_family}`);
+    indicators.push(`Score: ${threatScore}/100`);
+
+    return {
+      title: `HA — ${(sample.vx_family || sample.type_short || sample.sha256?.slice(0, 16) || "Unknown sample")}`,
+      description: `${sample.type_short ?? "File"} analysis: verdict=${sample.verdict ?? "unknown"}, threat_score=${threatScore}, AV detections=${sample.av_detect ?? 0}/${sample.total_signatures ?? 0}. ${sample.tags ? "Tags: " + (Array.isArray(sample.tags) ? sample.tags.join(", ") : sample.tags) : ""}`.slice(0, 1000),
+      sourceUrl: sample.sha256 ? `https://hybrid-analysis.com/sample/${sample.sha256}` : "https://hybrid-analysis.com/",
+      severity,
+      indicators,
+      publishedAt: sample.analysis_start_time ?? new Date().toISOString(),
+    };
+  });
+}
+
 // ─── Feed registry ───────────────────────────────────────────────────────────
 
 const THREAT_FEEDS: ThreatFeed[] = [
@@ -97,6 +126,12 @@ const THREAT_FEEDS: ThreatFeed[] = [
     name: "NVD (NIST)",
     apiUrl: "https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=15&pubStartDate=",
     parser: parseNvdCves,
+  },
+  {
+    id: "TIF-015",
+    name: "Hybrid Analysis",
+    apiUrl: "https://hybrid-analysis.com/api/v2/feed/latest?_timestamp=",
+    parser: parseHybridAnalysis,
   },
 ];
 

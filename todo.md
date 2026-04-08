@@ -2880,3 +2880,12 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Reseed threat_intel_feeds, threat_intel_alerts, detection_rules tables with new TIF-013–016, TIA-009–012, DL-0022–025
 - [x] Add live API polling for AlienVault OTX and NVD feeds (regulatoryMonitor-style)
 - [x] Add Cyber Recon quick-launch panel on RAZOR Central Command view
+
+## Feature Batch — Apr 2026 (Round 3)
+- [x] Add Hybrid Analysis feed to threatIntelPoller.ts (3rd polling source)
+- [x] Build Cyber Recon history log — DB table, tRPC procedures, UI in RAZOR
+- [x] Build RAZOR monitor tile customisation — DB persistence + tRPC + UI rename dialog
+- [x] Run full test suite and fix any issues
+- [x] Update project README.md with all new features and architecture
+- [x] Sync to GitHub
+- [x] Create leadership valuation document for the platform

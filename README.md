@@ -46,7 +46,7 @@ The platform ships with 161 routes, 89 tRPC routers, 85 standard operating proce
 TriveraCore is designed for operational teams that need a single pane of glass across:
 
 - **Case management** — intake via service request forms, triage, SLA tracking with breach escalation, analyst assignment with shift-aware scheduling, kanban workflow (Requested through Delivered), template-driven checklists, @mention notifications, AI-powered weekly recap generation, and Google Slides export
-- **OSINT and intelligence** — RAZOR feed monitoring with 9 configurable monitors, RSS ingestion with AI threat classification, geo-intel mapping with country risk choropleth, subject profiling, intel collection planning, saved search scheduling, shift briefs, and watchlist management
+- **OSINT and intelligence** — RAZOR feed monitoring with 9 customisable monitors (user-renamable), RSS ingestion with AI threat classification, Cyber Recon Quick-Launch panel (10 tools with search history and replay), live threat intel polling from AlienVault OTX, NVD, and Hybrid Analysis, geo-intel mapping with country risk choropleth, subject profiling, intel collection planning, saved search scheduling, shift briefs, and watchlist management
 - **Regulatory compliance** — ISO 27001, ISO 27009, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, DORA, and COBIT audit tracking with findings registers, corrective action management, MCA/RCSA attestation workflows, document vault, and periodic review scheduling
 - **Financial crime** — PEP/sanctions screening via OpenSanctions API, MLRO workflows, crypto investigation reporting with on-chain toolkit, SAR drafting, and transaction monitoring review
 - **Executive protection** — executive intelligence monitoring, online risk profiling, PII exposure tracking with data broker removal across 21 platforms, digital footprint scanning across 51 platforms in 8 categories, sentiment analysis, and impersonation detection
@@ -113,7 +113,7 @@ The platform is organised into 7 workspace groups plus an Admin section and a Su
 
 | Module | Path | Description |
 |---|---|---|
-| **RAZOR Dashboard** | `/razor` | OSINT feed aggregator — RSS ingestion, AI-scored articles, escalation queue, keyword filtering, source management, and auto-refresh. Sub-views: Central Command, 9 Monitors, Geo Map, Search Builder, RAZOR AI (Sentinel), Escalations, Shift Brief, Watchlist, Feed Sources. |
+| **RAZOR Dashboard** | `/razor` | OSINT feed aggregator — RSS ingestion, AI-scored articles, escalation queue, keyword filtering, source management, and auto-refresh. Sub-views: Central Command (with Cyber Recon Quick-Launch panel and search history log), 9 customisable Monitors (user-renamable tiles), Geo Map, Search Builder, RAZOR AI (Sentinel), Escalations, Shift Brief, Watchlist, Feed Sources. |
 | **Geo Intel Map** | `/geo-intel` | Google Maps integration with RAZOR entry plotting, country risk choropleth overlay, geospatial filtering (region, threat type, date range, severity), and click-to-drill-down country risk profiles. |
 | **Globe Intel** | `/globe-intel` | Full 3D globe interface (Three.js) with conflict layers, RAZOR intelligence feed, critical watchlist, breaking news panel, and layer controls. |
 | **Monitoring Searches** | `/monitoring-searches` | Saved search management with cadence scheduling (manual/hourly/daily/weekly), Person of Interest profiles, watchlist, and AI-suggested search term expansion. |
@@ -373,7 +373,7 @@ This mode activates automatically when `VITE_APP_ID` and `OAUTH_SERVER_URL` are 
 
 ## Scheduled Jobs
 
-11 background jobs run on managed intervals:
+12 background jobs run on managed intervals:
 
 | Job | Interval | Description |
 |---|---|---|
@@ -388,6 +388,7 @@ This mode activates automatically when `VITE_APP_ID` and `OAUTH_SERVER_URL` are 
 | Email Drip Processor | 15 min | Processes pending drip emails and sends via SMTP |
 | Compliance Score Refresh | 1 hr | Recalculates compliance scores across all frameworks |
 | Training Reminder | 24 hr | Sends reminders for upcoming training deadlines |
+| Threat Intel Poller | 4 hr | Polls AlienVault OTX, NVD (NIST), and Hybrid Analysis feeds for new IOCs and CVEs; AI-triages severity and notifies owner on critical/high items |
 
 ---
 
@@ -801,9 +802,14 @@ CMD ["node", "dist/index.js"]
 - Stripe Integration — Checkout sessions, webhook handling, subscription lifecycle management
 - Multi-Currency Pricing — 20 currencies with live exchange rates
 - Email Drip Sequences — 4-trigger automated email sequences
-- Detection Engine — 17 automated detection rules for fraud, AML, and compliance
+- Detection Engine — 25 automated detection rules for fraud, AML, compliance, and cyber threat enrichment (NVD/OTX/Hybrid Analysis/DNSDumpster)
 - 3D Globe Intel — Three.js globe with conflict layers and RAZOR feed overlay
 - HR Investigations — 10 complaint types, 7-stage workflow, 5W methodology
+- OSINT Tool Expansion — 13 new search launchers (DNSDumpster, FOFA, MXToolbox, CentralOps, Lookyloo, Hybrid Analysis, NVD, PullPush, Censys) across MonitoringSearches, OnlineRiskProfile, and OSINT Search Builder
+- Threat Intel Feeds — 4 new feeds (AlienVault OTX, NVD, Hybrid Analysis, DNSDumpster) with live API polling every 4 hours and AI triage
+- Cyber Recon Quick-Launch — 10-tool rapid investigation panel on RAZOR Central Command with domain/IP/hash/CVE support, search history log, and one-click replay
+- RAZOR Monitor Tile Customisation — User-renamable monitor tiles with per-tenant persistence
+- Cyber Threat Detection Rules — 4 new detection rules (DL-0022–025) for NVD CVE enrichment, OTX IOC correlation, Hybrid Analysis sandbox, and DNS infrastructure
 
 ### Planned
 
