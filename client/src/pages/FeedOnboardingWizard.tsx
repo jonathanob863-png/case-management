@@ -2,7 +2,7 @@ import { useState, useCallback, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 import {
   Upload, Brain, BarChart3, Import, ChevronRight, ChevronLeft,
   CheckCircle2, FileText, Sparkles, AlertTriangle, Globe, Radio,
@@ -207,7 +207,7 @@ function CategoriseStep({ feeds, onCategorised }: { feeds: ParsedFeed[]; onCateg
         setProgress(10 + Math.round((i / feeds.length) * 80));
 
         const result = await categorise.mutateAsync({
-          feeds: batch.map(f => ({ name: f.name, url: f.url, category: f.category })),
+          feeds: batch.map(f => ({ name: f.name, feedUrl: f.url, category: f.category })),
         });
 
         result.results.forEach((r: any, idx: number) => {
@@ -411,7 +411,7 @@ function ImportStep({ feeds }: { feeds: CategorisedFeed[] }) {
   const [importing, setImporting] = useState(false);
   const [result, setResult] = useState<{ imported: number; skipped: number; errors: number } | null>(null);
   const importMutation = trpc.rssFeeds.importOpml.useMutation();
-  const { toast } = useToast();
+
 
   const selected = feeds.filter(f => f.selected);
 
@@ -426,7 +426,7 @@ function ImportStep({ feeds }: { feeds: CategorisedFeed[] }) {
         const res = await importMutation.mutateAsync({
           feeds: batch.map(f => ({
             name: f.name,
-            url: f.url,
+            feedUrl: f.url,
             monitorId: f.monitorId,
             region: f.region,
           })),
@@ -440,10 +440,7 @@ function ImportStep({ feeds }: { feeds: CategorisedFeed[] }) {
 
     setResult({ imported, skipped, errors });
     setImporting(false);
-    toast({
-      title: "Import Complete",
-      description: `${imported} feeds imported, ${skipped} duplicates skipped${errors > 0 ? `, ${errors} errors` : ""}`,
-    });
+    toast.success(`Import complete: ${imported} imported, ${skipped} skipped${errors > 0 ? `, ${errors} errors` : ""}`);
   };
 
   if (result) {

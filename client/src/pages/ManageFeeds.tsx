@@ -17,7 +17,7 @@ import {
   Radio, Plus, Pencil, Trash2, GripVertical, Eye, EyeOff,
   ChevronUp, ChevronDown, RefreshCw, Shield, Cpu, Swords,
   Flame, DollarSign, Anchor, CloudLightning, Globe, Check,
-  AlertTriangle, Settings, ToggleLeft, ToggleRight
+  AlertTriangle, Settings, ToggleLeft, ToggleRight, Download
 } from "lucide-react";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -156,6 +156,7 @@ export default function ManageFeeds() {
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
           </Button>
+          <OpmlExportButton />
           <Button
             onClick={() => { setForm({ ...EMPTY_FORM }); setShowCreate(true); }}
             className="bg-blue-600 hover:bg-blue-500 text-foreground text-sm font-mono"
@@ -468,5 +469,51 @@ export default function ManageFeeds() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+
+// ── OPML Export Button ────────────────────────────────────────────────────────
+function OpmlExportButton() {
+  const [exporting, setExporting] = useState(false);
+  const { data, refetch } = trpc.rssFeeds.exportOpml.useQuery(
+    { activeOnly: true },
+    { enabled: false } // only fetch on demand
+  );
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const result = await refetch();
+      if (result.data) {
+        const blob = new Blob([result.data.opml], { type: "text/xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `triveracore-feeds-${new Date().toISOString().slice(0, 10)}.opml`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        toast.success(`Exported ${result.data.feedCount} feeds across ${result.data.monitorCount} monitors`);
+      }
+    } catch {
+      toast.error("OPML export failed");
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={handleExport}
+      disabled={exporting}
+      className="text-muted-foreground hover:text-foreground border-border text-sm font-mono"
+    >
+      {exporting ? <RefreshCw className="w-3.5 h-3.5 animate-spin mr-1.5" /> : <Download className="w-3.5 h-3.5 mr-1.5" />}
+      OPML
+    </Button>
   );
 }

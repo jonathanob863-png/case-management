@@ -2925,3 +2925,9 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Feed Onboarding Wizard — step-by-step guided flow (OPML upload → AI categorise → gap analysis → import)
 - [x] Feed deduplication detection — backend analysis + UI warnings for cross-monitor duplicates
 - [x] Run tests, save checkpoint, sync GitHub
+
+## Feed Intelligence — Batch 4 (Apr 2026)
+- [x] Feed quality scoring — rank feeds by article frequency, relevance, and freshness
+- [x] Feed Coverage Heatmap on RAZOR Central Command — live grid of monitors vs regions with colour intensity
+- [x] OPML export — export current feed library as downloadable OPML file
+- [x] Run tests, update README, save checkpoint, sync GitHub

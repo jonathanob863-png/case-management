@@ -350,6 +350,9 @@ function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
         )}
       </div>
 
+      {/* Feed Coverage Heatmap */}
+      <FeedCoverageHeatmapWidget />
+
       {/* Cyber Recon Quick-Launch Panel */}
       <div className="bg-background border border-border rounded-lg overflow-hidden">
         <div className="flex items-center justify-between px-4 py-2.5 border-b border-border">
@@ -2284,6 +2287,142 @@ export default function Razor() {
           </div>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+// ── Feed Coverage Heatmap Widget ────────────────────────────────────────────
+const HEATMAP_MONITOR_LABELS: Record<string, string> = {
+  cyber: "Cyber", financial: "Financial", geopolitical: "Geopolitical",
+  physical: "Physical", insider: "Insider", reputational: "Reputational",
+  sanctions: "Sanctions", supply_chain: "Supply Chain", darkweb: "Dark Web",
+  elections: "Elections", worldleaders: "World Leaders", protest: "Protests",
+  naval: "Naval", idc: "IDC",
+};
+
+function FeedCoverageHeatmapWidget() {
+  const { data, isLoading } = trpc.rssFeeds.coverageHeatmap.useQuery();
+
+  if (isLoading || !data) {
+    return (
+      <div className="bg-background border border-border rounded-lg p-4">
+        <div className="flex items-center gap-2 mb-3">
+          <Rss size={14} className="text-primary" />
+          <span className="text-sm font-semibold text-foreground">Feed Coverage Heatmap</span>
+        </div>
+        <div className="flex items-center justify-center h-32">
+          <RefreshCw size={16} className="animate-spin text-muted-foreground" />
+        </div>
+      </div>
+    );
+  }
+
+  const { monitors, regions, cells, maxArticles, totalArticles24h, regionTotals, monitorTotals } = data;
+
+  // Filter to only monitors that have at least 1 article or 1 feed
+  const activeMonitors = monitors.filter(m =>
+    cells.some(c => c.monitorId === m && (c.articles24h > 0 || c.feedCount > 0))
+  );
+
+  const getCell = (monitorId: string, region: string) =>
+    cells.find(c => c.monitorId === monitorId && c.region === region);
+
+  const getHeatColor = (count: number) => {
+    if (count === 0) return "rgba(255,255,255,0.02)";
+    const intensity = Math.min(count / Math.max(maxArticles, 1), 1);
+    if (intensity > 0.7) return "rgba(46,213,115,0.5)";
+    if (intensity > 0.4) return "rgba(30,144,255,0.4)";
+    if (intensity > 0.15) return "rgba(156,95,255,0.3)";
+    return "rgba(255,165,2,0.2)";
+  };
+
+  return (
+    <div className="bg-background border border-border rounded-lg overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-2.5 border-b border-border">
+        <div className="flex items-center gap-2">
+          <Rss size={14} className="text-primary" />
+          <span className="text-sm font-semibold text-foreground">Feed Coverage Heatmap</span>
+          <span className="text-[10px] text-muted-foreground">Last 24h</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">{totalArticles24h} articles</span>
+        </div>
+      </div>
+      <div className="p-3 overflow-x-auto">
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}>
+          <thead>
+            <tr>
+              <th style={{ padding: "6px 8px", textAlign: "left", fontSize: 10, color: "#888", fontWeight: 600 }}>Monitor</th>
+              {regions.map(r => (
+                <th key={r} style={{ padding: "6px 8px", textAlign: "center", fontSize: 10, color: "#888", fontWeight: 600, minWidth: 60 }}>
+                  {r}
+                </th>
+              ))}
+              <th style={{ padding: "6px 8px", textAlign: "center", fontSize: 10, color: "#888", fontWeight: 600 }}>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {activeMonitors.map(monitorId => (
+              <tr key={monitorId}>
+                <td style={{ padding: "5px 8px", fontSize: 11, fontWeight: 500, whiteSpace: "nowrap" }}>
+                  {HEATMAP_MONITOR_LABELS[monitorId] || monitorId}
+                </td>
+                {regions.map(region => {
+                  const cell = getCell(monitorId, region);
+                  const articles = cell?.articles24h ?? 0;
+                  const feeds = cell?.feedCount ?? 0;
+                  return (
+                    <td key={region} style={{
+                      padding: "4px 6px", textAlign: "center",
+                      background: getHeatColor(articles),
+                      borderRadius: 4, position: "relative",
+                    }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.2 }}>
+                        {articles}
+                      </div>
+                      <div style={{ fontSize: 9, color: "#888" }}>
+                        {feeds}f
+                      </div>
+                    </td>
+                  );
+                })}
+                <td style={{ padding: "5px 8px", textAlign: "center", fontWeight: 700, fontSize: 12 }}>
+                  {monitorTotals[monitorId] ?? 0}
+                </td>
+              </tr>
+            ))}
+            {/* Region totals row */}
+            <tr style={{ borderTop: "1px solid rgba(255,255,255,0.08)" }}>
+              <td style={{ padding: "5px 8px", fontSize: 10, fontWeight: 700, color: "#888" }}>Total</td>
+              {regions.map(r => (
+                <td key={r} style={{ padding: "5px 8px", textAlign: "center", fontWeight: 700, fontSize: 12 }}>
+                  {regionTotals[r] ?? 0}
+                </td>
+              ))}
+              <td style={{ padding: "5px 8px", textAlign: "center", fontWeight: 800, fontSize: 13, color: "#1e90ff" }}>
+                {totalArticles24h}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        {/* Legend */}
+        <div className="flex items-center gap-4 mt-3 pt-2 border-t border-border">
+          <span style={{ fontSize: 10, color: "#888" }}>Intensity:</span>
+          {[
+            { label: "None", bg: "rgba(255,255,255,0.02)" },
+            { label: "Low", bg: "rgba(255,165,2,0.2)" },
+            { label: "Medium", bg: "rgba(156,95,255,0.3)" },
+            { label: "High", bg: "rgba(30,144,255,0.4)" },
+            { label: "Very High", bg: "rgba(46,213,115,0.5)" },
+          ].map(l => (
+            <div key={l.label} className="flex items-center gap-1">
+              <div style={{ width: 12, height: 12, borderRadius: 2, background: l.bg, border: "1px solid rgba(255,255,255,0.06)" }} />
+              <span style={{ fontSize: 9, color: "#888" }}>{l.label}</span>
+            </div>
+          ))}
+          <span style={{ fontSize: 9, color: "#666", marginLeft: 8 }}>Cell: articles (top) / feeds (bottom)</span>
+        </div>
+      </div>
     </div>
   );
 }

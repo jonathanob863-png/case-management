@@ -2,7 +2,7 @@ import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 import {
   Copy, Trash2, RefreshCw, AlertTriangle, CheckCircle2,
   Globe, Radio, ChevronDown, ChevronRight, ExternalLink
@@ -29,13 +29,13 @@ const MONITOR_COLORS: Record<string, string> = {
 };
 
 export default function FeedDeduplication() {
-  const { toast } = useToast();
+
   const utils = trpc.useUtils();
   const { data, isLoading, refetch } = trpc.rssFeeds.detectDuplicates.useQuery();
   const removeMutation = trpc.rssFeeds.removeDuplicate.useMutation({
     onSuccess: () => {
       utils.rssFeeds.detectDuplicates.invalidate();
-      toast({ title: "Feed removed", description: "Duplicate feed has been deleted." });
+      toast.success("Feed removed — duplicate deleted");
     },
   });
 
