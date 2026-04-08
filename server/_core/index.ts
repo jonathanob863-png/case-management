@@ -426,6 +426,25 @@ import("../regulatoryMonitor.js").then(async ({ runRegulatoryMonitor }) => {
   }, 6 * 60 * 60 * 1000);
 }).catch((e: any) => console.error('[RegMonitor] Import error:', e?.message));
 
+// ─── Threat Intelligence Poller (OTX + NVD) ────────────────────────────
+import("../threatIntelPoller.js").then(async ({ runThreatIntelPoller }) => {
+  // Initial run on startup (delayed 3 min to let server + DB settle)
+  setTimeout(async () => {
+    try {
+      const result = await runThreatIntelPoller();
+      console.log(`[ThreatIntelPoller] Startup check — checked: ${result.checked}, alerts: ${result.alerts}`);
+    } catch (e: any) { console.error('[ThreatIntelPoller] Startup error:', e?.message); }
+  }, 3 * 60 * 1000);
+
+  // Run every 4 hours
+  managedInterval(async () => {
+    try {
+      const result = await runThreatIntelPoller();
+      if (result.alerts > 0) console.log(`[ThreatIntelPoller] Poll — ${result.alerts} new threat intel alerts`);
+    } catch (e: any) { console.error('[ThreatIntelPoller] Poll error:', e?.message); }
+  }, 4 * 60 * 60 * 1000);
+}).catch((e: any) => console.error('[ThreatIntelPoller] Import error:', e?.message));
+
 // ─── GDPR Notification & Auto-Purge Job ─────────────────────────────────────
 import("../gdprNotificationJob.js").then(({ startGdprNotificationJob }) => {
   startGdprNotificationJob();

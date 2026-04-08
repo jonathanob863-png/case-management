@@ -349,6 +349,88 @@ function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
           <p className="text-xs text-muted-foreground">Click "Analyse Patterns" to run AI pattern detection across the last 72 hours of intelligence data.</p>
         )}
       </div>
+
+      {/* Cyber Recon Quick-Launch Panel */}
+      <div className="bg-background border border-border rounded-lg overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-2.5 border-b border-border">
+          <div className="flex items-center gap-2">
+            <Shield size={14} className="text-emerald-400" />
+            <span className="text-sm font-semibold text-foreground">Cyber Recon Quick-Launch</span>
+            <span className="text-[10px] text-muted-foreground">Domain · IP · Threat Intel</span>
+          </div>
+        </div>
+        <CyberReconPanel />
+      </div>
+    </div>
+  );
+}
+
+// ── Cyber Recon Quick-Launch ────────────────────────────────────────────────────────
+const RECON_TOOLS = [
+  { name: "VirusTotal",      icon: "🛡️", color: "text-blue-400",    urlTemplate: (q: string) => `https://www.virustotal.com/gui/search/${encodeURIComponent(q)}`, types: ["domain", "ip", "hash"] },
+  { name: "Shodan",          icon: "🔍", color: "text-red-400",     urlTemplate: (q: string) => `https://www.shodan.io/search?query=${encodeURIComponent(q)}`, types: ["ip", "domain"] },
+  { name: "AbuseIPDB",       icon: "🚨", color: "text-orange-400",  urlTemplate: (q: string) => `https://www.abuseipdb.com/check/${encodeURIComponent(q)}`, types: ["ip"] },
+  { name: "DNSDumpster",     icon: "🌐", color: "text-cyan-400",    urlTemplate: (q: string) => `https://dnsdumpster.com/?q=${encodeURIComponent(q)}`, types: ["domain"] },
+  { name: "AlienVault OTX",  icon: "👽", color: "text-purple-400",  urlTemplate: (q: string) => `https://otx.alienvault.com/indicator/search/${encodeURIComponent(q)}`, types: ["domain", "ip", "hash"] },
+  { name: "NVD (NIST)",      icon: "📚", color: "text-green-400",   urlTemplate: (q: string) => `https://nvd.nist.gov/vuln/search/results?query=${encodeURIComponent(q)}`, types: ["cve"] },
+  { name: "Hybrid Analysis", icon: "🧪", color: "text-yellow-400",  urlTemplate: (q: string) => `https://hybrid-analysis.com/search?query=${encodeURIComponent(q)}`, types: ["hash", "domain", "ip"] },
+  { name: "Censys",          icon: "📡", color: "text-indigo-400",  urlTemplate: (q: string) => `https://search.censys.io/search?resource=hosts&q=${encodeURIComponent(q)}`, types: ["ip", "domain"] },
+  { name: "FOFA",            icon: "🎯", color: "text-teal-400",    urlTemplate: (q: string) => `https://en.fofa.info/result?qbase64=${btoa(q)}`, types: ["ip", "domain"] },
+  { name: "MXToolbox",       icon: "📧", color: "text-sky-400",     urlTemplate: (q: string) => `https://mxtoolbox.com/SuperTool.aspx?action=mx%3a${encodeURIComponent(q)}&run=toolpage`, types: ["domain"] },
+];
+
+function CyberReconPanel() {
+  const [query, setQuery] = useState("");
+  const [queryType, setQueryType] = useState<"domain" | "ip" | "hash" | "cve">("domain");
+  const filteredTools = RECON_TOOLS.filter(t => t.types.includes(queryType));
+
+  const launchAll = () => {
+    if (!query.trim()) { toast.error("Enter a search target"); return; }
+    filteredTools.forEach(t => window.open(t.urlTemplate(query.trim()), "_blank"));
+    toast.success(`Launched ${filteredTools.length} tools`);
+  };
+
+  return (
+    <div className="p-4 space-y-3">
+      <div className="flex gap-2">
+        <Select value={queryType} onValueChange={(v: any) => setQueryType(v)}>
+          <SelectTrigger className="w-28 h-8 text-xs bg-card border-border">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className="bg-card border-border">
+            <SelectItem value="domain">Domain</SelectItem>
+            <SelectItem value="ip">IP Address</SelectItem>
+            <SelectItem value="hash">File Hash</SelectItem>
+            <SelectItem value="cve">CVE ID</SelectItem>
+          </SelectContent>
+        </Select>
+        <Input
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          placeholder={queryType === "domain" ? "e.g. example.com" : queryType === "ip" ? "e.g. 8.8.8.8" : queryType === "hash" ? "e.g. sha256..." : "e.g. CVE-2026-12345"}
+          className="h-8 text-xs bg-card border-border flex-1"
+          onKeyDown={e => e.key === "Enter" && launchAll()}
+        />
+        <Button size="sm" className="h-8 text-xs bg-emerald-700 hover:bg-emerald-600" onClick={launchAll}>
+          <Zap size={11} className="mr-1" /> Launch All ({filteredTools.length})
+        </Button>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+        {filteredTools.map(t => (
+          <button
+            key={t.name}
+            onClick={() => {
+              if (!query.trim()) { toast.error("Enter a search target"); return; }
+              window.open(t.urlTemplate(query.trim()), "_blank");
+            }}
+            className="flex items-center gap-1.5 px-2.5 py-2 rounded border border-border bg-card hover:bg-card/80 transition-colors text-left"
+          >
+            <span className="text-sm">{t.icon}</span>
+            <span className={`text-[11px] font-medium ${t.color}`}>{t.name}</span>
+            <ExternalLink size={9} className="ml-auto text-muted-foreground" />
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

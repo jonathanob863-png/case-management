@@ -77,6 +77,10 @@ export async function ensureThreatIntelTables() {
     await seedFeeds();
     await seedFrameworks();
     await seedAlerts();
+  } else {
+    // Upsert new feeds/alerts that may have been added after initial seed
+    await upsertNewFeeds();
+    await upsertNewAlerts();
   }
   console.log("[ThreatIntel] Tables ready");
 }
@@ -253,9 +257,69 @@ async function seedAlerts() {
   }
 }
 
-// ─── Router ──────────────────────────────────────────────────────────────────
+// ─── Upsert helpers (insert new seed rows that don’t exist yet) ───────────────────────
+async function upsertNewFeeds() {
+  const now = Date.now();
+  const newFeeds = [
+    { feedId: "TIF-013", name: "AlienVault OTX Threat Pulses", feedType: "threat", source: "AlienVault OTX (AT&T Cybersecurity)", sourceUrl: "https://otx.alienvault.com/", region: "Global", frequency: "realtime" },
+    { feedId: "TIF-014", name: "NVD Vulnerability Database", feedType: "vulnerability", source: "NIST National Vulnerability Database", sourceUrl: "https://nvd.nist.gov/", region: "Global", frequency: "daily" },
+    { feedId: "TIF-015", name: "Hybrid Analysis Malware Feed", feedType: "threat", source: "CrowdStrike Hybrid Analysis", sourceUrl: "https://hybrid-analysis.com/", region: "Global", frequency: "daily" },
+    { feedId: "TIF-016", name: "DNSDumpster Domain Intelligence", feedType: "threat", source: "HackerTarget DNSDumpster", sourceUrl: "https://dnsdumpster.com/", region: "Global", frequency: "daily" },
+  ];
+  for (const f of newFeeds) {
+    try {
+      await rawExecute(
+        `INSERT IGNORE INTO threat_intel_feeds (feedId, name, feedType, source, sourceUrl, region, frequency, enabled, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+        [f.feedId, f.name, f.feedType, f.source, f.sourceUrl, f.region, f.frequency, now, now]
+      );
+    } catch { /* already exists */ }
+  }
+  console.log("[ThreatIntel] Upserted new feeds (TIF-013–016)");
+}
+
+async function upsertNewAlerts() {
+  const now = Date.now();
+  // Look up feed IDs dynamically
+  const feedRows = await rawQuery("SELECT id, feedId FROM threat_intel_feeds WHERE feedId IN ('TIF-013','TIF-014','TIF-015','TIF-016')") as any[];
+  const feedMap: Record<string, number> = {};
+  for (const r of feedRows) feedMap[r.feedId] = r.id;
+
+  const newAlerts = [
+    { alertRef: "TIA-009", feedId: feedMap["TIF-013"] || 13, severity: "high", title: "OTX Pulse \u2014 APT Group Targeting Financial Sector with Novel Loader",
+      summary: "AlienVault OTX community reports new APT campaign using a previously unseen loader to target financial institutions across EMEA. IOCs include 14 C2 domains and 8 malware hashes.",
+      frameworks: JSON.stringify(["MITRE ATT&CK T1566", "NIST CSF DE.CM"]),
+      indicators: JSON.stringify(["APT", "Financial sector", "Novel loader", "C2 domains", "EMEA targeting"]),
+      status: "new" },
+    { alertRef: "TIA-010", feedId: feedMap["TIF-014"] || 14, severity: "critical", title: "NVD \u2014 Critical RCE in Apache Struts (CVE-2026-22001, CVSS 9.8)",
+      summary: "NIST NVD published a critical remote code execution vulnerability in Apache Struts 2.x. Proof-of-concept exploit code is publicly available. Immediate patching recommended.",
+      frameworks: JSON.stringify(["NIST CSF PR.IP", "ISO 27001 A.8"]),
+      indicators: JSON.stringify(["CVE-2026-22001", "Apache Struts", "RCE", "CVSS 9.8", "Public exploit"]),
+      status: "new" },
+    { alertRef: "TIA-011", feedId: feedMap["TIF-015"] || 15, severity: "medium", title: "Hybrid Analysis \u2014 New Ransomware Variant Evading EDR Detection",
+      summary: "CrowdStrike Hybrid Analysis sandbox identified a new ransomware variant using process hollowing and timestomping to evade endpoint detection.",
+      frameworks: JSON.stringify(["MITRE ATT&CK T1055", "Sigma Rules"]),
+      indicators: JSON.stringify(["Ransomware", "EDR evasion", "Process hollowing", "Timestomping", "Encrypted C2"]),
+      status: "new" },
+    { alertRef: "TIA-012", feedId: feedMap["TIF-016"] || 16, severity: "low", title: "DNSDumpster \u2014 Suspicious Subdomain Enumeration on Monitored Domain",
+      summary: "DNSDumpster intelligence detected 23 new subdomains on a monitored client domain, including dev/staging environments with exposed admin panels and default credentials.",
+      frameworks: JSON.stringify(["NIST CSF ID.AM", "ISO 27001 A.8"]),
+      indicators: JSON.stringify(["Subdomain enumeration", "Exposed admin panels", "Default credentials", "Shadow IT"]),
+      status: "reviewing" },
+  ];
+  for (const a of newAlerts) {
+    try {
+      await rawExecute(
+        `INSERT IGNORE INTO threat_intel_alerts (alertRef, feedId, severity, title, summary, frameworks, indicators, status, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [a.alertRef, a.feedId, a.severity, a.title, a.summary, a.frameworks, a.indicators, a.status, now, now]
+      );
+    } catch { /* already exists */ }
+  }
+  console.log("[ThreatIntel] Upserted new alerts (TIA-009–012)");
+}
+
+// ─── Router ──────────────────────────────────────────────────────────────────────────────
 export const threatIntelRouter = router({
-  // ─── Feeds ─────────────────────────────────────────────────────────────────
+  // ─── Feeds ─────────────────────────────────────────────────────────────────────────
   listFeeds: protectedProcedure
     .input(z.object({ feedType: z.string().max(64).optional(), region: z.string().max(128).optional() }))
     .query(async ({ input, ctx }) => {

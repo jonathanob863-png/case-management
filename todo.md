@@ -2874,3 +2874,9 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add SpiderFoot to ADVANCED_TOOLS resource hub
 - [x] Add theHarvester to ADVANCED_TOOLS resource hub
 - [x] Add Recon-ng to ADVANCED_TOOLS resource hub
+
+## OSINT Follow-ups (Apr 2026)
+- [x] Anonymise RAZOR 9 monitor tile names to "Monitoring Task 1–9" (remove real names)
+- [x] Reseed threat_intel_feeds, threat_intel_alerts, detection_rules tables with new TIF-013–016, TIA-009–012, DL-0022–025
+- [x] Add live API polling for AlienVault OTX and NVD feeds (regulatoryMonitor-style)
+- [x] Add Cyber Recon quick-launch panel on RAZOR Central Command view

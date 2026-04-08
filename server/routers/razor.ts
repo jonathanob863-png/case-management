@@ -28,15 +28,15 @@ async function geocodeLocation(location: string): Promise<{ lat: number; lng: nu
 // ── Monitor configurations ─────────────────────────────────────────────────
 // Generic, universally applicable intelligence streams — configurable per deployment
 const MONITOR_CONFIGS = [
-  { id: "cyber",        name: "Cyber Threats & Vulnerabilities", icon: "💻", region: "GLOBAL", category: "Cyber" },
-  { id: "financial",   name: "Financial Crime & Fraud",         icon: "💰", region: "GLOBAL", category: "Financial Crime" },
-  { id: "geopolitical",name: "Geopolitical Risk",               icon: "🌐", region: "GLOBAL", category: "Geopolitical" },
-  { id: "physical",    name: "Physical Security Events",        icon: "🛡️", region: "GLOBAL", category: "Physical Security" },
-  { id: "insider",     name: "Insider Threat Indicators",       icon: "🔍", region: "GLOBAL", category: "Insider" },
-  { id: "reputational",name: "Reputational & Adverse Media",    icon: "📰", region: "GLOBAL", category: "Reputational" },
-  { id: "sanctions",   name: "Sanctions & Regulatory Actions",  icon: "⚖️", region: "GLOBAL", category: "Compliance" },
-  { id: "supply_chain",name: "Supply Chain & Third-Party Risk", icon: "🔗", region: "GLOBAL", category: "Supply Chain" },
-  { id: "darkweb",     name: "Dark Web & Data Leak Monitoring", icon: "🕵️", region: "GLOBAL", category: "Cyber" },
+  { id: "cyber",        name: "Monitoring Task 1", icon: "💻", region: "GLOBAL", category: "Cyber" },
+  { id: "financial",   name: "Monitoring Task 2", icon: "💰", region: "GLOBAL", category: "Financial Crime" },
+  { id: "geopolitical",name: "Monitoring Task 3", icon: "🌐", region: "GLOBAL", category: "Geopolitical" },
+  { id: "physical",    name: "Monitoring Task 4", icon: "🛡️", region: "GLOBAL", category: "Physical Security" },
+  { id: "insider",     name: "Monitoring Task 5", icon: "🔍", region: "GLOBAL", category: "Insider" },
+  { id: "reputational",name: "Monitoring Task 6", icon: "📰", region: "GLOBAL", category: "Reputational" },
+  { id: "sanctions",   name: "Monitoring Task 7", icon: "⚖️", region: "GLOBAL", category: "Compliance" },
+  { id: "supply_chain",name: "Monitoring Task 8", icon: "🔗", region: "GLOBAL", category: "Supply Chain" },
+  { id: "darkweb",     name: "Monitoring Task 9", icon: "🕵️", region: "GLOBAL", category: "Cyber" },
 ];
 
 export const razorRouter = router({
