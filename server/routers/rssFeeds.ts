@@ -337,6 +337,81 @@ For each feed, determine the best monitor and region based on the feed name, URL
       }
       return { imported, skipped, total: input.feeds.length };
     }),
+
+  // ── Feed Deduplication Detection ───────────────────────────────────────────
+  detectDuplicates: protectedProcedure.query(async () => {
+    // Find feeds that share the same domain across different monitors
+    const allFeeds = await rawQuery(
+      "SELECT id, monitor_id, name, feed_url, region, is_active FROM rss_feed_sources ORDER BY monitor_id, name"
+    ) as any[];
+
+    // Extract domain from feed URL
+    const extractDomain = (url: string): string => {
+      try {
+        return new URL(url).hostname.replace(/^www\./, "");
+      } catch {
+        return url;
+      }
+    };
+
+    // Group by domain
+    const domainMap = new Map<string, any[]>();
+    for (const feed of allFeeds) {
+      const domain = extractDomain(feed.feed_url);
+      if (!domainMap.has(domain)) domainMap.set(domain, []);
+      domainMap.get(domain)!.push({ ...feed, domain });
+    }
+
+    // Find duplicates (same domain appearing in 2+ monitors)
+    const crossMonitorDupes: { domain: string; feeds: any[]; monitorCount: number }[] = [];
+    const exactUrlDupes: { url: string; feeds: any[] }[] = [];
+
+    // Exact URL duplicates
+    const urlMap = new Map<string, any[]>();
+    for (const feed of allFeeds) {
+      const norm = feed.feed_url.replace(/\/+$/, "").toLowerCase();
+      if (!urlMap.has(norm)) urlMap.set(norm, []);
+      urlMap.get(norm)!.push(feed);
+    }
+    for (const [url, feeds] of urlMap) {
+      if (feeds.length > 1) {
+        exactUrlDupes.push({ url, feeds });
+      }
+    }
+
+    // Cross-monitor domain duplicates
+    for (const [domain, feeds] of domainMap) {
+      const monitors = new Set(feeds.map((f: any) => f.monitor_id));
+      if (monitors.size > 1) {
+        crossMonitorDupes.push({
+          domain,
+          feeds,
+          monitorCount: monitors.size,
+        });
+      }
+    }
+
+    // Sort by most duplicated first
+    crossMonitorDupes.sort((a, b) => b.monitorCount - a.monitorCount);
+    exactUrlDupes.sort((a, b) => b.feeds.length - a.feeds.length);
+
+    return {
+      totalFeeds: allFeeds.length,
+      uniqueDomains: domainMap.size,
+      crossMonitorDuplicates: crossMonitorDupes,
+      exactUrlDuplicates: exactUrlDupes,
+      duplicateCount: crossMonitorDupes.length + exactUrlDupes.length,
+      savingsEstimate: exactUrlDupes.reduce((sum, d) => sum + d.feeds.length - 1, 0),
+    };
+  }),
+
+  // Remove a duplicate feed by ID
+  removeDuplicate: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      await rawExecute("DELETE FROM rss_feed_sources WHERE id = ?", [input.id]);
+      return { success: true };
+    }),
 });
 
 // ── OPML Parser Helper ──────────────────────────────────────────────────────

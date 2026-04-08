@@ -2919,3 +2919,9 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Feed health alerting — wire auto-disable events into notification system
 - [x] Regional gap analysis report — export button on Regional Feed Dashboard
 - [x] Run tests, save checkpoint, sync GitHub
+
+## Feed Intelligence — Batch 3 (Apr 2026)
+- [x] Scheduled weekly gap report delivery — server-side generation + owner notification
+- [x] Feed Onboarding Wizard — step-by-step guided flow (OPML upload → AI categorise → gap analysis → import)
+- [x] Feed deduplication detection — backend analysis + UI warnings for cross-monitor duplicates
+- [x] Run tests, save checkpoint, sync GitHub

@@ -106,6 +106,7 @@ import {
   Brain,
   Crosshair,
   FolderKanban,
+  Copy,
 } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { CSSProperties, useEffect, useRef, useState } from "react";
@@ -151,6 +152,8 @@ const NAV_GROUPS = [
       { icon: Rss,         label: "Feed Discovery",        path: "/feed-discovery" },
       { icon: MapPin,      label: "Regional Feed Coverage", path: "/regional-feeds" },
       { icon: Activity,    label: "Feed Health Monitor",   path: "/feed-health",    roles: ["admin"] },
+      { icon: Rss,         label: "Feed Onboarding",       path: "/feed-onboarding" },
+      { icon: Copy,        label: "Feed Deduplication",    path: "/feed-deduplication",  roles: ["admin"] },
       { icon: FileSearch,  label: "Intel Reports",        path: "/intel-report" },
       { icon: Target,      label: "Collection Planning",   path: "/intel-collection-plan" },
       { icon: ClipboardList, label: "Country Risk Assessment", path: "/country-risk-assessment" },

@@ -445,6 +445,25 @@ import("../threatIntelPoller.js").then(async ({ runThreatIntelPoller }) => {
   }, 4 * 60 * 60 * 1000);
 }).catch((e: any) => console.error('[ThreatIntelPoller] Import error:', e?.message));
 
+// ─── Weekly Feed Gap Analysis Report ───────────────────────────────────────
+import("../weeklyGapReport.js").then(async ({ generateWeeklyGapReport }) => {
+  // Initial run on startup (delayed 5 min to let feeds seed)
+  setTimeout(async () => {
+    try {
+      const result = await generateWeeklyGapReport();
+      console.log(`[WeeklyGapReport] Startup report — sent: ${result.sent}`);
+    } catch (e: any) { console.error('[WeeklyGapReport] Startup error:', e?.message); }
+  }, 5 * 60 * 1000);
+
+  // Run every 7 days (168 hours)
+  managedInterval(async () => {
+    try {
+      const result = await generateWeeklyGapReport();
+      console.log(`[WeeklyGapReport] Weekly report — sent: ${result.sent}`);
+    } catch (e: any) { console.error('[WeeklyGapReport] Error:', e?.message); }
+  }, 7 * 24 * 60 * 60 * 1000);
+}).catch((e: any) => console.error('[WeeklyGapReport] Import error:', e?.message));
+
 // ─── GDPR Notification & Auto-Purge Job ─────────────────────────────────────
 import("../gdprNotificationJob.js").then(({ startGdprNotificationJob }) => {
   startGdprNotificationJob();
