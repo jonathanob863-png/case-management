@@ -96,6 +96,10 @@ async function seedFeeds() {
     { feedId: "TIF-010", name: "ACAMS Industry Alerts", feedType: "industry", source: "ACAMS", sourceUrl: "https://www.acams.org/", region: "Global", frequency: "weekly" },
     { feedId: "TIF-011", name: "Europol SOCTA Threat Assessment", feedType: "threat", source: "Europol", sourceUrl: "https://www.europol.europa.eu/socta-report", region: "EU", frequency: "monthly" },
     { feedId: "TIF-012", name: "Wolfsberg Group Guidance", feedType: "regulatory", source: "Wolfsberg Group", sourceUrl: "https://www.wolfsberg-principles.com/", region: "Global", frequency: "monthly" },
+    { feedId: "TIF-013", name: "AlienVault OTX Threat Pulses", feedType: "threat", source: "AlienVault OTX (AT&T Cybersecurity)", sourceUrl: "https://otx.alienvault.com/", region: "Global", frequency: "realtime" },
+    { feedId: "TIF-014", name: "NVD Vulnerability Database", feedType: "vulnerability", source: "NIST National Vulnerability Database", sourceUrl: "https://nvd.nist.gov/", region: "Global", frequency: "daily" },
+    { feedId: "TIF-015", name: "Hybrid Analysis Malware Feed", feedType: "threat", source: "CrowdStrike Hybrid Analysis", sourceUrl: "https://hybrid-analysis.com/", region: "Global", frequency: "daily" },
+    { feedId: "TIF-016", name: "DNSDumpster Domain Intelligence", feedType: "threat", source: "HackerTarget DNSDumpster", sourceUrl: "https://dnsdumpster.com/", region: "Global", frequency: "daily" },
   ];
   for (const f of feeds) {
     await rawExecute(
@@ -211,6 +215,34 @@ async function seedAlerts() {
       frameworks: JSON.stringify(["NIST CSF", "Sigma Rules"]),
       indicators: JSON.stringify(["Cloud exploitation", "Container escape", "Serverless abuse", "New TTPs"]),
       status: "actioned",
+    },
+    {
+      alertRef: "TIA-009", feedId: 13, severity: "high", title: "OTX Pulse — APT Group Targeting Financial Sector with Novel Loader",
+      summary: "AlienVault OTX community reports new APT campaign using a previously unseen loader to target financial institutions across EMEA. IOCs include 14 C2 domains and 8 malware hashes.",
+      frameworks: JSON.stringify(["MITRE ATT&CK T1566", "NIST CSF DE.CM"]),
+      indicators: JSON.stringify(["APT", "Financial sector", "Novel loader", "C2 domains", "EMEA targeting"]),
+      status: "new",
+    },
+    {
+      alertRef: "TIA-010", feedId: 14, severity: "critical", title: "NVD — Critical RCE in Apache Struts (CVE-2026-22001, CVSS 9.8)",
+      summary: "NIST NVD published a critical remote code execution vulnerability in Apache Struts 2.x. Proof-of-concept exploit code is publicly available. Immediate patching recommended.",
+      frameworks: JSON.stringify(["NIST CSF PR.IP", "ISO 27001 A.8"]),
+      indicators: JSON.stringify(["CVE-2026-22001", "Apache Struts", "RCE", "CVSS 9.8", "Public exploit"]),
+      status: "new",
+    },
+    {
+      alertRef: "TIA-011", feedId: 15, severity: "medium", title: "Hybrid Analysis — New Ransomware Variant Evading EDR Detection",
+      summary: "CrowdStrike Hybrid Analysis sandbox identified a new ransomware variant using process hollowing and timestomping to evade endpoint detection. Behavioural analysis reveals encrypted C2 communication.",
+      frameworks: JSON.stringify(["MITRE ATT&CK T1055", "Sigma Rules"]),
+      indicators: JSON.stringify(["Ransomware", "EDR evasion", "Process hollowing", "Timestomping", "Encrypted C2"]),
+      status: "new",
+    },
+    {
+      alertRef: "TIA-012", feedId: 16, severity: "low", title: "DNSDumpster — Suspicious Subdomain Enumeration on Monitored Domain",
+      summary: "DNSDumpster intelligence detected 23 new subdomains on a monitored client domain, including dev/staging environments with exposed admin panels and default credentials.",
+      frameworks: JSON.stringify(["NIST CSF ID.AM", "ISO 27001 A.8"]),
+      indicators: JSON.stringify(["Subdomain enumeration", "Exposed admin panels", "Default credentials", "Shadow IT"]),
+      status: "reviewing",
     },
   ];
   for (const a of alerts) {

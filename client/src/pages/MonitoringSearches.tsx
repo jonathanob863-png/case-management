@@ -120,6 +120,17 @@ const ADVANCED_TOOLS = [
   { label: "Google Images", icon: "🖼️", url: "https://images.google.com/", category: "Image Search" },
   { label: "TinEye", icon: "👁️", url: "https://tineye.com/", category: "Image Search" },
   { label: "Yandex Images", icon: "🔎", url: "https://yandex.com/images/", category: "Image Search" },
+  { label: "DNSDumpster", icon: "🗺️", url: "https://dnsdumpster.com/", category: "Cyber / Threat Intel" },
+  { label: "MXToolbox", icon: "📧", url: "https://mxtoolbox.com/", category: "Cyber / Threat Intel" },
+  { label: "FOFA", icon: "🔭", url: "https://en.fofa.info/", category: "Cyber / Threat Intel" },
+  { label: "CentralOps", icon: "🛠️", url: "https://centralops.net/", category: "Cyber / Threat Intel" },
+  { label: "Lookyloo (CIRCL)", icon: "🧅", url: "https://lookyloo.circl.lu/", category: "Cyber / Threat Intel" },
+  { label: "Hybrid Analysis", icon: "🧬", url: "https://hybrid-analysis.com/", category: "Cyber / Threat Intel" },
+  { label: "NVD (NIST)", icon: "🛡️", url: "https://nvd.nist.gov/", category: "Cyber / Threat Intel" },
+  { label: "PullPush (Reddit)", icon: "📜", url: "https://search.pullpush.io/", category: "Dark Web / OSINT" },
+  { label: "SpiderFoot", icon: "🕷️", url: "https://github.com/smicallef/spiderfoot", category: "Advanced Recon" },
+  { label: "theHarvester", icon: "🌾", url: "https://github.com/laramies/theHarvester", category: "Advanced Recon" },
+  { label: "Recon-ng", icon: "🔧", url: "https://github.com/lanmaster53/recon-ng", category: "Advanced Recon" },
 ];
 
 const REVERSE_LOOKUP_SOURCES: Record<string, Array<{ name: string; icon: string; desc: string; url: (q: string) => string }>> = {
@@ -144,6 +155,7 @@ const REVERSE_LOOKUP_SOURCES: Record<string, Array<{ name: string; icon: string;
     { name: "Twitter", icon: "🐦", desc: "Check Twitter/X profile", url: (q) => `https://twitter.com/${encodeURIComponent(q)}` },
     { name: "GitHub", icon: "🐱", desc: "Check GitHub profile", url: (q) => `https://github.com/${encodeURIComponent(q)}` },
     { name: "Reddit", icon: "🤖", desc: "Check Reddit profile", url: (q) => `https://www.reddit.com/user/${encodeURIComponent(q)}` },
+    { name: "PullPush", icon: "📜", desc: "Reddit archive search (deleted posts)", url: (q) => `https://search.pullpush.io/?author=${encodeURIComponent(q)}` },
   ],
   ip: [
     { name: "Shodan", icon: "🖥️", desc: "IP & device intelligence", url: (q) => `https://www.shodan.io/host/${encodeURIComponent(q)}` },
@@ -151,6 +163,7 @@ const REVERSE_LOOKUP_SOURCES: Record<string, Array<{ name: string; icon: string;
     { name: "VirusTotal", icon: "🔒", desc: "IP reputation & malware check", url: (q) => `https://www.virustotal.com/gui/ip-address/${encodeURIComponent(q)}` },
     { name: "IPinfo", icon: "📍", desc: "IP geolocation & ASN info", url: (q) => `https://ipinfo.io/${encodeURIComponent(q)}` },
     { name: "Censys", icon: "🔍", desc: "Internet-wide scanning data", url: (q) => `https://search.censys.io/hosts/${encodeURIComponent(q)}` },
+    { name: "Hybrid Analysis", icon: "🧬", desc: "Malware sandbox & IOC analysis", url: (q) => `https://hybrid-analysis.com/search?query=${encodeURIComponent(q)}` },
   ],
   domain: [
     { name: "WHOIS", icon: "🌐", desc: "Domain registration lookup", url: (q) => `https://who.is/whois/${encodeURIComponent(q)}` },
@@ -158,6 +171,11 @@ const REVERSE_LOOKUP_SOURCES: Record<string, Array<{ name: string; icon: string;
     { name: "VirusTotal", icon: "🔒", desc: "Domain reputation check", url: (q) => `https://www.virustotal.com/gui/domain/${encodeURIComponent(q)}` },
     { name: "URLScan", icon: "🔗", desc: "Website scanning & analysis", url: (q) => `https://urlscan.io/search/#${encodeURIComponent(q)}` },
     { name: "crt.sh", icon: "📜", desc: "Certificate transparency logs", url: (q) => `https://crt.sh/?q=${encodeURIComponent(q)}` },
+    { name: "DNSDumpster", icon: "🗺️", desc: "DNS reconnaissance & domain mapping", url: (q) => `https://dnsdumpster.com/?domain=${encodeURIComponent(q)}` },
+    { name: "MXToolbox", icon: "📧", desc: "MX, DNS, blacklist & email diagnostics", url: (q) => `https://mxtoolbox.com/SuperTool.aspx?action=mx:${encodeURIComponent(q)}` },
+    { name: "FOFA", icon: "🔭", desc: "Cyberspace search engine (APAC coverage)", url: (q) => `https://en.fofa.info/result?qbase64=${btoa(q)}` },
+    { name: "CentralOps", icon: "🛠️", desc: "WHOIS, DNS, traceroute & NsLookup", url: (q) => `https://centralops.net/co/DomainDossier.aspx?addr=${encodeURIComponent(q)}` },
+    { name: "Lookyloo", icon: "🧅", desc: "CIRCL website connection tree analysis", url: (q) => `https://lookyloo.circl.lu/` },
   ],
 };
 
@@ -233,6 +251,17 @@ const PLATFORMS = [
   // Geospatial
   { id: "google_maps", label: "Google Maps", url: (q: string) => `https://www.google.com/maps/search/${encodeURIComponent(q)}` },
   { id: "sentinel_hub", label: "Sentinel Hub (SAR)", url: (_q: string) => `https://apps.sentinel-hub.com/eo-browser/` },
+  // DNS & Infrastructure (new)
+  { id: "dnsdumpster", label: "DNSDumpster", url: (q: string) => `https://dnsdumpster.com/?domain=${encodeURIComponent(q)}` },
+  { id: "mxtoolbox", label: "MXToolbox", url: (q: string) => `https://mxtoolbox.com/SuperTool.aspx?action=mx:${encodeURIComponent(q)}` },
+  { id: "fofa", label: "FOFA", url: (q: string) => `https://en.fofa.info/result?qbase64=${btoa(q)}` },
+  { id: "centralops", label: "CentralOps", url: (q: string) => `https://centralops.net/co/DomainDossier.aspx?addr=${encodeURIComponent(q)}` },
+  { id: "lookyloo", label: "Lookyloo (CIRCL)", url: (_q: string) => `https://lookyloo.circl.lu/` },
+  // Malware & Vulnerability (new)
+  { id: "hybrid_analysis", label: "Hybrid Analysis", url: (q: string) => `https://hybrid-analysis.com/search?query=${encodeURIComponent(q)}` },
+  { id: "nvd_nist", label: "NVD (NIST)", url: (q: string) => `https://nvd.nist.gov/vuln/search/results?query=${encodeURIComponent(q)}` },
+  // Reddit Archive (new)
+  { id: "pullpush", label: "PullPush (Reddit)", url: (q: string) => `https://search.pullpush.io/?q=${encodeURIComponent(q)}` },
 ];
 
 const DARKWEB_LINKS = {

@@ -220,6 +220,35 @@ async function seedDetectionRules() {
       mitreTactic: "N/A", mitreId: "N/A", falsePositiveGuidance: "Common names generate many false positives. Use DOB, nationality, and address to disambiguate.",
       responsePlaybook: "1. Freeze transaction immediately. 2. Verify match using all available identifiers. 3. Report confirmed match to OFAC/OFSI within required timeframe. 4. Document decision." },
 
+    // Cyber Vulnerability & Threat Intel Rules (NVD/OTX enriched)
+    { ruleId: "DL-0022", title: "Critical CVE Exploitation Attempt", category: "cyber", severity: "critical",
+      description: "Detects network traffic or log patterns matching known exploitation of critical CVEs (CVSS >= 9.0) from the NIST NVD database. Cross-references with CISA Known Exploited Vulnerabilities catalog.",
+      detectionLogic: "Match inbound/outbound traffic signatures against NVD CVE exploit patterns. Alert on any match with CVSS >= 9.0 or CISA KEV listing. Check Hybrid Analysis sandbox reports for confirmation.",
+      dataSource: "Network logs + NVD API + CISA KEV + Hybrid Analysis", framework: "NIST CSF", frameworkRef: "DE.CM-8",
+      mitreTactic: "Initial Access", mitreId: "T1190", falsePositiveGuidance: "Vulnerability scanners may trigger this rule. Whitelist known scanner IPs. Verify with Hybrid Analysis sandbox submission.",
+      responsePlaybook: "1. Isolate affected system. 2. Query NVD for CVE details and CVSS score. 3. Submit suspicious files to Hybrid Analysis. 4. Apply vendor patch. 5. Scan for lateral movement." },
+
+    { ruleId: "DL-0023", title: "AlienVault OTX IOC Match", category: "cyber", severity: "high",
+      description: "Cross-references network indicators (IPs, domains, file hashes) against AlienVault OTX community threat pulses. Flags matches with high-confidence IOCs from verified contributors.",
+      detectionLogic: "Continuously match DNS queries, outbound connections, and file hashes against OTX pulse IOCs. Alert on matches with pulse confidence >= 80%. Correlate with VirusTotal and AbuseIPDB.",
+      dataSource: "DNS logs + Firewall logs + AlienVault OTX API", framework: "MITRE ATT&CK", frameworkRef: "T1071",
+      mitreTactic: "Command and Control", mitreId: "T1071", falsePositiveGuidance: "CDN and shared hosting IPs may appear in OTX pulses. Verify with multiple sources before escalating.",
+      responsePlaybook: "1. Block IOC at firewall/DNS level. 2. Search for related IOCs from same OTX pulse. 3. Check affected endpoints for compromise. 4. Report findings to threat intel team." },
+
+    { ruleId: "DL-0024", title: "Malware Sandbox Detection — Hybrid Analysis", category: "cyber", severity: "high",
+      description: "Flags files or URLs that return a threat score >= 70/100 from the Hybrid Analysis (Falcon Sandbox) automated analysis. Includes MITRE ATT&CK technique mapping from behavioural analysis.",
+      detectionLogic: "Submit suspicious email attachments and downloaded files to Hybrid Analysis API. Alert if threat_score >= 70 or if process tree shows known malicious behaviours (process injection, registry persistence, encrypted C2).",
+      dataSource: "Email gateway + Endpoint logs + Hybrid Analysis API", framework: "NIST CSF", frameworkRef: "DE.CM-4",
+      mitreTactic: "Execution", mitreId: "T1204", falsePositiveGuidance: "Legitimate software installers may trigger sandbox detections. Check publisher signature and download source.",
+      responsePlaybook: "1. Quarantine file on all endpoints. 2. Review Hybrid Analysis report for IOCs. 3. Block extracted C2 domains/IPs. 4. Check for lateral spread. 5. Notify affected users." },
+
+    { ruleId: "DL-0025", title: "Exposed Infrastructure — DNSDumpster Alert", category: "cyber", severity: "medium",
+      description: "Monitors for newly discovered subdomains, exposed services, and shadow IT infrastructure using DNSDumpster reconnaissance data. Flags dev/staging environments accessible from the internet.",
+      detectionLogic: "Weekly DNSDumpster scan of monitored domains. Alert on new subdomains not in approved inventory. Flag subdomains with exposed admin panels, default credentials, or unpatched services.",
+      dataSource: "DNSDumpster API + Asset inventory", framework: "NIST CSF", frameworkRef: "ID.AM-2",
+      mitreTactic: "Reconnaissance", mitreId: "T1595", falsePositiveGuidance: "New legitimate subdomains may be created by IT. Cross-reference with change management tickets.",
+      responsePlaybook: "1. Verify subdomain ownership with IT. 2. Check for sensitive data exposure. 3. Apply access controls or take offline. 4. Update asset inventory. 5. Review DNS hygiene." },
+
     // Compliance Rules
     { ruleId: "DL-0030", title: "PEP Transaction Monitoring", category: "compliance", severity: "high",
       description: "Enhanced monitoring for Politically Exposed Persons. Tracks transaction volumes, source of funds changes, and cross-border activity for PEP-flagged accounts.",

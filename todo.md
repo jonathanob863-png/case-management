@@ -2846,3 +2846,31 @@ Analysts and managers can register office locations and individual people (trave
 ## Vite Security Patch (Apr 2026)
 - [x] Update Vite 7.3.1→7.3.2 + Vitest 2.1.9→4.1.3 to resolve 3 Dependabot alerts (WebSocket file read, fs.deny bypass, path traversal)
 - [x] Sync with GitHub remote changes
+
+## OSINT Tool Enhancement — 3 Tiers (Apr 2026)
+
+### Tier 1: Search Launcher Quick Wins
+- [x] Add DNSDumpster to MonitoringSearches domain reverse lookup + ADVANCED_TOOLS
+- [x] Add FOFA to MonitoringSearches domain reverse lookup + ADVANCED_TOOLS
+- [x] Add MXToolbox to MonitoringSearches domain reverse lookup + ADVANCED_TOOLS
+- [x] Add CentralOps to MonitoringSearches domain reverse lookup + ADVANCED_TOOLS
+- [x] Add CIRCL Lookyloo to MonitoringSearches domain reverse lookup + ADVANCED_TOOLS
+- [x] Add Hybrid Analysis to MonitoringSearches IOC/threat tools + ADVANCED_TOOLS
+- [x] Add NVD (NIST) to MonitoringSearches IOC/threat tools + ADVANCED_TOOLS
+- [x] Add Think-Pol / PullPush to MonitoringSearches username reverse lookup
+- [x] Add new tools to OnlineRiskProfile OSINT_LIBRARY (CYBER/BREACH section)
+- [x] Add new tools to OsintSearch ST-0003 Cyber Recon template seed data
+- [x] Add new tools to PLATFORMS search builder list
+
+### Tier 2: API Integrations (Threat Intel Feeds)
+- [x] Add AlienVault OTX feed to threatIntel seed data (TIF-013)
+- [x] Add NVD / NIST Vulnerability feed to threatIntel seed data (TIF-014)
+- [x] Add Hybrid Analysis feed to threatIntel seed data (TIF-015)
+- [x] Add DNSDumpster feed to threatIntel seed data (TIF-016)
+- [x] Add seed alerts for new feeds (TIA-009 through TIA-012)
+- [x] Add NVD CVE enrichment references to Detection Engine cyber rules
+
+### Tier 3: Self-Hosted Tool References
+- [x] Add SpiderFoot to ADVANCED_TOOLS resource hub
+- [x] Add theHarvester to ADVANCED_TOOLS resource hub
+- [x] Add Recon-ng to ADVANCED_TOOLS resource hub

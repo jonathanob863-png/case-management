@@ -115,6 +115,12 @@ const OSINT_LIBRARY = [
     { label: "WiGLE.net", url: "https://wigle.net" },
     { label: "Shodan", url: "https://www.shodan.io" },
     { label: "WHOIS", url: "https://who.is" },
+    { label: "DNSDumpster", url: "https://dnsdumpster.com" },
+    { label: "MXToolbox", url: "https://mxtoolbox.com" },
+    { label: "Hybrid Analysis", url: "https://hybrid-analysis.com" },
+    { label: "NVD (NIST)", url: "https://nvd.nist.gov" },
+    { label: "FOFA", url: "https://en.fofa.info" },
+    { label: "Lookyloo (CIRCL)", url: "https://lookyloo.circl.lu" },
   ]},
 ];
 
