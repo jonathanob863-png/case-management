@@ -49,7 +49,7 @@ export default function InvestigationPlaybooks() {
     search: search || undefined,
     category: category !== "all" ? category : undefined,
   });
-  const seedMut = trpc.securityInvestigator.playbookSeed.useMutation({
+  const seedMut = trpc.securityInvestigator.playbookSeedLibrary.useMutation({
     onSuccess: (d) => { toast.success(`Seeded ${d.seeded} playbooks from security-investigator repo`); refetch(); },
     onError: (e) => toast.error(e.message),
   });
@@ -297,7 +297,28 @@ export default function InvestigationPlaybooks() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreate(false)}>Cancel</Button>
-            <Button onClick={() => createMut.mutate(newPlaybook)} disabled={!newPlaybook.title || createMut.isPending}>
+            <Button onClick={() => {
+              let steps: Array<{ order: number; title: string; description: string; type: "query" | "analysis" | "investigation" | "report"; kqlHint?: string }> = [];
+              try {
+                const parsed = JSON.parse(newPlaybook.stepsJson || "[]");
+                steps = parsed.map((s: any, i: number) => ({
+                  order: s.order ?? i + 1,
+                  title: s.title ?? `Step ${i + 1}`,
+                  description: s.description ?? "",
+                  type: s.type ?? "investigation",
+                  kqlHint: s.kql ?? s.kqlHint ?? undefined,
+                }));
+              } catch { steps = [{ order: 1, title: "Step 1", description: "Initial investigation", type: "investigation" }]; }
+              createMut.mutate({
+                title: newPlaybook.title,
+                category: newPlaybook.category,
+                description: newPlaybook.description || undefined,
+                severity: newPlaybook.severity || undefined,
+                triggerKeywords: newPlaybook.triggerKeywords || undefined,
+                steps,
+                estimatedMinutes: newPlaybook.estimatedMinutes,
+              });
+            }} disabled={!newPlaybook.title || createMut.isPending}>
               {createMut.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
               Create Playbook
             </Button>

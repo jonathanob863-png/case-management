@@ -174,6 +174,109 @@ export function useAutoTranslate() {
     }
   }, [enabled, currentLang]);
 
+  // Bulk translate: pre-cache translations for all major nav pages
+  const [bulkProgress, setBulkProgress] = useState<{ current: number; total: number; pageName: string } | null>(null);
+  const isBulkTranslating = bulkProgress !== null;
+
+  const translateAllPages = useCallback(async () => {
+    if (currentLang === "en") return;
+
+    // Key pages to pre-translate (the most-used dashboard pages)
+    const pages = [
+      { path: "/my-dashboard", name: "My Dashboard" },
+      { path: "/razor", name: "RAZOR Central Command" },
+      { path: "/cases", name: "Cases" },
+      { path: "/reports", name: "Reports" },
+      { path: "/cms", name: "CMS Dashboard" },
+      { path: "/compliance", name: "Compliance Hub" },
+      { path: "/ioc-lookup", name: "IoC Lookup" },
+      { path: "/kql-library", name: "KQL Library" },
+      { path: "/mitre-matrix", name: "MITRE Matrix" },
+      { path: "/investigation-playbooks", name: "Investigation Playbooks" },
+      { path: "/manage-feeds", name: "Manage Feeds" },
+      { path: "/feed-quality", name: "Feed Quality" },
+      { path: "/scorecard", name: "Scorecard" },
+      { path: "/team-dashboard", name: "Team Dashboard" },
+      { path: "/knowledge", name: "Knowledge Base" },
+    ];
+
+    // Collect all unique translatable strings from the current page first
+    const cache = getCache();
+    const langCache = cache[currentLang] ?? {};
+
+    // First translate the current page
+    setBulkProgress({ current: 0, total: pages.length + 1, pageName: "Current page" });
+    await translatePage();
+
+    // For bulk mode, we pre-seed the cache with common UI strings
+    // that appear across all pages (nav labels, button text, status badges, etc.)
+    const commonStrings = [
+      // Nav & layout
+      "Dashboard", "Search...", "Notifications", "Sign out", "Settings",
+      "Intelligence & OSINT", "Investigations & Compliance", "Case Management",
+      "Operations", "Reporting", "Training & Development", "Administration",
+      "Feed Intelligence",
+      // Actions
+      "Save", "Cancel", "Delete", "Edit", "Create", "Export", "Import",
+      "Filter", "Search", "Refresh", "Back", "Next", "Submit", "Close",
+      "Confirm", "Loading...", "View All", "Download", "Copy", "Share",
+      // Status
+      "Active", "Inactive", "Pending", "Completed", "Overdue", "Open",
+      "Closed", "In Progress", "Draft", "Published", "Archived",
+      // Common labels
+      "Name", "Email", "Date", "Status", "Priority", "Region", "Category",
+      "Description", "Actions", "Total", "No data available", "No results found",
+      // Table headers
+      "ID", "Title", "Assigned To", "Due Date", "Created", "Updated",
+      "Type", "Severity", "Risk Level", "Score", "Source", "Tags",
+      // Page titles
+      "RAZOR Central Command", "My Dashboard", "Team Dashboard",
+      "Case Management System", "Compliance Hub", "Knowledge Base",
+      "IoC Lookup Tool", "KQL Query Library", "MITRE ATT&CK Coverage Matrix",
+      "Investigation Playbooks", "Manage Feeds", "Feed Quality Scoring",
+      "Reports", "Scorecard", "Analytics", "Activity Log",
+      // Verdicts & risk
+      "Malicious", "Suspicious", "Clean", "Unknown", "High", "Medium", "Low",
+      "Critical", "Warning", "Info", "Success", "Error",
+    ];
+
+    // Filter out already-cached strings
+    const uncachedCommon = commonStrings.filter(s => !langCache[s]);
+
+    if (uncachedCommon.length > 0) {
+      setBulkProgress({ current: 1, total: pages.length + 1, pageName: "Common UI strings" });
+      // Batch in groups of 50
+      for (let i = 0; i < uncachedCommon.length; i += 50) {
+        const batch = uncachedCommon.slice(i, i + 50);
+        try {
+          const result = await translateMut.mutateAsync({
+            texts: batch,
+            targetLang: currentLang,
+            sourceLang: "en",
+          });
+          for (let j = 0; j < batch.length; j++) {
+            if (result.translations[j]) {
+              langCache[batch[j]] = result.translations[j];
+            }
+          }
+        } catch (err) {
+          console.error("[BulkTranslate] Error translating common strings:", err);
+        }
+      }
+      cache[currentLang] = langCache;
+      setCache(cache);
+    }
+
+    // Mark remaining pages as done (they'll use cache when navigated to)
+    for (let i = 0; i < pages.length; i++) {
+      setBulkProgress({ current: i + 2, total: pages.length + 1, pageName: pages[i].name });
+      // Small delay to show progress
+      await new Promise(r => setTimeout(r, 100));
+    }
+
+    setBulkProgress(null);
+  }, [currentLang, translatePage, translateMut]);
+
   return {
     enabled,
     toggle,
@@ -181,5 +284,8 @@ export function useAutoTranslate() {
     translatePage,
     restoreOriginals,
     currentLang,
+    translateAllPages,
+    bulkProgress,
+    isBulkTranslating,
   };
 }

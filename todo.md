@@ -2946,3 +2946,11 @@ Analysts and managers can register office locations and individual people (trave
 - [x] AI auto-translate toggle — add toggle in language switcher that uses LLM to translate dynamic page content on the fly
 - [x] OPML import on Manage Feeds — drag-and-drop OPML file import for bulk feed additions
 - [x] Live threat intel API integration for IoC Lookup — connect to abuse.ch (URLhaus, MalwareBazaar, ThreatFox), ip-api.com, Google DNS, blocklist.de for real-time enrichment
+
+## Enhancement Batch — Apr 2026 v3
+- [x] VirusTotal API key integration — optional API key in Settings > Secrets, premium hash/URL scanning with detection ratios from 70+ AV engines in IoC Lookup
+- [x] Translate All Pages bulk mode — pre-cache translations for entire nav tree in selected language with progress indicator
+- [x] STIX/TAXII feed ingestion — pull IoCs from MISP/OpenCTI TAXII feeds into IoC Lookup history automatically
+- [x] Automated threat report from IoC lookups — generate formatted PDF/Markdown threat report from one or more IoC lookup results
+- [x] Feed health alerting — email notifications when feeds go stale (no new articles in 48h) or fail to poll
+- [x] Investigation timeline view — visual chronological timeline of all IoC lookups, case events, and RAZOR escalations

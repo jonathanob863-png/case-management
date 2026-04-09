@@ -647,6 +647,198 @@ For each feed, determine the best monitor and region based on the feed name, URL
         monitorCount: grouped.size,
       };
     }),
+
+  // ── Feed Health Alerting ────────────────────────────────────────────────────
+
+  // Get/update alert configuration
+  alertConfigGet: protectedProcedure.query(async () => {
+    const rows = await rawQuery(
+      `SELECT * FROM feed_alert_config ORDER BY id DESC LIMIT 1`
+    ) as any[];
+    if (rows.length === 0) {
+      return {
+        enabled: false,
+        staleThresholdHours: 24,
+        errorThreshold: 3,
+        qualityScoreThreshold: 40,
+        notifyOnStale: true,
+        notifyOnError: true,
+        notifyOnQualityDrop: true,
+        digestMode: "immediate" as const,
+        lastDigestAt: null as number | null,
+      };
+    }
+    const c = rows[0];
+    return {
+      enabled: !!c.enabled,
+      staleThresholdHours: c.stale_threshold_hours ?? 24,
+      errorThreshold: c.error_threshold ?? 3,
+      qualityScoreThreshold: c.quality_score_threshold ?? 40,
+      notifyOnStale: !!c.notify_on_stale,
+      notifyOnError: !!c.notify_on_error,
+      notifyOnQualityDrop: !!c.notify_on_quality_drop,
+      digestMode: (c.digest_mode ?? "immediate") as "immediate" | "daily" | "weekly",
+      lastDigestAt: c.last_digest_at ? Number(c.last_digest_at) : null,
+    };
+  }),
+
+  alertConfigUpdate: protectedProcedure
+    .input(z.object({
+      enabled: z.boolean(),
+      staleThresholdHours: z.number().min(1).max(168).default(24),
+      errorThreshold: z.number().min(1).max(50).default(3),
+      qualityScoreThreshold: z.number().min(0).max(100).default(40),
+      notifyOnStale: z.boolean().default(true),
+      notifyOnError: z.boolean().default(true),
+      notifyOnQualityDrop: z.boolean().default(true),
+      digestMode: z.enum(["immediate", "daily", "weekly"]).default("immediate"),
+    }))
+    .mutation(async ({ input }) => {
+      // Upsert config (single row)
+      await rawExecute(`DELETE FROM feed_alert_config`);
+      await rawExecute(
+        `INSERT INTO feed_alert_config (enabled, stale_threshold_hours, error_threshold, quality_score_threshold, notify_on_stale, notify_on_error, notify_on_quality_drop, digest_mode, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [input.enabled ? 1 : 0, input.staleThresholdHours, input.errorThreshold, input.qualityScoreThreshold,
+         input.notifyOnStale ? 1 : 0, input.notifyOnError ? 1 : 0, input.notifyOnQualityDrop ? 1 : 0,
+         input.digestMode, Date.now()]
+      );
+      return { success: true };
+    }),
+
+  // Get alert history
+  alertHistoryGet: protectedProcedure
+    .input(z.object({ limit: z.number().min(1).max(200).default(50) }).optional())
+    .query(async ({ input }) => {
+      const limit = input?.limit ?? 50;
+      const rows = await rawQuery(
+        `SELECT * FROM feed_alert_history ORDER BY created_at DESC LIMIT ?`,
+        [limit]
+      ) as any[];
+      return rows.map((r: any) => ({
+        id: r.id,
+        alertType: r.alert_type,
+        feedId: r.feed_id,
+        feedName: r.feed_name,
+        message: r.message,
+        severity: r.severity,
+        acknowledged: !!r.acknowledged,
+        createdAt: Number(r.created_at),
+      }));
+    }),
+
+  // Acknowledge an alert
+  alertAcknowledge: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      await rawExecute(`UPDATE feed_alert_history SET acknowledged = 1 WHERE id = ?`, [input.id]);
+      return { success: true };
+    }),
+
+  // Run health check scan — checks all feeds and generates alerts
+  alertRunScan: protectedProcedure.mutation(async () => {
+    // Get config
+    const configRows = await rawQuery(`SELECT * FROM feed_alert_config LIMIT 1`) as any[];
+    const config = configRows[0] ?? { enabled: 0, stale_threshold_hours: 24, error_threshold: 3, quality_score_threshold: 40, notify_on_stale: 1, notify_on_error: 1, notify_on_quality_drop: 1 };
+
+    if (!config.enabled) return { scanned: 0, alerts: 0, message: "Alerting is disabled" };
+
+    const feeds = await rawQuery(`SELECT * FROM rss_feed_sources WHERE is_active = 1`) as any[];
+    const now = Date.now();
+    const staleMs = (config.stale_threshold_hours ?? 24) * 60 * 60 * 1000;
+    const alerts: Array<{ alertType: string; feedId: number; feedName: string; message: string; severity: string }> = [];
+
+    for (const feed of feeds) {
+      // Check stale
+      if (config.notify_on_stale) {
+        const lastPoll = feed.last_polled_at ? new Date(feed.last_polled_at).getTime() : 0;
+        if (lastPoll > 0 && (now - lastPoll) > staleMs) {
+          alerts.push({
+            alertType: "stale",
+            feedId: feed.id,
+            feedName: feed.name,
+            message: `Feed has not been polled for ${Math.round((now - lastPoll) / 3600000)}h (threshold: ${config.stale_threshold_hours}h)`,
+            severity: "warning",
+          });
+        }
+      }
+
+      // Check errors
+      if (config.notify_on_error && (feed.error_count ?? 0) >= (config.error_threshold ?? 3)) {
+        alerts.push({
+          alertType: "error",
+          feedId: feed.id,
+          feedName: feed.name,
+          message: `Feed has ${feed.error_count} consecutive errors (threshold: ${config.error_threshold}). Last error: ${feed.last_error || "unknown"}`,
+          severity: "critical",
+        });
+      }
+    }
+
+    // Check quality scores
+    if (config.notify_on_quality_drop) {
+      const qualityRows = await rawQuery(
+        `SELECT s.id, s.name, COUNT(e.id) as article_count,
+                MAX(e.published_at) as latest_article
+         FROM rss_feed_sources s
+         LEFT JOIN razor_osint_entries e ON e.source_id = s.id AND e.published_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+         WHERE s.is_active = 1
+         GROUP BY s.id, s.name`
+      ) as any[];
+
+      for (const row of qualityRows) {
+        const articleCount = Number(row.article_count ?? 0);
+        const latestArticle = row.latest_article ? new Date(row.latest_article).getTime() : 0;
+        // Simple quality score: frequency (0-40) + freshness (0-30) + reliability (0-30)
+        const freqScore = Math.min(40, articleCount * 4);
+        const freshScore = latestArticle > 0 ? Math.max(0, 30 - Math.floor((now - latestArticle) / 86400000) * 5) : 0;
+        const reliabilityScore = 30; // assume reliable if active
+        const totalScore = freqScore + freshScore + reliabilityScore;
+
+        if (totalScore < (config.quality_score_threshold ?? 40)) {
+          alerts.push({
+            alertType: "quality_drop",
+            feedId: row.id,
+            feedName: row.name,
+            message: `Feed quality score dropped to ${totalScore}/100 (threshold: ${config.quality_score_threshold}). ${articleCount} articles in last 7 days.`,
+            severity: totalScore < 20 ? "critical" : "warning",
+          });
+        }
+      }
+    }
+
+    // Store alerts
+    for (const alert of alerts) {
+      // Avoid duplicate alerts within 24h
+      const existing = await rawQuery(
+        `SELECT id FROM feed_alert_history WHERE alert_type = ? AND feed_id = ? AND created_at > ? LIMIT 1`,
+        [alert.alertType, alert.feedId, now - 86400000]
+      ) as any[];
+      if (existing.length === 0) {
+        await rawExecute(
+          `INSERT INTO feed_alert_history (alert_type, feed_id, feed_name, message, severity, acknowledged, created_at)
+           VALUES (?, ?, ?, ?, ?, 0, ?)`,
+          [alert.alertType, alert.feedId, alert.feedName, alert.message, alert.severity, now]
+        );
+      }
+    }
+
+    // Send notification if there are new alerts
+    if (alerts.length > 0) {
+      try {
+        const { notifyOwner } = await import("../_core/notification.js");
+        const alertList = alerts.map(a => `[${a.severity.toUpperCase()}] ${a.feedName}: ${a.message}`).join("\n");
+        await notifyOwner({
+          title: `Feed Health Alert: ${alerts.length} issue${alerts.length > 1 ? "s" : ""} detected`,
+          content: `Feed health scan completed. ${alerts.length} alert${alerts.length > 1 ? "s" : ""} generated:\n\n${alertList}`,
+        });
+      } catch (e) {
+        console.error("[FeedAlert] Failed to notify owner:", e);
+      }
+    }
+
+    return { scanned: feeds.length, alerts: alerts.length, details: alerts };
+  }),
 });
 
 // ── OPML Parser Helper ──────────────────────────────────────────────────────

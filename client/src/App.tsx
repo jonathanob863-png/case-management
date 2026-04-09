@@ -170,6 +170,10 @@ const KqlQueryLibrary = lazy(() => import("./pages/KqlQueryLibrary"));
 const MitreMatrix = lazy(() => import("./pages/MitreMatrix"));
 const IocLookup = lazy(() => import("./pages/IocLookup"));
 const InvestigationPlaybooks = lazy(() => import("./pages/InvestigationPlaybooks"));
+const StixFeedManager = lazy(() => import("./pages/StixFeedManager"));
+const ThreatReports = lazy(() => import("./pages/ThreatReports"));
+const FeedAlertSettings = lazy(() => import("./pages/FeedAlertSettings"));
+const InvestigationTimeline = lazy(() => import("./pages/InvestigationTimeline"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -205,6 +209,10 @@ function AuthenticatedApp() {
           <Route path={"/mitre-matrix"} component={MitreMatrix} />
           <Route path={"/ioc-lookup"} component={IocLookup} />
           <Route path={"/investigation-playbooks"} component={InvestigationPlaybooks} />
+          <Route path={"/stix-feeds"} component={StixFeedManager} />
+          <Route path={"/threat-reports"} component={ThreatReports} />
+          <Route path={"/feed-alerts"} component={FeedAlertSettings} />
+          <Route path={"/investigation-timeline"} component={InvestigationTimeline} />
           <Route path={"/my-dashboard"} component={MyDashboard} />
           <Route path={"/intel-collection-plan"} component={IntelCollectionPlan} />
           <Route path={"/country-risk-assessment"} component={CountryRiskAssessment} />

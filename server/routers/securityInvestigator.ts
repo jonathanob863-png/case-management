@@ -861,6 +861,138 @@ export const securityInvestigatorRouter = router({
         );
       }
 
+      // VirusTotal enrichment (optional — requires VIRUSTOTAL_API_KEY env var)
+      const vtApiKey = process.env.VIRUSTOTAL_API_KEY ?? "";
+      if (vtApiKey) {
+        // IP lookup
+        if (input.indicatorType === "ip") {
+          enrichmentPromises.push(
+            fetch(`https://www.virustotal.com/api/v3/ip_addresses/${encodeURIComponent(input.indicator)}`, {
+              headers: { "x-apikey": vtApiKey },
+            })
+              .then(r => r.json())
+              .then(data => {
+                if (data.data?.attributes) {
+                  const attrs = data.data.attributes;
+                  const stats = attrs.last_analysis_stats ?? {};
+                  enrichment.virusTotal = {
+                    detections: stats.malicious ?? 0,
+                    undetected: stats.undetected ?? 0,
+                    harmless: stats.harmless ?? 0,
+                    suspicious: stats.suspicious ?? 0,
+                    totalEngines: (stats.malicious ?? 0) + (stats.undetected ?? 0) + (stats.harmless ?? 0) + (stats.suspicious ?? 0),
+                    reputation: attrs.reputation ?? 0,
+                    asOwner: attrs.as_owner ?? "",
+                    country: attrs.country ?? "",
+                    network: attrs.network ?? "",
+                    lastAnalysisDate: attrs.last_analysis_date ? new Date(attrs.last_analysis_date * 1000).toISOString() : null,
+                    tags: attrs.tags ?? [],
+                  };
+                  enrichmentSources.push("VirusTotal");
+                }
+              })
+              .catch(() => {})
+          );
+        }
+
+        // Domain lookup
+        if (input.indicatorType === "domain") {
+          enrichmentPromises.push(
+            fetch(`https://www.virustotal.com/api/v3/domains/${encodeURIComponent(input.indicator)}`, {
+              headers: { "x-apikey": vtApiKey },
+            })
+              .then(r => r.json())
+              .then(data => {
+                if (data.data?.attributes) {
+                  const attrs = data.data.attributes;
+                  const stats = attrs.last_analysis_stats ?? {};
+                  enrichment.virusTotal = {
+                    detections: stats.malicious ?? 0,
+                    undetected: stats.undetected ?? 0,
+                    harmless: stats.harmless ?? 0,
+                    suspicious: stats.suspicious ?? 0,
+                    totalEngines: (stats.malicious ?? 0) + (stats.undetected ?? 0) + (stats.harmless ?? 0) + (stats.suspicious ?? 0),
+                    reputation: attrs.reputation ?? 0,
+                    registrar: attrs.registrar ?? "",
+                    creationDate: attrs.creation_date ? new Date(attrs.creation_date * 1000).toISOString() : null,
+                    lastAnalysisDate: attrs.last_analysis_date ? new Date(attrs.last_analysis_date * 1000).toISOString() : null,
+                    categories: attrs.categories ?? {},
+                    tags: attrs.tags ?? [],
+                  };
+                  enrichmentSources.push("VirusTotal");
+                }
+              })
+              .catch(() => {})
+          );
+        }
+
+        // URL lookup (submit for scan then get report)
+        if (input.indicatorType === "url") {
+          const urlId = Buffer.from(input.indicator).toString("base64url");
+          enrichmentPromises.push(
+            fetch(`https://www.virustotal.com/api/v3/urls/${urlId}`, {
+              headers: { "x-apikey": vtApiKey },
+            })
+              .then(r => r.json())
+              .then(data => {
+                if (data.data?.attributes) {
+                  const attrs = data.data.attributes;
+                  const stats = attrs.last_analysis_stats ?? {};
+                  enrichment.virusTotal = {
+                    detections: stats.malicious ?? 0,
+                    undetected: stats.undetected ?? 0,
+                    harmless: stats.harmless ?? 0,
+                    suspicious: stats.suspicious ?? 0,
+                    totalEngines: (stats.malicious ?? 0) + (stats.undetected ?? 0) + (stats.harmless ?? 0) + (stats.suspicious ?? 0),
+                    reputation: attrs.reputation ?? 0,
+                    lastAnalysisDate: attrs.last_analysis_date ? new Date(attrs.last_analysis_date * 1000).toISOString() : null,
+                    categories: attrs.categories ?? {},
+                    tags: attrs.tags ?? [],
+                    lastFinalUrl: attrs.last_final_url ?? "",
+                  };
+                  enrichmentSources.push("VirusTotal");
+                }
+              })
+              .catch(() => {})
+          );
+        }
+
+        // Hash lookup (file report)
+        if (input.indicatorType === "hash") {
+          enrichmentPromises.push(
+            fetch(`https://www.virustotal.com/api/v3/files/${encodeURIComponent(input.indicator)}`, {
+              headers: { "x-apikey": vtApiKey },
+            })
+              .then(r => r.json())
+              .then(data => {
+                if (data.data?.attributes) {
+                  const attrs = data.data.attributes;
+                  const stats = attrs.last_analysis_stats ?? {};
+                  enrichment.virusTotal = {
+                    detections: stats.malicious ?? 0,
+                    undetected: stats.undetected ?? 0,
+                    harmless: stats.harmless ?? 0,
+                    suspicious: stats.suspicious ?? 0,
+                    totalEngines: (stats.malicious ?? 0) + (stats.undetected ?? 0) + (stats.harmless ?? 0) + (stats.suspicious ?? 0),
+                    reputation: attrs.reputation ?? 0,
+                    fileName: attrs.meaningful_name ?? attrs.names?.[0] ?? "",
+                    fileType: attrs.type_description ?? "",
+                    fileSize: attrs.size ?? 0,
+                    sha256: attrs.sha256 ?? "",
+                    md5: attrs.md5 ?? "",
+                    firstSubmission: attrs.first_submission_date ? new Date(attrs.first_submission_date * 1000).toISOString() : null,
+                    lastAnalysisDate: attrs.last_analysis_date ? new Date(attrs.last_analysis_date * 1000).toISOString() : null,
+                    tags: attrs.tags ?? [],
+                    popularThreatClassification: attrs.popular_threat_classification?.suggested_threat_label ?? "",
+                  };
+                  enrichmentSources.push("VirusTotal");
+                }
+              })
+              .catch(() => {})
+          );
+        }
+      }
+
       // ThreatFox lookup for all types
       enrichmentPromises.push(
         fetch(`https://threatfox-api.abuse.ch/api/v1/`, {
@@ -952,7 +1084,7 @@ Return your analysis as JSON with this structure:
 
       let aiResult: any = {};
       try {
-        aiResult = JSON.parse(llmResponse.choices?.[0]?.message?.content ?? "{}");
+        aiResult = JSON.parse(String(llmResponse.choices?.[0]?.message?.content ?? "{}"));
       } catch { aiResult = { verdict: "unknown", confidenceScore: 0, summary: "Analysis failed", analysis: "", riskFactors: [], recommendations: [], relatedMitre: [], knownAssociations: "" }; }
 
       // Attach enrichment metadata to the result
@@ -1089,4 +1221,503 @@ Return your analysis as JSON with this structure:
     const total = rows.reduce((s: number, r: any) => s + Number(r.count), 0);
     return { byCategory: rows, total };
   }),
+
+  // ─── STIX/TAXII Feed Ingestion ──────────────────────────────────────────────
+
+  stixFeedList: protectedProcedure.query(async ({ ctx }) => {
+    await ensureStixTables();
+    const tid = ctx.user.tenantId ?? 1;
+    const feeds = await rawQuery<any>(
+      `SELECT * FROM stix_feeds WHERE tenantId = ? ORDER BY createdAt DESC`,
+      [tid]
+    );
+    return feeds.map((f: any) => ({
+      ...f,
+      lastIocCount: Number(f.lastIocCount ?? 0),
+      totalIngested: Number(f.totalIngested ?? 0),
+      enabled: Boolean(f.enabled),
+    }));
+  }),
+
+  stixFeedAdd: protectedProcedure
+    .input(z.object({
+      name: z.string().min(1).max(256),
+      feedUrl: z.string().url(),
+      feedType: z.enum(["taxii2", "stix_bundle", "misp_json", "csv_ioc"]),
+      collectionId: z.string().optional(),
+      apiKey: z.string().optional(),
+      pollIntervalMinutes: z.number().min(5).max(1440).default(60),
+      autoImport: z.boolean().default(true),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      await ensureStixTables();
+      const tid = ctx.user.tenantId ?? 1;
+      const now = Date.now();
+      await rawExecuteScoped(
+        `INSERT INTO stix_feeds (name, feedUrl, feedType, collectionId, apiKey, pollIntervalMinutes, autoImport, enabled, lastIocCount, totalIngested, tenantId, createdAt, updatedAt)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 1, 0, 0, ?, ?, ?)`,
+        [input.name, input.feedUrl, input.feedType, input.collectionId ?? "", input.apiKey ?? "", input.pollIntervalMinutes, input.autoImport ? 1 : 0, now, now],
+        tid
+      );
+      return { success: true };
+    }),
+
+  stixFeedDelete: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ ctx, input }) => {
+      await ensureStixTables();
+      const tid = ctx.user.tenantId ?? 1;
+      await rawExecuteScoped(
+        `DELETE FROM stix_feeds WHERE id = ? AND tenantId = ?`,
+        [input.id],
+        tid
+      );
+      return { success: true };
+    }),
+
+  stixFeedToggle: protectedProcedure
+    .input(z.object({ id: z.number(), enabled: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      await ensureStixTables();
+      const tid = ctx.user.tenantId ?? 1;
+      await rawExecuteScoped(
+        `UPDATE stix_feeds SET enabled = ?, updatedAt = ? WHERE id = ? AND tenantId = ?`,
+        [input.enabled ? 1 : 0, Date.now(), input.id],
+        tid
+      );
+      return { success: true };
+    }),
+
+  stixFeedPollNow: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ ctx, input }) => {
+      await ensureStixTables();
+      const tid = ctx.user.tenantId ?? 1;
+      const [feed] = await rawQuery<any>(
+        `SELECT * FROM stix_feeds WHERE id = ? AND tenantId = ?`,
+        [input.id, tid]
+      );
+      if (!feed) throw new TRPCError({ code: "NOT_FOUND", message: "Feed not found" });
+
+      // Attempt to fetch the feed
+      let iocs: Array<{ type: string; value: string; confidence: number; tags: string[]; source: string }> = [];
+      try {
+        const headers: Record<string, string> = { "Accept": "application/json" };
+        if (feed.apiKey) headers["Authorization"] = `Bearer ${feed.apiKey}`;
+
+        const resp = await Promise.race([
+          fetch(feed.feedUrl, { headers }),
+          new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout")), 15000)),
+        ]);
+        const data = await resp.json();
+
+        // Parse based on feed type
+        if (feed.feedType === "stix_bundle" && data.objects) {
+          for (const obj of data.objects) {
+            if (obj.type === "indicator" && obj.pattern) {
+              const patternMatch = obj.pattern.match(/\[([a-z-]+):value\s*=\s*'([^']+)'\]/);
+              if (patternMatch) {
+                const stixType = patternMatch[1];
+                const value = patternMatch[2];
+                const typeMap: Record<string, string> = {
+                  "ipv4-addr": "ip", "ipv6-addr": "ip", "domain-name": "domain",
+                  "url": "url", "file": "hash", "email-addr": "email",
+                };
+                iocs.push({
+                  type: typeMap[stixType] ?? "unknown",
+                  value,
+                  confidence: obj.confidence ?? 50,
+                  tags: obj.labels ?? [],
+                  source: feed.name,
+                });
+              }
+            }
+          }
+        } else if (feed.feedType === "misp_json" && data.Event) {
+          const attrs = data.Event.Attribute ?? data.Event?.attributes ?? [];
+          for (const attr of attrs) {
+            const typeMap: Record<string, string> = {
+              "ip-src": "ip", "ip-dst": "ip", "domain": "domain",
+              "url": "url", "md5": "hash", "sha256": "hash", "sha1": "hash",
+              "email-src": "email",
+            };
+            if (typeMap[attr.type]) {
+              iocs.push({
+                type: typeMap[attr.type],
+                value: attr.value,
+                confidence: 70,
+                tags: attr.Tag?.map((t: any) => t.name) ?? [],
+                source: feed.name,
+              });
+            }
+          }
+        } else if (feed.feedType === "csv_ioc") {
+          // Try to parse as CSV text
+          const text = typeof data === "string" ? data : JSON.stringify(data);
+          const lines = text.split("\n").filter((l: string) => l.trim() && !l.startsWith("#"));
+          for (const line of lines.slice(0, 500)) {
+            const val = line.split(",")[0]?.trim();
+            if (!val) continue;
+            let iocType = "unknown";
+            if (/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(val)) iocType = "ip";
+            else if (/^[a-f0-9]{32,64}$/i.test(val)) iocType = "hash";
+            else if (val.includes(".") && !val.includes("/")) iocType = "domain";
+            else if (val.startsWith("http")) iocType = "url";
+            if (iocType !== "unknown") {
+              iocs.push({ type: iocType, value: val, confidence: 50, tags: [], source: feed.name });
+            }
+          }
+        } else if (feed.feedType === "taxii2") {
+          // TAXII 2.x collection endpoint
+          const objects = data.objects ?? [];
+          for (const obj of objects) {
+            if (obj.type === "indicator" && obj.pattern) {
+              const pm = obj.pattern.match(/\[([a-z-]+):value\s*=\s*'([^']+)'\]/);
+              if (pm) {
+                const typeMap: Record<string, string> = {
+                  "ipv4-addr": "ip", "domain-name": "domain", "url": "url", "file": "hash",
+                };
+                iocs.push({
+                  type: typeMap[pm[1]] ?? "unknown",
+                  value: pm[2],
+                  confidence: obj.confidence ?? 50,
+                  tags: obj.labels ?? [],
+                  source: feed.name,
+                });
+              }
+            }
+          }
+        }
+      } catch (err: any) {
+        // Update feed with error
+        await rawExecuteScoped(
+          `UPDATE stix_feeds SET lastError = ?, lastPolledAt = ?, updatedAt = ? WHERE id = ? AND tenantId = ?`,
+          [err.message ?? "Fetch failed", Date.now(), Date.now(), input.id],
+          tid
+        );
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: `Feed poll failed: ${err.message}` });
+      }
+
+      // Store IoCs in ioc_lookups table for cross-referencing
+      const now = Date.now();
+      let imported = 0;
+      for (const ioc of iocs.slice(0, 1000)) {
+        try {
+          await rawExecuteScoped(
+            `INSERT IGNORE INTO ioc_lookups (indicator, indicatorType, verdict, confidenceScore, analysis, enrichment, enrichmentSources, riskFactors, recommendations, mitreIds, tenantId, createdAt)
+             VALUES (?, ?, 'unknown', ?, ?, '{}', ?, '[]', '[]', '[]', ?, ?)`,
+            [ioc.value, ioc.type, ioc.confidence, `Imported from STIX/TAXII feed: ${ioc.source}. Tags: ${ioc.tags.join(", ") || "none"}`, JSON.stringify([ioc.source]), now],
+            tid
+          );
+          imported++;
+        } catch {}
+      }
+
+      // Update feed stats
+      await rawExecuteScoped(
+        `UPDATE stix_feeds SET lastIocCount = ?, totalIngested = totalIngested + ?, lastPolledAt = ?, lastError = NULL, updatedAt = ? WHERE id = ? AND tenantId = ?`,
+        [iocs.length, imported, now, now, input.id],
+        tid
+      );
+
+      return { success: true, totalParsed: iocs.length, imported, feedName: feed.name };
+    }),
+
+  // ─── Automated Threat Report ────────────────────────────────────────────────
+
+  threatReportGenerate: protectedProcedure
+    .input(z.object({
+      title: z.string().min(1).max(256),
+      iocIds: z.array(z.number()).min(1).max(50),
+      includeEnrichment: z.boolean().default(true),
+      includeRecommendations: z.boolean().default(true),
+      format: z.enum(["executive", "technical", "full"]).default("full"),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      await ensureSecurityInvestigatorTables();
+      const tid = ctx.user.tenantId ?? 1;
+
+      // Fetch the selected IoC lookups
+      const placeholders = input.iocIds.map(() => "?").join(",");
+      const iocs = await rawQuery<any>(
+        `SELECT * FROM ioc_lookups WHERE id IN (${placeholders}) AND tenantId = ?`,
+        [...input.iocIds, tid]
+      );
+
+      if (iocs.length === 0) throw new TRPCError({ code: "NOT_FOUND", message: "No IoC lookups found" });
+
+      // Build context for the LLM
+      const iocSummaries = iocs.map((ioc: any) => {
+        let enrichment = {};
+        try { enrichment = JSON.parse(ioc.enrichment || "{}"); } catch {}
+        let riskFactors: string[] = [];
+        try { riskFactors = JSON.parse(ioc.riskFactors || "[]"); } catch {}
+        let recommendations: string[] = [];
+        try { recommendations = JSON.parse(ioc.recommendations || "[]"); } catch {}
+        let mitreIds: string[] = [];
+        try { mitreIds = JSON.parse(ioc.mitreIds || "[]"); } catch {}
+
+        return {
+          indicator: ioc.indicator,
+          type: ioc.indicatorType,
+          verdict: ioc.verdict,
+          confidence: ioc.confidenceScore,
+          analysis: ioc.analysis,
+          enrichment: input.includeEnrichment ? enrichment : undefined,
+          riskFactors: input.includeRecommendations ? riskFactors : undefined,
+          recommendations: input.includeRecommendations ? recommendations : undefined,
+          mitreIds,
+          lookupDate: new Date(Number(ioc.createdAt)).toISOString(),
+        };
+      });
+
+      const formatInstructions: Record<string, string> = {
+        executive: "Write a concise executive summary (1-2 pages) suitable for C-suite leadership. Focus on business impact, risk level, and high-level recommendations. Avoid technical jargon.",
+        technical: "Write a detailed technical report suitable for SOC analysts and incident responders. Include IoC details, MITRE ATT&CK mappings, enrichment data, detection signatures, and remediation steps.",
+        full: "Write a comprehensive threat intelligence report with both executive summary and technical details. Include sections for: Executive Summary, Threat Overview, IoC Analysis, MITRE ATT&CK Mapping, Enrichment Data, Risk Assessment, Recommendations, and Appendix.",
+      };
+
+      const resp = await invokeLLM({
+        messages: [
+          {
+            role: "system",
+            content: `You are a senior threat intelligence analyst generating a professional threat report.
+${formatInstructions[input.format]}
+
+Format the report in Markdown with clear sections, tables where appropriate, and actionable intelligence.
+Include a threat severity rating (Critical/High/Medium/Low) based on the aggregate findings.
+Date the report as: ${new Date().toISOString().split("T")[0]}
+Report title: ${input.title}`,
+          },
+          {
+            role: "user",
+            content: `Generate a threat report based on these ${iocs.length} IoC analyses:\n\n${JSON.stringify(iocSummaries, null, 2)}`,
+          },
+        ],
+      });
+
+      const reportContent = resp.choices?.[0]?.message?.content ?? "Report generation failed.";
+
+      // Save the report
+      const now = Date.now();
+      const reportId = `TR-${now}-${Math.random().toString(36).slice(2, 8)}`;
+      await ensureThreatReportTable();
+      await rawExecuteScoped(
+        `INSERT INTO threat_reports (reportId, title, format, content, iocCount, severity, generatedBy, tenantId, createdAt)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [reportId, input.title, input.format, reportContent, iocs.length, "high", ctx.user.name ?? ctx.user.email ?? "analyst", now],
+        tid
+      );
+
+      return { reportId, title: input.title, content: reportContent, iocCount: iocs.length, format: input.format };
+    }),
+
+  threatReportList: protectedProcedure.query(async ({ ctx }) => {
+    await ensureThreatReportTable();
+    const tid = ctx.user.tenantId ?? 1;
+    const reports = await rawQuery<any>(
+      `SELECT id, reportId, title, format, iocCount, severity, generatedBy, createdAt FROM threat_reports WHERE tenantId = ? ORDER BY createdAt DESC LIMIT 50`,
+      [tid]
+    );
+    return reports;
+  }),
+
+  threatReportGet: protectedProcedure
+    .input(z.object({ reportId: z.string() }))
+    .query(async ({ ctx, input }) => {
+      await ensureThreatReportTable();
+      const tid = ctx.user.tenantId ?? 1;
+      const [report] = await rawQuery<any>(
+        `SELECT * FROM threat_reports WHERE reportId = ? AND tenantId = ?`,
+        [input.reportId, tid]
+      );
+      if (!report) throw new TRPCError({ code: "NOT_FOUND", message: "Report not found" });
+      return report;
+    }),
+
+  // ─── Investigation Timeline ─────────────────────────────────────────────────
+
+  timelineGetEvents: protectedProcedure
+    .input(z.object({
+      startDate: z.number().optional(),
+      endDate: z.number().optional(),
+      types: z.array(z.string()).optional(),
+      limit: z.number().min(1).max(500).default(100),
+    }).optional())
+    .query(async ({ ctx, input }) => {
+      await ensureSecurityInvestigatorTables();
+      await ensureThreatReportTable();
+      await ensureStixTables();
+      const tid = ctx.user.tenantId ?? 1;
+      const filters = input ?? {} as { startDate?: number; endDate?: number; types?: string[]; limit?: number };
+      const limit = filters.limit ?? 100;
+
+      // Gather events from multiple sources into a unified timeline
+      const events: Array<{
+        id: string;
+        type: string;
+        title: string;
+        description: string;
+        severity: string;
+        timestamp: number;
+        metadata: Record<string, any>;
+      }> = [];
+
+      // 1. IoC lookups
+      const iocRows = await rawQuery<any>(
+        `SELECT id, indicator, indicatorType, verdict, confidenceScore, createdAt FROM ioc_lookups WHERE tenantId = ? ORDER BY createdAt DESC LIMIT ?`,
+        [tid, limit]
+      );
+      for (const row of iocRows) {
+        const ts = Number(row.createdAt);
+        if (filters.startDate && ts < filters.startDate) continue;
+        if (filters.endDate && ts > filters.endDate) continue;
+        if (filters.types?.length && !filters.types.includes("ioc_lookup")) continue;
+        events.push({
+          id: `ioc-${row.id}`,
+          type: "ioc_lookup",
+          title: `IoC Lookup: ${row.indicator}`,
+          description: `${row.indicatorType.toUpperCase()} indicator analysed — verdict: ${row.verdict} (${row.confidenceScore}% confidence)`,
+          severity: row.verdict === "malicious" ? "critical" : row.verdict === "suspicious" ? "high" : "low",
+          timestamp: ts,
+          metadata: { indicator: row.indicator, indicatorType: row.indicatorType, verdict: row.verdict, confidence: row.confidenceScore },
+        });
+      }
+
+      // 2. Threat reports
+      const reportRows = await rawQuery<any>(
+        `SELECT id, reportId, title, format, iocCount, severity, generatedBy, createdAt FROM threat_reports WHERE tenantId = ? ORDER BY createdAt DESC LIMIT ?`,
+        [tid, limit]
+      );
+      for (const row of reportRows) {
+        const ts = Number(row.createdAt);
+        if (filters.startDate && ts < filters.startDate) continue;
+        if (filters.endDate && ts > filters.endDate) continue;
+        if (filters.types?.length && !filters.types.includes("threat_report")) continue;
+        events.push({
+          id: `report-${row.id}`,
+          type: "threat_report",
+          title: `Report: ${row.title}`,
+          description: `${row.format} threat report generated with ${row.iocCount} IoCs by ${row.generatedBy}`,
+          severity: row.severity ?? "medium",
+          timestamp: ts,
+          metadata: { reportId: row.reportId, format: row.format, iocCount: Number(row.iocCount) },
+        });
+      }
+
+      // 3. STIX feed polls
+      const feedRows = await rawQuery<any>(
+        `SELECT id, name, feedType, lastIocCount, totalIngested, lastPolledAt, lastError FROM stix_feeds WHERE tenantId = ? AND lastPolledAt IS NOT NULL ORDER BY lastPolledAt DESC LIMIT ?`,
+        [tid, limit]
+      );
+      for (const row of feedRows) {
+        const ts = Number(row.lastPolledAt);
+        if (!ts) continue;
+        if (filters.startDate && ts < filters.startDate) continue;
+        if (filters.endDate && ts > filters.endDate) continue;
+        if (filters.types?.length && !filters.types.includes("stix_poll")) continue;
+        events.push({
+          id: `stix-${row.id}-${ts}`,
+          type: "stix_poll",
+          title: `Feed Poll: ${row.name}`,
+          description: row.lastError ? `Poll failed: ${row.lastError}` : `Ingested ${row.lastIocCount} IoCs from ${row.feedType} feed`,
+          severity: row.lastError ? "high" : "low",
+          timestamp: ts,
+          metadata: { feedName: row.name, feedType: row.feedType, iocCount: Number(row.lastIocCount), error: row.lastError },
+        });
+      }
+
+      // 4. MITRE coverage changes
+      const mitreRows = await rawQuery<any>(
+        `SELECT id, techniqueId, techniqueName, tacticId, status, updatedAt FROM mitre_techniques WHERE tenantId = ? AND status != 'not_covered' ORDER BY updatedAt DESC LIMIT ?`,
+        [tid, Math.min(limit, 50)]
+      );
+      for (const row of mitreRows) {
+        const ts = Number(row.updatedAt);
+        if (filters.startDate && ts < filters.startDate) continue;
+        if (filters.endDate && ts > filters.endDate) continue;
+        if (filters.types?.length && !filters.types.includes("mitre_update")) continue;
+        events.push({
+          id: `mitre-${row.id}`,
+          type: "mitre_update",
+          title: `MITRE: ${row.techniqueId} ${row.techniqueName}`,
+          description: `Detection coverage updated to "${row.status}" for ${row.tacticId}`,
+          severity: "info",
+          timestamp: ts,
+          metadata: { techniqueId: row.techniqueId, tacticId: row.tacticId, status: row.status },
+        });
+      }
+
+      // Sort all events by timestamp descending
+      events.sort((a, b) => b.timestamp - a.timestamp);
+      return events.slice(0, limit);
+    }),
+
+  timelineGetStats: protectedProcedure.query(async ({ ctx }) => {
+    await ensureSecurityInvestigatorTables();
+    await ensureThreatReportTable();
+    await ensureStixTables();
+    const tid = ctx.user.tenantId ?? 1;
+    const now = Date.now();
+    const day = 86400000;
+    const week = day * 7;
+
+    const [iocTotal] = await rawQuery<any>(`SELECT COUNT(*) as c FROM ioc_lookups WHERE tenantId = ?`, [tid]);
+    const [iocWeek] = await rawQuery<any>(`SELECT COUNT(*) as c FROM ioc_lookups WHERE tenantId = ? AND createdAt > ?`, [tid, now - week]);
+    const [reportTotal] = await rawQuery<any>(`SELECT COUNT(*) as c FROM threat_reports WHERE tenantId = ?`, [tid]);
+    const [stixTotal] = await rawQuery<any>(`SELECT COUNT(*) as c FROM stix_feeds WHERE tenantId = ?`, [tid]);
+    const [malicious] = await rawQuery<any>(`SELECT COUNT(*) as c FROM ioc_lookups WHERE tenantId = ? AND verdict = 'malicious'`, [tid]);
+
+    return {
+      totalIocLookups: Number(iocTotal?.c ?? 0),
+      iocLookupsThisWeek: Number(iocWeek?.c ?? 0),
+      totalReports: Number(reportTotal?.c ?? 0),
+      totalStixFeeds: Number(stixTotal?.c ?? 0),
+      maliciousIocs: Number(malicious?.c ?? 0),
+    };
+  }),
 });
+
+// ─── STIX Tables ──────────────────────────────────────────────────────────────
+async function ensureStixTables() {
+  await rawExecute(`
+    CREATE TABLE IF NOT EXISTS stix_feeds (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(256) NOT NULL,
+      feedUrl TEXT NOT NULL,
+      feedType ENUM('taxii2','stix_bundle','misp_json','csv_ioc') NOT NULL DEFAULT 'stix_bundle',
+      collectionId VARCHAR(256) DEFAULT '',
+      apiKey VARCHAR(512) DEFAULT '',
+      pollIntervalMinutes INT DEFAULT 60,
+      autoImport TINYINT(1) DEFAULT 1,
+      enabled TINYINT(1) DEFAULT 1,
+      lastIocCount INT DEFAULT 0,
+      totalIngested INT DEFAULT 0,
+      lastPolledAt BIGINT DEFAULT NULL,
+      lastError TEXT DEFAULT NULL,
+      tenantId INT NOT NULL DEFAULT 1,
+      createdAt BIGINT NOT NULL,
+      updatedAt BIGINT NOT NULL,
+      INDEX idx_stix_tenant (tenantId)
+    )
+  `);
+}
+
+// ─── Threat Report Table ──────────────────────────────────────────────────────
+async function ensureThreatReportTable() {
+  await rawExecute(`
+    CREATE TABLE IF NOT EXISTS threat_reports (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      reportId VARCHAR(64) NOT NULL UNIQUE,
+      title VARCHAR(256) NOT NULL,
+      format ENUM('executive','technical','full') NOT NULL DEFAULT 'full',
+      content LONGTEXT NOT NULL,
+      iocCount INT DEFAULT 0,
+      severity VARCHAR(32) DEFAULT 'medium',
+      generatedBy VARCHAR(256) DEFAULT '',
+      tenantId INT NOT NULL DEFAULT 1,
+      createdAt BIGINT NOT NULL,
+      INDEX idx_report_tenant (tenantId)
+    )
+  `);
+}

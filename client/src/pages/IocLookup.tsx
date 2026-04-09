@@ -245,6 +245,74 @@ export default function IocLookup() {
                       <p className="text-sm">{currentResult.enrichment.blocklist.listed ? <span className="text-red-400 font-medium">Listed on blocklist</span> : <span className="text-green-400">Not listed</span>}</p>
                     </div>
                   )}
+
+                  {/* VirusTotal data */}
+                  {currentResult.enrichment.virusTotal && (
+                    <div className={`rounded-lg p-4 border ${
+                      currentResult.enrichment.virusTotal.detections > 5 ? "bg-red-500/5 border-red-500/20" :
+                      currentResult.enrichment.virusTotal.detections > 0 ? "bg-yellow-500/5 border-yellow-500/20" :
+                      "bg-green-500/5 border-green-500/20"
+                    }`}>
+                      <h4 className="text-sm font-medium mb-3 flex items-center gap-1.5">
+                        <Shield className="h-3.5 w-3.5 text-blue-400" /> VirusTotal Analysis
+                      </h4>
+                      {/* Detection ratio bar */}
+                      <div className="mb-3">
+                        <div className="flex items-center justify-between text-sm mb-1">
+                          <span className="font-medium">Detection Ratio</span>
+                          <span className={`font-bold ${
+                            currentResult.enrichment.virusTotal.detections > 5 ? "text-red-400" :
+                            currentResult.enrichment.virusTotal.detections > 0 ? "text-yellow-400" : "text-green-400"
+                          }`}>
+                            {currentResult.enrichment.virusTotal.detections} / {currentResult.enrichment.virusTotal.totalEngines} engines
+                          </span>
+                        </div>
+                        <div className="w-full bg-muted/30 rounded-full h-2.5">
+                          <div
+                            className={`h-2.5 rounded-full ${
+                              currentResult.enrichment.virusTotal.detections > 5 ? "bg-red-500" :
+                              currentResult.enrichment.virusTotal.detections > 0 ? "bg-yellow-500" : "bg-green-500"
+                            }`}
+                            style={{ width: `${currentResult.enrichment.virusTotal.totalEngines > 0 ? (currentResult.enrichment.virusTotal.detections / currentResult.enrichment.virusTotal.totalEngines) * 100 : 0}%` }}
+                          />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm mb-3">
+                        <div className="bg-red-500/10 rounded p-2 text-center">
+                          <div className="text-red-400 font-bold text-lg">{currentResult.enrichment.virusTotal.detections}</div>
+                          <div className="text-xs text-muted-foreground">Malicious</div>
+                        </div>
+                        <div className="bg-yellow-500/10 rounded p-2 text-center">
+                          <div className="text-yellow-400 font-bold text-lg">{currentResult.enrichment.virusTotal.suspicious}</div>
+                          <div className="text-xs text-muted-foreground">Suspicious</div>
+                        </div>
+                        <div className="bg-green-500/10 rounded p-2 text-center">
+                          <div className="text-green-400 font-bold text-lg">{currentResult.enrichment.virusTotal.harmless}</div>
+                          <div className="text-xs text-muted-foreground">Harmless</div>
+                        </div>
+                        <div className="bg-zinc-500/10 rounded p-2 text-center">
+                          <div className="text-zinc-400 font-bold text-lg">{currentResult.enrichment.virusTotal.undetected}</div>
+                          <div className="text-xs text-muted-foreground">Undetected</div>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 text-sm">
+                        <div><span className="text-muted-foreground">Reputation:</span> <span className="font-medium">{currentResult.enrichment.virusTotal.reputation}</span></div>
+                        {currentResult.enrichment.virusTotal.country && <div><span className="text-muted-foreground">Country:</span> <span className="font-medium">{currentResult.enrichment.virusTotal.country}</span></div>}
+                        {currentResult.enrichment.virusTotal.asOwner && <div><span className="text-muted-foreground">AS Owner:</span> <span className="font-medium">{currentResult.enrichment.virusTotal.asOwner}</span></div>}
+                        {currentResult.enrichment.virusTotal.network && <div><span className="text-muted-foreground">Network:</span> <span className="font-mono text-xs">{currentResult.enrichment.virusTotal.network}</span></div>}
+                        {currentResult.enrichment.virusTotal.registrar && <div><span className="text-muted-foreground">Registrar:</span> <span className="font-medium">{currentResult.enrichment.virusTotal.registrar}</span></div>}
+                        {currentResult.enrichment.virusTotal.fileName && <div><span className="text-muted-foreground">File:</span> <span className="font-mono text-xs">{currentResult.enrichment.virusTotal.fileName}</span></div>}
+                        {currentResult.enrichment.virusTotal.fileType && <div><span className="text-muted-foreground">Type:</span> <span className="font-medium">{currentResult.enrichment.virusTotal.fileType}</span></div>}
+                        {currentResult.enrichment.virusTotal.popularThreatClassification && <div><span className="text-muted-foreground">Classification:</span> <Badge className="bg-red-500/20 text-red-400 text-xs">{currentResult.enrichment.virusTotal.popularThreatClassification}</Badge></div>}
+                        {currentResult.enrichment.virusTotal.lastAnalysisDate && <div><span className="text-muted-foreground">Last Scan:</span> <span className="text-xs">{new Date(currentResult.enrichment.virusTotal.lastAnalysisDate).toLocaleDateString()}</span></div>}
+                      </div>
+                      {currentResult.enrichment.virusTotal.tags?.length > 0 && (
+                        <div className="flex gap-1 flex-wrap mt-2">
+                          {currentResult.enrichment.virusTotal.tags.map((t: string) => <Badge key={t} variant="outline" className="text-xs">{t}</Badge>)}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 

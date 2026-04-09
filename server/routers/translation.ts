@@ -54,7 +54,7 @@ Output format (one per line):
         ],
       });
 
-      const rawOutput = resp.choices?.[0]?.message?.content ?? "";
+      const rawOutput = String(resp.choices?.[0]?.message?.content ?? "");
 
       // Parse the numbered output back into an array
       const translations: string[] = new Array(input.texts.length).fill("");
