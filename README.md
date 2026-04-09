@@ -317,6 +317,24 @@ TriveraCore uses **Stripe Checkout** for subscription billing with three pricing
 
 ## Architecture
 
+### Platform Architecture
+
+![Platform Architecture](https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/architecture_a8c165e2.png)
+
+### Investigation Workflow
+
+![Investigation Workflow](https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/investigation-workflow_7e977ea9.png)
+
+### Feed Intelligence Pipeline
+
+![Feed Intelligence Pipeline](https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/feed-intelligence-workflow_ccf296fb.png)
+
+### Data Flow
+
+![Data Flow](https://d2xsxph8kpxj0f.cloudfront.net/310519663363847833/aTi6B8eQvGuGcomgDCQVGo/data-flow_cb5511d1.png)
+
+### Directory Structure
+
 ```
 client/
   src/

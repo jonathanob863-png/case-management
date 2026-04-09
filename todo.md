@@ -2962,3 +2962,15 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Comprehensive README.md — full GitHub README with features, architecture, setup, screenshots
 - [x] Reports — feature inventory, architecture overview, deployment guide
 - [x] Sync to GitHub and save final checkpoint
+
+## README Diagrams & Demo Videos — Apr 2026
+- [x] Upload 4 workflow diagram PNGs to CDN and embed in GitHub README
+- [ ] Record demo videos for new modules (KQL Library, MITRE Matrix, IoC Lookup, Investigation Playbooks, STIX Feeds, Threat Reports, Feed Alerts, Investigation Timeline, Language Switcher, Feed Quality Scoring)
+- [ ] Update Videos page with new module recordings
+- [ ] Save checkpoint and sync to GitHub
+
+## Demo Video Recording (Apr 2026)
+- [x] Record demo videos for 10 new security modules (KQL Library, MITRE Matrix, IoC Lookup, Investigation Playbooks, STIX Feeds, Threat Reports, Feed Alerts, Investigation Timeline, Feed Quality, OPML Import/Export)
+- [x] Upload all 10 demo videos and thumbnails to CDN
+- [x] Add "Security & Threat Intel (NEW)" section to Videos page with all 10 demo videos
+- [x] Videos page now shows 51 total videos across 7 sections
