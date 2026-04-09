@@ -2940,4 +2940,4 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Wire routes, nav items, tests, checkpoint
 
 ## Language Switcher / Translator
-- [ ] Add a language switcher/translator to the site (after security-investigator integration)
+- [x] Add a language switcher/translator to the site (after security-investigator integration)

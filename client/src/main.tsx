@@ -8,6 +8,7 @@ import App from "./App";
 import { DemoGateProvider } from "./components/DemoGate";
 import { SandboxProvider } from "./contexts/SandboxContext";
 import { CurrencyProvider } from "./contexts/CurrencyContext";
+import "./i18n";
 import "./index.css";
 
 const queryClient = new QueryClient();

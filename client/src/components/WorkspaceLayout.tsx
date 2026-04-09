@@ -1,5 +1,6 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { GlobalSearch } from "./GlobalSearch";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { SandboxBanner, SandboxToggle } from "./SandboxBanner";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -924,6 +925,7 @@ function WorkspaceLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
           </div>
 
           <div className="flex items-center gap-2">
+            <LanguageSwitcher />
             <SandboxToggle />
             <GlobalSearch />
             <NotificationBell />
