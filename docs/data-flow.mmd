@@ -1,0 +1,66 @@
+flowchart LR
+    subgraph Ingestion["Data Ingestion"]
+        RSS["RSS Feeds — 303 Sources"]
+        TAXII["STIX/TAXII Feeds"]
+        Manual["Manual Entry"]
+        OPML["OPML Import"]
+        API["External APIs"]
+    end
+
+    subgraph Processing["Processing Layer"]
+        Poll["Polling Engine"]
+        Dedup["Deduplication"]
+        Enrich["Threat Enrichment"]
+        AI["AI Analysis"]
+        Score["Quality Scoring"]
+    end
+
+    subgraph Storage["Storage Layer"]
+        DB["MySQL — 100+ Tables"]
+        S3["S3 File Storage"]
+        Cache["Translation Cache"]
+    end
+
+    subgraph Presentation["Presentation Layer"]
+        RAZOR["RAZOR Central Command"]
+        IoC["IoC Lookup"]
+        Reports["Threat Reports"]
+        Timeline["Investigation Timeline"]
+        Matrix["MITRE Matrix"]
+        Alerts["Feed Alerts"]
+    end
+
+    subgraph Output["Output Channels"]
+        Email["Email Notifications"]
+        Export["OPML / Report Export"]
+        Webhook["Stripe Webhooks"]
+        Notify["Owner Alerts"]
+    end
+
+    RSS --> Poll
+    TAXII --> Poll
+    Manual --> Enrich
+    OPML --> Poll
+    API --> Enrich
+
+    Poll --> Dedup
+    Dedup --> AI
+    AI --> Score
+    Enrich --> AI
+
+    AI --> DB
+    Score --> DB
+    Enrich --> DB
+    Reports --> S3
+
+    DB --> RAZOR
+    DB --> IoC
+    DB --> Reports
+    DB --> Timeline
+    DB --> Matrix
+    DB --> Alerts
+
+    Alerts --> Email
+    Reports --> Export
+    RAZOR --> Notify
+    Alerts --> Notify

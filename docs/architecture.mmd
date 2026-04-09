@@ -1,0 +1,62 @@
+graph TB
+    subgraph Client["Frontend — React 19 + Tailwind 4"]
+        direction TB
+        UI["157 Pages / 80+ Components"]
+        i18n["i18next — 7 Languages"]
+        TRPC_C["tRPC Client + React Query"]
+        Auth_C["useAuth Hook"]
+    end
+
+    subgraph Server["Backend — Express 4 + tRPC 11"]
+        direction TB
+        Router["91 tRPC Routers"]
+        Auth_S["JWT + OAuth 2.0"]
+        LLM["AI Engine — invokeLLM"]
+        Jobs["12 Scheduled Jobs"]
+        Notify["Notification Engine"]
+        Webhook["Stripe Webhooks"]
+    end
+
+    subgraph Data["Data Layer"]
+        direction TB
+        DB["MySQL / TiDB — 100+ Tables"]
+        S3["S3 Storage"]
+        Cache["Translation Cache"]
+    end
+
+    subgraph External["External Services"]
+        direction TB
+        Stripe["Stripe Payments"]
+        Maps["Google Maps API"]
+        ThreatAPIs["Threat Intel APIs"]
+        TAXII["STIX/TAXII Feeds"]
+        VT["VirusTotal API"]
+    end
+
+    subgraph Workspaces["7 Workspaces"]
+        direction LR
+        W1["Core Ops"]
+        W2["Intelligence"]
+        W3["Investigations"]
+        W4["Compliance"]
+        W5["Operations"]
+        W6["Admin"]
+        W7["Marketing"]
+    end
+
+    UI --> TRPC_C
+    TRPC_C --> Router
+    Auth_C --> Auth_S
+    Router --> DB
+    Router --> S3
+    Router --> LLM
+    Router --> Notify
+    Jobs --> DB
+    Jobs --> Notify
+    Webhook --> Router
+    Router --> ThreatAPIs
+    Router --> TAXII
+    Router --> VT
+    Router --> Stripe
+    Router --> Maps
+    Workspaces --> UI

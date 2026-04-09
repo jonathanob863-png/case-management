@@ -25,6 +25,9 @@ const SECTIONS: Section[] = [
   { id: "modules-intel",  label: "Intelligence",         icon: <Globe size={14} /> },
   { id: "modules-ops",    label: "Operations",           icon: <BarChart2 size={14} /> },
   { id: "modules-comp",   label: "Compliance",           icon: <Shield size={14} /> },
+  { id: "modules-inv",    label: "Investigations",       icon: <Search size={14} /> },
+  { id: "modules-feed",   label: "Feed Intelligence",    icon: <Activity size={14} /> },
+  { id: "modules-secinv", label: "Security Investigator", icon: <Shield size={14} /> },
   { id: "modules-plat",   label: "Platform",             icon: <Zap size={14} /> },
   { id: "modules-admin",  label: "Admin",                icon: <Settings size={14} /> },
   { id: "architecture",   label: "Architecture",         icon: <Server size={14} /> },
@@ -188,7 +191,7 @@ export default function PlatformDocs() {
         <P>
           TriveraCore is a full-stack operations platform built for intelligence, compliance, and case management teams.
           It consolidates case tracking, OSINT monitoring, regulatory compliance, financial crime analysis, identity governance,
-          and operational reporting into a single authenticated web application with 76 pages and 37 API routers. Fully self-hostable — all external service dependencies have portable, open-source alternatives.
+          security investigations, feed intelligence, and operational reporting into a single authenticated web application with 157 pages, 91 API routers, and 175 type-safe endpoints. Fully self-hostable — all external service dependencies have portable, open-source alternatives.
         </P>
         <P>
           All modules share a common authentication layer (email+password or OAuth 2.0 / SSO), a notification rules engine, an immutable
@@ -270,6 +273,38 @@ export default function PlatformDocs() {
           { name: "PII Removal", path: "/pii-removal", desc: "PII exposure tracking — AI-powered analysis, per-platform removal requests, and status tracking." },
         ]} />
 
+        {/* Investigations Modules */}
+        <SectionHeading id="modules-inv"><Search size={18} style={{ color: "oklch(0.62 0.18 260)" }} /> Investigations Modules</SectionHeading>
+        <ModuleTable rows={[
+          { name: "Case Management", path: "/cms", desc: "Full case lifecycle — create, assign, SLA tracking, priority flags, @mention notifications, comment threads, AI summariser, next-action recommender, comms drafter, and report section writer." },
+          { name: "Entity Graph", path: "/entity-graph", desc: "Visual relationship mapping between entities (persons, companies, addresses) with AI-suggested links and case import." },
+          { name: "Case Workflow", path: "/case-workflow", desc: "Configurable workflow templates, review queues, and automated status transitions with SLA enforcement." },
+          { name: "Financial Investigations", path: "/financial-investigations", desc: "PEP screening, sanctions checking, MLRO case management, and financial crime workflow tracking." },
+          { name: "Investigation Playbooks", path: "/investigation-playbooks", desc: "7 codified investigation workflows (incident triage, user/device/IoC analysis, auth forensics, scope drift, honeypot) with KQL templates." },
+          { name: "Investigation Timeline", path: "/investigation-timeline", desc: "Unified chronological timeline of all IoC lookups, case events, RAZOR escalations, and security alerts." },
+        ]} />
+
+        {/* Feed Intelligence Modules */}
+        <SectionHeading id="modules-feed"><Activity size={18} style={{ color: "oklch(0.62 0.18 260)" }} /> Feed Intelligence Modules</SectionHeading>
+        <ModuleTable rows={[
+          { name: "Manage Feeds", path: "/manage-feeds", desc: "RSS feed source management with OPML import/export, bulk add, deduplication, and monitor assignment." },
+          { name: "Feed Onboarding", path: "/feed-onboarding", desc: "Step-by-step wizard for adding new feeds — URL validation, metadata extraction, monitor assignment, and OPML import." },
+          { name: "Feed Quality Scoring", path: "/feed-quality", desc: "Composite 0-100 quality score per feed based on frequency (40pts), freshness (30pts), and reliability (30pts) with A-F grades." },
+          { name: "Feed Health Alerts", path: "/feed-alerts", desc: "Configurable alerting when feeds go stale (no articles in N hours) or fail to poll, with email notifications and acknowledgement workflow." },
+          { name: "Feed Deduplication", path: "/feed-deduplication", desc: "Duplicate detection across feeds using title similarity, URL matching, and content fingerprinting." },
+          { name: "Regional Feed Dashboard", path: "/regional-feed-dashboard", desc: "Gap analysis showing feed coverage by region and monitor category with one-click gap filling." },
+          { name: "STIX/TAXII Feeds", path: "/stix-feeds", desc: "STIX/TAXII feed manager for ingesting IoCs from MISP, OpenCTI, and other threat intelligence sharing platforms." },
+        ]} />
+
+        {/* Security Investigator Modules */}
+        <SectionHeading id="modules-secinv"><Shield size={18} style={{ color: "oklch(0.62 0.18 260)" }} /> Security Investigator Modules</SectionHeading>
+        <ModuleTable rows={[
+          { name: "KQL Query Library", path: "/kql-library", desc: "27 verified KQL queries across 5 domains (cloud, email, endpoint, identity, network) with copy-to-clipboard and MITRE mapping." },
+          { name: "MITRE ATT&CK Matrix", path: "/mitre-matrix", desc: "Interactive tactic/technique heatmap with detection coverage tracking and drill-down to linked rules and KQL queries." },
+          { name: "IoC Lookup", path: "/ioc-lookup", desc: "AI-powered indicator analysis (IP, domain, URL, hash) with 6+ live API enrichments (abuse.ch, ip-api, Google DNS, blocklist.de, VirusTotal)." },
+          { name: "Threat Reports", path: "/threat-reports", desc: "AI-generated threat reports in executive, technical, or IoC list format from lookup results." },
+        ]} />
+
         {/* Platform Modules */}
         <SectionHeading id="modules-plat"><Zap size={18} style={{ color: "oklch(0.62 0.18 260)" }} /> Platform Modules</SectionHeading>
         <ModuleTable rows={[
@@ -283,15 +318,18 @@ export default function PlatformDocs() {
         <P>All API calls go through <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>/api/trpc</code> as tRPC batch requests. Authentication context is injected per-request. Protected procedures reject unauthenticated requests with a typed error that the frontend intercepts to redirect to login.</P>
         <CodeBlock lang="text" code={`client/
   src/
-    pages/          ← 76 page-level components
-    components/     ← Shared UI (DashboardLayout, NotificationBell, Map, AIChatBox)
+    pages/          ← 157 page-level components
+    components/     ← Shared UI (DashboardLayout, WorkspaceLayout, LanguageSwitcher, Map, AIChatBox)
+    hooks/          ← Custom hooks (useAutoTranslate, useAuth)
     lib/trpc.ts     ← tRPC client binding
+    i18n.ts         ← i18next config (7 languages)
 
 server/
   _core/            ← Framework plumbing (OAuth, context, LLM, maps, notifications)
-  routers/          ← 37 tRPC feature routers
-  routers.ts        ← Root router (merges all feature routers)
+  routers/          ← 91 tRPC feature routers
+  routers.ts        ← Root router (merges all feature routers, 175 routes)
   rawDb.ts          ← mysql2 connection pool (10 connections) for non-Drizzle tables
+  rssIngestion.ts   ← RSS feed polling engine (15-min interval)
   notificationEvaluator.ts
 
 drizzle/
@@ -350,7 +388,7 @@ const response = await invokeLLM({
     { role: "user", content: prompt },
   ],
 });`} />
-        <P>Used in: Weekly Recap generation, SAR draft generation, SOP Bot RAG answers, AI-suggested search terms, PII exposure analysis, Intel Report generation, and AI Analyst personas.</P>
+        <P>Used in: Weekly Recap generation, SAR draft generation, SOP Bot RAG answers, AI-suggested search terms, PII exposure analysis, Intel Report generation, AI Analyst personas, IoC threat assessment, threat report generation, case summarisation, next-action recommendation, comms drafting, and auto-translation (7 languages).</P>
 
         {/* API Reference */}
         <SectionHeading id="api-reference"><Code2 size={18} style={{ color: "oklch(0.62 0.18 260)" }} /> API Reference</SectionHeading>
@@ -462,11 +500,11 @@ pnpm dev`} />
         {/* Testing */}
         <SectionHeading id="testing"><Check size={18} style={{ color: "oklch(0.62 0.18 260)" }} /> Testing</SectionHeading>
         <CodeBlock code="pnpm test" />
-        <P>Tests use Vitest and are located in <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>server/*.test.ts</code>. The test suite covers the OAuth logout flow and all 6 notification rule evaluation scenarios. All tests mock the database layer and run without a live DB connection.</P>
+        <P>Tests use Vitest and are located in <code style={{ color: "oklch(0.72 0.12 200)", background: "oklch(0.16 0.010 250)", padding: "1px 4px", borderRadius: 4 }}>server/*.test.ts</code>. The test suite includes 355 tests across 27 suites covering authentication, notification rules, case workflows, feed intelligence, security investigator modules, compliance controls, and more. All tests mock the database layer and run without a live DB connection.</P>
 
         {/* Footer */}
         <div className="mt-12 pt-6 border-t text-xs" style={{ borderColor: "oklch(0.20 0.010 250)", color: "oklch(0.42 0.008 250)" }}>
-          TriveraCore Platform Docs · Built with React 19 + tRPC 11 + Drizzle ORM
+          TriveraCore Platform Docs v4.2 · 157 pages · 91 routers · 175 routes · 355 tests · Built with React 19 + tRPC 11 + Drizzle ORM
         </div>
       </main>
     </div>

@@ -1,0 +1,50 @@
+flowchart TD
+    A["Feed Sources"] --> A1["303 Curated RSS Feeds"]
+    A --> A2["OPML Import"]
+    A --> A3["Feed Onboarding Wizard"]
+    A --> A4["STIX/TAXII Ingestion"]
+    
+    A1 --> B["RSS Polling Engine — 4hr Cycle"]
+    A2 --> B
+    A3 --> B
+    A4 --> C["IoC Auto-Import"]
+    
+    B --> D["Feed Deduplication"]
+    D --> E["AI Triage & Classification"]
+    
+    E --> F["RAZOR Monitor Assignment"]
+    F --> F1["Cyber Recon"]
+    F --> F2["Financial Crime"]
+    F --> F3["Regulatory"]
+    F --> F4["Geopolitical"]
+    F --> F5["Executive Protection"]
+    
+    F1 --> G["Feed Quality Scoring"]
+    F2 --> G
+    F3 --> G
+    F4 --> G
+    F5 --> G
+    
+    G --> G1["Frequency Score — 40pts"]
+    G --> G2["Freshness Score — 30pts"]
+    G --> G3["Reliability Score — 30pts"]
+    
+    G1 --> H["Composite Grade A-F"]
+    G2 --> H
+    G3 --> H
+    
+    H --> I{"Grade D or F?"}
+    I -->|"Yes"| J["Feed Health Alert"]
+    I -->|"No"| K["Feed Coverage Heatmap"]
+    
+    J --> J1["Owner Email Notification"]
+    J --> J2["Alert History Log"]
+    
+    K --> L["Regional Feed Dashboard"]
+    L --> M["Gap Analysis Report"]
+    
+    C --> N["IoC Lookup Enrichment"]
+    N --> O["Threat Report Generation"]
+    
+    B --> P["OPML Export"]
+    P --> Q["Backup / Share Feed Library"]

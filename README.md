@@ -1,10 +1,10 @@
 # TriveraCore — Intelligence, Investigations & Audit Platform
 
-TriveraCore is a unified, full-stack operations platform built for intelligence, investigations, executive protection, compliance, and case management teams. It consolidates over 120 operational modules — including case lifecycle management, OSINT monitoring, regulatory compliance across 9 frameworks (ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, COBIT), financial crime analysis, sanctions screening, identity governance, HR investigations, KYC/AML due diligence, automated training with quizzes, project management, and AI-powered reporting — into a single authenticated web application with 7 dedicated workspaces and 96 sidebar navigation items.
+TriveraCore is a unified, full-stack operations platform built for intelligence, investigations, executive protection, compliance, and case management teams. It consolidates over 150 operational modules — including case lifecycle management, OSINT monitoring, regulatory compliance across 9 frameworks (ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, COBIT), financial crime analysis, sanctions screening, identity governance, HR investigations, KYC/AML due diligence, automated training with quizzes, project management, AI-powered reporting, security investigation playbooks, KQL query library, MITRE ATT&CK coverage matrix, IoC lookup with live threat intel enrichment, STIX/TAXII feed ingestion, and multi-language support — into a single authenticated web application with 7 dedicated workspaces and 120+ sidebar navigation items.
 
-The platform ships with 161 routes, 89 tRPC routers, 85 standard operating procedures, 75 reusable UI components, 305 automated tests across 23 test suites, 12 scheduled background jobs, 150+ pre-seeded compliance controls, 303 curated RSS feeds from 20 countries, and a 6,583-domain US news outlet reference dataset. All modules share a common authentication layer, notification system, activity audit log, tenant isolation, and role-based access control.
+The platform ships with 175 routes, 91 tRPC routers, 85 standard operating procedures, 80+ reusable UI components, 355 automated tests across 27 test suites, 12 scheduled background jobs, 150+ pre-seeded compliance controls, 303 curated RSS feeds from 20 countries, a 6,583-domain US news outlet reference dataset, 27 verified KQL queries, 7 investigation playbooks, and a MITRE ATT&CK technique library. All modules share a common authentication layer, notification system, activity audit log, tenant isolation, role-based access control, and i18n language switching (7 languages with AI auto-translate).
 
-**Codebase:** ~140,000 lines of TypeScript across 400 source files (55K server, 82K client, 3K schema).
+**Codebase:** ~170,000 lines of TypeScript across 451 source files (65K server, 100K client, 5K schema).
 
 ---
 
@@ -14,30 +14,33 @@ The platform ships with 161 routes, 89 tRPC routers, 85 standard operating proce
 2. [Tech Stack](#tech-stack)
 3. [Workspace Architecture](#workspace-architecture)
 4. [Module Reference](#module-reference)
-5. [Partner Programme](#partner-programme)
-6. [Pricing & Stripe Integration](#pricing--stripe-integration)
-7. [Architecture](#architecture)
-8. [Database](#database)
-9. [Authentication](#authentication)
-10. [Scheduled Jobs](#scheduled-jobs)
-11. [Notification Rules Engine](#notification-rules-engine)
-12. [Email Drip Sequences](#email-drip-sequences)
-13. [File Storage](#file-storage)
-14. [LLM Integration](#llm-integration)
-15. [Report System](#report-system)
-16. [Template Manager](#template-manager)
-17. [Training System](#training-system)
-18. [Project Management](#project-management)
-19. [Detection Engine](#detection-engine)
-20. [Security Architecture](#security-architecture)
-21. [Multi-Tenancy](#multi-tenancy)
-22. [Public Marketing Pages](#public-marketing-pages)
-23. [Multi-Currency Support](#multi-currency-support)
-24. [Development Setup](#development-setup)
-25. [Environment Variables](#environment-variables)
-26. [Testing](#testing)
-27. [Deployment](#deployment)
-28. [Roadmap](#roadmap)
+5. [Security Investigator Suite](#security-investigator-suite)
+6. [Feed Intelligence](#feed-intelligence)
+7. [Internationalisation](#internationalisation)
+8. [Partner Programme](#partner-programme)
+9. [Pricing & Stripe Integration](#pricing--stripe-integration)
+10. [Architecture](#architecture)
+11. [Database](#database)
+12. [Authentication](#authentication)
+13. [Scheduled Jobs](#scheduled-jobs)
+14. [Notification Rules Engine](#notification-rules-engine)
+15. [Email Drip Sequences](#email-drip-sequences)
+16. [File Storage](#file-storage)
+17. [LLM Integration](#llm-integration)
+18. [Report System](#report-system)
+19. [Template Manager](#template-manager)
+20. [Training System](#training-system)
+21. [Project Management](#project-management)
+22. [Detection Engine](#detection-engine)
+23. [Security Architecture](#security-architecture)
+24. [Multi-Tenancy](#multi-tenancy)
+25. [Public Marketing Pages](#public-marketing-pages)
+26. [Multi-Currency Support](#multi-currency-support)
+27. [Development Setup](#development-setup)
+28. [Environment Variables](#environment-variables)
+29. [Testing](#testing)
+30. [Deployment](#deployment)
+31. [Roadmap](#roadmap)
 
 ---
 
@@ -62,7 +65,7 @@ TriveraCore is designed for operational teams that need a single pane of glass a
 
 | Layer | Technology |
 |---|---|
-| **Frontend** | React 19, TypeScript, Tailwind CSS 4, shadcn/ui, Wouter, Chart.js, Three.js (3D globe) |
+| **Frontend** | React 19, TypeScript, Tailwind CSS 4, shadcn/ui, Wouter, Chart.js, Three.js (3D globe), i18next (7 languages) |
 | **Backend** | Express 4, tRPC 11, Superjson, Node.js 22 |
 | **Database** | MySQL 8+ / TiDB (Drizzle ORM + raw mysql2 pool) |
 | **Auth** | bcryptjs + JWT cookies (local) or OAuth 2.0 / SSO |
@@ -71,7 +74,7 @@ TriveraCore is designed for operational teams that need a single pane of glass a
 | **Maps** | Google Maps JavaScript API (geocoding, directions, drawing, Places) |
 | **Payments** | Stripe Checkout with webhook handling (5 event types) |
 | **Email** | SMTP with HTML templates + 4-trigger drip sequence engine |
-| **Testing** | Vitest (305 tests across 23 suites) |
+| **Testing** | Vitest (355 tests across 27 suites) |
 | **Build** | Vite (frontend) + esbuild (server) |
 | **Typography** | Playfair Display (headings), Inter (body), JetBrains Mono (code) via Google Fonts |
 
@@ -212,6 +215,54 @@ The platform is organised into 7 workspace groups plus an Admin section and a Su
 
 ---
 
+## Security Investigator Suite
+
+Integrated from the [SCStelz/security-investigator](https://github.com/SCStelz/security-investigator) methodology, TriveraCore includes a full security investigation toolkit:
+
+| Module | Path | Description |
+|---|---|---|
+| **KQL Query Library** | `/kql-library` | Searchable library of 27 verified KQL queries across 5 domains (cloud, email, endpoint, identity, network). Copy-to-clipboard, MITRE technique mapping, Sentinel table references, and domain/severity filtering. |
+| **MITRE ATT&CK Coverage Matrix** | `/mitre-matrix` | Interactive tactic-vs-technique heatmap showing detection coverage. Click any technique to see linked detection rules and KQL queries. Coverage gap analysis with technique-level drill-down. |
+| **IoC Lookup** | `/ioc-lookup` | Unified indicator-of-compromise analyser for IPs, domains, URLs, and file hashes. Live enrichment from 6+ public APIs (abuse.ch URLhaus/MalwareBazaar/ThreatFox, ip-api.com GeoIP, Google DNS, blocklist.de). Optional VirusTotal API integration for premium scanning. AI-powered verdict with confidence scoring and MITRE technique mapping. |
+| **Investigation Playbooks** | `/investigation-playbooks` | 7 codified investigation workflows: Incident Triage, User Investigation, Device Investigation, IoC Analysis, Authentication Forensics, Scope Drift Detection, and Honeypot Analysis. Each playbook has step-by-step instructions with embedded KQL templates and MITRE ATT&CK IDs. |
+| **STIX/TAXII Feed Manager** | `/stix-feeds` | TAXII 2.1 feed ingestion from MISP, OpenCTI, and custom TAXII servers. Configure collection URLs, polling intervals, and auto-import IoCs into the lookup history. |
+| **Threat Reports** | `/threat-reports` | AI-generated threat intelligence reports in 3 formats: Executive Summary, Technical Analysis, and IoC List. Generate from individual or batch IoC lookup results with MITRE mapping and enrichment data. |
+| **Investigation Timeline** | `/investigation-timeline` | Unified chronological view of all security events — IoC lookups, threat reports, feed alerts, STIX imports, and RAZOR escalations — with filtering by event type, severity, and date range. |
+
+---
+
+## Feed Intelligence
+
+The RSS feed intelligence system provides comprehensive feed management and analysis:
+
+| Module | Path | Description |
+|---|---|---|
+| **Manage Feeds** | `/manage-feeds` | Feed source management with CRUD operations, OPML import/export, bulk actions, and monitor assignment. 303 curated feeds from 20 countries pre-seeded. |
+| **Feed Quality Scoring** | `/feed-quality` | Composite 0–100 quality score per feed based on frequency (40pts), freshness (30pts), and reliability (30pts). Letter grades A–F, sortable table, top/bottom performer cards, and filter by grade or monitor. |
+| **Regional Feed Dashboard** | `/regional-feeds` | Regional feed coverage analysis with gap detection across monitors and geographies. |
+| **Feed Deduplication** | `/feed-deduplication` | Duplicate feed detection with similarity scoring and merge/remove actions. |
+| **Feed Onboarding Wizard** | `/feed-onboarding` | Step-by-step wizard for adding new feeds with URL validation, auto-detection, and category assignment. |
+| **Feed Health Alerts** | `/feed-alerts` | Configurable alert thresholds for stale feeds (no new articles in N hours) and failed polls. Owner email notifications with acknowledge/resolve workflow. |
+| **Feed Coverage Heatmap** | RAZOR Central Command | Live monitor-vs-region grid on the RAZOR dashboard showing article volume intensity in the last 24 hours with feed counts and row/column totals. |
+
+---
+
+## Internationalisation
+
+TriveraCore supports 7 languages with both static and AI-powered translation:
+
+| Feature | Description |
+|---|---|
+| **Language Switcher** | Globe icon in the top navigation bar with dropdown for language selection. Persists preference across sessions via localStorage. |
+| **Supported Languages** | English (🇬🇧), Spanish (🇪🇸), French (🇫🇷), German (🇩🇪), Portuguese (🇧🇷), Chinese (🇨🇳), Arabic (🇸🇦 with RTL support) |
+| **Static Labels** | Navigation items, common UI labels, and section headings translated via i18next resource bundles |
+| **AI Auto-Translate** | Toggle in the language switcher enables LLM-powered translation of dynamic page content. Caches translations to avoid redundant API calls. |
+| **Translate All Pages** | Bulk mode that pre-caches translations for the entire navigation tree in the selected language with a progress indicator. |
+
+The i18n system uses `i18next` with `react-i18next` bindings and a `i18next-browser-languagedetector` plugin for automatic language detection.
+
+---
+
 ## Partner Programme
 
 TriveraCore includes a built-in **Partner Programme** with three tiers, providing an additional revenue stream through channel partnerships:
@@ -269,14 +320,15 @@ TriveraCore uses **Stripe Checkout** for subscription billing with three pricing
 ```
 client/
   src/
-    pages/                  ← 130+ page-level components
-    components/             ← 75 shared UI components
+    pages/                  ← 157 page-level components
+    components/             ← 80+ shared UI components (incl. LanguageSwitcher, WorkspaceLayout)
     contexts/               ← React contexts
-    hooks/                  ← 9 custom hooks (useAuth, useRegions, useReportExport, useDebounce, useCurrency, etc.)
+    hooks/                  ← 10 custom hooks (useAuth, useRegions, useReportExport, useDebounce, useCurrency, useAutoTranslate, etc.)
+    i18n.ts                 ← i18next config (EN, ES, FR, DE, PT, ZH, AR)
     lib/trpc.ts             ← tRPC client binding
 server/
   _core/                    ← Framework plumbing (OAuth, context, LLM, image gen, maps, notifications, voice transcription)
-  routers/                  ← 89 tRPC feature routers
+  routers/                  ← 91 tRPC feature routers (incl. securityInvestigator, translation)
   routers.ts                ← Root router (merges all feature routers)
   db.ts                     ← Drizzle query helpers
   rawDb.ts                  ← mysql2 connection pool for non-Drizzle tables (tenant-scoped helpers included)
@@ -317,12 +369,12 @@ All API calls go through `/api/trpc` as tRPC batch requests. Authentication cont
 The platform uses two database access patterns:
 
 **Drizzle ORM** (for schema-managed tables in `drizzle/schema.ts`):
-89+ table definitions including `users`, `notifications`, `helpCentreArticles`, `cases`, `team_members`, `projects`, `project_tasks`, `training_plans`, `training_plan_days`, `platform_templates`, `tenant_templates`, `sla_notifications_sent`, `case_stage_transitions`, `case_schedules`, and more.
+100+ table definitions including `users`, `notifications`, `helpCentreArticles`, `cases`, `team_members`, `projects`, `project_tasks`, `training_plans`, `training_plan_days`, `platform_templates`, `tenant_templates`, `sla_notifications_sent`, `case_stage_transitions`, `case_schedules`, and more.
 
 **Raw mysql2 pool** (`server/rawDb.ts`) for additional tables:
 Tables are created with `CREATE TABLE IF NOT EXISTS` inside their respective router files. Uses a 20-connection pool with automatic retry logic (up to 5 attempts), health checks, and graceful shutdown. Tenant-scoped query helpers (`rawQueryScoped`, `rawExecuteScoped`) automatically inject `AND tenantId = ?` into queries.
 
-**Database indexes:** 106+ non-primary-key indexes across all tables on frequently queried columns (status, analyst, region, createdAt, tenantId, caseRef, severity, category).
+**Database indexes:** 120+ non-primary-key indexes across all tables on frequently queried columns (status, analyst, region, createdAt, tenantId, caseRef, severity, category).
 
 **Transaction wrapping:** Critical multi-table operations (case creation + audit log, entity graph deletion, financial investigation deletion, etc.) are wrapped in database transactions.
 
@@ -451,6 +503,10 @@ AI features use the `invokeLLM` helper from `server/_core/llm.ts`. The AI Writin
 | Regulatory Analysis | Regulatory Monitor | AI relevance scoring and framework cross-mapping for regulatory changes |
 | Digital Footprint Analysis | Executive Protection | AI-powered platform presence assessment |
 | HR Investigation Findings | HR Investigations | AI-assisted investigation findings and recommendations |
+| IoC Threat Assessment | IoC Lookup | AI-powered indicator analysis with verdict, confidence, and MITRE mapping |
+| Threat Report Generation | Threat Reports | AI-generated executive, technical, and IoC list reports from lookup results |
+| Auto-Translate | Internationalisation | LLM-powered dynamic page content translation across 7 languages |
+| Feed Quality Analysis | Feed Intelligence | AI-assisted feed reliability and freshness scoring |
 
 Always call `invokeLLM` from server-side tRPC procedures — never from the frontend.
 
@@ -696,6 +752,12 @@ Create a `.env` file in the project root with the variables below. See `server/_
 | `VITE_GOOGLE_MAPS_API_KEY` | Google Maps JavaScript API key |
 | `GOOGLE_MAPS_API_KEY` | Google Maps server-side API key (for geocoding/directions in tRPC procedures) |
 
+### Threat Intelligence (optional)
+
+| Variable | Description |
+|---|---|
+| `VIRUSTOTAL_API_KEY` | VirusTotal API key for premium IoC scanning (free tier: 4 req/min, 500 req/day) |
+
 ### Owner Info (optional)
 
 | Variable | Description |
@@ -711,7 +773,7 @@ Create a `.env` file in the project root with the variables below. See `server/_
 pnpm test
 ```
 
-Tests use **Vitest** and are located in `server/*.test.ts`. The test suite includes **305 tests across 23 test files**:
+Tests use **Vitest** and are located in `server/*.test.ts`. The test suite includes **355 tests across 27 test files**:
 
 | Test File | Coverage |
 |---|---|
@@ -738,6 +800,10 @@ Tests use **Vitest** and are located in `server/*.test.ts`. The test suite inclu
 | `trpcErrors.test.ts` | TRPCError compliance across all routers |
 | `weeklyRecap.test.ts` | DST-aware weekly recap generation |
 | `analystSchedule.test.ts` | Analyst schedule management and coverage |
+| `feedIntelBatch4.test.ts` | Feed quality scoring, coverage heatmap, and OPML export |
+| `securityInvestigator.test.ts` | KQL library, MITRE matrix, IoC lookup, and investigation playbooks |
+| `followupFeatures.test.ts` | AI auto-translate, OPML import, and live threat intel enrichment |
+| `enhancementBatch2.test.ts` | VirusTotal integration, STIX/TAXII, threat reports, feed alerts, investigation timeline |
 
 All tests mock the database layer and run without a live DB connection.
 
@@ -813,9 +879,21 @@ CMD ["node", "dist/index.js"]
 - Regional RSS Feed Expansion — 303 curated feeds from 20 countries (US, UK, Germany, France, Italy, Spain, Ireland, Poland, Ukraine, Russia, South Africa, Nigeria, Australia, India, Japan, Philippines, Indonesia, Brazil, Mexico, Canada) auto-seeded into RAZOR feed sources via awesome-rss-feeds OPML import
 - US News Outlets Dataset — 6,583 unique domains from the CHOUAKIsalim/US_News_Outlets_Dataset integrated as a server-side reference for OSINT domain validation and news source enrichment
 - Feed Intelligence Resource Hub — RSSHub, FreshRSS, Selfoss, RSS Monster, and PROXY-List added to the Advanced Tools resource hub for analyst self-service feed discovery and infrastructure
+- Feed Quality Scoring — Composite 0–100 score per feed (frequency, freshness, reliability) with letter grades A–F
+- Feed Coverage Heatmap — Live monitor-vs-region grid on RAZOR Central Command
+- OPML Export/Import — Full OPML round-trip for feed library management
+- Security Investigator Integration — KQL Query Library (27 queries), MITRE ATT&CK Coverage Matrix, IoC Lookup with live threat intel enrichment (6 public APIs + optional VirusTotal), and 7 Investigation Playbooks
+- Language Switcher — 7-language support (EN, ES, FR, DE, PT, ZH, AR) with AI auto-translate and bulk translate mode
+- STIX/TAXII Feed Ingestion — TAXII 2.1 feed management for MISP/OpenCTI IoC import
+- Threat Reports — AI-generated threat intelligence reports (Executive, Technical, IoC List formats)
+- Feed Health Alerting — Configurable stale feed detection with email notifications
+- Investigation Timeline — Unified chronological view of all security events
 
 ### Planned
 
+- **Global Search** — Unified search bar across cases, RAZOR entries, IoC history, KQL queries, and feeds
+- **Scheduled Threat Digest** — Auto-generated daily/weekly threat intelligence digest via email
+- **Dashboard Presets per Role** — Configurable default dashboard views for analysts vs managers
 - **Chart.js Visualisations in Reports** — WoW trend charts in weekly and monthly reports
 - **Mobile App** — React Native companion app for field analysts
 - **Webhook API** — Outbound webhooks for third-party integrations

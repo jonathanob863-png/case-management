@@ -1,0 +1,72 @@
+flowchart TD
+    A["Alert / Indicator Received"] --> B{"Source Type?"}
+    
+    B -->|"RSS Feed"| C["RAZOR Feed Ingestion"]
+    B -->|"STIX/TAXII"| D["STIX Feed Manager"]
+    B -->|"Manual Entry"| E["IoC Lookup Tool"]
+    B -->|"Detection Rule"| F["Detection Engine"]
+    
+    C --> G["AI Triage & Scoring"]
+    D --> G
+    E --> H["Live Threat Intel Enrichment"]
+    F --> G
+    
+    H --> H1["abuse.ch URLhaus"]
+    H --> H2["abuse.ch MalwareBazaar"]
+    H --> H3["abuse.ch ThreatFox"]
+    H --> H4["ip-api.com GeoIP"]
+    H --> H5["Google DNS"]
+    H --> H6["blocklist.de"]
+    H --> H7["VirusTotal — Optional"]
+    
+    H1 --> I["AI Verdict & MITRE Mapping"]
+    H2 --> I
+    H3 --> I
+    H4 --> I
+    H5 --> I
+    H6 --> I
+    H7 --> I
+    
+    G --> J{"Severity?"}
+    I --> J
+    
+    J -->|"Critical / High"| K["RAZOR Escalation"]
+    J -->|"Medium"| L["Investigation Queue"]
+    J -->|"Low / Info"| M["Feed Quality Log"]
+    
+    K --> N["Select Investigation Playbook"]
+    L --> N
+    
+    N --> N1["Incident Triage"]
+    N --> N2["User Investigation"]
+    N --> N3["Device Investigation"]
+    N --> N4["IoC Analysis"]
+    N --> N5["Auth Forensics"]
+    N --> N6["Scope Drift Detection"]
+    N --> N7["Honeypot Analysis"]
+    
+    N1 --> O["KQL Query Execution"]
+    N2 --> O
+    N3 --> O
+    N4 --> O
+    N5 --> O
+    N6 --> O
+    N7 --> O
+    
+    O --> P["MITRE ATT&CK Coverage Check"]
+    P --> Q["Generate Threat Report"]
+    
+    Q --> Q1["Executive Summary"]
+    Q --> Q2["Technical Analysis"]
+    Q --> Q3["IoC List Export"]
+    
+    Q1 --> R["Investigation Timeline"]
+    Q2 --> R
+    Q3 --> R
+    
+    M --> S["Feed Health Monitoring"]
+    S --> S1{"Threshold Breached?"}
+    S1 -->|"Yes"| T["Owner Alert Notification"]
+    S1 -->|"No"| U["Continue Monitoring"]
+    
+    R --> V["Case Closed / Archived"]

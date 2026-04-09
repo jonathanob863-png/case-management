@@ -2954,3 +2954,11 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Automated threat report from IoC lookups — generate formatted PDF/Markdown threat report from one or more IoC lookup results
 - [x] Feed health alerting — email notifications when feeds go stale (no new articles in 48h) or fail to poll
 - [x] Investigation timeline view — visual chronological timeline of all IoC lookups, case events, and RAZOR escalations
+
+## Documentation & Presentation Package — Apr 2026
+- [x] Final presentation deck — comprehensive slide deck showcasing platform capabilities, workflows, and outcomes
+- [x] In-app User Guide — update PlatformDocs page with complete feature guides for all modules
+- [x] Workflow visuals — architecture diagrams, data flow diagrams, investigation workflow charts
+- [x] Comprehensive README.md — full GitHub README with features, architecture, setup, screenshots
+- [x] Reports — feature inventory, architecture overview, deployment guide
+- [x] Sync to GitHub and save final checkpoint
