@@ -17,7 +17,7 @@ import {
   Radio, Plus, Pencil, Trash2, GripVertical, Eye, EyeOff,
   ChevronUp, ChevronDown, RefreshCw, Shield, Cpu, Swords,
   Flame, DollarSign, Anchor, CloudLightning, Globe, Check,
-  AlertTriangle, Settings, ToggleLeft, ToggleRight, Download
+  AlertTriangle, Settings, ToggleLeft, ToggleRight, Download, Upload, FileText, CheckCircle2, XCircle
 } from "lucide-react";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -156,6 +156,7 @@ export default function ManageFeeds() {
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
           </Button>
+          <OpmlImportDialog onImported={() => refetch()} />
           <OpmlExportButton />
           <Button
             onClick={() => { setForm({ ...EMPTY_FORM }); setShowCreate(true); }}
@@ -515,5 +516,280 @@ function OpmlExportButton() {
       {exporting ? <RefreshCw className="w-3.5 h-3.5 animate-spin mr-1.5" /> : <Download className="w-3.5 h-3.5 mr-1.5" />}
       OPML
     </Button>
+  );
+}
+
+
+// ── OPML Import Dialog ────────────────────────────────────────────────────────
+function OpmlImportDialog({ onImported }: { onImported: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [step, setStep] = useState<"upload" | "preview" | "importing" | "done">("upload");
+  const [opmlText, setOpmlText] = useState("");
+  const [dragOver, setDragOver] = useState(false);
+  const [previewData, setPreviewData] = useState<any>(null);
+  const [selectedFeeds, setSelectedFeeds] = useState<Set<number>>(new Set());
+  const [importResult, setImportResult] = useState<any>(null);
+
+  const previewMut = trpc.rssFeeds.previewOpml.useMutation();
+  const importMut = trpc.rssFeeds.importOpml.useMutation();
+
+  const handleFileRead = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const text = e.target?.result as string;
+      if (text) {
+        setOpmlText(text);
+        handlePreview(text);
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer.files[0];
+    if (file && (file.name.endsWith(".opml") || file.name.endsWith(".xml"))) {
+      handleFileRead(file);
+    } else {
+      toast.error("Please drop an .opml or .xml file");
+    }
+  };
+
+  const handlePreview = async (text: string) => {
+    try {
+      const result = await previewMut.mutateAsync({ opmlContent: text });
+      setPreviewData(result);
+      // Auto-select all new (non-duplicate) feeds
+      const newIdxs = new Set<number>();
+      result.feeds.forEach((f: any, i: number) => {
+        if (!f.alreadyExists) newIdxs.add(i);
+      });
+      setSelectedFeeds(newIdxs);
+      setStep("preview");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to parse OPML");
+    }
+  };
+
+  const handleImport = async () => {
+    if (!previewData) return;
+    setStep("importing");
+    try {
+      const feedsToImport = previewData.feeds
+        .filter((_: any, i: number) => selectedFeeds.has(i))
+        .map((f: any) => ({
+          name: f.title || f.feedUrl,
+          feedUrl: f.feedUrl,
+          monitorId: "idc",
+          region: "GLOBAL",
+        }));
+      const result = await importMut.mutateAsync({ feeds: feedsToImport });
+      setImportResult(result);
+      setStep("done");
+      onImported();
+    } catch (err: any) {
+      toast.error(err.message || "Import failed");
+      setStep("preview");
+    }
+  };
+
+  const toggleFeed = (idx: number) => {
+    setSelectedFeeds(prev => {
+      const next = new Set(prev);
+      if (next.has(idx)) next.delete(idx);
+      else next.add(idx);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    if (!previewData) return;
+    const newFeeds = previewData.feeds
+      .map((_: any, i: number) => i)
+      .filter((i: number) => !previewData.feeds[i].alreadyExists);
+    if (selectedFeeds.size === newFeeds.length) {
+      setSelectedFeeds(new Set());
+    } else {
+      setSelectedFeeds(new Set(newFeeds));
+    }
+  };
+
+  const resetDialog = () => {
+    setStep("upload");
+    setOpmlText("");
+    setPreviewData(null);
+    setSelectedFeeds(new Set());
+    setImportResult(null);
+  };
+
+  return (
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => { resetDialog(); setOpen(true); }}
+        className="text-muted-foreground hover:text-foreground border-border text-sm font-mono"
+      >
+        <Upload className="w-3.5 h-3.5 mr-1.5" />
+        Import
+      </Button>
+
+      <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) resetDialog(); }}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FileText className="h-5 w-5 text-blue-500" />
+              Import OPML Feed File
+            </DialogTitle>
+          </DialogHeader>
+
+          {step === "upload" && (
+            <div className="space-y-4 py-2">
+              {/* Drop zone */}
+              <div
+                onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={handleDrop}
+                className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors cursor-pointer ${
+                  dragOver ? "border-blue-500 bg-blue-500/10" : "border-border hover:border-muted-foreground"
+                }`}
+                onClick={() => {
+                  const input = document.createElement("input");
+                  input.type = "file";
+                  input.accept = ".opml,.xml";
+                  input.onchange = (e) => {
+                    const file = (e.target as HTMLInputElement).files?.[0];
+                    if (file) handleFileRead(file);
+                  };
+                  input.click();
+                }}
+              >
+                <Upload className="h-10 w-10 mx-auto mb-3 text-muted-foreground" />
+                <p className="text-sm font-medium">Drop your OPML file here</p>
+                <p className="text-xs text-muted-foreground mt-1">or click to browse — supports .opml and .xml files</p>
+              </div>
+
+              {/* Or paste text */}
+              <div>
+                <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
+                  <FileText className="h-3 w-3" /> Or paste OPML text directly
+                </p>
+                <Textarea
+                  value={opmlText}
+                  onChange={(e) => setOpmlText(e.target.value)}
+                  placeholder="Paste your OPML/XML content here..."
+                  className="h-32 font-mono text-xs"
+                />
+              </div>
+
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+                <Button
+                  onClick={() => handlePreview(opmlText)}
+                  disabled={!opmlText.trim() || previewMut.isPending}
+                  className="bg-blue-600 hover:bg-blue-500"
+                >
+                  {previewMut.isPending ? <RefreshCw className="w-3.5 h-3.5 animate-spin mr-1.5" /> : null}
+                  Parse OPML
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
+
+          {step === "preview" && previewData && (
+            <div className="flex-1 overflow-hidden flex flex-col space-y-3 py-2">
+              {/* Summary */}
+              <div className="flex gap-4 text-sm">
+                <Badge variant="outline" className="font-mono">{previewData.total} total feeds</Badge>
+                <Badge className="bg-green-600/20 text-green-400 font-mono">{previewData.newFeeds} new</Badge>
+                <Badge className="bg-yellow-600/20 text-yellow-400 font-mono">{previewData.duplicates} duplicates</Badge>
+              </div>
+
+              {/* Select all toggle */}
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>{selectedFeeds.size} feeds selected for import</span>
+                <Button variant="ghost" size="sm" onClick={toggleAll} className="text-xs h-6">
+                  {selectedFeeds.size === previewData.newFeeds ? "Deselect All" : "Select All New"}
+                </Button>
+              </div>
+
+              {/* Feed list */}
+              <ScrollArea className="flex-1 max-h-[40vh] border rounded-lg">
+                <div className="divide-y divide-border">
+                  {previewData.feeds.map((feed: any, idx: number) => (
+                    <div
+                      key={idx}
+                      className={`flex items-center gap-3 px-3 py-2 text-sm ${
+                        feed.alreadyExists ? "opacity-50" : "cursor-pointer hover:bg-accent/30"
+                      }`}
+                      onClick={() => !feed.alreadyExists && toggleFeed(idx)}
+                    >
+                      <div className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 ${
+                        feed.alreadyExists
+                          ? "border-muted-foreground bg-muted"
+                          : selectedFeeds.has(idx)
+                            ? "border-blue-500 bg-blue-500"
+                            : "border-border"
+                      }`}>
+                        {selectedFeeds.has(idx) && <Check className="h-3 w-3 text-white" />}
+                        {feed.alreadyExists && <XCircle className="h-3 w-3 text-muted-foreground" />}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium truncate">{feed.title || feed.feedUrl}</p>
+                        <p className="text-xs text-muted-foreground truncate font-mono">{feed.feedUrl}</p>
+                      </div>
+                      {feed.alreadyExists && (
+                        <Badge variant="outline" className="text-xs text-yellow-500 border-yellow-500/30 flex-shrink-0">Duplicate</Badge>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </ScrollArea>
+
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setStep("upload")}>Back</Button>
+                <Button
+                  onClick={handleImport}
+                  disabled={selectedFeeds.size === 0}
+                  className="bg-blue-600 hover:bg-blue-500"
+                >
+                  <Upload className="w-3.5 h-3.5 mr-1.5" />
+                  Import {selectedFeeds.size} Feeds
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
+
+          {step === "importing" && (
+            <div className="flex flex-col items-center justify-center py-12">
+              <RefreshCw className="h-10 w-10 animate-spin text-blue-500 mb-3" />
+              <p className="text-sm font-medium">Importing feeds...</p>
+              <p className="text-xs text-muted-foreground mt-1">This may take a moment</p>
+            </div>
+          )}
+
+          {step === "done" && importResult && (
+            <div className="space-y-4 py-4">
+              <div className="text-center">
+                <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto mb-3" />
+                <p className="text-lg font-semibold">Import Complete</p>
+              </div>
+              <div className="flex justify-center gap-4 text-sm">
+                <Badge className="bg-green-600/20 text-green-400 font-mono">{importResult.imported} imported</Badge>
+                {importResult.skipped > 0 && (
+                  <Badge className="bg-yellow-600/20 text-yellow-400 font-mono">{importResult.skipped} skipped</Badge>
+                )}
+              </div>
+              <DialogFooter>
+                <Button onClick={() => { setOpen(false); resetDialog(); }} className="bg-blue-600 hover:bg-blue-500">
+                  Done
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

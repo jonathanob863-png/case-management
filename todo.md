@@ -2941,3 +2941,8 @@ Analysts and managers can register office locations and individual people (trave
 
 ## Language Switcher / Translator
 - [x] Add a language switcher/translator to the site (after security-investigator integration)
+
+## Follow-up Features Batch
+- [x] AI auto-translate toggle — add toggle in language switcher that uses LLM to translate dynamic page content on the fly
+- [x] OPML import on Manage Feeds — drag-and-drop OPML file import for bulk feed additions
+- [x] Live threat intel API integration for IoC Lookup — connect to abuse.ch (URLhaus, MalwareBazaar, ThreatFox), ip-api.com, Google DNS, blocklist.de for real-time enrichment

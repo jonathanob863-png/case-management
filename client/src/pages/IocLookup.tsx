@@ -9,7 +9,7 @@ import { Streamdown } from "streamdown";
 import {
   Search, Shield, Loader2, Globe, Hash, Link2, AlertTriangle,
   CheckCircle2, XCircle, Clock, Eye, Fingerprint, Activity,
-  ChevronDown, ChevronUp, Trash2
+  ChevronDown, ChevronUp, Trash2, MapPin, Server, Radio, ExternalLink
 } from "lucide-react";
 
 const INDICATOR_TYPES = [
@@ -139,13 +139,144 @@ export default function IocLookup() {
                 </div>
               </div>
 
-              {/* Enrichment data */}
-              {currentResult.enrichmentData && (
-                <div className="bg-card border rounded-lg p-5">
-                  <h3 className="font-semibold mb-3 flex items-center gap-2"><Eye className="h-4 w-4" /> Enrichment Data</h3>
-                  <pre className="text-xs font-mono bg-muted/30 rounded p-3 overflow-x-auto max-h-[300px] overflow-y-auto whitespace-pre-wrap">
-                    {typeof currentResult.enrichmentData === "string" ? currentResult.enrichmentData : JSON.stringify(currentResult.enrichmentData, null, 2)}
-                  </pre>
+              {/* Live Enrichment Data */}
+              {currentResult.enrichment && Object.keys(currentResult.enrichment).length > 0 && (
+                <div className="bg-card border rounded-lg p-5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-semibold flex items-center gap-2"><Radio className="h-4 w-4 text-green-500" /> Live Threat Intelligence</h3>
+                    {currentResult.enrichmentSources?.length > 0 && (
+                      <div className="flex gap-1 flex-wrap">
+                        {currentResult.enrichmentSources.map((s: string) => (
+                          <Badge key={s} variant="outline" className="text-xs font-mono text-green-400 border-green-500/30">{s}</Badge>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* GeoIP data */}
+                  {currentResult.enrichment.geoip && (
+                    <div className="bg-muted/20 rounded-lg p-4">
+                      <h4 className="text-sm font-medium mb-2 flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-blue-400" /> GeoIP Information</h4>
+                      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
+                        <div><span className="text-muted-foreground">Country:</span> <span className="font-medium">{currentResult.enrichment.geoip.country} ({currentResult.enrichment.geoip.countryCode})</span></div>
+                        <div><span className="text-muted-foreground">City:</span> <span className="font-medium">{currentResult.enrichment.geoip.city}, {currentResult.enrichment.geoip.region}</span></div>
+                        <div><span className="text-muted-foreground">ISP:</span> <span className="font-medium">{currentResult.enrichment.geoip.isp}</span></div>
+                        <div><span className="text-muted-foreground">Org:</span> <span className="font-medium">{currentResult.enrichment.geoip.org}</span></div>
+                        <div><span className="text-muted-foreground">ASN:</span> <span className="font-mono text-xs">{currentResult.enrichment.geoip.as}</span></div>
+                        <div><span className="text-muted-foreground">Reverse:</span> <span className="font-mono text-xs">{currentResult.enrichment.geoip.reverse || "N/A"}</span></div>
+                        <div className="flex gap-2">
+                          {currentResult.enrichment.geoip.isProxy && <Badge className="bg-red-500/20 text-red-400 text-xs">Proxy</Badge>}
+                          {currentResult.enrichment.geoip.isHosting && <Badge className="bg-yellow-500/20 text-yellow-400 text-xs">Hosting</Badge>}
+                          {currentResult.enrichment.geoip.isMobile && <Badge className="bg-blue-500/20 text-blue-400 text-xs">Mobile</Badge>}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* DNS data */}
+                  {currentResult.enrichment.dns && (
+                    <div className="bg-muted/20 rounded-lg p-4">
+                      <h4 className="text-sm font-medium mb-2 flex items-center gap-1.5"><Server className="h-3.5 w-3.5 text-cyan-400" /> DNS Resolution</h4>
+                      <div className="text-sm space-y-1">
+                        <div><span className="text-muted-foreground">Status:</span> <Badge variant="outline" className="text-xs">{currentResult.enrichment.dns.status}</Badge></div>
+                        {currentResult.enrichment.dns.resolvedIPs?.length > 0 && (
+                          <div><span className="text-muted-foreground">Resolved IPs:</span> {currentResult.enrichment.dns.resolvedIPs.map((ip: string) => <Badge key={ip} variant="outline" className="text-xs font-mono ml-1">{ip}</Badge>)}</div>
+                        )}
+                        <div><span className="text-muted-foreground">DNSSEC:</span> {currentResult.enrichment.dns.dnssec ? <Badge className="bg-green-500/20 text-green-400 text-xs">Validated</Badge> : <Badge variant="outline" className="text-xs">Not validated</Badge>}</div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* URLhaus data */}
+                  {currentResult.enrichment.urlhaus && currentResult.enrichment.urlhaus.urlCount > 0 && (
+                    <div className="bg-red-500/5 border border-red-500/20 rounded-lg p-4">
+                      <h4 className="text-sm font-medium mb-2 flex items-center gap-1.5 text-red-400"><AlertTriangle className="h-3.5 w-3.5" /> URLhaus Matches ({currentResult.enrichment.urlhaus.urlCount})</h4>
+                      <div className="space-y-2">
+                        {currentResult.enrichment.urlhaus.urls?.map((u: any, i: number) => (
+                          <div key={i} className="text-xs bg-muted/20 rounded p-2">
+                            <div className="font-mono truncate">{u.url}</div>
+                            <div className="flex gap-2 mt-1">
+                              <Badge variant="outline" className="text-xs">{u.status}</Badge>
+                              <Badge variant="outline" className="text-xs text-red-400">{u.threat}</Badge>
+                              <span className="text-muted-foreground">{u.dateAdded}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* MalwareBazaar data */}
+                  {currentResult.enrichment.malwareBazaar && (
+                    <div className="bg-red-500/5 border border-red-500/20 rounded-lg p-4">
+                      <h4 className="text-sm font-medium mb-2 flex items-center gap-1.5 text-red-400"><AlertTriangle className="h-3.5 w-3.5" /> MalwareBazaar Match</h4>
+                      <div className="grid grid-cols-2 gap-2 text-sm">
+                        <div><span className="text-muted-foreground">File:</span> <span className="font-mono text-xs">{currentResult.enrichment.malwareBazaar.fileName}</span></div>
+                        <div><span className="text-muted-foreground">Type:</span> {currentResult.enrichment.malwareBazaar.fileType}</div>
+                        <div><span className="text-muted-foreground">Signature:</span> <Badge className="bg-red-500/20 text-red-400 text-xs">{currentResult.enrichment.malwareBazaar.signature}</Badge></div>
+                        <div><span className="text-muted-foreground">First seen:</span> {currentResult.enrichment.malwareBazaar.firstSeen}</div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ThreatFox data */}
+                  {currentResult.enrichment.threatFox && (
+                    <div className="bg-orange-500/5 border border-orange-500/20 rounded-lg p-4">
+                      <h4 className="text-sm font-medium mb-2 flex items-center gap-1.5 text-orange-400"><Eye className="h-3.5 w-3.5" /> ThreatFox ({currentResult.enrichment.threatFox.iocCount} entries)</h4>
+                      <div className="space-y-2">
+                        {currentResult.enrichment.threatFox.entries?.map((e: any, i: number) => (
+                          <div key={i} className="text-xs bg-muted/20 rounded p-2 flex items-center gap-2 flex-wrap">
+                            <Badge variant="outline" className="text-xs">{e.threatType}</Badge>
+                            <Badge className="bg-red-500/20 text-red-400 text-xs">{e.malware}</Badge>
+                            <span className="text-muted-foreground">Confidence: {e.confidence}%</span>
+                            <span className="text-muted-foreground">{e.firstSeen}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Blocklist data */}
+                  {currentResult.enrichment.blocklist && (
+                    <div className={`rounded-lg p-4 ${currentResult.enrichment.blocklist.listed ? "bg-red-500/5 border border-red-500/20" : "bg-muted/20"}`}>
+                      <h4 className="text-sm font-medium mb-1 flex items-center gap-1.5">
+                        <Shield className="h-3.5 w-3.5" /> Blocklist.de
+                      </h4>
+                      <p className="text-sm">{currentResult.enrichment.blocklist.listed ? <span className="text-red-400 font-medium">Listed on blocklist</span> : <span className="text-green-400">Not listed</span>}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Risk Factors & Recommendations */}
+              {(currentResult.riskFactors?.length > 0 || currentResult.recommendations?.length > 0) && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {currentResult.riskFactors?.length > 0 && (
+                    <div className="bg-card border rounded-lg p-5">
+                      <h3 className="font-semibold mb-3 flex items-center gap-2 text-red-400"><AlertTriangle className="h-4 w-4" /> Risk Factors</h3>
+                      <ul className="space-y-1.5">
+                        {currentResult.riskFactors.map((r: string, i: number) => (
+                          <li key={i} className="text-sm flex items-start gap-2">
+                            <span className="text-red-400 mt-0.5">•</span>
+                            <span>{r}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {currentResult.recommendations?.length > 0 && (
+                    <div className="bg-card border rounded-lg p-5">
+                      <h3 className="font-semibold mb-3 flex items-center gap-2 text-blue-400"><CheckCircle2 className="h-4 w-4" /> Recommendations</h3>
+                      <ul className="space-y-1.5">
+                        {currentResult.recommendations.map((r: string, i: number) => (
+                          <li key={i} className="text-sm flex items-start gap-2">
+                            <span className="text-blue-400 mt-0.5">•</span>
+                            <span>{r}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
               )}
 

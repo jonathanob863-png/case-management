@@ -705,19 +705,216 @@ export const securityInvestigatorRouter = router({
       const now = Date.now();
       const tid = ctx.user.tenantId ?? 1;
 
-      // Use AI to analyze the indicator
+      // ── Step 1: Live Threat Intel Enrichment ──────────────────────────────
+      const enrichment: Record<string, any> = {};
+      const enrichmentSources: string[] = [];
+
+      // Fetch from public threat intel APIs in parallel (no API key required)
+      const enrichmentPromises: Promise<void>[] = [];
+
+      // AbuseIPDB check (for IPs) — using ip-api.com as free alternative
+      if (input.indicatorType === "ip") {
+        enrichmentPromises.push(
+          fetch(`http://ip-api.com/json/${encodeURIComponent(input.indicator)}?fields=status,message,country,countryCode,region,regionName,city,zip,lat,lon,timezone,isp,org,as,asname,reverse,mobile,proxy,hosting,query`)
+            .then(r => r.json())
+            .then(data => {
+              if (data.status === "success") {
+                enrichment.geoip = {
+                  country: data.country,
+                  countryCode: data.countryCode,
+                  region: data.regionName,
+                  city: data.city,
+                  lat: data.lat,
+                  lon: data.lon,
+                  isp: data.isp,
+                  org: data.org,
+                  as: data.as,
+                  asName: data.asname,
+                  reverse: data.reverse,
+                  isProxy: data.proxy,
+                  isHosting: data.hosting,
+                  isMobile: data.mobile,
+                };
+                enrichmentSources.push("ip-api.com (GeoIP)");
+              }
+            })
+            .catch(() => {})
+        );
+
+        // Check against public blocklists via DNS-based lookup
+        enrichmentPromises.push(
+          fetch(`https://api.blocklist.de/api.php?ip=${encodeURIComponent(input.indicator)}&start=1`)
+            .then(r => r.text())
+            .then(text => {
+              enrichment.blocklist = {
+                listed: text.includes("attacks:"),
+                rawResponse: text.slice(0, 500),
+              };
+              enrichmentSources.push("blocklist.de");
+            })
+            .catch(() => {})
+        );
+      }
+
+      // Domain/URL WHOIS-style lookup via public API
+      if (input.indicatorType === "domain" || input.indicatorType === "url") {
+        const domainToCheck = input.indicatorType === "url"
+          ? (() => { try { return new URL(input.indicator).hostname; } catch { return input.indicator; } })()
+          : input.indicator;
+
+        enrichmentPromises.push(
+          fetch(`https://dns.google/resolve?name=${encodeURIComponent(domainToCheck)}&type=A`)
+            .then(r => r.json())
+            .then(data => {
+              enrichment.dns = {
+                resolvedIPs: data.Answer?.map((a: any) => a.data) ?? [],
+                status: data.Status === 0 ? "resolved" : "nxdomain",
+                dnssec: data.AD ?? false,
+              };
+              enrichmentSources.push("Google DNS");
+            })
+            .catch(() => {})
+        );
+
+        // Check if domain is in common TLD abuse lists
+        enrichmentPromises.push(
+          fetch(`https://urlhaus-api.abuse.ch/v1/host/`, {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: `host=${encodeURIComponent(domainToCheck)}`,
+          })
+            .then(r => r.json())
+            .then(data => {
+              enrichment.urlhaus = {
+                queryStatus: data.query_status,
+                urlCount: data.url_count ?? 0,
+                urls: (data.urls ?? []).slice(0, 5).map((u: any) => ({
+                  url: u.url,
+                  status: u.url_status,
+                  threat: u.threat,
+                  dateAdded: u.date_added,
+                  tags: u.tags,
+                })),
+              };
+              enrichmentSources.push("URLhaus (abuse.ch)");
+            })
+            .catch(() => {})
+        );
+      }
+
+      // URL-specific check via URLhaus
+      if (input.indicatorType === "url") {
+        enrichmentPromises.push(
+          fetch(`https://urlhaus-api.abuse.ch/v1/url/`, {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: `url=${encodeURIComponent(input.indicator)}`,
+          })
+            .then(r => r.json())
+            .then(data => {
+              enrichment.urlhausUrl = {
+                queryStatus: data.query_status,
+                threat: data.threat ?? "unknown",
+                urlStatus: data.url_status ?? "unknown",
+                dateAdded: data.date_added,
+                tags: data.tags,
+                payloads: (data.payloads ?? []).slice(0, 3).map((p: any) => ({
+                  filename: p.filename,
+                  fileType: p.file_type,
+                  signature: p.signature,
+                  sha256: p.sha256_hash,
+                })),
+              };
+              enrichmentSources.push("URLhaus URL check");
+            })
+            .catch(() => {})
+        );
+      }
+
+      // Hash lookup via MalwareBazaar
+      if (input.indicatorType === "hash") {
+        enrichmentPromises.push(
+          fetch(`https://mb-api.abuse.ch/api/v1/`, {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: `query=get_info&hash=${encodeURIComponent(input.indicator)}`,
+          })
+            .then(r => r.json())
+            .then(data => {
+              if (data.query_status === "ok" && data.data?.[0]) {
+                const sample = data.data[0];
+                enrichment.malwareBazaar = {
+                  fileName: sample.file_name,
+                  fileType: sample.file_type,
+                  fileSize: sample.file_size,
+                  signature: sample.signature,
+                  tags: sample.tags,
+                  firstSeen: sample.first_seen,
+                  lastSeen: sample.last_seen,
+                  deliveryMethod: sample.delivery_method,
+                  intelligenceSource: sample.intelligence?.clamav ?? [],
+                };
+                enrichmentSources.push("MalwareBazaar (abuse.ch)");
+              }
+            })
+            .catch(() => {})
+        );
+      }
+
+      // ThreatFox lookup for all types
+      enrichmentPromises.push(
+        fetch(`https://threatfox-api.abuse.ch/api/v1/`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: "search_ioc", search_term: input.indicator }),
+        })
+          .then(r => r.json())
+          .then(data => {
+            if (data.query_status === "ok" && data.data?.length) {
+              enrichment.threatFox = {
+                iocCount: data.data.length,
+                entries: data.data.slice(0, 5).map((e: any) => ({
+                  iocType: e.ioc_type,
+                  threatType: e.threat_type,
+                  malware: e.malware_printable,
+                  confidence: e.confidence_level,
+                  firstSeen: e.first_seen_utc,
+                  lastSeen: e.last_seen_utc,
+                  tags: e.tags,
+                  reporter: e.reporter,
+                })),
+              };
+              enrichmentSources.push("ThreatFox (abuse.ch)");
+            }
+          })
+          .catch(() => {})
+      );
+
+      // Wait for all enrichment calls (with 8s timeout)
+      await Promise.race([
+        Promise.allSettled(enrichmentPromises),
+        new Promise(resolve => setTimeout(resolve, 8000)),
+      ]);
+
+      // ── Step 2: AI Analysis with enrichment context ───────────────────────
+      const enrichmentContext = Object.keys(enrichment).length > 0
+        ? `\n\nLive threat intelligence enrichment data:\n${JSON.stringify(enrichment, null, 2)}\n\nSources queried: ${enrichmentSources.join(", ")}`
+        : "\n\nNo live enrichment data was available for this indicator.";
+
       const llmResponse = await invokeLLM({
         messages: [
           {
             role: "system",
-            content: `You are a senior security analyst specializing in threat intelligence and indicator-of-compromise analysis. Analyze the given indicator and provide a structured assessment. Be factual — if you don't have specific threat intel on this indicator, say so. Do NOT fabricate threat data.
+            content: `You are a senior security analyst specializing in threat intelligence and indicator-of-compromise analysis. Analyze the given indicator using both your knowledge and the live enrichment data provided. Be factual — if you don't have specific threat intel on this indicator, say so. Do NOT fabricate threat data.
+
+IMPORTANT: Incorporate the live enrichment data into your analysis. If the indicator appears in blocklists, URLhaus, MalwareBazaar, or ThreatFox, factor that into your verdict and confidence score.
 
 Return your analysis as JSON with this structure:
 {
   "verdict": "clean" | "suspicious" | "malicious" | "unknown",
   "confidenceScore": 0-100,
   "summary": "Brief one-line verdict",
-  "analysis": "Detailed analysis paragraph",
+  "analysis": "Detailed analysis paragraph incorporating enrichment findings",
   "riskFactors": ["list of risk factors identified"],
   "recommendations": ["list of recommended actions"],
   "relatedMitre": ["T1234", "T5678"],
@@ -726,7 +923,7 @@ Return your analysis as JSON with this structure:
           },
           {
             role: "user",
-            content: `Analyze this ${input.indicatorType} indicator: ${input.indicator}`
+            content: `Analyze this ${input.indicatorType} indicator: ${input.indicator}${enrichmentContext}`
           }
         ],
         response_format: {
@@ -758,11 +955,15 @@ Return your analysis as JSON with this structure:
         aiResult = JSON.parse(llmResponse.choices?.[0]?.message?.content ?? "{}");
       } catch { aiResult = { verdict: "unknown", confidenceScore: 0, summary: "Analysis failed", analysis: "", riskFactors: [], recommendations: [], relatedMitre: [], knownAssociations: "" }; }
 
+      // Attach enrichment metadata to the result
+      aiResult.enrichment = enrichment;
+      aiResult.enrichmentSources = enrichmentSources;
+
       // Store the lookup
       await rawExecuteScoped(
         `INSERT INTO ioc_lookups (indicator, indicatorType, verdict, confidenceScore, enrichmentData, aiAnalysis, lookupBy, tenantId, createdAt)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [input.indicator, input.indicatorType, aiResult.verdict ?? "unknown", aiResult.confidenceScore ?? 0, JSON.stringify(aiResult), aiResult.analysis ?? "", ctx.user.id, now],
+        [input.indicator, input.indicatorType, aiResult.verdict ?? "unknown", aiResult.confidenceScore ?? 0, JSON.stringify({ ...enrichment, sources: enrichmentSources }), aiResult.analysis ?? "", ctx.user.id, now],
         tid
       );
 

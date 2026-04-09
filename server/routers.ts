@@ -64,6 +64,7 @@ import { aiGovernanceRouter } from "./routers/aiGovernance";
 import { gdprGatingRouter } from "./routers/gdprGating";
 import { execIntelRouter } from "./routers/execIntel";
 import { securityInvestigatorRouter } from "./routers/securityInvestigator";
+import { translationRouter } from "./routers/translation";
 import { platformAssistantRouter } from "./routers/platformAssistant";
 import { globalSearchRouter } from "./routers/globalSearch";
 import { reportExportRouter } from "./routers/reportExport";
@@ -3353,6 +3354,7 @@ export const appRouter = router({
   gdprGating: gdprGatingRouter,
   execIntel: execIntelRouter,
   securityInvestigator: securityInvestigatorRouter,
+  translation: translationRouter,
 });
 export type AppRouter = typeof appRouter;
 
