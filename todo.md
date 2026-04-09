@@ -2931,3 +2931,13 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Feed Coverage Heatmap on RAZOR Central Command — live grid of monitors vs regions with colour intensity
 - [x] OPML export — export current feed library as downloadable OPML file
 - [x] Run tests, update README, save checkpoint, sync GitHub
+
+## Security Investigator Integration (Apr 2026)
+- [x] KQL Query Library — searchable browser of 27 verified KQL queries from SCStelz/security-investigator, grouped by domain (cloud, email, endpoint, identity, network), with copy-to-clipboard, MITRE mapping, and table references
+- [x] MITRE ATT&CK Coverage Matrix — interactive tactic/technique heatmap showing detection coverage, with drill-down to linked detection rules and KQL queries
+- [x] IoC Lookup Tool — unified indicator-of-compromise checker (IP, domain, URL, hash) with AI-powered threat assessment and enrichment from public APIs
+- [x] Investigation Playbooks — codified investigation workflows (incident triage, user investigation, device investigation, IoC analysis, authentication forensics, scope drift, honeypot analysis) as step-by-step runnable playbooks with KQL templates
+- [x] Wire routes, nav items, tests, checkpoint
+
+## Language Switcher / Translator
+- [ ] Add a language switcher/translator to the site (after security-investigator integration)

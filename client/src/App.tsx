@@ -166,6 +166,10 @@ const FeedHealthMonitor = lazy(() => import("./pages/FeedHealthMonitor"));
 const FeedOnboardingWizard = lazy(() => import("./pages/FeedOnboardingWizard"));
 const FeedDeduplication = lazy(() => import("./pages/FeedDeduplication"));
 const FeedQualityScoring = lazy(() => import("./pages/FeedQualityScoring"));
+const KqlQueryLibrary = lazy(() => import("./pages/KqlQueryLibrary"));
+const MitreMatrix = lazy(() => import("./pages/MitreMatrix"));
+const IocLookup = lazy(() => import("./pages/IocLookup"));
+const InvestigationPlaybooks = lazy(() => import("./pages/InvestigationPlaybooks"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -197,6 +201,10 @@ function AuthenticatedApp() {
           <Route path={"/feed-onboarding"} component={FeedOnboardingWizard} />
           <Route path={"/feed-deduplication"} component={FeedDeduplication} />
           <Route path={"/feed-quality"} component={FeedQualityScoring} />
+          <Route path={"/kql-library"} component={KqlQueryLibrary} />
+          <Route path={"/mitre-matrix"} component={MitreMatrix} />
+          <Route path={"/ioc-lookup"} component={IocLookup} />
+          <Route path={"/investigation-playbooks"} component={InvestigationPlaybooks} />
           <Route path={"/my-dashboard"} component={MyDashboard} />
           <Route path={"/intel-collection-plan"} component={IntelCollectionPlan} />
           <Route path={"/country-risk-assessment"} component={CountryRiskAssessment} />
