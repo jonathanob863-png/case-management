@@ -3173,3 +3173,19 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Tests for both new features (519 total tests passing)
 - [x] Update README with all platform features (test counts, scheduled jobs, module descriptions, roadmap)
 - [ ] Sync to GitHub
+
+## Consolidated Audit Log Viewer (Apr 10, 2026)
+### Feature: Compliance Audit Log Viewer (COMPLETED)
+- [x] Backend: getComplianceAuditLog procedure — aggregate integrity checks, SLA breaches, DPIA approvals, template changes into unified timeline
+- [x] Backend: Support filtering by event type, date range, severity, and text search
+- [x] Backend: Support pagination for large datasets
+- [x] Frontend: New /compliance-audit-log page with searchable timeline
+- [x] Frontend: Event type filter chips (Integrity Check, SLA Breach, DPIA Approval, Template Change)
+- [x] Frontend: Date range picker for filtering
+- [x] Frontend: Severity filter (Critical, High, Medium, Low, Info)
+- [x] Frontend: Text search across event descriptions
+- [x] Frontend: Color-coded event cards with icons per event type
+- [x] Frontend: CSV export of filtered audit log
+- [x] Frontend: Route added and Compliance Audit Log widget on MyDashboard
+- [x] Tests for the audit log procedure (519 total tests passing)
+- [x] Fixed SQL column references (category → sourceType, title → description) in evidence_chain queries

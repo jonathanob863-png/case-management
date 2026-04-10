@@ -78,6 +78,7 @@ const ALL_WIDGETS: WidgetDef[] = [
   { id: "evidence-analytics",   title: "Evidence Analytics",      description: "Evidence chain of custody, integrity verification, and retention compliance",             icon: <Shield className="w-5 h-5" />,        path: "/evidence-analytics",    category: "Compliance", color: "#3b82f6" },
   { id: "dpia-generator",       title: "DPIA Generator",          description: "Data Protection Impact Assessment with template library and approval workflow",           icon: <FileText className="w-5 h-5" />,      path: "/dpia-generator",        category: "Compliance", color: "#10b981" },
   { id: "subject-graph",        title: "Subject Intelligence",    description: "Subject relationship graph with alert monitoring and SLA-tracked escalation",             icon: <Cpu className="w-5 h-5" />,           path: "/subject-graph",         category: "Compliance", color: "#8b5cf6" },
+  { id: "compliance-audit-log", title: "Compliance Audit Log",   description: "Unified timeline of all compliance events — integrity checks, SLA breaches, DPIA approvals, and template changes", icon: <Shield className="w-5 h-5" />, path: "/compliance-audit-log", category: "Compliance", color: "#059669" },
 ];
 
 const CATEGORIES = ["Intelligence", "Case Management", "Reports", "Tools", "Admin", "Compliance"];

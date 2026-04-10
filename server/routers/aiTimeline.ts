@@ -780,9 +780,9 @@ export const aiTimelineRouter = router({
         `SELECT classification, COUNT(*) as count FROM evidence_chain WHERE deletedAt IS NULL GROUP BY classification`
       );
 
-      // By category
+      // By source type (was category)
       const categoryCounts = await rawQuery<any>(
-        `SELECT category, COUNT(*) as count FROM evidence_chain WHERE deletedAt IS NULL GROUP BY category`
+        `SELECT sourceType as category, COUNT(*) as count FROM evidence_chain WHERE deletedAt IS NULL GROUP BY sourceType`
       );
 
       // By lawful basis
@@ -822,7 +822,7 @@ export const aiTimelineRouter = router({
 
       // Items approaching retention deadline
       const approachingRetention = await rawQuery<any>(
-        `SELECT id, title, classification, category, retentionExpiresAt, registeredByName
+        `SELECT id, description as title, classification, sourceType as category, retentionExpiresAt, registeredByName
          FROM evidence_chain
          WHERE status = 'active' AND deletedAt IS NULL AND retentionExpiresAt IS NOT NULL
            AND retentionExpiresAt BETWEEN NOW() AND DATE_ADD(NOW(), INTERVAL 30 DAY)
@@ -863,9 +863,9 @@ export const aiTimelineRouter = router({
 
       // Gather evidence with GDPR metadata
       const evidenceItems = await rawQuery<any>(
-        `SELECT classification, category, gdprLawfulBasis, gdprRegion, retentionDays, COUNT(*) as count
+        `SELECT classification, sourceType as category, gdprLawfulBasis, gdprRegion, retentionDays, COUNT(*) as count
          FROM evidence_chain WHERE deletedAt IS NULL AND gdprLawfulBasis IS NOT NULL
-         GROUP BY classification, category, gdprLawfulBasis, gdprRegion, retentionDays`
+         GROUP BY classification, sourceType, gdprLawfulBasis, gdprRegion, retentionDays`
       );
 
       // Gather audit activity summary
@@ -1015,7 +1015,7 @@ Return ONLY valid JSON matching this schema.`;
       const comparisons = await rawQuery<any>(compQuery, params);
 
       // Get evidence items with descriptions
-      let evQuery = `SELECT id, title, description, category, classification, registeredByName, createdAt FROM evidence_chain WHERE deletedAt IS NULL`;
+      let evQuery = `SELECT id, description as title, description, sourceType as category, classification, registeredByName, createdAt FROM evidence_chain WHERE deletedAt IS NULL`;
       const evParams: any[] = [];
       if (input.dateFrom) {
         evQuery += ` AND createdAt >= ?`;
@@ -1087,7 +1087,7 @@ Return ONLY valid JSON matching this schema.`;
               target: `evidence-${ev.id}`,
               type: "evidence_link",
               severity: "medium",
-              description: `Evidence: ${ev.title}`,
+              description: `Evidence: ${ev.title || ev.description || 'Unknown'}`,
             });
           }
         }
@@ -2333,6 +2333,160 @@ Return ONLY valid JSON matching this schema.`;
         role: ctx.user.role ?? "user",
         isAdmin: ctx.user.role === "admin",
         canEditSlaConfig: ctx.user.role === "admin" || ctx.user.role === "manager",
+      };
+    }),
+
+  /** Consolidated compliance audit log — aggregates integrity checks, SLA breaches, DPIA approvals, and template changes */
+  getComplianceAuditLog: protectedProcedure
+    .input(z.object({
+      eventTypes: z.array(z.enum(["integrity_check", "sla_breach", "dpia_approval", "template_change"])).optional(),
+      severity: z.enum(["critical", "high", "medium", "low", "info", "all"]).optional().default("all"),
+      search: z.string().optional().default(""),
+      dateFrom: z.string().optional(),
+      dateTo: z.string().optional(),
+      page: z.number().min(1).optional().default(1),
+      pageSize: z.number().min(10).max(100).optional().default(25),
+    }))
+    .query(async ({ input }) => {
+      const events: Array<{
+        id: string;
+        eventType: "integrity_check" | "sla_breach" | "dpia_approval" | "template_change";
+        severity: "critical" | "high" | "medium" | "low" | "info";
+        title: string;
+        description: string;
+        actor: string;
+        timestamp: string;
+        metadata: Record<string, any>;
+      }> = [];
+
+      // 1. Integrity check runs
+      const integrityRuns = await rawQuery<any>("SELECT * FROM integrity_check_runs ORDER BY completedAt DESC LIMIT 200");
+      for (const run of integrityRuns) {
+        const failed = run.failed ?? 0;
+        const sev = failed > 5 ? "critical" : failed > 0 ? "high" : "info";
+        events.push({
+          id: `ic-${run.id}`,
+          eventType: "integrity_check",
+          severity: sev,
+          title: `Evidence Integrity Check ${failed > 0 ? "— Tampering Detected" : "— All Passed"}`,
+          description: `Checked ${run.totalChecked ?? 0} items: ${run.passed ?? 0} passed, ${failed} failed${run.tamperedIds ? `. Tampered IDs: ${run.tamperedIds}` : ""}`,
+          actor: run.triggeredBy === "scheduled" ? "System (Scheduled)" : "Manual Trigger",
+          timestamp: run.completedAt ?? new Date().toISOString(),
+          metadata: { totalChecked: run.totalChecked, passed: run.passed, failed, tamperedIds: run.tamperedIds },
+        });
+      }
+
+      // 2. SLA breaches (escalated alerts)
+      const slaAlerts = await rawQuery<any>("SELECT * FROM subject_alerts WHERE alertLevel = 'escalated' OR slaBreachedAt IS NOT NULL ORDER BY createdAt DESC LIMIT 200");
+      for (const alert of slaAlerts) {
+        const sev = alert.incidentCount >= 5 ? "critical" : alert.incidentCount >= 4 ? "high" : "medium";
+        events.push({
+          id: `sla-${alert.id}`,
+          eventType: "sla_breach",
+          severity: sev,
+          title: `SLA Breach — ${alert.subjectName}`,
+          description: `Alert for ${alert.subjectName} (${alert.incidentCount} incidents) breached SLA window. Level: ${alert.alertLevel}${alert.acknowledgedByName ? `. Acknowledged by ${alert.acknowledgedByName}` : ""}`,
+          actor: alert.acknowledgedByName || "Unacknowledged",
+          timestamp: alert.slaBreachedAt ?? alert.createdAt ?? new Date().toISOString(),
+          metadata: { subjectName: alert.subjectName, incidentCount: alert.incidentCount, alertLevel: alert.alertLevel, acknowledged: !!alert.acknowledged },
+        });
+      }
+
+      // 3. DPIA approvals
+      const dpiaApprovals = await rawQuery<any>("SELECT * FROM dpia_approvals WHERE status IN ('approved', 'rejected') ORDER BY updatedAt DESC LIMIT 200");
+      for (const approval of dpiaApprovals) {
+        const sev = approval.status === "rejected" ? "high" : "info";
+        events.push({
+          id: `dpia-${approval.id}`,
+          eventType: "dpia_approval",
+          severity: sev,
+          title: `DPIA ${approval.status === "approved" ? "Approved" : "Rejected"} — ${approval.dpiaName ?? "Unknown"}`,
+          description: `Stage: ${(approval.stage ?? "").replace(/_/g, " ")}. Reviewer: ${approval.reviewerName ?? "N/A"}${approval.comments ? `. Comments: ${approval.comments}` : ""}`,
+          actor: approval.reviewerName ?? "Unknown",
+          timestamp: approval.updatedAt ?? approval.createdAt ?? new Date().toISOString(),
+          metadata: { dpiaId: approval.dpiaId, stage: approval.stage, status: approval.status, comments: approval.comments },
+        });
+      }
+
+      // 4. Template changes (versions)
+      const templateVersions = await rawQuery<any>("SELECT * FROM dpia_template_versions ORDER BY createdAt DESC LIMIT 200");
+      for (const ver of templateVersions) {
+        events.push({
+          id: `tv-${ver.id}`,
+          eventType: "template_change",
+          severity: "info",
+          title: `Template Updated — ${ver.name ?? "Unknown"}`,
+          description: `Version ${ver.versionNumber} by ${ver.changedByName ?? "Unknown"}${ver.changeSummary ? `. ${ver.changeSummary}` : ""}. Risk: ${ver.riskLevel ?? "N/A"}`,
+          actor: ver.changedByName ?? "Unknown",
+          timestamp: ver.createdAt ?? new Date().toISOString(),
+          metadata: { templateId: ver.templateId, versionNumber: ver.versionNumber, riskLevel: ver.riskLevel, changeSummary: ver.changeSummary },
+        });
+      }
+
+      // Sort all events by timestamp descending
+      events.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
+      // Apply filters
+      let filtered = events;
+
+      // Event type filter
+      if (input.eventTypes && input.eventTypes.length > 0) {
+        filtered = filtered.filter(e => input.eventTypes!.includes(e.eventType));
+      }
+
+      // Severity filter
+      if (input.severity && input.severity !== "all") {
+        filtered = filtered.filter(e => e.severity === input.severity);
+      }
+
+      // Date range filter
+      if (input.dateFrom) {
+        const from = new Date(input.dateFrom).getTime();
+        filtered = filtered.filter(e => new Date(e.timestamp).getTime() >= from);
+      }
+      if (input.dateTo) {
+        const to = new Date(input.dateTo).getTime() + 86400000; // include full day
+        filtered = filtered.filter(e => new Date(e.timestamp).getTime() <= to);
+      }
+
+      // Text search
+      if (input.search && input.search.trim()) {
+        const q = input.search.toLowerCase();
+        filtered = filtered.filter(e =>
+          e.title.toLowerCase().includes(q) ||
+          e.description.toLowerCase().includes(q) ||
+          e.actor.toLowerCase().includes(q)
+        );
+      }
+
+      // Pagination
+      const total = filtered.length;
+      const totalPages = Math.ceil(total / input.pageSize);
+      const start = (input.page - 1) * input.pageSize;
+      const paged = filtered.slice(start, start + input.pageSize);
+
+      // Summary stats
+      const stats = {
+        total: events.length,
+        byType: {
+          integrity_check: events.filter(e => e.eventType === "integrity_check").length,
+          sla_breach: events.filter(e => e.eventType === "sla_breach").length,
+          dpia_approval: events.filter(e => e.eventType === "dpia_approval").length,
+          template_change: events.filter(e => e.eventType === "template_change").length,
+        },
+        bySeverity: {
+          critical: events.filter(e => e.severity === "critical").length,
+          high: events.filter(e => e.severity === "high").length,
+          medium: events.filter(e => e.severity === "medium").length,
+          low: events.filter(e => e.severity === "low").length,
+          info: events.filter(e => e.severity === "info").length,
+        },
+      };
+
+      return {
+        events: paged,
+        pagination: { page: input.page, pageSize: input.pageSize, total, totalPages },
+        stats,
       };
     }),
 });

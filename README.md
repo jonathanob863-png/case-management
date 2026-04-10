@@ -686,6 +686,18 @@ TriveraCore's AI Timeline features process two categories of sensitive data that
 | `evidence_chain_audit` | Immutable audit trail for all evidence lifecycle events |
 | `biometric_consent` | Consent records with lawful basis, region, DPIA reference, purpose, and grant/withdrawal timestamps |
 | `timeline_comparisons` | Saved timeline comparison analyses for cross-incident pattern detection |
+| `dpia_custom_templates` | User-created DPIA templates with full CRUD and version tracking |
+| `dpia_template_versions` | Immutable version history for custom DPIA templates with actor, change summary, and restore capability |
+| `integrity_check_runs` | Scheduled and manual integrity check results with pass/fail counts and tampered item IDs |
+| `alert_sla_config` | SLA escalation time windows per severity level (Critical/High/Medium/Low) |
+
+**Advanced Compliance Features:**
+
+6. **Bulk Integrity Check** — One-click SHA-256 re-verification of all evidence items with tamper alert banners and per-item pass/fail reporting.
+7. **DPIA Template Library** — 5 built-in templates (CCTV Surveillance, Employee Monitoring, Biometric Access, Cross-Border Transfer, Social Media) plus custom template CRUD with version history and side-by-side diff viewer.
+8. **Alert SLA Configuration** — Configurable escalation time windows per severity level with countdown timers, automatic breach detection, and analyst-targeted in-app notifications.
+9. **Compliance Audit Log Viewer** — Consolidated timeline aggregating integrity checks, SLA breaches, DPIA approvals, and template changes with event type filters, severity filters, date range picker, text search, pagination, and CSV export.
+10. **Role-Based SLA Access Control** — SLA threshold editing restricted to admin/manager roles; analysts see read-only views with role indicator badges.
 
 ---
 
@@ -707,6 +719,7 @@ TriveraCore implements defence-in-depth across multiple layers:
 | **Audit Trail** | Immutable activity log across all modules |
 | **Biometric Data Protection** | GDPR Art. 9 / AI Act compliance: explicit consent before facial analysis, DPIA enforcement for EU/UK, session-only processing with no biometric template storage, consent withdrawal with immediate data purge |
 | **Evidence Chain of Custody** | SHA-256 integrity hashing, classification levels (Unclassified–Top Secret), immutable audit trail, configurable retention periods, GDPR lawful basis per evidence item |
+| **Compliance Audit Log** | Consolidated timeline of all compliance actions (integrity checks, SLA breaches, DPIA approvals, template changes) with filtering, search, and CSV export |
 | **Data Retention Enforcement** | Per-evidence retention periods with automated purge scheduling, soft-delete with 90-day hard-delete, region-aware retention rules |
 | **SIEM Integration** | Structured event logging compatible with external SIEM systems |
 
@@ -1023,6 +1036,7 @@ CMD ["node", "dist/index.js"]
 - Integrity Check Export — CSV and PDF audit report export for compliance documentation
 - Template Diff Viewer — Side-by-side field-level comparison between template versions with change highlighting
 - Role-Based SLA Access Control — Admin/manager edit access vs read-only for regular users, enforced on both frontend and backend
+- Compliance Audit Log Viewer — Consolidated timeline aggregating integrity checks, SLA breaches, DPIA approvals, and template changes with event type filters, severity filters, date range picker, text search, pagination, and CSV export; accessible via /compliance-audit-log and MyDashboard widget
 
 ### Planned
 
