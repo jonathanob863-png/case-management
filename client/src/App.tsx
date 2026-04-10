@@ -179,6 +179,7 @@ const DpiaGenerator = lazy(() => import("./pages/DpiaGenerator"));
 const SubjectGraph = lazy(() => import("./pages/SubjectGraph"));
 const SlaBreachDashboard = lazy(() => import("./pages/SlaBreachDashboard"));
 const ComplianceAuditLog = lazy(() => import("./pages/ComplianceAuditLog"));
+const ComplianceCalendar = lazy(() => import("./pages/ComplianceCalendar"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -250,6 +251,7 @@ function AuthenticatedApp() {
           <Route path={"/subject-graph"} component={SubjectGraph} />
           <Route path={"/sla-breach-dashboard"} component={SlaBreachDashboard} />
           <Route path={"/compliance-audit-log"} component={ComplianceAuditLog} />
+          <Route path={"/compliance-calendar"} component={ComplianceCalendar} />
           <Route path={"/ddrs-report"} component={DdrsReport} />
           <Route path={"/tool/ddrs-report"} component={DdrsReport} />
           <Route path={"/risk-assessment"} component={RiskAssessment} />

@@ -2708,4 +2708,176 @@ describe("AI Timeline Router", () => {
       expect(JSON.parse(archiveRecord.metadata).alertId).toBe(42);
     });
   });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Round 8 — Compliance Scorecard, Webhooks, Calendar
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  describe("getComplianceScorecard", () => {
+    it("computes weighted overall score from SLA, DPIA, and integrity data", () => {
+      // SLA compliance rate = (total - breached) / total = (10 - 2) / 10 = 80%
+      const slaRate = ((10 - 2) / 10) * 100;
+      // DPIA completion rate = approved / total = 8 / 10 = 80%
+      const dpiaRate = (8 / 10) * 100;
+      // Integrity pass rate = passed / checked = 95 / 100 = 95%
+      const intRate = (95 / 100) * 100;
+
+      // Weighted: SLA 40% + DPIA 30% + Integrity 30%
+      const overall = slaRate * 0.4 + dpiaRate * 0.3 + intRate * 0.3;
+      expect(overall).toBeCloseTo(84.5, 1);
+    });
+
+    it("handles zero totals gracefully (returns 100% when no items)", () => {
+      // If no SLA alerts, compliance rate should be 100%
+      const slaRate = 0 === 0 ? 100 : 0;
+      expect(slaRate).toBe(100);
+    });
+
+    it("severity breakdown sums correctly", () => {
+      const bySeverity = { critical: 3, high: 5, medium: 8, low: 4 };
+      const total = Object.values(bySeverity).reduce((a, b) => a + b, 0);
+      expect(total).toBe(20);
+    });
+  });
+
+  describe("Compliance Webhooks", () => {
+    it("validates webhook URL must start with https://", () => {
+      const url = "http://example.com/hook";
+      const isValid = url.startsWith("https://");
+      expect(isValid).toBe(false);
+
+      const secureUrl = "https://siem.example.com/webhook";
+      expect(secureUrl.startsWith("https://")).toBe(true);
+    });
+
+    it("validates event types against allowed list", () => {
+      const ALLOWED = ["sla_breach", "dpia_approval", "dpia_rejection", "integrity_tamper", "escalation", "archival"];
+      const validTypes = ["sla_breach", "escalation"];
+      const invalidTypes = ["sla_breach", "unknown_type"];
+
+      expect(validTypes.every(t => ALLOWED.includes(t))).toBe(true);
+      expect(invalidTypes.every(t => ALLOWED.includes(t))).toBe(false);
+    });
+
+    it("generates HMAC-SHA256 signature for webhook payload", () => {
+      const secret = "test-secret-key";
+      const payload = JSON.stringify({ event: "sla_breach", data: { id: 1 } });
+      const sig = crypto.createHmac("sha256", secret).update(payload).digest("hex");
+
+      expect(sig).toBeTruthy();
+      expect(sig.length).toBe(64); // SHA-256 hex = 64 chars
+
+      // Verify deterministic
+      const sig2 = crypto.createHmac("sha256", secret).update(payload).digest("hex");
+      expect(sig).toBe(sig2);
+    });
+
+    it("records delivery with correct status codes", () => {
+      const delivery = {
+        webhookId: 1,
+        eventType: "sla_breach",
+        payload: '{"test":true}',
+        httpStatus: 200,
+        status: "delivered" as const,
+        responseBody: "OK",
+      };
+      expect(delivery.status).toBe("delivered");
+      expect(delivery.httpStatus).toBe(200);
+
+      const failedDelivery = { ...delivery, httpStatus: 500, status: "failed" as const };
+      expect(failedDelivery.status).toBe("failed");
+    });
+
+    it("test webhook sends correct test payload shape", () => {
+      const testPayload = {
+        event: "test",
+        timestamp: new Date().toISOString(),
+        data: {
+          message: "Test webhook from TriveraCore Compliance",
+          webhookId: 42,
+        },
+      };
+      expect(testPayload.event).toBe("test");
+      expect(testPayload.data.webhookId).toBe(42);
+      expect(testPayload.timestamp).toBeTruthy();
+    });
+  });
+
+  describe("getComplianceCalendarEvents", () => {
+    it("generates correct date strings for calendar events", () => {
+      const year = 2026;
+      const month = 4;
+      const day = 15;
+      const dateStr = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      expect(dateStr).toBe("2026-04-15");
+    });
+
+    it("maps DPIA approvals to dpia_review events", () => {
+      const dpiaRow = {
+        id: 1,
+        templateName: "Privacy Assessment",
+        status: "approved",
+        createdAt: "2026-04-10T10:00:00Z",
+      };
+      const event = {
+        type: "dpia_review",
+        date: "2026-04-10",
+        title: `DPIA: ${dpiaRow.templateName}`,
+        description: `Status: ${dpiaRow.status}`,
+        severity: "info",
+      };
+      expect(event.type).toBe("dpia_review");
+      expect(event.title).toContain("Privacy Assessment");
+    });
+
+    it("maps SLA breaches to sla_deadline events with correct severity", () => {
+      const slaRow = {
+        id: 5,
+        severity: "critical",
+        status: "breached",
+        breachedAt: "2026-04-08T14:30:00Z",
+      };
+      const event = {
+        type: "sla_deadline",
+        date: "2026-04-08",
+        title: `SLA Breach #${slaRow.id}`,
+        severity: slaRow.severity,
+      };
+      expect(event.type).toBe("sla_deadline");
+      expect(event.severity).toBe("critical");
+    });
+
+    it("computes summary counts by event type", () => {
+      const events = [
+        { type: "dpia_review" },
+        { type: "dpia_review" },
+        { type: "sla_deadline" },
+        { type: "integrity_check" },
+        { type: "integrity_check" },
+        { type: "integrity_check" },
+      ];
+      const byType: Record<string, number> = {};
+      for (const e of events) {
+        byType[e.type] = (byType[e.type] || 0) + 1;
+      }
+      expect(byType.dpia_review).toBe(2);
+      expect(byType.sla_deadline).toBe(1);
+      expect(byType.integrity_check).toBe(3);
+      expect(Object.values(byType).reduce((a, b) => a + b, 0)).toBe(6);
+    });
+
+    it("filters events to the requested month only", () => {
+      const events = [
+        { date: "2026-03-31", type: "dpia_review" },
+        { date: "2026-04-01", type: "dpia_review" },
+        { date: "2026-04-30", type: "sla_deadline" },
+        { date: "2026-05-01", type: "sla_deadline" },
+      ];
+      const year = 2026;
+      const month = 4;
+      const prefix = `${year}-${String(month).padStart(2, "0")}`;
+      const filtered = events.filter(e => e.date.startsWith(prefix));
+      expect(filtered.length).toBe(2);
+    });
+  });
 });

@@ -15,8 +15,10 @@ import {
   Search, Download, ChevronLeft, ChevronRight, Filter,
   AlertTriangle, CheckCircle2, Info, XCircle, Loader2,
   CalendarDays, Settings, Archive, RotateCcw, ExternalLink,
-  Mail, Trash2, Eye
+  Mail, Trash2, Eye, Calendar, Webhook, FileBarChart2,
+  Plus, ToggleLeft, ToggleRight, Send, History, Pencil,
 } from "lucide-react";
+import { Link } from "wouter";
 import { toast } from "sonner";
 
 const EVENT_TYPE_CONFIG = {
@@ -55,7 +57,7 @@ const SEVERITY_CONFIG: Record<string, { label: string; color: string; icon: Reac
 };
 
 type EventType = "integrity_check" | "sla_breach" | "dpia_approval" | "template_change";
-type TabType = "live" | "archive" | "settings";
+type TabType = "live" | "archive" | "settings" | "webhooks" | "scorecard";
 
 export default function ComplianceAuditLog() {
   const { user } = useAuth();
@@ -214,6 +216,11 @@ export default function ComplianceAuditLog() {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <Link href="/compliance-calendar">
+                <Button variant="outline" size="sm" className="gap-1.5">
+                  <Calendar size={14} /> Calendar
+                </Button>
+              </Link>
               {activeTab === "live" && (
                 <Button variant="outline" size="sm" onClick={exportCsv} disabled={!data?.events.length}>
                   <Download size={14} className="mr-1" /> Export CSV
@@ -228,6 +235,8 @@ export default function ComplianceAuditLog() {
               { key: "live" as TabType, label: "Live Log", icon: <Shield size={14} /> },
               { key: "archive" as TabType, label: "Archive", icon: <Archive size={14} /> },
               { key: "settings" as TabType, label: "Settings", icon: <Settings size={14} /> },
+              { key: "webhooks" as TabType, label: "Webhooks", icon: <Webhook size={14} /> },
+              { key: "scorecard" as TabType, label: "Scorecard", icon: <FileBarChart2 size={14} /> },
             ]).map(tab => (
               <Button
                 key={tab.key}
@@ -666,6 +675,12 @@ export default function ComplianceAuditLog() {
             </Card>
           </div>
         )}
+
+        {/* ═══════════════════════════ WEBHOOKS TAB ═══════════════════════════ */}
+        {activeTab === "webhooks" && <WebhookManagementPanel isAdmin={isAdmin} />}
+
+        {/* ═══════════════════════════ SCORECARD TAB ═══════════════════════════ */}
+        {activeTab === "scorecard" && <ComplianceScorecardPanel />}
       </div>
 
       {/* ═══════════════════════════ DETAIL DRAWER ═══════════════════════════ */}
@@ -767,6 +782,495 @@ export default function ComplianceAuditLog() {
           )}
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Webhook Management Panel
+// ═══════════════════════════════════════════════════════════════════════════
+
+const WEBHOOK_EVENT_TYPES = [
+  { value: "sla_breach", label: "SLA Breach", color: "text-red-400" },
+  { value: "dpia_approval", label: "DPIA Approval", color: "text-emerald-400" },
+  { value: "dpia_rejection", label: "DPIA Rejection", color: "text-orange-400" },
+  { value: "integrity_tamper", label: "Integrity Tamper", color: "text-yellow-400" },
+  { value: "escalation", label: "Escalation", color: "text-purple-400" },
+  { value: "archival", label: "Archival", color: "text-slate-400" },
+] as const;
+
+function WebhookManagementPanel({ isAdmin }: { isAdmin: boolean }) {
+  const [showCreate, setShowCreate] = useState(false);
+  const [name, setName] = useState("");
+  const [url, setUrl] = useState("");
+  const [secret, setSecret] = useState("");
+  const [selectedEvents, setSelectedEvents] = useState<string[]>(["sla_breach"]);
+  const [deliveryWebhookId, setDeliveryWebhookId] = useState<number | null>(null);
+
+  const webhooksQuery = trpc.aiTimeline.listComplianceWebhooks.useQuery();
+  const deliveriesQuery = trpc.aiTimeline.getWebhookDeliveries.useQuery(
+    { webhookId: deliveryWebhookId!, limit: 20 },
+    { enabled: deliveryWebhookId !== null }
+  );
+
+  const createWebhook = trpc.aiTimeline.createComplianceWebhook.useMutation({
+    onSuccess: () => { toast.success("Webhook created"); webhooksQuery.refetch(); setShowCreate(false); resetForm(); },
+    onError: (e) => toast.error(e.message),
+  });
+  const deleteWebhook = trpc.aiTimeline.deleteComplianceWebhook.useMutation({
+    onSuccess: () => { toast.success("Webhook deleted"); webhooksQuery.refetch(); },
+  });
+  const toggleWebhook = trpc.aiTimeline.updateComplianceWebhook.useMutation({
+    onSuccess: () => { toast.success("Webhook updated"); webhooksQuery.refetch(); },
+  });
+  const testWebhook = trpc.aiTimeline.testComplianceWebhook.useMutation({
+    onSuccess: (data) => {
+      if (data.success) toast.success(`Test delivered (HTTP ${data.httpStatus})`);
+      else toast.error(`Test failed (HTTP ${data.httpStatus}): ${data.responseBody?.slice(0, 100)}`);
+      if (deliveryWebhookId) deliveriesQuery.refetch();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const resetForm = () => { setName(""); setUrl(""); setSecret(""); setSelectedEvents(["sla_breach"]); };
+
+  const toggleEvent = (ev: string) => {
+    setSelectedEvents(prev => prev.includes(ev) ? prev.filter(e => e !== ev) : [...prev, ev]);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-semibold flex items-center gap-2">
+            <Webhook size={20} className="text-indigo-400" /> Compliance Webhooks
+          </h2>
+          <p className="text-sm text-muted-foreground">Subscribe external SIEM/SOAR systems to real-time compliance events</p>
+        </div>
+        {isAdmin && (
+          <Button size="sm" onClick={() => setShowCreate(true)} className="gap-1.5">
+            <Plus size={14} /> Add Webhook
+          </Button>
+        )}
+      </div>
+
+      {!isAdmin && (
+        <div className="text-xs text-amber-500 bg-amber-500/10 p-3 rounded-lg">
+          Admin access required to manage webhooks.
+        </div>
+      )}
+
+      {/* Webhook List */}
+      {webhooksQuery.isLoading ? (
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-muted-foreground" size={24} /></div>
+      ) : (
+        <div className="space-y-3">
+          {(webhooksQuery.data || []).length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground">
+              <Webhook size={32} className="mx-auto mb-2 opacity-40" />
+              <p className="text-sm">No webhooks configured</p>
+              <p className="text-xs">Add a webhook to receive real-time compliance event notifications</p>
+            </div>
+          ) : (
+            (webhooksQuery.data || []).map((wh: any) => (
+              <Card key={wh.id} className={`transition-all ${!wh.enabled ? "opacity-60" : ""}`}>
+                <CardContent className="p-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-1">
+                        <h3 className="font-medium text-sm truncate">{wh.name}</h3>
+                        <Badge variant={wh.enabled ? "default" : "secondary"} className="text-[10px]">
+                          {wh.enabled ? "Active" : "Disabled"}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground font-mono truncate">{wh.url}</p>
+                      <div className="flex flex-wrap gap-1 mt-2">
+                        {(wh.eventTypes || []).map((et: string) => {
+                          const cfg = WEBHOOK_EVENT_TYPES.find(e => e.value === et);
+                          return (
+                            <Badge key={et} variant="outline" className={`text-[10px] ${cfg?.color || ""}`}>
+                              {cfg?.label || et}
+                            </Badge>
+                          );
+                        })}
+                      </div>
+                      <p className="text-[10px] text-muted-foreground mt-1">
+                        Created: {new Date(wh.createdAt).toLocaleString()}
+                        {wh.secret ? " \u2022 HMAC signed" : ""}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setDeliveryWebhookId(deliveryWebhookId === wh.id ? null : wh.id)}
+                        title="View deliveries"
+                      >
+                        <History size={14} />
+                      </Button>
+                      {isAdmin && (
+                        <>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => testWebhook.mutate({ id: wh.id })}
+                            disabled={testWebhook.isPending}
+                            title="Send test event"
+                          >
+                            {testWebhook.isPending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => toggleWebhook.mutate({ id: wh.id, enabled: !wh.enabled })}
+                            title={wh.enabled ? "Disable" : "Enable"}
+                          >
+                            {wh.enabled ? <ToggleRight size={14} className="text-emerald-400" /> : <ToggleLeft size={14} />}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => { if (confirm("Delete this webhook?")) deleteWebhook.mutate({ id: wh.id }); }}
+                            title="Delete"
+                          >
+                            <Trash2 size={14} className="text-red-400" />
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Delivery History */}
+                  {deliveryWebhookId === wh.id && (
+                    <div className="mt-3 border-t border-border pt-3">
+                      <h4 className="text-xs font-semibold mb-2 flex items-center gap-1">
+                        <History size={12} /> Recent Deliveries
+                      </h4>
+                      {deliveriesQuery.isLoading ? (
+                        <Loader2 size={14} className="animate-spin" />
+                      ) : (deliveriesQuery.data || []).length === 0 ? (
+                        <p className="text-xs text-muted-foreground">No deliveries yet</p>
+                      ) : (
+                        <div className="space-y-1 max-h-48 overflow-y-auto">
+                          {(deliveriesQuery.data || []).map((d: any) => (
+                            <div key={d.id} className="flex items-center gap-2 text-xs p-1.5 rounded bg-muted/30">
+                              <span className={`w-2 h-2 rounded-full ${d.status === "delivered" ? "bg-emerald-500" : "bg-red-500"}`} />
+                              <span className="font-mono">{d.eventType}</span>
+                              <span className="text-muted-foreground">HTTP {d.httpStatus || "N/A"}</span>
+                              <span className="ml-auto text-muted-foreground">{d.createdAt ? new Date(d.createdAt).toLocaleString() : ""}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* Create Webhook Dialog */}
+      <Dialog open={showCreate} onOpenChange={setShowCreate}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Plus size={18} /> New Webhook Subscription
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>Name</Label>
+              <Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Splunk SOAR Integration" className="mt-1" />
+            </div>
+            <div>
+              <Label>Endpoint URL</Label>
+              <Input value={url} onChange={e => setUrl(e.target.value)} placeholder="https://siem.example.com/webhook" className="mt-1 font-mono text-sm" />
+            </div>
+            <div>
+              <Label>HMAC Secret (optional)</Label>
+              <Input value={secret} onChange={e => setSecret(e.target.value)} placeholder="Leave blank for unsigned payloads" className="mt-1 font-mono text-sm" type="password" />
+            </div>
+            <div>
+              <Label className="mb-2 block">Event Types</Label>
+              <div className="flex flex-wrap gap-2">
+                {WEBHOOK_EVENT_TYPES.map(et => (
+                  <Button
+                    key={et.value}
+                    variant={selectedEvents.includes(et.value) ? "default" : "outline"}
+                    size="sm"
+                    className="text-xs"
+                    onClick={() => toggleEvent(et.value)}
+                  >
+                    {et.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <Button
+              className="w-full"
+              onClick={() => createWebhook.mutate({ name, url, secret: secret || undefined, eventTypes: selectedEvents as any })}
+              disabled={createWebhook.isPending || !name || !url || selectedEvents.length === 0}
+            >
+              {createWebhook.isPending ? <Loader2 size={14} className="animate-spin mr-2" /> : null}
+              Create Webhook
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Compliance Scorecard Panel
+// ═══════════════════════════════════════════════════════════════════════════
+
+function ComplianceScorecardPanel() {
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+
+  const scorecardQuery = trpc.aiTimeline.getComplianceScorecard.useQuery(
+    { dateFrom: dateFrom || undefined, dateTo: dateTo || undefined },
+    { enabled: true }
+  );
+
+  const data = scorecardQuery.data;
+
+  const exportPdf = async () => {
+    if (!data) return;
+    const { jsPDF } = await import("jspdf");
+    const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    const w = doc.internal.pageSize.getWidth();
+    const h = doc.internal.pageSize.getHeight();
+
+    // Background
+    doc.setFillColor(15, 23, 42);
+    doc.rect(0, 0, w, h, "F");
+
+    // Header
+    doc.setFontSize(22);
+    doc.setTextColor(255, 255, 255);
+    doc.text("Compliance Scorecard", 20, 25);
+    doc.setFontSize(10);
+    doc.setTextColor(148, 163, 184);
+    doc.text(`Period: ${data.period.from} \u2014 ${data.period.to}`, 20, 33);
+    doc.text(`Generated: ${new Date(data.generatedAt).toLocaleString()}`, 20, 39);
+
+    // Overall Score
+    const score = parseFloat(data.overallScore);
+    const scoreColor = score >= 90 ? [34, 197, 94] : score >= 70 ? [250, 204, 21] : [239, 68, 68];
+    doc.setFillColor(30, 41, 59);
+    doc.roundedRect(20, 48, w - 40, 28, 4, 4, "F");
+    doc.setFontSize(28);
+    doc.setTextColor(scoreColor[0], scoreColor[1], scoreColor[2]);
+    doc.text(`${data.overallScore}`, w / 2, 64, { align: "center" });
+    doc.setFontSize(10);
+    doc.setTextColor(148, 163, 184);
+    doc.text("Overall Compliance Score (SLA 40% + DPIA 30% + Integrity 30%)", w / 2, 72, { align: "center" });
+
+    // Three columns
+    const colW = (w - 60) / 3;
+    const colY = 85;
+
+    // SLA Column
+    doc.setFillColor(30, 41, 59);
+    doc.roundedRect(20, colY, colW, 90, 3, 3, "F");
+    doc.setFontSize(14);
+    doc.setTextColor(96, 165, 250);
+    doc.text("SLA Performance", 20 + colW / 2, colY + 12, { align: "center" });
+    doc.setFontSize(9);
+    doc.setTextColor(226, 232, 240);
+    const slaLines = [
+      `Compliance Rate: ${data.sla.complianceRate}`,
+      `Total Alerts: ${data.sla.totalAlerts}`,
+      `Breached: ${data.sla.breachedAlerts}`,
+      `Acknowledged: ${data.sla.acknowledgedAlerts}`,
+      `Escalated: ${data.sla.escalatedAlerts}`,
+      `Critical: ${data.sla.bySeverity.critical}`,
+      `High: ${data.sla.bySeverity.high}`,
+      `Medium: ${data.sla.bySeverity.medium}`,
+      `Low: ${data.sla.bySeverity.low}`,
+    ];
+    slaLines.forEach((line, i) => doc.text(line, 28, colY + 22 + i * 7));
+
+    // DPIA Column
+    const col2X = 20 + colW + 10;
+    doc.setFillColor(30, 41, 59);
+    doc.roundedRect(col2X, colY, colW, 90, 3, 3, "F");
+    doc.setFontSize(14);
+    doc.setTextColor(52, 211, 153);
+    doc.text("DPIA Completion", col2X + colW / 2, colY + 12, { align: "center" });
+    doc.setFontSize(9);
+    doc.setTextColor(226, 232, 240);
+    const dpiaLines = [
+      `Completion Rate: ${data.dpia.completionRate}`,
+      `Total DPIAs: ${data.dpia.total}`,
+      `Approved: ${data.dpia.approved}`,
+      `Rejected: ${data.dpia.rejected}`,
+      `Pending: ${data.dpia.pending}`,
+    ];
+    dpiaLines.forEach((line, i) => doc.text(line, col2X + 8, colY + 22 + i * 7));
+
+    // Integrity Column
+    const col3X = col2X + colW + 10;
+    doc.setFillColor(30, 41, 59);
+    doc.roundedRect(col3X, colY, colW, 90, 3, 3, "F");
+    doc.setFontSize(14);
+    doc.setTextColor(250, 204, 21);
+    doc.text("Evidence Integrity", col3X + colW / 2, colY + 12, { align: "center" });
+    doc.setFontSize(9);
+    doc.setTextColor(226, 232, 240);
+    const intLines = [
+      `Pass Rate: ${data.integrity.passRate}`,
+      `Total Runs: ${data.integrity.totalRuns}`,
+      `Items Checked: ${data.integrity.totalChecked}`,
+      `Passed: ${data.integrity.totalPassed}`,
+      `Failed: ${data.integrity.totalFailed}`,
+      `Tampered Items: ${data.integrity.tamperedCount}`,
+    ];
+    intLines.forEach((line, i) => doc.text(line, col3X + 8, colY + 22 + i * 7));
+
+    // Footer
+    doc.setFontSize(7);
+    doc.setTextColor(100, 116, 139);
+    doc.text("TriveraCore Compliance Scorecard \u2014 Confidential", w / 2, h - 8, { align: "center" });
+
+    doc.save(`compliance-scorecard-${new Date().toISOString().slice(0, 10)}.pdf`);
+    toast.success("Scorecard PDF downloaded");
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-semibold flex items-center gap-2">
+            <FileBarChart2 size={20} className="text-amber-400" /> Compliance Scorecard
+          </h2>
+          <p className="text-sm text-muted-foreground">Executive summary of SLA, DPIA, and evidence integrity metrics</p>
+        </div>
+        <Button size="sm" onClick={exportPdf} disabled={!data || scorecardQuery.isLoading} className="gap-1.5">
+          <Download size={14} /> Export PDF
+        </Button>
+      </div>
+
+      {/* Date Range */}
+      <div className="flex items-center gap-3">
+        <div>
+          <Label className="text-xs">From</Label>
+          <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-40 mt-1" />
+        </div>
+        <div>
+          <Label className="text-xs">To</Label>
+          <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-40 mt-1" />
+        </div>
+        {(dateFrom || dateTo) && (
+          <Button variant="ghost" size="sm" onClick={() => { setDateFrom(""); setDateTo(""); }} className="mt-5">
+            Clear
+          </Button>
+        )}
+      </div>
+
+      {scorecardQuery.isLoading ? (
+        <div className="flex justify-center py-12"><Loader2 className="animate-spin text-muted-foreground" size={24} /></div>
+      ) : data ? (
+        <>
+          {/* Overall Score */}
+          <Card className="overflow-hidden">
+            <CardContent className="p-6 text-center">
+              <p className="text-sm text-muted-foreground mb-2">Overall Compliance Score</p>
+              <p className={`text-5xl font-bold ${
+                parseFloat(data.overallScore) >= 90 ? "text-emerald-400" :
+                parseFloat(data.overallScore) >= 70 ? "text-yellow-400" : "text-red-400"
+              }`}>
+                {data.overallScore}
+              </p>
+              <p className="text-xs text-muted-foreground mt-2">
+                Weighted: SLA 40% + DPIA 30% + Integrity 30%
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Period: {data.period.from} — {data.period.to}
+              </p>
+            </CardContent>
+          </Card>
+
+          {/* Three Metric Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* SLA */}
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <AlertTriangle size={16} className="text-blue-400" /> SLA Performance
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <div className="text-3xl font-bold text-blue-400">{data.sla.complianceRate}</div>
+                <div className="grid grid-cols-2 gap-1 text-xs">
+                  <div className="flex justify-between"><span className="text-muted-foreground">Total Alerts</span><span>{data.sla.totalAlerts}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Breached</span><span className="text-red-400">{data.sla.breachedAlerts}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Acknowledged</span><span>{data.sla.acknowledgedAlerts}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Escalated</span><span className="text-orange-400">{data.sla.escalatedAlerts}</span></div>
+                </div>
+                <div className="border-t border-border pt-2 mt-2">
+                  <p className="text-[10px] text-muted-foreground font-semibold mb-1">By Severity</p>
+                  <div className="flex gap-2 text-[10px]">
+                    <span className="text-red-400">Crit: {data.sla.bySeverity.critical}</span>
+                    <span className="text-orange-400">High: {data.sla.bySeverity.high}</span>
+                    <span className="text-yellow-400">Med: {data.sla.bySeverity.medium}</span>
+                    <span className="text-slate-400">Low: {data.sla.bySeverity.low}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* DPIA */}
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <Shield size={16} className="text-emerald-400" /> DPIA Completion
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <div className="text-3xl font-bold text-emerald-400">{data.dpia.completionRate}</div>
+                <div className="grid grid-cols-2 gap-1 text-xs">
+                  <div className="flex justify-between"><span className="text-muted-foreground">Total</span><span>{data.dpia.total}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Approved</span><span className="text-emerald-400">{data.dpia.approved}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Rejected</span><span className="text-red-400">{data.dpia.rejected}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Pending</span><span className="text-amber-400">{data.dpia.pending}</span></div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Integrity */}
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <CheckCircle2 size={16} className="text-yellow-400" /> Evidence Integrity
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <div className="text-3xl font-bold text-yellow-400">{data.integrity.passRate}</div>
+                <div className="grid grid-cols-2 gap-1 text-xs">
+                  <div className="flex justify-between"><span className="text-muted-foreground">Total Runs</span><span>{data.integrity.totalRuns}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Items Checked</span><span>{data.integrity.totalChecked}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Passed</span><span className="text-emerald-400">{data.integrity.totalPassed}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Failed</span><span className="text-red-400">{data.integrity.totalFailed}</span></div>
+                </div>
+                {data.integrity.tamperedCount > 0 && (
+                  <div className="bg-red-500/10 text-red-400 text-xs p-2 rounded mt-2">
+                    {data.integrity.tamperedCount} tampered items detected
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          <p className="text-xs text-muted-foreground text-center">
+            Generated: {new Date(data.generatedAt).toLocaleString()}
+          </p>
+        </>
+      ) : null}
     </div>
   );
 }

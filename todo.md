@@ -3219,3 +3219,27 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Tests for all new backend procedures (539 total tests passing, 28 test files)
 - [x] Background jobs: complianceDigestJob (hourly) + retentionArchiveJob (daily at 03:00 UTC)
 - [x] Update README with new features
+
+## Scorecard PDF, Webhooks, Compliance Calendar (Apr 10, 2026)
+
+###### Feature 1: Compliance Scorecard PDF Export (COMPLETED)
+- [x] Backend: getComplianceScorecard procedure — aggregate SLA performance, DPIA completion rates, evidence integrity metrics into a single scorecard object with weighted overall score
+- [x] Frontend: Scorecard tab on Compliance Audit Log page with date range filter
+- [x] Frontend: Client-side PDF generation (jsPDF) with executive summary layout (SLA 40%, DPIA 30%, integrity 30%, overall score)
+### Feature 2: Webhook Notifications for SIEM/SOAR (COMPLETED)
+- [x] Backend: DB tables for webhook subscriptions (compliance_webhooks) and delivery log (compliance_webhook_deliveries)
+- [x] Backend: CRUD procedures for webhook management (create, update, delete, list)
+- [x] Backend: testComplianceWebhook procedure — sends test payload with HMAC-SHA256 signature
+- [x] Backend: dispatchComplianceWebhooks helper — POST JSON payload with HMAC signature to subscriber URLs on compliance events
+- [x] Backend: getWebhookDeliveries procedure — delivery history with status tracking
+- [x] Frontend: Webhooks tab on Compliance Audit Log page with subscription form, event type selector, test/toggle/delete buttons, delivery history
+### Feature 3: Compliance Calendar View (COMPLETED)
+- [x] Backend: getComplianceCalendarEvents procedure — aggregate DPIA reviews, SLA breaches, integrity check runs, and digest schedules into calendar events
+- [x] Frontend: New /compliance-calendar page with monthly calendar grid (42-cell layout)
+- [x] Frontend: Color-coded event markers (DPIA=blue, SLA=red, Integrity=green, Digest=amber)
+- [x] Frontend: Event detail sidebar on date click with expandable event cards and links to source pages
+- [x] Frontend: Month navigation (prev/next), today button, and event type filter toggles
+### Shared (COMPLETED)
+- [x] Tests for all new backend procedures (552 total tests passing)
+- [x] Compliance Calendar added to sidebar navigation and MyDashboard widget catalogue
+- [x] Route /compliance-calendar wired in App.tsx

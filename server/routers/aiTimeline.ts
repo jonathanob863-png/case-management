@@ -2687,4 +2687,440 @@ Return ONLY valid JSON matching this schema.`;
 
       return { detail, relatedItems };
     }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Feature: Compliance Scorecard PDF Export
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /** Generate aggregated compliance scorecard data for PDF export */
+  getComplianceScorecard: protectedProcedure
+    .input(z.object({
+      dateFrom: z.string().optional(),
+      dateTo: z.string().optional(),
+    }))
+    .query(async ({ input }) => {
+      const dateFilter = (col: string) => {
+        const parts: string[] = [];
+        const params: any[] = [];
+        if (input.dateFrom) { parts.push(`${col} >= ?`); params.push(input.dateFrom); }
+        if (input.dateTo) { parts.push(`${col} <= ?`); params.push(input.dateTo); }
+        return { clause: parts.length > 0 ? " WHERE " + parts.join(" AND ") : "", params };
+      };
+
+      // SLA Performance
+      const slaFilter = dateFilter("createdAt");
+      const allAlerts = await rawQuery<any>(`SELECT * FROM subject_alerts${slaFilter.clause} ORDER BY createdAt DESC`, slaFilter.params).catch(() => []);
+      const totalAlerts = allAlerts.length;
+      const breachedAlerts = allAlerts.filter((a: any) => a.slaBreachedAt != null).length;
+      const acknowledgedAlerts = allAlerts.filter((a: any) => a.acknowledged).length;
+      const escalatedAlerts = allAlerts.filter((a: any) => a.alertLevel === "escalated").length;
+      const slaComplianceRate = totalAlerts > 0 ? (((totalAlerts - breachedAlerts) / totalAlerts) * 100).toFixed(1) : "100.0";
+      const bySeverity = {
+        critical: allAlerts.filter((a: any) => a.incidentCount >= 5).length,
+        high: allAlerts.filter((a: any) => a.incidentCount >= 4 && a.incidentCount < 5).length,
+        medium: allAlerts.filter((a: any) => a.incidentCount >= 3 && a.incidentCount < 4).length,
+        low: allAlerts.filter((a: any) => a.incidentCount < 3).length,
+      };
+
+      // DPIA Completion
+      const dpiaFilter = dateFilter("createdAt");
+      const dpiaApprovals = await rawQuery<any>(`SELECT * FROM dpia_approvals${dpiaFilter.clause}`, dpiaFilter.params).catch(() => []);
+      const totalDpias = dpiaApprovals.length;
+      const approvedDpias = dpiaApprovals.filter((d: any) => d.status === "approved").length;
+      const rejectedDpias = dpiaApprovals.filter((d: any) => d.status === "rejected").length;
+      const pendingDpias = dpiaApprovals.filter((d: any) => d.status === "pending").length;
+      const dpiaCompletionRate = totalDpias > 0 ? ((approvedDpias / totalDpias) * 100).toFixed(1) : "N/A";
+
+      // Evidence Integrity
+      const intFilter = dateFilter("completedAt");
+      const integrityRuns = await rawQuery<any>(`SELECT * FROM integrity_check_runs${intFilter.clause}`, intFilter.params).catch(() => []);
+      const totalChecked = integrityRuns.reduce((s: number, r: any) => s + (r.totalChecked || 0), 0);
+      const totalPassed = integrityRuns.reduce((s: number, r: any) => s + (r.passed || 0), 0);
+      const totalFailed = integrityRuns.reduce((s: number, r: any) => s + (r.failed || 0), 0);
+      const integrityPassRate = totalChecked > 0 ? ((totalPassed / totalChecked) * 100).toFixed(1) : "100.0";
+      const uniqueTampered = [...new Set(integrityRuns.flatMap((r: any) => {
+        try { return typeof r.tamperedIds === "string" ? JSON.parse(r.tamperedIds || "[]") : (r.tamperedIds || []); } catch { return []; }
+      }))];
+
+      // Overall score (weighted average: SLA 40%, DPIA 30%, Integrity 30%)
+      const slaScore = parseFloat(slaComplianceRate) || 100;
+      const dpiaScore = dpiaCompletionRate !== "N/A" ? parseFloat(dpiaCompletionRate) : 100;
+      const intScore = parseFloat(integrityPassRate) || 100;
+      const overallScore = ((slaScore * 0.4) + (dpiaScore * 0.3) + (intScore * 0.3)).toFixed(1);
+
+      return {
+        period: { from: input.dateFrom || "All time", to: input.dateTo || "Present" },
+        sla: { totalAlerts, breachedAlerts, acknowledgedAlerts, escalatedAlerts, complianceRate: slaComplianceRate + "%", bySeverity },
+        dpia: { total: totalDpias, approved: approvedDpias, rejected: rejectedDpias, pending: pendingDpias, completionRate: dpiaCompletionRate + "%" },
+        integrity: { totalRuns: integrityRuns.length, totalChecked, totalPassed, totalFailed, passRate: integrityPassRate + "%", tamperedCount: uniqueTampered.length },
+        overallScore: overallScore + "%",
+        generatedAt: new Date().toISOString(),
+      };
+    }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Feature: Compliance Webhook Notifications
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /** List all compliance webhook subscriptions */
+  listComplianceWebhooks: protectedProcedure.query(async () => {
+    await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_webhooks (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(255) NOT NULL,
+      url VARCHAR(1024) NOT NULL,
+      secret VARCHAR(512) DEFAULT NULL,
+      eventTypes JSON NOT NULL,
+      enabled TINYINT(1) DEFAULT 1,
+      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    )`);
+    await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_webhook_deliveries (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      webhookId INT NOT NULL,
+      eventType VARCHAR(100) NOT NULL,
+      status VARCHAR(20) NOT NULL DEFAULT 'pending',
+      httpStatus INT DEFAULT NULL,
+      responseBody TEXT DEFAULT NULL,
+      payload JSON DEFAULT NULL,
+      deliveredAt DATETIME DEFAULT NULL,
+      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`);
+    const rows = await rawQuery<any>("SELECT * FROM compliance_webhooks ORDER BY createdAt DESC");
+    return rows.map((r: any) => ({
+      ...r,
+      eventTypes: typeof r.eventTypes === "string" ? JSON.parse(r.eventTypes) : r.eventTypes,
+      enabled: !!r.enabled,
+    }));
+  }),
+
+  /** Create a new compliance webhook subscription */
+  createComplianceWebhook: adminProcedure
+    .input(z.object({
+      name: z.string().min(1).max(255),
+      url: z.string().url(),
+      secret: z.string().optional(),
+      eventTypes: z.array(z.enum(["sla_breach", "dpia_approval", "dpia_rejection", "integrity_tamper", "escalation", "archival"])).min(1),
+    }))
+    .mutation(async ({ input }) => {
+      await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_webhooks (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(255) NOT NULL,
+        url VARCHAR(1024) NOT NULL,
+        secret VARCHAR(512) DEFAULT NULL,
+        eventTypes JSON NOT NULL,
+        enabled TINYINT(1) DEFAULT 1,
+        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      )`);
+      await rawExecute(
+        "INSERT INTO compliance_webhooks (name, url, secret, eventTypes) VALUES (?, ?, ?, ?)",
+        [input.name, input.url, input.secret || null, JSON.stringify(input.eventTypes)]
+      );
+      return { success: true };
+    }),
+
+  /** Update an existing compliance webhook */
+  updateComplianceWebhook: adminProcedure
+    .input(z.object({
+      id: z.number(),
+      name: z.string().min(1).max(255).optional(),
+      url: z.string().url().optional(),
+      secret: z.string().optional(),
+      eventTypes: z.array(z.enum(["sla_breach", "dpia_approval", "dpia_rejection", "integrity_tamper", "escalation", "archival"])).min(1).optional(),
+      enabled: z.boolean().optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const sets: string[] = [];
+      const params: any[] = [];
+      if (input.name !== undefined) { sets.push("name = ?"); params.push(input.name); }
+      if (input.url !== undefined) { sets.push("url = ?"); params.push(input.url); }
+      if (input.secret !== undefined) { sets.push("secret = ?"); params.push(input.secret); }
+      if (input.eventTypes !== undefined) { sets.push("eventTypes = ?"); params.push(JSON.stringify(input.eventTypes)); }
+      if (input.enabled !== undefined) { sets.push("enabled = ?"); params.push(input.enabled ? 1 : 0); }
+      if (sets.length === 0) return { success: false };
+      params.push(input.id);
+      await rawExecute(`UPDATE compliance_webhooks SET ${sets.join(", ")} WHERE id = ?`, params);
+      return { success: true };
+    }),
+
+  /** Delete a compliance webhook subscription */
+  deleteComplianceWebhook: adminProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      await rawExecute("DELETE FROM compliance_webhooks WHERE id = ?", [input.id]);
+      return { success: true };
+    }),
+
+  /** Test a compliance webhook by sending a test payload */
+  testComplianceWebhook: adminProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      const rows = await rawQuery<any>("SELECT * FROM compliance_webhooks WHERE id = ?", [input.id]);
+      if (rows.length === 0) throw new TRPCError({ code: "NOT_FOUND", message: "Webhook not found" });
+      const wh = rows[0];
+
+      const payload = JSON.stringify({
+        event_type: "test",
+        severity: "info",
+        title: "Test Webhook Delivery",
+        description: "This is a test event from TriveraCore Compliance.",
+        timestamp: new Date().toISOString(),
+        source: "triveracore-compliance",
+      });
+
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+        "User-Agent": "TriveraCore-Compliance/1.0",
+      };
+      if (wh.secret) {
+        const sig = crypto.createHmac("sha256", wh.secret).update(payload).digest("hex");
+        headers["X-Compliance-Signature"] = `sha256=${sig}`;
+      }
+
+      let httpStatus = 0;
+      let responseBody = "";
+      let status = "failed";
+      try {
+        const res = await fetch(wh.url, { method: "POST", headers, body: payload, signal: AbortSignal.timeout(10000) });
+        httpStatus = res.status;
+        responseBody = (await res.text()).slice(0, 500);
+        status = res.ok ? "delivered" : "failed";
+      } catch (err: any) {
+        responseBody = err?.message ?? "Network error";
+      }
+
+      await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_webhook_deliveries (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        webhookId INT NOT NULL,
+        eventType VARCHAR(100) NOT NULL,
+        status VARCHAR(20) NOT NULL DEFAULT 'pending',
+        httpStatus INT DEFAULT NULL,
+        responseBody TEXT DEFAULT NULL,
+        payload JSON DEFAULT NULL,
+        deliveredAt DATETIME DEFAULT NULL,
+        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
+      )`);
+      await rawExecute(
+        "INSERT INTO compliance_webhook_deliveries (webhookId, eventType, status, httpStatus, responseBody, payload, deliveredAt) VALUES (?, 'test', ?, ?, ?, ?, ?)",
+        [input.id, status, httpStatus || null, responseBody, payload, status === "delivered" ? new Date() : null]
+      );
+
+      return { success: status === "delivered", httpStatus, responseBody };
+    }),
+
+  /** Get recent delivery history for a webhook */
+  getWebhookDeliveries: protectedProcedure
+    .input(z.object({ webhookId: z.number(), limit: z.number().min(1).max(100).optional().default(20) }))
+    .query(async ({ input }) => {
+      const rows = await rawQuery<any>(
+        "SELECT * FROM compliance_webhook_deliveries WHERE webhookId = ? ORDER BY createdAt DESC LIMIT ?",
+        [input.webhookId, input.limit]
+      );
+      return rows;
+    }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Feature: Compliance Calendar View
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /** Get compliance calendar events for a given month */
+  getComplianceCalendarEvents: protectedProcedure
+    .input(z.object({
+      year: z.number().min(2020).max(2100),
+      month: z.number().min(1).max(12),
+    }))
+    .query(async ({ input }) => {
+      const events: Array<{
+        id: string;
+        date: string;
+        title: string;
+        type: "dpia_review" | "sla_deadline" | "integrity_check" | "digest_scheduled";
+        severity: "info" | "low" | "medium" | "high" | "critical";
+        description: string;
+        link?: string;
+      }> = [];
+
+      const monthStart = `${input.year}-${String(input.month).padStart(2, "0")}-01`;
+      const nextMonth = input.month === 12 ? `${input.year + 1}-01-01` : `${input.year}-${String(input.month + 1).padStart(2, "0")}-01`;
+
+      // 1. DPIA review dates — approvals with upcoming review dates
+      try {
+        const dpias = await rawQuery<any>(
+          `SELECT * FROM dpia_approvals WHERE status = 'approved' ORDER BY updatedAt DESC LIMIT 200`
+        );
+        for (const d of dpias) {
+          // Schedule review 90 days after approval
+          const approvedDate = new Date(d.updatedAt || d.createdAt);
+          const reviewDate = new Date(approvedDate.getTime() + 90 * 86400000);
+          const reviewStr = reviewDate.toISOString().slice(0, 10);
+          if (reviewStr >= monthStart && reviewStr < nextMonth) {
+            events.push({
+              id: `dpia-review-${d.id}`,
+              date: reviewStr,
+              title: `DPIA Review Due — ${d.dpiaName || "Unknown"}`,
+              type: "dpia_review",
+              severity: "medium",
+              description: `90-day review for DPIA "${d.dpiaName || "Unknown"}" (Stage: ${(d.stage || "").replace(/_/g, " ")})`,
+              link: "/dpia-generator",
+            });
+          }
+        }
+      } catch { /* table may not exist yet */ }
+
+      // 2. SLA deadlines — active unacknowledged alerts with SLA config
+      try {
+        const configRows = await rawQuery<any>("SELECT configJson FROM alert_sla_config ORDER BY id DESC LIMIT 1");
+        if (configRows.length > 0) {
+          const config = typeof configRows[0].configJson === "string" ? JSON.parse(configRows[0].configJson) : configRows[0].configJson;
+          const activeAlerts = await rawQuery<any>("SELECT * FROM subject_alerts WHERE acknowledged = 0 ORDER BY createdAt ASC");
+          for (const alert of activeAlerts) {
+            const level = alert.incidentCount >= 5 ? "critical" : alert.incidentCount >= 4 ? "high" : alert.incidentCount >= 3 ? "medium" : "low";
+            const slaMinutes = config[level] || config.medium || 60;
+            const deadline = new Date(new Date(alert.createdAt).getTime() + slaMinutes * 60000);
+            const deadlineStr = deadline.toISOString().slice(0, 10);
+            if (deadlineStr >= monthStart && deadlineStr < nextMonth) {
+              events.push({
+                id: `sla-deadline-${alert.id}`,
+                date: deadlineStr,
+                title: `SLA Deadline — ${alert.subjectName}`,
+                type: "sla_deadline",
+                severity: level as any,
+                description: `SLA window (${slaMinutes}min) for ${alert.subjectName} (${alert.incidentCount} incidents)`,
+                link: "/subject-graph",
+              });
+            }
+          }
+        }
+      } catch { /* table may not exist yet */ }
+
+      // 3. Scheduled integrity checks — daily checks
+      try {
+        const schedConfig = await rawQuery<any>("SELECT configJson FROM integrity_schedule_config ORDER BY id DESC LIMIT 1").catch(() => []);
+        if (schedConfig.length > 0) {
+          const cfg = typeof schedConfig[0].configJson === "string" ? JSON.parse(schedConfig[0].configJson) : schedConfig[0].configJson;
+          if (cfg.enabled) {
+            const hour = cfg.hour ?? 2;
+            const minute = cfg.minute ?? 0;
+            // Generate daily entries for the month
+            const daysInMonth = new Date(input.year, input.month, 0).getDate();
+            for (let day = 1; day <= daysInMonth; day++) {
+              const dateStr = `${input.year}-${String(input.month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+              events.push({
+                id: `integrity-${dateStr}`,
+                date: dateStr,
+                title: `Scheduled Integrity Check`,
+                type: "integrity_check",
+                severity: "info",
+                description: `Daily integrity check at ${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")} UTC`,
+                link: "/evidence-analytics",
+              });
+            }
+          }
+        }
+      } catch { /* table may not exist yet */ }
+
+      // 4. Digest scheduled events
+      try {
+        const digestConfig = await rawQuery<any>("SELECT * FROM compliance_digest_config LIMIT 1").catch(() => []);
+        if (digestConfig.length > 0 && digestConfig[0].enabled) {
+          const freq = digestConfig[0].frequency || "weekly";
+          const daysInMonth = new Date(input.year, input.month, 0).getDate();
+          for (let day = 1; day <= daysInMonth; day++) {
+            const d = new Date(input.year, input.month - 1, day);
+            if (freq === "daily" || (freq === "weekly" && d.getDay() === 1)) {
+              const dateStr = `${input.year}-${String(input.month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+              events.push({
+                id: `digest-${dateStr}`,
+                date: dateStr,
+                title: `Compliance Digest (${freq})`,
+                type: "digest_scheduled",
+                severity: "info",
+                description: `${freq === "daily" ? "Daily" : "Weekly"} compliance email digest scheduled`,
+                link: "/compliance-audit-log",
+              });
+            }
+          }
+        }
+      } catch { /* table may not exist yet */ }
+
+      // Sort by date
+      events.sort((a, b) => a.date.localeCompare(b.date));
+
+      return {
+        year: input.year,
+        month: input.month,
+        events,
+        summary: {
+          total: events.length,
+          byType: {
+            dpia_review: events.filter(e => e.type === "dpia_review").length,
+            sla_deadline: events.filter(e => e.type === "sla_deadline").length,
+            integrity_check: events.filter(e => e.type === "integrity_check").length,
+            digest_scheduled: events.filter(e => e.type === "digest_scheduled").length,
+          },
+        },
+      };
+    }),
 });
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Exported: Compliance Webhook Dispatch Helper
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** Fire compliance webhooks for a given event type */
+export async function dispatchComplianceWebhooks(event: {
+  eventType: string;
+  severity: string;
+  title: string;
+  description: string;
+  metadata?: Record<string, any>;
+}) {
+  try {
+    const webhooks = await rawQuery<any>(
+      "SELECT * FROM compliance_webhooks WHERE enabled = 1"
+    ).catch(() => []);
+
+    for (const wh of webhooks) {
+      const allowedTypes: string[] = typeof wh.eventTypes === "string" ? JSON.parse(wh.eventTypes) : (wh.eventTypes || []);
+      if (!allowedTypes.includes(event.eventType)) continue;
+
+      const payload = JSON.stringify({
+        event_type: event.eventType,
+        severity: event.severity,
+        title: event.title,
+        description: event.description,
+        metadata: event.metadata || {},
+        timestamp: new Date().toISOString(),
+        source: "triveracore-compliance",
+      });
+
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+        "User-Agent": "TriveraCore-Compliance/1.0",
+      };
+      if (wh.secret) {
+        const sig = crypto.createHmac("sha256", wh.secret).update(payload).digest("hex");
+        headers["X-Compliance-Signature"] = `sha256=${sig}`;
+      }
+
+      let httpStatus = 0;
+      let responseBody = "";
+      let status = "failed";
+      try {
+        const res = await fetch(wh.url, { method: "POST", headers, body: payload, signal: AbortSignal.timeout(10000) });
+        httpStatus = res.status;
+        responseBody = (await res.text()).slice(0, 500);
+        status = res.ok ? "delivered" : "failed";
+      } catch (err: any) {
+        responseBody = err?.message ?? "Network error";
+      }
+
+      await rawExecute(
+        "INSERT INTO compliance_webhook_deliveries (webhookId, eventType, status, httpStatus, responseBody, payload, deliveredAt) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [wh.id, event.eventType, status, httpStatus || null, responseBody, payload, status === "delivered" ? new Date() : null]
+      ).catch(() => {});
+    }
+  } catch (err) {
+    console.error("[Compliance Webhook] Dispatch error:", err);
+  }
+}
