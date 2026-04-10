@@ -2981,3 +2981,41 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Feature 3: Multi-camera correlation view — synchronized side-by-side timeline for cross-camera subject tracking
 - [x] Update README with AI Timeline documentation
 - [x] Sync to GitHub
+
+## Evidence Chain, Facial Recognition, Timeline Comparison + GDPR (Apr 10, 2026)
+
+### Feature 1: Evidence Chain Linking
+- [x] Backend: evidenceChain router — registerEvidence, getChain, getAuditLog, verifyIntegrity procedures
+- [x] Backend: SHA-256 hash generation on upload for evidence integrity verification
+- [x] Backend: Automatic audit log entry on every evidence action (upload, access, modify, delete)
+- [x] Frontend: "Register as Evidence" button on each AI Timeline entry
+- [x] Frontend: Evidence chain panel showing custody trail with timestamps, actors, and hash verification
+- [x] Frontend: GDPR consent toggle per evidence item (yes/no)
+- [x] Frontend: Configurable retention period selector per evidence type
+
+### Feature 2: Facial Recognition Tagging (GDPR-Compliant)
+- [x] Backend: faceDetection router — detectFaces, tagPerson, getDetections procedures
+- [x] Backend: LLM vision-based face detection (no persistent database — per-session only)
+- [x] Backend: GDPR consent verification before any biometric processing
+- [x] Frontend: Face detection toggle (OFF by default — privacy by default)
+- [x] Frontend: Explicit consent dialog before enabling (GDPR Art 9(2)(a))
+- [x] Frontend: Auto-tag person labels across frames when faces detected
+- [x] Frontend: DPIA notice banner when feature is enabled
+- [x] Frontend: Org-level disable switch in settings
+
+### Feature 3: Timeline Comparison Mode
+- [x] Backend: timelineComparison router — loadTimelines, compareEvents, findPatterns procedures
+- [x] Frontend: Side-by-side timeline viewer with date/incident selector
+- [x] Frontend: Synchronized scrolling between two timelines
+- [x] Frontend: Pattern highlighting for recurring subjects/events
+- [x] Frontend: Comparison audit logging
+
+### GDPR Compliance Controls
+- [x] GDPR compliance panel on AI Timeline with consent management
+- [x] Data retention scheduler with configurable periods per evidence type
+- [x] DPIA template generator for video surveillance processing
+- [x] Right to erasure workflow for evidence containing personal data
+- [x] Audit log viewer for all evidence and biometric processing operations
+- [x] Regional data protection notice (EU/UK/US/BR/AU)
+- [x] Update README with GDPR compliance documentation
+- [x] Sync to GitHub

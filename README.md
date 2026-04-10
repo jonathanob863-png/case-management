@@ -2,7 +2,7 @@
 
 TriveraCore is a unified, full-stack operations platform built for intelligence, investigations, executive protection, compliance, and case management teams. It consolidates over 150 operational modules — including case lifecycle management, OSINT monitoring, regulatory compliance across 9 frameworks (ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, COBIT), financial crime analysis, sanctions screening, identity governance, HR investigations, KYC/AML due diligence, automated training with quizzes, project management, AI-powered reporting, security investigation playbooks, KQL query library, MITRE ATT&CK coverage matrix, IoC lookup with live threat intel enrichment, STIX/TAXII feed ingestion, and multi-language support — into a single authenticated web application with 7 dedicated workspaces and 120+ sidebar navigation items.
 
-The platform ships with 175 routes, 91 tRPC routers, 85 standard operating procedures, 80+ reusable UI components, 392 automated tests across 28 test suites, 12 scheduled background jobs, 150+ pre-seeded compliance controls, 303 curated RSS feeds from 20 countries, a 6,583-domain US news outlet reference dataset, 27 verified KQL queries, 7 investigation playbooks, and a MITRE ATT&CK technique library. All modules share a common authentication layer, notification system, activity audit log, tenant isolation, role-based access control, and i18n language switching (7 languages with AI auto-translate).
+The platform ships with 175 routes, 91 tRPC routers, 85 standard operating procedures, 80+ reusable UI components, 437 automated tests across 28 test suites, 12 scheduled background jobs, 150+ pre-seeded compliance controls, 303 curated RSS feeds from 20 countries, a 6,583-domain US news outlet reference dataset, 27 verified KQL queries, 7 investigation playbooks, and a MITRE ATT&CK technique library. All modules share a common authentication layer, notification system, activity audit log, tenant isolation, role-based access control, and i18n language switching (7 languages with AI auto-translate).
 
 **Codebase:** ~170,000 lines of TypeScript across 451 source files (65K server, 100K client, 5K schema).
 
@@ -32,15 +32,16 @@ The platform ships with 175 routes, 91 tRPC routers, 85 standard operating proce
 20. [Training System](#training-system)
 21. [Project Management](#project-management)
 22. [Detection Engine](#detection-engine)
-23. [Security Architecture](#security-architecture)
-24. [Multi-Tenancy](#multi-tenancy)
-25. [Public Marketing Pages](#public-marketing-pages)
-26. [Multi-Currency Support](#multi-currency-support)
-27. [Development Setup](#development-setup)
-28. [Environment Variables](#environment-variables)
-29. [Testing](#testing)
-30. [Deployment](#deployment)
-31. [Roadmap](#roadmap)
+23. [GDPR Biometric & Evidence Compliance](#gdpr-biometric--evidence-compliance)
+24. [Security Architecture](#security-architecture)
+25. [Multi-Tenancy](#multi-tenancy)
+26. [Public Marketing Pages](#public-marketing-pages)
+27. [Multi-Currency Support](#multi-currency-support)
+28. [Development Setup](#development-setup)
+29. [Environment Variables](#environment-variables)
+30. [Testing](#testing)
+31. [Deployment](#deployment)
+32. [Roadmap](#roadmap)
 
 ---
 
@@ -516,6 +517,9 @@ AI features use the `invokeLLM` helper from `server/_core/llm.ts`. The AI Writin
 | AI Timeline from Images | Investigation Report | Upload up to 200 CCTV screenshots, batch LLM vision analysis (10 per batch) generates timeline entries with camera identification and event descriptions |
 | Timestamp Annotation Overlay | Investigation Report | Interactive video player with clickable timestamp markers, seek-to-event, and manual analyst annotations on each AI-generated timeline entry |
 | Multi-Camera Correlation | Investigation Report | Automatic grouping of timeline entries by camera name with filterable side-by-side correlation view across multiple CCTV feeds |
+| Evidence Chain Linking | Investigation Report | Auto-register AI timeline entries as chain-of-custody evidence with SHA-256 hashing, classification, retention periods, and GDPR lawful basis tracking |
+| Facial Recognition Tagging | Investigation Report | GDPR-gated face detection via LLM vision with mandatory biometric consent, DPIA enforcement for EU/UK, session-only processing (no biometric templates stored) |
+| Timeline Comparison | Investigation Report | Side-by-side comparison of two investigation timelines with AI-generated pattern analysis, common subjects, and divergence detection |
 | Threat Classification | RAZOR | AI-scored threat level for OSINT articles |
 | Scorecard Narrative | Scorecard | AI-generated performance narrative with anomaly detection |
 | Shift Brief Generation | RAZOR | AI-generated shift handover brief from recent activity |
@@ -561,6 +565,9 @@ The Investigation Report editor includes an embedded AI Timeline panel between t
 6. **Bulk Export** — Export the full AI-generated timeline to CSV or PDF (via jsPDF), including all annotations.
 7. **Multi-Camera Correlation** — When entries span multiple cameras, a correlation view groups entries by camera name with a filterable side-by-side timeline for cross-camera subject tracking.
 8. **Report Integration** — Insert individual entries or the entire AI timeline into the Investigation Report's Timeline of Events section with a single click.
+9. **Evidence Chain Linking** — Register any AI-generated timeline entry as formal chain-of-custody evidence. Each entry is hashed (SHA-256) and stored with classification level (Unclassified through Top Secret), evidence category (CCTV, Digital, Forensic, etc.), GDPR lawful basis, data retention period, and region. A full audit trail records every registration, verification, and access event. Evidence integrity can be verified at any time by re-computing the hash.
+10. **Facial Recognition Tagging** — GDPR-compliant face detection powered by LLM vision analysis. Before activation, the system enforces biometric consent collection with configurable lawful basis (Explicit Consent, Substantial Public Interest, Legal Obligation, Vital Interests, or Law Enforcement under the LED). For EU/UK regions, a Data Protection Impact Assessment (DPIA) reference is mandatory. All face analysis is session-only — no biometric templates are stored, and results are discarded after the session. Detected persons include bounding box coordinates, confidence scores, and optional identity labels.
+11. **Timeline Comparison Mode** — Load two investigation timelines side-by-side for pattern analysis. The AI compares both timelines and generates a structured report identifying common subjects, overlapping timeframes, matching locations, behavioural patterns, and key divergences. Comparisons can be saved to the database for future reference and loaded from a comparison history list.
 
 **Automated Reports:** The Report Builder generates Daily Brief, Weekly Ops, Monthly Summary, and QBR Pack reports with a full approval pipeline (draft, approved, sent, archived).
 
@@ -618,6 +625,45 @@ The automated detection engine integrates fraud threat paths, AML transaction mo
 
 ---
 
+## GDPR Biometric & Evidence Compliance
+
+TriveraCore's AI Timeline features process two categories of sensitive data that require specific regulatory treatment: **biometric data** (facial recognition) and **digital evidence** (CCTV footage, screenshots). The platform implements controls aligned with the following regulatory frameworks:
+
+| Regulation | Relevant Articles | Platform Implementation |
+|---|---|---|
+| **GDPR** | Art. 9 (special category data), Art. 35 (DPIA), Art. 6 (lawful basis) | Explicit consent collection before facial analysis, mandatory DPIA reference for EU/UK, lawful basis selection per evidence item |
+| **EU AI Act** | Art. 5 (prohibited practices), Art. 6 (high-risk classification) | Real-time biometric identification prohibited; post-event analysis permitted with consent; no biometric templates stored |
+| **UK GDPR / DPA 2018** | Schedule 1, Part 1 (sensitive processing conditions) | Substantial public interest and law enforcement bases available; DPIA mandatory |
+| **Law Enforcement Directive (LED)** | Art. 10 (special categories in law enforcement) | LED Art. 10 available as lawful basis for law enforcement use cases |
+| **EDPB Guidelines 05/2022** | Facial recognition in law enforcement | Session-only processing; no persistent biometric database; purpose limitation enforced |
+
+**Biometric Consent Lifecycle:**
+
+1. **Pre-Analysis Gate** — Facial recognition is disabled by default. Before activation, the analyst must complete a consent form selecting lawful basis, region, and purpose.
+2. **DPIA Enforcement** — For EU and UK regions, a DPIA reference number is mandatory before consent can be granted. Non-EU regions may proceed without DPIA.
+3. **Session-Only Processing** — Face detection results (bounding boxes, confidence scores, labels) exist only in the browser session. No biometric templates, embeddings, or facial geometry data are persisted to any database or storage.
+4. **Consent Withdrawal** — Analysts can withdraw consent at any time, which triggers immediate purge of all session data and prevents further facial analysis until consent is re-granted.
+5. **Audit Trail** — Every consent grant, withdrawal, and facial analysis request is logged to the `biometric_consent` table with actor, timestamp, lawful basis, and region.
+
+**Evidence Chain of Custody:**
+
+1. **Registration** — Any AI-generated timeline entry can be registered as formal evidence with classification (Unclassified, Restricted, Confidential, Secret, Top Secret), evidence category (CCTV, Digital Evidence, Forensic Report, Witness Statement, etc.), and GDPR metadata.
+2. **Integrity Verification** — Each evidence record is hashed using SHA-256 at registration. Verification re-computes the hash and compares it against the stored value to detect tampering.
+3. **Immutable Audit Log** — The `evidence_chain_audit` table records every action (registered, verified, accessed, exported, purged) with actor, timestamp, and details. Audit records cannot be modified or deleted.
+4. **Data Retention** — Each evidence item has a configurable retention period (30 days to 10 years). Region-aware retention rules account for jurisdictional requirements (e.g., UK ICO guidance, EU member state variations).
+5. **GDPR Lawful Basis per Item** — Every evidence record tracks its lawful basis independently (Consent, Contract, Legal Obligation, Vital Interests, Public Task, Legitimate Interests), enabling granular compliance reporting.
+
+**Database Tables:**
+
+| Table | Purpose |
+|---|---|
+| `evidence_chain` | Evidence records with SHA-256 hash, classification, category, GDPR metadata, retention period, and soft-delete support |
+| `evidence_chain_audit` | Immutable audit trail for all evidence lifecycle events |
+| `biometric_consent` | Consent records with lawful basis, region, DPIA reference, purpose, and grant/withdrawal timestamps |
+| `timeline_comparisons` | Saved timeline comparison analyses for cross-incident pattern detection |
+
+---
+
 ## Security Architecture
 
 TriveraCore implements defence-in-depth across multiple layers:
@@ -634,6 +680,9 @@ TriveraCore implements defence-in-depth across multiple layers:
 | **CSRF Protection** | httpOnly, secure, sameSite cookie settings |
 | **Soft Delete** | 90-day retention with nightly hard-delete purge |
 | **Audit Trail** | Immutable activity log across all modules |
+| **Biometric Data Protection** | GDPR Art. 9 / AI Act compliance: explicit consent before facial analysis, DPIA enforcement for EU/UK, session-only processing with no biometric template storage, consent withdrawal with immediate data purge |
+| **Evidence Chain of Custody** | SHA-256 integrity hashing, classification levels (Unclassified–Top Secret), immutable audit trail, configurable retention periods, GDPR lawful basis per evidence item |
+| **Data Retention Enforcement** | Per-evidence retention periods with automated purge scheduling, soft-delete with 90-day hard-delete, region-aware retention rules |
 | **SIEM Integration** | Structured event logging compatible with external SIEM systems |
 
 ---
@@ -808,7 +857,7 @@ Create a `.env` file in the project root with the variables below. See `server/_
 pnpm test
 ```
 
-Tests use **Vitest** and are located in `server/*.test.ts`. The test suite includes **355 tests across 27 test files**:
+Tests use **Vitest** and are located in `server/*.test.ts`. The test suite includes **437 tests across 28 test files**:
 
 | Test File | Coverage |
 |---|---|
@@ -839,6 +888,7 @@ Tests use **Vitest** and are located in `server/*.test.ts`. The test suite inclu
 | `securityInvestigator.test.ts` | KQL library, MITRE matrix, IoC lookup, and investigation playbooks |
 | `followupFeatures.test.ts` | AI auto-translate, OPML import, and live threat intel enrichment |
 | `enhancementBatch2.test.ts` | VirusTotal integration, STIX/TAXII, threat reports, feed alerts, investigation timeline |
+| `aiTimeline.test.ts` | AI Timeline analysis, annotations, CSV/PDF export, multi-camera correlation, evidence chain linking, biometric consent, facial recognition, timeline comparison, GDPR purge |
 
 All tests mock the database layer and run without a live DB connection.
 
@@ -927,9 +977,14 @@ CMD ["node", "dist/index.js"]
 - Timestamp Annotation Overlay — Interactive video player with seek-to-event markers and manual analyst annotations on AI-generated timeline entries
 - Bulk Timeline Export — CSV and PDF export of AI-generated investigation timelines with annotations
 - Multi-Camera Correlation — Cross-camera timeline grouping and filtering for multi-feed CCTV investigations
+- Evidence Chain Linking — Auto-register AI timeline entries as chain-of-custody evidence with SHA-256 hashing, classification, retention, and GDPR lawful basis tracking across 4 new database tables
+- GDPR-Compliant Facial Recognition — LLM vision face detection with mandatory biometric consent, DPIA enforcement for EU/UK, session-only processing (no biometric templates stored), and consent withdrawal with data purge
+- Timeline Comparison Mode — Side-by-side investigation timeline comparison with AI-generated pattern analysis, common subjects, overlapping timeframes, and divergence detection
+- GDPR Biometric Data Compliance — Full Article 9 / AI Act alignment: lawful basis selection (6 options including LED Art. 10), region-aware DPIA requirements, consent lifecycle management, and immutable audit logging
 
 ### Planned
 
+- **Evidence Chain Analytics** — Dashboard visualisations for evidence integrity status, classification distribution, and retention compliance
 - **Global Search** — Unified search bar across cases, RAZOR entries, IoC history, KQL queries, and feeds
 - **Scheduled Threat Digest** — Auto-generated daily/weekly threat intelligence digest via email
 - **Dashboard Presets per Role** — Configurable default dashboard views for analysts vs managers

@@ -442,6 +442,96 @@ const TABLES: { name: string; ddl: string }[] = [
       UNIQUE KEY uq_tenant_monitor (tenantId, monitorId)
     )`,
   },
+  // ─── Evidence Chain (AI Timeline → Evidence Locker) ─────────────────────────
+  {
+    name: "evidence_chain",
+    ddl: `CREATE TABLE IF NOT EXISTS evidence_chain (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      caseId INT,
+      caseRef VARCHAR(128),
+      sourceType ENUM('video_timeline','image_timeline','manual') NOT NULL DEFAULT 'manual',
+      entryIndex INT,
+      timestamp VARCHAR(128),
+      cameraName VARCHAR(512),
+      location VARCHAR(512),
+      description TEXT,
+      annotation TEXT,
+      fileUrl TEXT,
+      fileKey VARCHAR(512),
+      sha256Hash VARCHAR(64),
+      classification ENUM('UNCLASSIFIED','RESTRICTED','CONFIDENTIAL','SECRET') DEFAULT 'RESTRICTED',
+      gdprConsent TINYINT(1) DEFAULT 0,
+      gdprLawfulBasis VARCHAR(64),
+      gdprRegion VARCHAR(32),
+      retentionDays INT DEFAULT 365,
+      retentionExpiresAt DATETIME,
+      registeredById VARCHAR(128) NOT NULL,
+      registeredByName VARCHAR(255),
+      status ENUM('active','review_due','purge_due','purged','deleted') DEFAULT 'active',
+      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      deletedAt DATETIME,
+      INDEX idx_case (caseId),
+      INDEX idx_status (status),
+      INDEX idx_retention (retentionExpiresAt)
+    )`,
+  },
+  // ─── Evidence Chain Audit Log ──────────────────────────────────────────────
+  {
+    name: "evidence_chain_audit",
+    ddl: `CREATE TABLE IF NOT EXISTS evidence_chain_audit (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      evidenceChainId INT NOT NULL,
+      action ENUM('registered','accessed','modified','exported','verified','purged','deleted','consent_given','consent_withdrawn') NOT NULL,
+      actorId VARCHAR(128) NOT NULL,
+      actorName VARCHAR(255),
+      details TEXT,
+      ipAddress VARCHAR(45),
+      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+      INDEX idx_evidence (evidenceChainId),
+      INDEX idx_actor (actorId),
+      INDEX idx_action (action)
+    )`,
+  },
+  // ─── Biometric Consent Registry ───────────────────────────────────────────
+  {
+    name: "biometric_consent",
+    ddl: `CREATE TABLE IF NOT EXISTS biometric_consent (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      userId VARCHAR(128) NOT NULL,
+      userName VARCHAR(255),
+      consentType ENUM('facial_recognition','biometric_categorization','emotion_recognition') NOT NULL,
+      consentGiven TINYINT(1) NOT NULL DEFAULT 0,
+      lawfulBasis VARCHAR(64),
+      dpiaCompleted TINYINT(1) DEFAULT 0,
+      dpiaReference VARCHAR(255),
+      region VARCHAR(32) DEFAULT 'EU_EEA',
+      purpose TEXT,
+      withdrawnAt DATETIME,
+      expiresAt DATETIME,
+      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      UNIQUE KEY uq_user_type (userId, consentType),
+      INDEX idx_consent (consentGiven),
+      INDEX idx_region (region)
+    )`,
+  },
+  // ─── Timeline Comparisons ─────────────────────────────────────────────────
+  {
+    name: "timeline_comparisons",
+    ddl: `CREATE TABLE IF NOT EXISTS timeline_comparisons (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(255) NOT NULL,
+      description TEXT,
+      timelineAJson LONGTEXT NOT NULL,
+      timelineBJson LONGTEXT NOT NULL,
+      patternsJson LONGTEXT,
+      createdById VARCHAR(128) NOT NULL,
+      createdByName VARCHAR(255),
+      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+      INDEX idx_creator (createdById)
+    )`,
+  },
 ];
 
 /**
