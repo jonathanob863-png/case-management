@@ -1846,4 +1846,183 @@ Return ONLY valid JSON matching this schema.`;
 
       return { breached, total: alerts.length, escalated: breached.length };
     }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // FEATURE: Analyst-Specific SLA Breach Notifications
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  notifyAnalystOnSlaBreach: protectedProcedure
+    .input(z.object({
+      alertId: z.number(),
+      analystName: z.string().optional(),
+      analystEmail: z.string().optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const alert = await rawQuery<any>(`SELECT * FROM subject_alerts WHERE id = ?`, [input.alertId]);
+      if (!alert.length) throw new TRPCError({ code: "NOT_FOUND", message: "Alert not found" });
+
+      const a = alert[0];
+      const analystName = input.analystName || ctx.user.name || "Analyst";
+
+      // Create in-app notification for the analyst
+      await rawExecute(
+        `INSERT INTO in_app_notifications (title, message, type, severity, \`read\`, link, \`createdAt\`)
+         VALUES (?, ?, 'sla_breach', 'warning', 0, '/subject-graph', NOW())`,
+        [
+          `SLA Breach: ${a.subjectName}`,
+          `Alert for subject "${a.subjectName}" has breached its SLA window. Alert level: ${a.alertLevel}. Incidents: ${a.incidentCount}. Please acknowledge and investigate immediately.`,
+        ]
+      );
+
+      // Also notify owner
+      try {
+        const { notifyOwner } = await import("../_core/notification");
+        await notifyOwner({
+          title: `SLA Breach Notification Sent to ${analystName}`,
+          content: `An SLA breach notification for subject "${a.subjectName}" (Alert #${a.id}) has been sent to ${analystName}${input.analystEmail ? ` (${input.analystEmail})` : ""}.\n\nAlert Level: ${a.alertLevel}\nIncidents: ${a.incidentCount}\n\nThe analyst has been notified via in-app notification.`,
+        });
+      } catch { /* notification service may be unavailable */ }
+
+      return { success: true, notifiedAnalyst: analystName };
+    }),
+
+  // Get analysts available for alert assignment
+  getAvailableAnalysts: protectedProcedure.query(async () => {
+    try {
+      const analysts = await rawQuery<any>(
+        `SELECT DISTINCT id, name, email FROM users WHERE role IN ('admin', 'user') ORDER BY name ASC LIMIT 100`
+      );
+      return analysts;
+    } catch {
+      return [];
+    }
+  }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // FEATURE: DPIA Custom Template Editor (CRUD)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  listCustomDpiaTemplates: protectedProcedure.query(async () => {
+    try {
+      const rows = await rawQuery<any>(
+        `SELECT * FROM dpia_custom_templates ORDER BY createdAt DESC`
+      );
+      return rows;
+    } catch {
+      return [];
+    }
+  }),
+
+  createDpiaTemplate: protectedProcedure
+    .input(z.object({
+      name: z.string().min(1).max(256),
+      icon: z.string().max(64).default("shield"),
+      riskLevel: z.enum(["high", "medium", "low"]).default("medium"),
+      projectName: z.string().min(1).max(512),
+      processingDescription: z.string().min(1),
+      dataControllerName: z.string().max(256).default(""),
+      dpoName: z.string().max(256).default(""),
+      dpoEmail: z.string().max(256).default(""),
+      description: z.string().max(2000).default(""),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const templateId = `custom_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      await rawExecute(
+        `INSERT INTO dpia_custom_templates (templateId, name, icon, riskLevel, projectName, processingDescription, dataControllerName, dpoName, dpoEmail, description, createdById, createdByName)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          templateId, input.name, input.icon, input.riskLevel,
+          input.projectName, input.processingDescription,
+          input.dataControllerName, input.dpoName, input.dpoEmail,
+          input.description, ctx.user.id, ctx.user.name,
+        ]
+      );
+      return { success: true, templateId };
+    }),
+
+  updateDpiaTemplate: protectedProcedure
+    .input(z.object({
+      id: z.number(),
+      name: z.string().min(1).max(256),
+      icon: z.string().max(64).default("shield"),
+      riskLevel: z.enum(["high", "medium", "low"]).default("medium"),
+      projectName: z.string().min(1).max(512),
+      processingDescription: z.string().min(1),
+      dataControllerName: z.string().max(256).default(""),
+      dpoName: z.string().max(256).default(""),
+      dpoEmail: z.string().max(256).default(""),
+      description: z.string().max(2000).default(""),
+    }))
+    .mutation(async ({ input }) => {
+      await rawExecute(
+        `UPDATE dpia_custom_templates SET name=?, icon=?, riskLevel=?, projectName=?, processingDescription=?, dataControllerName=?, dpoName=?, dpoEmail=?, description=? WHERE id=?`,
+        [
+          input.name, input.icon, input.riskLevel,
+          input.projectName, input.processingDescription,
+          input.dataControllerName, input.dpoName, input.dpoEmail,
+          input.description, input.id,
+        ]
+      );
+      return { success: true };
+    }),
+
+  deleteDpiaTemplate: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      await rawExecute(`DELETE FROM dpia_custom_templates WHERE id = ?`, [input.id]);
+      return { success: true };
+    }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // FEATURE: Scheduled Daily Integrity Check
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  getIntegrityCheckConfig: protectedProcedure.query(async () => {
+    try {
+      const rows = await rawQuery<any>(`SELECT * FROM integrity_check_config ORDER BY id ASC LIMIT 1`);
+      if (rows.length > 0) {
+        return { enabled: !!rows[0].enabled, cronHour: rows[0].cronHour, cronMinute: rows[0].cronMinute, lastRunAt: rows[0].lastRunAt };
+      }
+    } catch { /* table may not exist */ }
+    return { enabled: true, cronHour: 2, cronMinute: 0, lastRunAt: null };
+  }),
+
+  saveIntegrityCheckConfig: protectedProcedure
+    .input(z.object({
+      enabled: z.boolean(),
+      cronHour: z.number().min(0).max(23).default(2),
+      cronMinute: z.number().min(0).max(59).default(0),
+    }))
+    .mutation(async ({ input }) => {
+      const rows = await rawQuery<any>(`SELECT id FROM integrity_check_config LIMIT 1`);
+      if (rows.length > 0) {
+        await rawExecute(
+          `UPDATE integrity_check_config SET enabled=?, cronHour=?, cronMinute=? WHERE id=?`,
+          [input.enabled ? 1 : 0, input.cronHour, input.cronMinute, rows[0].id]
+        );
+      } else {
+        await rawExecute(
+          `INSERT INTO integrity_check_config (enabled, cronHour, cronMinute) VALUES (?, ?, ?)`,
+          [input.enabled ? 1 : 0, input.cronHour, input.cronMinute]
+        );
+      }
+      return { success: true };
+    }),
+
+  getIntegrityCheckHistory: protectedProcedure
+    .input(z.object({ limit: z.number().min(1).max(50).default(10) }))
+    .query(async ({ input }) => {
+      try {
+        const rows = await rawQuery<any>(
+          `SELECT * FROM integrity_check_runs ORDER BY completedAt DESC LIMIT ?`,
+          [input.limit]
+        );
+        return rows.map((r: any) => ({
+          ...r,
+          tamperedIds: typeof r.tamperedIds === "string" ? JSON.parse(r.tamperedIds) : (r.tamperedIds || []),
+        }));
+      } catch {
+        return [];
+      }
+    }),
 });

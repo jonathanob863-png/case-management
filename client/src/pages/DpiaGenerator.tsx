@@ -11,7 +11,8 @@ import { toast } from "sonner";
 import {
   Loader2, FileText, Shield, AlertTriangle, CheckCircle2, Download, ChevronDown,
   ChevronRight, Clock, Scale, Users, Eye, Send, XCircle, UserCheck, Gavel,
-  Building2, ArrowRight, MessageSquare, Camera, UserCog, Fingerprint, Globe, LayoutTemplate
+  Building2, ArrowRight, MessageSquare, Camera, UserCog, Fingerprint, Globe, LayoutTemplate,
+  Plus, Pencil, Trash2
 } from "lucide-react";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
@@ -75,8 +76,75 @@ export default function DpiaGenerator() {
   const [reviewDialog, setReviewDialog] = useState<{ step: ApprovalStep; action: string } | null>(null);
   const [reviewComments, setReviewComments] = useState("");
   const [showTemplates, setShowTemplates] = useState(false);
+  const [showTemplateEditor, setShowTemplateEditor] = useState(false);
+  const [editingTemplate, setEditingTemplate] = useState<any>(null);
+  const [tplName, setTplName] = useState("");
+  const [tplIcon, setTplIcon] = useState("shield");
+  const [tplRiskLevel, setTplRiskLevel] = useState<"high" | "medium" | "low">("medium");
+  const [tplProjectName, setTplProjectName] = useState("");
+  const [tplProcessingDesc, setTplProcessingDesc] = useState("");
+  const [tplControllerName, setTplControllerName] = useState("");
+  const [tplDpoName, setTplDpoName] = useState("");
+  const [tplDpoEmail, setTplDpoEmail] = useState("");
+  const [tplDescription, setTplDescription] = useState("");
 
   const templatesQuery = trpc.aiTimeline.getDpiaTemplates.useQuery();
+  const customTemplatesQuery = trpc.aiTimeline.listCustomDpiaTemplates.useQuery();
+
+  const createTemplateMut = trpc.aiTimeline.createDpiaTemplate.useMutation({
+    onSuccess: () => {
+      toast.success("Custom template created");
+      customTemplatesQuery.refetch();
+      resetTemplateForm();
+      setShowTemplateEditor(false);
+    },
+  });
+
+  const updateTemplateMut = trpc.aiTimeline.updateDpiaTemplate.useMutation({
+    onSuccess: () => {
+      toast.success("Template updated");
+      customTemplatesQuery.refetch();
+      resetTemplateForm();
+      setShowTemplateEditor(false);
+    },
+  });
+
+  const deleteTemplateMut = trpc.aiTimeline.deleteDpiaTemplate.useMutation({
+    onSuccess: () => {
+      toast.success("Template deleted");
+      customTemplatesQuery.refetch();
+    },
+  });
+
+  const resetTemplateForm = () => {
+    setEditingTemplate(null);
+    setTplName(""); setTplIcon("shield"); setTplRiskLevel("medium");
+    setTplProjectName(""); setTplProcessingDesc("");
+    setTplControllerName(""); setTplDpoName(""); setTplDpoEmail(""); setTplDescription("");
+  };
+
+  const openEditTemplate = (tpl: any) => {
+    setEditingTemplate(tpl);
+    setTplName(tpl.name || ""); setTplIcon(tpl.icon || "shield"); setTplRiskLevel(tpl.riskLevel || "medium");
+    setTplProjectName(tpl.projectName || ""); setTplProcessingDesc(tpl.processingDescription || "");
+    setTplControllerName(tpl.dataControllerName || ""); setTplDpoName(tpl.dpoName || "");
+    setTplDpoEmail(tpl.dpoEmail || ""); setTplDescription(tpl.description || "");
+    setShowTemplateEditor(true);
+  };
+
+  const handleSaveTemplate = () => {
+    const payload = {
+      name: tplName, icon: tplIcon, riskLevel: tplRiskLevel,
+      projectName: tplProjectName, processingDescription: tplProcessingDesc,
+      dataControllerName: tplControllerName, dpoName: tplDpoName,
+      dpoEmail: tplDpoEmail, description: tplDescription,
+    };
+    if (editingTemplate?.id) {
+      updateTemplateMut.mutate({ id: editingTemplate.id, ...payload });
+    } else {
+      createTemplateMut.mutate(payload);
+    }
+  };
 
   const TEMPLATE_ICONS: Record<string, React.ReactNode> = {
     camera: <Camera className="w-5 h-5 text-blue-400" />,
@@ -492,6 +560,72 @@ export default function DpiaGenerator() {
               )}
             </div>
           )}
+
+          {/* Custom Templates Section */}
+          {showTemplates && (
+            <div className="mt-4">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                  <Pencil className="w-4 h-4" /> Custom Templates
+                </h3>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => { resetTemplateForm(); setShowTemplateEditor(true); }}
+                  className="border-green-500/30 text-green-400 hover:bg-green-500/10"
+                >
+                  <Plus className="w-4 h-4 mr-1" /> New Template
+                </Button>
+              </div>
+              {customTemplatesQuery.isLoading ? (
+                <div className="flex items-center justify-center py-4">
+                  <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+                </div>
+              ) : !customTemplatesQuery.data || customTemplatesQuery.data.length === 0 ? (
+                <div className="text-center py-4 text-muted-foreground text-xs">
+                  No custom templates yet. Create one to save your frequently used DPIA configurations.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {customTemplatesQuery.data.map((tpl: any) => (
+                    <Card
+                      key={tpl.id}
+                      className="bg-card/50 border-border/50 hover:border-green-500/40 cursor-pointer transition-colors group relative"
+                      onClick={() => loadTemplate(tpl)}
+                    >
+                      <CardContent className="pt-4 pb-3 px-4">
+                        <div className="flex items-start gap-3">
+                          <div className="mt-0.5">
+                            {TEMPLATE_ICONS[tpl.icon] || <Shield className="w-5 h-5 text-muted-foreground" />}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="font-medium text-sm">{tpl.name}</div>
+                            <div className="text-xs text-muted-foreground mt-1 line-clamp-2">{tpl.description}</div>
+                            <div className="flex items-center gap-2 mt-2">
+                              <Badge variant="outline" className={`text-xs ${
+                                tpl.riskLevel === "high" ? "text-red-400 border-red-400/30" :
+                                tpl.riskLevel === "medium" ? "text-amber-400 border-amber-400/30" :
+                                "text-green-400 border-green-400/30"
+                              }`}>{tpl.riskLevel} risk</Badge>
+                              <Badge variant="outline" className="text-xs text-green-400 border-green-400/30">custom</Badge>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1" onClick={(e) => e.stopPropagation()}>
+                          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => openEditTemplate(tpl)}>
+                            <Pencil className="w-3 h-3" />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-6 w-6 text-red-400" onClick={() => { if (confirm(`Delete template "${tpl.name}"?`)) deleteTemplateMut.mutate({ id: tpl.id }); }}>
+                            <Trash2 className="w-3 h-3" />
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -807,6 +941,89 @@ export default function DpiaGenerator() {
                 reviewDialog?.action === "rejected" ? "Reject" :
                 "Return for Revision"
               )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Template Editor Dialog */}
+      <Dialog open={showTemplateEditor} onOpenChange={(open) => { if (!open) { resetTemplateForm(); setShowTemplateEditor(false); } }}>
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <LayoutTemplate className="w-5 h-5 text-green-400" />
+              {editingTemplate ? "Edit Custom Template" : "Create Custom Template"}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div>
+              <label className="text-sm font-medium mb-1 block">Template Name *</label>
+              <Input placeholder="e.g., Internal HR Monitoring" value={tplName} onChange={(e) => setTplName(e.target.value)} />
+            </div>
+            <div>
+              <label className="text-sm font-medium mb-1 block">Description</label>
+              <Textarea placeholder="Brief description of this template..." value={tplDescription} onChange={(e) => setTplDescription(e.target.value)} rows={2} />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-medium mb-1 block">Icon</label>
+                <Select value={tplIcon} onValueChange={setTplIcon}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="shield">Shield</SelectItem>
+                    <SelectItem value="camera">Camera</SelectItem>
+                    <SelectItem value="user-check">User Check</SelectItem>
+                    <SelectItem value="fingerprint">Fingerprint</SelectItem>
+                    <SelectItem value="users">Users</SelectItem>
+                    <SelectItem value="globe">Globe</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-1 block">Risk Level</label>
+                <Select value={tplRiskLevel} onValueChange={(v) => setTplRiskLevel(v as any)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="high">High</SelectItem>
+                    <SelectItem value="medium">Medium</SelectItem>
+                    <SelectItem value="low">Low</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <hr className="border-border/30" />
+            <p className="text-xs text-muted-foreground">These fields will auto-populate when the template is loaded:</p>
+            <div>
+              <label className="text-sm font-medium mb-1 block">Project Name</label>
+              <Input placeholder="Default project name" value={tplProjectName} onChange={(e) => setTplProjectName(e.target.value)} />
+            </div>
+            <div>
+              <label className="text-sm font-medium mb-1 block">Processing Description</label>
+              <Textarea placeholder="Default processing description..." value={tplProcessingDesc} onChange={(e) => setTplProcessingDesc(e.target.value)} rows={3} />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-medium mb-1 block">Data Controller</label>
+                <Input placeholder="Organisation name" value={tplControllerName} onChange={(e) => setTplControllerName(e.target.value)} />
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-1 block">DPO Name</label>
+                <Input placeholder="DPO name" value={tplDpoName} onChange={(e) => setTplDpoName(e.target.value)} />
+              </div>
+            </div>
+            <div>
+              <label className="text-sm font-medium mb-1 block">DPO Email</label>
+              <Input placeholder="dpo@example.com" value={tplDpoEmail} onChange={(e) => setTplDpoEmail(e.target.value)} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { resetTemplateForm(); setShowTemplateEditor(false); }}>Cancel</Button>
+            <Button
+              disabled={!tplName || createTemplateMut.isPending || updateTemplateMut.isPending}
+              onClick={handleSaveTemplate}
+            >
+              {(createTemplateMut.isPending || updateTemplateMut.isPending) ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : null}
+              {editingTemplate ? "Update Template" : "Create Template"}
             </Button>
           </DialogFooter>
         </DialogContent>

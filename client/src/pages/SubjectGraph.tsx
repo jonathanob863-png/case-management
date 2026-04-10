@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import {
   Loader2, Network, Users, FileText, Shield, AlertTriangle, Brain,
   ZoomIn, ZoomOut, Maximize2, Filter, RefreshCw, Bell, BellRing,
-  Send, CheckCircle2, XCircle, Clock, Eye, Timer, Settings
+  Send, CheckCircle2, XCircle, Clock, Eye, Timer, Settings, UserPlus, Mail
 } from "lucide-react";
 import * as d3 from "d3";
 
@@ -90,6 +90,8 @@ export default function SubjectGraph() {
   const [slaMedium, setSlaMedium] = useState("480");
   const [slaLow, setSlaLow] = useState("1440");
   const [slaLoaded, setSlaLoaded] = useState(false);
+  const [notifyAlertId, setNotifyAlertId] = useState<number | null>(null);
+  const [selectedAnalystId, setSelectedAnalystId] = useState<string>("");
 
 
   const { data: graphData, isLoading, refetch } = trpc.aiTimeline.getSubjectGraphData.useQuery({
@@ -156,6 +158,19 @@ export default function SubjectGraph() {
       } else {
         toast.success(`All ${data.total} alerts within SLA window`);
       }
+      alertsQuery.refetch();
+    },
+  });
+
+  const analystsQuery = trpc.aiTimeline.getAvailableAnalysts.useQuery();
+
+  const notifyAnalystMut = trpc.aiTimeline.notifyAnalystOnSlaBreach.useMutation({
+    onSuccess: (data) => {
+      toast.success(`Notification sent to ${data.notifiedAnalyst}`, {
+        description: "Analyst has been notified via in-app notification about the SLA breach.",
+      });
+      setNotifyAlertId(null);
+      setSelectedAnalystId("");
       alertsQuery.refetch();
     },
   });
@@ -529,6 +544,15 @@ export default function SubjectGraph() {
                               disabled={escalateAlertMut.isPending}
                             >
                               <Send className="w-3 h-3" />
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="icon"
+                              className="h-7 w-7 border-blue-500/30 text-blue-400 hover:bg-blue-500/10"
+                              title="Notify analyst about this alert"
+                              onClick={() => { setNotifyAlertId(alert.id); setSelectedAnalystId(""); }}
+                            >
+                              <UserPlus className="w-3 h-3" />
                             </Button>
                             <Button
                               variant="outline"
@@ -926,6 +950,57 @@ export default function SubjectGraph() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAlertConfig(false)}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Notify Analyst Dialog */}
+      <Dialog open={notifyAlertId !== null} onOpenChange={(open) => { if (!open) { setNotifyAlertId(null); setSelectedAnalystId(""); } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Mail className="w-5 h-5 text-blue-400" />
+              Notify Analyst — SLA Breach
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <p className="text-sm text-muted-foreground">
+              Select an analyst to notify about this SLA breach. They will receive an in-app notification with alert details.
+            </p>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Select Analyst</label>
+              <Select value={selectedAnalystId} onValueChange={setSelectedAnalystId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose an analyst..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {(analystsQuery.data || []).map((analyst: any) => (
+                    <SelectItem key={analyst.id} value={String(analyst.id)}>
+                      {analyst.name}{analyst.email ? ` (${analyst.email})` : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setNotifyAlertId(null); setSelectedAnalystId(""); }}>Cancel</Button>
+            <Button
+              disabled={!selectedAnalystId || notifyAnalystMut.isPending}
+              onClick={() => {
+                const analyst = (analystsQuery.data || []).find((a: any) => String(a.id) === selectedAnalystId);
+                if (notifyAlertId && analyst) {
+                  notifyAnalystMut.mutate({
+                    alertId: notifyAlertId,
+                    analystName: analyst.name,
+                    analystEmail: analyst.email,
+                  });
+                }
+              }}
+            >
+              {notifyAnalystMut.isPending ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Send className="w-4 h-4 mr-1" />}
+              Send Notification
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

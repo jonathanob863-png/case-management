@@ -8,8 +8,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import {
   Loader2, BarChart3, PieChart, Activity, ShieldCheck, Clock,
   AlertTriangle, CheckCircle2, XCircle, FileWarning, RefreshCw,
-  Download, FileText, Printer, Shield, ScanSearch
+  Download, FileText, Printer, Shield, ScanSearch, CalendarClock, Settings, History
 } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { Chart, registerables } from "chart.js";
 import jsPDF from "jspdf";
@@ -73,6 +74,30 @@ export default function EvidenceAnalytics() {
   const [examinerTitle, setExaminerTitle] = useState("");
   const [pdfData, setPdfData] = useState<any>(null);
   const [generatingPdf, setGeneratingPdf] = useState(false);
+  const [showScheduleConfig, setShowScheduleConfig] = useState(false);
+  const [schedEnabled, setSchedEnabled] = useState(true);
+  const [schedHour, setSchedHour] = useState("2");
+  const [schedMinute, setSchedMinute] = useState("0");
+  const [schedLoaded, setSchedLoaded] = useState(false);
+
+  const scheduleConfigQuery = trpc.aiTimeline.getIntegrityCheckConfig.useQuery();
+  const integrityRunsQuery = trpc.aiTimeline.getIntegrityCheckHistory.useQuery({ limit: 5 });
+
+  const saveScheduleConfig = trpc.aiTimeline.saveIntegrityCheckConfig.useMutation({
+    onSuccess: () => {
+      toast.success("Integrity check schedule updated");
+      scheduleConfigQuery.refetch();
+    },
+  });
+
+  useEffect(() => {
+    if (scheduleConfigQuery.data && !schedLoaded) {
+      setSchedEnabled(scheduleConfigQuery.data.enabled);
+      setSchedHour(String(scheduleConfigQuery.data.cronHour));
+      setSchedMinute(String(scheduleConfigQuery.data.cronMinute));
+      setSchedLoaded(true);
+    }
+  }, [scheduleConfigQuery.data, schedLoaded]);
 
   if (isLoading) {
     return (
@@ -377,6 +402,14 @@ export default function EvidenceAnalytics() {
               <><ScanSearch className="w-4 h-4 mr-1" /> Run Integrity Check</>
             )}
           </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowScheduleConfig(!showScheduleConfig)}
+            className="border-blue-500/30 text-blue-400 hover:bg-blue-500/10"
+          >
+            <CalendarClock className="w-4 h-4 mr-1" /> Schedule
+          </Button>
           <Button variant="outline" size="sm" onClick={() => setShowPdfDialog(true)}>
             <FileText className="w-4 h-4 mr-1" /> Export PDF Report
           </Button>
@@ -432,6 +465,114 @@ export default function EvidenceAnalytics() {
             <XCircle className="w-4 h-4" />
           </Button>
         </div>
+      )}
+
+      {/* Schedule Config Panel */}
+      {showScheduleConfig && (
+        <Card className="bg-card/50 border-blue-500/30">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm flex items-center gap-2">
+              <CalendarClock className="w-4 h-4 text-blue-400" />
+              Automated Daily Integrity Check
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-medium">Enable Daily Scan</label>
+                  <Button
+                    variant={schedEnabled ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setSchedEnabled(!schedEnabled)}
+                    className={schedEnabled ? "bg-green-600 hover:bg-green-700" : ""}
+                  >
+                    {schedEnabled ? "Enabled" : "Disabled"}
+                  </Button>
+                </div>
+                <div>
+                  <label className="text-sm font-medium mb-1 block">Run Time (UTC)</label>
+                  <div className="flex items-center gap-2">
+                    <Select value={schedHour} onValueChange={setSchedHour}>
+                      <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {Array.from({ length: 24 }, (_, i) => (
+                          <SelectItem key={i} value={String(i)}>{String(i).padStart(2, "0")}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <span className="text-muted-foreground">:</span>
+                    <Select value={schedMinute} onValueChange={setSchedMinute}>
+                      <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {[0, 15, 30, 45].map((m) => (
+                          <SelectItem key={m} value={String(m)}>{String(m).padStart(2, "0")}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <span className="text-xs text-muted-foreground">UTC</span>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  onClick={() => saveScheduleConfig.mutate({
+                    enabled: schedEnabled,
+                    cronHour: parseInt(schedHour),
+                    cronMinute: parseInt(schedMinute),
+                  })}
+                  disabled={saveScheduleConfig.isPending}
+                >
+                  {saveScheduleConfig.isPending ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Settings className="w-4 h-4 mr-1" />}
+                  Save Schedule
+                </Button>
+                <p className="text-xs text-muted-foreground">
+                  The daily scan re-hashes all evidence items and sends a summary report to the owner.
+                  Results are stored in the check history.
+                </p>
+              </div>
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <History className="w-4 h-4 text-muted-foreground" />
+                  <span className="text-sm font-medium">Recent Check History</span>
+                </div>
+                {integrityRunsQuery.isLoading ? (
+                  <div className="flex items-center justify-center py-4">
+                    <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                  </div>
+                ) : !integrityRunsQuery.data || integrityRunsQuery.data.length === 0 ? (
+                  <div className="text-xs text-muted-foreground text-center py-4">
+                    No integrity checks have been run yet.
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {integrityRunsQuery.data.map((run: any) => (
+                      <div key={run.id} className={`border rounded-lg p-2 text-xs ${
+                        run.failed > 0 ? "border-red-500/30 bg-red-500/5" : "border-green-500/30 bg-green-500/5"
+                      }`}>
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium">
+                            {run.failed > 0 ? (
+                              <span className="text-red-400">Failed ({run.failed} tampered)</span>
+                            ) : (
+                              <span className="text-green-400">All Passed</span>
+                            )}
+                          </span>
+                          <Badge variant="outline" className="text-[10px]">{run.runType}</Badge>
+                        </div>
+                        <div className="text-muted-foreground mt-1 flex items-center gap-3">
+                          <span>{run.totalChecked} checked</span>
+                          <span>{run.passed} passed</span>
+                          {run.missingHash > 0 && <span>{run.missingHash} no hash</span>}
+                          <span className="ml-auto">{run.completedAt ? new Date(run.completedAt).toLocaleString() : "In progress"}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       {/* KPI Cards */}

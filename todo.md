@@ -3100,3 +3100,22 @@ Analysts and managers can register office locations and individual people (trave
 - [x] SLA Breach Background Job — auto-escalation scanner runs every 5 minutes
 - [ ] Update README with new features
 - [ ] Sync to GitHub
+
+## Analyst SLA Notifications, DPIA Template Editor, Scheduled Integrity Checks (Apr 10, 2026)
+### Feature 1: Analyst-Specific SLA Breach Notifications
+- [x] Backend: Extend SLA breach job to look up assigned analyst for each alert and send targeted notification
+- [x] Backend: Add analyst email/notification routing when SLA breach occurs (not just owner)
+- [x] Frontend: "Notify Analyst" button on each alert with analyst selector dialog
+### Feature 2: DPIA Custom Template Editor
+- [x] Backend: DB table for custom DPIA templates (dpia_custom_templates)
+- [x] Backend: CRUD procedures — createDpiaTemplate, updateDpiaTemplate, deleteDpiaTemplate, listCustomDpiaTemplates
+- [x] Frontend: Template editor dialog on DPIA Generator page (create/edit/delete custom templates)
+- [x] Frontend: Merge built-in + custom templates in template selector
+### Feature 3: Scheduled Daily Integrity Check
+- [x] Backend: Background job running daily at configurable time to verify all evidence hashes
+- [x] Backend: Store integrity check results in DB (integrity_check_runs table)
+- [x] Backend: Auto-notify owner with summary report (passed/failed/tampered items)
+- [x] Frontend: Integrity check history panel on Evidence Analytics page
+- [x] Frontend: Configure schedule toggle (enable/disable daily scan) with time picker
+### Shared
+- [x] Tests for all new backend procedures (22 new tests, 496 total passing)

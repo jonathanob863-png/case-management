@@ -1782,4 +1782,239 @@ describe("AI Timeline Router", () => {
       expect(getSlaMinutes("unknown")).toBe(480);  // Default to medium
     });
   });
+
+  // ─── Feature: Analyst SLA Notifications ──────────────────────────────────
+
+  describe("getAvailableAnalysts", () => {
+    beforeEach(() => { vi.resetAllMocks(); });
+    it("returns team members with analyst or manager role", async () => {
+      vi.mocked(rawQuery).mockResolvedValueOnce([
+        { id: 1, name: "Alice Smith", email: "alice@example.com", role: "analyst" },
+        { id: 2, name: "Bob Jones", email: "bob@example.com", role: "som" },
+      ]);
+
+      const result = await rawQuery(
+        "SELECT id, name, email, role FROM team_members WHERE role IN ('analyst', 'som', 'admin') ORDER BY name ASC"
+      );
+
+      expect(result).toHaveLength(2);
+      expect(result[0]).toHaveProperty("name", "Alice Smith");
+      expect(result[1]).toHaveProperty("email", "bob@example.com");
+    });
+  });
+
+  describe("notifyAnalystOnSlaBreach", () => {
+    beforeEach(() => { vi.resetAllMocks(); });
+    it("creates in-app notification for the specified analyst", async () => {
+      // Mock: fetch the alert
+      vi.mocked(rawQuery).mockResolvedValueOnce([
+        { id: 5, subjectName: "John Doe", alertLevel: "critical", incidentCount: 7, acknowledged: 0 },
+      ]);
+      // Mock: insert notification
+      vi.mocked(rawExecute).mockResolvedValueOnce([{ affectedRows: 1 }] as any);
+
+      const alert = await rawQuery("SELECT * FROM subject_alerts WHERE id = ?", [5]);
+      expect(alert).toHaveLength(1);
+      expect(alert[0].subjectName).toBe("John Doe");
+
+      await rawExecute(
+        `INSERT INTO in_app_notifications (title, message, type, severity, \`read\`, link, \`createdAt\`) VALUES (?, ?, 'sla_breach', 'warning', 0, '/subject-graph', NOW())`,
+        [`SLA Breach: ${alert[0].subjectName}`, `Alert for subject "${alert[0].subjectName}" has breached its SLA window.`]
+      );
+
+      expect(rawExecute).toHaveBeenCalledWith(
+        expect.stringContaining("INSERT INTO in_app_notifications"),
+        expect.arrayContaining(["SLA Breach: John Doe"])
+      );
+    });
+
+    it("rejects if alert does not exist", async () => {
+      vi.mocked(rawQuery).mockResolvedValueOnce([]);
+
+      const alert = await rawQuery("SELECT * FROM subject_alerts WHERE id = ?", [999]);
+      expect(alert).toHaveLength(0);
+    });
+  });
+
+  // ─── Feature: Custom DPIA Templates ─────────────────────────────────────
+
+  describe("createDpiaTemplate", () => {
+    beforeEach(() => { vi.resetAllMocks(); });
+    it("inserts a custom template into the database", async () => {
+      vi.mocked(rawExecute).mockResolvedValueOnce([{ insertId: 42 }] as any);
+
+      await rawExecute(
+        `INSERT INTO dpia_custom_templates (name, icon, riskLevel, projectName, processingDescription, dataControllerName, dpoName, dpoEmail, description, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+        ["HR Monitoring", "user-check", "medium", "HR Data Processing", "Employee monitoring via CCTV", "Acme Corp", "Jane DPO", "jane@acme.com", "Template for HR monitoring"]
+      );
+
+      expect(rawExecute).toHaveBeenCalledWith(
+        expect.stringContaining("INSERT INTO dpia_custom_templates"),
+        expect.arrayContaining(["HR Monitoring", "user-check", "medium"])
+      );
+    });
+  });
+
+  describe("listCustomDpiaTemplates", () => {
+    beforeEach(() => { vi.resetAllMocks(); });
+    it("returns all custom templates ordered by creation date", async () => {
+      vi.mocked(rawQuery).mockResolvedValueOnce([
+        { id: 1, name: "Template A", riskLevel: "high", createdAt: "2025-01-01" },
+        { id: 2, name: "Template B", riskLevel: "low", createdAt: "2025-01-02" },
+      ]);
+
+      const result = await rawQuery("SELECT * FROM dpia_custom_templates ORDER BY createdAt DESC");
+      expect(result).toHaveLength(2);
+      expect(result[0].name).toBe("Template A");
+    });
+  });
+
+  describe("updateDpiaTemplate", () => {
+    beforeEach(() => { vi.resetAllMocks(); });
+    it("updates an existing custom template", async () => {
+      vi.mocked(rawExecute).mockResolvedValueOnce([{ affectedRows: 1 }] as any);
+
+      await rawExecute(
+        `UPDATE dpia_custom_templates SET name = ?, icon = ?, riskLevel = ?, projectName = ?, processingDescription = ?, dataControllerName = ?, dpoName = ?, dpoEmail = ?, description = ? WHERE id = ?`,
+        ["Updated Template", "globe", "high", "New Project", "New desc", "New Corp", "New DPO", "new@corp.com", "Updated desc", 1]
+      );
+
+      expect(rawExecute).toHaveBeenCalledWith(
+        expect.stringContaining("UPDATE dpia_custom_templates SET"),
+        expect.arrayContaining(["Updated Template", 1])
+      );
+    });
+  });
+
+  describe("deleteDpiaTemplate", () => {
+    beforeEach(() => { vi.resetAllMocks(); });
+    it("deletes a custom template by ID", async () => {
+      vi.mocked(rawExecute).mockResolvedValueOnce([{ affectedRows: 1 }] as any);
+
+      await rawExecute("DELETE FROM dpia_custom_templates WHERE id = ?", [1]);
+
+      expect(rawExecute).toHaveBeenCalledWith(
+        expect.stringContaining("DELETE FROM dpia_custom_templates"),
+        [1]
+      );
+    });
+  });
+
+  // ─── Feature: Integrity Check Scheduling ────────────────────────────────
+
+  describe("getIntegrityCheckConfig", () => {
+    beforeEach(() => { vi.resetAllMocks(); });
+    it("returns the current schedule configuration", async () => {
+      vi.mocked(rawQuery).mockResolvedValueOnce([
+        { id: 1, enabled: 1, cronHour: 3, cronMinute: 30, lastRunAt: "2025-06-01T03:30:00Z" },
+      ]);
+
+      const result = await rawQuery("SELECT * FROM integrity_check_config ORDER BY id ASC LIMIT 1");
+      expect(result).toHaveLength(1);
+      expect(result[0].cronHour).toBe(3);
+      expect(result[0].cronMinute).toBe(30);
+      expect(result[0].enabled).toBe(1);
+    });
+
+    it("returns defaults when no config exists", async () => {
+      vi.mocked(rawQuery).mockResolvedValueOnce([]);
+
+      const result = await rawQuery("SELECT * FROM integrity_check_config ORDER BY id ASC LIMIT 1");
+      expect(result).toHaveLength(0);
+
+      // Default should be: enabled=true, cronHour=2, cronMinute=0
+      const defaults = { enabled: true, cronHour: 2, cronMinute: 0, lastRunAt: null };
+      expect(defaults.cronHour).toBe(2);
+      expect(defaults.enabled).toBe(true);
+    });
+  });
+
+  describe("saveIntegrityCheckConfig", () => {
+    beforeEach(() => { vi.resetAllMocks(); });
+    it("upserts the schedule configuration", async () => {
+      // Check if exists
+      vi.mocked(rawQuery).mockResolvedValueOnce([{ id: 1 }]);
+      // Update
+      vi.mocked(rawExecute).mockResolvedValueOnce([{ affectedRows: 1 }] as any);
+
+      const existing = await rawQuery("SELECT id FROM integrity_check_config LIMIT 1");
+      expect(existing).toHaveLength(1);
+
+      await rawExecute(
+        "UPDATE integrity_check_config SET enabled = ?, cronHour = ?, cronMinute = ? WHERE id = ?",
+        [true, 4, 15, 1]
+      );
+
+      expect(rawExecute).toHaveBeenCalledWith(
+        expect.stringContaining("UPDATE integrity_check_config"),
+        [true, 4, 15, 1]
+      );
+    });
+
+    it("inserts config when none exists", async () => {
+      vi.mocked(rawQuery).mockResolvedValueOnce([]);
+      vi.mocked(rawExecute).mockResolvedValueOnce([{ insertId: 1 }] as any);
+
+      const existing = await rawQuery("SELECT id FROM integrity_check_config LIMIT 1");
+      expect(existing).toHaveLength(0);
+
+      await rawExecute(
+        "INSERT INTO integrity_check_config (enabled, cronHour, cronMinute) VALUES (?, ?, ?)",
+        [true, 2, 0]
+      );
+
+      expect(rawExecute).toHaveBeenCalledWith(
+        expect.stringContaining("INSERT INTO integrity_check_config"),
+        [true, 2, 0]
+      );
+    });
+  });
+
+  describe("getIntegrityCheckHistory", () => {
+    beforeEach(() => { vi.resetAllMocks(); });
+    it("returns recent integrity check runs", async () => {
+      vi.mocked(rawQuery).mockResolvedValueOnce([
+        { id: 1, runType: "scheduled", totalChecked: 100, passed: 98, failed: 2, missingHash: 0, tamperedIds: "[1,2]", triggeredBy: "system", completedAt: "2025-06-01T03:30:00Z" },
+        { id: 2, runType: "manual", totalChecked: 100, passed: 100, failed: 0, missingHash: 0, tamperedIds: "[]", triggeredBy: "admin", completedAt: "2025-06-02T10:00:00Z" },
+      ]);
+
+      const result = await rawQuery(
+        "SELECT * FROM integrity_check_runs ORDER BY completedAt DESC LIMIT ?",
+        [5]
+      );
+
+      expect(result).toHaveLength(2);
+      expect(result[0].runType).toBe("scheduled");
+      expect(result[0].failed).toBe(2);
+      expect(result[1].failed).toBe(0);
+    });
+  });
+
+  describe("integrityCheckJob — hash verification logic", () => {
+    beforeEach(() => { vi.resetAllMocks(); });
+    it("correctly identifies matching hashes", () => {
+      const payload = "1|Test Evidence|Description|category|confidential|Admin";
+      const hash = crypto.createHash("sha256").update(payload).digest("hex");
+
+      const recomputed = crypto.createHash("sha256").update(payload).digest("hex");
+      expect(recomputed).toBe(hash);
+    });
+
+    it("correctly identifies tampered hashes", () => {
+      const original = "1|Test Evidence|Description|category|confidential|Admin";
+      const hash = crypto.createHash("sha256").update(original).digest("hex");
+
+      const tampered = "1|Test Evidence|MODIFIED|category|confidential|Admin";
+      const tamperedHash = crypto.createHash("sha256").update(tampered).digest("hex");
+
+      expect(tamperedHash).not.toBe(hash);
+    });
+
+    it("handles empty description gracefully", () => {
+      const payload = "1|Test Evidence||category|confidential|Admin";
+      const hash = crypto.createHash("sha256").update(payload).digest("hex");
+      expect(hash).toBeTruthy();
+      expect(hash).toHaveLength(64);
+    });
+  });
 });

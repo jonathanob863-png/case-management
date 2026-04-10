@@ -324,6 +324,11 @@ async function gracefulShutdown(signal: string) {
     const { stopSlaBreachJob } = await import('../slaBreachJob.js');
     stopSlaBreachJob();
   } catch { /* ignore */ }
+  // 2c. Stop integrity check job
+  try {
+    const { stopIntegrityCheckJob } = await import('../integrityCheckJob.js');
+    stopIntegrityCheckJob();
+  } catch { /* ignore */ }
   // 3. Stop email drip processor
   try { stopDripProcessor(); } catch { /* ignore */ }
   // 4. Stop all cron jobs
@@ -498,6 +503,11 @@ import("../jobScheduler.js").then(({ startJobScheduler }) => {
 import("../slaBreachJob.js").then(({ startSlaBreachJob }) => {
   startSlaBreachJob();
 }).catch((e: any) => console.error('[SLA] Job import error:', e?.message));
+
+// ─── Daily Integrity Check Scheduler ─────────────────────────────────────────────────
+import("../integrityCheckJob.js").then(({ startIntegrityCheckJob }) => {
+  startIntegrityCheckJob();
+}).catch((e: any) => console.error('[IntegrityCheck] Job import error:', e?.message));
 
 // ─── Scheduled Jobs ──────────────────────────────────────────────────────────
 
