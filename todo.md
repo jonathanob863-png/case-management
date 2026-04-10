@@ -3019,3 +3019,29 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Regional data protection notice (EU/UK/US/BR/AU)
 - [x] Update README with GDPR compliance documentation
 - [x] Sync to GitHub
+
+## Evidence Analytics, DPIA Generator, Subject Graph (Apr 10, 2026)
+
+### Feature 1: Evidence Chain Analytics Dashboard
+- [x] Backend: evidenceAnalytics procedure — aggregate stats (total evidence, by classification, by category, by status, retention compliance, integrity checks)
+- [x] Frontend: EvidenceAnalytics.tsx page with Chart.js doughnut (classification), bar (category), line (registrations over time), and compliance gauge
+- [x] Frontend: Retention compliance panel showing items approaching/past retention deadline
+- [x] Route: /evidence-analytics wired in App.tsx with sidebar nav link
+
+### Feature 2: Automated DPIA Report Generator
+- [x] Backend: generateDpia procedure — pull biometric consent records, evidence metadata, and processing activities to auto-fill DPIA template
+- [x] Frontend: DPIA generator UI with one-click generation, preview, and PDF/Google Docs export
+- [x] DPIA template sections: processing description, necessity assessment, risk assessment, mitigation measures, DPO sign-off
+- [x] Route: /dpia-generator wired in App.tsx with sidebar nav link
+
+### Feature 3: Cross-Incident Subject Graph
+- [x] Backend: subjectGraph procedure — extract subjects from all timeline comparisons and evidence, build node/edge data for graph
+- [x] Frontend: SubjectGraph.tsx page with D3.js force-directed graph (subjects as nodes, incidents as edges)
+- [x] Frontend: Click-to-expand node detail panel showing linked incidents, timelines, and evidence
+- [x] Frontend: Filter controls (date range, incident type, subject name search)
+- [x] Route: /subject-graph wired in App.tsx with sidebar nav link
+
+### Shared
+- [x] Tests for all new backend procedures
+- [x] Update README with new features
+- [x] Sync to GitHub

@@ -2,7 +2,7 @@
 
 TriveraCore is a unified, full-stack operations platform built for intelligence, investigations, executive protection, compliance, and case management teams. It consolidates over 150 operational modules — including case lifecycle management, OSINT monitoring, regulatory compliance across 9 frameworks (ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, COBIT), financial crime analysis, sanctions screening, identity governance, HR investigations, KYC/AML due diligence, automated training with quizzes, project management, AI-powered reporting, security investigation playbooks, KQL query library, MITRE ATT&CK coverage matrix, IoC lookup with live threat intel enrichment, STIX/TAXII feed ingestion, and multi-language support — into a single authenticated web application with 7 dedicated workspaces and 120+ sidebar navigation items.
 
-The platform ships with 175 routes, 91 tRPC routers, 85 standard operating procedures, 80+ reusable UI components, 437 automated tests across 28 test suites, 12 scheduled background jobs, 150+ pre-seeded compliance controls, 303 curated RSS feeds from 20 countries, a 6,583-domain US news outlet reference dataset, 27 verified KQL queries, 7 investigation playbooks, and a MITRE ATT&CK technique library. All modules share a common authentication layer, notification system, activity audit log, tenant isolation, role-based access control, and i18n language switching (7 languages with AI auto-translate).
+The platform ships with 178 routes, 91 tRPC routers, 85 standard operating procedures, 80+ reusable UI components, 454 automated tests across 28 test suites, 12 scheduled background jobs, 150+ pre-seeded compliance controls, 303 curated RSS feeds from 20 countries, a 6,583-domain US news outlet reference dataset, 27 verified KQL queries, 7 investigation playbooks, and a MITRE ATT&CK technique library. All modules share a common authentication layer, notification system, activity audit log, tenant isolation, role-based access control, and i18n language switching (7 languages with AI auto-translate).
 
 **Codebase:** ~170,000 lines of TypeScript across 451 source files (65K server, 100K client, 5K schema).
 
@@ -520,6 +520,9 @@ AI features use the `invokeLLM` helper from `server/_core/llm.ts`. The AI Writin
 | Evidence Chain Linking | Investigation Report | Auto-register AI timeline entries as chain-of-custody evidence with SHA-256 hashing, classification, retention periods, and GDPR lawful basis tracking |
 | Facial Recognition Tagging | Investigation Report | GDPR-gated face detection via LLM vision with mandatory biometric consent, DPIA enforcement for EU/UK, session-only processing (no biometric templates stored) |
 | Timeline Comparison | Investigation Report | Side-by-side comparison of two investigation timelines with AI-generated pattern analysis, common subjects, and divergence detection |
+| Evidence Analytics Dashboard | Evidence Analytics | Chart.js visualisations of evidence integrity, classification breakdown, category distribution, GDPR lawful basis usage, and retention compliance |
+| DPIA Report Generator | DPIA Generator | LLM-generated Data Protection Impact Assessment with risk matrix, mitigation measures, data subject rights, and DPO recommendation |
+| Subject Network Analysis | Subject Graph | D3.js force-directed graph linking subjects across incidents with AI-powered network analysis, risk scoring, and repeat offender detection |
 | Threat Classification | RAZOR | AI-scored threat level for OSINT articles |
 | Scorecard Narrative | Scorecard | AI-generated performance narrative with anomaly detection |
 | Shift Brief Generation | RAZOR | AI-generated shift handover brief from recent activity |
@@ -568,6 +571,9 @@ The Investigation Report editor includes an embedded AI Timeline panel between t
 9. **Evidence Chain Linking** — Register any AI-generated timeline entry as formal chain-of-custody evidence. Each entry is hashed (SHA-256) and stored with classification level (Unclassified through Top Secret), evidence category (CCTV, Digital, Forensic, etc.), GDPR lawful basis, data retention period, and region. A full audit trail records every registration, verification, and access event. Evidence integrity can be verified at any time by re-computing the hash.
 10. **Facial Recognition Tagging** — GDPR-compliant face detection powered by LLM vision analysis. Before activation, the system enforces biometric consent collection with configurable lawful basis (Explicit Consent, Substantial Public Interest, Legal Obligation, Vital Interests, or Law Enforcement under the LED). For EU/UK regions, a Data Protection Impact Assessment (DPIA) reference is mandatory. All face analysis is session-only — no biometric templates are stored, and results are discarded after the session. Detected persons include bounding box coordinates, confidence scores, and optional identity labels.
 11. **Timeline Comparison Mode** — Load two investigation timelines side-by-side for pattern analysis. The AI compares both timelines and generates a structured report identifying common subjects, overlapping timeframes, matching locations, behavioural patterns, and key divergences. Comparisons can be saved to the database for future reference and loaded from a comparison history list.
+12. **Evidence Chain Analytics Dashboard** (`/evidence-analytics`) — Chart.js visualisations showing evidence integrity status distribution, classification breakdown (Unclassified through Top Secret), evidence category distribution, GDPR lawful basis usage, and data retention compliance. Includes integrity verification status (verified/pending/failed), retention overdue alerts, and a chronological audit trail timeline. All charts are interactive with tooltips and responsive layouts.
+13. **Automated DPIA Report Generator** (`/dpia-generator`) — One-click generation of a pre-filled Data Protection Impact Assessment document. Inputs include project name, data controller, DPO details, and optional processing description. The LLM generates a structured DPIA with processing description, necessity and proportionality assessment, risk matrix (likelihood/severity/overall risk), mitigation measures with implementation status, data subject rights analysis, supervisory authority consultation recommendation, review schedule, and DPO recommendation. Reports can be exported as formatted text.
+14. **Cross-Incident Subject Graph** (`/subject-graph`) — D3.js force-directed network visualisation linking subjects detected across multiple timeline comparisons. Subject nodes (sized by incident count) connect to incident nodes via "appeared in" edges. Includes subject search filter, date range filter, AI-powered network analysis (identifying key subjects, risk levels, and recommendations), and statistics panel showing total subjects, incidents, connections, and repeat offenders. Nodes are draggable with zoom/pan controls.
 
 **Automated Reports:** The Report Builder generates Daily Brief, Weekly Ops, Monthly Summary, and QBR Pack reports with a full approval pipeline (draft, approved, sent, archived).
 
@@ -857,7 +863,7 @@ Create a `.env` file in the project root with the variables below. See `server/_
 pnpm test
 ```
 
-Tests use **Vitest** and are located in `server/*.test.ts`. The test suite includes **437 tests across 28 test files**:
+Tests use **Vitest** and are located in `server/*.test.ts`. The test suite includes **454 tests across 28 test files**:
 
 | Test File | Coverage |
 |---|---|
@@ -888,7 +894,7 @@ Tests use **Vitest** and are located in `server/*.test.ts`. The test suite inclu
 | `securityInvestigator.test.ts` | KQL library, MITRE matrix, IoC lookup, and investigation playbooks |
 | `followupFeatures.test.ts` | AI auto-translate, OPML import, and live threat intel enrichment |
 | `enhancementBatch2.test.ts` | VirusTotal integration, STIX/TAXII, threat reports, feed alerts, investigation timeline |
-| `aiTimeline.test.ts` | AI Timeline analysis, annotations, CSV/PDF export, multi-camera correlation, evidence chain linking, biometric consent, facial recognition, timeline comparison, GDPR purge |
+| `aiTimeline.test.ts` | AI Timeline analysis, annotations, CSV/PDF export, multi-camera correlation, evidence chain linking, biometric consent, facial recognition, timeline comparison, GDPR purge, evidence analytics, DPIA generation, subject graph |
 
 All tests mock the database layer and run without a live DB connection.
 
@@ -981,10 +987,12 @@ CMD ["node", "dist/index.js"]
 - GDPR-Compliant Facial Recognition — LLM vision face detection with mandatory biometric consent, DPIA enforcement for EU/UK, session-only processing (no biometric templates stored), and consent withdrawal with data purge
 - Timeline Comparison Mode — Side-by-side investigation timeline comparison with AI-generated pattern analysis, common subjects, overlapping timeframes, and divergence detection
 - GDPR Biometric Data Compliance — Full Article 9 / AI Act alignment: lawful basis selection (6 options including LED Art. 10), region-aware DPIA requirements, consent lifecycle management, and immutable audit logging
+- Evidence Chain Analytics Dashboard — Chart.js visualisations of evidence integrity status, classification breakdown, category distribution, GDPR lawful basis usage, and data retention compliance with interactive charts and audit trail timeline
+- Automated DPIA Report Generator — LLM-powered Data Protection Impact Assessment generation with structured risk matrix, mitigation measures, data subject rights analysis, and DPO recommendation; exportable as formatted text
+- Cross-Incident Subject Graph — D3.js force-directed network visualisation linking subjects across timeline comparisons with AI-powered network analysis, risk scoring, repeat offender detection, and interactive drag/zoom controls
 
 ### Planned
 
-- **Evidence Chain Analytics** — Dashboard visualisations for evidence integrity status, classification distribution, and retention compliance
 - **Global Search** — Unified search bar across cases, RAZOR entries, IoC history, KQL queries, and feeds
 - **Scheduled Threat Digest** — Auto-generated daily/weekly threat intelligence digest via email
 - **Dashboard Presets per Role** — Configurable default dashboard views for analysts vs managers

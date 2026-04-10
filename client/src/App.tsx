@@ -174,6 +174,9 @@ const StixFeedManager = lazy(() => import("./pages/StixFeedManager"));
 const ThreatReports = lazy(() => import("./pages/ThreatReports"));
 const FeedAlertSettings = lazy(() => import("./pages/FeedAlertSettings"));
 const InvestigationTimeline = lazy(() => import("./pages/InvestigationTimeline"));
+const EvidenceAnalytics = lazy(() => import("./pages/EvidenceAnalytics"));
+const DpiaGenerator = lazy(() => import("./pages/DpiaGenerator"));
+const SubjectGraph = lazy(() => import("./pages/SubjectGraph"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -240,6 +243,9 @@ function AuthenticatedApp() {
           <Route path={"/tool/online-risk-profile"} component={OnlineRiskProfile} />
           <Route path={"/investigation-report"} component={InvestigationReport} />
           <Route path={"/tool/investigation-report"} component={InvestigationReport} />
+          <Route path={"/evidence-analytics"} component={EvidenceAnalytics} />
+          <Route path={"/dpia-generator"} component={DpiaGenerator} />
+          <Route path={"/subject-graph"} component={SubjectGraph} />
           <Route path={"/ddrs-report"} component={DdrsReport} />
           <Route path={"/tool/ddrs-report"} component={DdrsReport} />
           <Route path={"/risk-assessment"} component={RiskAssessment} />

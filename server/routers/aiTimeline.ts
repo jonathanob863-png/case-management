@@ -763,6 +763,459 @@ export const aiTimelineRouter = router({
   // GDPR: Data Retention & Purge
   // ═══════════════════════════════════════════════════════════════════════════
 
+  // ═══════════════════════════════════════════════════════════════════════════
+  // FEATURE: Evidence Chain Analytics Dashboard
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /** Get evidence analytics — aggregated stats for the analytics dashboard */
+  getEvidenceAnalytics: protectedProcedure
+    .query(async () => {
+      // Total evidence by status
+      const statusCounts = await rawQuery<any>(
+        `SELECT status, COUNT(*) as count FROM evidence_chain WHERE deletedAt IS NULL GROUP BY status`
+      );
+
+      // By classification
+      const classificationCounts = await rawQuery<any>(
+        `SELECT classification, COUNT(*) as count FROM evidence_chain WHERE deletedAt IS NULL GROUP BY classification`
+      );
+
+      // By category
+      const categoryCounts = await rawQuery<any>(
+        `SELECT category, COUNT(*) as count FROM evidence_chain WHERE deletedAt IS NULL GROUP BY category`
+      );
+
+      // By lawful basis
+      const lawfulBasisCounts = await rawQuery<any>(
+        `SELECT gdprLawfulBasis, COUNT(*) as count FROM evidence_chain WHERE deletedAt IS NULL AND gdprLawfulBasis IS NOT NULL GROUP BY gdprLawfulBasis`
+      );
+
+      // Registrations over time (last 30 days)
+      const registrationsOverTime = await rawQuery<any>(
+        `SELECT DATE(createdAt) as date, COUNT(*) as count FROM evidence_chain WHERE deletedAt IS NULL AND createdAt >= DATE_SUB(NOW(), INTERVAL 30 DAY) GROUP BY DATE(createdAt) ORDER BY date`
+      );
+
+      // Retention compliance
+      const retentionStats = await rawQuery<any>(
+        `SELECT 
+          SUM(CASE WHEN retentionExpiresAt IS NOT NULL AND retentionExpiresAt < NOW() AND status = 'active' THEN 1 ELSE 0 END) as expired,
+          SUM(CASE WHEN retentionExpiresAt IS NOT NULL AND retentionExpiresAt BETWEEN NOW() AND DATE_ADD(NOW(), INTERVAL 7 DAY) AND status = 'active' THEN 1 ELSE 0 END) as expiringSoon,
+          SUM(CASE WHEN retentionExpiresAt IS NOT NULL AND retentionExpiresAt > DATE_ADD(NOW(), INTERVAL 7 DAY) AND status = 'active' THEN 1 ELSE 0 END) as compliant,
+          SUM(CASE WHEN retentionExpiresAt IS NULL AND status = 'active' THEN 1 ELSE 0 END) as noRetention,
+          COUNT(*) as total
+        FROM evidence_chain WHERE deletedAt IS NULL`
+      );
+
+      // Integrity verification stats
+      const integrityStats = await rawQuery<any>(
+        `SELECT 
+          SUM(CASE WHEN action = 'verified' AND details LIKE '%Integrity verified%' THEN 1 ELSE 0 END) as passed,
+          SUM(CASE WHEN action = 'verified' AND details LIKE '%TAMPERED%' THEN 1 ELSE 0 END) as failed,
+          COUNT(DISTINCT evidenceChainId) as totalChecked
+        FROM evidence_chain_audit WHERE action = 'verified'`
+      );
+
+      // Recent audit activity
+      const recentAudit = await rawQuery<any>(
+        `SELECT action, actorName, details, createdAt FROM evidence_chain_audit ORDER BY createdAt DESC LIMIT 20`
+      );
+
+      // Items approaching retention deadline
+      const approachingRetention = await rawQuery<any>(
+        `SELECT id, title, classification, category, retentionExpiresAt, registeredByName
+         FROM evidence_chain
+         WHERE status = 'active' AND deletedAt IS NULL AND retentionExpiresAt IS NOT NULL
+           AND retentionExpiresAt BETWEEN NOW() AND DATE_ADD(NOW(), INTERVAL 30 DAY)
+         ORDER BY retentionExpiresAt ASC LIMIT 50`
+      );
+
+      return {
+        statusCounts,
+        classificationCounts,
+        categoryCounts,
+        lawfulBasisCounts,
+        registrationsOverTime,
+        retentionStats: retentionStats[0] || { expired: 0, expiringSoon: 0, compliant: 0, noRetention: 0, total: 0 },
+        integrityStats: integrityStats[0] || { passed: 0, failed: 0, totalChecked: 0 },
+        recentAudit,
+        approachingRetention,
+      };
+    }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // FEATURE: Automated DPIA Report Generator
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /** Generate a DPIA report from biometric consent records and evidence metadata */
+  generateDpiaReport: protectedProcedure
+    .input(z.object({
+      projectName: z.string().min(1).max(255),
+      processingDescription: z.string().optional(),
+      dataControllerName: z.string().optional(),
+      dpoName: z.string().optional(),
+      dpoEmail: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      // Gather biometric consent records
+      const consents = await rawQuery<any>(
+        `SELECT * FROM biometric_consent WHERE consentGiven = 1 AND withdrawnAt IS NULL ORDER BY createdAt DESC`
+      );
+
+      // Gather evidence with GDPR metadata
+      const evidenceItems = await rawQuery<any>(
+        `SELECT classification, category, gdprLawfulBasis, gdprRegion, retentionDays, COUNT(*) as count
+         FROM evidence_chain WHERE deletedAt IS NULL AND gdprLawfulBasis IS NOT NULL
+         GROUP BY classification, category, gdprLawfulBasis, gdprRegion, retentionDays`
+      );
+
+      // Gather audit activity summary
+      const auditSummary = await rawQuery<any>(
+        `SELECT action, COUNT(*) as count FROM evidence_chain_audit GROUP BY action`
+      );
+
+      // Use LLM to generate the full DPIA report
+      const dpiaPrompt = `Generate a comprehensive Data Protection Impact Assessment (DPIA) report based on the following data.
+
+PROJECT: ${input.projectName}
+DATA CONTROLLER: ${input.dataControllerName || "[To be specified]"}
+DPO: ${input.dpoName || "[To be specified]"} (${input.dpoEmail || "[To be specified]"})
+PROCESSING DESCRIPTION: ${input.processingDescription || "AI-powered CCTV video and image analysis for security investigations"}
+
+BIOMETRIC CONSENT RECORDS (${consents.length} active):
+${consents.map((c: any) => `- Type: ${c.consentType}, Basis: ${c.lawfulBasis}, Region: ${c.region}, Purpose: ${c.purpose}, DPIA Ref: ${c.dpiaReference || "N/A"}`).join("\n")}
+
+EVIDENCE DATA CATEGORIES:
+${evidenceItems.map((e: any) => `- ${e.category} (${e.classification}): ${e.count} items, Basis: ${e.gdprLawfulBasis}, Region: ${e.gdprRegion}, Retention: ${e.retentionDays} days`).join("\n") || "No evidence registered yet"}
+
+AUDIT ACTIVITY:
+${auditSummary.map((a: any) => `- ${a.action}: ${a.count} events`).join("\n") || "No audit events yet"}
+
+Generate a DPIA report with these sections:
+1. PROCESSING DESCRIPTION - What data is processed, how, and why
+2. NECESSITY & PROPORTIONALITY - Why this processing is necessary and proportionate
+3. RISK ASSESSMENT - Identify risks to data subjects (likelihood: high/medium/low, severity: high/medium/low)
+4. MITIGATION MEASURES - Technical and organisational measures to mitigate each risk
+5. DATA SUBJECT RIGHTS - How rights (access, erasure, portability, objection) are facilitated
+6. CONSULTATION - Whether supervisory authority consultation is required
+7. REVIEW SCHEDULE - When and how the DPIA should be reviewed
+8. DPO RECOMMENDATION - DPO sign-off recommendation
+
+Return ONLY valid JSON matching this schema.`;
+
+      const response = await invokeLLM({
+        messages: [
+          { role: "system", content: "You are a GDPR compliance specialist generating Data Protection Impact Assessment reports. Be thorough, specific, and reference relevant GDPR articles." },
+          { role: "user", content: dpiaPrompt },
+        ],
+        response_format: {
+          type: "json_schema",
+          json_schema: {
+            name: "dpia_report",
+            strict: true,
+            schema: {
+              type: "object",
+              properties: {
+                processingDescription: { type: "string" },
+                necessityAssessment: { type: "string" },
+                risks: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      riskTitle: { type: "string" },
+                      description: { type: "string" },
+                      likelihood: { type: "string" },
+                      severity: { type: "string" },
+                      overallRisk: { type: "string" },
+                    },
+                    required: ["riskTitle", "description", "likelihood", "severity", "overallRisk"],
+                    additionalProperties: false,
+                  },
+                },
+                mitigationMeasures: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      measure: { type: "string" },
+                      description: { type: "string" },
+                      riskAddressed: { type: "string" },
+                      status: { type: "string" },
+                    },
+                    required: ["measure", "description", "riskAddressed", "status"],
+                    additionalProperties: false,
+                  },
+                },
+                dataSubjectRights: { type: "string" },
+                consultationRequired: { type: "string" },
+                reviewSchedule: { type: "string" },
+                dpoRecommendation: { type: "string" },
+                generatedAt: { type: "string" },
+              },
+              required: ["processingDescription", "necessityAssessment", "risks", "mitigationMeasures", "dataSubjectRights", "consultationRequired", "reviewSchedule", "dpoRecommendation", "generatedAt"],
+              additionalProperties: false,
+            },
+          },
+        },
+      });
+
+      const content = response.choices?.[0]?.message?.content;
+      if (!content) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Failed to generate DPIA report" });
+
+      try {
+        const report = JSON.parse(content as string);
+        return {
+          ...report,
+          projectName: input.projectName,
+          dataControllerName: input.dataControllerName,
+          dpoName: input.dpoName,
+          dpoEmail: input.dpoEmail,
+          consentCount: consents.length,
+          evidenceCount: evidenceItems.reduce((sum: number, e: any) => sum + Number(e.count), 0),
+          auditEventCount: auditSummary.reduce((sum: number, a: any) => sum + Number(a.count), 0),
+        };
+      } catch {
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Failed to parse DPIA report" });
+      }
+    }),
+
+  /** List previously generated DPIA reports (stored in timeline_comparisons as type='dpia') */
+  listDpiaReports: protectedProcedure
+    .query(async () => {
+      const rows = await rawQuery<any>(
+        `SELECT id, name, description, createdByName, createdAt FROM timeline_comparisons WHERE name LIKE 'DPIA:%' ORDER BY createdAt DESC LIMIT 50`
+      );
+      return rows;
+    }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // FEATURE: Cross-Incident Subject Graph
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /** Build subject graph data from timeline comparisons and evidence */
+  getSubjectGraphData: protectedProcedure
+    .input(z.object({
+      dateFrom: z.string().optional(),
+      dateTo: z.string().optional(),
+      subjectFilter: z.string().optional(),
+    }))
+    .query(async ({ input }) => {
+      // Get all timeline comparisons with patterns
+      let compQuery = `SELECT id, name, description, timelineAJson, timelineBJson, patternsJson, createdAt FROM timeline_comparisons WHERE patternsJson IS NOT NULL`;
+      const params: any[] = [];
+      if (input.dateFrom) {
+        compQuery += ` AND createdAt >= ?`;
+        params.push(input.dateFrom);
+      }
+      if (input.dateTo) {
+        compQuery += ` AND createdAt <= ?`;
+        params.push(input.dateTo);
+      }
+      compQuery += ` ORDER BY createdAt DESC LIMIT 100`;
+      const comparisons = await rawQuery<any>(compQuery, params);
+
+      // Get evidence items with descriptions
+      let evQuery = `SELECT id, title, description, category, classification, registeredByName, createdAt FROM evidence_chain WHERE deletedAt IS NULL`;
+      const evParams: any[] = [];
+      if (input.dateFrom) {
+        evQuery += ` AND createdAt >= ?`;
+        evParams.push(input.dateFrom);
+      }
+      if (input.dateTo) {
+        evQuery += ` AND createdAt <= ?`;
+        evParams.push(input.dateTo);
+      }
+      evQuery += ` ORDER BY createdAt DESC LIMIT 200`;
+      const evidence = await rawQuery<any>(evQuery, evParams);
+
+      // Build nodes and edges
+      const subjectMap = new Map<string, { id: string; label: string; incidents: string[]; evidence: number[]; descriptions: string[]; count: number }>();
+      const incidentNodes: any[] = [];
+      const edges: any[] = [];
+
+      // Process comparisons for subject patterns
+      for (const comp of comparisons) {
+        const incidentId = `incident-${comp.id}`;
+        incidentNodes.push({
+          id: incidentId,
+          type: "incident",
+          label: comp.name,
+          date: comp.createdAt,
+        });
+
+        try {
+          const patterns = JSON.parse(comp.patternsJson);
+          if (patterns?.patterns) {
+            for (const pattern of patterns.patterns) {
+              if (pattern.type === "subject") {
+                const subjectKey = pattern.title.toLowerCase().replace(/[^a-z0-9]/g, "-");
+                if (!subjectMap.has(subjectKey)) {
+                  subjectMap.set(subjectKey, {
+                    id: `subject-${subjectKey}`,
+                    label: pattern.title,
+                    incidents: [],
+                    evidence: [],
+                    descriptions: [],
+                    count: 0,
+                  });
+                }
+                const subject = subjectMap.get(subjectKey)!;
+                subject.incidents.push(incidentId);
+                subject.descriptions.push(pattern.description);
+                subject.count++;
+                edges.push({
+                  source: subject.id,
+                  target: incidentId,
+                  type: "appeared_in",
+                  severity: pattern.severity,
+                  description: pattern.description,
+                });
+              }
+            }
+          }
+        } catch { /* skip malformed patterns */ }
+      }
+
+      // Process evidence for additional subject references
+      for (const ev of evidence) {
+        const desc = (ev.description || "").toLowerCase();
+        for (const [key, subject] of subjectMap) {
+          if (desc.includes(key) || desc.includes(subject.label.toLowerCase())) {
+            subject.evidence.push(ev.id);
+            edges.push({
+              source: subject.id,
+              target: `evidence-${ev.id}`,
+              type: "evidence_link",
+              severity: "medium",
+              description: `Evidence: ${ev.title}`,
+            });
+          }
+        }
+      }
+
+      // Apply subject filter
+      let subjectNodes = Array.from(subjectMap.values());
+      if (input.subjectFilter) {
+        const filter = input.subjectFilter.toLowerCase();
+        subjectNodes = subjectNodes.filter(s => s.label.toLowerCase().includes(filter));
+      }
+
+      const evidenceNodes = evidence.map((ev: any) => ({
+        id: `evidence-${ev.id}`,
+        type: "evidence",
+        label: ev.title,
+        category: ev.category,
+        classification: ev.classification,
+        date: ev.createdAt,
+      }));
+
+      return {
+        nodes: [
+          ...subjectNodes.map(s => ({ ...s, type: "subject" })),
+          ...incidentNodes,
+          ...evidenceNodes,
+        ],
+        edges: edges.filter(e => {
+          if (input.subjectFilter) {
+            const filter = input.subjectFilter.toLowerCase();
+            return subjectNodes.some(s => e.source === s.id || e.target === s.id);
+          }
+          return true;
+        }),
+        stats: {
+          totalSubjects: subjectNodes.length,
+          totalIncidents: incidentNodes.length,
+          totalEvidence: evidenceNodes.length,
+          totalEdges: edges.length,
+        },
+      };
+    }),
+
+  /** AI-powered subject analysis — identify key subjects across all data */
+  analyzeSubjectNetwork: protectedProcedure
+    .mutation(async () => {
+      // Get all comparisons with subject patterns
+      const comparisons = await rawQuery<any>(
+        `SELECT name, patternsJson FROM timeline_comparisons WHERE patternsJson IS NOT NULL ORDER BY createdAt DESC LIMIT 50`
+      );
+
+      const subjectPatterns: string[] = [];
+      for (const comp of comparisons) {
+        try {
+          const patterns = JSON.parse(comp.patternsJson);
+          if (patterns?.patterns) {
+            for (const p of patterns.patterns) {
+              if (p.type === "subject") {
+                subjectPatterns.push(`[${comp.name}] ${p.title}: ${p.description} (severity: ${p.severity})`);
+              }
+            }
+          }
+        } catch { /* skip */ }
+      }
+
+      if (subjectPatterns.length === 0) {
+        return {
+          analysis: "No subject patterns found across timeline comparisons. Upload and compare more timelines to build the subject network.",
+          keySubjects: [],
+          recommendations: [],
+        };
+      }
+
+      const response = await invokeLLM({
+        messages: [
+          { role: "system", content: `You are a security intelligence analyst. Analyze the following subject patterns extracted from multiple incident timeline comparisons. Identify key subjects of interest, their activity patterns, and recommend investigation priorities.\n\nReturn ONLY valid JSON.` },
+          { role: "user", content: `SUBJECT PATTERNS (${subjectPatterns.length} total):\n${subjectPatterns.join("\n")}` },
+        ],
+        response_format: {
+          type: "json_schema",
+          json_schema: {
+            name: "subject_analysis",
+            strict: true,
+            schema: {
+              type: "object",
+              properties: {
+                analysis: { type: "string" },
+                keySubjects: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      name: { type: "string" },
+                      riskLevel: { type: "string" },
+                      incidentCount: { type: "number" },
+                      pattern: { type: "string" },
+                      recommendation: { type: "string" },
+                    },
+                    required: ["name", "riskLevel", "incidentCount", "pattern", "recommendation"],
+                    additionalProperties: false,
+                  },
+                },
+                recommendations: {
+                  type: "array",
+                  items: { type: "string" },
+                },
+              },
+              required: ["analysis", "keySubjects", "recommendations"],
+              additionalProperties: false,
+            },
+          },
+        },
+      });
+
+      const content = response.choices?.[0]?.message?.content;
+      if (!content) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Failed to analyze subject network" });
+
+      try {
+        return JSON.parse(content as string);
+      } catch {
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Failed to parse subject analysis" });
+      }
+    }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // GDPR: Data Retention & Purge
+  // ═══════════════════════════════════════════════════════════════════════════
+
   /** Purge expired evidence (retention enforcement) */
   purgeExpiredEvidence: protectedProcedure
     .mutation(async ({ ctx }) => {
