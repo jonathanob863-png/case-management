@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import {
   Loader2, FileText, Shield, AlertTriangle, CheckCircle2, Download, ChevronDown,
   ChevronRight, Clock, Scale, Users, Eye, Send, XCircle, UserCheck, Gavel,
-  Building2, ArrowRight, MessageSquare
+  Building2, ArrowRight, MessageSquare, Camera, UserCog, Fingerprint, Globe, LayoutTemplate
 } from "lucide-react";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
@@ -74,6 +74,27 @@ export default function DpiaGenerator() {
   const [showApprovalPanel, setShowApprovalPanel] = useState(false);
   const [reviewDialog, setReviewDialog] = useState<{ step: ApprovalStep; action: string } | null>(null);
   const [reviewComments, setReviewComments] = useState("");
+  const [showTemplates, setShowTemplates] = useState(false);
+
+  const templatesQuery = trpc.aiTimeline.getDpiaTemplates.useQuery();
+
+  const TEMPLATE_ICONS: Record<string, React.ReactNode> = {
+    camera: <Camera className="w-5 h-5 text-blue-400" />,
+    "user-check": <UserCog className="w-5 h-5 text-purple-400" />,
+    fingerprint: <Fingerprint className="w-5 h-5 text-red-400" />,
+    users: <Users className="w-5 h-5 text-amber-400" />,
+    globe: <Globe className="w-5 h-5 text-green-400" />,
+  };
+
+  const loadTemplate = (template: any) => {
+    setProjectName(template.projectName);
+    setProcessingDescription(template.processingDescription);
+    setDataControllerName(template.dataControllerName);
+    setDpoName(template.dpoName);
+    setDpoEmail(template.dpoEmail);
+    setShowTemplates(false);
+    toast.success(`Template loaded: ${template.name}`);
+  };
 
 
   const generate = trpc.aiTimeline.generateDpiaReport.useMutation({
@@ -418,6 +439,60 @@ export default function DpiaGenerator() {
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {/* Template Library */}
+      {!report && (
+        <div className="space-y-4">
+          <Button
+            variant="outline"
+            onClick={() => setShowTemplates(!showTemplates)}
+            className="w-full border-purple-500/30 text-purple-400 hover:bg-purple-500/10"
+          >
+            <LayoutTemplate className="w-4 h-4 mr-2" />
+            {showTemplates ? "Hide Template Library" : "Load from Template Library"}
+            {showTemplates ? <ChevronDown className="w-4 h-4 ml-2" /> : <ChevronRight className="w-4 h-4 ml-2" />}
+          </Button>
+
+          {showTemplates && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {(templatesQuery.data || []).map((template: any) => (
+                <Card
+                  key={template.id}
+                  className="bg-card/50 border-border/50 hover:border-purple-500/40 cursor-pointer transition-colors"
+                  onClick={() => loadTemplate(template)}
+                >
+                  <CardContent className="pt-4 pb-3 px-4">
+                    <div className="flex items-start gap-3">
+                      <div className="mt-0.5">
+                        {TEMPLATE_ICONS[template.icon] || <Shield className="w-5 h-5 text-muted-foreground" />}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="font-medium text-sm">{template.name}</div>
+                        <div className="text-xs text-muted-foreground mt-1 line-clamp-2">{template.description}</div>
+                        <Badge
+                          variant="outline"
+                          className={`mt-2 text-xs ${
+                            template.riskLevel === "high" ? "text-red-400 border-red-400/30" :
+                            template.riskLevel === "medium" ? "text-amber-400 border-amber-400/30" :
+                            "text-green-400 border-green-400/30"
+                          }`}
+                        >
+                          {template.riskLevel} risk
+                        </Badge>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+              {templatesQuery.isLoading && (
+                <div className="col-span-full flex items-center justify-center py-8">
+                  <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       )}
 
       {/* Input Form */}

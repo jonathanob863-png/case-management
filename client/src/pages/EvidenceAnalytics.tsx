@@ -8,8 +8,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import {
   Loader2, BarChart3, PieChart, Activity, ShieldCheck, Clock,
   AlertTriangle, CheckCircle2, XCircle, FileWarning, RefreshCw,
-  Download, FileText, Printer, Shield
+  Download, FileText, Printer, Shield, ScanSearch
 } from "lucide-react";
+import { toast } from "sonner";
 import { Chart, registerables } from "chart.js";
 import jsPDF from "jspdf";
 
@@ -54,8 +55,20 @@ export default function EvidenceAnalytics() {
   const { data, isLoading, refetch } = trpc.aiTimeline.getEvidenceAnalytics.useQuery();
   const purge = trpc.aiTimeline.purgeExpiredEvidence.useMutation({ onSuccess: () => refetch() });
   const generatePdf = trpc.aiTimeline.generateEvidencePdf.useMutation();
+  const integrityCheck = trpc.aiTimeline.bulkIntegrityCheck.useMutation({
+    onSuccess: (result) => {
+      setIntegrityResult(result);
+      refetch();
+      if (result.failed > 0) {
+        toast.error(`Tamper Detected: ${result.failed} item${result.failed > 1 ? "s" : ""} compromised`);
+      } else {
+        toast.success(`All ${result.passed} items passed integrity check`);
+      }
+    },
+  });
 
   const [showPdfDialog, setShowPdfDialog] = useState(false);
+  const [integrityResult, setIntegrityResult] = useState<any>(null);
   const [examinerName, setExaminerName] = useState("");
   const [examinerTitle, setExaminerTitle] = useState("");
   const [pdfData, setPdfData] = useState<any>(null);
@@ -351,6 +364,19 @@ export default function EvidenceAnalytics() {
           </p>
         </div>
         <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => integrityCheck.mutate()}
+            disabled={integrityCheck.isPending}
+            className="border-amber-500/30 text-amber-400 hover:bg-amber-500/10"
+          >
+            {integrityCheck.isPending ? (
+              <><Loader2 className="w-4 h-4 mr-1 animate-spin" /> Checking...</>
+            ) : (
+              <><ScanSearch className="w-4 h-4 mr-1" /> Run Integrity Check</>
+            )}
+          </Button>
           <Button variant="outline" size="sm" onClick={() => setShowPdfDialog(true)}>
             <FileText className="w-4 h-4 mr-1" /> Export PDF Report
           </Button>
@@ -365,6 +391,48 @@ export default function EvidenceAnalytics() {
           )}
         </div>
       </div>
+
+      {/* Tamper Alert Banner */}
+      {integrityResult && integrityResult.failed > 0 && (
+        <div className="border-2 border-red-500/40 bg-red-500/10 rounded-lg p-4 flex items-start gap-3">
+          <AlertTriangle className="w-6 h-6 text-red-400 shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <div className="font-bold text-red-400 text-sm">Evidence Tamper Detected</div>
+            <div className="text-sm text-muted-foreground mt-1">
+              {integrityResult.failed} of {integrityResult.total} evidence items failed SHA-256 integrity verification.
+              Tampered items have been flagged and the case manager has been notified.
+            </div>
+            <div className="flex flex-wrap gap-2 mt-2">
+              {integrityResult.tamperedIds.slice(0, 10).map((id: number) => (
+                <Badge key={id} variant="destructive" className="text-xs">Evidence #{id}</Badge>
+              ))}
+              {integrityResult.tamperedIds.length > 10 && (
+                <Badge variant="secondary" className="text-xs">+{integrityResult.tamperedIds.length - 10} more</Badge>
+              )}
+            </div>
+          </div>
+          <Button variant="ghost" size="sm" onClick={() => setIntegrityResult(null)} className="text-muted-foreground">
+            <XCircle className="w-4 h-4" />
+          </Button>
+        </div>
+      )}
+
+      {/* Integrity Check Success Banner */}
+      {integrityResult && integrityResult.failed === 0 && (
+        <div className="border border-green-500/30 bg-green-500/10 rounded-lg p-4 flex items-center gap-3">
+          <CheckCircle2 className="w-6 h-6 text-green-400 shrink-0" />
+          <div className="flex-1">
+            <div className="font-bold text-green-400 text-sm">Integrity Check Passed</div>
+            <div className="text-sm text-muted-foreground">
+              All {integrityResult.passed} evidence items verified successfully.
+              {integrityResult.missingHash > 0 && ` (${integrityResult.missingHash} items have no stored hash)`}
+            </div>
+          </div>
+          <Button variant="ghost" size="sm" onClick={() => setIntegrityResult(null)} className="text-muted-foreground">
+            <XCircle className="w-4 h-4" />
+          </Button>
+        </div>
+      )}
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">

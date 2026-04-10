@@ -1599,4 +1599,251 @@ Return ONLY valid JSON matching this schema.`;
       );
       return approvals;
     }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // FEATURE: Evidence Tamper Detection (Bulk Integrity Check)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /** Run SHA-256 integrity check across all active evidence items */
+  bulkIntegrityCheck: protectedProcedure
+    .mutation(async ({ ctx }) => {
+      const items = await rawQuery<any>(
+        `SELECT id, timestamp, cameraName, description, fileUrl, sha256Hash, status FROM evidence_chain WHERE deletedAt IS NULL AND status != 'purged' ORDER BY id`
+      );
+
+      const results: { id: number; status: "verified" | "tampered" | "missing_hash"; storedHash: string | null; computedHash: string }[] = [];
+      let passed = 0;
+      let failed = 0;
+      let missingHash = 0;
+
+      for (const item of items) {
+        const hashInput = `${item.timestamp}|${item.cameraName ?? ""}|${item.description}|${item.fileUrl ?? ""}`;
+        const computedHash = sha256(hashInput);
+
+        if (!item.sha256Hash) {
+          results.push({ id: item.id, status: "missing_hash", storedHash: null, computedHash });
+          missingHash++;
+          continue;
+        }
+
+        const match = computedHash === item.sha256Hash;
+        results.push({
+          id: item.id,
+          status: match ? "verified" : "tampered",
+          storedHash: item.sha256Hash,
+          computedHash,
+        });
+
+        if (match) {
+          passed++;
+        } else {
+          failed++;
+          // Flag tampered item
+          await rawExecute(
+            `UPDATE evidence_chain SET status = 'tampered' WHERE id = ? AND status != 'tampered'`,
+            [item.id]
+          );
+          await auditLog(item.id, "tamper_detected", ctx.user.openId, ctx.user.name ?? "Unknown",
+            `Bulk integrity check: TAMPERED (stored: ${item.sha256Hash?.slice(0, 16)}, computed: ${computedHash.slice(0, 16)})`);
+        }
+      }
+
+      // Notify if any tampering detected
+      if (failed > 0) {
+        try {
+          const { notifyOwner } = await import("../_core/notification");
+          await notifyOwner({
+            title: `\u26A0\uFE0F Evidence Tamper Alert: ${failed} item${failed > 1 ? "s" : ""} compromised`,
+            content: `Bulk integrity check by ${ctx.user.name || "an analyst"} detected ${failed} tampered evidence item${failed > 1 ? "s" : ""} out of ${items.length} total.\n\nPassed: ${passed}\nFailed: ${failed}\nMissing hash: ${missingHash}\n\nImmediate review required in the Evidence Analytics dashboard.`,
+          });
+        } catch { /* notification service may be unavailable */ }
+      }
+
+      return {
+        total: items.length,
+        passed,
+        failed,
+        missingHash,
+        tamperedIds: results.filter(r => r.status === "tampered").map(r => r.id),
+        results: results.filter(r => r.status !== "verified").slice(0, 100), // only return non-verified for UI
+      };
+    }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // FEATURE: DPIA Template Library
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /** Return pre-built DPIA templates for common processing activities */
+  getDpiaTemplates: protectedProcedure
+    .query(async () => {
+      const templates = [
+        {
+          id: "cctv_surveillance",
+          name: "CCTV Surveillance",
+          description: "Video surveillance using fixed and PTZ cameras in public or semi-public areas for security monitoring.",
+          riskLevel: "high",
+          icon: "camera",
+          projectName: "CCTV Video Surveillance System",
+          processingDescription: "Continuous video recording and monitoring of premises using fixed and pan-tilt-zoom (PTZ) CCTV cameras. Footage is stored on-premises and in cloud storage for security investigation purposes. AI-powered analytics may be applied for motion detection, object tracking, and incident alerting.",
+          dataControllerName: "",
+          dpoName: "",
+          dpoEmail: "",
+        },
+        {
+          id: "employee_monitoring",
+          name: "Employee Monitoring",
+          description: "Monitoring employee activities including email, internet usage, and access logs for compliance and security.",
+          riskLevel: "high",
+          icon: "user-check",
+          projectName: "Employee Activity Monitoring Programme",
+          processingDescription: "Systematic monitoring of employee digital activities including email communications, internet browsing history, application usage, physical access logs, and workstation activity. Data is collected for compliance with internal policies, regulatory obligations, and security incident detection. Monitoring covers both on-premises and remote working environments.",
+          dataControllerName: "",
+          dpoName: "",
+          dpoEmail: "",
+        },
+        {
+          id: "biometric_access",
+          name: "Biometric Access Control",
+          description: "Fingerprint, facial recognition, or iris scanning for physical access control to secure areas.",
+          riskLevel: "high",
+          icon: "fingerprint",
+          projectName: "Biometric Access Control System",
+          processingDescription: "Collection and processing of biometric data (fingerprints, facial geometry, and/or iris patterns) for identity verification and physical access control to restricted areas. Biometric templates are stored in encrypted form and compared against live scans at access points. The system logs all access attempts with timestamps and location data.",
+          dataControllerName: "",
+          dpoName: "",
+          dpoEmail: "",
+        },
+        {
+          id: "customer_profiling",
+          name: "Customer Profiling",
+          description: "Automated profiling of customers based on behaviour, preferences, and transaction history for targeted services.",
+          riskLevel: "medium",
+          icon: "users",
+          projectName: "Customer Behaviour Profiling System",
+          processingDescription: "Automated analysis and profiling of customer data including purchase history, browsing behaviour, communication preferences, and demographic information. Profiles are used for personalised service delivery, risk scoring, fraud detection, and targeted marketing communications. Machine learning models process aggregated behavioural data to generate customer segments and individual risk scores.",
+          dataControllerName: "",
+          dpoName: "",
+          dpoEmail: "",
+        },
+        {
+          id: "cross_border_transfer",
+          name: "Cross-Border Data Transfer",
+          description: "Transfer of personal data to third countries or international organisations outside the EEA.",
+          riskLevel: "high",
+          icon: "globe",
+          projectName: "International Data Transfer Framework",
+          processingDescription: "Systematic transfer of personal data from EU/EEA entities to third-country recipients including cloud service providers, group companies, and business partners. Transfers cover employee data, customer records, and operational data. Safeguards include Standard Contractual Clauses (SCCs), Binding Corporate Rules (BCRs), and supplementary technical measures including encryption in transit and at rest.",
+          dataControllerName: "",
+          dpoName: "",
+          dpoEmail: "",
+        },
+      ];
+      return templates;
+    }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // FEATURE: Alert Escalation SLA
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /** Save SLA configuration per severity level */
+  saveAlertSlaConfig: protectedProcedure
+    .input(z.object({
+      critical: z.number().min(1).max(10080), // minutes, max 7 days
+      high: z.number().min(1).max(10080),
+      medium: z.number().min(1).max(10080),
+      low: z.number().min(1).max(10080),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      // Upsert SLA config — use a simple settings table approach
+      const configJson = JSON.stringify(input);
+      const existing = await rawQuery<any>(
+        `SELECT id FROM alert_sla_config LIMIT 1`
+      ).catch(() => []);
+
+      if (existing.length > 0) {
+        await rawExecute(
+          `UPDATE alert_sla_config SET configJson = ?, updatedById = ?, updatedByName = ?, updatedAt = NOW() WHERE id = ?`,
+          [configJson, ctx.user.openId, ctx.user.name ?? "Unknown", existing[0].id]
+        );
+      } else {
+        await rawExecute(
+          `INSERT INTO alert_sla_config (configJson, updatedById, updatedByName, updatedAt) VALUES (?, ?, ?, NOW())`,
+          [configJson, ctx.user.openId, ctx.user.name ?? "Unknown"]
+        );
+      }
+      return { success: true };
+    }),
+
+  /** Get current SLA configuration */
+  getAlertSlaConfig: protectedProcedure
+    .query(async () => {
+      try {
+        const rows = await rawQuery<any>(`SELECT configJson FROM alert_sla_config ORDER BY updatedAt DESC LIMIT 1`);
+        if (rows.length > 0 && rows[0].configJson) {
+          return JSON.parse(rows[0].configJson);
+        }
+      } catch { /* table may not exist yet */ }
+      // Default SLA windows in minutes
+      return { critical: 30, high: 120, medium: 480, low: 1440 };
+    }),
+
+  /** Check for SLA breaches and auto-escalate overdue alerts */
+  checkSlaBreaches: protectedProcedure
+    .mutation(async ({ ctx }) => {
+      // Get SLA config
+      let slaConfig = { critical: 30, high: 120, medium: 480, low: 1440 };
+      try {
+        const rows = await rawQuery<any>(`SELECT configJson FROM alert_sla_config ORDER BY updatedAt DESC LIMIT 1`);
+        if (rows.length > 0 && rows[0].configJson) {
+          slaConfig = JSON.parse(rows[0].configJson);
+        }
+      } catch { /* use defaults */ }
+
+      // Get unacknowledged, non-escalated alerts
+      const alerts = await rawQuery<any>(
+        `SELECT * FROM subject_alerts WHERE acknowledged = 0 AND alertLevel != 'escalated' ORDER BY createdAt ASC`
+      );
+
+      const breached: any[] = [];
+      const now = Date.now();
+
+      for (const alert of alerts) {
+        const createdAt = new Date(alert.createdAt).getTime();
+        const severity = (alert.alertLevel || "medium").toLowerCase();
+        const slaMinutes = (slaConfig as any)[severity === "warning" ? "medium" : severity === "critical" ? "critical" : severity] || slaConfig.medium;
+        const slaMs = slaMinutes * 60 * 1000;
+        const elapsed = now - createdAt;
+
+        if (elapsed > slaMs) {
+          // Auto-escalate
+          await rawExecute(
+            `UPDATE subject_alerts SET alertLevel = 'escalated', slaBreachedAt = NOW() WHERE id = ?`,
+            [alert.id]
+          );
+          breached.push({
+            id: alert.id,
+            subjectName: alert.subjectName,
+            severity,
+            slaMinutes,
+            elapsedMinutes: Math.round(elapsed / 60000),
+          });
+        }
+      }
+
+      // Notify if any SLA breaches
+      if (breached.length > 0) {
+        try {
+          const { notifyOwner } = await import("../_core/notification");
+          const summary = breached.slice(0, 5).map(b =>
+            `- ${b.subjectName}: ${b.elapsedMinutes}min elapsed (SLA: ${b.slaMinutes}min)`
+          ).join("\n");
+          await notifyOwner({
+            title: `\u23F0 SLA Breach: ${breached.length} alert${breached.length > 1 ? "s" : ""} auto-escalated`,
+            content: `${breached.length} unacknowledged alert${breached.length > 1 ? "s" : ""} exceeded their SLA window and have been auto-escalated.\n\n${summary}${breached.length > 5 ? `\n...and ${breached.length - 5} more` : ""}\n\nTriggered by: ${ctx.user.name || "system"}`,
+          });
+        } catch { /* notification service may be unavailable */ }
+      }
+
+      return { breached, total: alerts.length, escalated: breached.length };
+    }),
 });

@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import {
   Loader2, Network, Users, FileText, Shield, AlertTriangle, Brain,
   ZoomIn, ZoomOut, Maximize2, Filter, RefreshCw, Bell, BellRing,
-  Send, CheckCircle2, XCircle, Clock, Eye
+  Send, CheckCircle2, XCircle, Clock, Eye, Timer, Settings
 } from "lucide-react";
 import * as d3 from "d3";
 
@@ -85,6 +85,11 @@ export default function SubjectGraph() {
   const [showAlertPanel, setShowAlertPanel] = useState(false);
   const [showAlertConfig, setShowAlertConfig] = useState(false);
   const [alertThreshold, setAlertThreshold] = useState("3");
+  const [slaCritical, setSlaCritical] = useState("30");
+  const [slaHigh, setSlaHigh] = useState("120");
+  const [slaMedium, setSlaMedium] = useState("480");
+  const [slaLow, setSlaLow] = useState("1440");
+  const [slaLoaded, setSlaLoaded] = useState(false);
 
 
   const { data: graphData, isLoading, refetch } = trpc.aiTimeline.getSubjectGraphData.useQuery({
@@ -124,6 +129,63 @@ export default function SubjectGraph() {
       alertsQuery.refetch();
     },
   });
+
+  const slaConfigQuery = trpc.aiTimeline.getAlertSlaConfig.useQuery();
+
+  useEffect(() => {
+    if (slaConfigQuery.data && !slaLoaded) {
+      setSlaCritical(String(slaConfigQuery.data.critical || 30));
+      setSlaHigh(String(slaConfigQuery.data.high || 120));
+      setSlaMedium(String(slaConfigQuery.data.medium || 480));
+      setSlaLow(String(slaConfigQuery.data.low || 1440));
+      setSlaLoaded(true);
+    }
+  }, [slaConfigQuery.data, slaLoaded]);
+
+  const saveSlaConfig = trpc.aiTimeline.saveAlertSlaConfig.useMutation({
+    onSuccess: () => {
+      toast.success("SLA Configuration Saved");
+      slaConfigQuery.refetch();
+    },
+  });
+
+  const checkSlaBreaches = trpc.aiTimeline.checkSlaBreaches.useMutation({
+    onSuccess: (data) => {
+      if (data.escalated > 0) {
+        toast.error(`${data.escalated} alert${data.escalated > 1 ? "s" : ""} breached SLA and auto-escalated`);
+      } else {
+        toast.success(`All ${data.total} alerts within SLA window`);
+      }
+      alertsQuery.refetch();
+    },
+  });
+
+  const getSlaMinutes = (severity: string) => {
+    const cfg = slaConfigQuery.data || { critical: 30, high: 120, medium: 480, low: 1440 };
+    const s = severity?.toLowerCase();
+    if (s === "critical" || s === "escalated") return (cfg as any).critical || 30;
+    if (s === "warning") return (cfg as any).medium || 480;
+    return (cfg as any)[s] || (cfg as any).medium || 480;
+  };
+
+  const getSlaRemaining = (alert: any) => {
+    if (alert.acknowledged || alert.alertLevel === "escalated") return null;
+    const created = new Date(alert.createdAt).getTime();
+    const slaMs = getSlaMinutes(alert.alertLevel) * 60 * 1000;
+    const remaining = (created + slaMs) - Date.now();
+    return remaining;
+  };
+
+  const formatSlaRemaining = (ms: number) => {
+    if (ms <= 0) return "BREACHED";
+    const mins = Math.floor(ms / 60000);
+    if (mins < 60) return `${mins}m`;
+    const hrs = Math.floor(mins / 60);
+    const remMins = mins % 60;
+    if (hrs < 24) return `${hrs}h ${remMins}m`;
+    const days = Math.floor(hrs / 24);
+    return `${days}d ${hrs % 24}h`;
+  };
 
   // Resize observer
   useEffect(() => {
@@ -357,6 +419,16 @@ export default function SubjectGraph() {
           <Button
             variant="outline"
             size="sm"
+            onClick={() => checkSlaBreaches.mutate()}
+            disabled={checkSlaBreaches.isPending}
+            className="border-amber-500/30 text-amber-400 hover:bg-amber-500/10"
+          >
+            {checkSlaBreaches.isPending ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Timer className="w-4 h-4 mr-1" />}
+            Check SLA
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => analyzeNetwork.mutate()}
             disabled={analyzeNetwork.isPending}
           >
@@ -421,7 +493,7 @@ export default function SubjectGraph() {
                           </Badge>
                         </div>
                         <p className="text-xs text-muted-foreground mt-1">{alert.details}</p>
-                        <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                        <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1 flex-wrap">
                           <Clock className="w-3 h-3" />
                           {new Date(alert.createdAt).toLocaleString()}
                           {alert.notifiedAt && (
@@ -429,6 +501,20 @@ export default function SubjectGraph() {
                               <Send className="w-3 h-3" /> Notified {new Date(alert.notifiedAt).toLocaleString()}
                             </span>
                           )}
+                          {(() => {
+                            const remaining = getSlaRemaining(alert as any);
+                            if (remaining === null) return null;
+                            const label = formatSlaRemaining(remaining);
+                            const isBreached = remaining <= 0;
+                            return (
+                              <span className={`ml-2 flex items-center gap-1 font-medium ${
+                                isBreached ? "text-red-400" : remaining < 15 * 60 * 1000 ? "text-amber-400" : "text-green-400"
+                              }`}>
+                                <Timer className="w-3 h-3" />
+                                SLA: {label}
+                              </span>
+                            );
+                          })()}
                         </div>
                       </div>
                       <div className="flex gap-1 shrink-0">
@@ -750,6 +836,92 @@ export default function SubjectGraph() {
             <div className="bg-blue-500/5 border border-blue-500/20 rounded-lg p-3 text-sm text-blue-300">
               <Shield className="w-4 h-4 inline mr-1" />
               Alerts are generated when you click "Scan Repeat Offenders". Notifications are sent to the case manager via the platform notification system.
+            </div>
+
+            {/* SLA Configuration */}
+            <div className="border-t border-border/30 pt-4">
+              <div className="flex items-center gap-2 mb-3">
+                <Timer className="w-4 h-4 text-amber-400" />
+                <span className="text-sm font-medium">Escalation SLA Windows</span>
+              </div>
+              <p className="text-xs text-muted-foreground mb-3">
+                Set the maximum time (in minutes) before unacknowledged alerts are auto-escalated.
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-medium text-red-400 mb-1 block">Critical</label>
+                  <div className="flex items-center gap-1">
+                    <Input
+                      type="number"
+                      min="1"
+                      max="10080"
+                      value={slaCritical}
+                      onChange={(e) => setSlaCritical(e.target.value)}
+                      className="h-8 text-sm"
+                    />
+                    <span className="text-xs text-muted-foreground">min</span>
+                  </div>
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-amber-400 mb-1 block">High</label>
+                  <div className="flex items-center gap-1">
+                    <Input
+                      type="number"
+                      min="1"
+                      max="10080"
+                      value={slaHigh}
+                      onChange={(e) => setSlaHigh(e.target.value)}
+                      className="h-8 text-sm"
+                    />
+                    <span className="text-xs text-muted-foreground">min</span>
+                  </div>
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-blue-400 mb-1 block">Medium</label>
+                  <div className="flex items-center gap-1">
+                    <Input
+                      type="number"
+                      min="1"
+                      max="10080"
+                      value={slaMedium}
+                      onChange={(e) => setSlaMedium(e.target.value)}
+                      className="h-8 text-sm"
+                    />
+                    <span className="text-xs text-muted-foreground">min</span>
+                  </div>
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-green-400 mb-1 block">Low</label>
+                  <div className="flex items-center gap-1">
+                    <Input
+                      type="number"
+                      min="1"
+                      max="10080"
+                      value={slaLow}
+                      onChange={(e) => setSlaLow(e.target.value)}
+                      className="h-8 text-sm"
+                    />
+                    <span className="text-xs text-muted-foreground">min</span>
+                  </div>
+                </div>
+              </div>
+              <Button
+                size="sm"
+                className="w-full mt-3"
+                onClick={() => saveSlaConfig.mutate({
+                  critical: parseInt(slaCritical) || 30,
+                  high: parseInt(slaHigh) || 120,
+                  medium: parseInt(slaMedium) || 480,
+                  low: parseInt(slaLow) || 1440,
+                })}
+                disabled={saveSlaConfig.isPending}
+              >
+                {saveSlaConfig.isPending ? (
+                  <><Loader2 className="w-3 h-3 mr-1 animate-spin" /> Saving...</>
+                ) : (
+                  <><Settings className="w-3 h-3 mr-1" /> Save SLA Config</>
+                )}
+              </Button>
             </div>
           </div>
           <DialogFooter>

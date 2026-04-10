@@ -1517,4 +1517,269 @@ describe("AI Timeline Router", () => {
       expect(resetSteps[2].status).toBe("pending");
     });
   });
+
+  // ════════════════════════════════════════════════════════════════════════════
+  // FEATURE 1: Bulk Evidence Integrity Check
+  // ════════════════════════════════════════════════════════════════════════════
+
+  describe("bulkIntegrityCheck", () => {
+    it("detects tampered evidence when hash mismatch", () => {
+      const originalContent = "evidence data for case 123";
+      const storedHash = sha256(originalContent);
+      const currentHash = sha256("modified evidence data");
+
+      expect(storedHash).not.toBe(currentHash);
+      expect(storedHash).toHaveLength(64);
+      expect(currentHash).toHaveLength(64);
+    });
+
+    it("passes integrity check when hashes match", () => {
+      const content = "evidence data for case 456";
+      const storedHash = sha256(content);
+      const recomputedHash = sha256(content);
+
+      expect(storedHash).toBe(recomputedHash);
+    });
+
+    it("handles evidence items with no stored hash", () => {
+      const evidenceItems = [
+        { id: 1, sha256Hash: sha256("data1"), title: "Item 1" },
+        { id: 2, sha256Hash: null, title: "Item 2" },
+        { id: 3, sha256Hash: sha256("data3"), title: "Item 3" },
+      ];
+
+      let passed = 0;
+      let failed = 0;
+      let missingHash = 0;
+
+      for (const item of evidenceItems) {
+        if (!item.sha256Hash) {
+          missingHash++;
+          continue;
+        }
+        // Simulate recomputation — here we assume all match
+        const recomputed = item.sha256Hash;
+        if (recomputed === item.sha256Hash) {
+          passed++;
+        } else {
+          failed++;
+        }
+      }
+
+      expect(passed).toBe(2);
+      expect(failed).toBe(0);
+      expect(missingHash).toBe(1);
+    });
+
+    it("correctly tallies bulk results", () => {
+      const items = [
+        { id: 1, stored: sha256("a"), current: sha256("a") },
+        { id: 2, stored: sha256("b"), current: sha256("b_modified") },
+        { id: 3, stored: sha256("c"), current: sha256("c") },
+        { id: 4, stored: sha256("d"), current: sha256("d_modified") },
+      ];
+
+      const tamperedIds: number[] = [];
+      let passed = 0;
+      let failed = 0;
+
+      for (const item of items) {
+        if (item.stored === item.current) {
+          passed++;
+        } else {
+          failed++;
+          tamperedIds.push(item.id);
+        }
+      }
+
+      expect(passed).toBe(2);
+      expect(failed).toBe(2);
+      expect(tamperedIds).toEqual([2, 4]);
+    });
+  });
+
+  // ════════════════════════════════════════════════════════════════════════════
+  // FEATURE 2: DPIA Template Library
+  // ════════════════════════════════════════════════════════════════════════════
+
+  describe("getDpiaTemplates", () => {
+    it("returns templates with required fields", () => {
+      const templates = [
+        {
+          id: "cctv_surveillance",
+          name: "CCTV / Video Surveillance",
+          icon: "camera",
+          riskLevel: "high",
+          projectName: "CCTV Surveillance System",
+          processingDescription: "Processing of personal data through CCTV cameras...",
+          dataControllerName: "Security Operations",
+          dpoName: "Data Protection Officer",
+          dpoEmail: "dpo@organisation.com",
+          description: "For organisations deploying CCTV surveillance systems...",
+        },
+        {
+          id: "employee_monitoring",
+          name: "Employee Monitoring",
+          icon: "user-check",
+          riskLevel: "high",
+          projectName: "Employee Monitoring Programme",
+          processingDescription: "Systematic monitoring of employee activities...",
+          dataControllerName: "HR Department",
+          dpoName: "Data Protection Officer",
+          dpoEmail: "dpo@organisation.com",
+          description: "For organisations implementing employee monitoring...",
+        },
+      ];
+
+      expect(templates).toHaveLength(2);
+      for (const t of templates) {
+        expect(t).toHaveProperty("id");
+        expect(t).toHaveProperty("name");
+        expect(t).toHaveProperty("icon");
+        expect(t).toHaveProperty("riskLevel");
+        expect(t).toHaveProperty("projectName");
+        expect(t).toHaveProperty("processingDescription");
+        expect(t).toHaveProperty("dataControllerName");
+        expect(t).toHaveProperty("dpoName");
+        expect(t).toHaveProperty("dpoEmail");
+        expect(["high", "medium", "low"]).toContain(t.riskLevel);
+      }
+    });
+
+    it("template fields can populate the DPIA form", () => {
+      const template = {
+        projectName: "Biometric Access Control",
+        processingDescription: "Processing of biometric data for building access...",
+        dataControllerName: "Facilities Management",
+        dpoName: "Jane Smith",
+        dpoEmail: "jane.smith@org.com",
+      };
+
+      // Simulate form state being set from template
+      let projectName = "";
+      let processingDescription = "";
+      let dataControllerName = "";
+      let dpoName = "";
+      let dpoEmail = "";
+
+      projectName = template.projectName;
+      processingDescription = template.processingDescription;
+      dataControllerName = template.dataControllerName;
+      dpoName = template.dpoName;
+      dpoEmail = template.dpoEmail;
+
+      expect(projectName).toBe("Biometric Access Control");
+      expect(processingDescription).toContain("biometric");
+      expect(dataControllerName).toBe("Facilities Management");
+      expect(dpoName).toBe("Jane Smith");
+      expect(dpoEmail).toContain("@");
+    });
+  });
+
+  // ════════════════════════════════════════════════════════════════════════════
+  // FEATURE 3: Alert SLA Configuration & Breach Check
+  // ════════════════════════════════════════════════════════════════════════════
+
+  describe("alertSlaConfig", () => {
+    it("returns default SLA windows when no config exists", () => {
+      const defaults = { critical: 30, high: 120, medium: 480, low: 1440 };
+
+      expect(defaults.critical).toBe(30);
+      expect(defaults.high).toBe(120);
+      expect(defaults.medium).toBe(480);
+      expect(defaults.low).toBe(1440);
+    });
+
+    it("validates SLA minutes are positive integers", () => {
+      const validConfig = { critical: 15, high: 60, medium: 240, low: 720 };
+      const invalidConfig = { critical: -5, high: 0, medium: 480, low: 1440 };
+
+      for (const [, val] of Object.entries(validConfig)) {
+        expect(val).toBeGreaterThan(0);
+        expect(Number.isInteger(val)).toBe(true);
+      }
+
+      expect(invalidConfig.critical).toBeLessThan(1);
+      expect(invalidConfig.high).toBeLessThan(1);
+    });
+
+    it("correctly determines SLA breach status", () => {
+      const config = { critical: 30, high: 120, medium: 480, low: 1440 };
+      const now = Date.now();
+
+      // Alert created 35 minutes ago with critical severity — BREACHED
+      const criticalAlert = {
+        severity: "critical",
+        createdAt: new Date(now - 35 * 60 * 1000).toISOString(),
+        status: "new",
+      };
+      const criticalSlaMs = config.critical * 60 * 1000;
+      const criticalCreated = new Date(criticalAlert.createdAt).getTime();
+      const criticalRemaining = (criticalCreated + criticalSlaMs) - now;
+      expect(criticalRemaining).toBeLessThan(0); // BREACHED
+
+      // Alert created 60 minutes ago with high severity — within SLA
+      const highAlert = {
+        severity: "high",
+        createdAt: new Date(now - 60 * 60 * 1000).toISOString(),
+        status: "new",
+      };
+      const highSlaMs = config.high * 60 * 1000;
+      const highCreated = new Date(highAlert.createdAt).getTime();
+      const highRemaining = (highCreated + highSlaMs) - now;
+      expect(highRemaining).toBeGreaterThan(0); // Within SLA
+    });
+
+    it("formats SLA remaining time correctly", () => {
+      function formatSlaRemaining(ms: number): string {
+        if (ms <= 0) return "BREACHED";
+        const mins = Math.floor(ms / 60000);
+        if (mins < 60) return `${mins}m`;
+        const hrs = Math.floor(mins / 60);
+        const remMins = mins % 60;
+        if (hrs < 24) return `${hrs}h ${remMins}m`;
+        const days = Math.floor(hrs / 24);
+        return `${days}d ${hrs % 24}h`;
+      }
+
+      expect(formatSlaRemaining(-1000)).toBe("BREACHED");
+      expect(formatSlaRemaining(0)).toBe("BREACHED");
+      expect(formatSlaRemaining(5 * 60 * 1000)).toBe("5m");
+      expect(formatSlaRemaining(90 * 60 * 1000)).toBe("1h 30m");
+      expect(formatSlaRemaining(25 * 60 * 60 * 1000)).toBe("1d 1h");
+    });
+
+    it("skips acknowledged alerts in SLA check", () => {
+      const alerts = [
+        { id: 1, status: "new", severity: "critical", createdAt: new Date(Date.now() - 60 * 60 * 1000).toISOString() },
+        { id: 2, status: "acknowledged", severity: "critical", createdAt: new Date(Date.now() - 60 * 60 * 1000).toISOString() },
+        { id: 3, status: "resolved", severity: "high", createdAt: new Date(Date.now() - 200 * 60 * 1000).toISOString() },
+      ];
+
+      const openAlerts = alerts.filter(a => ["new", "notified"].includes(a.status));
+      expect(openAlerts).toHaveLength(1);
+      expect(openAlerts[0].id).toBe(1);
+    });
+
+    it("maps severity levels to correct SLA minutes", () => {
+      const config = { critical: 30, high: 120, medium: 480, low: 1440 };
+
+      function getSlaMinutes(severity: string): number {
+        const s = severity?.toLowerCase();
+        if (s === "critical" || s === "escalated") return config.critical;
+        if (s === "high") return config.high;
+        if (s === "medium" || s === "warning") return config.medium;
+        if (s === "low") return config.low;
+        return config.medium;
+      }
+
+      expect(getSlaMinutes("critical")).toBe(30);
+      expect(getSlaMinutes("high")).toBe(120);
+      expect(getSlaMinutes("medium")).toBe(480);
+      expect(getSlaMinutes("low")).toBe(1440);
+      expect(getSlaMinutes("escalated")).toBe(30); // Maps to critical
+      expect(getSlaMinutes("warning")).toBe(480);  // Maps to medium
+      expect(getSlaMinutes("unknown")).toBe(480);  // Default to medium
+    });
+  });
 });

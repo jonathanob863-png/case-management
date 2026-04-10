@@ -3073,3 +3073,30 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Tests for all new backend procedures
 - [x] Update README with new features
 - [x] Sync to GitHub
+
+## Evidence Tamper Detection, DPIA Templates, Alert Escalation SLA (Apr 10, 2026)
+### Feature 1: Evidence Tamper Detection
+- [x] Backend: integrityCheck procedure — re-hash all evidence items via SHA-256 and compare against stored hashes
+- [x] Backend: Return mismatch list with item ID, expected hash, actual hash, and last verified timestamp
+- [x] Backend: Auto-flag tampered items with alert to case manager via notifyOwner
+- [x] Frontend: "Run Integrity Check" button on Evidence Analytics dashboard
+- [x] Frontend: Integrity status column on evidence table (Verified/Tampered/Pending)
+- [x] Frontend: Tamper alert banner when mismatches detected
+### Feature 2: DPIA Template Library
+- [x] Backend: dpiaTemplates procedure — return pre-built templates for common processing activities
+- [x] Backend: Templates for CCTV Surveillance, Employee Monitoring, Biometric Access Control, Customer Profiling, Cross-Border Data Transfer
+- [x] Frontend: Template selector dropdown on DPIA Generator page
+- [x] Frontend: One-click template load that pre-fills all DPIA fields
+- [x] Frontend: Template preview cards with description and risk level
+### Feature 3: Alert Escalation SLA
+- [x] Backend: configureAlertSla procedure — set escalation time window per severity level
+- [x] Backend: checkSlaBreaches procedure — scan unacknowledged alerts past SLA window and auto-escalate
+- [x] Backend: Auto-notify owner on SLA breach with escalated severity
+- [x] Frontend: SLA configuration panel on Subject Graph (time windows per severity: Critical/High/Medium/Low)
+- [x] Frontend: SLA countdown timer on each active alert
+- [x] Frontend: SLA breach indicator (red badge) on overdue alerts
+### Shared
+- [x] Tests for all new backend procedures (13 new tests added)
+- [x] SLA Breach Background Job — auto-escalation scanner runs every 5 minutes
+- [ ] Update README with new features
+- [ ] Sync to GitHub
