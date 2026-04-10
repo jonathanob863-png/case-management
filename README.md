@@ -2,7 +2,7 @@
 
 TriveraCore is a unified, full-stack operations platform built for intelligence, investigations, executive protection, compliance, and case management teams. It consolidates over 150 operational modules — including case lifecycle management, OSINT monitoring, regulatory compliance across 9 frameworks (ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, COBIT), financial crime analysis, sanctions screening, identity governance, HR investigations, KYC/AML due diligence, automated training with quizzes, project management, AI-powered reporting, security investigation playbooks, KQL query library, MITRE ATT&CK coverage matrix, IoC lookup with live threat intel enrichment, STIX/TAXII feed ingestion, and multi-language support — into a single authenticated web application with 7 dedicated workspaces and 120+ sidebar navigation items.
 
-The platform ships with 175 routes, 91 tRPC routers, 85 standard operating procedures, 80+ reusable UI components, 355 automated tests across 27 test suites, 12 scheduled background jobs, 150+ pre-seeded compliance controls, 303 curated RSS feeds from 20 countries, a 6,583-domain US news outlet reference dataset, 27 verified KQL queries, 7 investigation playbooks, and a MITRE ATT&CK technique library. All modules share a common authentication layer, notification system, activity audit log, tenant isolation, role-based access control, and i18n language switching (7 languages with AI auto-translate).
+The platform ships with 175 routes, 91 tRPC routers, 85 standard operating procedures, 80+ reusable UI components, 392 automated tests across 28 test suites, 12 scheduled background jobs, 150+ pre-seeded compliance controls, 303 curated RSS feeds from 20 countries, a 6,583-domain US news outlet reference dataset, 27 verified KQL queries, 7 investigation playbooks, and a MITRE ATT&CK technique library. All modules share a common authentication layer, notification system, activity audit log, tenant isolation, role-based access control, and i18n language switching (7 languages with AI auto-translate).
 
 **Codebase:** ~170,000 lines of TypeScript across 451 source files (65K server, 100K client, 5K schema).
 
@@ -74,7 +74,7 @@ TriveraCore is designed for operational teams that need a single pane of glass a
 | **Maps** | Google Maps JavaScript API (geocoding, directions, drawing, Places) |
 | **Payments** | Stripe Checkout with webhook handling (5 event types) |
 | **Email** | SMTP with HTML templates + 4-trigger drip sequence engine |
-| **Testing** | Vitest (355 tests across 27 suites) |
+| **Testing** | Vitest (392 tests across 28 suites) |
 | **Build** | Vite (frontend) + esbuild (server) |
 | **Typography** | Playfair Display (headings), Inter (body), JetBrains Mono (code) via Google Fonts |
 
@@ -512,6 +512,10 @@ AI features use the `invokeLLM` helper from `server/_core/llm.ts`. The AI Writin
 | Report Auto-Population | All Report Types | AI pre-drafts all empty sections from case data |
 | Per-Section AI Assist | IR, DDRS, ORP, RA | Section-level AI drafting for report content |
 | AI Writing Assistant | All Reports | Grammar, spelling, section drafting, improvement, and summarisation |
+| AI Timeline from Video | Investigation Report | Upload CCTV video (up to 500MB), LLM vision analysis generates chronological timeline with timestamps, camera names, locations, and descriptions; automatic frame extraction at each event |
+| AI Timeline from Images | Investigation Report | Upload up to 200 CCTV screenshots, batch LLM vision analysis (10 per batch) generates timeline entries with camera identification and event descriptions |
+| Timestamp Annotation Overlay | Investigation Report | Interactive video player with clickable timestamp markers, seek-to-event, and manual analyst annotations on each AI-generated timeline entry |
+| Multi-Camera Correlation | Investigation Report | Automatic grouping of timeline entries by camera name with filterable side-by-side correlation view across multiple CCTV feeds |
 | Threat Classification | RAZOR | AI-scored threat level for OSINT articles |
 | Scorecard Narrative | Scorecard | AI-generated performance narrative with anomaly detection |
 | Shift Brief Generation | RAZOR | AI-generated shift handover brief from recent activity |
@@ -536,7 +540,7 @@ TriveraCore includes 6 standalone report types, each with its own database table
 
 | Report Type | Sub-Types | Key Features |
 |---|---|---|
-| **Investigation Report (IR)** | Single | Structured sections, AI per-section assist, auto-populate from case, PDF export |
+| **Investigation Report (IR)** | Single | Structured sections, AI per-section assist, auto-populate from case, PDF export, **AI Timeline from Video/Images** (see below) |
 | **DDRS Report** | Individual, Entity, Affiliations, Human Rights | 4 separate templates with type-specific sections, AI assist, auto-populate, PDF export |
 | **Online Risk Profile (ORP)** | Single | Digital footprint sections, AI assist, auto-populate, PDF export |
 | **Risk Assessment (RA)** | TRA, ERA | Travel/event/geopolitical sections, AI assist, auto-populate, PDF export |
@@ -544,6 +548,19 @@ TriveraCore includes 6 standalone report types, each with its own database table
 | **Crypto Investigation Report** | Single | Wallet analysis, transaction tracing, PDF export |
 
 **CMS-to-Report Bridge:** When an analyst picks up a case, the system detects the case template's `serviceType` and offers the matching report type. The `createFromCase` mutation auto-populates subject, reference, investigator, dates, region, and category from the case record.
+
+**AI Timeline from Video / Images (Investigation Report):**
+
+The Investigation Report editor includes an embedded AI Timeline panel between the Timeline of Events and Findings sections. This feature enables analysts to:
+
+1. **Video Analysis** — Upload a CCTV video file (MP4/MOV/AVI, up to 500MB). The LLM vision model analyses the entire footage and generates a chronological timeline with timestamps, video positions (seconds), camera names, locations, and event descriptions. Frames are automatically extracted from the video at each identified event position using HTML5 canvas.
+2. **Image Analysis** — Upload up to 200 CCTV screenshots (JPEG/PNG/WebP). Images are processed in batches of 10 through the LLM vision model, generating timeline entries with camera identification and event descriptions.
+3. **Analysis Guidance** — Free-text input to direct the AI (e.g., "Track the red pencil case", "Focus on the person entering from the east door").
+4. **Person Identification** — Structured label/description pairs (e.g., "Subject 1: male, 6ft, blue jacket") injected into the LLM prompt for consistent person tracking.
+5. **Timestamp Annotation Overlay** — Interactive video player with clickable timestamp markers that seek to each event. Analysts can add manual annotations to any AI-generated entry.
+6. **Bulk Export** — Export the full AI-generated timeline to CSV or PDF (via jsPDF), including all annotations.
+7. **Multi-Camera Correlation** — When entries span multiple cameras, a correlation view groups entries by camera name with a filterable side-by-side timeline for cross-camera subject tracking.
+8. **Report Integration** — Insert individual entries or the entire AI timeline into the Investigation Report's Timeline of Events section with a single click.
 
 **Automated Reports:** The Report Builder generates Daily Brief, Weekly Ops, Monthly Summary, and QBR Pack reports with a full approval pipeline (draft, approved, sent, archived).
 
@@ -906,6 +923,10 @@ CMD ["node", "dist/index.js"]
 - Threat Reports — AI-generated threat intelligence reports (Executive, Technical, IoC List formats)
 - Feed Health Alerting — Configurable stale feed detection with email notifications
 - Investigation Timeline — Unified chronological view of all security events
+- AI Timeline from Video/Images — LLM vision-powered CCTV video and image analysis with automatic timeline generation, frame extraction, person identification, and report integration
+- Timestamp Annotation Overlay — Interactive video player with seek-to-event markers and manual analyst annotations on AI-generated timeline entries
+- Bulk Timeline Export — CSV and PDF export of AI-generated investigation timelines with annotations
+- Multi-Camera Correlation — Cross-camera timeline grouping and filtering for multi-feed CCTV investigations
 
 ### Planned
 

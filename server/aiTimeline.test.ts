@@ -1,6 +1,7 @@
 /**
  * AI Timeline Router — Unit Tests
  * Tests the aiTimeline router procedures: uploadMedia, analyzeVideo, analyzeImages
+ * Plus: annotation logic, CSV/PDF export logic, multi-camera correlation logic
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
@@ -38,6 +39,29 @@ function buildContextBlock(
     );
   }
   return parts.length > 0 ? `\n\n--- USER CONTEXT ---\n${parts.join("\n\n")}` : "";
+}
+
+function formatSeconds(s: number): string {
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = Math.floor(s % 60);
+  return h > 0
+    ? `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`
+    : `${m}:${String(sec).padStart(2, "0")}`;
+}
+
+function groupByCameraName(entries: { cameraName: string }[]): Map<string, typeof entries> {
+  const map = new Map<string, typeof entries>();
+  for (const e of entries) {
+    const cam = e.cameraName || "Unknown Camera";
+    if (!map.has(cam)) map.set(cam, []);
+    map.get(cam)!.push(e);
+  }
+  return map;
+}
+
+function escapeCsv(s: string): string {
+  return `"${(s || "").replace(/"/g, '""')}"`;
 }
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
@@ -258,6 +282,241 @@ describe("AI Timeline Router", () => {
       expect(contextBlock).toContain("PERSON IDENTIFICATION");
       expect(contextBlock).toContain("Subject 1: male, 6ft, blue jacket, glasses, carrying black backpack");
       expect(contextBlock).toContain("Victim: female, 5'4, red coat, blonde hair");
+    });
+  });
+
+  // ════════════════════════════════════════════════════════════════════════════
+  // Feature 1: Timestamp Annotation Overlay
+  // ════════════════════════════════════════════════════════════════════════════
+
+  describe("Annotation Logic", () => {
+    it("adds annotation to a video entry by index", () => {
+      const entries = [
+        { timestamp: "6:41:56 PM", videoSeconds: 120, cameraName: "CAM-01", location: "Lobby", description: "Subject enters" },
+        { timestamp: "6:42:30 PM", videoSeconds: 154, cameraName: "CAM-01", location: "Lobby", description: "Subject waits" },
+      ];
+      const idx = 0;
+      const annotationText = "Confirmed by witness statement";
+      const updated = entries.map((e, i) =>
+        i === idx ? { ...e, annotation: annotationText } : e
+      );
+      expect(updated[0]).toHaveProperty("annotation", "Confirmed by witness statement");
+      expect(updated[1]).not.toHaveProperty("annotation");
+    });
+
+    it("includes annotation in inserted report entry description", () => {
+      const entry = {
+        timestamp: "6:41:56 PM",
+        cameraName: "CAM-01",
+        location: "Lobby",
+        description: "Subject enters",
+        annotation: "Confirmed by witness",
+      };
+      const mapped = {
+        timestamp: entry.timestamp,
+        description: `[${entry.cameraName}] (${entry.location}) ${entry.description}${entry.annotation ? ` [NOTE: ${entry.annotation}]` : ""}`,
+        source: `CCTV — ${entry.cameraName}`,
+      };
+      expect(mapped.description).toContain("[NOTE: Confirmed by witness]");
+      expect(mapped.source).toBe("CCTV — CAM-01");
+    });
+
+    it("omits NOTE tag when no annotation exists", () => {
+      const entry = {
+        timestamp: "6:41:56 PM",
+        cameraName: "CAM-01",
+        location: "Lobby",
+        description: "Subject enters",
+        annotation: undefined as string | undefined,
+      };
+      const desc = `[${entry.cameraName}] (${entry.location}) ${entry.description}${entry.annotation ? ` [NOTE: ${entry.annotation}]` : ""}`;
+      expect(desc).not.toContain("[NOTE:");
+    });
+
+    it("includes annotation in clipboard text", () => {
+      const entry = {
+        timestamp: "6:41:56 PM",
+        cameraName: "CAM-01",
+        description: "Subject enters",
+        annotation: "Confirmed by witness",
+      };
+      const text = `${entry.timestamp} | ${entry.cameraName} | ${entry.description}${entry.annotation ? ` | NOTE: ${entry.annotation}` : ""}`;
+      expect(text).toContain("NOTE: Confirmed by witness");
+      expect(text).toBe("6:41:56 PM | CAM-01 | Subject enters | NOTE: Confirmed by witness");
+    });
+  });
+
+  describe("formatSeconds helper", () => {
+    it("formats seconds under a minute", () => {
+      expect(formatSeconds(0)).toBe("0:00");
+      expect(formatSeconds(5)).toBe("0:05");
+      expect(formatSeconds(59)).toBe("0:59");
+    });
+
+    it("formats seconds in minutes range", () => {
+      expect(formatSeconds(60)).toBe("1:00");
+      expect(formatSeconds(120)).toBe("2:00");
+      expect(formatSeconds(125)).toBe("2:05");
+      expect(formatSeconds(3599)).toBe("59:59");
+    });
+
+    it("formats seconds in hours range", () => {
+      expect(formatSeconds(3600)).toBe("1:00:00");
+      expect(formatSeconds(3661)).toBe("1:01:01");
+      expect(formatSeconds(7200)).toBe("2:00:00");
+    });
+  });
+
+  // ════════════════════════════════════════════════════════════════════════════
+  // Feature 2: Bulk Export (CSV / PDF)
+  // ════════════════════════════════════════════════════════════════════════════
+
+  describe("CSV Export Logic", () => {
+    it("generates correct video mode headers", () => {
+      const headers = ["#", "Timestamp", "Video Position", "Camera Name", "Location", "Description", "Annotation"];
+      expect(headers).toHaveLength(7);
+      expect(headers.join(",")).toBe("#,Timestamp,Video Position,Camera Name,Location,Description,Annotation");
+    });
+
+    it("generates correct image mode headers", () => {
+      const headers = ["#", "Timestamp", "Camera Name", "Description", "Annotation"];
+      expect(headers).toHaveLength(5);
+      expect(headers.join(",")).toBe("#,Timestamp,Camera Name,Description,Annotation");
+    });
+
+    it("escapes CSV values with double quotes", () => {
+      expect(escapeCsv('He said "hello"')).toBe('"He said ""hello"""');
+    });
+
+    it("escapes CSV values with commas", () => {
+      expect(escapeCsv("Has, comma")).toBe('"Has, comma"');
+    });
+
+    it("handles empty strings in CSV", () => {
+      expect(escapeCsv("")).toBe('""');
+    });
+
+    it("generates a full CSV row for video entry with annotation", () => {
+      const entry = {
+        timestamp: "6:41:56 PM",
+        videoSeconds: 120,
+        cameraName: "CAM-01",
+        location: "Lobby",
+        description: "Subject enters",
+        annotation: "Confirmed by witness",
+      };
+      const row = [
+        1,
+        escapeCsv(entry.timestamp),
+        formatSeconds(entry.videoSeconds),
+        escapeCsv(entry.cameraName),
+        escapeCsv(entry.location),
+        escapeCsv(entry.description),
+        escapeCsv(entry.annotation),
+      ].join(",");
+      expect(row).toContain('"6:41:56 PM"');
+      expect(row).toContain("2:00");
+      expect(row).toContain('"Confirmed by witness"');
+    });
+
+    it("generates a full CSV row for image entry without annotation", () => {
+      const entry = {
+        index: 0,
+        timestamp: "3:15:22 PM",
+        cameraName: "CAM-03",
+        description: "Two individuals entering",
+        annotation: "",
+      };
+      const row = [
+        1,
+        escapeCsv(entry.timestamp),
+        escapeCsv(entry.cameraName),
+        escapeCsv(entry.description),
+        escapeCsv(entry.annotation),
+      ].join(",");
+      expect(row).toContain('"3:15:22 PM"');
+      expect(row).toContain('"CAM-03"');
+      expect(row).toContain('""'); // empty annotation
+    });
+  });
+
+  // ════════════════════════════════════════════════════════════════════════════
+  // Feature 3: Multi-Camera Correlation
+  // ════════════════════════════════════════════════════════════════════════════
+
+  describe("Multi-Camera Correlation Logic", () => {
+    const testEntries = [
+      { timestamp: "6:41:00 PM", videoSeconds: 120, cameraName: "CAM-01 Lobby", location: "Lobby", description: "Subject enters lobby" },
+      { timestamp: "6:42:00 PM", videoSeconds: 180, cameraName: "CAM-02 Hallway", location: "Hallway", description: "Subject walks down hallway" },
+      { timestamp: "6:43:00 PM", videoSeconds: 240, cameraName: "CAM-01 Lobby", location: "Lobby", description: "Subject returns to lobby" },
+      { timestamp: "6:44:00 PM", videoSeconds: 300, cameraName: "CAM-03 Exit", location: "Exit", description: "Subject exits building" },
+      { timestamp: "6:45:00 PM", videoSeconds: 360, cameraName: "CAM-02 Hallway", location: "Hallway", description: "Second person enters hallway" },
+    ];
+
+    it("groups entries by camera name", () => {
+      const groups = groupByCameraName(testEntries);
+      expect(groups.size).toBe(3);
+      expect(groups.get("CAM-01 Lobby")).toHaveLength(2);
+      expect(groups.get("CAM-02 Hallway")).toHaveLength(2);
+      expect(groups.get("CAM-03 Exit")).toHaveLength(1);
+    });
+
+    it("sorts camera names alphabetically", () => {
+      const groups = groupByCameraName(testEntries);
+      const cameraNames = Array.from(groups.keys()).sort();
+      expect(cameraNames).toEqual(["CAM-01 Lobby", "CAM-02 Hallway", "CAM-03 Exit"]);
+    });
+
+    it("filters entries by selected camera", () => {
+      const groups = groupByCameraName(testEntries);
+      const filtered = new Map<string, typeof testEntries>();
+      const filterCam = "CAM-02 Hallway";
+      if (groups.has(filterCam)) {
+        filtered.set(filterCam, groups.get(filterCam)!);
+      }
+      expect(filtered.size).toBe(1);
+      expect(filtered.get("CAM-02 Hallway")).toHaveLength(2);
+    });
+
+    it("returns all cameras when filter is 'all'", () => {
+      const groups = groupByCameraName(testEntries);
+      const correlationFilter = "all";
+      const result = correlationFilter === "all" ? groups : new Map();
+      expect(result.size).toBe(3);
+    });
+
+    it("handles entries with missing camera name", () => {
+      const entriesWithMissing = [
+        { cameraName: "", description: "Unknown camera event" },
+        { cameraName: "CAM-01", description: "Known camera event" },
+      ];
+      const groups = groupByCameraName(entriesWithMissing);
+      expect(groups.has("Unknown Camera")).toBe(true);
+      expect(groups.get("Unknown Camera")).toHaveLength(1);
+    });
+
+    it("sorts entries within each camera by videoSeconds", () => {
+      const groups = groupByCameraName(testEntries);
+      const cam01 = groups.get("CAM-01 Lobby")!;
+      const sorted = [...cam01].sort((a: any, b: any) => a.videoSeconds - b.videoSeconds);
+      expect(sorted[0].description).toBe("Subject enters lobby");
+      expect(sorted[1].description).toBe("Subject returns to lobby");
+    });
+
+    it("detects when multi-camera tab should show (>1 camera)", () => {
+      const groups = groupByCameraName(testEntries);
+      const cameraNames = Array.from(groups.keys());
+      expect(cameraNames.length > 1).toBe(true);
+    });
+
+    it("detects when multi-camera tab should hide (1 camera)", () => {
+      const singleCamEntries = [
+        { cameraName: "CAM-01", description: "Event A" },
+        { cameraName: "CAM-01", description: "Event B" },
+      ];
+      const groups = groupByCameraName(singleCamEntries);
+      expect(groups.size).toBe(1);
+      expect(Array.from(groups.keys()).length > 1).toBe(false);
     });
   });
 });

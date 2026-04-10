@@ -2974,3 +2974,10 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Upload all 10 demo videos and thumbnails to CDN
 - [x] Add "Security & Threat Intel (NEW)" section to Videos page with all 10 demo videos
 - [x] Videos page now shows 51 total videos across 7 sections
+
+## AI Timeline Follow-up Features (Apr 10, 2026)
+- [x] Feature 1: Timestamp annotation overlay — video player with clickable timestamp markers, manual note annotations alongside AI entries
+- [x] Feature 2: Bulk export AI timelines — export generated timeline as PDF and CSV for sharing with legal/compliance
+- [x] Feature 3: Multi-camera correlation view — synchronized side-by-side timeline for cross-camera subject tracking
+- [x] Update README with AI Timeline documentation
+- [x] Sync to GitHub
