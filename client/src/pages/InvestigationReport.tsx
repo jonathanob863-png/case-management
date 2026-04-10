@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { SectionEditor } from "@/components/SectionEditor";
+import AiTimelinePanel from "@/components/AiTimelinePanel";
 import {
   Search, Plus, Trash2, Edit2, Save, ChevronRight, ChevronLeft,
   AlertTriangle, Clock, FileText, User, Brain, Wand2, Copy,
@@ -850,6 +851,20 @@ export default function InvestigationReport() {
             </div>
           )}
         </div>
+
+        {/* AI Timeline from Video / Images */}
+        <AiTimelinePanel
+          onInsertEntries={(entries) => {
+            const newEntries = entries.map(e => ({
+              id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+              timestamp: e.timestamp,
+              description: e.description,
+              source: e.source,
+            }));
+            setTimeline(prev => [...prev, ...newEntries]);
+            triggerAutoSave();
+          }}
+        />
 
         {/* Findings */}
         <SectionEditor

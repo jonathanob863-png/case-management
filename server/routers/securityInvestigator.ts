@@ -1653,6 +1653,35 @@ Report title: ${input.title}`,
       return events.slice(0, limit);
     }),
 
+  investigationTimeline: protectedProcedure
+    .input(z.object({ limit: z.number().optional().default(50) }))
+    .query(async ({ ctx, input }) => {
+      await ensureSecurityInvestigatorTables();
+      await ensureThreatReportTable();
+      await ensureStixTables();
+      const tid = ctx.user.tenantId ?? 1;
+      const lim = input.limit;
+
+      const iocLookups = await rawQuery<any>(
+        `SELECT * FROM ioc_lookups WHERE tenantId = ? ORDER BY createdAt DESC LIMIT ?`,
+        [tid, lim]
+      );
+      const threatReports = await rawQuery<any>(
+        `SELECT * FROM threat_reports WHERE tenantId = ? ORDER BY createdAt DESC LIMIT ?`,
+        [tid, lim]
+      );
+
+      let feedAlerts: any[] = [];
+      try {
+        feedAlerts = await rawQuery<any>(
+          `SELECT * FROM stix_feed_alerts WHERE tenantId = ? ORDER BY createdAt DESC LIMIT ?`,
+          [tid, lim]
+        );
+      } catch { /* table may not exist yet */ }
+
+      return { iocLookups, threatReports, feedAlerts };
+    }),
+
   timelineGetStats: protectedProcedure.query(async ({ ctx }) => {
     await ensureSecurityInvestigatorTables();
     await ensureThreatReportTable();
