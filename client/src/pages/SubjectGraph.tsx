@@ -133,6 +133,8 @@ export default function SubjectGraph() {
   });
 
   const slaConfigQuery = trpc.aiTimeline.getAlertSlaConfig.useQuery();
+  const roleQuery = trpc.aiTimeline.checkUserRole.useQuery();
+  const canEditSla = roleQuery.data?.canEditSlaConfig ?? false;
 
   useEffect(() => {
     if (slaConfigQuery.data && !slaLoaded) {
@@ -867,9 +869,15 @@ export default function SubjectGraph() {
               <div className="flex items-center gap-2 mb-3">
                 <Timer className="w-4 h-4 text-amber-400" />
                 <span className="text-sm font-medium">Escalation SLA Windows</span>
+                {!canEditSla && (
+                  <Badge variant="outline" className="text-[10px] text-muted-foreground border-muted-foreground/30 ml-auto">Read Only</Badge>
+                )}
+                {canEditSla && (
+                  <Badge variant="outline" className="text-[10px] text-emerald-400 border-emerald-400/30 ml-auto">Admin</Badge>
+                )}
               </div>
               <p className="text-xs text-muted-foreground mb-3">
-                Set the maximum time (in minutes) before unacknowledged alerts are auto-escalated.
+                {canEditSla ? "Set the maximum time (in minutes) before unacknowledged alerts are auto-escalated." : "SLA thresholds are configured by administrators. Contact your admin to modify these values."}
               </p>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -882,6 +890,7 @@ export default function SubjectGraph() {
                       value={slaCritical}
                       onChange={(e) => setSlaCritical(e.target.value)}
                       className="h-8 text-sm"
+                      disabled={!canEditSla}
                     />
                     <span className="text-xs text-muted-foreground">min</span>
                   </div>
@@ -896,6 +905,7 @@ export default function SubjectGraph() {
                       value={slaHigh}
                       onChange={(e) => setSlaHigh(e.target.value)}
                       className="h-8 text-sm"
+                      disabled={!canEditSla}
                     />
                     <span className="text-xs text-muted-foreground">min</span>
                   </div>
@@ -910,6 +920,7 @@ export default function SubjectGraph() {
                       value={slaMedium}
                       onChange={(e) => setSlaMedium(e.target.value)}
                       className="h-8 text-sm"
+                      disabled={!canEditSla}
                     />
                     <span className="text-xs text-muted-foreground">min</span>
                   </div>
@@ -924,28 +935,35 @@ export default function SubjectGraph() {
                       value={slaLow}
                       onChange={(e) => setSlaLow(e.target.value)}
                       className="h-8 text-sm"
+                      disabled={!canEditSla}
                     />
                     <span className="text-xs text-muted-foreground">min</span>
                   </div>
                 </div>
               </div>
-              <Button
-                size="sm"
-                className="w-full mt-3"
-                onClick={() => saveSlaConfig.mutate({
-                  critical: parseInt(slaCritical) || 30,
-                  high: parseInt(slaHigh) || 120,
-                  medium: parseInt(slaMedium) || 480,
-                  low: parseInt(slaLow) || 1440,
-                })}
-                disabled={saveSlaConfig.isPending}
-              >
-                {saveSlaConfig.isPending ? (
-                  <><Loader2 className="w-3 h-3 mr-1 animate-spin" /> Saving...</>
-                ) : (
-                  <><Settings className="w-3 h-3 mr-1" /> Save SLA Config</>
-                )}
-              </Button>
+              {canEditSla ? (
+                <Button
+                  size="sm"
+                  className="w-full mt-3"
+                  onClick={() => saveSlaConfig.mutate({
+                    critical: parseInt(slaCritical) || 30,
+                    high: parseInt(slaHigh) || 120,
+                    medium: parseInt(slaMedium) || 480,
+                    low: parseInt(slaLow) || 1440,
+                  })}
+                  disabled={saveSlaConfig.isPending}
+                >
+                  {saveSlaConfig.isPending ? (
+                    <><Loader2 className="w-3 h-3 mr-1 animate-spin" /> Saving...</>
+                  ) : (
+                    <><Settings className="w-3 h-3 mr-1" /> Save SLA Config</>
+                  )}
+                </Button>
+              ) : (
+                <div className="mt-3 text-center text-xs text-muted-foreground bg-muted/30 rounded-md py-2">
+                  <Shield className="w-3 h-3 inline mr-1" /> Only admins and managers can modify SLA thresholds
+                </div>
+              )}
             </div>
           </div>
           <DialogFooter>

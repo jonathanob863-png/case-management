@@ -31,6 +31,9 @@ export default function SlaBreachDashboard() {
   const dashboardQuery = trpc.aiTimeline.getSlaBreachDashboard.useQuery(undefined, {
     refetchInterval: 30000, // Auto-refresh every 30s
   });
+  const roleQuery = trpc.aiTimeline.checkUserRole.useQuery();
+  const userRole = roleQuery.data?.role ?? "user";
+  const canEditSla = roleQuery.data?.canEditSlaConfig ?? false;
 
   const data = dashboardQuery.data;
 
@@ -65,6 +68,9 @@ export default function SlaBreachDashboard() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <Badge variant="outline" className={`text-xs ${canEditSla ? "text-emerald-400 border-emerald-400/30" : "text-muted-foreground border-muted-foreground/30"}`}>
+            <Shield className="w-3 h-3 mr-1" /> {canEditSla ? "Admin" : "Read Only"}
+          </Badge>
           <Badge variant="outline" className="text-xs">
             <Timer className="w-3 h-3 mr-1" /> Auto-refresh 30s
           </Badge>

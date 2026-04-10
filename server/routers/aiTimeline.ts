@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { protectedProcedure, router } from "../_core/trpc";
+import { protectedProcedure, adminProcedure, router } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import { storagePut } from "../storage";
 import { rawQuery, rawExecute } from "../rawDb";
@@ -1746,7 +1746,7 @@ Return ONLY valid JSON matching this schema.`;
   // ═══════════════════════════════════════════════════════════════════════════
 
   /** Save SLA configuration per severity level */
-  saveAlertSlaConfig: protectedProcedure
+  saveAlertSlaConfig: adminProcedure
     .input(z.object({
       critical: z.number().min(1).max(10080), // minutes, max 7 days
       high: z.number().min(1).max(10080),
@@ -2268,5 +2268,71 @@ Return ONLY valid JSON matching this schema.`;
       } catch {
         return { period: { from: "N/A", to: "N/A" }, summary: { totalRuns: 0, scheduledRuns: 0, manualRuns: 0, totalChecked: 0, totalPassed: 0, totalFailed: 0, totalMissing: 0, passRate: "N/A", uniqueTamperedCount: 0, uniqueTamperedIds: [] }, runs: [], generatedAt: new Date().toISOString() };
       }
+    }),
+
+  // ─── Feature: Template Version Diff Viewer ───────────────────────────────
+
+  /** Compare two template versions field-by-field */
+  compareTemplateVersions: protectedProcedure
+    .input(z.object({
+      templateId: z.number(),
+      versionIdA: z.number(), // older version
+      versionIdB: z.number(), // newer version
+    }))
+    .query(async ({ input }) => {
+      const DIFF_FIELDS = [
+        { key: "name", label: "Template Name" },
+        { key: "description", label: "Description" },
+        { key: "riskLevel", label: "Risk Level" },
+        { key: "icon", label: "Icon" },
+        { key: "projectName", label: "Project Name" },
+        { key: "processingDescription", label: "Processing Description" },
+        { key: "dataControllerName", label: "Data Controller" },
+        { key: "dpoName", label: "DPO Name" },
+        { key: "dpoEmail", label: "DPO Email" },
+      ];
+
+      // Fetch both versions
+      const [versionsA, versionsB] = await Promise.all([
+        rawQuery<any>(`SELECT * FROM dpia_template_versions WHERE id = ? AND templateId = ?`, [input.versionIdA, input.templateId]),
+        rawQuery<any>(`SELECT * FROM dpia_template_versions WHERE id = ? AND templateId = ?`, [input.versionIdB, input.templateId]),
+      ]);
+
+      if (versionsA.length === 0 || versionsB.length === 0) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "One or both versions not found" });
+      }
+
+      const a = versionsA[0];
+      const b = versionsB[0];
+
+      const diffs = DIFF_FIELDS.map(f => {
+        const valA = a[f.key] ?? "";
+        const valB = b[f.key] ?? "";
+        return {
+          field: f.label,
+          key: f.key,
+          valueA: String(valA),
+          valueB: String(valB),
+          changed: String(valA) !== String(valB),
+        };
+      });
+
+      return {
+        versionA: { id: a.id, versionNumber: a.versionNumber, changedByName: a.changedByName, createdAt: a.createdAt, changeSummary: a.changeSummary },
+        versionB: { id: b.id, versionNumber: b.versionNumber, changedByName: b.changedByName, createdAt: b.createdAt, changeSummary: b.changeSummary },
+        diffs,
+        totalFields: DIFF_FIELDS.length,
+        changedFields: diffs.filter(d => d.changed).length,
+      };
+    }),
+
+  /** Check if current user has admin role (for RBAC gating on frontend) */
+  checkUserRole: protectedProcedure
+    .query(async ({ ctx }) => {
+      return {
+        role: ctx.user.role ?? "user",
+        isAdmin: ctx.user.role === "admin",
+        canEditSlaConfig: ctx.user.role === "admin" || ctx.user.role === "manager",
+      };
     }),
 });

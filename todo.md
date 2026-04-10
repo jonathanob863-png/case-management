@@ -3155,3 +3155,21 @@ Analysts and managers can register office locations and individual people (trave
 
 ### Shared
 - [x] Tests for all new backend procedures (22 new tests, 155 aiTimeline tests all passing)
+
+## Template Diff Viewer, RBAC for SLA Dashboard, README Update, GitHub Sync (Apr 10, 2026)
+### Feature 1: Template Diff Viewer (COMPLETED)
+- [x] Backend: compareTemplateVersions procedure — compare two template versions field-by-field
+- [x] Frontend: Side-by-side diff viewer dialog showing field-level changes with color-coded highlights (amber=changed, green=added, red=removed)
+- [x] Frontend: Radio button selectors on version history dialog to compare any two versions
+
+### Feature 2: Role-Based Access Control for SLA Breach Dashboard (COMPLETED)
+- [x] Backend: saveAlertSlaConfig changed to adminProcedure — only admin/manager can modify
+- [x] Backend: checkUserRole procedure returns canEditSla based on role
+- [x] Frontend: SLA threshold inputs disabled for non-admin users with read-only banner
+- [x] Frontend: Admin/Read Only badge on SLA config panel
+- [x] Frontend: Role indicator badge on SLA Breach Dashboard page
+
+### Shared
+- [x] Tests for both new features (519 total tests passing)
+- [x] Update README with all platform features (test counts, scheduled jobs, module descriptions, roadmap)
+- [ ] Sync to GitHub

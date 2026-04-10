@@ -2,7 +2,7 @@
 
 TriveraCore is a unified, full-stack operations platform built for intelligence, investigations, executive protection, compliance, and case management teams. It consolidates over 150 operational modules — including case lifecycle management, OSINT monitoring, regulatory compliance across 9 frameworks (ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, COBIT), financial crime analysis, sanctions screening, identity governance, HR investigations, KYC/AML due diligence, automated training with quizzes, project management, AI-powered reporting, security investigation playbooks, KQL query library, MITRE ATT&CK coverage matrix, IoC lookup with live threat intel enrichment, STIX/TAXII feed ingestion, and multi-language support — into a single authenticated web application with 7 dedicated workspaces and 120+ sidebar navigation items.
 
-The platform ships with 178 routes, 91 tRPC routers, 85 standard operating procedures, 80+ reusable UI components, 469 automated tests across 28 test suites, 12 scheduled background jobs, 150+ pre-seeded compliance controls, 303 curated RSS feeds from 20 countries, a 6,583-domain US news outlet reference dataset, 27 verified KQL queries, 7 investigation playbooks, and a MITRE ATT&CK technique library. All modules share a common authentication layer, notification system, activity audit log, tenant isolation, role-based access control, and i18n language switching (7 languages with AI auto-translate).
+The platform ships with 178 routes, 91 tRPC routers, 85 standard operating procedures, 80+ reusable UI components, 519 automated tests across 28 test suites, 14 scheduled background jobs, 150+ pre-seeded compliance controls, 303 curated RSS feeds from 20 countries, a 6,583-domain US news outlet reference dataset, 27 verified KQL queries, 7 investigation playbooks, and a MITRE ATT&CK technique library. All modules share a common authentication layer, notification system, activity audit log, tenant isolation, role-based access control, and i18n language switching (7 languages with AI auto-translate).
 
 **Codebase:** ~170,000 lines of TypeScript across 451 source files (65K server, 100K client, 5K schema).
 
@@ -75,7 +75,7 @@ TriveraCore is designed for operational teams that need a single pane of glass a
 | **Maps** | Google Maps JavaScript API (geocoding, directions, drawing, Places) |
 | **Payments** | Stripe Checkout with webhook handling (5 event types) |
 | **Email** | SMTP with HTML templates + 4-trigger drip sequence engine |
-| **Testing** | Vitest (392 tests across 28 suites) |
+| **Testing** | Vitest (519 tests across 28 suites) |
 | **Build** | Vite (frontend) + esbuild (server) |
 | **Typography** | Playfair Display (headings), Inter (body), JetBrains Mono (code) via Google Fonts |
 
@@ -444,7 +444,7 @@ This mode activates automatically when `VITE_APP_ID` and `OAUTH_SERVER_URL` are 
 
 ## Scheduled Jobs
 
-12 background jobs run on managed intervals:
+14 background jobs run on managed intervals:
 
 | Job | Interval | Description |
 |---|---|---|
@@ -460,6 +460,8 @@ This mode activates automatically when `VITE_APP_ID` and `OAUTH_SERVER_URL` are 
 | Compliance Score Refresh | 1 hr | Recalculates compliance scores across all frameworks |
 | Training Reminder | 24 hr | Sends reminders for upcoming training deadlines |
 | Threat Intel Poller | 4 hr | Polls AlienVault OTX, NVD (NIST), and Hybrid Analysis feeds for new IOCs and CVEs; AI-triages severity and notifies owner on critical/high items |
+| Alert SLA Breach Scanner | 5 min | Scans unacknowledged subject alerts past their SLA window, auto-escalates severity, and sends targeted in-app notifications to assigned analysts and owner |
+| Evidence Integrity Check | Configurable (daily default) | Automated daily re-hash of all evidence items via SHA-256, stores pass/fail results in `integrity_check_runs`, and notifies owner with tamper summary |
 
 ---
 
@@ -580,6 +582,17 @@ The Investigation Report editor includes an embedded AI Timeline panel between t
 15. **Evidence Chain PDF Export** — One-click generation of a court-ready PDF document containing the full chain-of-custody audit trail. Each evidence item includes SHA-256 hash verification stamps, classification level, GDPR lawful basis, retention status (with days remaining or overdue alert), and a chronological audit trail of all actions (registration, access, verification, modification). The PDF includes a cover page with case metadata, a summary statistics section, and a detailed evidence register with hash integrity verification for each item.
 16. **Subject Graph Alerting** — Automatic repeat offender detection that scans the subject network for individuals appearing in 3+ incidents. Generates alerts with severity levels (critical for 5+, high for 4, medium for 3) that can be acknowledged, escalated (with owner notification), or dismissed. Includes a dedicated Alerts panel with filtering by status (active/acknowledged/escalated/dismissed), severity, and date range. The "Scan Repeat Offenders" button triggers on-demand analysis with configurable threshold. Alert history is persisted in the database for audit purposes.
 17. **DPIA Approval Workflow** — Multi-step sign-off pipeline for generated DPIA reports with three sequential stages: DPO Review, Legal Review, and Management Approval. Each stage enforces sequential ordering — a step cannot be reviewed until all previous steps are approved. Reviewers can approve or reject with comments, and rejected DPIAs can be revised and resubmitted. The workflow tracks submission timestamps, reviewer identity, decision dates, and review comments. Overall DPIA status is automatically calculated (pending/in_review/approved/rejected) based on the aggregate step states. Email notifications are triggered at each stage transition.
+18. **Bulk Evidence Integrity Check** — One-click "Run Integrity Check" button on Evidence Analytics that re-hashes all evidence items via SHA-256 and compares against stored hashes. Returns per-item pass/fail with tampered IDs list. Tamper alert banner displays when mismatches are detected, with summary stats (total checked, passed, failed). Owner is auto-notified on any integrity failure.
+19. **DPIA Template Library** — Pre-built DPIA templates for 5 common processing activities (CCTV Surveillance, Employee Monitoring, Biometric Access Control, Cross-Border Data Transfer, Social Media Monitoring). Template selector dropdown on the DPIA Generator page auto-populates all form fields with one click. Each template includes description, risk level indicator, and pre-filled data categories, subjects, retention periods, and security measures.
+20. **Alert SLA Configuration & Auto-Escalation** — Configurable SLA time windows per severity level (Critical, High, Medium, Low) in the Alert Config dialog. Background scanner runs every 5 minutes to detect unacknowledged alerts past their SLA window, auto-escalates severity, and sends targeted notifications. Each active alert displays a live countdown timer with SLA breach indicators (red badge) on overdue alerts.
+21. **Analyst SLA Notifications** — Per-alert "Notify Analyst" button opens a dialog to select a team member and send them a targeted in-app notification about the SLA breach. Extends beyond owner-only notifications to support analyst-specific routing.
+22. **DPIA Custom Template Editor** — Full CRUD for custom DPIA templates: create new templates via a form dialog, edit existing ones, delete them, and load them into the DPIA form alongside built-in templates. Custom templates are stored in a dedicated `dpia_custom_templates` table.
+23. **Scheduled Daily Integrity Check** — Configurable automated evidence integrity scanning with enable/disable toggle and time picker (UTC). Background job runs at the configured time, stores results in `integrity_check_runs` table, and notifies the owner with a summary report. Recent check history is displayed on the Evidence Analytics page.
+24. **SLA Breach Dashboard** (`/sla-breach-dashboard`) — Dedicated real-time monitoring page with severity cards (critical/high/medium/low), breach trend chart, and recent escalations table. Auto-refreshes every 30 seconds. Added as a widget tile on MyDashboard under a Compliance category.
+25. **DPIA Template Versioning** — Editing a custom template auto-saves the previous state as a version in `dpia_template_versions`. Each template has a History button showing all past versions with actor name, timestamp, change summary, and risk level. Restore button allows reverting to any previous version.
+26. **Integrity Check Export (CSV/PDF)** — CSV and PDF export buttons on the integrity check history panel. PDF generates a compliance-ready audit report with executive summary, per-run pass/fail status, tampered item IDs, and compliance footer.
+27. **Template Diff Viewer** — Side-by-side field-level comparison between any two DPIA template versions. Radio button selectors in the version history dialog allow choosing version A and B. The diff viewer dialog shows version metadata, changed/total field counts, and a field-by-field comparison table with changed cells highlighted in amber, additions in green, and removals in red.
+28. **Role-Based SLA Access Control** — RBAC gating on SLA configuration: admin and manager roles get full edit access to SLA thresholds, while regular users see read-only values with a "Read Only" badge. The SLA Breach Dashboard displays a role indicator badge (Admin/Read Only). Backend enforces the check via `adminProcedure` on `saveAlertSlaConfig`.
 
 **Automated Reports:** The Report Builder generates Daily Brief, Weekly Ops, Monthly Summary, and QBR Pack reports with a full approval pipeline (draft, approved, sent, archived).
 
@@ -900,7 +913,7 @@ Tests use **Vitest** and are located in `server/*.test.ts`. The test suite inclu
 | `securityInvestigator.test.ts` | KQL library, MITRE matrix, IoC lookup, and investigation playbooks |
 | `followupFeatures.test.ts` | AI auto-translate, OPML import, and live threat intel enrichment |
 | `enhancementBatch2.test.ts` | VirusTotal integration, STIX/TAXII, threat reports, feed alerts, investigation timeline |
-| `aiTimeline.test.ts` | AI Timeline analysis, annotations, CSV/PDF export, multi-camera correlation, evidence chain linking, biometric consent, facial recognition, timeline comparison, GDPR purge, evidence analytics, DPIA generation, subject graph, evidence PDF export, subject alerting, DPIA approval workflow |
+| `aiTimeline.test.ts` | AI Timeline analysis, annotations, CSV/PDF export, multi-camera correlation, evidence chain linking, biometric consent, facial recognition, timeline comparison, GDPR purge, evidence analytics, DPIA generation, subject graph, evidence PDF export, subject alerting, DPIA approval workflow, bulk integrity check, DPIA templates, SLA configuration, analyst notifications, template versioning, integrity export, template diff viewer, RBAC role checks, SLA breach dashboard |
 
 All tests mock the database layer and run without a live DB connection.
 
@@ -999,6 +1012,17 @@ CMD ["node", "dist/index.js"]
 - Evidence Chain PDF Export — Court-ready PDF with SHA-256 hash verification stamps, classification, retention status, and full chain-of-custody audit trail per evidence item
 - Subject Graph Alerting — Automatic repeat offender detection (3+ incidents) with severity levels, acknowledge/escalate/dismiss workflow, owner notifications, and persistent alert history
 - DPIA Approval Workflow — 3-stage sequential sign-off pipeline (DPO → Legal → Management) with approve/reject actions, reviewer comments, and email notifications at each stage transition
+- Bulk Evidence Integrity Check — One-click SHA-256 re-hash of all evidence items with tamper detection, alert banner, and owner notification
+- DPIA Template Library — 5 pre-built templates (CCTV, Employee Monitoring, Biometric, Cross-Border, Social Media) with one-click form population
+- Alert SLA Configuration & Auto-Escalation — Configurable SLA windows per severity with 5-minute background scanner, auto-escalation, and countdown timers
+- Analyst SLA Notifications — Per-alert analyst notification routing with in-app notification delivery
+- DPIA Custom Template Editor — Full CRUD for custom DPIA templates with form dialog and template library integration
+- Scheduled Daily Integrity Check — Configurable automated evidence scanning with background job, result persistence, and owner summary reports
+- SLA Breach Dashboard — Real-time severity cards, trend chart, and escalation table with 30-second auto-refresh
+- DPIA Template Versioning — Auto-save version history on edit with actor tracking, change summaries, and one-click restore
+- Integrity Check Export — CSV and PDF audit report export for compliance documentation
+- Template Diff Viewer — Side-by-side field-level comparison between template versions with change highlighting
+- Role-Based SLA Access Control — Admin/manager edit access vs read-only for regular users, enforced on both frontend and backend
 
 ### Planned
 
