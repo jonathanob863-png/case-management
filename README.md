@@ -2,7 +2,7 @@
 
 TriveraCore is a unified, full-stack operations platform built for intelligence, investigations, executive protection, compliance, and case management teams. It consolidates over 150 operational modules — including case lifecycle management, OSINT monitoring, regulatory compliance across 9 frameworks (ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, COBIT), financial crime analysis, sanctions screening, identity governance, HR investigations, KYC/AML due diligence, automated training with quizzes, project management, AI-powered reporting, security investigation playbooks, KQL query library, MITRE ATT&CK coverage matrix, IoC lookup with live threat intel enrichment, STIX/TAXII feed ingestion, and multi-language support — into a single authenticated web application with 7 dedicated workspaces and 120+ sidebar navigation items.
 
-The platform ships with 178 routes, 91 tRPC routers, 85 standard operating procedures, 80+ reusable UI components, 519 automated tests across 28 test suites, 14 scheduled background jobs, 150+ pre-seeded compliance controls, 303 curated RSS feeds from 20 countries, a 6,583-domain US news outlet reference dataset, 27 verified KQL queries, 7 investigation playbooks, and a MITRE ATT&CK technique library. All modules share a common authentication layer, notification system, activity audit log, tenant isolation, role-based access control, and i18n language switching (7 languages with AI auto-translate).
+The platform ships with 178 routes, 91 tRPC routers, 85 standard operating procedures, 80+ reusable UI components, 539 automated tests across 28 test suites, 16 scheduled background jobs, 150+ pre-seeded compliance controls, 303 curated RSS feeds from 20 countries, a 6,583-domain US news outlet reference dataset, 27 verified KQL queries, 7 investigation playbooks, and a MITRE ATT&CK technique library. All modules share a common authentication layer, notification system, activity audit log, tenant isolation, role-based access control, and i18n language switching (7 languages with AI auto-translate).
 
 **Codebase:** ~170,000 lines of TypeScript across 451 source files (65K server, 100K client, 5K schema).
 
@@ -462,6 +462,8 @@ This mode activates automatically when `VITE_APP_ID` and `OAUTH_SERVER_URL` are 
 | Threat Intel Poller | 4 hr | Polls AlienVault OTX, NVD (NIST), and Hybrid Analysis feeds for new IOCs and CVEs; AI-triages severity and notifies owner on critical/high items |
 | Alert SLA Breach Scanner | 5 min | Scans unacknowledged subject alerts past their SLA window, auto-escalates severity, and sends targeted in-app notifications to assigned analysts and owner |
 | Evidence Integrity Check | Configurable (daily default) | Automated daily re-hash of all evidence items via SHA-256, stores pass/fail results in `integrity_check_runs`, and notifies owner with tamper summary |
+| Compliance Digest | 30 min poll (daily/weekly send) | Generates and sends compliance summaries (breach counts, DPIA status, integrity results, template changes) to owner on configured frequency |
+| Retention Archive | 60 min poll (daily archival) | Auto-archives audit events older than configurable retention period into `compliance_audit_archive`, notifies owner with archival summary |
 
 ---
 
@@ -698,6 +700,9 @@ TriveraCore's AI Timeline features process two categories of sensitive data that
 8. **Alert SLA Configuration** — Configurable escalation time windows per severity level with countdown timers, automatic breach detection, and analyst-targeted in-app notifications.
 9. **Compliance Audit Log Viewer** — Consolidated timeline aggregating integrity checks, SLA breaches, DPIA approvals, and template changes with event type filters, severity filters, date range picker, text search, pagination, and CSV export.
 10. **Role-Based SLA Access Control** — SLA threshold editing restricted to admin/manager roles; analysts see read-only views with role indicator badges.
+11. **Compliance Email Digest** — Configurable daily/weekly compliance summaries sent to owner including breach counts, pending DPIAs, integrity check results, and template changes.
+12. **Audit Log Detail Drawer** — Expandable event detail panel showing full metadata, related items, and navigation links to source pages (Evidence Analytics, DPIA Generator, Subject Graph).
+13. **Audit Log Retention & Archival** — Configurable retention policies with auto-archival of events older than N days, archive viewer with search and restore capability, and background job running daily.
 
 ---
 
@@ -895,7 +900,7 @@ Create a `.env` file in the project root with the variables below. See `server/_
 pnpm test
 ```
 
-Tests use **Vitest** and are located in `server/*.test.ts`. The test suite includes **469 tests across 28 test files**:
+Tests use **Vitest** and are located in `server/*.test.ts`. The test suite includes **539 tests across 28 test files**:
 
 | Test File | Coverage |
 |---|---|
@@ -1037,6 +1042,9 @@ CMD ["node", "dist/index.js"]
 - Template Diff Viewer — Side-by-side field-level comparison between template versions with change highlighting
 - Role-Based SLA Access Control — Admin/manager edit access vs read-only for regular users, enforced on both frontend and backend
 - Compliance Audit Log Viewer — Consolidated timeline aggregating integrity checks, SLA breaches, DPIA approvals, and template changes with event type filters, severity filters, date range picker, text search, pagination, and CSV export; accessible via /compliance-audit-log and MyDashboard widget
+- Compliance Email Digest — Configurable daily/weekly compliance summaries with breach counts, DPIA status, integrity results, and template changes; background job polls every 30 minutes and sends on configured frequency
+- Audit Log Detail Drawer — Expandable event detail panel with full metadata table, related items, and one-click navigation to source pages
+- Audit Log Retention & Archival — Configurable retention policies (N days), auto-archival background job, archive viewer with search and admin restore, and owner notification on archival runs
 
 ### Planned
 

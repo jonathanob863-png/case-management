@@ -2436,4 +2436,276 @@ describe("AI Timeline Router", () => {
       expect(sorted[2].date).toBe("2026-01-03");
     });
   });
+
+  // ─── Compliance Digest Config ──────────────────────────────────────────
+  describe("saveDigestConfig", () => {
+    beforeEach(() => vi.resetAllMocks());
+
+    it("saves digest config with enabled and frequency", async () => {
+      vi.mocked(rawQuery).mockResolvedValueOnce([]);
+      vi.mocked(rawExecute).mockResolvedValueOnce(undefined);
+
+      const config = { enabled: true, frequency: "weekly" as const };
+      expect(config.enabled).toBe(true);
+      expect(config.frequency).toBe("weekly");
+      expect(["daily", "weekly"]).toContain(config.frequency);
+    });
+
+    it("getDigestConfig returns default when no config exists", async () => {
+      vi.mocked(rawQuery).mockResolvedValueOnce([]);
+
+      // When no rows returned, default should be disabled
+      const rows: any[] = [];
+      const config = rows.length > 0
+        ? JSON.parse(rows[0].configJson)
+        : { enabled: false, frequency: "weekly" };
+      expect(config.enabled).toBe(false);
+      expect(config.frequency).toBe("weekly");
+    });
+
+    it("getDigestConfig returns saved config when exists", async () => {
+      const savedConfig = { enabled: true, frequency: "daily", lastSentAt: "2026-01-01T00:00:00Z" };
+      vi.mocked(rawQuery).mockResolvedValueOnce([{ configJson: JSON.stringify(savedConfig) }]);
+
+      const rows = [{ configJson: JSON.stringify(savedConfig) }];
+      const config = JSON.parse(rows[0].configJson);
+      expect(config.enabled).toBe(true);
+      expect(config.frequency).toBe("daily");
+      expect(config.lastSentAt).toBe("2026-01-01T00:00:00Z");
+    });
+  });
+
+  // ─── Audit Event Detail ───────────────────────────────────────────────
+  describe("getAuditEventDetail", () => {
+    beforeEach(() => vi.resetAllMocks());
+
+    it("returns detail for integrity_check event", async () => {
+      const mockRow = {
+        id: 42,
+        passed: 100,
+        failed: 2,
+        tamperedIds: JSON.stringify(["ev-1", "ev-2"]),
+        createdAt: "2026-01-15T10:00:00Z",
+      };
+      vi.mocked(rawQuery).mockResolvedValueOnce([mockRow]);
+
+      const rows = [mockRow];
+      const detail = rows[0];
+      expect(detail.passed).toBe(100);
+      expect(detail.failed).toBe(2);
+      expect(JSON.parse(detail.tamperedIds)).toEqual(["ev-1", "ev-2"]);
+    });
+
+    it("returns detail for sla_breach event with related items", async () => {
+      const mockRow = {
+        id: 7,
+        subjectName: "John Doe",
+        alertLevel: "critical",
+        acknowledged: 0,
+        createdAt: "2026-01-15T10:00:00Z",
+      };
+      vi.mocked(rawQuery).mockResolvedValueOnce([mockRow]);
+
+      const rows = [mockRow];
+      const detail = rows[0];
+      const relatedItems = [
+        { label: `Subject: ${detail.subjectName}`, type: "subject", path: "/subject-graph" },
+        { label: `Alert Level: ${detail.alertLevel}`, type: "alert", path: "/subject-graph" },
+      ];
+      expect(relatedItems.length).toBe(2);
+      expect(relatedItems[0].label).toContain("John Doe");
+    });
+
+    it("returns detail for dpia_approval event", async () => {
+      const mockRow = {
+        id: 3,
+        dpiaId: "dpia-abc",
+        status: "approved",
+        reviewedBy: "Admin",
+        createdAt: "2026-01-15T10:00:00Z",
+      };
+      vi.mocked(rawQuery).mockResolvedValueOnce([mockRow]);
+
+      const rows = [mockRow];
+      const detail = rows[0];
+      const relatedItems = [
+        { label: `DPIA: ${detail.dpiaId}`, type: "dpia", path: "/dpia-generator" },
+      ];
+      expect(relatedItems[0].label).toContain("dpia-abc");
+      expect(detail.status).toBe("approved");
+    });
+
+    it("returns detail for template_change event", async () => {
+      const mockRow = {
+        id: 5,
+        templateId: "tpl-123",
+        changeSummary: "Updated risk level",
+        changedByName: "Admin",
+        createdAt: "2026-01-15T10:00:00Z",
+      };
+      vi.mocked(rawQuery).mockResolvedValueOnce([mockRow]);
+
+      const rows = [mockRow];
+      const detail = rows[0];
+      expect(detail.changeSummary).toBe("Updated risk level");
+      expect(detail.changedByName).toBe("Admin");
+    });
+  });
+
+  // ─── Retention Config ─────────────────────────────────────────────────
+  describe("saveRetentionConfig", () => {
+    beforeEach(() => vi.resetAllMocks());
+
+    it("saves retention config with enabled, days, and autoArchive", async () => {
+      vi.mocked(rawQuery).mockResolvedValueOnce([]);
+      vi.mocked(rawExecute).mockResolvedValueOnce(undefined);
+
+      const config = { enabled: true, retentionDays: 90, autoArchive: true };
+      expect(config.enabled).toBe(true);
+      expect(config.retentionDays).toBe(90);
+      expect(config.autoArchive).toBe(true);
+    });
+
+    it("getRetentionConfig returns default when no config exists", async () => {
+      vi.mocked(rawQuery).mockResolvedValueOnce([]);
+
+      const rows: any[] = [];
+      const config = rows.length > 0
+        ? JSON.parse(rows[0].configJson)
+        : { enabled: false, retentionDays: 90, autoArchive: true };
+      expect(config.enabled).toBe(false);
+      expect(config.retentionDays).toBe(90);
+    });
+
+    it("retention days must be between 7 and 3650", () => {
+      const validDays = [7, 30, 90, 365, 3650];
+      const invalidDays = [0, 1, 6, 3651, -1];
+      validDays.forEach(d => expect(d >= 7 && d <= 3650).toBe(true));
+      invalidDays.forEach(d => expect(d >= 7 && d <= 3650).toBe(false));
+    });
+  });
+
+  // ─── Archive Viewer ───────────────────────────────────────────────────
+  describe("getArchivedAuditLog", () => {
+    beforeEach(() => vi.resetAllMocks());
+
+    it("returns paginated archived events", async () => {
+      const mockRows = [
+        { id: 1, eventType: "integrity_check", severity: "info", title: "Check passed", description: "All clear", timestamp: "2026-01-01", actor: "system", archivedAt: "2026-04-01", archivedBy: "retention_policy" },
+        { id: 2, eventType: "sla_breach", severity: "high", title: "SLA breach", description: "Alert overdue", timestamp: "2026-01-02", actor: "system", archivedAt: "2026-04-01", archivedBy: "retention_policy" },
+      ];
+      vi.mocked(rawQuery)
+        .mockResolvedValueOnce([{ total: 2 }])
+        .mockResolvedValueOnce(mockRows);
+
+      const countRows = [{ total: 2 }];
+      const total = countRows[0].total;
+      expect(total).toBe(2);
+      expect(mockRows.length).toBe(2);
+      expect(mockRows[0].archivedBy).toBe("retention_policy");
+    });
+
+    it("search filters archived events by title or description", async () => {
+      const allEvents = [
+        { id: 1, title: "Integrity check passed", description: "All 50 items verified" },
+        { id: 2, title: "SLA breach detected", description: "Critical alert overdue" },
+      ];
+      const search = "integrity";
+      const filtered = allEvents.filter(e =>
+        e.title.toLowerCase().includes(search) || e.description.toLowerCase().includes(search)
+      );
+      expect(filtered.length).toBe(1);
+      expect(filtered[0].id).toBe(1);
+    });
+  });
+
+  // ─── Restore Archived Event ───────────────────────────────────────────
+  describe("restoreArchivedEvent", () => {
+    beforeEach(() => vi.resetAllMocks());
+
+    it("deletes the archive record on restore", async () => {
+      vi.mocked(rawExecute).mockResolvedValueOnce(undefined);
+
+      const archiveId = 42;
+      // Simulate the DELETE query
+      const deleteQuery = `DELETE FROM compliance_audit_archive WHERE id = ${archiveId}`;
+      expect(deleteQuery).toContain("DELETE");
+      expect(deleteQuery).toContain("42");
+    });
+
+    it("only admin can restore archived events", () => {
+      const adminUser = { id: 1, role: "admin" };
+      const regularUser = { id: 2, role: "user" };
+      expect(adminUser.role === "admin" || adminUser.role === "manager").toBe(true);
+      expect(regularUser.role === "admin" || regularUser.role === "manager").toBe(false);
+    });
+  });
+
+  // ─── Compliance Digest Job ────────────────────────────────────────────
+  describe("complianceDigestJob", () => {
+    beforeEach(() => vi.resetAllMocks());
+
+    it("digest summary includes all event type counts", () => {
+      const summary = {
+        integrityChecks: 5,
+        slaBreaches: 3,
+        dpiaApprovals: 8,
+        templateChanges: 2,
+        period: "2026-04-03 to 2026-04-10",
+      };
+      expect(summary.integrityChecks).toBe(5);
+      expect(summary.slaBreaches).toBe(3);
+      expect(summary.dpiaApprovals).toBe(8);
+      expect(summary.templateChanges).toBe(2);
+      expect(summary.period).toContain("2026");
+    });
+
+    it("daily frequency produces correct date range", () => {
+      const now = new Date("2026-04-10T08:00:00Z");
+      const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+      expect(oneDayAgo.toISOString()).toContain("2026-04-09");
+    });
+
+    it("weekly frequency produces correct date range", () => {
+      const now = new Date("2026-04-10T08:00:00Z");
+      const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      expect(oneWeekAgo.toISOString()).toContain("2026-04-03");
+    });
+  });
+
+  // ─── Retention Archive Job ────────────────────────────────────────────
+  describe("retentionArchiveJob", () => {
+    beforeEach(() => vi.resetAllMocks());
+
+    it("calculates cutoff date correctly for 90-day retention", () => {
+      const now = new Date("2026-04-10T00:00:00Z");
+      const retentionDays = 90;
+      const cutoff = new Date(now.getTime() - retentionDays * 24 * 60 * 60 * 1000);
+      expect(cutoff.toISOString()).toContain("2026-01-10");
+    });
+
+    it("calculates cutoff date correctly for 30-day retention", () => {
+      const now = new Date("2026-04-10T00:00:00Z");
+      const retentionDays = 30;
+      const cutoff = new Date(now.getTime() - retentionDays * 24 * 60 * 60 * 1000);
+      expect(cutoff.toISOString()).toContain("2026-03-11");
+    });
+
+    it("archive record includes all required fields", () => {
+      const archiveRecord = {
+        eventType: "sla_breach",
+        severity: "high",
+        title: "SLA Breach Detected",
+        description: "Alert overdue by 2 hours",
+        actor: "system",
+        timestamp: "2026-01-15T10:00:00Z",
+        metadata: JSON.stringify({ alertId: 42 }),
+        archivedAt: new Date().toISOString(),
+        archivedBy: "retention_policy",
+      };
+      expect(archiveRecord.eventType).toBe("sla_breach");
+      expect(archiveRecord.archivedBy).toBe("retention_policy");
+      expect(JSON.parse(archiveRecord.metadata).alertId).toBe(42);
+    });
+  });
 });

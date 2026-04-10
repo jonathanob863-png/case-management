@@ -3098,7 +3098,7 @@ Analysts and managers can register office locations and individual people (trave
 ### Shared
 - [x] Tests for all new backend procedures (13 new tests added)
 - [x] SLA Breach Background Job — auto-escalation scanner runs every 5 minutes
-- [ ] Update README with new features
+- [x] Update README with new features
 - [ ] Sync to GitHub
 
 ## Analyst SLA Notifications, DPIA Template Editor, Scheduled Integrity Checks (Apr 10, 2026)
@@ -3189,3 +3189,33 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Frontend: Route added and Compliance Audit Log widget on MyDashboard
 - [x] Tests for the audit log procedure (519 total tests passing)
 - [x] Fixed SQL column references (category → sourceType, title → description) in evidence_chain queries
+
+## Compliance Digest, Audit Detail Drawer, Retention Policies (Apr 10, 2026)
+
+### Feature 1: Scheduled Compliance Email Digest (COMPLETED)
+- [x] Backend: DB table compliance_digest_config — frequency, enabled flag, lastSentAt
+- [x] Backend: saveDigestConfig / getDigestConfig procedures
+- [x] Backend: Background job (complianceDigestJob) runs hourly, sends daily/weekly summaries via notifyOwner
+- [x] Backend: Digest content includes breach counts, pending DPIAs, integrity check results, template changes
+- [x] Frontend: Digest configuration panel on Compliance Audit Log page (frequency selector, enable/disable toggle)
+
+### Feature 2: Audit Log Detail Drawer (COMPLETED)
+- [x] Backend: getAuditEventDetail procedure — returns full metadata, related items, and navigation links per event type
+- [x] Frontend: Expandable detail drawer on each audit log event showing full metadata
+- [x] Frontend: Related items section with links to source evidence, DPIA, or alert
+- [x] Frontend: Navigation buttons to jump to the specific page (Evidence Analytics, DPIA Generator, Subject Graph)
+- [x] Frontend: Metadata table with all fields from the event's metadata object
+
+### Feature 3: Audit Log Retention & Archival (COMPLETED)
+- [x] Backend: DB table compliance_audit_archive with full event metadata
+- [x] Backend: saveRetentionConfig / getRetentionConfig procedures
+- [x] Backend: Background job (retentionArchiveJob) runs daily at 03:00 UTC for auto-archival
+- [x] Backend: getArchivedAuditLog procedure with pagination and search
+- [x] Backend: restoreArchivedEvent procedure for admin restore
+- [x] Frontend: Retention config panel on Compliance Audit Log page (retention days, auto-archive toggle)
+- [x] Frontend: Archive viewer tab showing archived events with restore and search
+
+### Shared
+- [x] Tests for all new backend procedures (539 total tests passing, 28 test files)
+- [x] Background jobs: complianceDigestJob (hourly) + retentionArchiveJob (daily at 03:00 UTC)
+- [x] Update README with new features

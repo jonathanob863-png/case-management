@@ -329,6 +329,16 @@ async function gracefulShutdown(signal: string) {
     const { stopIntegrityCheckJob } = await import('../integrityCheckJob.js');
     stopIntegrityCheckJob();
   } catch { /* ignore */ }
+  // 2d. Stop compliance digest job
+  try {
+    const { stopComplianceDigestJob } = await import('../complianceDigestJob.js');
+    stopComplianceDigestJob();
+  } catch { /* ignore */ }
+  // 2e. Stop retention archive job
+  try {
+    const { stopRetentionArchiveJob } = await import('../retentionArchiveJob.js');
+    stopRetentionArchiveJob();
+  } catch { /* ignore */ }
   // 3. Stop email drip processor
   try { stopDripProcessor(); } catch { /* ignore */ }
   // 4. Stop all cron jobs
@@ -508,6 +518,16 @@ import("../slaBreachJob.js").then(({ startSlaBreachJob }) => {
 import("../integrityCheckJob.js").then(({ startIntegrityCheckJob }) => {
   startIntegrityCheckJob();
 }).catch((e: any) => console.error('[IntegrityCheck] Job import error:', e?.message));
+
+// ─── Compliance Digest Job ─────────────────────────────────────────────────
+import("../complianceDigestJob.js").then(({ startComplianceDigestJob }) => {
+  startComplianceDigestJob();
+}).catch((e: any) => console.error('[ComplianceDigest] Job import error:', e?.message));
+
+// ─── Retention Archive Job ─────────────────────────────────────────────────
+import("../retentionArchiveJob.js").then(({ startRetentionArchiveJob }) => {
+  startRetentionArchiveJob();
+}).catch((e: any) => console.error('[RetentionArchive] Job import error:', e?.message));
 
 // ─── Scheduled Jobs ──────────────────────────────────────────────────────────
 

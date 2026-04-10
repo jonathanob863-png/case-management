@@ -2489,4 +2489,202 @@ Return ONLY valid JSON matching this schema.`;
         stats,
       };
     }),
+
+  // ── Compliance Digest Config ──────────────────────────────────────
+  getDigestConfig: protectedProcedure.query(async () => {
+    const rows = await rawQuery<any>("SELECT * FROM compliance_digest_config LIMIT 1");
+    if (rows.length === 0) return { enabled: false, frequency: "weekly", lastSentAt: null };
+    const row = rows[0];
+    return { enabled: !!row.enabled, frequency: row.frequency ?? "weekly", lastSentAt: row.lastSentAt };
+  }),
+
+  saveDigestConfig: adminProcedure
+    .input(z.object({
+      enabled: z.boolean(),
+      frequency: z.enum(["daily", "weekly"]),
+    }))
+    .mutation(async ({ input }) => {
+      const existing = await rawQuery<any>("SELECT id FROM compliance_digest_config LIMIT 1");
+      if (existing.length === 0) {
+        await rawExecute(
+          "INSERT INTO compliance_digest_config (enabled, frequency) VALUES (?, ?)",
+          [input.enabled ? 1 : 0, input.frequency]
+        );
+      } else {
+        await rawExecute(
+          "UPDATE compliance_digest_config SET enabled = ?, frequency = ? WHERE id = ?",
+          [input.enabled ? 1 : 0, input.frequency, existing[0].id]
+        );
+      }
+      return { success: true };
+    }),
+
+  // ── Retention Config ──────────────────────────────────────────────
+  getRetentionConfig: protectedProcedure.query(async () => {
+    const rows = await rawQuery<any>("SELECT * FROM compliance_retention_config LIMIT 1");
+    if (rows.length === 0) return { enabled: false, retentionDays: 90, autoArchive: true, lastRunAt: null };
+    const row = rows[0];
+    return { enabled: !!row.enabled, retentionDays: row.retentionDays ?? 90, autoArchive: !!row.autoArchive, lastRunAt: row.lastRunAt };
+  }),
+
+  saveRetentionConfig: adminProcedure
+    .input(z.object({
+      enabled: z.boolean(),
+      retentionDays: z.number().min(7).max(3650),
+      autoArchive: z.boolean(),
+    }))
+    .mutation(async ({ input }) => {
+      const existing = await rawQuery<any>("SELECT id FROM compliance_retention_config LIMIT 1");
+      if (existing.length === 0) {
+        await rawExecute(
+          "INSERT INTO compliance_retention_config (enabled, retentionDays, autoArchive) VALUES (?, ?, ?)",
+          [input.enabled ? 1 : 0, input.retentionDays, input.autoArchive ? 1 : 0]
+        );
+      } else {
+        await rawExecute(
+          "UPDATE compliance_retention_config SET enabled = ?, retentionDays = ?, autoArchive = ? WHERE id = ?",
+          [input.enabled ? 1 : 0, input.retentionDays, input.autoArchive ? 1 : 0, existing[0].id]
+        );
+      }
+      return { success: true };
+    }),
+
+  // ── Archive Viewer ────────────────────────────────────────────────
+  getArchivedAuditLog: protectedProcedure
+    .input(z.object({
+      eventTypes: z.array(z.enum(["integrity_check", "sla_breach", "dpia_approval", "template_change"])).optional(),
+      search: z.string().optional().default(""),
+      page: z.number().min(1).optional().default(1),
+      pageSize: z.number().min(10).max(100).optional().default(25),
+    }))
+    .query(async ({ input }) => {
+      let where = "WHERE 1=1";
+      const params: any[] = [];
+      if (input.eventTypes && input.eventTypes.length > 0) {
+        where += ` AND eventType IN (${input.eventTypes.map(() => "?").join(",")})`;
+        params.push(...input.eventTypes);
+      }
+      if (input.search && input.search.trim()) {
+        where += " AND (title LIKE ? OR description LIKE ? OR actor LIKE ?)";
+        const q = `%${input.search}%`;
+        params.push(q, q, q);
+      }
+
+      const countRows = await rawQuery<any>(`SELECT COUNT(*) as cnt FROM compliance_audit_archive ${where}`, params);
+      const total = countRows[0]?.cnt ?? 0;
+      const totalPages = Math.ceil(total / input.pageSize);
+      const offset = (input.page - 1) * input.pageSize;
+
+      const events = await rawQuery<any>(
+        `SELECT * FROM compliance_audit_archive ${where} ORDER BY eventTimestamp DESC LIMIT ? OFFSET ?`,
+        [...params, input.pageSize, offset]
+      );
+
+      return {
+        events: events.map((e: any) => ({
+          id: e.id,
+          originalId: e.originalId,
+          eventType: e.eventType,
+          severity: e.severity,
+          title: e.title,
+          description: e.description,
+          actor: e.actor,
+          timestamp: e.eventTimestamp,
+          metadata: typeof e.metadata === "string" ? JSON.parse(e.metadata) : (e.metadata ?? {}),
+          archivedAt: e.archivedAt,
+          archivedBy: e.archivedBy,
+        })),
+        pagination: { page: input.page, pageSize: input.pageSize, total, totalPages },
+      };
+    }),
+
+  // ── Manual Archive / Restore ──────────────────────────────────────
+  archiveAuditEvent: adminProcedure
+    .input(z.object({
+      originalId: z.string(),
+      eventType: z.string(),
+      severity: z.string(),
+      title: z.string(),
+      description: z.string(),
+      actor: z.string(),
+      timestamp: z.string(),
+      metadata: z.record(z.string(), z.any()).optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      await rawExecute(
+        `INSERT INTO compliance_audit_archive (originalId, eventType, severity, title, description, actor, eventTimestamp, metadata, archivedBy)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          input.originalId, input.eventType, input.severity, input.title,
+          input.description, input.actor, new Date(input.timestamp),
+          JSON.stringify(input.metadata ?? {}), ctx.user.name ?? "Manual",
+        ]
+      );
+      return { success: true };
+    }),
+
+  restoreArchivedEvent: adminProcedure
+    .input(z.object({ archiveId: z.number() }))
+    .mutation(async ({ input }) => {
+      await rawExecute("DELETE FROM compliance_audit_archive WHERE id = ?", [input.archiveId]);
+      return { success: true };
+    }),
+
+  // ── Get Audit Event Detail ────────────────────────────────────────
+  getAuditEventDetail: protectedProcedure
+    .input(z.object({
+      eventId: z.string(),
+      eventType: z.enum(["integrity_check", "sla_breach", "dpia_approval", "template_change"]),
+    }))
+    .query(async ({ input }) => {
+      let detail: any = null;
+      let relatedItems: Array<{ label: string; path: string; type: string }> = [];
+
+      if (input.eventType === "integrity_check") {
+        const numId = input.eventId.replace("ic-", "");
+        const rows = await rawQuery<any>("SELECT * FROM integrity_check_runs WHERE id = ?", [numId]);
+        if (rows.length > 0) {
+          detail = rows[0];
+          relatedItems.push({ label: "Evidence Analytics", path: "/evidence-analytics", type: "page" });
+          if (detail.tamperedIds) {
+            try {
+              const ids = JSON.parse(detail.tamperedIds);
+              if (Array.isArray(ids)) {
+                relatedItems.push({ label: `${ids.length} tampered evidence item(s)`, path: "/evidence-analytics", type: "evidence" });
+              }
+            } catch {}
+          }
+        }
+      } else if (input.eventType === "sla_breach") {
+        const numId = input.eventId.replace("sla-", "");
+        const rows = await rawQuery<any>("SELECT * FROM subject_alerts WHERE id = ?", [numId]);
+        if (rows.length > 0) {
+          detail = rows[0];
+          relatedItems.push({ label: "Subject Graph", path: "/subject-graph", type: "page" });
+          relatedItems.push({ label: `Subject: ${detail.subjectName}`, path: "/subject-graph", type: "subject" });
+        }
+      } else if (input.eventType === "dpia_approval") {
+        const numId = input.eventId.replace("dpia-", "");
+        const rows = await rawQuery<any>("SELECT * FROM dpia_approvals WHERE id = ?", [numId]);
+        if (rows.length > 0) {
+          detail = rows[0];
+          relatedItems.push({ label: "DPIA Generator", path: "/dpia-generator", type: "page" });
+          if (detail.dpiaId) {
+            relatedItems.push({ label: `DPIA #${detail.dpiaId}`, path: "/dpia-generator", type: "dpia" });
+          }
+        }
+      } else if (input.eventType === "template_change") {
+        const numId = input.eventId.replace("tv-", "");
+        const rows = await rawQuery<any>("SELECT * FROM dpia_template_versions WHERE id = ?", [numId]);
+        if (rows.length > 0) {
+          detail = rows[0];
+          relatedItems.push({ label: "DPIA Generator", path: "/dpia-generator", type: "page" });
+          if (detail.templateId) {
+            relatedItems.push({ label: `Template #${detail.templateId}`, path: "/dpia-generator", type: "template" });
+          }
+        }
+      }
+
+      return { detail, relatedItems };
+    }),
 });
