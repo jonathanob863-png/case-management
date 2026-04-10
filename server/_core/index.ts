@@ -624,6 +624,17 @@ managedInterval(async () => {
   }
 }, 5 * 60 * 1000); // Every 5 minutes
 
+// ─── Calendar Reminder Job (every 30 min) ─────────────────────────────────────────
+managedInterval(async () => {
+  try {
+    const { processCalendarReminders } = await import('../routers/aiTimeline.js');
+    const sent = await processCalendarReminders();
+    if (sent > 0) console.log(`[Calendar Reminders] Sent ${sent} reminder(s)`);
+  } catch (e: any) {
+    console.error('[Calendar Reminders] Error:', e?.message);
+  }
+}, 30 * 60 * 1000); // Every 30 minutes
+
 // ─── Scheduled Jobs ──────────────────────────────────────────────────────────
 
 /**

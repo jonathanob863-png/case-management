@@ -15,8 +15,11 @@ import {
   Link2,
   Copy,
   Check,
+  MessageSquare,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 
 const EVENT_COLORS: Record<string, { bg: string; text: string; border: string; dot: string; label: string }> = {
   dpia_review:      { bg: "bg-blue-50",   text: "text-blue-700",   border: "border-blue-200",  dot: "bg-blue-500",    label: "DPIA Review" },
@@ -321,6 +324,7 @@ export default function ComplianceCalendar() {
                                         </span>
                                       </Link>
                                     )}
+                                    <CalendarNoteEditor eventId={`${e.type}-${e.date}-${i}`} eventTitle={e.title} />
                                   </div>
                                 )}
                               </div>
@@ -341,6 +345,63 @@ export default function ComplianceCalendar() {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function CalendarNoteEditor({ eventId, eventTitle }: { eventId: string; eventTitle: string }) {
+  const [editing, setEditing] = useState(false);
+  const [note, setNote] = useState("");
+  const noteQuery = trpc.aiTimeline.getCalendarEventNote.useQuery({ eventId });
+  const saveNote = trpc.aiTimeline.saveCalendarEventNote.useMutation({
+    onSuccess: () => { toast.success("Note saved"); noteQuery.refetch(); setEditing(false); },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const existingNote = noteQuery.data?.note;
+
+  return (
+    <div className="mt-2 pt-2 border-t border-slate-700/50" onClick={(e) => e.stopPropagation()}>
+      <div className="flex items-center gap-1.5 mb-1">
+        <MessageSquare size={10} className="text-slate-500" />
+        <span className="text-[10px] text-slate-500 font-medium">Notes</span>
+        {!editing && (
+          <button
+            onClick={(e) => { e.stopPropagation(); setNote(existingNote || ""); setEditing(true); }}
+            className="text-[10px] text-indigo-400 hover:text-indigo-300 ml-auto"
+          >
+            {existingNote ? "Edit" : "Add note"}
+          </button>
+        )}
+      </div>
+      {editing ? (
+        <div onClick={(e) => e.stopPropagation()}>
+          <textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            className="w-full h-16 bg-slate-800 border border-slate-700 rounded p-1.5 text-[11px] text-slate-300 resize-y"
+            placeholder="Add a note about this event..."
+            autoFocus
+          />
+          <div className="flex gap-1.5 mt-1">
+            <button
+              onClick={(e) => { e.stopPropagation(); saveNote.mutate({ eventId, note, eventTitle }); }}
+              disabled={saveNote.isPending}
+              className="px-2 py-0.5 rounded text-[10px] bg-indigo-600 text-white hover:bg-indigo-500 disabled:opacity-50"
+            >
+              {saveNote.isPending ? "Saving..." : "Save"}
+            </button>
+            <button
+              onClick={(e) => { e.stopPropagation(); setEditing(false); }}
+              className="px-2 py-0.5 rounded text-[10px] bg-slate-700 text-slate-300 hover:bg-slate-600"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : existingNote ? (
+        <p className="text-[10px] text-slate-400 whitespace-pre-wrap">{existingNote}</p>
+      ) : null}
     </div>
   );
 }

@@ -810,6 +810,16 @@ function WebhookManagementPanel({ isAdmin }: { isAdmin: boolean }) {
   const [payloadInclude, setPayloadInclude] = useState<string[]>([]);
   const [payloadExclude, setPayloadExclude] = useState<string[]>([]);
   const [payloadMode, setPayloadMode] = useState<"all" | "include" | "exclude">("all");
+  // Alert threshold state
+  const [editThresholdId, setEditThresholdId] = useState<number | null>(null);
+  const [thresholdRate, setThresholdRate] = useState(20);
+  const [thresholdWindow, setThresholdWindow] = useState(60);
+  // Rate limit state
+  const [editRateLimitId, setEditRateLimitId] = useState<number | null>(null);
+  const [rateLimitMax, setRateLimitMax] = useState(60);
+  // Payload template state
+  const [editTemplateId, setEditTemplateId] = useState<number | null>(null);
+  const [templateText, setTemplateText] = useState("");
 
   const webhooksQuery = trpc.aiTimeline.listComplianceWebhooks.useQuery();
   const deliveriesQuery = trpc.aiTimeline.getWebhookDeliveries.useQuery(
@@ -882,6 +892,28 @@ function WebhookManagementPanel({ isAdmin }: { isAdmin: boolean }) {
     onError: (e) => toast.error(e.message),
   });
 
+  const updateAlertThreshold = trpc.aiTimeline.updateWebhookAlertThreshold.useMutation({
+    onSuccess: () => { toast.success("Alert threshold updated"); webhooksQuery.refetch(); setEditThresholdId(null); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const updateRateLimit = trpc.aiTimeline.updateWebhookRateLimit.useMutation({
+    onSuccess: () => { toast.success("Rate limit updated"); webhooksQuery.refetch(); setEditRateLimitId(null); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const updatePayloadTemplate = trpc.aiTimeline.updateWebhookPayloadTemplate.useMutation({
+    onSuccess: () => { toast.success("Payload template updated"); webhooksQuery.refetch(); setEditTemplateId(null); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const previewTemplate = trpc.aiTimeline.previewWebhookPayloadTemplate.useMutation();
+
+  const alertHistoryQuery = trpc.aiTimeline.getWebhookAlertHistory.useQuery(
+    { limit: 20 },
+    { enabled: false }
+  );
+
   const toggleEvent = (ev: string) => {
     setSelectedEvents(prev => prev.includes(ev) ? prev.filter(e => e !== ev) : [...prev, ev]);
   };
@@ -946,6 +978,9 @@ function WebhookManagementPanel({ isAdmin }: { isAdmin: boolean }) {
                         Created: {new Date(wh.createdAt).toLocaleString()}
                         {wh.secret ? " \u2022 HMAC signed" : ""}
                         {wh.payloadConfig ? " \u2022 Custom payload" : ""}
+                        {wh.alertThreshold ? ` \u2022 Alert at ${typeof wh.alertThreshold === "string" ? JSON.parse(wh.alertThreshold).failureRatePercent : wh.alertThreshold?.failureRatePercent}% fail` : ""}
+                        {wh.rateLimit ? ` \u2022 Rate: ${typeof wh.rateLimit === "string" ? JSON.parse(wh.rateLimit).maxPerMinute : wh.rateLimit?.maxPerMinute}/min` : ""}
+                        {wh.payloadTemplate ? " \u2022 Custom template" : ""}
                       </p>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
@@ -957,6 +992,51 @@ function WebhookManagementPanel({ isAdmin }: { isAdmin: boolean }) {
                       >
                         <History size={14} />
                       </Button>
+                      {isAdmin && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            if (editThresholdId === wh.id) { setEditThresholdId(null); return; }
+                            setEditThresholdId(wh.id);
+                            const at = typeof wh.alertThreshold === "string" ? JSON.parse(wh.alertThreshold || "null") : wh.alertThreshold;
+                            setThresholdRate(at?.failureRatePercent || 20);
+                            setThresholdWindow(at?.windowMinutes || 60);
+                          }}
+                          title="Alert threshold"
+                        >
+                          <AlertTriangle size={14} className={editThresholdId === wh.id ? "text-amber-400" : ""} />
+                        </Button>
+                      )}
+                      {isAdmin && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            if (editRateLimitId === wh.id) { setEditRateLimitId(null); return; }
+                            setEditRateLimitId(wh.id);
+                            const rl = typeof wh.rateLimit === "string" ? JSON.parse(wh.rateLimit || "null") : wh.rateLimit;
+                            setRateLimitMax(rl?.maxPerMinute || 60);
+                          }}
+                          title="Rate limit"
+                        >
+                          <Clock size={14} className={editRateLimitId === wh.id ? "text-blue-400" : ""} />
+                        </Button>
+                      )}
+                      {isAdmin && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            if (editTemplateId === wh.id) { setEditTemplateId(null); return; }
+                            setEditTemplateId(wh.id);
+                            setTemplateText(wh.payloadTemplate || "");
+                          }}
+                          title="Payload template"
+                        >
+                          <FileText size={14} className={editTemplateId === wh.id ? "text-emerald-400" : ""} />
+                        </Button>
+                      )}
                       {isAdmin && (
                         <Button
                           variant="ghost"
@@ -1059,6 +1139,91 @@ function WebhookManagementPanel({ isAdmin }: { isAdmin: boolean }) {
                         {updatePayloadConfig.isPending ? <Loader2 size={12} className="animate-spin mr-1" /> : null}
                         Save Payload Config
                       </Button>
+                    </div>
+                  )}
+
+                  {/* Alert Threshold Editor */}
+                  {editThresholdId === wh.id && (
+                    <div className="mt-3 border-t border-border pt-3">
+                      <h4 className="text-xs font-semibold mb-2 flex items-center gap-1">
+                        <AlertTriangle size={12} /> Alert Threshold
+                      </h4>
+                      <div className="grid grid-cols-2 gap-3 mb-2">
+                        <div>
+                          <Label className="text-[11px]">Failure Rate %</Label>
+                          <Input type="number" min={1} max={100} value={thresholdRate} onChange={e => setThresholdRate(Number(e.target.value))} className="mt-0.5 h-8 text-xs" />
+                        </div>
+                        <div>
+                          <Label className="text-[11px]">Window (minutes)</Label>
+                          <Input type="number" min={5} max={1440} value={thresholdWindow} onChange={e => setThresholdWindow(Number(e.target.value))} className="mt-0.5 h-8 text-xs" />
+                        </div>
+                      </div>
+                      <p className="text-[10px] text-muted-foreground mb-2">Notify when failure rate exceeds {thresholdRate}% within {thresholdWindow} minutes</p>
+                      <div className="flex gap-2">
+                        <Button size="sm" className="text-xs" onClick={() => updateAlertThreshold.mutate({ webhookId: wh.id, alertThreshold: { failureRatePercent: thresholdRate, windowMinutes: thresholdWindow } })} disabled={updateAlertThreshold.isPending}>
+                          {updateAlertThreshold.isPending ? <Loader2 size={12} className="animate-spin mr-1" /> : null} Save Threshold
+                        </Button>
+                        <Button size="sm" variant="outline" className="text-xs" onClick={() => updateAlertThreshold.mutate({ webhookId: wh.id, alertThreshold: null })} disabled={updateAlertThreshold.isPending}>
+                          Remove
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Rate Limit Editor */}
+                  {editRateLimitId === wh.id && (
+                    <div className="mt-3 border-t border-border pt-3">
+                      <h4 className="text-xs font-semibold mb-2 flex items-center gap-1">
+                        <Clock size={12} /> Rate Limit
+                      </h4>
+                      <div className="mb-2">
+                        <Label className="text-[11px]">Max Deliveries per Minute</Label>
+                        <Input type="number" min={1} max={1000} value={rateLimitMax} onChange={e => setRateLimitMax(Number(e.target.value))} className="mt-0.5 h-8 text-xs w-32" />
+                      </div>
+                      <p className="text-[10px] text-muted-foreground mb-2">Excess deliveries are queued for the next cycle</p>
+                      <div className="flex gap-2">
+                        <Button size="sm" className="text-xs" onClick={() => updateRateLimit.mutate({ webhookId: wh.id, rateLimit: { maxPerMinute: rateLimitMax } })} disabled={updateRateLimit.isPending}>
+                          {updateRateLimit.isPending ? <Loader2 size={12} className="animate-spin mr-1" /> : null} Save Rate Limit
+                        </Button>
+                        <Button size="sm" variant="outline" className="text-xs" onClick={() => updateRateLimit.mutate({ webhookId: wh.id, rateLimit: null })} disabled={updateRateLimit.isPending}>
+                          Remove
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Payload Template Editor */}
+                  {editTemplateId === wh.id && (
+                    <div className="mt-3 border-t border-border pt-3">
+                      <h4 className="text-xs font-semibold mb-2 flex items-center gap-1">
+                        <FileText size={12} /> Payload Template
+                      </h4>
+                      <p className="text-[10px] text-muted-foreground mb-2">
+                        Use Handlebars-style variables: {"{{event_type}}"}, {"{{severity}}"}, {"{{title}}"}, {"{{description}}"}, {"{{timestamp}}"}, {"{{source}}"}, {"{{metadata}}"}
+                      </p>
+                      <textarea
+                        value={templateText}
+                        onChange={e => setTemplateText(e.target.value)}
+                        className="w-full h-24 bg-muted/30 border border-border rounded p-2 text-xs font-mono text-foreground resize-y"
+                        placeholder='{"alert": "{{event_type}}", "level": "{{severity}}", "msg": "{{title}} - {{description}}"}'
+                      />
+                      {previewTemplate.data?.rendered && (
+                        <div className="bg-muted/20 rounded p-2 mt-2">
+                          <p className="text-[10px] text-muted-foreground mb-1">Preview:</p>
+                          <pre className="text-[10px] font-mono text-indigo-300 max-h-20 overflow-auto">{previewTemplate.data.rendered}</pre>
+                        </div>
+                      )}
+                      <div className="flex gap-2 mt-2">
+                        <Button size="sm" variant="outline" className="text-xs" onClick={() => previewTemplate.mutate({ template: templateText })} disabled={previewTemplate.isPending || !templateText}>
+                          {previewTemplate.isPending ? <Loader2 size={12} className="animate-spin mr-1" /> : <Eye size={12} className="mr-1" />} Preview
+                        </Button>
+                        <Button size="sm" className="text-xs" onClick={() => updatePayloadTemplate.mutate({ webhookId: wh.id, payloadTemplate: templateText || null })} disabled={updatePayloadTemplate.isPending}>
+                          {updatePayloadTemplate.isPending ? <Loader2 size={12} className="animate-spin mr-1" /> : null} Save Template
+                        </Button>
+                        <Button size="sm" variant="outline" className="text-xs" onClick={() => updatePayloadTemplate.mutate({ webhookId: wh.id, payloadTemplate: null })} disabled={updatePayloadTemplate.isPending}>
+                          Remove
+                        </Button>
+                      </div>
                     </div>
                   )}
 

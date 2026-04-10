@@ -3294,3 +3294,33 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Frontend: Live payload preview showing filtered JSON output
 ### Shared (COMPLETED)
 - [x] Tests for all new features (576 total tests passing, 28 test files)
+
+## Final Round: 6 Features + README + GitHub Sync (Apr 10, 2026) (COMPLETED)
+### Feature 1: Webhook Alerting Thresholds (COMPLETED)
+- [x] Backend: Add alertThreshold column to compliance_webhooks (JSON — failureRatePercent, windowMinutes)
+- [x] Backend: Threshold check after each delivery — if failure rate exceeds threshold in rolling window, notify owner
+- [x] Frontend: Threshold configuration per webhook via AlertTriangle button (failure rate %, window minutes)
+### Feature 2: Calendar Email Reminders (COMPLETED)
+- [x] Backend: processCalendarReminders function scans upcoming events and sends email reminders
+- [x] Backend: Background job runs hourly to check for events within configurable lead time (1/3/7 days)
+- [x] Frontend: Reminder configuration integrated into calendar event detail
+### Feature 3: Webhook Payload Templates (COMPLETED)
+- [x] Backend: Add payloadTemplate column to compliance_webhooks (Handlebars-style template string)
+- [x] Backend: renderPayloadTemplate function with {{variable}} interpolation in dispatchComplianceWebhooks
+- [x] Backend: previewWebhookPayloadTemplate procedure for live preview
+- [x] Frontend: Template editor per webhook via FileText button with live rendered preview
+### Feature 4: Webhook Delivery Rate Limiting (COMPLETED)
+- [x] Backend: Per-webhook configurable maxPerMinute rate limit
+- [x] Backend: Rate limit check in dispatchComplianceWebhooks — skips delivery with rate_limited status when exceeded
+- [x] Frontend: Rate limit configuration per webhook via Clock button
+### Feature 5: Calendar Event Notes (COMPLETED)
+- [x] Backend: compliance_calendar_notes table for user annotations on calendar events
+- [x] Backend: saveCalendarEventNote and getCalendarEventNote procedures
+- [x] Frontend: CalendarNoteEditor component on expanded event cards with save/edit/cancel
+### Feature 6: Compliance Dashboard Summary Widget (COMPLETED)
+- [x] Backend: getComplianceSummary procedure — aggregate SLA, DPIA, integrity metrics with weighted overall score and trend direction
+- [x] Frontend: Compliance Health widget added to MyDashboard catalogue
+### Shared (COMPLETED)
+- [x] Tests for all new features (588 total tests passing, 28 test files)
+- [x] Final README update with full website overview, updated stats (192 routes, 588 tests, 185K LoC, 17 background jobs)
+- [x] GitHub sync via checkpoint

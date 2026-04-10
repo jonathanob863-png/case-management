@@ -1,10 +1,10 @@
 # TriveraCore — Intelligence, Investigations & Audit Platform
 
-TriveraCore is a unified, full-stack operations platform built for intelligence, investigations, executive protection, compliance, and case management teams. It consolidates over 150 operational modules — including case lifecycle management, OSINT monitoring, regulatory compliance across 9 frameworks (ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, COBIT), financial crime analysis, sanctions screening, identity governance, HR investigations, KYC/AML due diligence, automated training with quizzes, project management, AI-powered reporting, security investigation playbooks, KQL query library, MITRE ATT&CK coverage matrix, IoC lookup with live threat intel enrichment, STIX/TAXII feed ingestion, and multi-language support — into a single authenticated web application with 7 dedicated workspaces and 120+ sidebar navigation items.
+TriveraCore is a unified, full-stack operations platform built for intelligence, investigations, executive protection, compliance, and case management teams. It consolidates over 160 operational modules — including case lifecycle management, OSINT monitoring, regulatory compliance across 9 frameworks (ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, COBIT), financial crime analysis, sanctions screening, identity governance, HR investigations, KYC/AML due diligence, automated training with quizzes, project management, AI-powered reporting, security investigation playbooks, KQL query library, MITRE ATT&CK coverage matrix, IoC lookup with live threat intel enrichment, STIX/TAXII feed ingestion, SIEM/SOAR webhook integrations, compliance scorecard PDF export, and multi-language support — into a single authenticated web application with 7 dedicated workspaces and 120+ sidebar navigation items.
 
-The platform ships with 178 routes, 91 tRPC routers, 85 standard operating procedures, 80+ reusable UI components, 539 automated tests across 28 test suites, 16 scheduled background jobs, 150+ pre-seeded compliance controls, 303 curated RSS feeds from 20 countries, a 6,583-domain US news outlet reference dataset, 27 verified KQL queries, 7 investigation playbooks, and a MITRE ATT&CK technique library. All modules share a common authentication layer, notification system, activity audit log, tenant isolation, role-based access control, and i18n language switching (7 languages with AI auto-translate).
+The platform ships with 192 routes, 91 tRPC routers, 85 standard operating procedures, 81 reusable UI components, 588 automated tests across 28 test suites, 17 scheduled background jobs, 150+ pre-seeded compliance controls, 303 curated RSS feeds from 20 countries, a 6,583-domain US news outlet reference dataset, 27 verified KQL queries, 7 investigation playbooks, and a MITRE ATT&CK technique library. All modules share a common authentication layer, notification system, activity audit log, tenant isolation, role-based access control, and i18n language switching (7 languages with AI auto-translate).
 
-**Codebase:** ~170,000 lines of TypeScript across 451 source files (65K server, 100K client, 5K schema).
+**Codebase:** ~185,000 lines of TypeScript across 460+ source files (70K server, 110K client, 5K schema).
 
 ---
 
@@ -1045,6 +1045,21 @@ CMD ["node", "dist/index.js"]
 - Compliance Email Digest — Configurable daily/weekly compliance summaries with breach counts, DPIA status, integrity results, and template changes; background job polls every 30 minutes and sends on configured frequency
 - Audit Log Detail Drawer — Expandable event detail panel with full metadata table, related items, and one-click navigation to source pages
 - Audit Log Retention & Archival — Configurable retention policies (N days), auto-archival background job, archive viewer with search and admin restore, and owner notification on archival runs
+- Compliance Scorecard PDF Export — Executive-ready PDF with weighted SLA (40%), DPIA (30%), and integrity (30%) scores, date range filtering, and one-click jsPDF generation
+- SIEM/SOAR Webhook Notifications — Full CRUD webhook subscription management with HMAC-SHA256 signed payloads, 6 event types (SLA breach, DPIA approval/rejection, integrity tamper, escalation, archival), test delivery, and delivery history log
+- Compliance Calendar — Monthly grid view of DPIA reviews, SLA deadlines, integrity checks, and digest schedules with color-coded markers, event type filters, and detail sidebar; accessible via /compliance-calendar
+- Live Webhook Dispatch — Webhooks fire automatically on SLA breach, integrity tamper, DPIA approval/rejection, 2nd-tier escalation, and archival events
+- Webhook Retry with Exponential Backoff — Failed deliveries retry at 1/5/30/120/720-minute intervals with auto-disable after 10 consecutive failures; background job runs every 2 minutes
+- iCal Calendar Export — RFC 5545 .ics file generation for Outlook/Google Calendar/Apple Calendar subscription with configurable lookahead and event type filtering
+- Webhook Delivery Dashboard — Chart.js visualisations of delivery success rate, daily trend, event type distribution, and per-webhook performance cards with date range filtering; accessible via /webhook-dashboard
+- Persistent iCal Subscription Feed — Express route at /api/compliance-calendar.ics for auto-updating calendar subscriptions with months and types query parameters
+- Webhook Payload Customisation — Per-subscription include/exclude field configuration with live JSON preview in both create and edit flows
+- Webhook Alerting Thresholds — Configurable failure rate percentage and rolling window per webhook with automatic owner notification when threshold is exceeded
+- Calendar Email Reminders — Background job (hourly) sends email reminders for upcoming DPIA reviews, SLA deadlines, and integrity checks within configurable lead time (1/3/7 days)
+- Webhook Payload Templates — Handlebars-style custom JSON templates per webhook with {{variable}} interpolation and live preview
+- Webhook Rate Limiting — Per-webhook configurable max deliveries per minute with automatic skip and rate_limited status logging
+- Calendar Event Notes — Per-user notes on calendar events with save/edit/retrieve via dedicated database table
+- Compliance Health Summary — Aggregated compliance health score (SLA 40%, DPIA 30%, integrity 30%) with trend direction and category breakdowns
 
 ### Planned
 
@@ -1053,7 +1068,6 @@ CMD ["node", "dist/index.js"]
 - **Dashboard Presets per Role** — Configurable default dashboard views for analysts vs managers
 - **Chart.js Visualisations in Reports** — WoW trend charts in weekly and monthly reports
 - **Mobile App** — React Native companion app for field analysts
-- **Webhook API** — Outbound webhooks for third-party integrations
 - **SSO Providers** — SAML 2.0 and OpenID Connect for enterprise SSO
 
 ---

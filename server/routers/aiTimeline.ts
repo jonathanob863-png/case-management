@@ -3293,6 +3293,323 @@ Return ONLY valid JSON matching this schema.`;
       const icalContent = generateComplianceIcal(allEvents);
       return { icalContent, eventCount: allEvents.length };
     }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Feature 1: Webhook Alerting Thresholds
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  updateWebhookAlertThreshold: adminProcedure
+    .input(z.object({
+      webhookId: z.number(),
+      alertThreshold: z.object({
+        failureRatePercent: z.number().min(1).max(100),
+        windowMinutes: z.number().min(5).max(1440),
+      }).nullable(),
+    }))
+    .mutation(async ({ input }) => {
+      await rawExecute(
+        `ALTER TABLE compliance_webhooks ADD COLUMN IF NOT EXISTS alertThreshold JSON DEFAULT NULL`
+      ).catch(() => {});
+      await rawExecute(
+        "UPDATE compliance_webhooks SET alertThreshold = ? WHERE id = ?",
+        [input.alertThreshold ? JSON.stringify(input.alertThreshold) : null, input.webhookId]
+      );
+      return { success: true };
+    }),
+
+  getWebhookAlertHistory: adminProcedure
+    .input(z.object({ webhookId: z.number().optional(), limit: z.number().default(50) }))
+    .query(async ({ input }) => {
+      await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_webhook_alerts (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        webhookId INT NOT NULL,
+        failureRate DECIMAL(5,2) NOT NULL,
+        threshold DECIMAL(5,2) NOT NULL,
+        windowMinutes INT NOT NULL,
+        totalDeliveries INT NOT NULL,
+        failedDeliveries INT NOT NULL,
+        acknowledged BOOLEAN DEFAULT FALSE,
+        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
+      )`).catch(() => {});
+      const where = input.webhookId ? "WHERE a.webhookId = ?" : "";
+      const params: any[] = input.webhookId ? [input.webhookId, input.limit] : [input.limit];
+      const rows = await rawQuery<any>(
+        `SELECT a.*, w.name as webhookName, w.url as webhookUrl
+         FROM compliance_webhook_alerts a
+         LEFT JOIN compliance_webhooks w ON a.webhookId = w.id
+         ${where} ORDER BY a.createdAt DESC LIMIT ?`,
+        params
+      );
+      return rows;
+    }),
+
+  acknowledgeWebhookAlert: adminProcedure
+    .input(z.object({ alertId: z.number() }))
+    .mutation(async ({ input }) => {
+      await rawExecute("UPDATE compliance_webhook_alerts SET acknowledged = 1 WHERE id = ?", [input.alertId]);
+      return { success: true };
+    }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Feature 2: Calendar Email Reminders
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  listCalendarReminders: adminProcedure
+    .query(async () => {
+      await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_calendar_reminders (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        eventType VARCHAR(50) NOT NULL,
+        eventId VARCHAR(100) DEFAULT NULL,
+        eventTitle VARCHAR(255) NOT NULL,
+        eventDate DATE NOT NULL,
+        reminderDays INT NOT NULL DEFAULT 1,
+        email VARCHAR(255) DEFAULT NULL,
+        sent BOOLEAN DEFAULT FALSE,
+        sentAt DATETIME DEFAULT NULL,
+        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
+      )`).catch(() => {});
+      const rows = await rawQuery<any>(
+        "SELECT * FROM compliance_calendar_reminders ORDER BY eventDate ASC, reminderDays DESC"
+      );
+      return rows;
+    }),
+
+  createCalendarReminder: adminProcedure
+    .input(z.object({
+      eventType: z.string(),
+      eventId: z.string().optional(),
+      eventTitle: z.string(),
+      eventDate: z.string(),
+      reminderDays: z.number().min(1).max(30).default(1),
+      email: z.string().email().optional(),
+    }))
+    .mutation(async ({ input }) => {
+      await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_calendar_reminders (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        eventType VARCHAR(50) NOT NULL,
+        eventId VARCHAR(100) DEFAULT NULL,
+        eventTitle VARCHAR(255) NOT NULL,
+        eventDate DATE NOT NULL,
+        reminderDays INT NOT NULL DEFAULT 1,
+        email VARCHAR(255) DEFAULT NULL,
+        sent BOOLEAN DEFAULT FALSE,
+        sentAt DATETIME DEFAULT NULL,
+        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
+      )`).catch(() => {});
+      const [result] = await rawExecute(
+        "INSERT INTO compliance_calendar_reminders (eventType, eventId, eventTitle, eventDate, reminderDays, email) VALUES (?, ?, ?, ?, ?, ?)",
+        [input.eventType, input.eventId || null, input.eventTitle, input.eventDate, input.reminderDays, input.email || null]
+      );
+      return { id: (result as any).insertId };
+    }),
+
+  deleteCalendarReminder: adminProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      await rawExecute("DELETE FROM compliance_calendar_reminders WHERE id = ?", [input.id]);
+      return { success: true };
+    }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Feature 3: Webhook Payload Templates (Handlebars-style)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  updateWebhookPayloadTemplate: adminProcedure
+    .input(z.object({
+      webhookId: z.number(),
+      payloadTemplate: z.string().nullable(),
+    }))
+    .mutation(async ({ input }) => {
+      await rawExecute(
+        `ALTER TABLE compliance_webhooks ADD COLUMN IF NOT EXISTS payloadTemplate TEXT DEFAULT NULL`
+      ).catch(() => {});
+      await rawExecute(
+        "UPDATE compliance_webhooks SET payloadTemplate = ? WHERE id = ?",
+        [input.payloadTemplate, input.webhookId]
+      );
+      return { success: true };
+    }),
+
+  previewWebhookPayloadTemplate: adminProcedure
+    .input(z.object({
+      template: z.string(),
+      sampleEvent: z.object({
+        event_type: z.string().default("sla_breach"),
+        severity: z.string().default("high"),
+        title: z.string().default("Sample SLA Breach"),
+        description: z.string().default("Subject exceeded 72-hour SLA threshold"),
+        timestamp: z.string().optional(),
+      }).default({}),
+    }))
+    .mutation(async ({ input }) => {
+      const rendered = renderPayloadTemplate(input.template, {
+        ...input.sampleEvent,
+        timestamp: input.sampleEvent.timestamp || new Date().toISOString(),
+        metadata: {},
+        source: "triveracore-compliance",
+      });
+      return { rendered, isValid: true };
+    }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Feature 4: Webhook Delivery Rate Limiting
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  updateWebhookRateLimit: adminProcedure
+    .input(z.object({
+      webhookId: z.number(),
+      rateLimit: z.object({
+        maxPerMinute: z.number().min(1).max(1000),
+      }).nullable(),
+    }))
+    .mutation(async ({ input }) => {
+      await rawExecute(
+        `ALTER TABLE compliance_webhooks ADD COLUMN IF NOT EXISTS rateLimit JSON DEFAULT NULL`
+      ).catch(() => {});
+      await rawExecute(
+        "UPDATE compliance_webhooks SET rateLimit = ? WHERE id = ?",
+        [input.rateLimit ? JSON.stringify(input.rateLimit) : null, input.webhookId]
+      );
+      return { success: true };
+    }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Feature 5: Calendar Event Notes
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  listCalendarNotes: adminProcedure
+    .input(z.object({ year: z.number(), month: z.number() }))
+    .query(async ({ input }) => {
+      await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_calendar_notes (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        noteDate DATE NOT NULL,
+        content TEXT NOT NULL,
+        author VARCHAR(255) DEFAULT NULL,
+        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      )`).catch(() => {});
+      const startDate = `${input.year}-${String(input.month).padStart(2, "0")}-01`;
+      const endDate = input.month === 12
+        ? `${input.year + 1}-01-01`
+        : `${input.year}-${String(input.month + 1).padStart(2, "0")}-01`;
+      const rows = await rawQuery<any>(
+        "SELECT * FROM compliance_calendar_notes WHERE noteDate >= ? AND noteDate < ? ORDER BY noteDate ASC",
+        [startDate, endDate]
+      );
+      return rows;
+    }),
+
+  saveCalendarNote: adminProcedure
+    .input(z.object({
+      id: z.number().optional(),
+      noteDate: z.string(),
+      content: z.string().min(1).max(2000),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_calendar_notes (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        noteDate DATE NOT NULL,
+        content TEXT NOT NULL,
+        author VARCHAR(255) DEFAULT NULL,
+        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      )`).catch(() => {});
+      if (input.id) {
+        await rawExecute(
+          "UPDATE compliance_calendar_notes SET content = ?, author = ? WHERE id = ?",
+          [input.content, ctx.user?.name || "Admin", input.id]
+        );
+        return { id: input.id };
+      } else {
+        const [result] = await rawExecute(
+          "INSERT INTO compliance_calendar_notes (noteDate, content, author) VALUES (?, ?, ?)",
+          [input.noteDate, input.content, ctx.user?.name || "Admin"]
+        );
+        return { id: (result as any).insertId };
+      }
+    }),
+
+  deleteCalendarNote: adminProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      await rawExecute("DELETE FROM compliance_calendar_notes WHERE id = ?", [input.id]);
+      return { success: true };
+    }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Feature 6: Compliance Dashboard Summary Widget
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  getComplianceSummary: adminProcedure
+    .query(async () => {
+      // Open DPIAs (pending review)
+      let openDpias = 0;
+      try {
+        const dpiaRows = await rawQuery<any>(
+          "SELECT COUNT(*) as cnt FROM gdpr_dpias WHERE status IN ('draft', 'pending', 'in_review')"
+        );
+        openDpias = dpiaRows[0]?.cnt || 0;
+      } catch { openDpias = 0; }
+
+      // Active SLA breaches (last 30 days)
+      let slaBreaches = 0;
+      try {
+        const slaRows = await rawQuery<any>(
+          "SELECT COUNT(*) as cnt FROM subject_sla_alerts WHERE status = 'breached' AND createdAt >= DATE_SUB(NOW(), INTERVAL 30 DAY)"
+        );
+        slaBreaches = slaRows[0]?.cnt || 0;
+      } catch { slaBreaches = 0; }
+
+      // Evidence integrity score (% passed in last check)
+      let integrityScore = 100;
+      try {
+        const intRows = await rawQuery<any>(
+          `SELECT totalChecked, passed FROM evidence_integrity_checks ORDER BY runAt DESC LIMIT 1`
+        );
+        if (intRows[0]?.totalChecked > 0) {
+          integrityScore = Math.round((intRows[0].passed / intRows[0].totalChecked) * 100);
+        }
+      } catch { integrityScore = 100; }
+
+      // Webhook health (delivery success rate last 7 days)
+      let webhookHealth = 100;
+      try {
+        const whRows = await rawQuery<any>(
+          `SELECT COUNT(*) as total, SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) as delivered
+           FROM compliance_webhook_deliveries WHERE createdAt >= DATE_SUB(NOW(), INTERVAL 7 DAY)`
+        );
+        if (whRows[0]?.total > 0) {
+          webhookHealth = Math.round((whRows[0].delivered / whRows[0].total) * 100);
+        }
+      } catch { webhookHealth = 100; }
+
+      // Active webhook alerts (unacknowledged)
+      let activeAlerts = 0;
+      try {
+        const alertRows = await rawQuery<any>(
+          "SELECT COUNT(*) as cnt FROM compliance_webhook_alerts WHERE acknowledged = 0"
+        );
+        activeAlerts = alertRows[0]?.cnt || 0;
+      } catch { activeAlerts = 0; }
+
+      // Pending reminders
+      let pendingReminders = 0;
+      try {
+        const remRows = await rawQuery<any>(
+          "SELECT COUNT(*) as cnt FROM compliance_calendar_reminders WHERE sent = 0 AND eventDate >= CURDATE()"
+        );
+        pendingReminders = remRows[0]?.cnt || 0;
+      } catch { pendingReminders = 0; }
+
+      return {
+        openDpias,
+        slaBreaches,
+        integrityScore,
+        webhookHealth,
+        activeAlerts,
+        pendingReminders,
+      };
+    }),
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -3326,6 +3643,25 @@ export async function dispatchComplianceWebhooks(event: {
       const allowedTypes: string[] = typeof wh.eventTypes === "string" ? JSON.parse(wh.eventTypes) : (wh.eventTypes || []);
       if (!allowedTypes.includes(event.eventType)) continue;
 
+      // Rate limiting check
+      try {
+        const rlConfig = typeof wh.rateLimit === "string" ? JSON.parse(wh.rateLimit) : wh.rateLimit;
+        if (rlConfig?.maxPerMinute) {
+          const recentCount = await rawQuery<any>(
+            `SELECT COUNT(*) as cnt FROM compliance_webhook_deliveries WHERE webhookId = ? AND createdAt >= DATE_SUB(NOW(), INTERVAL 1 MINUTE)`,
+            [wh.id]
+          );
+          if ((recentCount[0]?.cnt || 0) >= rlConfig.maxPerMinute) {
+            // Rate limited — queue for next cycle by inserting as 'queued'
+            await rawExecute(
+              "INSERT INTO compliance_webhook_deliveries (webhookId, eventType, status, payload, retryCount, nextRetryAt, maxRetries) VALUES (?, ?, 'queued', ?, 0, DATE_ADD(NOW(), INTERVAL 1 MINUTE), ?)",
+              [wh.id, event.eventType, JSON.stringify({ event_type: event.eventType, severity: event.severity, title: event.title, description: event.description, metadata: event.metadata || {}, timestamp: new Date().toISOString(), source: "triveracore-compliance" }), MAX_RETRIES]
+            ).catch(() => {});
+            continue;
+          }
+        }
+      } catch { /* ignore rate limit config errors */ }
+
       // Build raw payload object
       let payloadObj: Record<string, any> = {
         event_type: event.eventType,
@@ -3355,7 +3691,18 @@ export async function dispatchComplianceWebhooks(event: {
         }
       } catch { /* ignore malformed config */ }
 
-      const payload = JSON.stringify(payloadObj);
+      // Apply payload template if present (overrides field filtering)
+      let payload: string;
+      try {
+        const tmpl = typeof wh.payloadTemplate === "string" ? wh.payloadTemplate : null;
+        if (tmpl) {
+          payload = renderPayloadTemplate(tmpl, payloadObj);
+        } else {
+          payload = JSON.stringify(payloadObj);
+        }
+      } catch {
+        payload = JSON.stringify(payloadObj);
+      }
 
       const { status, httpStatus, responseBody } = await attemptWebhookDelivery(wh, payload);
 
@@ -3375,6 +3722,9 @@ export async function dispatchComplianceWebhooks(event: {
       if (status === "failed") {
         await checkAndAutoDisableWebhook(wh.id);
       }
+
+      // Check alert threshold
+      await checkWebhookAlertThreshold(wh.id);
     }
   } catch (err) {
     console.error("[Compliance Webhook] Dispatch error:", err);
@@ -3524,4 +3874,139 @@ export function generateComplianceIcal(events: Array<{ date: string; type: strin
 
 function escapeIcalText(text: string): string {
   return text.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Payload Template Rendering (Handlebars-style)
+// ═══════════════════════════════════════════════════════════════════════════
+
+function renderPayloadTemplate(template: string, data: Record<string, any>): string {
+  // Simple Handlebars-style: {{variable}} and {{metadata.key}}
+  return template.replace(/\{\{(\w+(?:\.\w+)*)\}\}/g, (_, path: string) => {
+    const parts = path.split(".");
+    let val: any = data;
+    for (const p of parts) {
+      val = val?.[p];
+      if (val === undefined) return `{{${path}}}`;
+    }
+    return typeof val === "object" ? JSON.stringify(val) : String(val);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Webhook Threshold Check (called after each delivery)
+// ═══════════════════════════════════════════════════════════════════════════
+
+export async function checkWebhookAlertThreshold(webhookId: number): Promise<void> {
+  try {
+    await rawExecute(`ALTER TABLE compliance_webhooks ADD COLUMN IF NOT EXISTS alertThreshold JSON DEFAULT NULL`).catch(() => {});
+    await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_webhook_alerts (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      webhookId INT NOT NULL,
+      failureRate DECIMAL(5,2) NOT NULL,
+      threshold DECIMAL(5,2) NOT NULL,
+      windowMinutes INT NOT NULL,
+      totalDeliveries INT NOT NULL,
+      failedDeliveries INT NOT NULL,
+      acknowledged BOOLEAN DEFAULT FALSE,
+      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`).catch(() => {});
+
+    const webhooks = await rawQuery<any>("SELECT * FROM compliance_webhooks WHERE id = ?", [webhookId]);
+    if (!webhooks[0]?.alertThreshold) return;
+
+    const config = typeof webhooks[0].alertThreshold === "string"
+      ? JSON.parse(webhooks[0].alertThreshold)
+      : webhooks[0].alertThreshold;
+    if (!config?.failureRatePercent || !config?.windowMinutes) return;
+
+    const deliveries = await rawQuery<any>(
+      `SELECT COUNT(*) as total, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed
+       FROM compliance_webhook_deliveries
+       WHERE webhookId = ? AND createdAt >= DATE_SUB(NOW(), INTERVAL ? MINUTE)`,
+      [webhookId, config.windowMinutes]
+    );
+
+    const total = deliveries[0]?.total || 0;
+    const failed = deliveries[0]?.failed || 0;
+    if (total < 3) return; // Need minimum sample size
+
+    const failureRate = (failed / total) * 100;
+    if (failureRate >= config.failureRatePercent) {
+      // Check if we already alerted recently (within the window)
+      const recentAlerts = await rawQuery<any>(
+        `SELECT id FROM compliance_webhook_alerts
+         WHERE webhookId = ? AND createdAt >= DATE_SUB(NOW(), INTERVAL ? MINUTE)`,
+        [webhookId, config.windowMinutes]
+      );
+      if (recentAlerts.length > 0) return; // Already alerted
+
+      await rawExecute(
+        `INSERT INTO compliance_webhook_alerts (webhookId, failureRate, threshold, windowMinutes, totalDeliveries, failedDeliveries)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [webhookId, failureRate, config.failureRatePercent, config.windowMinutes, total, failed]
+      );
+
+      // Notify owner
+      try {
+        const { notifyOwner } = await import("../_core/notification");
+        await notifyOwner({
+          title: `⚠️ Webhook Alert: ${webhooks[0].name}`,
+          content: `Failure rate ${failureRate.toFixed(1)}% exceeds threshold ${config.failureRatePercent}% in ${config.windowMinutes}min window (${failed}/${total} deliveries failed)`,
+        });
+      } catch { /* notification optional */ }
+    }
+  } catch (err) {
+    console.error("[Webhook Alert Threshold] Check error:", err);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Calendar Reminder Background Job
+// ═══════════════════════════════════════════════════════════════════════════
+
+export async function processCalendarReminders(): Promise<number> {
+  try {
+    await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_calendar_reminders (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      eventType VARCHAR(50) NOT NULL,
+      eventId VARCHAR(100) DEFAULT NULL,
+      eventTitle VARCHAR(255) NOT NULL,
+      eventDate DATE NOT NULL,
+      reminderDays INT NOT NULL DEFAULT 1,
+      email VARCHAR(255) DEFAULT NULL,
+      sent BOOLEAN DEFAULT FALSE,
+      sentAt DATETIME DEFAULT NULL,
+      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`).catch(() => {});
+
+    // Find reminders due today
+    const dueReminders = await rawQuery<any>(
+      `SELECT * FROM compliance_calendar_reminders
+       WHERE sent = 0 AND DATE_SUB(eventDate, INTERVAL reminderDays DAY) <= CURDATE()
+       AND eventDate >= CURDATE()`
+    );
+
+    let sent = 0;
+    for (const reminder of dueReminders) {
+      try {
+        const { notifyOwner } = await import("../_core/notification");
+        const daysUntil = Math.ceil((new Date(reminder.eventDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+        await notifyOwner({
+          title: `📅 Compliance Reminder: ${reminder.eventTitle}`,
+          content: `${reminder.eventType} event "${reminder.eventTitle}" is due in ${daysUntil} day${daysUntil !== 1 ? "s" : ""} (${reminder.eventDate}).`,
+        });
+        await rawExecute(
+          "UPDATE compliance_calendar_reminders SET sent = 1, sentAt = NOW() WHERE id = ?",
+          [reminder.id]
+        );
+        sent++;
+      } catch { /* skip failed reminders */ }
+    }
+    return sent;
+  } catch (err) {
+    console.error("[Calendar Reminders] Processing error:", err);
+    return 0;
+  }
 }

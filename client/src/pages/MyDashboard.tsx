@@ -81,6 +81,7 @@ const ALL_WIDGETS: WidgetDef[] = [
   { id: "compliance-audit-log", title: "Compliance Audit Log",   description: "Unified timeline of all compliance events — integrity checks, SLA breaches, DPIA approvals, and template changes", icon: <Shield className="w-5 h-5" />, path: "/compliance-audit-log", category: "Compliance", color: "#059669" },
   { id: "compliance-calendar",  title: "Compliance Calendar",    description: "Monthly calendar view of DPIA reviews, SLA deadlines, integrity checks, and scheduled digests",                 icon: <Calendar className="w-5 h-5" />,     path: "/compliance-calendar",  category: "Compliance", color: "#6366f1" },
   { id: "webhook-dashboard",     title: "Webhook Dashboard",      description: "Monitor delivery performance, success rates, and latency across all compliance webhooks",                        icon: <Activity className="w-5 h-5" />,     path: "/webhook-dashboard",    category: "Compliance", color: "#10b981" },
+  { id: "compliance-summary",     title: "Compliance Health",       description: "At-a-glance compliance health score combining SLA performance, DPIA completion, and evidence integrity",         icon: <Shield className="w-5 h-5" />,       path: "/compliance-audit-log", category: "Compliance", color: "#8b5cf6" },
 ];
 
 const CATEGORIES = ["Intelligence", "Case Management", "Reports", "Tools", "Admin", "Compliance"];
