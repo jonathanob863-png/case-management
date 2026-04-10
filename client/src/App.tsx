@@ -180,6 +180,7 @@ const SubjectGraph = lazy(() => import("./pages/SubjectGraph"));
 const SlaBreachDashboard = lazy(() => import("./pages/SlaBreachDashboard"));
 const ComplianceAuditLog = lazy(() => import("./pages/ComplianceAuditLog"));
 const ComplianceCalendar = lazy(() => import("./pages/ComplianceCalendar"));
+const WebhookDashboard = lazy(() => import("./pages/WebhookDashboard"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -252,6 +253,7 @@ function AuthenticatedApp() {
           <Route path={"/sla-breach-dashboard"} component={SlaBreachDashboard} />
           <Route path={"/compliance-audit-log"} component={ComplianceAuditLog} />
           <Route path={"/compliance-calendar"} component={ComplianceCalendar} />
+          <Route path={"/webhook-dashboard"} component={WebhookDashboard} />
           <Route path={"/ddrs-report"} component={DdrsReport} />
           <Route path={"/tool/ddrs-report"} component={DdrsReport} />
           <Route path={"/risk-assessment"} component={RiskAssessment} />

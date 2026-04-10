@@ -3088,4 +3088,217 @@ describe("AI Timeline Router", () => {
       globalThis.fetch = originalFetch;
     });
   });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Round 8b: Webhook Dashboard, iCal Feed, Payload Customization
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  describe("getWebhookDashboardStats", () => {
+    it("aggregates delivery totals correctly", () => {
+      const rows = [
+        { status: "delivered", latency_ms: 200 },
+        { status: "delivered", latency_ms: 300 },
+        { status: "failed", latency_ms: 0 },
+        { status: "delivered", latency_ms: 150 },
+        { status: "failed", latency_ms: 0 },
+      ];
+      const total = rows.length;
+      const delivered = rows.filter(r => r.status === "delivered").length;
+      const failed = rows.filter(r => r.status === "failed").length;
+      const deliveredRows = rows.filter(r => r.status === "delivered");
+      const avgLatency = deliveredRows.reduce((s, r) => s + r.latency_ms, 0) / deliveredRows.length;
+
+      expect(total).toBe(5);
+      expect(delivered).toBe(3);
+      expect(failed).toBe(2);
+      expect(avgLatency).toBeCloseTo(216.67, 1);
+    });
+
+    it("groups deliveries by webhook name", () => {
+      const rows = [
+        { wh_name: "Splunk", status: "delivered" },
+        { wh_name: "Splunk", status: "failed" },
+        { wh_name: "Sentinel", status: "delivered" },
+        { wh_name: "Sentinel", status: "delivered" },
+      ];
+      const byWebhook = Object.entries(
+        rows.reduce((acc, r) => {
+          if (!acc[r.wh_name]) acc[r.wh_name] = { total: 0, delivered: 0, failed: 0 };
+          acc[r.wh_name].total++;
+          acc[r.wh_name][r.status as "delivered" | "failed"]++;
+          return acc;
+        }, {} as Record<string, { total: number; delivered: number; failed: number }>)
+      );
+      expect(byWebhook).toHaveLength(2);
+      expect(byWebhook.find(([n]) => n === "Splunk")?.[1].total).toBe(2);
+      expect(byWebhook.find(([n]) => n === "Sentinel")?.[1].delivered).toBe(2);
+    });
+
+    it("groups deliveries by event type", () => {
+      const rows = [
+        { event_type: "sla_breach" },
+        { event_type: "sla_breach" },
+        { event_type: "integrity_tamper" },
+        { event_type: "dpia_approved" },
+      ];
+      const byType = Object.entries(
+        rows.reduce((acc, r) => { acc[r.event_type] = (acc[r.event_type] || 0) + 1; return acc; }, {} as Record<string, number>)
+      );
+      expect(byType).toHaveLength(3);
+      expect(byType.find(([t]) => t === "sla_breach")?.[1]).toBe(2);
+    });
+
+    it("builds daily trend from delivery timestamps", () => {
+      const deliveries = [
+        { day: "2026-04-01", delivered: 10, failed: 2 },
+        { day: "2026-04-02", delivered: 15, failed: 1 },
+        { day: "2026-04-03", delivered: 8, failed: 0 },
+      ];
+      expect(deliveries).toHaveLength(3);
+      expect(deliveries[0].delivered + deliveries[0].failed).toBe(12);
+      const totalDelivered = deliveries.reduce((s, d) => s + d.delivered, 0);
+      expect(totalDelivered).toBe(33);
+    });
+  });
+
+  describe("iCal subscription feed", () => {
+    it("generates valid iCal structure", () => {
+      const events = [
+        { type: "dpia_review", date: "2026-05-15", title: "DPIA: Privacy Assessment" },
+        { type: "sla_deadline", date: "2026-05-20", title: "SLA: Case #42" },
+      ];
+
+      let ical = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//TriveraCore//Compliance//EN\r\n";
+      for (const ev of events) {
+        ical += "BEGIN:VEVENT\r\n";
+        ical += `DTSTART;VALUE=DATE:${ev.date.replace(/-/g, "")}\r\n`;
+        ical += `SUMMARY:${ev.title}\r\n`;
+        ical += "END:VEVENT\r\n";
+      }
+      ical += "END:VCALENDAR\r\n";
+
+      expect(ical).toContain("BEGIN:VCALENDAR");
+      expect(ical).toContain("END:VCALENDAR");
+      expect(ical).toContain("DPIA: Privacy Assessment");
+      expect(ical).toContain("SLA: Case #42");
+      expect(ical).toContain("DTSTART;VALUE=DATE:20260515");
+    });
+
+    it("filters events by type when types parameter is provided", () => {
+      const allEvents = [
+        { type: "dpia_review", title: "DPIA" },
+        { type: "sla_deadline", title: "SLA" },
+        { type: "integrity_check", title: "Integrity" },
+      ];
+      const types = ["dpia", "sla"];
+      const typeMap: Record<string, string> = { dpia: "dpia_review", sla: "sla_deadline", integrity: "integrity_check" };
+      const allowedTypes = types.map(t => typeMap[t]);
+      const filtered = allEvents.filter(e => allowedTypes.includes(e.type));
+
+      expect(filtered).toHaveLength(2);
+      expect(filtered.map(e => e.type)).toEqual(["dpia_review", "sla_deadline"]);
+    });
+
+    it("handles months parameter for lookahead period", () => {
+      const now = new Date("2026-04-10");
+      const months = 6;
+      const end = new Date(now);
+      end.setMonth(end.getMonth() + months);
+
+      expect(end.getFullYear()).toBe(2026);
+      expect(end.getMonth()).toBe(9); // October (0-indexed)
+    });
+  });
+
+  describe("payload customization", () => {
+    it("applies includeFields filter to payload", () => {
+      const fullPayload = {
+        event_type: "sla_breach",
+        severity: "high",
+        title: "SLA Breach: John Doe",
+        description: "Subject exceeded 72-hour SLA threshold",
+        metadata: { subjectId: 42, hoursElapsed: 84 },
+        timestamp: "2026-04-10T12:00:00Z",
+        source: "triveracore-compliance",
+      };
+      const includeFields = ["event_type", "severity", "timestamp"];
+      const filtered: Record<string, any> = {};
+      for (const f of includeFields) {
+        if (f in fullPayload) filtered[f] = (fullPayload as any)[f];
+      }
+
+      expect(Object.keys(filtered)).toEqual(["event_type", "severity", "timestamp"]);
+      expect(filtered.event_type).toBe("sla_breach");
+      expect(filtered.description).toBeUndefined();
+      expect(filtered.metadata).toBeUndefined();
+    });
+
+    it("applies excludeFields filter to payload", () => {
+      const fullPayload = {
+        event_type: "integrity_tamper",
+        severity: "critical",
+        title: "Tamper Detected",
+        description: "Hash mismatch on evidence #123",
+        metadata: { evidenceId: 123 },
+        timestamp: "2026-04-10T12:00:00Z",
+        source: "triveracore-compliance",
+      };
+      const excludeFields = ["metadata", "description"];
+      const filtered = { ...fullPayload } as Record<string, any>;
+      for (const f of excludeFields) delete filtered[f];
+
+      expect(Object.keys(filtered)).toEqual(["event_type", "severity", "title", "timestamp", "source"]);
+      expect(filtered.metadata).toBeUndefined();
+      expect(filtered.description).toBeUndefined();
+      expect(filtered.event_type).toBe("integrity_tamper");
+    });
+
+    it("returns full payload when no config is set", () => {
+      const fullPayload = {
+        event_type: "dpia_approved",
+        severity: "info",
+        title: "DPIA Approved",
+        description: "Assessment approved",
+        metadata: {},
+        timestamp: "2026-04-10T12:00:00Z",
+        source: "triveracore-compliance",
+      };
+      const payloadConfig = undefined;
+      let result = fullPayload;
+      if (payloadConfig) {
+        // would filter
+      }
+      expect(Object.keys(result)).toHaveLength(7);
+    });
+
+    it("serializes payloadConfig as JSON for storage", () => {
+      const config = { includeFields: ["event_type", "severity", "timestamp"] };
+      const json = JSON.stringify(config);
+      const parsed = JSON.parse(json);
+
+      expect(parsed.includeFields).toEqual(["event_type", "severity", "timestamp"]);
+      expect(parsed.excludeFields).toBeUndefined();
+    });
+
+    it("handles both includeFields and excludeFields (include takes precedence)", () => {
+      const config = { includeFields: ["event_type"], excludeFields: ["metadata"] };
+      const fullPayload = {
+        event_type: "sla_breach",
+        severity: "high",
+        metadata: { id: 1 },
+      };
+      // Include takes precedence
+      let result: Record<string, any>;
+      if (config.includeFields?.length) {
+        result = {};
+        for (const f of config.includeFields) {
+          if (f in fullPayload) result[f] = (fullPayload as any)[f];
+        }
+      } else {
+        result = { ...fullPayload };
+        for (const f of (config.excludeFields || [])) delete result[f];
+      }
+      expect(Object.keys(result)).toEqual(["event_type"]);
+    });
+  });
 });

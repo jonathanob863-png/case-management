@@ -246,6 +246,7 @@ const WORKSPACES: WorkspaceDef[] = [
       { icon: AlertTriangle, label: "SLA Breach Dashboard", path: "/sla-breach-dashboard" },
       { icon: Shield,       label: "Compliance Audit Log", path: "/compliance-audit-log" },
       { icon: Calendar,     label: "Compliance Calendar",  path: "/compliance-calendar" },
+      { icon: Activity,     label: "Webhook Dashboard",     path: "/webhook-dashboard" },
       { icon: FileText,     label: "Due Diligence Report",          path: "/ddrs-report" },
       { icon: FileText,     label: "Risk Assessment",      path: "/risk-assessment" },
     ],

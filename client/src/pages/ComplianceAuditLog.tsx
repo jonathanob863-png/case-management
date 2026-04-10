@@ -806,6 +806,10 @@ function WebhookManagementPanel({ isAdmin }: { isAdmin: boolean }) {
   const [secret, setSecret] = useState("");
   const [selectedEvents, setSelectedEvents] = useState<string[]>(["sla_breach"]);
   const [deliveryWebhookId, setDeliveryWebhookId] = useState<number | null>(null);
+  const [editPayloadId, setEditPayloadId] = useState<number | null>(null);
+  const [payloadInclude, setPayloadInclude] = useState<string[]>([]);
+  const [payloadExclude, setPayloadExclude] = useState<string[]>([]);
+  const [payloadMode, setPayloadMode] = useState<"all" | "include" | "exclude">("all");
 
   const webhooksQuery = trpc.aiTimeline.listComplianceWebhooks.useQuery();
   const deliveriesQuery = trpc.aiTimeline.getWebhookDeliveries.useQuery(
@@ -832,7 +836,51 @@ function WebhookManagementPanel({ isAdmin }: { isAdmin: boolean }) {
     onError: (e) => toast.error(e.message),
   });
 
-  const resetForm = () => { setName(""); setUrl(""); setSecret(""); setSelectedEvents(["sla_breach"]); };
+  const resetForm = () => { setName(""); setUrl(""); setSecret(""); setSelectedEvents(["sla_breach"]); setPayloadMode("all"); setPayloadInclude([]); setPayloadExclude([]); };
+
+  const PAYLOAD_FIELDS = [
+    { key: "event_type", label: "Event Type", desc: "The compliance event type identifier" },
+    { key: "severity", label: "Severity", desc: "Event severity level" },
+    { key: "title", label: "Title", desc: "Human-readable event title" },
+    { key: "description", label: "Description", desc: "Detailed event description" },
+    { key: "metadata", label: "Metadata", desc: "Additional event context and data" },
+    { key: "timestamp", label: "Timestamp", desc: "ISO 8601 event timestamp" },
+    { key: "source", label: "Source", desc: "Event source identifier" },
+  ];
+
+  const buildPayloadConfig = () => {
+    if (payloadMode === "include" && payloadInclude.length > 0) return { includeFields: payloadInclude };
+    if (payloadMode === "exclude" && payloadExclude.length > 0) return { excludeFields: payloadExclude };
+    return undefined;
+  };
+
+  const getPayloadPreview = () => {
+    const full: Record<string, any> = {
+      event_type: "sla_breach",
+      severity: "high",
+      title: "SLA Breach: John Doe",
+      description: "Subject exceeded 72-hour SLA threshold",
+      metadata: { subjectId: 42, hoursElapsed: 84 },
+      timestamp: new Date().toISOString(),
+      source: "triveracore-compliance",
+    };
+    if (payloadMode === "include" && payloadInclude.length > 0) {
+      const filtered: Record<string, any> = {};
+      for (const f of payloadInclude) { if (f in full) filtered[f] = full[f]; }
+      return filtered;
+    }
+    if (payloadMode === "exclude" && payloadExclude.length > 0) {
+      const filtered = { ...full };
+      for (const f of payloadExclude) delete filtered[f];
+      return filtered;
+    }
+    return full;
+  };
+
+  const updatePayloadConfig = trpc.aiTimeline.updateComplianceWebhook.useMutation({
+    onSuccess: () => { toast.success("Payload config updated"); webhooksQuery.refetch(); setEditPayloadId(null); },
+    onError: (e) => toast.error(e.message),
+  });
 
   const toggleEvent = (ev: string) => {
     setSelectedEvents(prev => prev.includes(ev) ? prev.filter(e => e !== ev) : [...prev, ev]);
@@ -897,6 +945,7 @@ function WebhookManagementPanel({ isAdmin }: { isAdmin: boolean }) {
                       <p className="text-[10px] text-muted-foreground mt-1">
                         Created: {new Date(wh.createdAt).toLocaleString()}
                         {wh.secret ? " \u2022 HMAC signed" : ""}
+                        {wh.payloadConfig ? " \u2022 Custom payload" : ""}
                       </p>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
@@ -908,6 +957,23 @@ function WebhookManagementPanel({ isAdmin }: { isAdmin: boolean }) {
                       >
                         <History size={14} />
                       </Button>
+                      {isAdmin && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            if (editPayloadId === wh.id) { setEditPayloadId(null); return; }
+                            setEditPayloadId(wh.id);
+                            const cfg = wh.payloadConfig;
+                            if (cfg?.includeFields?.length) { setPayloadMode("include"); setPayloadInclude(cfg.includeFields); setPayloadExclude([]); }
+                            else if (cfg?.excludeFields?.length) { setPayloadMode("exclude"); setPayloadExclude(cfg.excludeFields); setPayloadInclude([]); }
+                            else { setPayloadMode("all"); setPayloadInclude([]); setPayloadExclude([]); }
+                          }}
+                          title="Edit payload config"
+                        >
+                          <Pencil size={14} className={editPayloadId === wh.id ? "text-indigo-400" : ""} />
+                        </Button>
+                      )}
                       {isAdmin && (
                         <>
                           <Button
@@ -939,6 +1005,62 @@ function WebhookManagementPanel({ isAdmin }: { isAdmin: boolean }) {
                       )}
                     </div>
                   </div>
+
+                  {/* Payload Config Editor */}
+                  {editPayloadId === wh.id && (
+                    <div className="mt-3 border-t border-border pt-3">
+                      <h4 className="text-xs font-semibold mb-2 flex items-center gap-1">
+                        <Pencil size={12} /> Payload Configuration
+                      </h4>
+                      <div className="flex gap-2 mb-2">
+                        {(["all", "include", "exclude"] as const).map(m => (
+                          <button
+                            key={m}
+                            onClick={() => setPayloadMode(m)}
+                            className={`px-2 py-0.5 rounded text-[11px] border transition-colors capitalize ${
+                              payloadMode === m ? "bg-indigo-600 border-indigo-500 text-white" : "bg-muted/30 border-border text-muted-foreground"
+                            }`}
+                          >
+                            {m === "all" ? "All Fields" : m === "include" ? "Include Only" : "Exclude"}
+                          </button>
+                        ))}
+                      </div>
+                      {payloadMode !== "all" && (
+                        <div className="flex flex-wrap gap-1.5 mb-2">
+                          {PAYLOAD_FIELDS.map(f => {
+                            const list = payloadMode === "include" ? payloadInclude : payloadExclude;
+                            const setList = payloadMode === "include" ? setPayloadInclude : setPayloadExclude;
+                            const active = list.includes(f.key);
+                            return (
+                              <button
+                                key={f.key}
+                                onClick={() => setList(prev => active ? prev.filter(x => x !== f.key) : [...prev, f.key])}
+                                className={`px-2 py-0.5 rounded text-[10px] border transition-colors ${
+                                  active ? "bg-indigo-600 border-indigo-500 text-white" : "bg-muted/30 border-border text-muted-foreground"
+                                }`}
+                                title={f.desc}
+                              >
+                                {f.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                      <div className="bg-muted/20 rounded p-2 mb-2">
+                        <p className="text-[10px] text-muted-foreground mb-1">Preview:</p>
+                        <pre className="text-[10px] font-mono text-indigo-300 max-h-20 overflow-auto">{JSON.stringify(getPayloadPreview(), null, 2)}</pre>
+                      </div>
+                      <Button
+                        size="sm"
+                        className="text-xs"
+                        onClick={() => updatePayloadConfig.mutate({ id: wh.id, payloadConfig: buildPayloadConfig() || null })}
+                        disabled={updatePayloadConfig.isPending}
+                      >
+                        {updatePayloadConfig.isPending ? <Loader2 size={12} className="animate-spin mr-1" /> : null}
+                        Save Payload Config
+                      </Button>
+                    </div>
+                  )}
 
                   {/* Delivery History */}
                   {deliveryWebhookId === wh.id && (
@@ -1008,9 +1130,46 @@ function WebhookManagementPanel({ isAdmin }: { isAdmin: boolean }) {
                 ))}
               </div>
             </div>
+            <div>
+              <Label className="mb-2 block">Payload Customization</Label>
+              <div className="flex gap-2 mb-2">
+                {(["all", "include", "exclude"] as const).map(m => (
+                  <Button key={m} variant={payloadMode === m ? "default" : "outline"} size="sm" className="text-xs capitalize" onClick={() => setPayloadMode(m)}>
+                    {m === "all" ? "All Fields" : m === "include" ? "Include Only" : "Exclude"}
+                  </Button>
+                ))}
+              </div>
+              {payloadMode !== "all" && (
+                <div className="flex flex-wrap gap-1.5">
+                  {PAYLOAD_FIELDS.map(f => {
+                    const list = payloadMode === "include" ? payloadInclude : payloadExclude;
+                    const setList = payloadMode === "include" ? setPayloadInclude : setPayloadExclude;
+                    const active = list.includes(f.key);
+                    return (
+                      <button
+                        key={f.key}
+                        onClick={() => setList(prev => active ? prev.filter(x => x !== f.key) : [...prev, f.key])}
+                        className={`px-2 py-0.5 rounded text-[11px] border transition-colors ${
+                          active ? "bg-indigo-600 border-indigo-500 text-white" : "bg-muted/30 border-border text-muted-foreground hover:bg-muted/50"
+                        }`}
+                        title={f.desc}
+                      >
+                        {f.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {payloadMode !== "all" && (
+                <div className="mt-2 bg-muted/20 rounded p-2">
+                  <p className="text-[10px] text-muted-foreground mb-1">Preview:</p>
+                  <pre className="text-[10px] font-mono text-indigo-300 max-h-24 overflow-auto">{JSON.stringify(getPayloadPreview(), null, 2)}</pre>
+                </div>
+              )}
+            </div>
             <Button
               className="w-full"
-              onClick={() => createWebhook.mutate({ name, url, secret: secret || undefined, eventTypes: selectedEvents as any })}
+              onClick={() => createWebhook.mutate({ name, url, secret: secret || undefined, eventTypes: selectedEvents as any, payloadConfig: buildPayloadConfig() })}
               disabled={createWebhook.isPending || !name || !url || selectedEvents.length === 0}
             >
               {createWebhook.isPending ? <Loader2 size={14} className="animate-spin mr-2" /> : null}

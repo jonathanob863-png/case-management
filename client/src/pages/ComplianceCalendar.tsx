@@ -12,6 +12,9 @@ import {
   ArrowLeft,
   X,
   Download,
+  Link2,
+  Copy,
+  Check,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -152,6 +155,7 @@ export default function ComplianceCalendar() {
               <Download className="w-3.5 h-3.5 mr-1" />
               Export .ics
             </Button>
+            <SubscribeButton />
             <Button variant="outline" size="sm" onClick={goToday} className="text-xs border-slate-700 text-slate-300 hover:bg-slate-800">
               Today
             </Button>
@@ -338,5 +342,125 @@ export default function ComplianceCalendar() {
         </div>
       </div>
     </div>
+  );
+}
+
+function SubscribeButton() {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [months, setMonths] = useState(3);
+  const [types, setTypes] = useState<string[]>([]);
+
+  const baseUrl = `${window.location.origin}/api/compliance-calendar.ics`;
+  const params = new URLSearchParams();
+  if (months !== 3) params.set("months", String(months));
+  if (types.length > 0) params.set("types", types.join(","));
+  const feedUrl = params.toString() ? `${baseUrl}?${params.toString()}` : baseUrl;
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(feedUrl).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
+
+  const toggleType = (t: string) => {
+    setTypes(prev => prev.includes(t) ? prev.filter(x => x !== t) : [...prev, t]);
+  };
+
+  return (
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => setOpen(true)}
+        className="text-xs border-slate-700 text-slate-300 hover:bg-slate-800"
+      >
+        <Link2 className="w-3.5 h-3.5 mr-1" />
+        Subscribe
+      </Button>
+
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setOpen(false)}>
+          <div className="bg-slate-900 border border-slate-700 rounded-lg w-full max-w-lg p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                <Link2 className="w-5 h-5 text-indigo-400" />
+                Subscribe to Calendar Feed
+              </h3>
+              <button onClick={() => setOpen(false)} className="text-slate-400 hover:text-white">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-sm text-slate-400 mb-4">
+              Add this URL to Outlook, Google Calendar, or Apple Calendar to automatically receive compliance events.
+              The feed updates in real-time.
+            </p>
+
+            {/* Options */}
+            <div className="space-y-3 mb-4">
+              <div>
+                <label className="text-xs text-slate-500 uppercase tracking-wider mb-1 block">Lookahead Period</label>
+                <select
+                  value={months}
+                  onChange={(e) => setMonths(Number(e.target.value))}
+                  className="bg-slate-800 border border-slate-700 rounded px-3 py-1.5 text-sm text-slate-300 w-full"
+                >
+                  <option value={1}>1 month</option>
+                  <option value={3}>3 months (default)</option>
+                  <option value={6}>6 months</option>
+                  <option value={12}>12 months</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs text-slate-500 uppercase tracking-wider mb-1 block">Event Types (leave empty for all)</label>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { key: "dpia", label: "DPIA Reviews", color: "bg-blue-500" },
+                    { key: "sla", label: "SLA Deadlines", color: "bg-red-500" },
+                    { key: "integrity", label: "Integrity Checks", color: "bg-emerald-500" },
+                  ].map(({ key, label, color }) => (
+                    <button
+                      key={key}
+                      onClick={() => toggleType(key)}
+                      className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors ${
+                        types.includes(key)
+                          ? `${color} text-white`
+                          : "bg-slate-800 text-slate-400 hover:bg-slate-700"
+                      }`}
+                    >
+                      <div className={`w-2 h-2 rounded-full ${types.includes(key) ? "bg-white" : color}`} />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* URL */}
+            <div className="bg-slate-800 border border-slate-700 rounded p-3 mb-4">
+              <div className="flex items-center gap-2">
+                <code className="text-xs text-indigo-300 flex-1 break-all select-all">{feedUrl}</code>
+                <button
+                  onClick={handleCopy}
+                  className="shrink-0 text-slate-400 hover:text-white transition-colors p-1"
+                  title="Copy URL"
+                >
+                  {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            {/* Instructions */}
+            <div className="text-xs text-slate-500 space-y-1">
+              <p><strong className="text-slate-400">Google Calendar:</strong> Settings → Add calendar → From URL → Paste the link</p>
+              <p><strong className="text-slate-400">Outlook:</strong> Add calendar → Subscribe from web → Paste the link</p>
+              <p><strong className="text-slate-400">Apple Calendar:</strong> File → New Calendar Subscription → Paste the link</p>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

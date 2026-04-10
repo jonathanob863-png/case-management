@@ -2808,11 +2808,13 @@ Return ONLY valid JSON matching this schema.`;
       deliveredAt DATETIME DEFAULT NULL,
       createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
     )`);
+    await rawExecute(`ALTER TABLE compliance_webhooks ADD COLUMN IF NOT EXISTS payloadConfig JSON DEFAULT NULL`).catch(() => {});
     const rows = await rawQuery<any>("SELECT * FROM compliance_webhooks ORDER BY createdAt DESC");
     return rows.map((r: any) => ({
       ...r,
       eventTypes: typeof r.eventTypes === "string" ? JSON.parse(r.eventTypes) : r.eventTypes,
       enabled: !!r.enabled,
+      payloadConfig: r.payloadConfig ? (typeof r.payloadConfig === "string" ? JSON.parse(r.payloadConfig) : r.payloadConfig) : null,
     }));
   }),
 
@@ -2823,6 +2825,11 @@ Return ONLY valid JSON matching this schema.`;
       url: z.string().url(),
       secret: z.string().optional(),
       eventTypes: z.array(z.enum(["sla_breach", "dpia_approval", "dpia_rejection", "integrity_tamper", "escalation", "archival"])).min(1),
+      payloadConfig: z.object({
+        includeFields: z.array(z.string()).optional(),
+        excludeFields: z.array(z.string()).optional(),
+        customTemplate: z.string().optional(),
+      }).optional(),
     }))
     .mutation(async ({ input }) => {
       await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_webhooks (
@@ -2836,8 +2843,11 @@ Return ONLY valid JSON matching this schema.`;
         updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
       )`);
       await rawExecute(
-        "INSERT INTO compliance_webhooks (name, url, secret, eventTypes) VALUES (?, ?, ?, ?)",
-        [input.name, input.url, input.secret || null, JSON.stringify(input.eventTypes)]
+        `ALTER TABLE compliance_webhooks ADD COLUMN IF NOT EXISTS payloadConfig JSON DEFAULT NULL`
+      ).catch(() => {});
+      await rawExecute(
+        "INSERT INTO compliance_webhooks (name, url, secret, eventTypes, payloadConfig) VALUES (?, ?, ?, ?, ?)",
+        [input.name, input.url, input.secret || null, JSON.stringify(input.eventTypes), input.payloadConfig ? JSON.stringify(input.payloadConfig) : null]
       );
       return { success: true };
     }),
@@ -2851,8 +2861,16 @@ Return ONLY valid JSON matching this schema.`;
       secret: z.string().optional(),
       eventTypes: z.array(z.enum(["sla_breach", "dpia_approval", "dpia_rejection", "integrity_tamper", "escalation", "archival"])).min(1).optional(),
       enabled: z.boolean().optional(),
+      payloadConfig: z.object({
+        includeFields: z.array(z.string()).optional(),
+        excludeFields: z.array(z.string()).optional(),
+        customTemplate: z.string().optional(),
+      }).nullish(),
     }))
     .mutation(async ({ input }) => {
+      await rawExecute(
+        `ALTER TABLE compliance_webhooks ADD COLUMN IF NOT EXISTS payloadConfig JSON DEFAULT NULL`
+      ).catch(() => {});
       const sets: string[] = [];
       const params: any[] = [];
       if (input.name !== undefined) { sets.push("name = ?"); params.push(input.name); }
@@ -2860,6 +2878,7 @@ Return ONLY valid JSON matching this schema.`;
       if (input.secret !== undefined) { sets.push("secret = ?"); params.push(input.secret); }
       if (input.eventTypes !== undefined) { sets.push("eventTypes = ?"); params.push(JSON.stringify(input.eventTypes)); }
       if (input.enabled !== undefined) { sets.push("enabled = ?"); params.push(input.enabled ? 1 : 0); }
+      if (input.payloadConfig !== undefined) { sets.push("payloadConfig = ?"); params.push(input.payloadConfig ? JSON.stringify(input.payloadConfig) : null); }
       if (sets.length === 0) return { success: false };
       params.push(input.id);
       await rawExecute(`UPDATE compliance_webhooks SET ${sets.join(", ")} WHERE id = ?`, params);
@@ -3086,6 +3105,127 @@ Return ONLY valid JSON matching this schema.`;
     }),
 
   /** Export compliance calendar events as iCal (.ics) format */
+  /** Webhook Delivery Dashboard — aggregate stats */
+  getWebhookDashboardStats: protectedProcedure
+    .input(z.object({
+      days: z.number().min(1).max(90).default(30),
+    }))
+    .query(async ({ input }) => {
+      await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_webhooks (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(255) NOT NULL,
+        url VARCHAR(1024) NOT NULL,
+        secret VARCHAR(512) DEFAULT NULL,
+        eventTypes JSON NOT NULL,
+        enabled TINYINT(1) DEFAULT 1,
+        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      )`);
+      await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_webhook_deliveries (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        webhookId INT NOT NULL,
+        eventType VARCHAR(100) NOT NULL,
+        status VARCHAR(20) NOT NULL DEFAULT 'pending',
+        httpStatus INT DEFAULT NULL,
+        responseBody TEXT DEFAULT NULL,
+        payload JSON DEFAULT NULL,
+        deliveredAt DATETIME DEFAULT NULL,
+        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
+      )`);
+
+      const cutoff = new Date(Date.now() - input.days * 24 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
+
+      // Overall stats
+      const [totals] = await rawQuery<any>(
+        `SELECT 
+          COUNT(*) as total,
+          SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) as delivered,
+          SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed,
+          SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending
+        FROM compliance_webhook_deliveries WHERE createdAt >= ?`,
+        [cutoff]
+      ).catch(() => [{ total: 0, delivered: 0, failed: 0, pending: 0 }]);
+
+      // Average latency (for delivered items with deliveredAt)
+      const [latencyRow] = await rawQuery<any>(
+        `SELECT AVG(TIMESTAMPDIFF(SECOND, createdAt, deliveredAt)) as avgLatency
+        FROM compliance_webhook_deliveries WHERE status = 'delivered' AND deliveredAt IS NOT NULL AND createdAt >= ?`,
+        [cutoff]
+      ).catch(() => [{ avgLatency: null }]);
+
+      // Deliveries over time (daily buckets)
+      const dailyBuckets = await rawQuery<any>(
+        `SELECT DATE(createdAt) as day,
+          SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) as delivered,
+          SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed
+        FROM compliance_webhook_deliveries WHERE createdAt >= ?
+        GROUP BY DATE(createdAt) ORDER BY day ASC`,
+        [cutoff]
+      ).catch(() => []);
+
+      // Per-webhook breakdown
+      const perWebhook = await rawQuery<any>(
+        `SELECT w.id, w.name, w.url, w.enabled,
+          COUNT(d.id) as totalDeliveries,
+          SUM(CASE WHEN d.status = 'delivered' THEN 1 ELSE 0 END) as successCount,
+          SUM(CASE WHEN d.status = 'failed' THEN 1 ELSE 0 END) as failCount,
+          AVG(CASE WHEN d.status = 'delivered' AND d.deliveredAt IS NOT NULL THEN TIMESTAMPDIFF(SECOND, d.createdAt, d.deliveredAt) ELSE NULL END) as avgResponseTime,
+          MAX(d.createdAt) as lastDeliveryAt,
+          (SELECT status FROM compliance_webhook_deliveries WHERE webhookId = w.id ORDER BY createdAt DESC LIMIT 1) as lastStatus
+        FROM compliance_webhooks w
+        LEFT JOIN compliance_webhook_deliveries d ON w.id = d.webhookId AND d.createdAt >= ?
+        GROUP BY w.id ORDER BY totalDeliveries DESC`,
+        [cutoff]
+      ).catch(() => []);
+
+      // By event type breakdown
+      const byEventType = await rawQuery<any>(
+        `SELECT eventType,
+          COUNT(*) as total,
+          SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) as delivered,
+          SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed
+        FROM compliance_webhook_deliveries WHERE createdAt >= ?
+        GROUP BY eventType ORDER BY total DESC`,
+        [cutoff]
+      ).catch(() => []);
+
+      return {
+        summary: {
+          total: Number(totals?.total || 0),
+          delivered: Number(totals?.delivered || 0),
+          failed: Number(totals?.failed || 0),
+          pending: Number(totals?.pending || 0),
+          successRate: totals?.total > 0 ? Math.round((Number(totals?.delivered || 0) / Number(totals?.total)) * 100) : 0,
+          avgLatencySeconds: latencyRow?.avgLatency ? Math.round(Number(latencyRow.avgLatency) * 10) / 10 : null,
+        },
+        dailyBuckets: dailyBuckets.map((b: any) => ({
+          day: b.day instanceof Date ? b.day.toISOString().slice(0, 10) : String(b.day).slice(0, 10),
+          delivered: Number(b.delivered || 0),
+          failed: Number(b.failed || 0),
+        })),
+        perWebhook: perWebhook.map((w: any) => ({
+          id: w.id,
+          name: w.name,
+          url: w.url,
+          enabled: !!w.enabled,
+          totalDeliveries: Number(w.totalDeliveries || 0),
+          successCount: Number(w.successCount || 0),
+          failCount: Number(w.failCount || 0),
+          successRate: w.totalDeliveries > 0 ? Math.round((Number(w.successCount || 0) / Number(w.totalDeliveries)) * 100) : 0,
+          avgResponseTime: w.avgResponseTime ? Math.round(Number(w.avgResponseTime) * 10) / 10 : null,
+          lastDeliveryAt: w.lastDeliveryAt,
+          lastStatus: w.lastStatus,
+        })),
+        byEventType: byEventType.map((e: any) => ({
+          eventType: e.eventType,
+          total: Number(e.total || 0),
+          delivered: Number(e.delivered || 0),
+          failed: Number(e.failed || 0),
+        })),
+        days: input.days,
+      };
+    }),
+
   exportComplianceIcal: protectedProcedure
     .input(z.object({
       year: z.number(),
@@ -3186,7 +3326,8 @@ export async function dispatchComplianceWebhooks(event: {
       const allowedTypes: string[] = typeof wh.eventTypes === "string" ? JSON.parse(wh.eventTypes) : (wh.eventTypes || []);
       if (!allowedTypes.includes(event.eventType)) continue;
 
-      const payload = JSON.stringify({
+      // Build raw payload object
+      let payloadObj: Record<string, any> = {
         event_type: event.eventType,
         severity: event.severity,
         title: event.title,
@@ -3194,7 +3335,27 @@ export async function dispatchComplianceWebhooks(event: {
         metadata: event.metadata || {},
         timestamp: new Date().toISOString(),
         source: "triveracore-compliance",
-      });
+      };
+
+      // Apply payload config if present
+      try {
+        const config = typeof wh.payloadConfig === "string" ? JSON.parse(wh.payloadConfig) : wh.payloadConfig;
+        if (config) {
+          if (config.includeFields?.length) {
+            const filtered: Record<string, any> = {};
+            for (const f of config.includeFields) {
+              if (f in payloadObj) filtered[f] = payloadObj[f];
+            }
+            payloadObj = filtered;
+          } else if (config.excludeFields?.length) {
+            for (const f of config.excludeFields) {
+              delete payloadObj[f];
+            }
+          }
+        }
+      } catch { /* ignore malformed config */ }
+
+      const payload = JSON.stringify(payloadObj);
 
       const { status, httpStatus, responseBody } = await attemptWebhookDelivery(wh, payload);
 

@@ -247,6 +247,91 @@ async function startServer() {
   const { performanceReportPdfRouter } = await import('../performanceReportPdf.js');
   app.use('/api/reports', requireSessionAuth, performanceReportPdfRouter);
 
+  // ─── Persistent iCal Compliance Calendar Feed ────────────────────────────
+  app.get('/api/compliance-calendar.ics', async (req, res) => {
+    try {
+      const { generateComplianceIcal } = await import('../routers/aiTimeline.js');
+      const { rawQuery } = await import('../rawDb.js');
+
+      const monthsParam = parseInt(req.query.months as string) || 3;
+      const typesParam = req.query.types as string | undefined;
+      const allowedTypes = typesParam ? typesParam.split(',').map(t => t.trim()) : null;
+
+      // Calculate date range: from start of current month to N months ahead
+      const now = new Date();
+      const startDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+      const endRaw = new Date(now.getFullYear(), now.getMonth() + monthsParam, 1);
+      const endDate = `${endRaw.getFullYear()}-${String(endRaw.getMonth() + 1).padStart(2, '0')}-01`;
+
+      const allEvents: Array<{ date: string; type: string; title: string; description?: string }> = [];
+
+      // DPIA reviews
+      if (!allowedTypes || allowedTypes.includes('dpia')) {
+        try {
+          const dpias = await rawQuery<any>(
+            `SELECT dpiaId, dpiaName, nextReviewDate FROM dpia_approvals WHERE nextReviewDate >= ? AND nextReviewDate < ? AND status = 'approved'`,
+            [startDate, endDate]
+          );
+          for (const d of dpias) {
+            if (d.nextReviewDate) {
+              allEvents.push({
+                date: new Date(d.nextReviewDate).toISOString().slice(0, 10),
+                type: 'dpia_review',
+                title: `DPIA Review: ${d.dpiaName || d.dpiaId}`,
+                description: `Scheduled DPIA review for ${d.dpiaName || d.dpiaId}`,
+              });
+            }
+          }
+        } catch { /* table may not exist */ }
+      }
+
+      // SLA breaches
+      if (!allowedTypes || allowedTypes.includes('sla')) {
+        try {
+          const breaches = await rawQuery<any>(
+            `SELECT id, subjectName, slaBreachedAt, alertLevel FROM subject_alerts WHERE slaBreachedAt >= ? AND slaBreachedAt < ?`,
+            [startDate, endDate]
+          );
+          for (const b of breaches) {
+            allEvents.push({
+              date: new Date(b.slaBreachedAt).toISOString().slice(0, 10),
+              type: 'sla_deadline',
+              title: `SLA Breach: ${b.subjectName}`,
+              description: `SLA breach for subject ${b.subjectName} (alert level: ${b.alertLevel})`,
+            });
+          }
+        } catch { /* table may not exist */ }
+      }
+
+      // Integrity checks
+      if (!allowedTypes || allowedTypes.includes('integrity')) {
+        try {
+          const checks = await rawQuery<any>(
+            `SELECT id, completedAt, totalChecked, passed, failed FROM integrity_check_runs WHERE completedAt >= ? AND completedAt < ?`,
+            [startDate, endDate]
+          );
+          for (const c of checks) {
+            allEvents.push({
+              date: new Date(c.completedAt).toISOString().slice(0, 10),
+              type: 'integrity_check',
+              title: `Integrity Check: ${c.totalChecked} items (${c.failed > 0 ? c.failed + ' failed' : 'all passed'})`,
+              description: `Evidence integrity check: ${c.totalChecked} checked, ${c.passed} passed, ${c.failed} failed`,
+            });
+          }
+        } catch { /* table may not exist */ }
+      }
+
+      const icalContent = generateComplianceIcal(allEvents);
+      res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+      res.setHeader('Content-Disposition', 'inline; filename="compliance-calendar.ics"');
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.send(icalContent);
+    } catch (err) {
+      console.error('[iCal Feed] Error:', err);
+      res.status(500).send('Internal Server Error');
+    }
+  });
+
   // tRPC API
   app.use("/api/trpc", trpcLimiter);
   // Stricter rate limit for public form submission endpoints

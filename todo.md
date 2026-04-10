@@ -3272,3 +3272,25 @@ Analysts and managers can register office locations and individual people (trave
 ### Follow-up 6: Same as Follow-up 2+3 (consolidated — retry + auto-disable)
 ### Shared
 - [x] Tests for webhook retry, auto-disable, iCal export, and dispatch wiring (564 total tests passing, 28 test files)
+
+## Webhook Dashboard, Calendar Subscription, Payload Customization (Apr 10, 2026)
+### Feature 1: Webhook Delivery Dashboard (COMPLETED)
+- [x] Backend: getWebhookDashboardStats procedure — aggregate delivery stats (success rate, avg latency, deliveries over time, per-webhook breakdown)
+- [x] Frontend: New /webhook-dashboard page with Chart.js visualizations (success/fail doughnut, daily trend bar, event type distribution)
+- [x] Frontend: Per-webhook cards showing success rate, total deliveries, avg response time, last delivery status
+- [x] Frontend: Date range filter (7/14/30/90 days) and auto-refresh toggle
+- [x] Route: /webhook-dashboard wired in App.tsx with sidebar nav link and MyDashboard widget
+### Feature 2: Calendar Subscription URL (COMPLETED)
+- [x] Backend: Express route /api/compliance-calendar.ics — persistent iCal feed URL returning RFC 5545 content
+- [x] Backend: Accept optional query params (months=3 for range, types=dpia,sla,integrity for filtering)
+- [x] Frontend: "Subscribe" button on Compliance Calendar with copyable URL, lookahead period selector, event type filter, and instructions for Outlook/Google Calendar/Apple Calendar
+### Feature 3: Webhook Payload Customization (COMPLETED)
+- [x] Backend: Add payloadConfig column to compliance_webhooks table (JSON — includeFields/excludeFields)
+- [x] Backend: Update createComplianceWebhook and updateComplianceWebhook to accept payloadConfig
+- [x] Backend: Update dispatchComplianceWebhooks to apply payload config before sending
+- [x] Backend: Update listComplianceWebhooks to return payloadConfig
+- [x] Frontend: Payload customization in webhook create form — All Fields / Include Only / Exclude mode with field checkboxes
+- [x] Frontend: Per-webhook payload config editor (pencil icon) with live preview
+- [x] Frontend: Live payload preview showing filtered JSON output
+### Shared (COMPLETED)
+- [x] Tests for all new features (576 total tests passing, 28 test files)
