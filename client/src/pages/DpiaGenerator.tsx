@@ -5,7 +5,33 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, FileText, Shield, AlertTriangle, CheckCircle2, Download, ChevronDown, ChevronRight, Clock, Scale, Users, Eye } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toast } from "sonner";
+import {
+  Loader2, FileText, Shield, AlertTriangle, CheckCircle2, Download, ChevronDown,
+  ChevronRight, Clock, Scale, Users, Eye, Send, XCircle, UserCheck, Gavel,
+  Building2, ArrowRight, MessageSquare
+} from "lucide-react";
+
+// ─── Types ─────────────────────────────────────────────────────────────────
+
+interface ApprovalStep {
+  id: number;
+  dpiaId: string;
+  stage: string;
+  stepOrder: number;
+  stepName: string;
+  reviewerRole: string;
+  reviewerName: string | null;
+  status: string;
+  comments: string | null;
+  decidedAt: string | null;
+  notifiedAt: string | null;
+  createdAt: string;
+}
+
+// ─── Constants ─────────────────────────────────────────────────────────────
 
 const SEVERITY_COLORS: Record<string, string> = {
   high: "text-red-400 bg-red-400/10 border-red-400/30",
@@ -20,6 +46,22 @@ const STATUS_COLORS: Record<string, string> = {
   recommended: "text-purple-400 bg-purple-400/10",
 };
 
+const STEP_STATUS_STYLES: Record<string, string> = {
+  pending: "border-muted-foreground/30 bg-muted/10",
+  in_review: "border-blue-400/30 bg-blue-400/10",
+  approved: "border-green-400/30 bg-green-400/10",
+  rejected: "border-red-400/30 bg-red-400/10",
+  returned: "border-amber-400/30 bg-amber-400/10",
+};
+
+const STEP_ICONS: Record<string, React.ReactNode> = {
+  dpo_review: <UserCheck className="w-5 h-5 text-purple-400" />,
+  legal_review: <Gavel className="w-5 h-5 text-blue-400" />,
+  management_approval: <Building2 className="w-5 h-5 text-green-400" />,
+};
+
+// ─── Component ─────────────────────────────────────────────────────────────
+
 export default function DpiaGenerator() {
   const [projectName, setProjectName] = useState("");
   const [processingDescription, setProcessingDescription] = useState("");
@@ -29,9 +71,35 @@ export default function DpiaGenerator() {
   const [report, setReport] = useState<any>(null);
   const [expandedRisks, setExpandedRisks] = useState<Set<number>>(new Set());
   const [expandedMeasures, setExpandedMeasures] = useState<Set<number>>(new Set());
+  const [showApprovalPanel, setShowApprovalPanel] = useState(false);
+  const [reviewDialog, setReviewDialog] = useState<{ step: ApprovalStep; action: string } | null>(null);
+  const [reviewComments, setReviewComments] = useState("");
+
 
   const generate = trpc.aiTimeline.generateDpiaReport.useMutation({
     onSuccess: (data) => setReport(data),
+  });
+
+  const submitForApproval = trpc.aiTimeline.submitDpiaForApproval.useMutation({
+    onSuccess: (data) => {
+      toast.success("DPIA Submitted for Approval");
+      setShowApprovalPanel(true);
+      approvalsQuery.refetch();
+    },
+  });
+
+  const approvalsQuery = trpc.aiTimeline.getDpiaApprovals.useQuery(
+    { dpiaId: report?.dpiaId || "" },
+    { enabled: !!report?.dpiaId && showApprovalPanel }
+  );
+
+  const processStep = trpc.aiTimeline.reviewDpia.useMutation({
+    onSuccess: () => {
+      toast.success("Review Submitted", { description: "Approval step has been updated." });
+      setReviewDialog(null);
+      setReviewComments("");
+      approvalsQuery.refetch();
+    },
   });
 
   const handleGenerate = () => {
@@ -120,6 +188,21 @@ export default function DpiaGenerator() {
     lines.push("───────────────────────────────────────────────────────────────");
     lines.push(report.dpoRecommendation);
     lines.push("");
+
+    // Include approval status if available
+    if (approvalsQuery.data && approvalsQuery.data.length > 0) {
+      lines.push("───────────────────────────────────────────────────────────────");
+      lines.push("9. APPROVAL STATUS");
+      lines.push("───────────────────────────────────────────────────────────────");
+      approvalsQuery.data.forEach((step: ApprovalStep) => {
+        lines.push(`\n  ${step.stepOrder}. ${step.stepName} — ${step.status.toUpperCase()}`);
+        if (step.reviewerName) lines.push(`     Reviewer: ${step.reviewerName}`);
+        if (step.decidedAt) lines.push(`     Decided: ${new Date(step.decidedAt).toLocaleString()}`);
+        if (step.comments) lines.push(`     Comments: ${step.comments}`);
+      });
+      lines.push("");
+    }
+
     lines.push("═══════════════════════════════════════════════════════════════");
 
     const blob = new Blob([lines.join("\n")], { type: "text/plain" });
@@ -131,19 +214,211 @@ export default function DpiaGenerator() {
     URL.revokeObjectURL(url);
   };
 
+  const handleReviewAction = () => {
+    if (!reviewDialog) return;
+    processStep.mutate({
+      dpiaId: reviewDialog.step.dpiaId,
+      stage: reviewDialog.step.stage as "dpo_review" | "legal_review" | "management_approval",
+      action: reviewDialog.action as "approved" | "rejected",
+      comments: reviewComments.trim() || undefined,
+    });
+  };
+
+  const getOverallStatus = () => {
+    if (!approvalsQuery.data || approvalsQuery.data.length === 0) return null;
+    const steps = approvalsQuery.data as ApprovalStep[];
+    if (steps.every(s => s.status === "approved")) return "approved";
+    if (steps.some(s => s.status === "rejected")) return "rejected";
+    if (steps.some(s => s.status === "returned")) return "revision_needed";
+    if (steps.some(s => s.status === "in_review")) return "in_review";
+    return "pending";
+  };
+
+  const overallStatus = getOverallStatus();
+
   return (
     <div className="space-y-6 p-6 max-w-[1200px] mx-auto">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <Shield className="w-7 h-7 text-purple-400" />
-          DPIA Report Generator
-        </h1>
-        <p className="text-muted-foreground mt-1">
-          Generate a comprehensive Data Protection Impact Assessment from your biometric consent records and evidence metadata.
-          Required under GDPR Art. 35 for high-risk processing activities.
-        </p>
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-bold flex items-center gap-2">
+            <Shield className="w-7 h-7 text-purple-400" />
+            DPIA Report Generator
+          </h1>
+          <p className="text-muted-foreground mt-1">
+            Generate a comprehensive Data Protection Impact Assessment from your biometric consent records and evidence metadata.
+            Required under GDPR Art. 35 for high-risk processing activities.
+          </p>
+        </div>
+        {report && (
+          <div className="flex gap-2">
+            {!showApprovalPanel && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  if (!report.dpiaId) {
+                    const newId = `dpia-${Date.now()}`;
+                    submitForApproval.mutate({
+                      dpiaId: newId,
+                      dpiaName: report.projectName || projectName,
+                    });
+                    report.dpiaId = newId;
+                  } else {
+                    setShowApprovalPanel(true);
+                  }
+                }}
+                disabled={submitForApproval.isPending}
+              >
+                {submitForApproval.isPending ? (
+                  <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                ) : (
+                  <Send className="w-4 h-4 mr-1" />
+                )}
+                Submit for Approval
+              </Button>
+            )}
+            {showApprovalPanel && (
+              <Button variant="outline" size="sm" onClick={() => setShowApprovalPanel(false)}>
+                Hide Workflow
+              </Button>
+            )}
+          </div>
+        )}
       </div>
+
+      {/* Approval Workflow Pipeline */}
+      {showApprovalPanel && approvalsQuery.data && approvalsQuery.data.length > 0 && (
+        <Card className={`border-2 ${
+          overallStatus === "approved" ? "border-green-500/30 bg-green-500/5" :
+          overallStatus === "rejected" ? "border-red-500/30 bg-red-500/5" :
+          overallStatus === "revision_needed" ? "border-amber-500/30 bg-amber-500/5" :
+          "border-blue-500/30 bg-blue-500/5"
+        }`}>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm flex items-center gap-2">
+              <Scale className="w-4 h-4" />
+              Approval Workflow
+              {overallStatus && (
+                <Badge variant="outline" className={`ml-2 capitalize ${
+                  overallStatus === "approved" ? "text-green-400 border-green-400/30" :
+                  overallStatus === "rejected" ? "text-red-400 border-red-400/30" :
+                  overallStatus === "revision_needed" ? "text-amber-400 border-amber-400/30" :
+                  overallStatus === "in_review" ? "text-blue-400 border-blue-400/30" :
+                  "text-muted-foreground"
+                }`}>
+                  {overallStatus === "revision_needed" ? "Revision Needed" : overallStatus?.replace("_", " ")}
+                </Badge>
+              )}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {/* Pipeline Visualisation */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-4">
+              {(approvalsQuery.data as ApprovalStep[]).map((step, i) => (
+                <div key={step.id} className="flex items-center gap-2">
+                  <div className={`border-2 rounded-xl p-4 min-w-[220px] ${STEP_STATUS_STYLES[step.status] || "border-border/30"}`}>
+                    <div className="flex items-center gap-2 mb-2">
+                      {STEP_ICONS[step.reviewerRole] || <UserCheck className="w-5 h-5" />}
+                      <div>
+                        <div className="text-sm font-medium">{step.stepName}</div>
+                        <div className="text-xs text-muted-foreground capitalize">
+                          {step.reviewerRole.replace("_", " ")}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1 mb-2">
+                      {step.status === "approved" && <CheckCircle2 className="w-4 h-4 text-green-400" />}
+                      {step.status === "rejected" && <XCircle className="w-4 h-4 text-red-400" />}
+                      {step.status === "returned" && <ArrowRight className="w-4 h-4 text-amber-400" />}
+                      {step.status === "in_review" && <Eye className="w-4 h-4 text-blue-400" />}
+                      {step.status === "pending" && <Clock className="w-4 h-4 text-muted-foreground" />}
+                      <span className={`text-xs font-medium capitalize ${
+                        step.status === "approved" ? "text-green-400" :
+                        step.status === "rejected" ? "text-red-400" :
+                        step.status === "returned" ? "text-amber-400" :
+                        step.status === "in_review" ? "text-blue-400" :
+                        "text-muted-foreground"
+                      }`}>
+                        {step.status.replace("_", " ")}
+                      </span>
+                    </div>
+
+                    {step.reviewerName && (
+                      <div className="text-xs text-muted-foreground mb-1">
+                        Reviewer: {step.reviewerName}
+                      </div>
+                    )}
+
+                    {step.decidedAt && (
+                      <div className="text-xs text-muted-foreground mb-1">
+                        {new Date(step.decidedAt).toLocaleString()}
+                      </div>
+                    )}
+
+                    {step.comments && (
+                      <div className="text-xs bg-background/50 rounded p-2 mt-1 border border-border/30">
+                        <MessageSquare className="w-3 h-3 inline mr-1" />
+                        {step.comments}
+                      </div>
+                    )}
+
+                    {/* Action Buttons */}
+                    <div className="flex gap-1 mt-2">
+                      {(step.status === "pending" || step.status === "in_review") && (
+                        <>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-7 text-xs flex-1"
+                            onClick={() => setReviewDialog({ step, action: "approved" })}
+                          >
+                            <CheckCircle2 className="w-3 h-3 mr-1" /> Approve
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-7 text-xs"
+                            onClick={() => setReviewDialog({ step, action: "returned" })}
+                          >
+                            <ArrowRight className="w-3 h-3" />
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-7 text-xs"
+                            onClick={() => setReviewDialog({ step, action: "rejected" })}
+                          >
+                            <XCircle className="w-3 h-3" />
+                          </Button>
+                        </>
+                      )}
+                      {step.status === "pending" && !step.notifiedAt && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-xs"
+                          onClick={() => {
+                            toast.success("Reminder Sent", { description: `Reviewer for ${step.stage.replace(/_/g, " ")} has been notified.` });
+                          }}
+                        >
+                          <Send className="w-3 h-3" />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Arrow between steps */}
+                  {i < (approvalsQuery.data as ApprovalStep[]).length - 1 && (
+                    <ArrowRight className="w-5 h-5 text-muted-foreground shrink-0" />
+                  )}
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Input Form */}
       {!report && (
@@ -197,8 +472,9 @@ export default function DpiaGenerator() {
             </div>
             <div className="bg-blue-500/5 border border-blue-500/20 rounded-lg p-3 text-sm text-blue-300">
               <Shield className="w-4 h-4 inline mr-1" />
-              The report will automatically pull data from your biometric consent records ({" "}
-              active consents), registered evidence items, and audit trail to populate the assessment.
+              The report will automatically pull data from your biometric consent records,
+              registered evidence items, and audit trail to populate the assessment.
+              After generation, you can submit it through a 3-step approval workflow (DPO → Legal → Management).
             </div>
             <Button
               onClick={handleGenerate}
@@ -249,7 +525,7 @@ export default function DpiaGenerator() {
                   <Button variant="outline" size="sm" onClick={exportToText}>
                     <Download className="w-4 h-4 mr-1" /> Export
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => { setReport(null); setExpandedRisks(new Set()); setExpandedMeasures(new Set()); }}>
+                  <Button variant="outline" size="sm" onClick={() => { setReport(null); setExpandedRisks(new Set()); setExpandedMeasures(new Set()); setShowApprovalPanel(false); }}>
                     New Report
                   </Button>
                 </div>
@@ -397,6 +673,69 @@ export default function DpiaGenerator() {
           </Card>
         </div>
       )}
+
+      {/* Review Action Dialog */}
+      <Dialog open={!!reviewDialog} onOpenChange={(open) => { if (!open) { setReviewDialog(null); setReviewComments(""); } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {reviewDialog?.action === "approved" && <CheckCircle2 className="w-5 h-5 text-green-400" />}
+              {reviewDialog?.action === "rejected" && <XCircle className="w-5 h-5 text-red-400" />}
+              {reviewDialog?.action === "returned" && <ArrowRight className="w-5 h-5 text-amber-400" />}
+              {reviewDialog?.action === "approved" ? "Approve Step" :
+               reviewDialog?.action === "rejected" ? "Reject DPIA" :
+               "Return for Revision"}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div>
+              <div className="text-sm font-medium mb-1">Step: {reviewDialog?.step.stepName}</div>
+              <div className="text-xs text-muted-foreground">
+                {reviewDialog?.action === "approved" && "This will advance the DPIA to the next approval stage."}
+                {reviewDialog?.action === "rejected" && "This will reject the DPIA. The author will need to address the issues and resubmit."}
+                {reviewDialog?.action === "returned" && "This will return the DPIA to the author for revisions before continuing the approval process."}
+              </div>
+            </div>
+            <div>
+              <label className="text-sm font-medium mb-1 block">
+                Comments {reviewDialog?.action !== "approved" ? "*" : "(optional)"}
+              </label>
+              <Textarea
+                placeholder={
+                  reviewDialog?.action === "approved" ? "Optional review notes..." :
+                  reviewDialog?.action === "rejected" ? "Explain the reason for rejection..." :
+                  "Describe what needs to be revised..."
+                }
+                value={reviewComments}
+                onChange={(e) => setReviewComments(e.target.value)}
+                rows={3}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setReviewDialog(null); setReviewComments(""); }}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleReviewAction}
+              disabled={processStep.isPending || (reviewDialog?.action !== "approved" && !reviewComments.trim())}
+              className={
+                reviewDialog?.action === "approved" ? "bg-green-600 hover:bg-green-700" :
+                reviewDialog?.action === "rejected" ? "bg-red-600 hover:bg-red-700" :
+                "bg-amber-600 hover:bg-amber-700"
+              }
+            >
+              {processStep.isPending ? (
+                <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+              ) : (
+                reviewDialog?.action === "approved" ? "Approve" :
+                reviewDialog?.action === "rejected" ? "Reject" :
+                "Return for Revision"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

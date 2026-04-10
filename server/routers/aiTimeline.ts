@@ -1233,4 +1233,370 @@ Return ONLY valid JSON matching this schema.`;
       }
       return { purged };
     }),
+
+  // ─── Feature 1: Evidence Chain PDF Export ──────────────────────────────────
+
+  generateEvidencePdf: protectedProcedure
+    .input(z.object({
+      caseId: z.number().optional(),
+      evidenceIds: z.array(z.number()).optional(),
+      includeAuditTrail: z.boolean().default(true),
+      examinerName: z.string().optional(),
+      examinerTitle: z.string().optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      let whereClause = "WHERE ec.deletedAt IS NULL";
+      const params: any[] = [];
+      if (input.evidenceIds && input.evidenceIds.length > 0) {
+        whereClause += ` AND ec.id IN (${input.evidenceIds.map(() => "?").join(",")})`;
+        params.push(...input.evidenceIds);
+      } else if (input.caseId) {
+        whereClause += " AND ec.caseId = ?";
+        params.push(input.caseId);
+      }
+
+      const evidence = await rawQuery<any>(
+        `SELECT ec.*, 
+          (SELECT COUNT(*) FROM evidence_chain_audit WHERE evidenceChainId = ec.id) as auditCount
+         FROM evidence_chain ec ${whereClause} ORDER BY ec.createdAt ASC`,
+        params
+      );
+
+      if (evidence.length === 0) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "No evidence items found for the specified criteria." });
+      }
+
+      // Get audit trail for each evidence item
+      let auditTrails: Record<number, any[]> = {};
+      if (input.includeAuditTrail) {
+        for (const item of evidence) {
+          const trail = await rawQuery<any>(
+            `SELECT * FROM evidence_chain_audit WHERE evidenceChainId = ? ORDER BY createdAt ASC`,
+            [item.id]
+          );
+          auditTrails[item.id] = trail;
+        }
+      }
+
+      // Verify integrity for each item
+      const integrityResults: Record<number, { verified: boolean; currentHash: string; storedHash: string }> = {};
+      for (const item of evidence) {
+        const dataToHash = `${item.sourceType}|${item.timestamp}|${item.cameraName}|${item.description}|${item.fileUrl}`;
+        const currentHash = sha256(dataToHash);
+        integrityResults[item.id] = {
+          verified: currentHash === item.sha256Hash,
+          currentHash,
+          storedHash: item.sha256Hash || "N/A",
+        };
+      }
+
+      // Log the export action
+      for (const item of evidence) {
+        await auditLog(item.id, "exported", ctx.user.openId, ctx.user.name ?? "Unknown", "Court-ready PDF export generated");
+      }
+
+      const examiner = input.examinerName || ctx.user.name || "Unknown Examiner";
+      const examinerTitle = input.examinerTitle || "Digital Forensics Examiner";
+      const generatedAt = new Date().toISOString();
+      const reportId = `ECR-${nanoid(8).toUpperCase()}`;
+
+      return {
+        reportId,
+        generatedAt,
+        examiner,
+        examinerTitle,
+        totalItems: evidence.length,
+        evidence: evidence.map((item: any) => ({
+          id: item.id,
+          caseRef: item.caseRef || `CASE-${item.caseId || "UNLINKED"}`,
+          sourceType: item.sourceType,
+          timestamp: item.timestamp,
+          cameraName: item.cameraName,
+          location: item.location,
+          description: item.description,
+          annotation: item.annotation,
+          classification: item.classification,
+          gdprLawfulBasis: item.gdprLawfulBasis,
+          gdprRegion: item.gdprRegion,
+          gdprConsent: item.gdprConsent,
+          retentionDays: item.retentionDays,
+          retentionExpiresAt: item.retentionExpiresAt,
+          status: item.status,
+          registeredBy: item.registeredByName,
+          registeredAt: item.createdAt,
+          integrity: integrityResults[item.id],
+          auditTrail: auditTrails[item.id] || [],
+        })),
+      };
+    }),
+
+  // ─── Feature 2: Subject Graph Alerting ────────────────────────────────────
+
+  checkRepeatOffenders: protectedProcedure
+    .input(z.object({ threshold: z.number().min(2).default(3) }))
+    .mutation(async ({ input, ctx }) => {
+      // Get all subjects from timeline comparisons and evidence
+      const comparisons = await rawQuery<any>(
+        `SELECT id, name, timelineAJson, timelineBJson, patternsJson FROM timeline_comparisons`
+      );
+
+      const subjectMap: Record<string, { incidents: Set<string>; count: number; descriptions: string[] }> = {};
+
+      for (const comp of comparisons) {
+        try {
+          const tlA = JSON.parse(comp.timelineAJson || "[]");
+          const tlB = JSON.parse(comp.timelineBJson || "[]");
+          const allEntries = [...tlA, ...tlB];
+          for (const entry of allEntries) {
+            const desc = entry.description || "";
+            // Extract person references from descriptions
+            const personMatches = desc.match(/(?:Person|Subject|Individual)\s+[A-Z][a-z]*/gi) || [];
+            for (const match of personMatches) {
+              const name = match.trim();
+              if (!subjectMap[name]) subjectMap[name] = { incidents: new Set(), count: 0, descriptions: [] };
+              subjectMap[name].incidents.add(comp.name || `Comparison-${comp.id}`);
+              subjectMap[name].count++;
+              subjectMap[name].descriptions.push(desc.substring(0, 200));
+            }
+          }
+          // Also check patterns
+          if (comp.patternsJson) {
+            const patterns = JSON.parse(comp.patternsJson);
+            for (const p of patterns) {
+              if (p.subject) {
+                const name = p.subject;
+                if (!subjectMap[name]) subjectMap[name] = { incidents: new Set(), count: 0, descriptions: [] };
+                subjectMap[name].incidents.add(comp.name || `Comparison-${comp.id}`);
+                subjectMap[name].count++;
+              }
+            }
+          }
+        } catch { /* skip malformed JSON */ }
+      }
+
+      // Also scan evidence chain for subject references
+      const evidenceItems = await rawQuery<any>(
+        `SELECT id, caseRef, description, annotation FROM evidence_chain WHERE deletedAt IS NULL`
+      );
+      for (const item of evidenceItems) {
+        const text = `${item.description || ""} ${item.annotation || ""}`;
+        const personMatches = text.match(/(?:Person|Subject|Individual)\s+[A-Z][a-z]*/gi) || [];
+        for (const match of personMatches) {
+          const name = match.trim();
+          if (!subjectMap[name]) subjectMap[name] = { incidents: new Set(), count: 0, descriptions: [] };
+          subjectMap[name].incidents.add(item.caseRef || `Evidence-${item.id}`);
+          subjectMap[name].count++;
+        }
+      }
+
+      // Find repeat offenders exceeding threshold
+      const alerts: any[] = [];
+      for (const [name, data] of Object.entries(subjectMap)) {
+        const incidentCount = data.incidents.size;
+        if (incidentCount >= input.threshold) {
+          const alertLevel = incidentCount >= input.threshold * 2 ? "critical" : incidentCount >= input.threshold ? "warning" : "warning";
+          
+          // Check if alert already exists
+          const existing = await rawQuery<any>(
+            `SELECT id, acknowledged FROM subject_alerts WHERE subjectName = ? ORDER BY createdAt DESC LIMIT 1`,
+            [name]
+          );
+
+          if (existing.length === 0 || existing[0].acknowledged) {
+            // Create new alert
+            await rawExecute(
+              `INSERT INTO subject_alerts (subjectName, incidentCount, threshold, alertLevel, incidentIds) VALUES (?, ?, ?, ?, ?)`,
+              [name, incidentCount, input.threshold, alertLevel, JSON.stringify([...data.incidents])]
+            );
+
+            // Send notification
+            try {
+              const { notifyOwner } = await import("../_core/notification");
+              await notifyOwner({
+                title: `\u26A0\uFE0F Repeat Offender Alert: ${name}`,
+                content: `Subject "${name}" has been identified across ${incidentCount} incidents (threshold: ${input.threshold}).\n\nIncidents: ${[...data.incidents].join(", ")}\n\nAlert Level: ${alertLevel.toUpperCase()}\n\nPlease review the Subject Graph for detailed analysis.`,
+              });
+              await rawExecute(
+                `UPDATE subject_alerts SET notificationSent = 1 WHERE subjectName = ? ORDER BY createdAt DESC LIMIT 1`,
+                [name]
+              );
+            } catch { /* notification service may be unavailable */ }
+
+            alerts.push({ subjectName: name, incidentCount, alertLevel, incidents: [...data.incidents], isNew: true });
+          } else {
+            alerts.push({ subjectName: name, incidentCount, alertLevel, incidents: [...data.incidents], isNew: false, alertId: existing[0].id });
+          }
+        }
+      }
+
+      return { alerts, totalSubjectsScanned: Object.keys(subjectMap).length, threshold: input.threshold };
+    }),
+
+  listSubjectAlerts: protectedProcedure
+    .input(z.object({ includeAcknowledged: z.boolean().default(false) }))
+    .query(async ({ input }) => {
+      const where = input.includeAcknowledged ? "" : "WHERE acknowledged = 0";
+      const alerts = await rawQuery<any>(
+        `SELECT * FROM subject_alerts ${where} ORDER BY createdAt DESC LIMIT 100`
+      );
+      return alerts.map((a: any) => ({
+        ...a,
+        incidentIds: (() => { try { return JSON.parse(a.incidentIds || "[]"); } catch { return []; } })(),
+      }));
+    }),
+
+  acknowledgeAlert: protectedProcedure
+    .input(z.object({ alertId: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      await rawExecute(
+        `UPDATE subject_alerts SET acknowledged = 1, acknowledgedById = ?, acknowledgedByName = ?, acknowledgedAt = NOW() WHERE id = ?`,
+        [ctx.user.openId, ctx.user.name ?? "Unknown", input.alertId]
+      );
+      return { success: true };
+    }),
+
+  escalateAlert: protectedProcedure
+    .input(z.object({ alertId: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      await rawExecute(
+        `UPDATE subject_alerts SET alertLevel = 'escalated' WHERE id = ?`,
+        [input.alertId]
+      );
+      try {
+        const alert = await rawQuery<any>(`SELECT * FROM subject_alerts WHERE id = ?`, [input.alertId]);
+        if (alert.length > 0) {
+          const { notifyOwner } = await import("../_core/notification");
+          await notifyOwner({
+            title: `\uD83D\uDEA8 ESCALATED: Repeat Offender — ${alert[0].subjectName}`,
+            content: `Alert for "${alert[0].subjectName}" has been escalated by ${ctx.user.name || "an analyst"}.\n\nIncident count: ${alert[0].incidentCount}\nOriginal threshold: ${alert[0].threshold}\n\nImmediate review required.`,
+          });
+        }
+      } catch { /* notification service may be unavailable */ }
+      return { success: true };
+    }),
+
+  getAlertConfig: protectedProcedure
+    .query(async () => {
+      // Return default config — could be stored in a settings table later
+      return {
+        threshold: 3,
+        autoEscalateAt: 6,
+        notificationsEnabled: true,
+        autoScanEnabled: false,
+      };
+    }),
+
+  // ─── Feature 3: DPIA Approval Workflow ────────────────────────────────────
+
+  submitDpiaForApproval: protectedProcedure
+    .input(z.object({
+      dpiaId: z.string(),
+      dpiaName: z.string(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      // Check if already submitted
+      const existing = await rawQuery<any>(
+        `SELECT id FROM dpia_approvals WHERE dpiaId = ? AND stage = 'dpo_review' LIMIT 1`,
+        [input.dpiaId]
+      );
+      if (existing.length > 0) {
+        throw new TRPCError({ code: "CONFLICT", message: "This DPIA has already been submitted for approval." });
+      }
+
+      // Create all three approval stages
+      const stages = ["dpo_review", "legal_review", "management_approval"] as const;
+      for (const stage of stages) {
+        await rawExecute(
+          `INSERT INTO dpia_approvals (dpiaId, dpiaName, stage, status, submittedById, submittedByName) VALUES (?, ?, ?, 'pending', ?, ?)`,
+          [input.dpiaId, input.dpiaName, stage, ctx.user.openId, ctx.user.name ?? "Unknown"]
+        );
+      }
+
+      // Notify about first stage
+      try {
+        const { notifyOwner } = await import("../_core/notification");
+        await notifyOwner({
+          title: `\uD83D\uDCCB DPIA Review Required: ${input.dpiaName}`,
+          content: `A Data Protection Impact Assessment has been submitted for review by ${ctx.user.name || "an analyst"}.\n\nDPIA: ${input.dpiaName}\nStage: DPO Review\n\nPlease review and approve/reject in the DPIA Generator.`,
+        });
+      } catch { /* notification service may be unavailable */ }
+
+      return { success: true, dpiaId: input.dpiaId };
+    }),
+
+  getDpiaApprovals: protectedProcedure
+    .input(z.object({ dpiaId: z.string() }))
+    .query(async ({ input }) => {
+      const approvals = await rawQuery<any>(
+        `SELECT * FROM dpia_approvals WHERE dpiaId = ? ORDER BY FIELD(stage, 'dpo_review', 'legal_review', 'management_approval')`,
+        [input.dpiaId]
+      );
+      return approvals;
+    }),
+
+  reviewDpia: protectedProcedure
+    .input(z.object({
+      dpiaId: z.string(),
+      stage: z.enum(["dpo_review", "legal_review", "management_approval"]),
+      action: z.enum(["approved", "rejected"]),
+      comments: z.string().optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      // Verify the previous stage is approved (except for dpo_review which is first)
+      const stageOrder = ["dpo_review", "legal_review", "management_approval"];
+      const stageIndex = stageOrder.indexOf(input.stage);
+      if (stageIndex > 0) {
+        const prevStage = stageOrder[stageIndex - 1];
+        const prev = await rawQuery<any>(
+          `SELECT status FROM dpia_approvals WHERE dpiaId = ? AND stage = ? LIMIT 1`,
+          [input.dpiaId, prevStage]
+        );
+        if (prev.length === 0 || prev[0].status !== "approved") {
+          throw new TRPCError({ code: "BAD_REQUEST", message: `Previous stage (${prevStage.replace(/_/g, " ")}) must be approved first.` });
+        }
+      }
+
+      // Update the approval
+      await rawExecute(
+        `UPDATE dpia_approvals SET status = ?, reviewerId = ?, reviewerName = ?, comments = ?, updatedAt = NOW() WHERE dpiaId = ? AND stage = ?`,
+        [input.action, ctx.user.openId, ctx.user.name ?? "Unknown", input.comments || null, input.dpiaId, input.stage]
+      );
+
+      // Notify about next stage or completion
+      try {
+        const { notifyOwner } = await import("../_core/notification");
+        if (input.action === "approved" && stageIndex < stageOrder.length - 1) {
+          const nextStage = stageOrder[stageIndex + 1].replace(/_/g, " ");
+          await notifyOwner({
+            title: `\u2705 DPIA Stage Approved — Next: ${nextStage}`,
+            content: `${input.stage.replace(/_/g, " ")} has been approved by ${ctx.user.name || "a reviewer"}.\n\nNext stage: ${nextStage}\nComments: ${input.comments || "None"}`,
+          });
+        } else if (input.action === "approved" && stageIndex === stageOrder.length - 1) {
+          await notifyOwner({
+            title: `\uD83C\uDF89 DPIA Fully Approved`,
+            content: `All approval stages for the DPIA have been completed.\n\nFinal approval by: ${ctx.user.name || "management"}\nComments: ${input.comments || "None"}`,
+          });
+        } else if (input.action === "rejected") {
+          await notifyOwner({
+            title: `\u274C DPIA Rejected at ${input.stage.replace(/_/g, " ")}`,
+            content: `The DPIA has been rejected by ${ctx.user.name || "a reviewer"} at the ${input.stage.replace(/_/g, " ")} stage.\n\nReason: ${input.comments || "No reason provided"}\n\nPlease revise and resubmit.`,
+          });
+        }
+      } catch { /* notification service may be unavailable */ }
+
+      return { success: true };
+    }),
+
+  listAllDpiaApprovals: protectedProcedure
+    .query(async () => {
+      const approvals = await rawQuery<any>(
+        `SELECT da.*, 
+          (SELECT COUNT(*) FROM dpia_approvals da2 WHERE da2.dpiaId = da.dpiaId AND da2.status = 'approved') as approvedCount,
+          (SELECT COUNT(*) FROM dpia_approvals da2 WHERE da2.dpiaId = da.dpiaId AND da2.status = 'rejected') as rejectedCount
+         FROM dpia_approvals da 
+         WHERE da.stage = 'dpo_review'
+         ORDER BY da.createdAt DESC LIMIT 50`
+      );
+      return approvals;
+    }),
 });

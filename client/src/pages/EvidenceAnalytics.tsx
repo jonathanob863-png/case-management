@@ -1,53 +1,50 @@
 import { useState, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Loader2, ShieldCheck, AlertTriangle, Clock, BarChart3, PieChart, Activity, FileWarning, CheckCircle2, XCircle, RefreshCw } from "lucide-react";
-import Chart from "chart.js/auto";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Loader2, BarChart3, PieChart, Activity, ShieldCheck, Clock,
+  AlertTriangle, CheckCircle2, XCircle, FileWarning, RefreshCw,
+  Download, FileText, Printer, Shield
+} from "lucide-react";
+import { Chart, registerables } from "chart.js";
+import jsPDF from "jspdf";
 
-// ─── Chart Helper ──────────────────────────────────────────────────────────
+Chart.register(...registerables);
 
-function ChartCanvas({ id, config, height = 260 }: { id: string; config: any; height?: number }) {
+// ─── Chart Helper ─────────────────────────────────────────────────────────
+
+function ChartCanvas({ id, config }: { id: string; config: any }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const chartRef = useRef<Chart | null>(null);
 
   useEffect(() => {
     if (!canvasRef.current) return;
-    if (chartRef.current) chartRef.current.destroy();
-    chartRef.current = new Chart(canvasRef.current, config);
+    chartRef.current?.destroy();
+    chartRef.current = new Chart(canvasRef.current, { ...config });
     return () => { chartRef.current?.destroy(); };
   }, [config]);
 
   return (
-    <div style={{ height: `${height}px` }}>
+    <div style={{ height: 260 }}>
       <canvas ref={canvasRef} id={id} />
     </div>
   );
 }
 
-// ─── Color Maps ────────────────────────────────────────────────────────────
+// ─── Color Maps ───────────────────────────────────────────────────────────
 
 const CLASSIFICATION_COLORS: Record<string, string> = {
-  UNCLASSIFIED: "#6b7280",
-  RESTRICTED: "#3b82f6",
-  CONFIDENTIAL: "#f59e0b",
-  SECRET: "#ef4444",
-  TOP_SECRET: "#7c3aed",
+  unclassified: "#6b7280", restricted: "#3b82f6", confidential: "#f59e0b",
+  secret: "#ef4444", top_secret: "#dc2626",
 };
-
-const CATEGORY_COLORS = [
-  "#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6",
-  "#ec4899", "#06b6d4", "#84cc16", "#f97316", "#6366f1",
-];
-
+const CATEGORY_COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899", "#06b6d4", "#84cc16"];
 const LAWFUL_BASIS_COLORS: Record<string, string> = {
-  consent: "#10b981",
-  contract: "#3b82f6",
-  legal_obligation: "#f59e0b",
-  vital_interest: "#ef4444",
-  public_task: "#8b5cf6",
-  legitimate_interest: "#06b6d4",
+  consent: "#3b82f6", contract: "#10b981", legal_obligation: "#f59e0b",
+  vital_interests: "#ef4444", public_task: "#8b5cf6", legitimate_interests: "#06b6d4",
   substantial_public_interest: "#ec4899",
 };
 
@@ -55,9 +52,14 @@ const LAWFUL_BASIS_COLORS: Record<string, string> = {
 
 export default function EvidenceAnalytics() {
   const { data, isLoading, refetch } = trpc.aiTimeline.getEvidenceAnalytics.useQuery();
-  const purge = trpc.aiTimeline.purgeExpiredEvidence.useMutation({
-    onSuccess: () => refetch(),
-  });
+  const purge = trpc.aiTimeline.purgeExpiredEvidence.useMutation({ onSuccess: () => refetch() });
+  const generatePdf = trpc.aiTimeline.generateEvidencePdf.useMutation();
+
+  const [showPdfDialog, setShowPdfDialog] = useState(false);
+  const [examinerName, setExaminerName] = useState("");
+  const [examinerTitle, setExaminerTitle] = useState("");
+  const [pdfData, setPdfData] = useState<any>(null);
+  const [generatingPdf, setGeneratingPdf] = useState(false);
 
   if (isLoading) {
     return (
@@ -79,8 +81,6 @@ export default function EvidenceAnalytics() {
 
   const { statusCounts, classificationCounts, categoryCounts, lawfulBasisCounts, registrationsOverTime, retentionStats, integrityStats, recentAudit, approachingRetention } = data;
 
-  // ─── KPI Cards ───────────────────────────────────────────────────────────
-
   const totalEvidence = Number(retentionStats.total) || 0;
   const expired = Number(retentionStats.expired) || 0;
   const expiringSoon = Number(retentionStats.expiringSoon) || 0;
@@ -88,6 +88,158 @@ export default function EvidenceAnalytics() {
   const integrityPassed = Number(integrityStats.passed) || 0;
   const integrityFailed = Number(integrityStats.failed) || 0;
   const complianceRate = totalEvidence > 0 ? Math.round(((compliant + Number(retentionStats.noRetention || 0)) / totalEvidence) * 100) : 100;
+
+  // ─── PDF Export ─────────────────────────────────────────────────────────
+
+  const handleGeneratePdf = async () => {
+    setGeneratingPdf(true);
+    try {
+      const result = await generatePdf.mutateAsync({
+        includeAuditTrail: true,
+        examinerName: examinerName.trim() || undefined,
+        examinerTitle: examinerTitle.trim() || undefined,
+      });
+      setPdfData(result);
+    } catch (e) {
+      console.error("PDF generation failed:", e);
+    }
+    setGeneratingPdf(false);
+  };
+
+  const downloadPdf = () => {
+    if (!pdfData) return;
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const pageW = doc.internal.pageSize.getWidth();
+    let y = 15;
+
+    const addPage = () => { doc.addPage(); y = 15; };
+    const checkPage = (needed: number) => { if (y + needed > 275) addPage(); };
+
+    // Title page
+    doc.setFontSize(18);
+    doc.setFont("helvetica", "bold");
+    doc.text("EVIDENCE CHAIN OF CUSTODY REPORT", pageW / 2, y, { align: "center" });
+    y += 10;
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Report ID: ${pdfData.reportId}`, pageW / 2, y, { align: "center" });
+    y += 6;
+    doc.text(`Generated: ${new Date(pdfData.generatedAt).toLocaleString()}`, pageW / 2, y, { align: "center" });
+    y += 6;
+    doc.text(`Examiner: ${pdfData.examiner} — ${pdfData.examinerTitle}`, pageW / 2, y, { align: "center" });
+    y += 6;
+    doc.text(`Total Evidence Items: ${pdfData.totalItems}`, pageW / 2, y, { align: "center" });
+    y += 12;
+
+    // Divider
+    doc.setDrawColor(59, 130, 246);
+    doc.setLineWidth(0.5);
+    doc.line(15, y, pageW - 15, y);
+    y += 10;
+
+    // Evidence items
+    for (const item of pdfData.evidence) {
+      checkPage(60);
+      doc.setFontSize(12);
+      doc.setFont("helvetica", "bold");
+      doc.text(`Evidence #${item.id} — ${item.caseRef}`, 15, y);
+      y += 7;
+
+      doc.setFontSize(9);
+      doc.setFont("helvetica", "normal");
+      const fields = [
+        `Source: ${item.sourceType}`,
+        `Camera: ${item.cameraName || "N/A"}`,
+        `Location: ${item.location || "N/A"}`,
+        `Timestamp: ${item.timestamp}`,
+        `Classification: ${(item.classification || "unclassified").toUpperCase()}`,
+        `GDPR Lawful Basis: ${(item.gdprLawfulBasis || "N/A").replace(/_/g, " ")}`,
+        `Retention: ${item.retentionDays ? `${item.retentionDays} days` : "No limit"}`,
+        `Status: ${item.status}`,
+        `Registered By: ${item.registeredBy}`,
+        `Registered At: ${new Date(item.registeredAt).toLocaleString()}`,
+      ];
+      for (const f of fields) {
+        checkPage(5);
+        doc.text(f, 20, y);
+        y += 4.5;
+      }
+
+      // Description
+      if (item.description) {
+        checkPage(10);
+        y += 2;
+        doc.setFont("helvetica", "bold");
+        doc.text("Description:", 20, y);
+        y += 4.5;
+        doc.setFont("helvetica", "normal");
+        const lines = doc.splitTextToSize(item.description, pageW - 40);
+        for (const line of lines) {
+          checkPage(5);
+          doc.text(line, 20, y);
+          y += 4.5;
+        }
+      }
+
+      // Integrity verification
+      checkPage(10);
+      y += 2;
+      doc.setFont("helvetica", "bold");
+      doc.text("Integrity Verification:", 20, y);
+      y += 4.5;
+      doc.setFont("helvetica", "normal");
+      const integ = item.integrity;
+      doc.text(`Status: ${integ.verified ? "VERIFIED — Hash matches" : "TAMPERED — Hash mismatch detected"}`, 20, y);
+      y += 4.5;
+      doc.text(`SHA-256 (stored): ${integ.storedHash.substring(0, 32)}...`, 20, y);
+      y += 4.5;
+      doc.text(`SHA-256 (current): ${integ.currentHash.substring(0, 32)}...`, 20, y);
+      y += 4.5;
+
+      // Audit trail
+      if (item.auditTrail && item.auditTrail.length > 0) {
+        checkPage(10);
+        y += 2;
+        doc.setFont("helvetica", "bold");
+        doc.text("Chain of Custody Audit Trail:", 20, y);
+        y += 5;
+        doc.setFont("helvetica", "normal");
+        for (const entry of item.auditTrail) {
+          checkPage(5);
+          doc.text(
+            `${new Date(entry.createdAt).toLocaleString()} — ${entry.action} by ${entry.actorName}${entry.details ? ` (${entry.details})` : ""}`,
+            25, y
+          );
+          y += 4.5;
+        }
+      }
+
+      // Separator
+      checkPage(8);
+      y += 4;
+      doc.setDrawColor(200, 200, 200);
+      doc.setLineWidth(0.2);
+      doc.line(15, y, pageW - 15, y);
+      y += 8;
+    }
+
+    // Footer on last page
+    checkPage(20);
+    y += 5;
+    doc.setDrawColor(59, 130, 246);
+    doc.setLineWidth(0.5);
+    doc.line(15, y, pageW - 15, y);
+    y += 8;
+    doc.setFontSize(8);
+    doc.setFont("helvetica", "italic");
+    doc.text("This report was generated by TriveraCore Evidence Chain Management System.", pageW / 2, y, { align: "center" });
+    y += 4;
+    doc.text("All SHA-256 hashes are computed at time of registration and verified at time of export.", pageW / 2, y, { align: "center" });
+    y += 4;
+    doc.text("This document is intended for use as a court-ready evidence custody report.", pageW / 2, y, { align: "center" });
+
+    doc.save(`evidence-chain-${pdfData.reportId}.pdf`);
+  };
 
   // ─── Chart Configs ───────────────────────────────────────────────────────
 
@@ -102,8 +254,7 @@ export default function EvidenceAnalytics() {
       }],
     },
     options: {
-      responsive: true,
-      maintainAspectRatio: false,
+      responsive: true, maintainAspectRatio: false,
       plugins: { legend: { position: "bottom" as const, labels: { color: "#9ca3af", font: { size: 11 } } } },
     },
   };
@@ -120,9 +271,7 @@ export default function EvidenceAnalytics() {
       }],
     },
     options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      indexAxis: "y" as const,
+      responsive: true, maintainAspectRatio: false, indexAxis: "y" as const,
       plugins: { legend: { display: false } },
       scales: {
         x: { grid: { color: "rgba(255,255,255,0.05)" }, ticks: { color: "#9ca3af" } },
@@ -143,14 +292,11 @@ export default function EvidenceAnalytics() {
         data: registrationsOverTime.map((r: any) => Number(r.count)),
         borderColor: "#3b82f6",
         backgroundColor: "rgba(59,130,246,0.1)",
-        fill: true,
-        tension: 0.4,
-        pointRadius: 3,
+        fill: true, tension: 0.4, pointRadius: 3,
       }],
     },
     options: {
-      responsive: true,
-      maintainAspectRatio: false,
+      responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: {
         x: { grid: { color: "rgba(255,255,255,0.05)" }, ticks: { color: "#9ca3af" } },
@@ -170,8 +316,7 @@ export default function EvidenceAnalytics() {
       }],
     },
     options: {
-      responsive: true,
-      maintainAspectRatio: false,
+      responsive: true, maintainAspectRatio: false,
       plugins: { legend: { position: "bottom" as const, labels: { color: "#9ca3af", font: { size: 11 } } } },
     },
   };
@@ -187,8 +332,7 @@ export default function EvidenceAnalytics() {
       }],
     },
     options: {
-      responsive: true,
-      maintainAspectRatio: false,
+      responsive: true, maintainAspectRatio: false,
       plugins: { legend: { position: "bottom" as const, labels: { color: "#9ca3af", font: { size: 11 } } } },
     },
   };
@@ -207,16 +351,14 @@ export default function EvidenceAnalytics() {
           </p>
         </div>
         <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={() => setShowPdfDialog(true)}>
+            <FileText className="w-4 h-4 mr-1" /> Export PDF Report
+          </Button>
           <Button variant="outline" size="sm" onClick={() => refetch()}>
             <RefreshCw className="w-4 h-4 mr-1" /> Refresh
           </Button>
           {expired > 0 && (
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={() => purge.mutate()}
-              disabled={purge.isPending}
-            >
+            <Button variant="destructive" size="sm" onClick={() => purge.mutate()} disabled={purge.isPending}>
               {purge.isPending ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <FileWarning className="w-4 h-4 mr-1" />}
               Purge {expired} Expired
             </Button>
@@ -343,7 +485,6 @@ export default function EvidenceAnalytics() {
 
       {/* Approaching Retention + Recent Audit */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Approaching Retention */}
         <Card className="bg-card/50 border-border/50">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm flex items-center gap-2">
@@ -378,7 +519,6 @@ export default function EvidenceAnalytics() {
           </CardContent>
         </Card>
 
-        {/* Recent Audit Activity */}
         <Card className="bg-card/50 border-border/50">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm flex items-center gap-2">
@@ -394,7 +534,8 @@ export default function EvidenceAnalytics() {
                       {entry.action === "registered" && <ShieldCheck className="w-4 h-4 text-blue-400" />}
                       {entry.action === "verified" && (entry.details?.includes("TAMPERED") ? <XCircle className="w-4 h-4 text-red-400" /> : <CheckCircle2 className="w-4 h-4 text-green-400" />)}
                       {entry.action === "purged" && <FileWarning className="w-4 h-4 text-amber-400" />}
-                      {!["registered", "verified", "purged"].includes(entry.action) && <Activity className="w-4 h-4 text-muted-foreground" />}
+                      {entry.action === "exported" && <Download className="w-4 h-4 text-blue-400" />}
+                      {!["registered", "verified", "purged", "exported"].includes(entry.action) && <Activity className="w-4 h-4 text-muted-foreground" />}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-sm">
@@ -417,6 +558,69 @@ export default function EvidenceAnalytics() {
           </CardContent>
         </Card>
       </div>
+
+      {/* PDF Export Dialog */}
+      <Dialog open={showPdfDialog} onOpenChange={setShowPdfDialog}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Shield className="w-5 h-5 text-blue-400" />
+              Generate Court-Ready Evidence PDF
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <p className="text-sm text-muted-foreground">
+              This will generate a comprehensive chain-of-custody report with SHA-256 hash verification stamps for all registered evidence items.
+            </p>
+            <div>
+              <label className="text-sm font-medium">Examiner Name</label>
+              <Input
+                value={examinerName}
+                onChange={(e) => setExaminerName(e.target.value)}
+                placeholder="e.g., John Smith"
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Examiner Title</label>
+              <Input
+                value={examinerTitle}
+                onChange={(e) => setExaminerTitle(e.target.value)}
+                placeholder="e.g., Digital Forensics Examiner"
+                className="mt-1"
+              />
+            </div>
+            {pdfData && (
+              <Card className="bg-green-500/10 border-green-500/30">
+                <CardContent className="pt-4 pb-3">
+                  <div className="flex items-center gap-2 text-green-400 text-sm font-medium">
+                    <CheckCircle2 className="w-4 h-4" />
+                    Report Generated: {pdfData.reportId}
+                  </div>
+                  <div className="text-xs text-muted-foreground mt-1">
+                    {pdfData.totalItems} evidence items · {new Date(pdfData.generatedAt).toLocaleString()}
+                  </div>
+                  <Button size="sm" className="mt-3 w-full" onClick={downloadPdf}>
+                    <Download className="w-4 h-4 mr-1" /> Download PDF
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setShowPdfDialog(false); setPdfData(null); }}>
+              Close
+            </Button>
+            <Button onClick={handleGeneratePdf} disabled={generatingPdf}>
+              {generatingPdf ? (
+                <><Loader2 className="w-4 h-4 mr-1 animate-spin" /> Generating...</>
+              ) : (
+                <><Printer className="w-4 h-4 mr-1" /> Generate Report</>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

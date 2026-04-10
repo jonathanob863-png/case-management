@@ -2,7 +2,7 @@
 
 TriveraCore is a unified, full-stack operations platform built for intelligence, investigations, executive protection, compliance, and case management teams. It consolidates over 150 operational modules — including case lifecycle management, OSINT monitoring, regulatory compliance across 9 frameworks (ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, COBIT), financial crime analysis, sanctions screening, identity governance, HR investigations, KYC/AML due diligence, automated training with quizzes, project management, AI-powered reporting, security investigation playbooks, KQL query library, MITRE ATT&CK coverage matrix, IoC lookup with live threat intel enrichment, STIX/TAXII feed ingestion, and multi-language support — into a single authenticated web application with 7 dedicated workspaces and 120+ sidebar navigation items.
 
-The platform ships with 178 routes, 91 tRPC routers, 85 standard operating procedures, 80+ reusable UI components, 454 automated tests across 28 test suites, 12 scheduled background jobs, 150+ pre-seeded compliance controls, 303 curated RSS feeds from 20 countries, a 6,583-domain US news outlet reference dataset, 27 verified KQL queries, 7 investigation playbooks, and a MITRE ATT&CK technique library. All modules share a common authentication layer, notification system, activity audit log, tenant isolation, role-based access control, and i18n language switching (7 languages with AI auto-translate).
+The platform ships with 178 routes, 91 tRPC routers, 85 standard operating procedures, 80+ reusable UI components, 469 automated tests across 28 test suites, 12 scheduled background jobs, 150+ pre-seeded compliance controls, 303 curated RSS feeds from 20 countries, a 6,583-domain US news outlet reference dataset, 27 verified KQL queries, 7 investigation playbooks, and a MITRE ATT&CK technique library. All modules share a common authentication layer, notification system, activity audit log, tenant isolation, role-based access control, and i18n language switching (7 languages with AI auto-translate).
 
 **Codebase:** ~170,000 lines of TypeScript across 451 source files (65K server, 100K client, 5K schema).
 
@@ -523,6 +523,9 @@ AI features use the `invokeLLM` helper from `server/_core/llm.ts`. The AI Writin
 | Evidence Analytics Dashboard | Evidence Analytics | Chart.js visualisations of evidence integrity, classification breakdown, category distribution, GDPR lawful basis usage, and retention compliance |
 | DPIA Report Generator | DPIA Generator | LLM-generated Data Protection Impact Assessment with risk matrix, mitigation measures, data subject rights, and DPO recommendation |
 | Subject Network Analysis | Subject Graph | D3.js force-directed graph linking subjects across incidents with AI-powered network analysis, risk scoring, and repeat offender detection |
+| Evidence Chain PDF Export | Evidence Analytics | Court-ready PDF with SHA-256 hash verification stamps, classification, retention status, and full chain-of-custody audit trail |
+| Subject Graph Alerting | Subject Graph | Automatic repeat offender detection (3+ incidents) with severity-based alerts, acknowledge/escalate/dismiss workflow, and owner notifications |
+| DPIA Approval Workflow | DPIA Generator | 3-stage sequential sign-off pipeline (DPO → Legal → Management) with approve/reject, reviewer comments, and email notifications |
 | Threat Classification | RAZOR | AI-scored threat level for OSINT articles |
 | Scorecard Narrative | Scorecard | AI-generated performance narrative with anomaly detection |
 | Shift Brief Generation | RAZOR | AI-generated shift handover brief from recent activity |
@@ -574,6 +577,9 @@ The Investigation Report editor includes an embedded AI Timeline panel between t
 12. **Evidence Chain Analytics Dashboard** (`/evidence-analytics`) — Chart.js visualisations showing evidence integrity status distribution, classification breakdown (Unclassified through Top Secret), evidence category distribution, GDPR lawful basis usage, and data retention compliance. Includes integrity verification status (verified/pending/failed), retention overdue alerts, and a chronological audit trail timeline. All charts are interactive with tooltips and responsive layouts.
 13. **Automated DPIA Report Generator** (`/dpia-generator`) — One-click generation of a pre-filled Data Protection Impact Assessment document. Inputs include project name, data controller, DPO details, and optional processing description. The LLM generates a structured DPIA with processing description, necessity and proportionality assessment, risk matrix (likelihood/severity/overall risk), mitigation measures with implementation status, data subject rights analysis, supervisory authority consultation recommendation, review schedule, and DPO recommendation. Reports can be exported as formatted text.
 14. **Cross-Incident Subject Graph** (`/subject-graph`) — D3.js force-directed network visualisation linking subjects detected across multiple timeline comparisons. Subject nodes (sized by incident count) connect to incident nodes via "appeared in" edges. Includes subject search filter, date range filter, AI-powered network analysis (identifying key subjects, risk levels, and recommendations), and statistics panel showing total subjects, incidents, connections, and repeat offenders. Nodes are draggable with zoom/pan controls.
+15. **Evidence Chain PDF Export** — One-click generation of a court-ready PDF document containing the full chain-of-custody audit trail. Each evidence item includes SHA-256 hash verification stamps, classification level, GDPR lawful basis, retention status (with days remaining or overdue alert), and a chronological audit trail of all actions (registration, access, verification, modification). The PDF includes a cover page with case metadata, a summary statistics section, and a detailed evidence register with hash integrity verification for each item.
+16. **Subject Graph Alerting** — Automatic repeat offender detection that scans the subject network for individuals appearing in 3+ incidents. Generates alerts with severity levels (critical for 5+, high for 4, medium for 3) that can be acknowledged, escalated (with owner notification), or dismissed. Includes a dedicated Alerts panel with filtering by status (active/acknowledged/escalated/dismissed), severity, and date range. The "Scan Repeat Offenders" button triggers on-demand analysis with configurable threshold. Alert history is persisted in the database for audit purposes.
+17. **DPIA Approval Workflow** — Multi-step sign-off pipeline for generated DPIA reports with three sequential stages: DPO Review, Legal Review, and Management Approval. Each stage enforces sequential ordering — a step cannot be reviewed until all previous steps are approved. Reviewers can approve or reject with comments, and rejected DPIAs can be revised and resubmitted. The workflow tracks submission timestamps, reviewer identity, decision dates, and review comments. Overall DPIA status is automatically calculated (pending/in_review/approved/rejected) based on the aggregate step states. Email notifications are triggered at each stage transition.
 
 **Automated Reports:** The Report Builder generates Daily Brief, Weekly Ops, Monthly Summary, and QBR Pack reports with a full approval pipeline (draft, approved, sent, archived).
 
@@ -863,7 +869,7 @@ Create a `.env` file in the project root with the variables below. See `server/_
 pnpm test
 ```
 
-Tests use **Vitest** and are located in `server/*.test.ts`. The test suite includes **454 tests across 28 test files**:
+Tests use **Vitest** and are located in `server/*.test.ts`. The test suite includes **469 tests across 28 test files**:
 
 | Test File | Coverage |
 |---|---|
@@ -894,7 +900,7 @@ Tests use **Vitest** and are located in `server/*.test.ts`. The test suite inclu
 | `securityInvestigator.test.ts` | KQL library, MITRE matrix, IoC lookup, and investigation playbooks |
 | `followupFeatures.test.ts` | AI auto-translate, OPML import, and live threat intel enrichment |
 | `enhancementBatch2.test.ts` | VirusTotal integration, STIX/TAXII, threat reports, feed alerts, investigation timeline |
-| `aiTimeline.test.ts` | AI Timeline analysis, annotations, CSV/PDF export, multi-camera correlation, evidence chain linking, biometric consent, facial recognition, timeline comparison, GDPR purge, evidence analytics, DPIA generation, subject graph |
+| `aiTimeline.test.ts` | AI Timeline analysis, annotations, CSV/PDF export, multi-camera correlation, evidence chain linking, biometric consent, facial recognition, timeline comparison, GDPR purge, evidence analytics, DPIA generation, subject graph, evidence PDF export, subject alerting, DPIA approval workflow |
 
 All tests mock the database layer and run without a live DB connection.
 
@@ -990,6 +996,9 @@ CMD ["node", "dist/index.js"]
 - Evidence Chain Analytics Dashboard — Chart.js visualisations of evidence integrity status, classification breakdown, category distribution, GDPR lawful basis usage, and data retention compliance with interactive charts and audit trail timeline
 - Automated DPIA Report Generator — LLM-powered Data Protection Impact Assessment generation with structured risk matrix, mitigation measures, data subject rights analysis, and DPO recommendation; exportable as formatted text
 - Cross-Incident Subject Graph — D3.js force-directed network visualisation linking subjects across timeline comparisons with AI-powered network analysis, risk scoring, repeat offender detection, and interactive drag/zoom controls
+- Evidence Chain PDF Export — Court-ready PDF with SHA-256 hash verification stamps, classification, retention status, and full chain-of-custody audit trail per evidence item
+- Subject Graph Alerting — Automatic repeat offender detection (3+ incidents) with severity levels, acknowledge/escalate/dismiss workflow, owner notifications, and persistent alert history
+- DPIA Approval Workflow — 3-stage sequential sign-off pipeline (DPO → Legal → Management) with approve/reject actions, reviewer comments, and email notifications at each stage transition
 
 ### Planned
 

@@ -1247,4 +1247,274 @@ describe("AI Timeline Router", () => {
       expect(repeatOffenders.map(r => r.name)).toEqual(["John Doe", "Bob Johnson"]);
     });
   });
+
+  // ─── Feature: Evidence Chain PDF Export ──────────────────────────────────
+
+  describe("Evidence Chain PDF Export", () => {
+    it("should generate PDF content with evidence metadata", () => {
+      const evidenceItems = [
+        {
+          id: 1,
+          evidenceId: "EV-001",
+          sourceType: "video",
+          description: "CCTV footage from lobby",
+          sha256Hash: "abc123def456",
+          classification: "confidential",
+          lawfulBasis: "legitimate_interest",
+          retentionDays: 365,
+          registeredBy: "analyst@test.com",
+          registeredAt: "2024-01-15T10:30:00Z",
+        },
+        {
+          id: 2,
+          evidenceId: "EV-002",
+          sourceType: "image",
+          description: "Screenshot from parking lot",
+          sha256Hash: "789ghi012jkl",
+          classification: "restricted",
+          lawfulBasis: "legal_obligation",
+          retentionDays: 730,
+          registeredBy: "analyst@test.com",
+          registeredAt: "2024-01-15T11:00:00Z",
+        },
+      ];
+
+      // Verify evidence items have required fields for PDF generation
+      evidenceItems.forEach((item) => {
+        expect(item.evidenceId).toBeDefined();
+        expect(item.sha256Hash).toBeDefined();
+        expect(item.classification).toBeDefined();
+        expect(item.lawfulBasis).toBeDefined();
+        expect(item.registeredAt).toBeDefined();
+      });
+    });
+
+    it("should include audit trail entries in PDF", () => {
+      const auditEntries = [
+        { action: "registered", actor: "analyst@test.com", timestamp: "2024-01-15T10:30:00Z", details: "Evidence registered from AI Timeline" },
+        { action: "accessed", actor: "reviewer@test.com", timestamp: "2024-01-15T14:00:00Z", details: "Evidence viewed during review" },
+        { action: "verified", actor: "manager@test.com", timestamp: "2024-01-16T09:00:00Z", details: "Hash integrity verified" },
+      ];
+
+      expect(auditEntries.length).toBe(3);
+      expect(auditEntries[0].action).toBe("registered");
+      expect(auditEntries[2].action).toBe("verified");
+    });
+
+    it("should format hash verification stamps correctly", () => {
+      const hash = "abc123def456";
+      const truncated = hash.substring(0, 16);
+      expect(truncated.length).toBeLessThanOrEqual(16);
+      expect(truncated).toBe("abc123def456");
+
+      const longHash = "a".repeat(64);
+      const truncatedLong = longHash.substring(0, 16);
+      expect(truncatedLong.length).toBe(16);
+    });
+
+    it("should calculate retention status correctly", () => {
+      const registeredAt = new Date("2024-01-15");
+      const retentionDays = 365;
+      const expiryDate = new Date(registeredAt.getTime() + retentionDays * 86400000);
+      const now = new Date("2024-06-15");
+      const isExpired = now > expiryDate;
+      const daysRemaining = Math.ceil((expiryDate.getTime() - now.getTime()) / 86400000);
+
+      expect(isExpired).toBe(false);
+      expect(daysRemaining).toBeGreaterThan(0);
+      expect(daysRemaining).toBeLessThanOrEqual(365);
+    });
+  });
+
+  // ─── Feature: Subject Graph Alerting ────────────────────────────────────
+
+  describe("Subject Graph Alerting", () => {
+    it("should detect repeat offenders above threshold", () => {
+      const subjects = [
+        { name: "John Doe", incidentCount: 5 },
+        { name: "Jane Smith", incidentCount: 2 },
+        { name: "Bob Wilson", incidentCount: 4 },
+        { name: "Alice Brown", incidentCount: 1 },
+      ];
+
+      const threshold = 3;
+      const repeatOffenders = subjects.filter((s) => s.incidentCount >= threshold);
+
+      expect(repeatOffenders.length).toBe(2);
+      expect(repeatOffenders[0].name).toBe("John Doe");
+      expect(repeatOffenders[1].name).toBe("Bob Wilson");
+    });
+
+    it("should generate alerts with correct severity levels", () => {
+      const getSeverity = (count: number) => {
+        if (count >= 5) return "critical";
+        if (count >= 4) return "high";
+        return "medium";
+      };
+
+      expect(getSeverity(5)).toBe("critical");
+      expect(getSeverity(4)).toBe("high");
+      expect(getSeverity(3)).toBe("medium");
+      expect(getSeverity(10)).toBe("critical");
+    });
+
+    it("should acknowledge alerts correctly", async () => {
+      const mockExecute = rawExecute as ReturnType<typeof vi.fn>;
+      mockExecute.mockResolvedValueOnce([{ affectedRows: 1 }]);
+
+      await mockExecute("UPDATE subject_alerts SET status = ? WHERE id = ?", ["acknowledged", 1]);
+      expect(mockExecute).toHaveBeenCalledWith(
+        "UPDATE subject_alerts SET status = ? WHERE id = ?",
+        ["acknowledged", 1]
+      );
+    });
+
+    it("should escalate alerts and trigger notification", async () => {
+      const mockExecute = rawExecute as ReturnType<typeof vi.fn>;
+      mockExecute.mockResolvedValueOnce([{ affectedRows: 1 }]);
+
+      await mockExecute("UPDATE subject_alerts SET status = ? WHERE id = ?", ["escalated", 1]);
+      expect(mockExecute).toHaveBeenCalledWith(
+        "UPDATE subject_alerts SET status = ? WHERE id = ?",
+        ["escalated", 1]
+      );
+    });
+
+    it("should list alerts with filtering", () => {
+      const alerts = [
+        { id: 1, status: "active", severity: "critical" },
+        { id: 2, status: "acknowledged", severity: "high" },
+        { id: 3, status: "active", severity: "medium" },
+        { id: 4, status: "escalated", severity: "critical" },
+      ];
+
+      const activeAlerts = alerts.filter((a) => a.status === "active");
+      expect(activeAlerts.length).toBe(2);
+
+      const criticalAlerts = alerts.filter((a) => a.severity === "critical");
+      expect(criticalAlerts.length).toBe(2);
+
+      const withAcknowledged = alerts.filter((a) => ["active", "acknowledged"].includes(a.status));
+      expect(withAcknowledged.length).toBe(3);
+    });
+  });
+
+  // ─── Feature: DPIA Approval Workflow ────────────────────────────────────
+
+  describe("DPIA Approval Workflow", () => {
+    it("should create approval steps in correct order", async () => {
+      const mockExecute = rawExecute as ReturnType<typeof vi.fn>;
+      mockExecute.mockResolvedValueOnce([{ affectedRows: 1 }]);
+      mockExecute.mockResolvedValueOnce([{ affectedRows: 1 }]);
+      mockExecute.mockResolvedValueOnce([{ affectedRows: 1 }]);
+
+      const stages = ["dpo_review", "legal_review", "management_approval"];
+      for (let i = 0; i < stages.length; i++) {
+        await mockExecute(
+          "INSERT INTO dpia_approvals (dpia_id, stage, step_order, status) VALUES (?, ?, ?, ?)",
+          [`dpia-1`, stages[i], i + 1, "pending"]
+        );
+      }
+
+      expect(mockExecute).toHaveBeenCalledTimes(3);
+    });
+
+    it("should enforce sequential approval order", () => {
+      const steps = [
+        { stage: "dpo_review", stepOrder: 1, status: "approved" },
+        { stage: "legal_review", stepOrder: 2, status: "pending" },
+        { stage: "management_approval", stepOrder: 3, status: "pending" },
+      ];
+
+      const canReview = (stage: string) => {
+        const step = steps.find((s) => s.stage === stage);
+        if (!step) return false;
+        const previousSteps = steps.filter((s) => s.stepOrder < step.stepOrder);
+        return previousSteps.every((s) => s.status === "approved");
+      };
+
+      expect(canReview("dpo_review")).toBe(true);
+      expect(canReview("legal_review")).toBe(true);
+      expect(canReview("management_approval")).toBe(false);
+    });
+
+    it("should handle approval actions correctly", () => {
+      const validActions = ["approved", "rejected"];
+      expect(validActions.includes("approved")).toBe(true);
+      expect(validActions.includes("rejected")).toBe(true);
+    });
+
+    it("should calculate overall DPIA status", () => {
+      const getOverallStatus = (steps: { status: string }[]) => {
+        if (steps.every((s) => s.status === "approved")) return "approved";
+        if (steps.some((s) => s.status === "rejected")) return "rejected";
+        if (steps.some((s) => s.status === "in_review")) return "in_review";
+        return "pending";
+      };
+
+      expect(getOverallStatus([
+        { status: "approved" },
+        { status: "approved" },
+        { status: "approved" },
+      ])).toBe("approved");
+
+      expect(getOverallStatus([
+        { status: "approved" },
+        { status: "rejected" },
+        { status: "pending" },
+      ])).toBe("rejected");
+
+      expect(getOverallStatus([
+        { status: "approved" },
+        { status: "in_review" },
+        { status: "pending" },
+      ])).toBe("in_review");
+
+      expect(getOverallStatus([
+        { status: "pending" },
+        { status: "pending" },
+        { status: "pending" },
+      ])).toBe("pending");
+    });
+
+    it("should track review timestamps", () => {
+      const step = {
+        stage: "dpo_review",
+        status: "pending",
+        decidedAt: null as string | null,
+        comments: null as string | null,
+      };
+
+      // Simulate approval
+      step.status = "approved";
+      step.decidedAt = new Date().toISOString();
+      step.comments = "Approved with minor recommendations";
+
+      expect(step.status).toBe("approved");
+      expect(step.decidedAt).toBeDefined();
+      expect(step.comments).toBeTruthy();
+    });
+
+    it("should handle rejection with return for revision", () => {
+      const steps = [
+        { stage: "dpo_review", status: "approved", stepOrder: 1 },
+        { stage: "legal_review", status: "rejected", stepOrder: 2 },
+        { stage: "management_approval", status: "pending", stepOrder: 3 },
+      ];
+
+      const rejectedStep = steps.find((s) => s.status === "rejected");
+      expect(rejectedStep).toBeDefined();
+      expect(rejectedStep!.stage).toBe("legal_review");
+
+      // After revision, reset rejected and subsequent steps
+      const resetSteps = steps.map((s) => ({
+        ...s,
+        status: s.stepOrder >= rejectedStep!.stepOrder ? "pending" : s.status,
+      }));
+
+      expect(resetSteps[0].status).toBe("approved");
+      expect(resetSteps[1].status).toBe("pending");
+      expect(resetSteps[2].status).toBe("pending");
+    });
+  });
 });

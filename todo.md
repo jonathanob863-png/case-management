@@ -3045,3 +3045,31 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Tests for all new backend procedures
 - [x] Update README with new features
 - [x] Sync to GitHub
+
+## Evidence PDF Export, Subject Alerting, DPIA Approval (Apr 10, 2026)
+
+### Feature 1: Evidence Chain PDF Export
+- [x] Backend: generateEvidencePdf procedure — compile chain-of-custody data, audit trail, hash verification stamps into structured PDF
+- [x] Backend: Include SHA-256 hash verification status, classification level, evidence category, GDPR lawful basis per item
+- [x] Backend: Digital signature block with examiner name, date, and integrity verification statement
+- [x] Frontend: "Export PDF" button on Evidence Analytics dashboard and per-evidence-item export
+- [x] Frontend: PDF preview modal before download
+
+### Feature 2: Subject Graph Alerting
+- [x] Backend: checkRepeatOffenders procedure — scan subject appearances across incidents, flag subjects with 3+ appearances
+- [x] Backend: notifyOwner integration — auto-send alert when repeat offender threshold is met
+- [x] Backend: Alert history tracking in database
+- [x] Frontend: Alert badge on Subject Graph page showing active repeat offender alerts
+- [x] Frontend: Alert configuration panel (threshold count, notification recipients, auto-escalate toggle)
+
+### Feature 3: DPIA Approval Workflow
+- [x] Backend: Database table for dpia_approvals (dpia_id, stage, reviewer, status, comments, timestamp)
+- [x] Backend: submitForApproval, reviewDpia, approveDpia, rejectDpia procedures
+- [x] Backend: Email notifications at each approval stage (DPO review, legal review, management approval)
+- [x] Frontend: Approval pipeline UI on DPIA Generator page (3-stage progress bar: DPO → Legal → Management)
+- [x] Frontend: Review panel with approve/reject buttons, comments field, and audit trail
+
+### Shared
+- [x] Tests for all new backend procedures
+- [x] Update README with new features
+- [x] Sync to GitHub

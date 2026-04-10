@@ -1,10 +1,17 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Network, Users, FileText, Shield, AlertTriangle, Brain, ZoomIn, ZoomOut, Maximize2, Filter, RefreshCw } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toast } from "sonner";
+import {
+  Loader2, Network, Users, FileText, Shield, AlertTriangle, Brain,
+  ZoomIn, ZoomOut, Maximize2, Filter, RefreshCw, Bell, BellRing,
+  Send, CheckCircle2, XCircle, Clock, Eye
+} from "lucide-react";
 import * as d3 from "d3";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
@@ -14,6 +21,7 @@ interface GraphNode extends d3.SimulationNodeDatum {
   type: "subject" | "incident" | "evidence";
   label: string;
   count?: number;
+  incidentCount: number;
   incidents?: string[];
   evidence?: number[];
   descriptions?: string[];
@@ -30,6 +38,18 @@ interface GraphEdge {
   description: string;
 }
 
+interface SubjectAlert {
+  id: number;
+  subjectName: string;
+  incidentCount: number;
+  alertType: string;
+  severity: string;
+  status: string;
+  notifiedAt: string | null;
+  createdAt: string;
+  details: string;
+}
+
 // ─── Color Constants ───────────────────────────────────────────────────────
 
 const NODE_COLORS: Record<string, string> = {
@@ -44,6 +64,14 @@ const SEVERITY_COLORS: Record<string, string> = {
   low: "#10b981",
 };
 
+const ALERT_STATUS_STYLES: Record<string, string> = {
+  new: "text-red-400 bg-red-400/10 border-red-400/30",
+  notified: "text-amber-400 bg-amber-400/10 border-amber-400/30",
+  acknowledged: "text-blue-400 bg-blue-400/10 border-blue-400/30",
+  resolved: "text-green-400 bg-green-400/10 border-green-400/30",
+  dismissed: "text-muted-foreground bg-muted/30 border-border/30",
+};
+
 // ─── Component ─────────────────────────────────────────────────────────────
 
 export default function SubjectGraph() {
@@ -54,6 +82,10 @@ export default function SubjectGraph() {
   const [dateTo, setDateTo] = useState("");
   const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null);
   const [dimensions, setDimensions] = useState({ width: 900, height: 600 });
+  const [showAlertPanel, setShowAlertPanel] = useState(false);
+  const [showAlertConfig, setShowAlertConfig] = useState(false);
+  const [alertThreshold, setAlertThreshold] = useState("3");
+
 
   const { data: graphData, isLoading, refetch } = trpc.aiTimeline.getSubjectGraphData.useQuery({
     subjectFilter: subjectFilter || undefined,
@@ -62,6 +94,36 @@ export default function SubjectGraph() {
   });
 
   const analyzeNetwork = trpc.aiTimeline.analyzeSubjectNetwork.useMutation();
+
+  const checkAlerts = trpc.aiTimeline.checkRepeatOffenders.useMutation({
+    onSuccess: (data) => {
+      if (data.alerts && data.alerts.length > 0) {
+        toast.success(`${data.alerts.length} New Alert${data.alerts.length > 1 ? "s" : ""} Generated`, {
+          description: `Repeat offenders detected across ${data.totalSubjectsScanned} subjects.`,
+        });
+      } else {
+        toast.info("No New Alerts", {
+          description: `Scanned ${data.totalSubjectsScanned} subjects. No repeat offenders above threshold.`,
+        });
+      }
+      alertsQuery.refetch();
+    },
+  });
+
+  const alertsQuery = trpc.aiTimeline.listSubjectAlerts.useQuery({ includeAcknowledged: true }, {
+    enabled: showAlertPanel,
+  });
+
+  const acknowledgeAlertMut = trpc.aiTimeline.acknowledgeAlert.useMutation({
+    onSuccess: () => alertsQuery.refetch(),
+  });
+
+  const escalateAlertMut = trpc.aiTimeline.escalateAlert.useMutation({
+    onSuccess: () => {
+      toast.success("Alert Escalated", { description: "Case manager has been notified about this repeat offender." });
+      alertsQuery.refetch();
+    },
+  });
 
   // Resize observer
   useEffect(() => {
@@ -89,7 +151,6 @@ export default function SubjectGraph() {
     const nodes: GraphNode[] = graphData.nodes.map((n: any) => ({ ...n }));
     const edges: GraphEdge[] = graphData.edges.map((e: any) => ({ ...e }));
 
-    // Verify all edge sources/targets exist in nodes
     const nodeIds = new Set(nodes.map(n => n.id));
     const validEdges = edges.filter(e => {
       const sourceId = typeof e.source === "string" ? e.source : (e.source as any).id;
@@ -97,7 +158,6 @@ export default function SubjectGraph() {
       return nodeIds.has(sourceId) && nodeIds.has(targetId);
     });
 
-    // Create zoom group
     const g = svg.append("g");
 
     const zoom = d3.zoom<SVGSVGElement, unknown>()
@@ -108,7 +168,6 @@ export default function SubjectGraph() {
 
     svg.call(zoom);
 
-    // Force simulation
     const simulation = d3.forceSimulation<GraphNode>(nodes)
       .force("link", d3.forceLink<GraphNode, any>(validEdges).id((d: any) => d.id).distance(120))
       .force("charge", d3.forceManyBody().strength(-300))
@@ -121,18 +180,18 @@ export default function SubjectGraph() {
       .data(validEdges)
       .join("line")
       .attr("stroke", (d: any) => SEVERITY_COLORS[d.severity] || "#6b7280")
-      .attr("stroke-opacity", 0.4)
+      .attr("stroke-opacity", 0.5)
       .attr("stroke-width", (d: any) => d.severity === "high" ? 2.5 : d.severity === "medium" ? 1.5 : 1);
 
-    // Draw edge labels
-    const linkLabel = g.append("g")
+    // Edge labels
+    const edgeLabels = g.append("g")
       .selectAll("text")
       .data(validEdges)
       .join("text")
-      .attr("font-size", 8)
-      .attr("fill", "#6b7280")
       .attr("text-anchor", "middle")
-      .text((d: any) => d.type.replace(/_/g, " "));
+      .attr("fill", "#6b7280")
+      .attr("font-size", "8px")
+      .text((d: any) => d.description?.substring(0, 20) || d.type);
 
     // Draw nodes
     const node = g.append("g")
@@ -140,84 +199,73 @@ export default function SubjectGraph() {
       .data(nodes)
       .join("g")
       .style("cursor", "pointer")
-      .on("click", (_event: any, d: GraphNode) => {
-        setSelectedNode(d);
-      })
-      .call(d3.drag<any, GraphNode>()
-        .on("start", (event: any, d: any) => {
-          if (!event.active) simulation.alphaTarget(0.3).restart();
-          d.fx = d.x;
-          d.fy = d.y;
-        })
-        .on("drag", (event: any, d: any) => {
-          d.fx = event.x;
-          d.fy = event.y;
-        })
-        .on("end", (event: any, d: any) => {
-          if (!event.active) simulation.alphaTarget(0);
-          d.fx = null;
-          d.fy = null;
-        })
-      );
+      .on("click", (_event: any, d: GraphNode) => setSelectedNode(d));
 
-    // Node circles
+    // Drag behavior
+    const drag = d3.drag<SVGGElement, GraphNode>()
+      .on("start", (event: any, d: any) => {
+        if (!event.active) simulation.alphaTarget(0.3).restart();
+        d.fx = d.x;
+        d.fy = d.y;
+      })
+      .on("drag", (event: any, d: any) => {
+        d.fx = event.x;
+        d.fy = event.y;
+      })
+      .on("end", (event: any, d: any) => {
+        if (!event.active) simulation.alphaTarget(0);
+        d.fx = null;
+        d.fy = null;
+      });
+
+    node.call(drag as any);
+
+    // Node circles - highlight repeat offenders (count >= 3)
     node.append("circle")
       .attr("r", (d: GraphNode) => {
-        if (d.type === "subject") return 16 + (d.count || 1) * 3;
-        if (d.type === "incident") return 12;
-        return 8;
+        if (d.type === "subject") return Math.max(14, Math.min(30, (d.count || 1) * 6));
+        return d.type === "incident" ? 12 : 10;
       })
-      .attr("fill", (d: GraphNode) => NODE_COLORS[d.type] || "#6b7280")
-      .attr("fill-opacity", 0.8)
-      .attr("stroke", (d: GraphNode) => NODE_COLORS[d.type] || "#6b7280")
-      .attr("stroke-width", 2)
-      .attr("stroke-opacity", 0.3);
-
-    // Node icons (text-based)
-    node.append("text")
-      .attr("text-anchor", "middle")
-      .attr("dominant-baseline", "central")
-      .attr("font-size", (d: GraphNode) => d.type === "subject" ? 14 : 10)
-      .attr("fill", "white")
-      .text((d: GraphNode) => {
-        if (d.type === "subject") return "👤";
-        if (d.type === "incident") return "📋";
-        return "📎";
+      .attr("fill", (d: GraphNode) => NODE_COLORS[d.type])
+      .attr("stroke", (d: GraphNode) => {
+        if (d.type === "subject" && (d.count || 0) >= 3) return "#fbbf24";
+        return "rgba(255,255,255,0.2)";
+      })
+      .attr("stroke-width", (d: GraphNode) => {
+        if (d.type === "subject" && (d.count || 0) >= 3) return 3;
+        return 1.5;
       });
+
+    // Alert icon for repeat offenders
+    node.filter((d: GraphNode) => d.type === "subject" && (d.count || 0) >= 3)
+      .append("text")
+      .attr("text-anchor", "middle")
+      .attr("dy", "-20px")
+      .attr("fill", "#fbbf24")
+      .attr("font-size", "14px")
+      .text("⚠");
 
     // Node labels
     node.append("text")
-      .attr("dy", (d: GraphNode) => {
-        if (d.type === "subject") return 28 + (d.count || 1) * 3;
-        if (d.type === "incident") return 22;
-        return 18;
-      })
       .attr("text-anchor", "middle")
-      .attr("font-size", 10)
+      .attr("dy", (d: GraphNode) => {
+        if (d.type === "subject") return Math.max(14, Math.min(30, (d.count || 1) * 6)) + 14;
+        return d.type === "incident" ? 26 : 24;
+      })
       .attr("fill", "#d1d5db")
-      .attr("font-weight", (d: GraphNode) => d.type === "subject" ? "bold" : "normal")
-      .text((d: GraphNode) => d.label.length > 20 ? d.label.slice(0, 20) + "…" : d.label);
+      .attr("font-size", "10px")
+      .text((d: GraphNode) => d.label.length > 18 ? d.label.substring(0, 16) + "…" : d.label);
 
-    // Count badge for subjects
-    node.filter((d: GraphNode) => d.type === "subject" && (d.count || 0) > 1)
-      .append("circle")
-      .attr("cx", 12)
-      .attr("cy", -12)
-      .attr("r", 8)
-      .attr("fill", "#f59e0b");
-
+    // Count labels for subjects
     node.filter((d: GraphNode) => d.type === "subject" && (d.count || 0) > 1)
       .append("text")
-      .attr("x", 12)
-      .attr("y", -12)
       .attr("text-anchor", "middle")
-      .attr("dominant-baseline", "central")
-      .attr("font-size", 9)
-      .attr("font-weight", "bold")
+      .attr("dy", "4px")
       .attr("fill", "white")
-      .text((d: GraphNode) => d.count || 0);
+      .attr("font-size", "10px")
+      .attr("font-weight", "bold")
+      .text((d: GraphNode) => `${d.count}`);
 
-    // Tick
     simulation.on("tick", () => {
       link
         .attr("x1", (d: any) => d.source.x)
@@ -225,24 +273,24 @@ export default function SubjectGraph() {
         .attr("x2", (d: any) => d.target.x)
         .attr("y2", (d: any) => d.target.y);
 
-      linkLabel
+      edgeLabels
         .attr("x", (d: any) => (d.source.x + d.target.x) / 2)
         .attr("y", (d: any) => (d.source.y + d.target.y) / 2);
 
-      node.attr("transform", (d: GraphNode) => `translate(${d.x},${d.y})`);
+      node.attr("transform", (d: any) => `translate(${d.x},${d.y})`);
     });
 
     return () => { simulation.stop(); };
   }, [graphData, dimensions]);
 
+  // Zoom controls
   const handleZoomIn = () => {
     if (!svgRef.current) return;
     const svg = d3.select(svgRef.current);
     svg.transition().duration(300).call(
       d3.zoom<SVGSVGElement, unknown>().scaleExtent([0.1, 4]).on("zoom", (event) => {
         svg.select("g").attr("transform", event.transform);
-      }).scaleBy as any,
-      1.5
+      }).scaleBy as any, 1.3
     );
   };
 
@@ -252,8 +300,7 @@ export default function SubjectGraph() {
     svg.transition().duration(300).call(
       d3.zoom<SVGSVGElement, unknown>().scaleExtent([0.1, 4]).on("zoom", (event) => {
         svg.select("g").attr("transform", event.transform);
-      }).scaleBy as any,
-      0.67
+      }).scaleBy as any, 0.7
     );
   };
 
@@ -267,6 +314,8 @@ export default function SubjectGraph() {
       d3.zoomIdentity.translate(dimensions.width / 2, dimensions.height / 2).scale(0.8).translate(-dimensions.width / 2, -dimensions.height / 2)
     );
   };
+
+  const newAlertCount = alertsQuery.data?.filter((a: SubjectAlert) => a.status === "new").length || 0;
 
   return (
     <div className="space-y-4 p-6 max-w-[1600px] mx-auto">
@@ -285,17 +334,147 @@ export default function SubjectGraph() {
           <Button
             variant="outline"
             size="sm"
+            onClick={() => setShowAlertPanel(!showAlertPanel)}
+            className="relative"
+          >
+            {newAlertCount > 0 ? <BellRing className="w-4 h-4 mr-1 text-amber-400" /> : <Bell className="w-4 h-4 mr-1" />}
+            Alerts
+            {newAlertCount > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                {newAlertCount}
+              </span>
+            )}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => checkAlerts.mutate({ threshold: parseInt(alertThreshold) || 3 })}
+            disabled={checkAlerts.isPending}
+          >
+            {checkAlerts.isPending ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Shield className="w-4 h-4 mr-1" />}
+            Scan Repeat Offenders
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => analyzeNetwork.mutate()}
             disabled={analyzeNetwork.isPending}
           >
             {analyzeNetwork.isPending ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Brain className="w-4 h-4 mr-1" />}
             AI Analysis
           </Button>
+          <Button variant="outline" size="sm" onClick={() => setShowAlertConfig(true)}>
+            <Filter className="w-4 h-4 mr-1" /> Config
+          </Button>
           <Button variant="outline" size="sm" onClick={() => refetch()}>
             <RefreshCw className="w-4 h-4 mr-1" /> Refresh
           </Button>
         </div>
       </div>
+
+      {/* Alert Panel */}
+      {showAlertPanel && (
+        <Card className="bg-card/50 border-amber-500/30">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm flex items-center gap-2">
+              <BellRing className="w-4 h-4 text-amber-400" />
+              Repeat Offender Alerts
+              {newAlertCount > 0 && <Badge variant="destructive" className="ml-2">{newAlertCount} New</Badge>}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {alertsQuery.isLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : !alertsQuery.data || alertsQuery.data.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground text-sm">
+                <Bell className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                <p>No alerts yet. Click "Scan Repeat Offenders" to check for subjects appearing in 3+ incidents.</p>
+              </div>
+            ) : (
+              <div className="space-y-2 max-h-[400px] overflow-y-auto">
+                {alertsQuery.data.map((alert: SubjectAlert) => (
+                  <div
+                    key={alert.id}
+                    className={`border rounded-lg p-3 ${ALERT_STATUS_STYLES[alert.status] || "border-border/50"}`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-medium text-sm">{alert.subjectName}</span>
+                          <Badge variant="outline" className="text-xs">
+                            {alert.incidentCount} incidents
+                          </Badge>
+                          <Badge
+                            variant="outline"
+                            className={`text-xs ${
+                              alert.severity === "critical" ? "text-red-400 border-red-400/30" :
+                              alert.severity === "high" ? "text-orange-400 border-orange-400/30" :
+                              "text-amber-400 border-amber-400/30"
+                            }`}
+                          >
+                            {alert.severity}
+                          </Badge>
+                          <Badge variant="outline" className="text-xs capitalize">
+                            {alert.status}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1">{alert.details}</p>
+                        <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                          <Clock className="w-3 h-3" />
+                          {new Date(alert.createdAt).toLocaleString()}
+                          {alert.notifiedAt && (
+                            <span className="ml-2 flex items-center gap-1">
+                              <Send className="w-3 h-3" /> Notified {new Date(alert.notifiedAt).toLocaleString()}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex gap-1 shrink-0">
+                        {alert.status === "new" && (
+                          <>
+                            <Button
+                              variant="outline"
+                              size="icon"
+                              className="h-7 w-7"
+                              title="Escalate to case manager"
+                              onClick={() => escalateAlertMut.mutate({ alertId: alert.id })}
+                              disabled={escalateAlertMut.isPending}
+                            >
+                              <Send className="w-3 h-3" />
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="icon"
+                              className="h-7 w-7"
+                              title="Acknowledge"
+                              onClick={() => acknowledgeAlertMut.mutate({ alertId: alert.id })}
+                            >
+                              <Eye className="w-3 h-3" />
+                            </Button>
+                          </>
+                        )}
+                        {(alert.status === "acknowledged" || alert.status === "notified" || alert.status === "escalated") && (
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-7 w-7"
+                            title="Acknowledge"
+                            onClick={() => acknowledgeAlertMut.mutate({ alertId: alert.id })}
+                          >
+                            <CheckCircle2 className="w-3 h-3" />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Filters */}
       <Card className="bg-card/50 border-border/50">
@@ -333,6 +512,11 @@ export default function SubjectGraph() {
                 <Badge variant="secondary" className="bg-green-400/10 text-green-400">
                   <Shield className="w-3 h-3 mr-1" /> {graphData.stats.totalEvidence} Evidence
                 </Badge>
+                {graphData.nodes.filter((n: GraphNode) => n.incidentCount >= 3).length > 0 && (
+                  <Badge variant="secondary" className="bg-amber-400/10 text-amber-400">
+                    <AlertTriangle className="w-3 h-3 mr-1" /> {graphData.nodes.filter((n: GraphNode) => n.incidentCount >= 3).length} Repeat Offenders
+                  </Badge>
+                )}
               </div>
             )}
           </div>
@@ -388,6 +572,9 @@ export default function SubjectGraph() {
                   <div className="flex items-center gap-2">
                     <div className="w-3 h-3 rounded-full bg-green-500" /> Evidence
                   </div>
+                  <div className="flex items-center gap-2 border-t border-border/30 pt-1 mt-1">
+                    <div className="w-3 h-3 rounded-full bg-red-500 ring-2 ring-amber-400" /> Repeat Offender (3+)
+                  </div>
                 </div>
               </div>
             )}
@@ -421,6 +608,12 @@ export default function SubjectGraph() {
                       <div className="text-xs text-muted-foreground">Appearances</div>
                       <div className="text-sm font-bold text-red-400">{selectedNode.count || 0}</div>
                     </div>
+                    {(selectedNode.count || 0) >= 3 && (
+                      <div className="bg-amber-400/10 border border-amber-400/30 rounded-lg p-2 text-xs text-amber-400 flex items-center gap-1">
+                        <AlertTriangle className="w-3 h-3" />
+                        Repeat offender — appears in {selectedNode.count}+ incidents
+                      </div>
+                    )}
                     {selectedNode.incidents && selectedNode.incidents.length > 0 && (
                       <div>
                         <div className="text-xs text-muted-foreground mb-1">Linked Incidents</div>
@@ -525,6 +718,45 @@ export default function SubjectGraph() {
           )}
         </Card>
       </div>
+
+      {/* Alert Config Dialog */}
+      <Dialog open={showAlertConfig} onOpenChange={setShowAlertConfig}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Bell className="w-5 h-5 text-amber-400" />
+              Alert Configuration
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div>
+              <label className="text-sm font-medium mb-1 block">Repeat Offender Threshold</label>
+              <p className="text-xs text-muted-foreground mb-2">
+                Trigger an alert when a subject appears in this many or more incidents.
+              </p>
+              <Select value={alertThreshold} onValueChange={setAlertThreshold}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="2">2 incidents</SelectItem>
+                  <SelectItem value="3">3 incidents (default)</SelectItem>
+                  <SelectItem value="4">4 incidents</SelectItem>
+                  <SelectItem value="5">5 incidents</SelectItem>
+                  <SelectItem value="10">10 incidents</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="bg-blue-500/5 border border-blue-500/20 rounded-lg p-3 text-sm text-blue-300">
+              <Shield className="w-4 h-4 inline mr-1" />
+              Alerts are generated when you click "Scan Repeat Offenders". Notifications are sent to the case manager via the platform notification system.
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAlertConfig(false)}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

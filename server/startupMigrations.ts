@@ -516,6 +516,48 @@ const TABLES: { name: string; ddl: string }[] = [
       INDEX idx_region (region)
     )`,
   },
+  // ─── DPIA Approval Workflow ────────────────────────────────────────────────
+  {
+    name: "dpia_approvals",
+    ddl: `CREATE TABLE IF NOT EXISTS dpia_approvals (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      dpiaId VARCHAR(64) NOT NULL,
+      dpiaName VARCHAR(255) NOT NULL,
+      stage ENUM('dpo_review','legal_review','management_approval') NOT NULL,
+      status ENUM('pending','approved','rejected','skipped') NOT NULL DEFAULT 'pending',
+      reviewerId VARCHAR(128),
+      reviewerName VARCHAR(255),
+      comments TEXT,
+      submittedById VARCHAR(128) NOT NULL,
+      submittedByName VARCHAR(255),
+      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_dpia (dpiaId),
+      INDEX idx_stage (stage),
+      INDEX idx_status (status)
+    )`,
+  },
+  // ─── Subject Graph Alerts ─────────────────────────────────────────────────
+  {
+    name: "subject_alerts",
+    ddl: `CREATE TABLE IF NOT EXISTS subject_alerts (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      subjectName VARCHAR(255) NOT NULL,
+      incidentCount INT NOT NULL DEFAULT 0,
+      threshold INT NOT NULL DEFAULT 3,
+      alertLevel ENUM('warning','critical','escalated') DEFAULT 'warning',
+      acknowledged TINYINT(1) DEFAULT 0,
+      acknowledgedById VARCHAR(128),
+      acknowledgedByName VARCHAR(255),
+      acknowledgedAt DATETIME,
+      notificationSent TINYINT(1) DEFAULT 0,
+      incidentIds TEXT,
+      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+      INDEX idx_subject (subjectName),
+      INDEX idx_level (alertLevel),
+      INDEX idx_ack (acknowledged)
+    )`,
+  },
   // ─── Timeline Comparisons ─────────────────────────────────────────────────
   {
     name: "timeline_comparisons",
