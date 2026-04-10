@@ -1584,6 +1584,29 @@ Return ONLY valid JSON matching this schema.`;
         }
       } catch { /* notification service may be unavailable */ }
 
+      // Dispatch compliance webhooks for DPIA approval/rejection
+      try {
+        const dpiaNameRows = await rawQuery<any>("SELECT dpiaName FROM dpia_approvals WHERE dpiaId = ? LIMIT 1", [input.dpiaId]);
+        const dpiaName = dpiaNameRows?.[0]?.dpiaName || input.dpiaId;
+        if (input.action === "approved") {
+          await dispatchComplianceWebhooks({
+            eventType: "dpia_approval",
+            severity: "info",
+            title: `DPIA Approved at ${input.stage.replace(/_/g, " ")}`,
+            description: `DPIA "${dpiaName}" was approved by ${ctx.user.name || "a reviewer"} at the ${input.stage.replace(/_/g, " ")} stage.${stageIndex === stageOrder.length - 1 ? " All stages complete — DPIA fully approved." : ""}`,
+            metadata: { dpiaId: input.dpiaId, dpiaName, stage: input.stage, reviewer: ctx.user.name, fullyApproved: stageIndex === stageOrder.length - 1 },
+          });
+        } else if (input.action === "rejected") {
+          await dispatchComplianceWebhooks({
+            eventType: "dpia_rejection",
+            severity: "warning",
+            title: `DPIA Rejected at ${input.stage.replace(/_/g, " ")}`,
+            description: `DPIA "${dpiaName}" was rejected by ${ctx.user.name || "a reviewer"} at the ${input.stage.replace(/_/g, " ")} stage. Reason: ${input.comments || "No reason provided"}`,
+            metadata: { dpiaId: input.dpiaId, dpiaName, stage: input.stage, reviewer: ctx.user.name, reason: input.comments },
+          });
+        }
+      } catch { /* webhook dispatch should never block main flow */ }
+
       return { success: true };
     }),
 
@@ -3061,11 +3084,85 @@ Return ONLY valid JSON matching this schema.`;
         },
       };
     }),
+
+  /** Export compliance calendar events as iCal (.ics) format */
+  exportComplianceIcal: protectedProcedure
+    .input(z.object({
+      year: z.number(),
+      month: z.number().min(1).max(12),
+    }))
+    .query(async ({ input }) => {
+      // Reuse the same calendar events query logic
+      const startDate = `${input.year}-${String(input.month).padStart(2, "0")}-01`;
+      const endDate = input.month === 12
+        ? `${input.year + 1}-01-01`
+        : `${input.year}-${String(input.month + 1).padStart(2, "0")}-01`;
+
+      const allEvents: Array<{ date: string; type: string; title: string; description?: string }> = [];
+
+      // DPIA reviews
+      try {
+        const dpias = await rawQuery<any>(
+          `SELECT dpiaId, dpiaName, nextReviewDate FROM dpia_approvals WHERE nextReviewDate >= ? AND nextReviewDate < ? AND status = 'approved'`,
+          [startDate, endDate]
+        );
+        for (const d of dpias) {
+          if (d.nextReviewDate) {
+            allEvents.push({
+              date: new Date(d.nextReviewDate).toISOString().slice(0, 10),
+              type: "dpia_review",
+              title: `DPIA Review: ${d.dpiaName || d.dpiaId}`,
+              description: `Scheduled DPIA review for ${d.dpiaName || d.dpiaId}`,
+            });
+          }
+        }
+      } catch { /* table may not exist */ }
+
+      // SLA breaches
+      try {
+        const breaches = await rawQuery<any>(
+          `SELECT id, subjectName, slaBreachedAt, alertLevel FROM subject_alerts WHERE slaBreachedAt >= ? AND slaBreachedAt < ?`,
+          [startDate, endDate]
+        );
+        for (const b of breaches) {
+          allEvents.push({
+            date: new Date(b.slaBreachedAt).toISOString().slice(0, 10),
+            type: "sla_deadline",
+            title: `SLA Breach: ${b.subjectName}`,
+            description: `SLA breach for subject ${b.subjectName} (alert level: ${b.alertLevel})`,
+          });
+        }
+      } catch { /* table may not exist */ }
+
+      // Integrity checks
+      try {
+        const checks = await rawQuery<any>(
+          `SELECT id, completedAt, totalChecked, passed, failed FROM integrity_check_runs WHERE completedAt >= ? AND completedAt < ?`,
+          [startDate, endDate]
+        );
+        for (const c of checks) {
+          allEvents.push({
+            date: new Date(c.completedAt).toISOString().slice(0, 10),
+            type: "integrity_check",
+            title: `Integrity Check: ${c.totalChecked} items (${c.failed > 0 ? c.failed + " failed" : "all passed"})`,
+            description: `Evidence integrity check: ${c.totalChecked} checked, ${c.passed} passed, ${c.failed} failed`,
+          });
+        }
+      } catch { /* table may not exist */ }
+
+      const icalContent = generateComplianceIcal(allEvents);
+      return { icalContent, eventCount: allEvents.length };
+    }),
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Exported: Compliance Webhook Dispatch Helper
 // ═══════════════════════════════════════════════════════════════════════════
+
+// ─── Retry backoff schedule (in minutes): 1, 5, 30, 120, 720 ────────────────
+const RETRY_BACKOFF_MINUTES = [1, 5, 30, 120, 720];
+const MAX_RETRIES = 5;
+const CONSECUTIVE_FAILURES_DISABLE = 10;
 
 /** Fire compliance webhooks for a given event type */
 export async function dispatchComplianceWebhooks(event: {
@@ -3076,6 +3173,11 @@ export async function dispatchComplianceWebhooks(event: {
   metadata?: Record<string, any>;
 }) {
   try {
+    // Ensure retry columns exist
+    await rawExecute(`ALTER TABLE compliance_webhook_deliveries ADD COLUMN IF NOT EXISTS retryCount INT DEFAULT 0`).catch(() => {});
+    await rawExecute(`ALTER TABLE compliance_webhook_deliveries ADD COLUMN IF NOT EXISTS nextRetryAt DATETIME DEFAULT NULL`).catch(() => {});
+    await rawExecute(`ALTER TABLE compliance_webhook_deliveries ADD COLUMN IF NOT EXISTS maxRetries INT DEFAULT ${MAX_RETRIES}`).catch(() => {});
+
     const webhooks = await rawQuery<any>(
       "SELECT * FROM compliance_webhooks WHERE enabled = 1"
     ).catch(() => []);
@@ -3094,33 +3196,171 @@ export async function dispatchComplianceWebhooks(event: {
         source: "triveracore-compliance",
       });
 
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-        "User-Agent": "TriveraCore-Compliance/1.0",
-      };
-      if (wh.secret) {
-        const sig = crypto.createHmac("sha256", wh.secret).update(payload).digest("hex");
-        headers["X-Compliance-Signature"] = `sha256=${sig}`;
-      }
+      const { status, httpStatus, responseBody } = await attemptWebhookDelivery(wh, payload);
 
-      let httpStatus = 0;
-      let responseBody = "";
-      let status = "failed";
-      try {
-        const res = await fetch(wh.url, { method: "POST", headers, body: payload, signal: AbortSignal.timeout(10000) });
-        httpStatus = res.status;
-        responseBody = (await res.text()).slice(0, 500);
-        status = res.ok ? "delivered" : "failed";
-      } catch (err: any) {
-        responseBody = err?.message ?? "Network error";
+      // Calculate next retry time if failed
+      let nextRetryAt: Date | null = null;
+      if (status === "failed") {
+        const backoffMinutes = RETRY_BACKOFF_MINUTES[0] ?? 1;
+        nextRetryAt = new Date(Date.now() + backoffMinutes * 60 * 1000);
       }
 
       await rawExecute(
-        "INSERT INTO compliance_webhook_deliveries (webhookId, eventType, status, httpStatus, responseBody, payload, deliveredAt) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        [wh.id, event.eventType, status, httpStatus || null, responseBody, payload, status === "delivered" ? new Date() : null]
+        "INSERT INTO compliance_webhook_deliveries (webhookId, eventType, status, httpStatus, responseBody, payload, deliveredAt, retryCount, nextRetryAt, maxRetries) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
+        [wh.id, event.eventType, status, httpStatus || null, responseBody, payload, status === "delivered" ? new Date() : null, nextRetryAt, MAX_RETRIES]
       ).catch(() => {});
+
+      // Check consecutive failures for auto-disable
+      if (status === "failed") {
+        await checkAndAutoDisableWebhook(wh.id);
+      }
     }
   } catch (err) {
     console.error("[Compliance Webhook] Dispatch error:", err);
   }
+}
+
+/** Attempt a single webhook delivery */
+async function attemptWebhookDelivery(wh: any, payload: string): Promise<{ status: string; httpStatus: number; responseBody: string }> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "User-Agent": "TriveraCore-Compliance/1.0",
+  };
+  if (wh.secret) {
+    const sig = crypto.createHmac("sha256", wh.secret).update(payload).digest("hex");
+    headers["X-Compliance-Signature"] = `sha256=${sig}`;
+  }
+
+  let httpStatus = 0;
+  let responseBody = "";
+  let status = "failed";
+  try {
+    const res = await fetch(wh.url, { method: "POST", headers, body: payload, signal: AbortSignal.timeout(10000) });
+    httpStatus = res.status;
+    responseBody = (await res.text()).slice(0, 500);
+    status = res.ok ? "delivered" : "failed";
+  } catch (err: any) {
+    responseBody = err?.message ?? "Network error";
+  }
+  return { status, httpStatus, responseBody };
+}
+
+/** Check if a webhook has too many consecutive failures and auto-disable it */
+async function checkAndAutoDisableWebhook(webhookId: number): Promise<void> {
+  try {
+    const recent = await rawQuery<any>(
+      `SELECT status FROM compliance_webhook_deliveries WHERE webhookId = ? ORDER BY createdAt DESC LIMIT ?`,
+      [webhookId, CONSECUTIVE_FAILURES_DISABLE]
+    );
+    if (recent.length >= CONSECUTIVE_FAILURES_DISABLE && recent.every((r: any) => r.status === "failed")) {
+      await rawExecute("UPDATE compliance_webhooks SET enabled = 0 WHERE id = ?", [webhookId]);
+      console.log(`[Compliance Webhook] Auto-disabled webhook #${webhookId} after ${CONSECUTIVE_FAILURES_DISABLE} consecutive failures`);
+    }
+  } catch { /* ignore */ }
+}
+
+/** Retry failed webhook deliveries — called by background job */
+export async function retryFailedWebhookDeliveries(): Promise<number> {
+  let retried = 0;
+  try {
+    // Ensure retry columns exist
+    await rawExecute(`ALTER TABLE compliance_webhook_deliveries ADD COLUMN IF NOT EXISTS retryCount INT DEFAULT 0`).catch(() => {});
+    await rawExecute(`ALTER TABLE compliance_webhook_deliveries ADD COLUMN IF NOT EXISTS nextRetryAt DATETIME DEFAULT NULL`).catch(() => {});
+    await rawExecute(`ALTER TABLE compliance_webhook_deliveries ADD COLUMN IF NOT EXISTS maxRetries INT DEFAULT ${MAX_RETRIES}`).catch(() => {});
+
+    // Find failed deliveries that are due for retry
+    const pendingRetries = await rawQuery<any>(
+      `SELECT d.*, w.url, w.secret, w.enabled
+       FROM compliance_webhook_deliveries d
+       JOIN compliance_webhooks w ON d.webhookId = w.id
+       WHERE d.status = 'failed'
+         AND d.nextRetryAt IS NOT NULL
+         AND d.nextRetryAt <= NOW()
+         AND d.retryCount < d.maxRetries
+         AND w.enabled = 1
+       ORDER BY d.nextRetryAt ASC
+       LIMIT 50`
+    ).catch(() => []);
+
+    for (const delivery of pendingRetries) {
+      const wh = { id: delivery.webhookId, url: delivery.url, secret: delivery.secret };
+      const payload = typeof delivery.payload === "string" ? delivery.payload : JSON.stringify(delivery.payload);
+
+      const { status, httpStatus, responseBody } = await attemptWebhookDelivery(wh, payload);
+      const newRetryCount = (delivery.retryCount ?? 0) + 1;
+
+      if (status === "delivered") {
+        await rawExecute(
+          "UPDATE compliance_webhook_deliveries SET status = 'delivered', httpStatus = ?, responseBody = ?, deliveredAt = NOW(), retryCount = ?, nextRetryAt = NULL WHERE id = ?",
+          [httpStatus, responseBody, newRetryCount, delivery.id]
+        ).catch(() => {});
+      } else {
+        let nextRetryAt: Date | null = null;
+        if (newRetryCount < MAX_RETRIES) {
+          const backoffMinutes = RETRY_BACKOFF_MINUTES[Math.min(newRetryCount, RETRY_BACKOFF_MINUTES.length - 1)];
+          nextRetryAt = new Date(Date.now() + backoffMinutes * 60 * 1000);
+        }
+        await rawExecute(
+          "UPDATE compliance_webhook_deliveries SET retryCount = ?, httpStatus = ?, responseBody = ?, nextRetryAt = ? WHERE id = ?",
+          [newRetryCount, httpStatus || null, responseBody, nextRetryAt, delivery.id]
+        ).catch(() => {});
+
+        await checkAndAutoDisableWebhook(delivery.webhookId);
+      }
+      retried++;
+    }
+
+    if (retried > 0) {
+      console.log(`[Compliance Webhook Retry] Processed ${retried} retries`);
+    }
+  } catch (err) {
+    console.error("[Compliance Webhook Retry] Error:", err);
+  }
+  return retried;
+}
+
+/** Generate iCal (.ics) content from compliance calendar events */
+export function generateComplianceIcal(events: Array<{ date: string; type: string; title: string; description?: string }>): string {
+  const lines: string[] = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//TriveraCore//Compliance Calendar//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "X-WR-CALNAME:TriveraCore Compliance Calendar",
+    "X-WR-TIMEZONE:UTC",
+  ];
+
+  for (const ev of events) {
+    const dateStr = ev.date.replace(/-/g, "");
+    const uid = `${dateStr}-${ev.type}-${Math.random().toString(36).slice(2, 10)}@triveracore`;
+    const now = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+    const summary = escapeIcalText(ev.title);
+    const desc = escapeIcalText(ev.description || "");
+
+    lines.push("BEGIN:VEVENT");
+    lines.push(`DTSTART;VALUE=DATE:${dateStr}`);
+    lines.push(`DTEND;VALUE=DATE:${dateStr}`);
+    lines.push(`DTSTAMP:${now}`);
+    lines.push(`UID:${uid}`);
+    lines.push(`SUMMARY:${summary}`);
+    if (desc) lines.push(`DESCRIPTION:${desc}`);
+
+    // Map event types to categories
+    const categoryMap: Record<string, string> = {
+      dpia_review: "DPIA Review",
+      sla_deadline: "SLA Deadline",
+      integrity_check: "Integrity Check",
+      digest_scheduled: "Digest Schedule",
+    };
+    lines.push(`CATEGORIES:${categoryMap[ev.type] || ev.type}`);
+    lines.push("END:VEVENT");
+  }
+
+  lines.push("END:VCALENDAR");
+  return lines.join("\r\n");
+}
+
+function escapeIcalText(text: string): string {
+  return text.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
 }

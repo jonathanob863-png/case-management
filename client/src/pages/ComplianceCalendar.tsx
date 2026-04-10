@@ -11,6 +11,7 @@ import {
   Mail,
   ArrowLeft,
   X,
+  Download,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -124,6 +125,33 @@ export default function ComplianceCalendar() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                if (!data?.events?.length) return;
+                // Call the iCal export endpoint
+                fetch(`/api/trpc/aiTimeline.exportComplianceIcal?input=${encodeURIComponent(JSON.stringify({ json: { year, month } }))}`)
+                  .then(res => res.json())
+                  .then((result: any) => {
+                    const icalContent = result?.result?.data?.json?.icalContent;
+                    if (!icalContent) return;
+                    const blob = new Blob([icalContent], { type: "text/calendar;charset=utf-8" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `compliance-calendar-${year}-${String(month).padStart(2, "0")}.ics`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  })
+                  .catch(console.error);
+              }}
+              className="text-xs border-slate-700 text-slate-300 hover:bg-slate-800"
+              disabled={!data?.events?.length}
+            >
+              <Download className="w-3.5 h-3.5 mr-1" />
+              Export .ics
+            </Button>
             <Button variant="outline" size="sm" onClick={goToday} className="text-xs border-slate-700 text-slate-300 hover:bg-slate-800">
               Today
             </Button>

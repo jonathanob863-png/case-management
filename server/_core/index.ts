@@ -529,6 +529,16 @@ import("../retentionArchiveJob.js").then(({ startRetentionArchiveJob }) => {
   startRetentionArchiveJob();
 }).catch((e: any) => console.error('[RetentionArchive] Job import error:', e?.message));
 
+// ─── Compliance Webhook Retry Job (every 5 min) ─────────────────────────────────────────
+managedInterval(async () => {
+  try {
+    const { retryFailedWebhookDeliveries } = await import('../routers/aiTimeline.js');
+    await retryFailedWebhookDeliveries();
+  } catch (e: any) {
+    console.error('[Webhook Retry] Error:', e?.message);
+  }
+}, 5 * 60 * 1000); // Every 5 minutes
+
 // ─── Scheduled Jobs ──────────────────────────────────────────────────────────
 
 /**
@@ -1124,6 +1134,18 @@ managedInterval(async () => {
       } catch (_) { /* ignore */ }
     }
     console.log(`[SLA Escalation] 2nd-tier alert sent for ${toEscalate.length} cases overdue 24h+`);
+
+    // Dispatch compliance webhooks for escalation events
+    try {
+      const { dispatchComplianceWebhooks } = await import('../routers/aiTimeline.js');
+      await dispatchComplianceWebhooks({
+        eventType: "escalation",
+        severity: "critical",
+        title: `SLA Escalation: ${toEscalate.length} case(s) overdue 24h+`,
+        description: `2nd-tier SLA escalation triggered for ${toEscalate.length} case(s) that have been overdue for 24+ hours. Regions affected: ${regions.join(", ") || "Unknown"}.`,
+        metadata: { escalatedCount: toEscalate.length, regions, caseIds: toEscalate.map((c: any) => c.id) },
+      });
+    } catch { /* webhook dispatch should never block main flow */ }
   } catch (e: any) {
     console.error('[SLA Escalation] Error:', e?.message);
   }

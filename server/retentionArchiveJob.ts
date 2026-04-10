@@ -136,6 +136,18 @@ export function startRetentionArchiveJob() {
           title: `Audit Log Retention — ${totalArchived} Events Archived`,
           content: `Auto-archival completed: ${totalArchived} compliance events older than ${retentionDays} days have been moved to the archive. Review them at /compliance-audit-log (Archive tab).`,
         });
+
+        // Dispatch compliance webhooks for archival events
+        try {
+          const { dispatchComplianceWebhooks } = await import("./routers/aiTimeline");
+          await dispatchComplianceWebhooks({
+            eventType: "archival",
+            severity: "info",
+            title: `Compliance Archival: ${totalArchived} event(s) archived`,
+            description: `Auto-archival completed: ${totalArchived} compliance events older than ${retentionDays} days have been moved to the archive.`,
+            metadata: { totalArchived, retentionDays },
+          });
+        } catch { /* webhook dispatch should never block main flow */ }
       } else {
         console.log("[RetentionArchive] No events to archive");
       }

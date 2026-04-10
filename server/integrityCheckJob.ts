@@ -10,6 +10,7 @@
 
 import { rawQuery, rawExecute } from "./rawDb";
 import { notifyOwner } from "./_core/notification";
+import { dispatchComplianceWebhooks } from "./routers/aiTimeline";
 import crypto from "crypto";
 
 const CHECK_INTERVAL_MS = 60 * 1000; // Check every minute if it's time to run
@@ -124,6 +125,19 @@ _Automated scan — configured to run daily at ${String(config.cronHour).padStar
     });
 
     console.log(`[IntegrityCheck] Complete — checked: ${totalChecked}, passed: ${passed}, failed: ${failed}, missing: ${missingHash}`);
+
+    // Dispatch compliance webhooks — integrity_tamper if failures detected
+    if (failed > 0) {
+      try {
+        await dispatchComplianceWebhooks({
+          eventType: "integrity_tamper",
+          severity: "critical",
+          title: `Integrity Tamper Detected: ${failed} evidence item(s)`,
+          description: `Daily integrity check found ${failed} tampered evidence item(s) out of ${totalChecked} checked. Item IDs: ${tamperedIds.slice(0, 20).join(", ")}${tamperedIds.length > 20 ? ` ...and ${tamperedIds.length - 20} more` : ""}. Immediate investigation recommended.`,
+          metadata: { totalChecked, passed, failed, missingHash, tamperedIds: tamperedIds.slice(0, 50) },
+        });
+      } catch { /* webhook dispatch should never block main flow */ }
+    }
   } catch (err: any) {
     console.error("[IntegrityCheck] Scheduled check error:", err.message);
   }

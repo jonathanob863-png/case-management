@@ -3243,3 +3243,32 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Tests for all new backend procedures (552 total tests passing)
 - [x] Compliance Calendar added to sidebar navigation and MyDashboard widget catalogue
 - [x] Route /compliance-calendar wired in App.tsx
+
+## Scorecard/Webhooks/Calendar Follow-ups (Apr 10, 2026)
+### Follow-up 1: Wire dispatchComplianceWebhooks into Live Event Flows (COMPLETED)
+- [x] Wire webhook dispatch into SLA breach auto-escalation (slaBreachJob.ts)
+- [x] Wire webhook dispatch into integrity check tamper detection (integrityCheckJob.ts)
+- [x] Wire webhook dispatch into DPIA approval handler (aiTimeline.ts — reviewDpia)
+- [x] Wire webhook dispatch into DPIA rejection handler (aiTimeline.ts — reviewDpia)
+- [x] Wire webhook dispatch into 2nd-tier SLA escalation (index.ts — 24h+ escalation)
+- [x] Wire webhook dispatch into retention archive job (retentionArchiveJob.ts)
+### Follow-up 2: Webhook Retry Logic with Exponential Backoff (COMPLETED)
+- [x] Backend: Add retryCount, nextRetryAt, maxRetries columns to compliance_webhook_deliveries
+- [x] Backend: Exponential backoff schedule (1, 5, 30, 120, 720 minutes)
+- [x] Backend: attemptWebhookDelivery helper — single delivery attempt with HMAC signing
+- [x] Backend: retryFailedWebhookDeliveries export — processes up to 50 pending retries per cycle
+- [x] Backend: Background job (every 5 min) calls retryFailedWebhookDeliveries
+### Follow-up 3: Webhook Auto-Disable After Consecutive Failures (COMPLETED)
+- [x] Backend: checkAndAutoDisableWebhook helper — disables webhook after 10 consecutive failures
+- [x] Backend: Auto-disable runs after every failed delivery and every failed retry
+- [x] Backend: Console log when webhook is auto-disabled
+### Follow-up 4: Compliance Calendar iCal (.ics) Export (COMPLETED)
+- [x] Backend: generateComplianceIcal function — produces RFC 5545 compliant iCal content
+- [x] Backend: exportComplianceIcal tRPC procedure — fetches DPIA reviews, SLA breaches, integrity checks for a month
+- [x] Backend: iCal categories mapped (DPIA Review, SLA Deadline, Integrity Check, Digest Schedule)
+- [x] Frontend: "Export .ics" button on Compliance Calendar header
+- [x] Frontend: Client-side Blob download with proper MIME type (text/calendar)
+### Follow-up 5: Same as Follow-up 1 (consolidated — webhook wiring)
+### Follow-up 6: Same as Follow-up 2+3 (consolidated — retry + auto-disable)
+### Shared
+- [x] Tests for webhook retry, auto-disable, iCal export, and dispatch wiring (564 total tests passing, 28 test files)

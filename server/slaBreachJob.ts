@@ -10,6 +10,7 @@
 
 import { rawQuery, rawExecute } from "./rawDb";
 import { notifyOwner } from "./_core/notification";
+import { dispatchComplianceWebhooks } from "./routers/aiTimeline";
 
 const INTERVAL_MS = 5 * 60 * 1000;       // 5 minutes
 const STARTUP_DELAY_MS = 3 * 60 * 1000;  // 3 minutes
@@ -118,6 +119,17 @@ Please review the Subject Intelligence → Alerts panel for details.`;
       });
 
       console.log(`[SLA] Breach check complete — escalated: ${escalatedCount} of ${openAlerts.length} open alerts`);
+
+      // Dispatch compliance webhooks for SLA breach events
+      try {
+        await dispatchComplianceWebhooks({
+          eventType: "sla_breach",
+          severity: "high",
+          title: `SLA Breach: ${escalatedCount} alert(s) auto-escalated`,
+          description: `${escalatedCount} subject alert(s) exceeded their SLA response window and were automatically escalated. SLA config: Critical=${config.critical}min, High=${config.high}min, Medium=${config.medium}min, Low=${config.low}min.`,
+          metadata: { escalatedCount, slaConfig: config },
+        });
+      } catch { /* webhook dispatch should never block main flow */ }
     }
   } catch (err: any) {
     console.error("[SLA] Breach check error:", err.message);
