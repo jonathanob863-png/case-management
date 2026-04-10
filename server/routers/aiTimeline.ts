@@ -1953,9 +1953,31 @@ Return ONLY valid JSON matching this schema.`;
       dpoEmail: z.string().max(256).default(""),
       description: z.string().max(2000).default(""),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
+      // Auto-save current state as a version before updating
+      try {
+        const current = await rawQuery<any>(`SELECT * FROM dpia_custom_templates WHERE id = ?`, [input.id]);
+        if (current.length > 0) {
+          const c = current[0];
+          const maxVer = await rawQuery<any>(`SELECT MAX(versionNumber) as maxV FROM dpia_template_versions WHERE templateId = ?`, [input.id]);
+          const nextVer = (maxVer[0]?.maxV || 0) + 1;
+          // Compute change summary
+          const changes: string[] = [];
+          if (c.name !== input.name) changes.push(`name: "${c.name}" → "${input.name}"`);
+          if (c.riskLevel !== input.riskLevel) changes.push(`risk: ${c.riskLevel} → ${input.riskLevel}`);
+          if (c.projectName !== input.projectName) changes.push(`project updated`);
+          if (c.processingDescription !== input.processingDescription) changes.push(`description updated`);
+          if (c.dpoName !== input.dpoName || c.dpoEmail !== input.dpoEmail) changes.push(`DPO info updated`);
+          const changeSummary = changes.length > 0 ? changes.join("; ") : "Minor edits";
+          await rawExecute(
+            `INSERT INTO dpia_template_versions (templateId, versionNumber, name, icon, riskLevel, projectName, processingDescription, dataControllerName, dpoName, dpoEmail, description, changeSummary, changedById, changedByName) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [input.id, nextVer, c.name, c.icon, c.riskLevel, c.projectName, c.processingDescription, c.dataControllerName, c.dpoName, c.dpoEmail, c.description, changeSummary, ctx.user?.id || null, ctx.user?.name || "System"]
+          );
+        }
+      } catch (e) { /* version save is best-effort */ }
+
       await rawExecute(
-        `UPDATE dpia_custom_templates SET name=?, icon=?, riskLevel=?, projectName=?, processingDescription=?, dataControllerName=?, dpoName=?, dpoEmail=?, description=? WHERE id=?`,
+        `UPDATE dpia_custom_templates SET name=?, icon=?, riskLevel=?, projectName=?, processingDescription=?, dataControllerName=?, dpoName=?, dpoEmail=?, description=?, updatedAt=NOW() WHERE id=?`,
         [
           input.name, input.icon, input.riskLevel,
           input.projectName, input.processingDescription,
@@ -2023,6 +2045,228 @@ Return ONLY valid JSON matching this schema.`;
         }));
       } catch {
         return [];
+      }
+    }),
+
+  // ════════════════════════════════════════════════════════════════════════════
+  // Feature: SLA Breach Dashboard Widget (Features 1 & 4 merged)
+  // ════════════════════════════════════════════════════════════════════════════
+
+  getSlaBreachDashboard: protectedProcedure.query(async () => {
+    try {
+      // Get SLA config
+      const configRows = await rawQuery<any>("SELECT configJson FROM alert_sla_config ORDER BY id DESC LIMIT 1");
+      const slaWindows: Record<string, number> = configRows.length > 0
+        ? JSON.parse(configRows[0].configJson)
+        : { critical: 60, high: 240, medium: 1440, low: 4320 };
+
+      // Get all alerts
+      const alerts = await rawQuery<any>("SELECT id, alertLevel, acknowledged, createdAt, slaBreachedAt FROM subject_alerts ORDER BY createdAt DESC");
+
+      const now = Date.now();
+      const summary = { critical: { total: 0, breached: 0, acknowledged: 0, avgResponseMin: 0, responseTimes: [] as number[] },
+                        high:     { total: 0, breached: 0, acknowledged: 0, avgResponseMin: 0, responseTimes: [] as number[] },
+                        medium:   { total: 0, breached: 0, acknowledged: 0, avgResponseMin: 0, responseTimes: [] as number[] },
+                        low:      { total: 0, breached: 0, acknowledged: 0, avgResponseMin: 0, responseTimes: [] as number[] } };
+
+      // Trend data — breaches per day for last 7 days
+      const trendDays = 7;
+      const trend: { date: string; breaches: number }[] = [];
+      for (let i = trendDays - 1; i >= 0; i--) {
+        const d = new Date(now - i * 86400000);
+        trend.push({ date: d.toISOString().slice(0, 10), breaches: 0 });
+      }
+
+      for (const a of alerts) {
+        const level = (a.alertLevel === "escalated" ? "critical" : a.alertLevel) as keyof typeof summary;
+        if (!summary[level]) continue;
+        summary[level].total++;
+        if (a.acknowledged) summary[level].acknowledged++;
+
+        const createdMs = new Date(a.createdAt).getTime();
+        const windowMs = (slaWindows[level] || 1440) * 60000;
+        if (!a.acknowledged && (now - createdMs) > windowMs) {
+          summary[level].breached++;
+          // Count in trend
+          const breachDate = a.slaBreachedAt ? new Date(a.slaBreachedAt).toISOString().slice(0, 10) : new Date(createdMs + windowMs).toISOString().slice(0, 10);
+          const trendEntry = trend.find(t => t.date === breachDate);
+          if (trendEntry) trendEntry.breaches++;
+        }
+
+        if (a.acknowledged && a.createdAt) {
+          const ackTime = a.slaBreachedAt ? new Date(a.slaBreachedAt).getTime() : now;
+          const responseMin = Math.round((ackTime - createdMs) / 60000);
+          if (responseMin > 0) summary[level].responseTimes.push(responseMin);
+        }
+      }
+
+      // Calculate averages
+      for (const level of Object.keys(summary) as (keyof typeof summary)[]) {
+        const times = summary[level].responseTimes;
+        summary[level].avgResponseMin = times.length > 0 ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) : 0;
+      }
+
+      const totalActive = alerts.filter((a: any) => !a.acknowledged).length;
+      const totalBreached = Object.values(summary).reduce((s, v) => s + v.breached, 0);
+
+      return {
+        totalAlerts: alerts.length,
+        totalActive,
+        totalBreached,
+        totalAcknowledged: alerts.filter((a: any) => a.acknowledged).length,
+        bySeverity: {
+          critical: { total: summary.critical.total, breached: summary.critical.breached, acknowledged: summary.critical.acknowledged, avgResponseMin: summary.critical.avgResponseMin },
+          high:     { total: summary.high.total,     breached: summary.high.breached,     acknowledged: summary.high.acknowledged,     avgResponseMin: summary.high.avgResponseMin },
+          medium:   { total: summary.medium.total,   breached: summary.medium.breached,   acknowledged: summary.medium.acknowledged,   avgResponseMin: summary.medium.avgResponseMin },
+          low:      { total: summary.low.total,       breached: summary.low.breached,       acknowledged: summary.low.acknowledged,       avgResponseMin: summary.low.avgResponseMin },
+        },
+        trend,
+        slaWindows,
+      };
+    } catch {
+      return { totalAlerts: 0, totalActive: 0, totalBreached: 0, totalAcknowledged: 0, bySeverity: { critical: { total: 0, breached: 0, acknowledged: 0, avgResponseMin: 0 }, high: { total: 0, breached: 0, acknowledged: 0, avgResponseMin: 0 }, medium: { total: 0, breached: 0, acknowledged: 0, avgResponseMin: 0 }, low: { total: 0, breached: 0, acknowledged: 0, avgResponseMin: 0 } }, trend: [], slaWindows: {} };
+    }
+  }),
+
+  // ════════════════════════════════════════════════════════════════════════════
+  // Feature: DPIA Template Versioning (Features 2 & 5 merged)
+  // ════════════════════════════════════════════════════════════════════════════
+
+  getTemplateVersions: protectedProcedure
+    .input(z.object({ templateId: z.number() }))
+    .query(async ({ input }) => {
+      try {
+        return await rawQuery<any>(
+          `SELECT * FROM dpia_template_versions WHERE templateId = ? ORDER BY versionNumber DESC`,
+          [input.templateId]
+        );
+      } catch {
+        return [];
+      }
+    }),
+
+  restoreTemplateVersion: protectedProcedure
+    .input(z.object({ templateId: z.number(), versionId: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      const versions = await rawQuery<any>(
+        `SELECT * FROM dpia_template_versions WHERE id = ? AND templateId = ?`,
+        [input.versionId, input.templateId]
+      );
+      if (versions.length === 0) throw new TRPCError({ code: "NOT_FOUND", message: "Version not found" });
+      const v = versions[0];
+
+      // Save current state as a new version before restoring
+      const current = await rawQuery<any>(`SELECT * FROM dpia_custom_templates WHERE id = ?`, [input.templateId]);
+      if (current.length > 0) {
+        const c = current[0];
+        const maxVer = await rawQuery<any>(`SELECT MAX(versionNumber) as maxV FROM dpia_template_versions WHERE templateId = ?`, [input.templateId]);
+        const nextVer = (maxVer[0]?.maxV || 0) + 1;
+        await rawExecute(
+          `INSERT INTO dpia_template_versions (templateId, versionNumber, name, icon, riskLevel, projectName, processingDescription, dataControllerName, dpoName, dpoEmail, description, changeSummary, changedById, changedByName) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [input.templateId, nextVer, c.name, c.icon, c.riskLevel, c.projectName, c.processingDescription, c.dataControllerName, c.dpoName, c.dpoEmail, c.description, `Auto-saved before restoring to v${v.versionNumber}`, ctx.user?.id || null, ctx.user?.name || "System"]
+        );
+      }
+
+      // Restore the selected version
+      await rawExecute(
+        `UPDATE dpia_custom_templates SET name = ?, icon = ?, riskLevel = ?, projectName = ?, processingDescription = ?, dataControllerName = ?, dpoName = ?, dpoEmail = ?, description = ?, updatedAt = NOW() WHERE id = ?`,
+        [v.name, v.icon, v.riskLevel, v.projectName, v.processingDescription, v.dataControllerName, v.dpoName, v.dpoEmail, v.description, input.templateId]
+      );
+
+      return { success: true, restoredVersion: v.versionNumber };
+    }),
+
+  // ════════════════════════════════════════════════════════════════════════════
+  // Feature: Integrity Check Export CSV/PDF (Features 3 & 6 merged)
+  // ════════════════════════════════════════════════════════════════════════════
+
+  exportIntegrityHistory: protectedProcedure
+    .input(z.object({
+      format: z.enum(["csv", "json"]),
+      dateFrom: z.string().optional(),
+      dateTo: z.string().optional(),
+      limit: z.number().min(1).max(500).default(100),
+    }))
+    .query(async ({ input }) => {
+      try {
+        let query = `SELECT * FROM integrity_check_runs`;
+        const params: any[] = [];
+        const conditions: string[] = [];
+
+        if (input.dateFrom) {
+          conditions.push(`completedAt >= ?`);
+          params.push(input.dateFrom);
+        }
+        if (input.dateTo) {
+          conditions.push(`completedAt <= ?`);
+          params.push(input.dateTo);
+        }
+        if (conditions.length > 0) query += ` WHERE ` + conditions.join(" AND ");
+        query += ` ORDER BY completedAt DESC LIMIT ?`;
+        params.push(input.limit);
+
+        const rows = await rawQuery<any>(query, params);
+
+        if (input.format === "csv") {
+          const headers = ["ID", "Run Type", "Total Checked", "Passed", "Failed", "Missing Hash", "Tampered IDs", "Triggered By", "Completed At", "Notification Sent"];
+          const csvRows = rows.map((r: any) => [
+            r.id, r.runType, r.totalChecked, r.passed, r.failed, r.missingHash,
+            typeof r.tamperedIds === "string" ? r.tamperedIds : JSON.stringify(r.tamperedIds || []),
+            r.triggeredBy, r.completedAt, r.notificationSent ? "Yes" : "No"
+          ].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
+          return { format: "csv", data: [headers.join(","), ...csvRows].join("\n"), rows: rows.length };
+        }
+
+        return { format: "json", data: JSON.stringify(rows, null, 2), rows: rows.length };
+      } catch {
+        return { format: input.format, data: "", rows: 0 };
+      }
+    }),
+
+  getComplianceReport: protectedProcedure
+    .input(z.object({
+      dateFrom: z.string().optional(),
+      dateTo: z.string().optional(),
+    }))
+    .query(async ({ input }) => {
+      try {
+        let query = `SELECT * FROM integrity_check_runs`;
+        const params: any[] = [];
+        const conditions: string[] = [];
+
+        if (input.dateFrom) { conditions.push(`completedAt >= ?`); params.push(input.dateFrom); }
+        if (input.dateTo) { conditions.push(`completedAt <= ?`); params.push(input.dateTo); }
+        if (conditions.length > 0) query += ` WHERE ` + conditions.join(" AND ");
+        query += ` ORDER BY completedAt DESC`;
+
+        const runs = await rawQuery<any>(query, params);
+
+        const totalRuns = runs.length;
+        const totalChecked = runs.reduce((s: number, r: any) => s + (r.totalChecked || 0), 0);
+        const totalPassed = runs.reduce((s: number, r: any) => s + (r.passed || 0), 0);
+        const totalFailed = runs.reduce((s: number, r: any) => s + (r.failed || 0), 0);
+        const totalMissing = runs.reduce((s: number, r: any) => s + (r.missingHash || 0), 0);
+        const scheduledRuns = runs.filter((r: any) => r.runType === "scheduled").length;
+        const manualRuns = runs.filter((r: any) => r.runType === "manual").length;
+        const allTampered = runs.flatMap((r: any) => {
+          const ids = typeof r.tamperedIds === "string" ? JSON.parse(r.tamperedIds || "[]") : (r.tamperedIds || []);
+          return ids;
+        });
+        const uniqueTampered = [...new Set(allTampered)];
+        const passRate = totalChecked > 0 ? ((totalPassed / totalChecked) * 100).toFixed(2) : "N/A";
+
+        return {
+          period: { from: input.dateFrom || "All time", to: input.dateTo || "Present" },
+          summary: { totalRuns, scheduledRuns, manualRuns, totalChecked, totalPassed, totalFailed, totalMissing, passRate: passRate + "%", uniqueTamperedCount: uniqueTampered.length, uniqueTamperedIds: uniqueTampered },
+          runs: runs.map((r: any) => ({
+            id: r.id, runType: r.runType, totalChecked: r.totalChecked, passed: r.passed, failed: r.failed,
+            missingHash: r.missingHash, triggeredBy: r.triggeredBy, completedAt: r.completedAt,
+            tamperedIds: typeof r.tamperedIds === "string" ? JSON.parse(r.tamperedIds || "[]") : (r.tamperedIds || []),
+          })),
+          generatedAt: new Date().toISOString(),
+        };
+      } catch {
+        return { period: { from: "N/A", to: "N/A" }, summary: { totalRuns: 0, scheduledRuns: 0, manualRuns: 0, totalChecked: 0, totalPassed: 0, totalFailed: 0, totalMissing: 0, passRate: "N/A", uniqueTamperedCount: 0, uniqueTamperedIds: [] }, runs: [], generatedAt: new Date().toISOString() };
       }
     }),
 });

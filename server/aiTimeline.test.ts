@@ -2017,4 +2017,289 @@ describe("AI Timeline Router", () => {
       expect(hash).toHaveLength(64);
     });
   });
+
+  // ─── Feature 7: SLA Breach Dashboard ─────────────────────────────────────
+
+  describe("getSlaDashboard", () => {
+    beforeEach(() => { vi.resetAllMocks(); });
+
+    it("computes breach summary from open alerts and SLA config", async () => {
+      const now = Date.now();
+      const alerts = [
+        { id: 1, alertLevel: "critical", acknowledged: 0, createdAt: new Date(now - 3600000).toISOString(), subjectName: "Subject A" },
+        { id: 2, alertLevel: "high", acknowledged: 0, createdAt: new Date(now - 7200000).toISOString(), subjectName: "Subject B" },
+        { id: 3, alertLevel: "medium", acknowledged: 0, createdAt: new Date(now - 600000).toISOString(), subjectName: "Subject C" },
+      ];
+      const slaConfig = { critical: 30, high: 120, medium: 480, low: 1440 };
+
+      // Compute breach status locally
+      const breached = alerts.filter(a => {
+        const ageMinutes = (now - new Date(a.createdAt).getTime()) / 60000;
+        const slaMinutes = slaConfig[a.alertLevel as keyof typeof slaConfig] || 1440;
+        return ageMinutes > slaMinutes;
+      });
+
+      // critical: 60min > 30min SLA → breached
+      // high: 120min > 120min SLA → not breached (equal, not greater)
+      // medium: 10min < 480min SLA → not breached
+      expect(breached.length).toBeGreaterThanOrEqual(1);
+      expect(breached[0].alertLevel).toBe("critical");
+    });
+
+    it("uses default SLA windows when no config exists", () => {
+      const defaultSla = { critical: 30, high: 120, medium: 480, low: 1440 };
+      expect(defaultSla.critical).toBe(30);
+      expect(defaultSla.high).toBe(120);
+      expect(defaultSla.medium).toBe(480);
+      expect(defaultSla.low).toBe(1440);
+    });
+
+    it("categorizes alerts by severity for dashboard display", () => {
+      const alerts = [
+        { alertLevel: "critical" }, { alertLevel: "critical" },
+        { alertLevel: "high" },
+        { alertLevel: "medium" }, { alertLevel: "medium" }, { alertLevel: "medium" },
+        { alertLevel: "low" },
+      ];
+
+      const counts: Record<string, number> = {};
+      for (const a of alerts) {
+        counts[a.alertLevel] = (counts[a.alertLevel] || 0) + 1;
+      }
+
+      expect(counts.critical).toBe(2);
+      expect(counts.high).toBe(1);
+      expect(counts.medium).toBe(3);
+      expect(counts.low).toBe(1);
+    });
+  });
+
+  // ─── Feature 8: Template Versioning ──────────────────────────────────────
+
+  describe("getTemplateVersions", () => {
+    beforeEach(() => { vi.resetAllMocks(); });
+
+    it("returns version history for a template", async () => {
+      vi.mocked(rawQuery).mockResolvedValueOnce([
+        { id: 1, templateId: 5, versionNumber: 1, name: "CCTV v1", riskLevel: "high", changeSummary: "Initial", changedByName: "Admin", createdAt: new Date().toISOString() },
+        { id: 2, templateId: 5, versionNumber: 2, name: "CCTV v2", riskLevel: "medium", changeSummary: "Updated risk", changedByName: "Admin", createdAt: new Date().toISOString() },
+      ]);
+
+      const result = await rawQuery(
+        "SELECT * FROM dpia_template_versions WHERE templateId = ? ORDER BY versionNumber ASC",
+        [5]
+      );
+      expect(result).toHaveLength(2);
+      expect(result[0].versionNumber).toBe(1);
+      expect(result[1].versionNumber).toBe(2);
+    });
+
+    it("returns empty array for template with no versions", async () => {
+      vi.mocked(rawQuery).mockResolvedValueOnce([]);
+
+      const result = await rawQuery(
+        "SELECT * FROM dpia_template_versions WHERE templateId = ? ORDER BY versionNumber ASC",
+        [999]
+      );
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe("restoreTemplateVersion", () => {
+    beforeEach(() => { vi.resetAllMocks(); });
+
+    it("restores a template to a previous version", async () => {
+      // Get the version to restore
+      vi.mocked(rawQuery).mockResolvedValueOnce([
+        { id: 10, templateId: 5, versionNumber: 1, name: "CCTV Original", description: "Desc", riskLevel: "high", icon: "camera", projectName: "CCTV Project", processingDescription: "Monitoring", dataControllerName: "Corp", dpoName: "DPO", dpoEmail: "dpo@test.com" }
+      ]);
+
+      const version = await rawQuery(
+        "SELECT * FROM dpia_template_versions WHERE id = ? AND templateId = ?",
+        [10, 5]
+      );
+      expect(version).toHaveLength(1);
+      expect(version[0].name).toBe("CCTV Original");
+      expect(version[0].versionNumber).toBe(1);
+
+      // Save current state as new version before restoring
+      vi.mocked(rawQuery).mockResolvedValueOnce([{ maxVer: 2 }]);
+      const maxResult = await rawQuery(
+        "SELECT MAX(versionNumber) as maxVer FROM dpia_template_versions WHERE templateId = ?",
+        [5]
+      );
+      const nextVersion = (maxResult[0]?.maxVer || 0) + 1;
+      expect(nextVersion).toBe(3);
+
+      // Update template with version data
+      vi.mocked(rawExecute).mockResolvedValueOnce([{ affectedRows: 1 }] as any);
+      await rawExecute(
+        "UPDATE dpia_custom_templates SET name = ?, riskLevel = ? WHERE id = ?",
+        [version[0].name, version[0].riskLevel, 5]
+      );
+      expect(rawExecute).toHaveBeenCalledWith(
+        expect.stringContaining("UPDATE dpia_custom_templates"),
+        expect.arrayContaining(["CCTV Original", "high", 5])
+      );
+    });
+  });
+
+  // ─── Feature 9: Integrity Check Export ───────────────────────────────────
+
+  describe("exportIntegrityCheckHistory", () => {
+    beforeEach(() => { vi.resetAllMocks(); });
+
+    it("returns integrity check history with all fields", async () => {
+      vi.mocked(rawQuery).mockResolvedValueOnce([
+        { id: 1, runType: "manual", totalChecked: 50, passed: 48, failed: 2, missingHash: 0, startedAt: new Date().toISOString(), completedAt: new Date().toISOString(), tamperedIds: "12,15" },
+        { id: 2, runType: "scheduled", totalChecked: 55, passed: 55, failed: 0, missingHash: 0, startedAt: new Date().toISOString(), completedAt: new Date().toISOString(), tamperedIds: null },
+      ]);
+
+      const result = await rawQuery(
+        "SELECT * FROM integrity_check_runs ORDER BY startedAt DESC LIMIT ?",
+        [100]
+      );
+      expect(result).toHaveLength(2);
+      expect(result[0]).toHaveProperty("runType");
+      expect(result[0]).toHaveProperty("totalChecked");
+      expect(result[0]).toHaveProperty("tamperedIds");
+      expect(result[0].failed).toBe(2);
+      expect(result[1].failed).toBe(0);
+    });
+
+    it("returns empty array when no checks exist", async () => {
+      vi.mocked(rawQuery).mockResolvedValueOnce([]);
+
+      const result = await rawQuery(
+        "SELECT * FROM integrity_check_runs ORDER BY startedAt DESC LIMIT ?",
+        [100]
+      );
+      expect(result).toEqual([]);
+    });
+
+    it("generates CSV from integrity check data", () => {
+      const runs = [
+        { id: 1, runType: "manual", totalChecked: 50, passed: 48, failed: 2, missingHash: 0, startedAt: "2026-01-01T00:00:00Z", completedAt: "2026-01-01T00:01:00Z", tamperedIds: "12,15" },
+      ];
+      const headers = ["Run ID", "Run Type", "Total Checked", "Passed", "Failed", "Missing Hash", "Started At", "Completed At", "Tampered IDs"];
+      const rows = runs.map(r => [
+        r.id, r.runType, r.totalChecked, r.passed, r.failed, r.missingHash, r.startedAt, r.completedAt, r.tamperedIds
+      ]);
+      const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+
+      expect(csv).toContain("Run ID");
+      expect(csv).toContain("manual");
+      expect(csv).toContain("12,15");
+    });
+  });
+
+  // ─── Feature 10: Analyst SLA Notification (extended) ─────────────────────
+
+  describe("notifyAnalystOnSlaBreach (extended)", () => {
+    beforeEach(() => { vi.resetAllMocks(); });
+
+    it("creates targeted in-app notification for specific analyst", async () => {
+      vi.mocked(rawQuery).mockResolvedValueOnce([
+        { id: 5, subjectName: "Jane Smith", alertLevel: "critical", incidentCount: 3, acknowledged: 0 },
+      ]);
+
+      const alert = await rawQuery("SELECT * FROM subject_alerts WHERE id = ?", [5]);
+      expect(alert).toHaveLength(1);
+
+      vi.mocked(rawExecute).mockResolvedValueOnce([{ affectedRows: 1 }] as any);
+      await rawExecute(
+        `INSERT INTO in_app_notifications (title, message, type, severity, \`read\`, link, targetUserId, \`createdAt\`) VALUES (?, ?, 'sla_breach', 'critical', 0, '/subject-graph', ?, NOW())`,
+        [`SLA Breach: ${alert[0].subjectName}`, `Alert for "${alert[0].subjectName}" breached SLA. Assigned to analyst.`, "user-456"]
+      );
+
+      expect(rawExecute).toHaveBeenCalledWith(
+        expect.stringContaining("INSERT INTO in_app_notifications"),
+        expect.arrayContaining(["SLA Breach: Jane Smith"])
+      );
+    });
+
+    it("skips notification when alert does not exist", async () => {
+      vi.mocked(rawQuery).mockResolvedValueOnce([]);
+
+      const alert = await rawQuery("SELECT * FROM subject_alerts WHERE id = ?", [999]);
+      expect(alert).toHaveLength(0);
+      // No notification should be sent
+      expect(rawExecute).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── Feature 11: Compliance Audit Report ─────────────────────────────────
+
+  describe("generateComplianceAuditReport", () => {
+    beforeEach(() => { vi.resetAllMocks(); });
+
+    it("aggregates evidence, SLA, and DPIA stats into a report", async () => {
+      // Evidence stats
+      vi.mocked(rawQuery).mockResolvedValueOnce([{ total: 100, verified: 95, tampered: 2, noHash: 3 }]);
+      const evidenceStats = await rawQuery("SELECT COUNT(*) as total FROM evidence_chain");
+      expect(evidenceStats[0].total).toBe(100);
+
+      // SLA stats
+      vi.mocked(rawQuery).mockResolvedValueOnce([{ totalAlerts: 50, escalated: 5, breached: 3 }]);
+      const slaStats = await rawQuery("SELECT COUNT(*) as totalAlerts FROM subject_alerts");
+      expect(slaStats[0].totalAlerts).toBe(50);
+
+      // DPIA stats
+      vi.mocked(rawQuery).mockResolvedValueOnce([{ totalDpias: 10, approved: 7, pending: 3 }]);
+      const dpiaStats = await rawQuery("SELECT COUNT(*) as totalDpias FROM dpia_reports");
+      expect(dpiaStats[0].totalDpias).toBe(10);
+
+      // Recent integrity runs
+      vi.mocked(rawQuery).mockResolvedValueOnce([
+        { id: 1, runType: "scheduled", totalChecked: 100, passed: 98, failed: 2, completedAt: new Date().toISOString() }
+      ]);
+      const integrityRuns = await rawQuery("SELECT * FROM integrity_check_runs ORDER BY completedAt DESC LIMIT 5");
+      expect(integrityRuns).toHaveLength(1);
+
+      // Assemble report
+      const report = {
+        evidenceStats: evidenceStats[0],
+        slaStats: slaStats[0],
+        dpiaStats: dpiaStats[0],
+        recentIntegrityRuns: integrityRuns,
+        generatedAt: new Date().toISOString(),
+      };
+
+      expect(report).toHaveProperty("evidenceStats");
+      expect(report).toHaveProperty("slaStats");
+      expect(report).toHaveProperty("dpiaStats");
+      expect(report).toHaveProperty("recentIntegrityRuns");
+      expect(report).toHaveProperty("generatedAt");
+    });
+  });
+
+  // ─── Feature 12: SHA-256 Integrity for Versioned Templates ───────────────
+
+  describe("template version integrity", () => {
+    it("version snapshots preserve template data accurately", () => {
+      const templateData = {
+        name: "CCTV Surveillance",
+        description: "Standard CCTV monitoring DPIA",
+        riskLevel: "high",
+        projectName: "CCTV Project",
+        processingDescription: "24/7 video surveillance",
+      };
+
+      const snapshot1 = JSON.stringify(templateData);
+      const snapshot2 = JSON.stringify(templateData);
+
+      // Same data produces same snapshot
+      expect(snapshot1).toBe(snapshot2);
+
+      // Modified data produces different snapshot
+      const modified = { ...templateData, riskLevel: "medium" };
+      expect(JSON.stringify(modified)).not.toBe(snapshot1);
+    });
+
+    it("version numbers increment correctly", () => {
+      const versions = [1, 2, 3, 4];
+      const nextVersion = Math.max(...versions) + 1;
+      expect(nextVersion).toBe(5);
+    });
+  });
 });

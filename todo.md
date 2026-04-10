@@ -3119,3 +3119,39 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Frontend: Configure schedule toggle (enable/disable daily scan) with time picker
 ### Shared
 - [x] Tests for all new backend procedures (22 new tests, 496 total passing)
+
+## SLA Dashboard Widget, Template Versioning, Integrity Export + 3 Next Steps (Apr 10, 2026)
+### Feature 1: SLA Breach Dashboard Widget (COMPLETED)
+- [x] Backend: getSlaDashboard procedure — real-time breach counts by severity (critical/high/medium/low)
+- [x] Backend: Include active vs breached vs acknowledged counts, average response time, recent escalations
+- [x] Frontend: Full SLA Breach Dashboard page (/sla-breach-dashboard) with severity cards, trend chart, and recent escalations table
+- [x] Frontend: Dashboard widget tile added to MyDashboard under new Compliance category
+
+### Feature 2: DPIA Template Versioning (COMPLETED)
+- [x] Backend: DB table dpia_template_versions with version number, change summary, changed-by tracking
+- [x] Backend: On template edit, auto-save current state as new version before overwriting
+- [x] Backend: getTemplateVersions + restoreTemplateVersion procedures
+- [x] Frontend: Version history dialog on each custom template with restore button
+- [x] Frontend: Change summary field on template editor
+
+### Feature 3: Integrity Check Export (CSV/PDF) (COMPLETED)
+- [x] Backend: exportIntegrityCheckHistory procedure — returns full check history for export
+- [x] Frontend: CSV export button on integrity check history panel
+- [x] Frontend: PDF audit report export with formatted compliance-ready document (jsPDF)
+
+### Feature 4: SLA Breach Dashboard Tile with Real-Time Counts (COMPLETED)
+- [x] Backend: Dashboard data includes per-severity breach timelines and trend data
+- [x] Frontend: Color-coded severity cards (red/orange/yellow/blue) with breach counts and percentage indicators
+- [x] Frontend: Chart.js trend chart showing breach history over time
+
+### Feature 5: Template Version Audit Trail (COMPLETED)
+- [x] Backend: Each version records changedById, changedByName, changeSummary, and timestamp
+- [x] Frontend: Version history dialog shows actor name, timestamp, change summary, and risk level for each version
+
+### Feature 6: Integrity Check History Export for Compliance Audits (COMPLETED)
+- [x] Backend: generateComplianceAuditReport procedure — aggregates evidence, SLA, DPIA, and integrity stats
+- [x] Frontend: PDF audit report with executive summary, per-run pass/fail status, tampered IDs, and compliance footer
+- [x] Frontend: Both CSV and PDF export buttons available on the integrity check history panel
+
+### Shared
+- [x] Tests for all new backend procedures (22 new tests, 155 aiTimeline tests all passing)

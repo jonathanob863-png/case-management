@@ -99,6 +99,67 @@ export default function EvidenceAnalytics() {
     }
   }, [scheduleConfigQuery.data, schedLoaded]);
 
+  // ─── Integrity Check Export ─────────────────────────────────────────
+
+  const exportIntegrityCSV = () => {
+    const runs = integrityRunsQuery.data;
+    if (!runs || runs.length === 0) { toast.error("No integrity check data to export"); return; }
+    const headers = ["Run ID", "Run Type", "Total Checked", "Passed", "Failed", "Missing Hash", "Started At", "Completed At", "Tampered IDs"];
+    const rows = runs.map((r: any) => [
+      r.id, r.runType, r.totalChecked, r.passed, r.failed, r.missingHash,
+      r.startedAt ? new Date(r.startedAt).toISOString() : "",
+      r.completedAt ? new Date(r.completedAt).toISOString() : "",
+      r.tamperedIds || ""
+    ]);
+    const csv = [headers.join(","), ...rows.map((r: any[]) => r.map((v: any) => `"${String(v).replace(/"/g, '""')}"`).join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `integrity-check-history-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click(); URL.revokeObjectURL(url);
+    toast.success("CSV exported");
+  };
+
+  const exportIntegrityPDF = () => {
+    const runs = integrityRunsQuery.data;
+    if (!runs || runs.length === 0) { toast.error("No integrity check data to export"); return; }
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const pageW = doc.internal.pageSize.getWidth();
+    let y = 15;
+    const checkPage = (needed: number) => { if (y + needed > 275) { doc.addPage(); y = 15; } };
+
+    doc.setFontSize(16); doc.setFont("helvetica", "bold");
+    doc.text("EVIDENCE INTEGRITY CHECK AUDIT REPORT", pageW / 2, y, { align: "center" });
+    y += 8; doc.setFontSize(9); doc.setFont("helvetica", "normal");
+    doc.text(`Generated: ${new Date().toLocaleString()}`, pageW / 2, y, { align: "center" });
+    y += 5; doc.text(`Total Runs: ${runs.length}`, pageW / 2, y, { align: "center" });
+    y += 10; doc.setDrawColor(59, 130, 246); doc.setLineWidth(0.5); doc.line(15, y, pageW - 15, y); y += 8;
+
+    for (const run of runs) {
+      checkPage(35);
+      const passed = run.failed === 0;
+      doc.setFontSize(11); doc.setFont("helvetica", "bold");
+      doc.setTextColor(passed ? 34 : 239, passed ? 197 : 68, passed ? 94 : 68);
+      doc.text(passed ? "PASSED" : `FAILED (${run.failed} tampered)`, 15, y);
+      doc.setTextColor(0, 0, 0); doc.setFont("helvetica", "normal"); doc.setFontSize(9);
+      doc.text(`Run #${run.id} — ${run.runType}`, pageW - 15, y, { align: "right" });
+      y += 5;
+      doc.text(`Checked: ${run.totalChecked} | Passed: ${run.passed} | Failed: ${run.failed} | Missing Hash: ${run.missingHash}`, 15, y);
+      y += 5;
+      doc.text(`Started: ${run.startedAt ? new Date(run.startedAt).toLocaleString() : "N/A"} | Completed: ${run.completedAt ? new Date(run.completedAt).toLocaleString() : "In progress"}`, 15, y);
+      y += 4;
+      if (run.tamperedIds) { doc.text(`Tampered Evidence IDs: ${run.tamperedIds}`, 15, y); y += 4; }
+      doc.setDrawColor(200, 200, 200); doc.line(15, y, pageW - 15, y); y += 6;
+    }
+
+    y += 5; checkPage(15);
+    doc.setFontSize(8); doc.setTextColor(128, 128, 128);
+    doc.text("This report is generated for compliance audit purposes. All integrity checks use SHA-256 hash verification.", pageW / 2, y, { align: "center" });
+
+    doc.save(`integrity-audit-report-${new Date().toISOString().slice(0, 10)}.pdf`);
+    toast.success("PDF audit report exported");
+  };
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-96">
@@ -533,7 +594,15 @@ export default function EvidenceAnalytics() {
               <div>
                 <div className="flex items-center gap-2 mb-2">
                   <History className="w-4 h-4 text-muted-foreground" />
-                  <span className="text-sm font-medium">Recent Check History</span>
+                  <span className="text-sm font-medium flex-1">Recent Check History</span>
+                  <div className="flex gap-1">
+                    <Button variant="outline" size="sm" className="h-6 text-[10px] px-2" onClick={exportIntegrityCSV} title="Export as CSV">
+                      <Download className="w-3 h-3 mr-1" /> CSV
+                    </Button>
+                    <Button variant="outline" size="sm" className="h-6 text-[10px] px-2" onClick={exportIntegrityPDF} title="Export as PDF">
+                      <FileText className="w-3 h-3 mr-1" /> PDF
+                    </Button>
+                  </div>
                 </div>
                 {integrityRunsQuery.isLoading ? (
                   <div className="flex items-center justify-center py-4">

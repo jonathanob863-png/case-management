@@ -12,7 +12,7 @@ import {
   Loader2, FileText, Shield, AlertTriangle, CheckCircle2, Download, ChevronDown,
   ChevronRight, Clock, Scale, Users, Eye, Send, XCircle, UserCheck, Gavel,
   Building2, ArrowRight, MessageSquare, Camera, UserCog, Fingerprint, Globe, LayoutTemplate,
-  Plus, Pencil, Trash2
+  Plus, Pencil, Trash2, History, RotateCcw
 } from "lucide-react";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
@@ -87,8 +87,23 @@ export default function DpiaGenerator() {
   const [tplDpoName, setTplDpoName] = useState("");
   const [tplDpoEmail, setTplDpoEmail] = useState("");
   const [tplDescription, setTplDescription] = useState("");
+  const [showVersionHistory, setShowVersionHistory] = useState<number | null>(null);
 
   const templatesQuery = trpc.aiTimeline.getDpiaTemplates.useQuery();
+
+  const versionHistoryQuery = trpc.aiTimeline.getTemplateVersions.useQuery(
+    { templateId: showVersionHistory! },
+    { enabled: showVersionHistory !== null }
+  );
+
+  const restoreVersionMut = trpc.aiTimeline.restoreTemplateVersion.useMutation({
+    onSuccess: (data) => {
+      toast.success(`Restored to version ${data.restoredVersion}`);
+      customTemplatesQuery.refetch();
+      versionHistoryQuery.refetch();
+    },
+    onError: () => toast.error("Failed to restore version"),
+  });
   const customTemplatesQuery = trpc.aiTimeline.listCustomDpiaTemplates.useQuery();
 
   const createTemplateMut = trpc.aiTimeline.createDpiaTemplate.useMutation({
@@ -612,6 +627,9 @@ export default function DpiaGenerator() {
                           </div>
                         </div>
                         <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1" onClick={(e) => e.stopPropagation()}>
+                          <Button variant="ghost" size="icon" className="h-6 w-6" title="Version History" onClick={() => setShowVersionHistory(tpl.id)}>
+                            <History className="w-3 h-3" />
+                          </Button>
                           <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => openEditTemplate(tpl)}>
                             <Pencil className="w-3 h-3" />
                           </Button>
@@ -1026,6 +1044,70 @@ export default function DpiaGenerator() {
               {editingTemplate ? "Update Template" : "Create Template"}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Version History Dialog */}
+      <Dialog open={showVersionHistory !== null} onOpenChange={(open) => { if (!open) setShowVersionHistory(null); }}>
+        <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <History className="w-5 h-5" /> Template Version History
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            {versionHistoryQuery.isLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+              </div>
+            ) : !versionHistoryQuery.data || versionHistoryQuery.data.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground text-sm">
+                <History className="w-8 h-8 mx-auto mb-2 opacity-40" />
+                <p>No version history yet.</p>
+                <p className="text-xs mt-1">Versions are automatically created when you edit a template.</p>
+              </div>
+            ) : (
+              versionHistoryQuery.data.map((v: any) => (
+                <Card key={v.id} className="bg-card/50 border-border/50">
+                  <CardContent className="pt-3 pb-3 px-4">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline" className="text-xs">v{v.versionNumber}</Badge>
+                          <span className="text-sm font-medium">{v.name}</span>
+                          <Badge variant="outline" className={`text-[10px] ${
+                            v.riskLevel === "high" ? "text-red-400 border-red-400/30" :
+                            v.riskLevel === "medium" ? "text-amber-400 border-amber-400/30" :
+                            "text-green-400 border-green-400/30"
+                          }`}>{v.riskLevel}</Badge>
+                        </div>
+                        {v.changeSummary && (
+                          <p className="text-xs text-muted-foreground mt-1">{v.changeSummary}</p>
+                        )}
+                        <div className="flex items-center gap-3 mt-1.5 text-[10px] text-muted-foreground">
+                          <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{new Date(v.createdAt).toLocaleString()}</span>
+                          {v.changedByName && <span>by {v.changedByName}</span>}
+                        </div>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="ml-2 shrink-0 text-xs"
+                        disabled={restoreVersionMut.isPending}
+                        onClick={() => {
+                          if (confirm(`Restore template to version ${v.versionNumber}? Current state will be saved as a new version.`)) {
+                            restoreVersionMut.mutate({ templateId: showVersionHistory!, versionId: v.id });
+                          }
+                        }}
+                      >
+                        <RotateCcw className="w-3 h-3 mr-1" /> Restore
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))
+            )}
+          </div>
         </DialogContent>
       </Dialog>
     </div>

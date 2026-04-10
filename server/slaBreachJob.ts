@@ -34,16 +34,18 @@ interface OpenAlert {
 async function getSlaConfig(): Promise<SlaConfig> {
   try {
     const rows: any[] = await rawQuery(
-      `SELECT severity_level, sla_minutes FROM alert_sla_config`
+      `SELECT configJson FROM alert_sla_config ORDER BY id DESC LIMIT 1`
     );
-    const config: SlaConfig = { critical: 30, high: 120, medium: 480, low: 1440 };
-    for (const row of rows) {
-      const key = row.severity_level?.toLowerCase();
-      if (key && key in config) {
-        (config as any)[key] = Number(row.sla_minutes);
-      }
+    if (rows.length > 0 && rows[0].configJson) {
+      const parsed = JSON.parse(rows[0].configJson);
+      return {
+        critical: parsed.critical ?? 30,
+        high: parsed.high ?? 120,
+        medium: parsed.medium ?? 480,
+        low: parsed.low ?? 1440,
+      };
     }
-    return config;
+    return { critical: 30, high: 120, medium: 480, low: 1440 };
   } catch {
     // Table might not exist yet — return defaults
     return { critical: 30, high: 120, medium: 480, low: 1440 };

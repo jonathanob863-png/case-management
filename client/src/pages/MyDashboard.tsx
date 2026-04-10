@@ -73,9 +73,14 @@ const ALL_WIDGETS: WidgetDef[] = [
   { id: "manage-feeds",        title: "Manage Feeds",            description: "Create, rename, reorder, and toggle RAZOR intelligence monitor tiles",      icon: <Settings className="w-5 h-5" />,      path: "/manage-feeds",          category: "Admin", color: "var(--muted-foreground)" },
   { id: "notification-rules",  title: "Notification Rules",      description: "Configure automated alert rules for cases, RAZOR, and scorecard events",   icon: <Bell className="w-5 h-5" />,          path: "/notification-rules",    category: "Admin", color: "var(--muted-foreground)" },
   { id: "activity-log",        title: "Activity Log",            description: "Full audit trail of all user actions across every dashboard",               icon: <Lock className="w-5 h-5" />,          path: "/activity-log",          category: "Admin", color: "var(--muted-foreground)" },
+  // Compliance
+  { id: "sla-breach",           title: "SLA Breach Dashboard",    description: "Real-time SLA breach counts by severity with trend analysis and auto-escalation status", icon: <AlertTriangle className="w-5 h-5" />, path: "/sla-breach-dashboard",  category: "Compliance", color: "#ef4444" },
+  { id: "evidence-analytics",   title: "Evidence Analytics",      description: "Evidence chain of custody, integrity verification, and retention compliance",             icon: <Shield className="w-5 h-5" />,        path: "/evidence-analytics",    category: "Compliance", color: "#3b82f6" },
+  { id: "dpia-generator",       title: "DPIA Generator",          description: "Data Protection Impact Assessment with template library and approval workflow",           icon: <FileText className="w-5 h-5" />,      path: "/dpia-generator",        category: "Compliance", color: "#10b981" },
+  { id: "subject-graph",        title: "Subject Intelligence",    description: "Subject relationship graph with alert monitoring and SLA-tracked escalation",             icon: <Cpu className="w-5 h-5" />,           path: "/subject-graph",         category: "Compliance", color: "#8b5cf6" },
 ];
 
-const CATEGORIES = ["Intelligence", "Case Management", "Reports", "Tools", "Admin"];
+const CATEGORIES = ["Intelligence", "Case Management", "Reports", "Tools", "Admin", "Compliance"];
 
 const DEFAULT_LAYOUT = ALL_WIDGETS.slice(0, 8).map((w, i) => ({
   id: w.id, enabled: true, order: i, size: "md" as const,

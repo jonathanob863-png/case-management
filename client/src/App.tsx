@@ -177,6 +177,7 @@ const InvestigationTimeline = lazy(() => import("./pages/InvestigationTimeline")
 const EvidenceAnalytics = lazy(() => import("./pages/EvidenceAnalytics"));
 const DpiaGenerator = lazy(() => import("./pages/DpiaGenerator"));
 const SubjectGraph = lazy(() => import("./pages/SubjectGraph"));
+const SlaBreachDashboard = lazy(() => import("./pages/SlaBreachDashboard"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -246,6 +247,7 @@ function AuthenticatedApp() {
           <Route path={"/evidence-analytics"} component={EvidenceAnalytics} />
           <Route path={"/dpia-generator"} component={DpiaGenerator} />
           <Route path={"/subject-graph"} component={SubjectGraph} />
+          <Route path={"/sla-breach-dashboard"} component={SlaBreachDashboard} />
           <Route path={"/ddrs-report"} component={DdrsReport} />
           <Route path={"/tool/ddrs-report"} component={DdrsReport} />
           <Route path={"/risk-assessment"} component={RiskAssessment} />
