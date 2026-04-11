@@ -1,6 +1,6 @@
 import {
   int, mysqlEnum, mysqlTable, text, longtext, timestamp, varchar, boolean, json, float, date,
-  decimal, tinyint, bigint, index,
+  decimal, tinyint, bigint, index, datetime,
 } from "drizzle-orm/mysql-core";
 
 /**
@@ -2751,25 +2751,35 @@ export const subjectAlerts = mysqlTable("subject_alerts", {
 
 export const dpiaApprovals = mysqlTable("dpia_approvals", {
   id: int("id").primaryKey().autoincrement(),
-  dpiaId: int("dpiaId").notNull(),
-  approverRole: varchar("approverRole", { length: 64 }).notNull(),
-  approverName: varchar("approverName", { length: 255 }),
-  approverId: varchar("approverId", { length: 128 }),
-  status: mysqlEnum("status", ["pending", "approved", "rejected", "deferred"]).default("pending"),
+  dpiaId: varchar("dpiaId", { length: 64 }).notNull(),
+  dpiaName: varchar("dpiaName", { length: 255 }),
+  stage: mysqlEnum("stage", ["dpo_review", "legal_review", "management_approval"]).notNull(),
+  status: mysqlEnum("status", ["pending", "approved", "rejected", "skipped"]).default("pending"),
+  reviewerId: varchar("reviewerId", { length: 128 }),
+  reviewerName: varchar("reviewerName", { length: 255 }),
   comments: text("comments"),
-  decidedAt: timestamp("decidedAt"),
-  createdAt: timestamp("createdAt").defaultNow(),
+  submittedById: varchar("submittedById", { length: 128 }),
+  submittedByName: varchar("submittedByName", { length: 255 }),
+  createdAt: datetime("createdAt"),
+  updatedAt: datetime("updatedAt"),
 });
 
 export const dpiaTemplateVersions = mysqlTable("dpia_template_versions", {
   id: int("id").primaryKey().autoincrement(),
-  templateId: varchar("templateId", { length: 128 }).notNull(),
-  version: int("version").default(1),
+  templateId: int("templateId").notNull(),
+  versionNumber: int("versionNumber").default(1),
   name: varchar("name", { length: 256 }).notNull(),
+  icon: varchar("icon", { length: 64 }),
+  riskLevel: mysqlEnum("riskLevel", ["high", "medium", "low"]).default("medium"),
+  projectName: varchar("projectName", { length: 512 }),
+  processingDescription: text("processingDescription"),
+  dataControllerName: varchar("dataControllerName", { length: 256 }),
+  dpoName: varchar("dpoName", { length: 256 }),
+  dpoEmail: varchar("dpoEmail", { length: 256 }),
+  description: text("description"),
   changeSummary: text("changeSummary"),
-  snapshotJson: text("snapshotJson"),
-  createdById: int("createdById"),
-  createdByName: varchar("createdByName", { length: 256 }),
+  changedById: int("changedById"),
+  changedByName: varchar("changedByName", { length: 256 }),
   createdAt: timestamp("createdAt").defaultNow(),
 });
 
@@ -2816,12 +2826,14 @@ export const alertSlaConfig = mysqlTable("alert_sla_config", {
 
 export const timelineComparisons = mysqlTable("timeline_comparisons", {
   id: int("id").primaryKey().autoincrement(),
-  name: varchar("name", { length: 256 }).notNull(),
-  subjectIds: text("subjectIds").notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  timelineAJson: text("timelineAJson"),
+  timelineBJson: text("timelineBJson"),
+  patternsJson: text("patternsJson"),
   createdById: varchar("createdById", { length: 128 }),
   createdByName: varchar("createdByName", { length: 255 }),
-  snapshotJson: text("snapshotJson"),
-  createdAt: timestamp("createdAt").defaultNow(),
+  createdAt: datetime("createdAt"),
 });
 
 export const biometricConsent = mysqlTable("biometric_consent", {

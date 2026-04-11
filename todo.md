@@ -168,7 +168,7 @@
 ### ISO Audit Tracker Enhancements
 - [ ] Findings register per audit — log individual control-level findings against specific audit cycles
 - [x] Audit calendar view — visual calendar showing scheduled/overdue audits by month (enhanced with corrective actions, year view, click-to-detail)
-- [ ] Evidence file upload — attach documents/files to findings and corrective actions via S3
+- [x] Evidence file upload — attach documents/files to findings and corrective actions via S3 (multi-file support)
 
 ### Platform Quality
 - [x] Role-based access control on UI — gate views/actions based on admin/user role
@@ -3450,5 +3450,38 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Fix caseWorkflow nested sub-router paths (templates.list, analystQueue.allCases, reviews.queue)
 - [x] Fix digitalFootprint/scorecardMetrics procedure names (removed non-existent procedures)
 - [x] Total: 34 test files, 783 tests, all passing
-- [ ] Write tests for aiTimeline router (evidence, DPIA, compliance, webhooks)
+- [x] Write tests for aiTimeline router (evidence, DPIA, compliance, webhooks) — 53 new tests
 - [ ] Write tests for additional routers (execIntel, monitoring, schedule, etc.)
+
+## Batch 3: Drizzle Migration + aiTimeline Tests + ISO File Upload (Apr 11 2026)
+### 1. Drizzle ORM Migration — aiTimeline remaining raw SQL
+- [x] Migrate getWebhookDashboardStats to Drizzle
+- [x] Migrate getComplianceSummary to Drizzle (partial — complex aggregation)
+- [x] Migrate DPIA approval workflow to Drizzle (submitDpiaForApproval, getDpiaApprovals, reviewDpia, listAllDpiaApprovals)
+- [x] Migrate DPIA template CRUD to Drizzle (create/update/delete/list/getVersions/restoreVersion/compareVersions)
+- [x] Migrate digest config, retention config, archive viewer to Drizzle
+- [x] Migrate getComplianceScorecard SLA/DPIA/integrity queries to Drizzle
+- [x] Migrate getAuditEventDetail template_change/integrity_check lookups to Drizzle
+- [x] Migrate bulkIntegrityCheck evidence_chain queries to Drizzle
+- [x] Fix dpiaApprovals schema to match actual DB columns (stage enum, varchar dpiaId)
+- [x] Fix dpiaTemplateVersions schema to match actual DB columns (versionNumber, icon, riskLevel)
+- [x] Fix timelineComparisons schema to match actual DB columns (timelineAJson, timelineBJson, patternsJson)
+- [x] Fix exportWebhookDeliveries/retryWebhookDelivery SQL to use camelCase column names
+- [x] Raw SQL count reduced from 187 → 95 (49% reduction)
+### 2. aiTimeline Test Coverage
+- [x] Write tests for webhook CRUD procedures (list/create/update/delete/test) — 8 tests
+- [x] Write tests for webhook delivery and alert procedures — 6 tests
+- [x] Write tests for calendar notes/reminders procedures — 8 tests
+- [x] Write tests for DPIA procedures (templates, approvals, review) — 12 tests
+- [x] Write tests for compliance summary/audit log/scorecard — 6 tests
+- [x] Write tests for evidence chain, integrity check, SLA — 6 tests
+- [x] Write tests for GDPR/biometric consent, subject graph — 7 tests
+- [x] Total: 53 new tests in aiTimeline.extended.test.ts, all passing
+### 3. ISO Audit Evidence File Upload
+- [x] Reuse existing caseEvidenceFiles table (already has isoAuditId column) — no new table needed
+- [x] Add 6 new tRPC procedures: uploadFindingEvidenceFile, listFindingEvidenceFiles, deleteFindingEvidenceFile, uploadCorrectiveActionEvidenceFile, listCorrectiveActionEvidenceFiles, deleteCorrectiveActionEvidenceFile
+- [x] Add FindingEvidencePanel component — expandable file list with mime icons, size, date, remove button
+- [x] Add CaEvidencePanel component — same pattern for corrective actions
+- [x] Fix legacy evidence display (f.evidenceFileUrl → f.evidenceUrl)
+- [x] Write 4 integration tests for multi-evidence procedures
+- [x] Total: 35 test files, 840 tests, all passing

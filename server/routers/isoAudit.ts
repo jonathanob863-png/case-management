@@ -1,10 +1,11 @@
 import { router, protectedProcedure } from "../_core/trpc";
+import { TRPCError } from "@trpc/server";
 import { storagePut } from "../storage";
 import { z } from "zod";
 import { getDb } from "../db";
 import {
   isoAudits, isoFindings, isoCorrectiveActions, doraControls, gdprControls,
-  nistControls, soxControls, itilControls, sops as sopsTable,
+  nistControls, soxControls, itilControls, sops as sopsTable, caseEvidenceFiles,
   type IsoAudit, type IsoFinding, type IsoCorrectiveAction, type DoraControl, type GdprControl,
 } from "../../drizzle/schema";
 import { eq, isNull, desc, and, lt, ne, inArray } from "drizzle-orm";
@@ -645,4 +646,152 @@ export const isoAuditRouter = router({
       uniqueDocuments: matchedSops.length,
     };
   }),
+
+  // ─── MULTI-EVIDENCE FILE MANAGEMENT ──────────────────────────────────────────
+
+  /** List all evidence files attached to a specific finding */
+  listFindingEvidenceFiles: protectedProcedure
+    .input(z.object({ findingId: z.number() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      // Get the finding to find its auditId
+      const finding = await db.select({ auditId: isoFindings.auditId })
+        .from(isoFindings).where(eq(isoFindings.id, input.findingId)).limit(1);
+      if (!finding.length) return [];
+      return db.select().from(caseEvidenceFiles)
+        .where(and(
+          eq(caseEvidenceFiles.isoAuditId, finding[0].auditId),
+          eq(caseEvidenceFiles.caseId, input.findingId),
+          isNull(caseEvidenceFiles.deletedAt)
+        ))
+        .orderBy(desc(caseEvidenceFiles.createdAt));
+    }),
+
+  /** Upload an evidence file for a finding (multi-file support via caseEvidenceFiles table) */
+  uploadFindingEvidenceFile: protectedProcedure
+    .input(z.object({
+      findingId: z.number(),
+      fileName: z.string().max(512),
+      fileBase64: z.string(),
+      mimeType: z.string().max(127).default("application/octet-stream"),
+      category: z.enum([
+        "witness_statement", "cctv_footage", "email_correspondence", "financial_record",
+        "identity_document", "contract", "screenshot", "audio_recording",
+        "forensic_report", "legal_document", "other"
+      ]).default("other"),
+      description: z.string().max(2000).optional(),
+      classification: z.enum(["UNCLASSIFIED", "RESTRICTED", "CONFIDENTIAL", "SECRET"]).default("RESTRICTED"),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      // Get the finding to find its auditId
+      const finding = await db.select({ auditId: isoFindings.auditId, controlRef: isoFindings.controlRef })
+        .from(isoFindings).where(and(eq(isoFindings.id, input.findingId), isNull(isoFindings.deletedAt))).limit(1);
+      if (!finding.length) throw new TRPCError({ code: "NOT_FOUND", message: "Finding not found" });
+
+      const suffix = Date.now().toString(36) + randomBytes(4).toString('hex');
+      const safeFileName = input.fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const fileKey = `iso-evidence/${ctx.user.id}/${suffix}-${safeFileName}`;
+      const buffer = Buffer.from(input.fileBase64, "base64");
+      const { url } = await storagePut(fileKey, buffer, input.mimeType);
+
+      const [result] = await db.insert(caseEvidenceFiles).values({
+        caseId: input.findingId,
+        caseRef: `FINDING-${input.findingId}`,
+        fileName: input.fileName,
+        fileKey,
+        fileUrl: url,
+        fileSize: buffer.length,
+        mimeType: input.mimeType,
+        category: input.category,
+        description: input.description ?? null,
+        classification: input.classification,
+        uploadedById: ctx.user.openId,
+        uploadedByName: ctx.user.name ?? "Unknown",
+        isoAuditId: finding[0].auditId,
+      });
+
+      return { ok: true, id: (result as any).insertId, url, fileKey, fileName: input.fileName };
+    }),
+
+  /** Delete an evidence file (soft delete) */
+  deleteFindingEvidenceFile: protectedProcedure
+    .input(z.object({ fileId: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      await db.update(caseEvidenceFiles)
+        .set({ deletedAt: new Date() })
+        .where(eq(caseEvidenceFiles.id, input.fileId));
+      return { ok: true };
+    }),
+
+  /** List all evidence files for an entire audit */
+  listAuditEvidenceFiles: protectedProcedure
+    .input(z.object({ auditId: z.number() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      return db.select().from(caseEvidenceFiles)
+        .where(and(
+          eq(caseEvidenceFiles.isoAuditId, input.auditId),
+          isNull(caseEvidenceFiles.deletedAt)
+        ))
+        .orderBy(desc(caseEvidenceFiles.createdAt));
+    }),
+
+  /** Upload evidence file for a corrective action (multi-file) */
+  uploadCorrectiveActionEvidenceFile: protectedProcedure
+    .input(z.object({
+      caId: z.number(),
+      auditId: z.number(),
+      fileName: z.string().max(512),
+      fileBase64: z.string(),
+      mimeType: z.string().max(127).default("application/octet-stream"),
+      category: z.enum([
+        "witness_statement", "cctv_footage", "email_correspondence", "financial_record",
+        "identity_document", "contract", "screenshot", "audio_recording",
+        "forensic_report", "legal_document", "other"
+      ]).default("other"),
+      description: z.string().max(2000).optional(),
+      classification: z.enum(["UNCLASSIFIED", "RESTRICTED", "CONFIDENTIAL", "SECRET"]).default("RESTRICTED"),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      const suffix = Date.now().toString(36) + randomBytes(4).toString('hex');
+      const safeFileName = input.fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const fileKey = `iso-ca-evidence/${ctx.user.id}/${suffix}-${safeFileName}`;
+      const buffer = Buffer.from(input.fileBase64, "base64");
+      const { url } = await storagePut(fileKey, buffer, input.mimeType);
+
+      const [result] = await db.insert(caseEvidenceFiles).values({
+        caseId: input.caId,
+        caseRef: `CA-${input.caId}`,
+        fileName: input.fileName,
+        fileKey,
+        fileUrl: url,
+        fileSize: buffer.length,
+        mimeType: input.mimeType,
+        category: input.category,
+        description: input.description ?? null,
+        classification: input.classification,
+        uploadedById: ctx.user.openId,
+        uploadedByName: ctx.user.name ?? "Unknown",
+        isoAuditId: input.auditId,
+      });
+
+      return { ok: true, id: (result as any).insertId, url, fileKey, fileName: input.fileName };
+    }),
+
+  /** List evidence files for a corrective action */
+  listCorrectiveActionEvidenceFiles: protectedProcedure
+    .input(z.object({ caId: z.number() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      return db.select().from(caseEvidenceFiles)
+        .where(and(
+          eq(caseEvidenceFiles.caseId, input.caId),
+          eq(caseEvidenceFiles.caseRef, `CA-${input.caId}`),
+          isNull(caseEvidenceFiles.deletedAt)
+        ))
+        .orderBy(desc(caseEvidenceFiles.createdAt));
+    }),
 });

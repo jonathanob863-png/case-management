@@ -184,6 +184,27 @@ describe("isoAudit", () => {
       expect(e.code).toBeDefined();
     }
   });
+
+  // Multi-evidence file management
+  it("listFindingEvidenceFiles returns array", async () => {
+    const result = await caller.isoAudit.listFindingEvidenceFiles({ findingId: 1 });
+    expect(Array.isArray(result)).toBe(true);
+  });
+
+  it("listAuditEvidenceFiles returns array", async () => {
+    const result = await caller.isoAudit.listAuditEvidenceFiles({ auditId: 1 });
+    expect(Array.isArray(result)).toBe(true);
+  });
+
+  it("listCorrectiveActionEvidenceFiles returns array", async () => {
+    const result = await caller.isoAudit.listCorrectiveActionEvidenceFiles({ caId: 1 });
+    expect(Array.isArray(result)).toBe(true);
+  });
+
+  it("deleteFindingEvidenceFile returns ok for non-existent file", async () => {
+    const result = await caller.isoAudit.deleteFindingEvidenceFile({ fileId: 999999 });
+    expect(result).toHaveProperty("ok", true);
+  });
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════

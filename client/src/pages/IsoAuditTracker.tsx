@@ -88,6 +88,67 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 // ─── FINDINGS REGISTER TAB ───────────────────────────────────────────────────
+/** Expandable panel showing all evidence files for a finding */
+function FindingEvidencePanel({ findingId, onDelete }: { findingId: number; onDelete: (fileId: number) => void }) {
+  const { data: files, isLoading } = trpc.isoAudit.listFindingEvidenceFiles.useQuery({ findingId });
+  const utils = trpc.useUtils();
+
+  if (isLoading) return (
+    <div style={{ padding: "8px 12px", display: "flex", alignItems: "center", gap: 6, color: S.muted, fontSize: 11 }}>
+      <Loader2 size={10} className="animate-spin" /> Loading evidence files…
+    </div>
+  );
+
+  if (!files?.length) return (
+    <div style={{ padding: "8px 12px", color: S.muted, fontSize: 11, fontStyle: "italic" }}>
+      No evidence files attached yet. Use the Upload button to add files.
+    </div>
+  );
+
+  const formatSize = (bytes: number | null) => {
+    if (!bytes) return "";
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
+  const MIME_ICONS: Record<string, string> = {
+    "application/pdf": "📄",
+    "image/png": "🖼️",
+    "image/jpeg": "🖼️",
+    "image/jpg": "🖼️",
+    "text/plain": "📝",
+    "text/csv": "📊",
+  };
+
+  return (
+    <div style={{ borderTop: `1px solid ${S.border}`, padding: "8px 12px", background: "rgba(0,0,0,0.15)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
+        <FileText size={11} style={{ color: S.accent }} />
+        <span style={{ color: S.text, fontSize: 11, fontWeight: 600 }}>{files.length} evidence file{files.length !== 1 ? "s" : ""}</span>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        {files.map((f: any) => (
+          <div key={f.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 8px", background: "rgba(255,255,255,0.03)", borderRadius: 6, border: `1px solid ${S.border}` }}>
+            <span style={{ fontSize: 14 }}>{MIME_ICONS[f.mimeType] ?? "📁"}</span>
+            <a href={f.fileUrl} target="_blank" rel="noopener noreferrer"
+              style={{ color: S.accent, fontSize: 11, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textDecoration: "none" }}>
+              {f.fileName}
+            </a>
+            {f.fileSize > 0 && <span style={{ color: S.muted, fontSize: 10, flexShrink: 0 }}>{formatSize(f.fileSize)}</span>}
+            <span style={{ color: S.muted, fontSize: 10, flexShrink: 0 }}>{f.category?.replace(/_/g, " ")}</span>
+            <span style={{ color: S.muted, fontSize: 10, flexShrink: 0 }}>{new Date(f.createdAt).toLocaleDateString()}</span>
+            <button onClick={() => { onDelete(f.id); setTimeout(() => utils.isoAudit.listFindingEvidenceFiles.invalidate({ findingId }), 500); }}
+              style={{ background: `${S.danger}15`, border: `1px solid ${S.danger}30`, borderRadius: 4, padding: "2px 6px", color: S.danger, fontSize: 10, cursor: "pointer", flexShrink: 0 }}>
+              Remove
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function FindingsRegisterTab() {
   const { user } = useAuth();
   const isAdmin = ['admin', 'manager'].includes((user as any)?.role ?? '');
@@ -101,7 +162,10 @@ function FindingsRegisterTab() {
   const updateMut = trpc.isoAudit.updateFinding.useMutation({ onSuccess: () => { toast.success("Finding updated"); refetch(); setEditId(null); } });
   const deleteMut = trpc.isoAudit.deleteFinding.useMutation({ onSuccess: () => { toast.success("Finding deleted"); refetch(); } });
   const uploadEvidence = trpc.isoAudit.uploadFindingEvidence.useMutation({ onSuccess: () => { toast.success("Evidence file uploaded"); refetch(); } });
+  const uploadEvidenceFile = trpc.isoAudit.uploadFindingEvidenceFile.useMutation();
+  const deleteEvidenceFile = trpc.isoAudit.deleteFindingEvidenceFile.useMutation();
   const [uploadingId, setUploadingId] = useState<number | null>(null);
+  const [expandedEvidenceId, setExpandedEvidenceId] = useState<number | null>(null);
   const handleEvidenceUpload = async (findingId: number, file: File) => {
     if (file.size > 16 * 1024 * 1024) { toast.error("File must be under 16 MB"); return; }
     setUploadingId(findingId);
@@ -112,9 +176,18 @@ function FindingsRegisterTab() {
         reader.onerror = rej;
         reader.readAsDataURL(file);
       });
-      await uploadEvidence.mutateAsync({ findingId, fileName: file.name, fileBase64: base64, mimeType: file.type || "application/octet-stream" });
+      await uploadEvidenceFile.mutateAsync({ findingId, fileName: file.name, fileBase64: base64, mimeType: file.type || "application/octet-stream" });
+      toast.success("Evidence file uploaded");
+      refetch();
     } catch { toast.error("Upload failed"); }
     finally { setUploadingId(null); }
+  };
+  const handleDeleteEvidenceFile = async (fileId: number) => {
+    if (!confirm("Remove this evidence file?")) return;
+    try {
+      await deleteEvidenceFile.mutateAsync({ fileId });
+      toast.success("Evidence file removed");
+    } catch { toast.error("Failed to remove file"); }
   };
   const [showCreate, setShowCreate] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
@@ -268,19 +341,26 @@ function FindingsRegisterTab() {
                     <div style={{ color: S.muted, fontSize: 12, marginBottom: 2 }}>{f.controlDomain}</div>
                     {f.findingNotes && <p style={{ color: S.text, fontSize: 12, margin: "4px 0 0", lineHeight: 1.5 }}>{f.findingNotes}</p>}
                     {f.evidence && <p style={{ color: S.muted, fontSize: 11, margin: "4px 0 0" }}>Evidence ref: {f.evidence}</p>}
-                    {f.evidenceFileUrl && (
+                    {/* Legacy single-file evidence */}
+                    {f.evidenceUrl && (
                       <p style={{ margin: "4px 0 0" }}>
-                        <a href={f.evidenceFileUrl} target="_blank" rel="noopener noreferrer"
+                        <a href={f.evidenceUrl} target="_blank" rel="noopener noreferrer"
                           style={{ color: S.accent, fontSize: 11, display: "inline-flex", alignItems: "center", gap: 4 }}>
                           <ExternalLink size={10} /> {f.evidenceFileName ?? "View uploaded evidence"}
                         </a>
                       </p>
                     )}
+                    {/* Multi-evidence toggle */}
+                    <button onClick={() => setExpandedEvidenceId(expandedEvidenceId === f.id ? null : f.id)}
+                      style={{ background: "none", border: "none", color: S.accent, fontSize: 11, cursor: "pointer", padding: "4px 0 0", display: "flex", alignItems: "center", gap: 4 }}>
+                      {expandedEvidenceId === f.id ? <ChevronDown size={10} /> : <ChevronRight size={10} />}
+                      Evidence Files
+                    </button>
                   </div>
                   <div style={{ display: "flex", gap: 6, flexShrink: 0, alignItems: "flex-start" }}>
                     <label title="Upload evidence file" style={{ background: `${S.success}15`, border: `1px solid ${S.success}30`, borderRadius: 6, padding: "4px 10px", color: S.success, fontSize: 11, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}>
-                      {uploadingId === f.id ? <Loader2 size={10} className="animate-spin" /> : <Download size={10} />}
-                      {uploadingId === f.id ? "Uploading…" : "Upload"}
+                      {uploadingId === f.id ? <Loader2 size={10} className="animate-spin" /> : <Upload size={10} />}
+                      {uploadingId === f.id ? "Uploading\u2026" : "Upload"}
                       <input type="file" style={{ display: "none" }} accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.txt,.xlsx,.csv" onChange={e => { const file = e.target.files?.[0]; if (file) handleEvidenceUpload(f.id, file); e.target.value = ""; }} disabled={uploadingId !== null} />
                     </label>
                     <button onClick={() => { setEditId(f.id); setEditData({ status: f.status, riskRating: f.riskRating ?? "Medium", findingNotes: f.findingNotes ?? "", evidence: f.evidence ?? "" }); }}
@@ -291,6 +371,8 @@ function FindingsRegisterTab() {
                     )}
                   </div>
                 </div>
+                {/* Expanded evidence files panel */}
+                {expandedEvidenceId === f.id && <FindingEvidencePanel findingId={f.id} onDelete={handleDeleteEvidenceFile} />}
               )}
             </div>
           ))}
@@ -1170,7 +1252,58 @@ function AuditsTab() {
   );
 }
 
-// ─── CORRECTIVE ACTIONS TAB ─────────────────────────────────────────────────────
+/** Expandable panel showing all evidence files for a corrective action */
+function CaEvidencePanel({ caId, onDelete }: { caId: number; onDelete: (fileId: number) => void }) {
+  const { data: files, isLoading } = trpc.isoAudit.listCorrectiveActionEvidenceFiles.useQuery({ caId });
+  const utils = trpc.useUtils();
+
+  if (isLoading) return (
+    <div style={{ padding: "8px 12px", display: "flex", alignItems: "center", gap: 6, color: S.muted, fontSize: 11 }}>
+      <Loader2 size={10} className="animate-spin" /> Loading evidence files…
+    </div>
+  );
+
+  if (!files?.length) return (
+    <div style={{ padding: "8px 12px", color: S.muted, fontSize: 11, fontStyle: "italic" }}>
+      No evidence files attached yet. Use the Evidence button to upload files.
+    </div>
+  );
+
+  const formatSize = (bytes: number | null) => {
+    if (!bytes) return "";
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
+  return (
+    <div style={{ borderTop: `1px solid ${S.border}`, padding: "8px 12px", marginTop: 6, background: "rgba(0,0,0,0.15)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
+        <FileText size={11} style={{ color: S.accent }} />
+        <span style={{ color: S.text, fontSize: 11, fontWeight: 600 }}>{files.length} evidence file{files.length !== 1 ? "s" : ""}</span>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        {files.map((f: any) => (
+          <div key={f.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 8px", background: "rgba(255,255,255,0.03)", borderRadius: 6, border: `1px solid ${S.border}` }}>
+            <span style={{ fontSize: 14 }}>{f.mimeType?.includes("pdf") ? "📄" : f.mimeType?.includes("image") ? "🖼️" : "📁"}</span>
+            <a href={f.fileUrl} target="_blank" rel="noopener noreferrer"
+              style={{ color: S.accent, fontSize: 11, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textDecoration: "none" }}>
+              {f.fileName}
+            </a>
+            {f.fileSize > 0 && <span style={{ color: S.muted, fontSize: 10, flexShrink: 0 }}>{formatSize(f.fileSize)}</span>}
+            <span style={{ color: S.muted, fontSize: 10, flexShrink: 0 }}>{new Date(f.createdAt).toLocaleDateString()}</span>
+            <button onClick={() => { onDelete(f.id); setTimeout(() => utils.isoAudit.listCorrectiveActionEvidenceFiles.invalidate({ caId }), 500); }}
+              style={{ background: `${S.danger}15`, border: `1px solid ${S.danger}30`, borderRadius: 4, padding: "2px 6px", color: S.danger, fontSize: 10, cursor: "pointer", flexShrink: 0 }}>
+              Remove
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── CORRECTIVE ACTIONS TAB ─────────────────────────────────────────────────────────────
 function CorrectiveActionsTab() {
   const { user } = useAuth();
   const isAdmin = ['admin', 'manager'].includes((user as any)?.role ?? '');
@@ -1179,16 +1312,27 @@ function CorrectiveActionsTab() {
   const updateMut = trpc.isoAudit.updateCorrectiveAction.useMutation({ onSuccess: () => { toast.success("Updated"); refetch(); } });
   const scanMut = trpc.isoAudit.scanOverdueActions.useMutation({ onSuccess: (r: any) => { toast.success(r.marked > 0 ? `${r.marked} action${r.marked !== 1 ? 's' : ''} marked overdue` : 'No new overdue actions found'); refetch(); } });
 
-  const uploadCaMut = trpc.isoAudit.uploadCorrectiveActionEvidence.useMutation({ onSuccess: () => { toast.success("Evidence uploaded"); refetch(); } });
+  const uploadCaMut = trpc.isoAudit.uploadCorrectiveActionEvidenceFile.useMutation();
+  const deleteCaEvidenceFile = trpc.isoAudit.deleteFindingEvidenceFile.useMutation();
   const [uploadingCaId, setUploadingCaId] = useState<number | null>(null);
-  const handleCaEvidenceUpload = async (caId: number, file: File) => {
+  const [expandedCaEvidenceId, setExpandedCaEvidenceId] = useState<number | null>(null);
+  const handleCaEvidenceUpload = async (caId: number, auditId: number, file: File) => {
     if (file.size > 16 * 1024 * 1024) { toast.error("File too large (max 16 MB)"); return; }
     setUploadingCaId(caId);
     try {
       const base64 = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res((r.result as string).split(",")[1]); r.onerror = rej; r.readAsDataURL(file); });
-      await uploadCaMut.mutateAsync({ caId, fileName: file.name, fileBase64: base64, mimeType: file.type || "application/octet-stream" });
+      await uploadCaMut.mutateAsync({ caId, auditId, fileName: file.name, fileBase64: base64, mimeType: file.type || "application/octet-stream" });
+      toast.success("Evidence uploaded");
+      refetch();
     } catch { toast.error("Upload failed"); }
     finally { setUploadingCaId(null); }
+  };
+  const handleDeleteCaEvidenceFile = async (fileId: number) => {
+    if (!confirm("Remove this evidence file?")) return;
+    try {
+      await deleteCaEvidenceFile.mutateAsync({ fileId });
+      toast.success("Evidence file removed");
+    } catch { toast.error("Failed to remove file"); }
   };
 
   const [showCreate, setShowCreate] = useState(false);
@@ -1328,10 +1472,11 @@ function CorrectiveActionsTab() {
                   <label title="Upload closure evidence" style={{ background: `${S.success}15`, border: `1px solid ${S.success}30`, borderRadius: 6, padding: "4px 10px", color: S.success, fontSize: 11, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}>
                     <Upload size={11} />
                     {uploadingCaId === ca.id ? "Uploading…" : "Evidence"}
-                    <input type="file" style={{ display: "none" }} accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.txt,.xlsx,.csv" onChange={e => { const file = e.target.files?.[0]; if (file) handleCaEvidenceUpload(ca.id, file); e.target.value = ""; }} disabled={uploadingCaId !== null} />
+                    <input type="file" style={{ display: "none" }} accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.txt,.xlsx,.csv" onChange={e => { const file = e.target.files?.[0]; if (file) handleCaEvidenceUpload(ca.id, ca.auditId ?? 0, file); e.target.value = ""; }} disabled={uploadingCaId !== null} />
                   </label>
                 </div>
               </div>
+              {/* Legacy single-file evidence */}
               {(ca as any).evidenceFileName && (
                 <div style={{ marginTop: 8, paddingTop: 8, borderTop: `1px solid ${S.border}` }}>
                   <a href={(ca as any).evidenceUrl} target="_blank" rel="noopener noreferrer" style={{ color: S.accent, fontSize: 11, display: "flex", alignItems: "center", gap: 4, textDecoration: "none" }}>
@@ -1339,6 +1484,13 @@ function CorrectiveActionsTab() {
                   </a>
                 </div>
               )}
+              {/* Multi-evidence toggle */}
+              <button onClick={() => setExpandedCaEvidenceId(expandedCaEvidenceId === ca.id ? null : ca.id)}
+                style={{ background: "none", border: "none", color: S.accent, fontSize: 11, cursor: "pointer", padding: "6px 0 0", display: "flex", alignItems: "center", gap: 4 }}>
+                {expandedCaEvidenceId === ca.id ? <ChevronDown size={10} /> : <ChevronRight size={10} />}
+                Evidence Files
+              </button>
+              {expandedCaEvidenceId === ca.id && <CaEvidencePanel caId={ca.id} onDelete={handleDeleteCaEvidenceFile} />}
             </div>
           );
         })}

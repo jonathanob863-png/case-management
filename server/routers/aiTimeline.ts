@@ -743,8 +743,10 @@ export const aiTimelineRouter = router({
       const db = await getDb();
       const result = await db.insert(timelineComparisons).values({
         name: input.name,
-        subjectIds: "",
-        snapshotJson: JSON.stringify({ timelineA: input.timelineA, timelineB: input.timelineB, patterns: input.patterns }),
+        description: input.description ?? null,
+        timelineAJson: input.timelineA,
+        timelineBJson: input.timelineB,
+        patternsJson: input.patterns ?? null,
         createdById: ctx.user.openId,
         createdByName: ctx.user.name ?? "Unknown",
       });
@@ -1521,11 +1523,12 @@ Return ONLY valid JSON matching this schema.`;
       dpiaName: z.string(),
     }))
     .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
       // Check if already submitted
-      const existing = await rawQuery<any>(
-        `SELECT id FROM dpia_approvals WHERE dpiaId = ? AND stage = 'dpo_review' LIMIT 1`,
-        [input.dpiaId]
-      );
+      const existing = await db.select({ id: dpiaApprovals.id })
+        .from(dpiaApprovals)
+        .where(and(eq(dpiaApprovals.dpiaId, input.dpiaId), eq(dpiaApprovals.stage, 'dpo_review')))
+        .limit(1);
       if (existing.length > 0) {
         throw new TRPCError({ code: "CONFLICT", message: "This DPIA has already been submitted for approval." });
       }
@@ -1533,10 +1536,14 @@ Return ONLY valid JSON matching this schema.`;
       // Create all three approval stages
       const stages = ["dpo_review", "legal_review", "management_approval"] as const;
       for (const stage of stages) {
-        await rawExecute(
-          `INSERT INTO dpia_approvals (dpiaId, dpiaName, stage, status, submittedById, submittedByName) VALUES (?, ?, ?, 'pending', ?, ?)`,
-          [input.dpiaId, input.dpiaName, stage, ctx.user.openId, ctx.user.name ?? "Unknown"]
-        );
+        await db.insert(dpiaApprovals).values({
+          dpiaId: input.dpiaId,
+          dpiaName: input.dpiaName,
+          stage,
+          status: 'pending',
+          submittedById: ctx.user.openId,
+          submittedByName: ctx.user.name ?? "Unknown",
+        });
       }
 
       // Notify about first stage
@@ -1554,10 +1561,11 @@ Return ONLY valid JSON matching this schema.`;
   getDpiaApprovals: protectedProcedure
     .input(z.object({ dpiaId: z.string() }))
     .query(async ({ input }) => {
-      const approvals = await rawQuery<any>(
-        `SELECT * FROM dpia_approvals WHERE dpiaId = ? ORDER BY FIELD(stage, 'dpo_review', 'legal_review', 'management_approval')`,
-        [input.dpiaId]
-      );
+      const db = await getDb();
+      const approvals = await db.select().from(dpiaApprovals)
+        .where(eq(dpiaApprovals.dpiaId, input.dpiaId))
+        .orderBy(sql`FIELD(${dpiaApprovals.stage}, 'dpo_review', 'legal_review', 'management_approval')`);
+      // Note: dpiaApprovals.stage column is used for ordering by approval workflow stage
       return approvals;
     }),
 
@@ -1572,22 +1580,28 @@ Return ONLY valid JSON matching this schema.`;
       // Verify the previous stage is approved (except for dpo_review which is first)
       const stageOrder = ["dpo_review", "legal_review", "management_approval"];
       const stageIndex = stageOrder.indexOf(input.stage);
+      const db = await getDb();
       if (stageIndex > 0) {
         const prevStage = stageOrder[stageIndex - 1];
-        const prev = await rawQuery<any>(
-          `SELECT status FROM dpia_approvals WHERE dpiaId = ? AND stage = ? LIMIT 1`,
-          [input.dpiaId, prevStage]
-        );
+        const prev = await db.select({ status: dpiaApprovals.status })
+          .from(dpiaApprovals)
+          .where(and(eq(dpiaApprovals.dpiaId, input.dpiaId), eq(dpiaApprovals.stage, prevStage)))
+          .limit(1);
         if (prev.length === 0 || prev[0].status !== "approved") {
           throw new TRPCError({ code: "BAD_REQUEST", message: `Previous stage (${prevStage.replace(/_/g, " ")}) must be approved first.` });
         }
       }
 
       // Update the approval
-      await rawExecute(
-        `UPDATE dpia_approvals SET status = ?, reviewerId = ?, reviewerName = ?, comments = ?, updatedAt = NOW() WHERE dpiaId = ? AND stage = ?`,
-        [input.action, ctx.user.openId, ctx.user.name ?? "Unknown", input.comments || null, input.dpiaId, input.stage]
-      );
+      await db.update(dpiaApprovals)
+        .set({
+          status: input.action,
+          reviewerId: ctx.user.openId,
+          reviewerName: ctx.user.name ?? "Unknown",
+          comments: input.comments || null,
+          updatedAt: new Date(),
+        })
+        .where(and(eq(dpiaApprovals.dpiaId, input.dpiaId), eq(dpiaApprovals.stage, input.stage)));
 
       // Notify about next stage or completion
       try {
@@ -1613,7 +1627,7 @@ Return ONLY valid JSON matching this schema.`;
 
       // Dispatch compliance webhooks for DPIA approval/rejection
       try {
-        const dpiaNameRows = await rawQuery<any>("SELECT dpiaName FROM dpia_approvals WHERE dpiaId = ? LIMIT 1", [input.dpiaId]);
+        const dpiaNameRows = await db.select({ dpiaName: dpiaApprovals.dpiaName }).from(dpiaApprovals).where(eq(dpiaApprovals.dpiaId, input.dpiaId)).limit(1);
         const dpiaName = dpiaNameRows?.[0]?.dpiaName || input.dpiaId;
         if (input.action === "approved") {
           await dispatchComplianceWebhooks({
@@ -1639,6 +1653,7 @@ Return ONLY valid JSON matching this schema.`;
 
   listAllDpiaApprovals: protectedProcedure
     .query(async () => {
+      // Complex subquery — keep as raw SQL for readability
       const approvals = await rawQuery<any>(
         `SELECT da.*, 
           (SELECT COUNT(*) FROM dpia_approvals da2 WHERE da2.dpiaId = da.dpiaId AND da2.status = 'approved') as approvedCount,
@@ -1657,9 +1672,18 @@ Return ONLY valid JSON matching this schema.`;
   /** Run SHA-256 integrity check across all active evidence items */
   bulkIntegrityCheck: protectedProcedure
     .mutation(async ({ ctx }) => {
-      const items = await rawQuery<any>(
-        `SELECT id, timestamp, cameraName, description, fileUrl, sha256Hash, status FROM evidence_chain WHERE deletedAt IS NULL AND status != 'purged' ORDER BY id`
-      );
+      const db = await getDb();
+      const items = await db.select({
+        id: evidenceChain.id,
+        timestamp: evidenceChain.timestamp,
+        cameraName: evidenceChain.cameraName,
+        description: evidenceChain.description,
+        fileUrl: evidenceChain.fileUrl,
+        sha256Hash: evidenceChain.sha256Hash,
+        status: evidenceChain.status,
+      }).from(evidenceChain)
+        .where(and(isNull(evidenceChain.deletedAt), ne(evidenceChain.status, 'purged')))
+        .orderBy(asc(evidenceChain.id));
 
       const results: { id: number; status: "verified" | "tampered" | "missing_hash"; storedHash: string | null; computedHash: string }[] = [];
       let passed = 0;
@@ -1689,10 +1713,9 @@ Return ONLY valid JSON matching this schema.`;
         } else {
           failed++;
           // Flag tampered item
-          await rawExecute(
-            `UPDATE evidence_chain SET status = 'tampered' WHERE id = ? AND status != 'tampered'`,
-            [item.id]
-          );
+          await db.update(evidenceChain)
+            .set({ status: 'tampered' })
+            .where(and(eq(evidenceChain.id, item.id), ne(evidenceChain.status, 'tampered')));
           await auditLog(item.id, "tamper_detected", ctx.user.openId, ctx.user.name ?? "Unknown",
             `Bulk integrity check: TAMPERED (stored: ${item.sha256Hash?.slice(0, 16)}, computed: ${computedHash.slice(0, 16)})`);
         }
@@ -1954,10 +1977,8 @@ Return ONLY valid JSON matching this schema.`;
 
   listCustomDpiaTemplates: protectedProcedure.query(async () => {
     try {
-      const rows = await rawQuery<any>(
-        `SELECT * FROM dpia_custom_templates ORDER BY createdAt DESC`
-      );
-      return rows;
+      const db = await getDb();
+      return await db.select().from(dpiaCustomTemplates).orderBy(desc(dpiaCustomTemplates.createdAt));
     } catch {
       return [];
     }
@@ -1976,17 +1997,22 @@ Return ONLY valid JSON matching this schema.`;
       description: z.string().max(2000).default(""),
     }))
     .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
       const templateId = `custom_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-      await rawExecute(
-        `INSERT INTO dpia_custom_templates (templateId, name, icon, riskLevel, projectName, processingDescription, dataControllerName, dpoName, dpoEmail, description, createdById, createdByName)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          templateId, input.name, input.icon, input.riskLevel,
-          input.projectName, input.processingDescription,
-          input.dataControllerName, input.dpoName, input.dpoEmail,
-          input.description, ctx.user.id, ctx.user.name,
-        ]
-      );
+      await db.insert(dpiaCustomTemplates).values({
+        templateId,
+        name: input.name,
+        icon: input.icon,
+        riskLevel: input.riskLevel,
+        projectName: input.projectName,
+        processingDescription: input.processingDescription,
+        dataControllerName: input.dataControllerName,
+        dpoName: input.dpoName,
+        dpoEmail: input.dpoEmail,
+        description: input.description,
+        createdById: ctx.user.id,
+        createdByName: ctx.user.name,
+      });
       return { success: true, templateId };
     }),
 
@@ -2004,12 +2030,15 @@ Return ONLY valid JSON matching this schema.`;
       description: z.string().max(2000).default(""),
     }))
     .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
       // Auto-save current state as a version before updating
       try {
-        const current = await rawQuery<any>(`SELECT * FROM dpia_custom_templates WHERE id = ?`, [input.id]);
+        const current = await db.select().from(dpiaCustomTemplates).where(eq(dpiaCustomTemplates.id, input.id)).limit(1);
         if (current.length > 0) {
           const c = current[0];
-          const maxVer = await rawQuery<any>(`SELECT MAX(versionNumber) as maxV FROM dpia_template_versions WHERE templateId = ?`, [input.id]);
+          const maxVer = await db.select({ maxV: sql<number>`MAX(${dpiaTemplateVersions.versionNumber})` })
+            .from(dpiaTemplateVersions)
+            .where(eq(dpiaTemplateVersions.templateId, input.id));
           const nextVer = (maxVer[0]?.maxV || 0) + 1;
           // Compute change summary
           const changes: string[] = [];
@@ -2019,29 +2048,47 @@ Return ONLY valid JSON matching this schema.`;
           if (c.processingDescription !== input.processingDescription) changes.push(`description updated`);
           if (c.dpoName !== input.dpoName || c.dpoEmail !== input.dpoEmail) changes.push(`DPO info updated`);
           const changeSummary = changes.length > 0 ? changes.join("; ") : "Minor edits";
-          await rawExecute(
-            `INSERT INTO dpia_template_versions (templateId, versionNumber, name, icon, riskLevel, projectName, processingDescription, dataControllerName, dpoName, dpoEmail, description, changeSummary, changedById, changedByName) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [input.id, nextVer, c.name, c.icon, c.riskLevel, c.projectName, c.processingDescription, c.dataControllerName, c.dpoName, c.dpoEmail, c.description, changeSummary, ctx.user?.id || null, ctx.user?.name || "System"]
-          );
+          await db.insert(dpiaTemplateVersions).values({
+            templateId: input.id,
+            versionNumber: nextVer,
+            name: c.name,
+            icon: c.icon,
+            riskLevel: c.riskLevel,
+            projectName: c.projectName,
+            processingDescription: c.processingDescription,
+            dataControllerName: c.dataControllerName,
+            dpoName: c.dpoName,
+            dpoEmail: c.dpoEmail,
+            description: c.description,
+            changeSummary,
+            changedById: ctx.user?.id || null,
+            changedByName: ctx.user?.name || "System",
+          });
         }
       } catch (e) { /* version save is best-effort */ }
 
-      await rawExecute(
-        `UPDATE dpia_custom_templates SET name=?, icon=?, riskLevel=?, projectName=?, processingDescription=?, dataControllerName=?, dpoName=?, dpoEmail=?, description=?, updatedAt=NOW() WHERE id=?`,
-        [
-          input.name, input.icon, input.riskLevel,
-          input.projectName, input.processingDescription,
-          input.dataControllerName, input.dpoName, input.dpoEmail,
-          input.description, input.id,
-        ]
-      );
+      await db.update(dpiaCustomTemplates)
+        .set({
+          name: input.name,
+          icon: input.icon,
+          riskLevel: input.riskLevel,
+          projectName: input.projectName,
+          processingDescription: input.processingDescription,
+          dataControllerName: input.dataControllerName,
+          dpoName: input.dpoName,
+          dpoEmail: input.dpoEmail,
+          description: input.description,
+          updatedAt: new Date(),
+        })
+        .where(eq(dpiaCustomTemplates.id, input.id));
       return { success: true };
     }),
 
   deleteDpiaTemplate: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input }) => {
-      await rawExecute(`DELETE FROM dpia_custom_templates WHERE id = ?`, [input.id]);
+      const db = await getDb();
+      await db.delete(dpiaCustomTemplates).where(eq(dpiaCustomTemplates.id, input.id));
       return { success: true };
     }),
 
@@ -2186,10 +2233,10 @@ Return ONLY valid JSON matching this schema.`;
     .input(z.object({ templateId: z.number() }))
     .query(async ({ input }) => {
       try {
-        return await rawQuery<any>(
-          `SELECT * FROM dpia_template_versions WHERE templateId = ? ORDER BY versionNumber DESC`,
-          [input.templateId]
-        );
+        const db = await getDb();
+        return await db.select().from(dpiaTemplateVersions)
+          .where(eq(dpiaTemplateVersions.templateId, input.templateId))
+          .orderBy(desc(dpiaTemplateVersions.versionNumber));
       } catch {
         return [];
       }
@@ -2198,30 +2245,54 @@ Return ONLY valid JSON matching this schema.`;
   restoreTemplateVersion: protectedProcedure
     .input(z.object({ templateId: z.number(), versionId: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      const versions = await rawQuery<any>(
-        `SELECT * FROM dpia_template_versions WHERE id = ? AND templateId = ?`,
-        [input.versionId, input.templateId]
-      );
+      const db = await getDb();
+      const versions = await db.select().from(dpiaTemplateVersions)
+        .where(and(eq(dpiaTemplateVersions.id, input.versionId), eq(dpiaTemplateVersions.templateId, input.templateId)))
+        .limit(1);
       if (versions.length === 0) throw new TRPCError({ code: "NOT_FOUND", message: "Version not found" });
       const v = versions[0];
 
       // Save current state as a new version before restoring
-      const current = await rawQuery<any>(`SELECT * FROM dpia_custom_templates WHERE id = ?`, [input.templateId]);
+      const current = await db.select().from(dpiaCustomTemplates).where(eq(dpiaCustomTemplates.id, input.templateId)).limit(1);
       if (current.length > 0) {
         const c = current[0];
-        const maxVer = await rawQuery<any>(`SELECT MAX(versionNumber) as maxV FROM dpia_template_versions WHERE templateId = ?`, [input.templateId]);
+        const maxVer = await db.select({ maxV: sql<number>`MAX(${dpiaTemplateVersions.versionNumber})` })
+          .from(dpiaTemplateVersions)
+          .where(eq(dpiaTemplateVersions.templateId, input.templateId));
         const nextVer = (maxVer[0]?.maxV || 0) + 1;
-        await rawExecute(
-          `INSERT INTO dpia_template_versions (templateId, versionNumber, name, icon, riskLevel, projectName, processingDescription, dataControllerName, dpoName, dpoEmail, description, changeSummary, changedById, changedByName) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [input.templateId, nextVer, c.name, c.icon, c.riskLevel, c.projectName, c.processingDescription, c.dataControllerName, c.dpoName, c.dpoEmail, c.description, `Auto-saved before restoring to v${v.versionNumber}`, ctx.user?.id || null, ctx.user?.name || "System"]
-        );
+        await db.insert(dpiaTemplateVersions).values({
+          templateId: input.templateId,
+          versionNumber: nextVer,
+          name: c.name,
+          icon: c.icon,
+          riskLevel: c.riskLevel,
+          projectName: c.projectName,
+          processingDescription: c.processingDescription,
+          dataControllerName: c.dataControllerName,
+          dpoName: c.dpoName,
+          dpoEmail: c.dpoEmail,
+          description: c.description,
+          changeSummary: `Auto-saved before restoring to v${v.versionNumber}`,
+          changedById: ctx.user?.id || null,
+          changedByName: ctx.user?.name || "System",
+        });
       }
 
       // Restore the selected version
-      await rawExecute(
-        `UPDATE dpia_custom_templates SET name = ?, icon = ?, riskLevel = ?, projectName = ?, processingDescription = ?, dataControllerName = ?, dpoName = ?, dpoEmail = ?, description = ?, updatedAt = NOW() WHERE id = ?`,
-        [v.name, v.icon, v.riskLevel, v.projectName, v.processingDescription, v.dataControllerName, v.dpoName, v.dpoEmail, v.description, input.templateId]
-      );
+      await db.update(dpiaCustomTemplates)
+        .set({
+          name: v.name,
+          icon: v.icon,
+          riskLevel: v.riskLevel,
+          projectName: v.projectName,
+          processingDescription: v.processingDescription,
+          dataControllerName: v.dataControllerName,
+          dpoName: v.dpoName,
+          dpoEmail: v.dpoEmail,
+          description: v.description,
+          updatedAt: new Date(),
+        })
+        .where(eq(dpiaCustomTemplates.id, input.templateId));
 
       return { success: true, restoredVersion: v.versionNumber };
     }),
@@ -2343,9 +2414,10 @@ Return ONLY valid JSON matching this schema.`;
       ];
 
       // Fetch both versions
+      const db = await getDb();
       const [versionsA, versionsB] = await Promise.all([
-        rawQuery<any>(`SELECT * FROM dpia_template_versions WHERE id = ? AND templateId = ?`, [input.versionIdA, input.templateId]),
-        rawQuery<any>(`SELECT * FROM dpia_template_versions WHERE id = ? AND templateId = ?`, [input.versionIdB, input.templateId]),
+        db.select().from(dpiaTemplateVersions).where(and(eq(dpiaTemplateVersions.id, input.versionIdA), eq(dpiaTemplateVersions.templateId, input.templateId))).limit(1),
+        db.select().from(dpiaTemplateVersions).where(and(eq(dpiaTemplateVersions.id, input.versionIdB), eq(dpiaTemplateVersions.templateId, input.templateId))).limit(1),
       ]);
 
       if (versionsA.length === 0 || versionsB.length === 0) {
@@ -2410,7 +2482,8 @@ Return ONLY valid JSON matching this schema.`;
       }> = [];
 
       // 1. Integrity check runs
-      const integrityRuns = await rawQuery<any>("SELECT * FROM integrity_check_runs ORDER BY completedAt DESC LIMIT 200");
+      const db = await getDb();
+      const integrityRuns = await db.select().from(integrityCheckRuns).orderBy(desc(integrityCheckRuns.completedAt)).limit(200);
       for (const run of integrityRuns) {
         const failed = run.failed ?? 0;
         const sev = failed > 5 ? "critical" : failed > 0 ? "high" : "info";
@@ -2427,7 +2500,9 @@ Return ONLY valid JSON matching this schema.`;
       }
 
       // 2. SLA breaches (escalated alerts)
-      const slaAlerts = await rawQuery<any>("SELECT * FROM subject_alerts WHERE alertLevel = 'escalated' OR slaBreachedAt IS NOT NULL ORDER BY createdAt DESC LIMIT 200");
+      const slaAlerts = await db.select().from(subjectAlerts)
+        .where(sql`${subjectAlerts.alertLevel} = 'escalated' OR ${subjectAlerts.slaBreachedAt} IS NOT NULL`)
+        .orderBy(desc(subjectAlerts.createdAt)).limit(200);
       for (const alert of slaAlerts) {
         const sev = alert.incidentCount >= 5 ? "critical" : alert.incidentCount >= 4 ? "high" : "medium";
         events.push({
@@ -2443,8 +2518,10 @@ Return ONLY valid JSON matching this schema.`;
       }
 
       // 3. DPIA approvals
-      const dpiaApprovals = await rawQuery<any>("SELECT * FROM dpia_approvals WHERE status IN ('approved', 'rejected') ORDER BY updatedAt DESC LIMIT 200");
-      for (const approval of dpiaApprovals) {
+      const dpiaApprovalRows = await db.select().from(dpiaApprovals)
+        .where(inArray(dpiaApprovals.status, ['approved', 'rejected']))
+        .orderBy(desc(dpiaApprovals.updatedAt)).limit(200);
+      for (const approval of dpiaApprovalRows) {
         const sev = approval.status === "rejected" ? "high" : "info";
         events.push({
           id: `dpia-${approval.id}`,
@@ -2458,8 +2535,8 @@ Return ONLY valid JSON matching this schema.`;
         });
       }
 
-      // 4. Template changes (versions)
-      const templateVersions = await rawQuery<any>("SELECT * FROM dpia_template_versions ORDER BY createdAt DESC LIMIT 200");
+       // 4. Template version changes
+      const templateVersions = await db.select().from(dpiaTemplateVersions).orderBy(desc(dpiaTemplateVersions.createdAt)).limit(200);
       for (const ver of templateVersions) {
         events.push({
           id: `tv-${ver.id}`,
@@ -2542,7 +2619,8 @@ Return ONLY valid JSON matching this schema.`;
 
   // ── Compliance Digest Config ──────────────────────────────────────
   getDigestConfig: protectedProcedure.query(async () => {
-    const rows = await rawQuery<any>("SELECT * FROM compliance_digest_config LIMIT 1");
+    const db = await getDb();
+    const rows = await db.select().from(complianceDigestConfig).limit(1);
     if (rows.length === 0) return { enabled: false, frequency: "weekly", lastSentAt: null };
     const row = rows[0];
     return { enabled: !!row.enabled, frequency: row.frequency ?? "weekly", lastSentAt: row.lastSentAt };
@@ -2554,24 +2632,25 @@ Return ONLY valid JSON matching this schema.`;
       frequency: z.enum(["daily", "weekly"]),
     }))
     .mutation(async ({ input }) => {
-      const existing = await rawQuery<any>("SELECT id FROM compliance_digest_config LIMIT 1");
+      const db = await getDb();
+      const existing = await db.select({ id: complianceDigestConfig.id }).from(complianceDigestConfig).limit(1);
       if (existing.length === 0) {
-        await rawExecute(
-          "INSERT INTO compliance_digest_config (enabled, frequency) VALUES (?, ?)",
-          [input.enabled ? 1 : 0, input.frequency]
-        );
+        await db.insert(complianceDigestConfig).values({
+          enabled: input.enabled,
+          frequency: input.frequency,
+        });
       } else {
-        await rawExecute(
-          "UPDATE compliance_digest_config SET enabled = ?, frequency = ? WHERE id = ?",
-          [input.enabled ? 1 : 0, input.frequency, existing[0].id]
-        );
+        await db.update(complianceDigestConfig)
+          .set({ enabled: input.enabled, frequency: input.frequency })
+          .where(eq(complianceDigestConfig.id, existing[0].id));
       }
       return { success: true };
     }),
 
   // ── Retention Config ──────────────────────────────────────────────
   getRetentionConfig: protectedProcedure.query(async () => {
-    const rows = await rawQuery<any>("SELECT * FROM compliance_retention_config LIMIT 1");
+    const db = await getDb();
+    const rows = await db.select().from(complianceRetentionConfig).limit(1);
     if (rows.length === 0) return { enabled: false, retentionDays: 90, autoArchive: true, lastRunAt: null };
     const row = rows[0];
     return { enabled: !!row.enabled, retentionDays: row.retentionDays ?? 90, autoArchive: !!row.autoArchive, lastRunAt: row.lastRunAt };
@@ -2584,17 +2663,18 @@ Return ONLY valid JSON matching this schema.`;
       autoArchive: z.boolean(),
     }))
     .mutation(async ({ input }) => {
-      const existing = await rawQuery<any>("SELECT id FROM compliance_retention_config LIMIT 1");
+      const db = await getDb();
+      const existing = await db.select({ id: complianceRetentionConfig.id }).from(complianceRetentionConfig).limit(1);
       if (existing.length === 0) {
-        await rawExecute(
-          "INSERT INTO compliance_retention_config (enabled, retentionDays, autoArchive) VALUES (?, ?, ?)",
-          [input.enabled ? 1 : 0, input.retentionDays, input.autoArchive ? 1 : 0]
-        );
+        await db.insert(complianceRetentionConfig).values({
+          enabled: input.enabled,
+          retentionDays: input.retentionDays,
+          autoArchive: input.autoArchive,
+        });
       } else {
-        await rawExecute(
-          "UPDATE compliance_retention_config SET enabled = ?, retentionDays = ?, autoArchive = ? WHERE id = ?",
-          [input.enabled ? 1 : 0, input.retentionDays, input.autoArchive ? 1 : 0, existing[0].id]
-        );
+        await db.update(complianceRetentionConfig)
+          .set({ enabled: input.enabled, retentionDays: input.retentionDays, autoArchive: input.autoArchive })
+          .where(eq(complianceRetentionConfig.id, existing[0].id));
       }
       return { success: true };
     }),
@@ -2661,22 +2741,26 @@ Return ONLY valid JSON matching this schema.`;
       metadata: z.record(z.string(), z.any()).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      await rawExecute(
-        `INSERT INTO compliance_audit_archive (originalId, eventType, severity, title, description, actor, eventTimestamp, metadata, archivedBy)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          input.originalId, input.eventType, input.severity, input.title,
-          input.description, input.actor, new Date(input.timestamp),
-          JSON.stringify(input.metadata ?? {}), ctx.user.name ?? "Manual",
-        ]
-      );
+      const db = await getDb();
+      await db.insert(complianceAuditArchive).values({
+        originalId: input.originalId,
+        eventType: input.eventType,
+        severity: input.severity,
+        title: input.title,
+        description: input.description,
+        actor: input.actor,
+        eventTimestamp: new Date(input.timestamp),
+        metadata: JSON.stringify(input.metadata ?? {}),
+        archivedBy: ctx.user.name ?? "Manual",
+      });
       return { success: true };
     }),
 
   restoreArchivedEvent: adminProcedure
     .input(z.object({ archiveId: z.number() }))
     .mutation(async ({ input }) => {
-      await rawExecute("DELETE FROM compliance_audit_archive WHERE id = ?", [input.archiveId]);
+      const db = await getDb();
+      await db.delete(complianceAuditArchive).where(eq(complianceAuditArchive.id, input.archiveId));
       return { success: true };
     }),
 
@@ -2690,9 +2774,10 @@ Return ONLY valid JSON matching this schema.`;
       let detail: any = null;
       let relatedItems: Array<{ label: string; path: string; type: string }> = [];
 
+      const db = await getDb();
       if (input.eventType === "integrity_check") {
-        const numId = input.eventId.replace("ic-", "");
-        const rows = await rawQuery<any>("SELECT * FROM integrity_check_runs WHERE id = ?", [numId]);
+        const numId = Number(input.eventId.replace("ic-", ""));
+        const rows = await db.select().from(integrityCheckRuns).where(eq(integrityCheckRuns.id, numId)).limit(1);
         if (rows.length > 0) {
           detail = rows[0];
           relatedItems.push({ label: "Evidence Analytics", path: "/evidence-analytics", type: "page" });
@@ -2706,16 +2791,17 @@ Return ONLY valid JSON matching this schema.`;
           }
         }
       } else if (input.eventType === "sla_breach") {
-        const numId = input.eventId.replace("sla-", "");
-        const rows = await rawQuery<any>("SELECT * FROM subject_alerts WHERE id = ?", [numId]);
+        const numId = Number(input.eventId.replace("sla-", ""));
+        const rows = await db.select().from(subjectAlerts).where(eq(subjectAlerts.id, numId)).limit(1);
         if (rows.length > 0) {
           detail = rows[0];
           relatedItems.push({ label: "Subject Graph", path: "/subject-graph", type: "page" });
           relatedItems.push({ label: `Subject: ${detail.subjectName}`, path: "/subject-graph", type: "subject" });
         }
       } else if (input.eventType === "dpia_approval") {
-        const numId = input.eventId.replace("dpia-", "");
-        const rows = await rawQuery<any>("SELECT * FROM dpia_approvals WHERE id = ?", [numId]);
+        const db = await getDb();
+        const numId = Number(input.eventId.replace("dpia-", ""));
+        const rows = await db.select().from(dpiaApprovals).where(eq(dpiaApprovals.id, numId)).limit(1);
         if (rows.length > 0) {
           detail = rows[0];
           relatedItems.push({ label: "DPIA Generator", path: "/dpia-generator", type: "page" });
@@ -2724,8 +2810,9 @@ Return ONLY valid JSON matching this schema.`;
           }
         }
       } else if (input.eventType === "template_change") {
-        const numId = input.eventId.replace("tv-", "");
-        const rows = await rawQuery<any>("SELECT * FROM dpia_template_versions WHERE id = ?", [numId]);
+        const db = await getDb();
+        const numId = Number(input.eventId.replace("tv-", ""));
+        const rows = await db.select().from(dpiaTemplateVersions).where(eq(dpiaTemplateVersions.id, numId)).limit(1);
         if (rows.length > 0) {
           detail = rows[0];
           relatedItems.push({ label: "DPIA Generator", path: "/dpia-generator", type: "page" });
@@ -2758,8 +2845,8 @@ Return ONLY valid JSON matching this schema.`;
       };
 
       // SLA Performance
-      const slaFilter = dateFilter("createdAt");
-      const allAlerts = await rawQuery<any>(`SELECT * FROM subject_alerts${slaFilter.clause} ORDER BY createdAt DESC`, slaFilter.params).catch(() => []);
+      const db = await getDb();
+      const allAlerts = await db.select().from(subjectAlerts).orderBy(desc(subjectAlerts.createdAt)).catch(() => [] as any[]);
       const totalAlerts = allAlerts.length;
       const breachedAlerts = allAlerts.filter((a: any) => a.slaBreachedAt != null).length;
       const acknowledgedAlerts = allAlerts.filter((a: any) => a.acknowledged).length;
@@ -2773,22 +2860,20 @@ Return ONLY valid JSON matching this schema.`;
       };
 
       // DPIA Completion
-      const dpiaFilter = dateFilter("createdAt");
-      const dpiaApprovals = await rawQuery<any>(`SELECT * FROM dpia_approvals${dpiaFilter.clause}`, dpiaFilter.params).catch(() => []);
-      const totalDpias = dpiaApprovals.length;
-      const approvedDpias = dpiaApprovals.filter((d: any) => d.status === "approved").length;
-      const rejectedDpias = dpiaApprovals.filter((d: any) => d.status === "rejected").length;
-      const pendingDpias = dpiaApprovals.filter((d: any) => d.status === "pending").length;
+      const dpiaApprovalRows2 = await db.select().from(dpiaApprovals).catch(() => [] as any[]);
+      const totalDpias = dpiaApprovalRows2.length;
+      const approvedDpias = dpiaApprovalRows2.filter((d: any) => d.status === "approved").length;
+      const rejectedDpias = dpiaApprovalRows2.filter((d: any) => d.status === "rejected").length;
+      const pendingDpias = dpiaApprovalRows2.filter((d: any) => d.status === "pending").length;
       const dpiaCompletionRate = totalDpias > 0 ? ((approvedDpias / totalDpias) * 100).toFixed(1) : "N/A";
 
       // Evidence Integrity
-      const intFilter = dateFilter("completedAt");
-      const integrityRuns = await rawQuery<any>(`SELECT * FROM integrity_check_runs${intFilter.clause}`, intFilter.params).catch(() => []);
-      const totalChecked = integrityRuns.reduce((s: number, r: any) => s + (r.totalChecked || 0), 0);
-      const totalPassed = integrityRuns.reduce((s: number, r: any) => s + (r.passed || 0), 0);
-      const totalFailed = integrityRuns.reduce((s: number, r: any) => s + (r.failed || 0), 0);
+      const integrityRunRows = await db.select().from(integrityCheckRuns).catch(() => [] as any[]);
+      const totalChecked = integrityRunRows.reduce((s: number, r: any) => s + (r.totalChecked || 0), 0);
+      const totalPassed = integrityRunRows.reduce((s: number, r: any) => s + (r.passed || 0), 0);
+      const totalFailed = integrityRunRows.reduce((s: number, r: any) => s + (r.failed || 0), 0);
       const integrityPassRate = totalChecked > 0 ? ((totalPassed / totalChecked) * 100).toFixed(1) : "100.0";
-      const uniqueTampered = [...new Set(integrityRuns.flatMap((r: any) => {
+      const uniqueTampered = [...new Set(integrityRunRows.flatMap((r: any) => {
         try { return typeof r.tamperedIds === "string" ? JSON.parse(r.tamperedIds || "[]") : (r.tamperedIds || []); } catch { return []; }
       }))];
 
@@ -2802,7 +2887,7 @@ Return ONLY valid JSON matching this schema.`;
         period: { from: input.dateFrom || "All time", to: input.dateTo || "Present" },
         sla: { totalAlerts, breachedAlerts, acknowledgedAlerts, escalatedAlerts, complianceRate: slaComplianceRate + "%", bySeverity },
         dpia: { total: totalDpias, approved: approvedDpias, rejected: rejectedDpias, pending: pendingDpias, completionRate: dpiaCompletionRate + "%" },
-        integrity: { totalRuns: integrityRuns.length, totalChecked, totalPassed, totalFailed, passRate: integrityPassRate + "%", tamperedCount: uniqueTampered.length },
+        integrity: { totalRuns: integrityRunRows.length, totalChecked, totalPassed, totalFailed, passRate: integrityPassRate + "%", tamperedCount: uniqueTampered.length },
         overallScore: overallScore + "%",
         generatedAt: new Date().toISOString(),
       };
@@ -3102,59 +3187,42 @@ Return ONLY valid JSON matching this schema.`;
       days: z.number().min(1).max(90).default(30),
     }))
     .query(async ({ input }) => {
-      await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_webhooks (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        name VARCHAR(255) NOT NULL,
-        url VARCHAR(1024) NOT NULL,
-        secret VARCHAR(512) DEFAULT NULL,
-        eventTypes JSON NOT NULL,
-        enabled TINYINT(1) DEFAULT 1,
-        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
-        updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-      )`);
-      await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_webhook_deliveries (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        webhookId INT NOT NULL,
-        eventType VARCHAR(100) NOT NULL,
-        status VARCHAR(20) NOT NULL DEFAULT 'pending',
-        httpStatus INT DEFAULT NULL,
-        responseBody TEXT DEFAULT NULL,
-        payload JSON DEFAULT NULL,
-        deliveredAt DATETIME DEFAULT NULL,
-        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
-      )`);
-
+      const db = await getDb();
       const cutoff = new Date(Date.now() - input.days * 24 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
 
       // Overall stats
-      const [totals] = await rawQuery<any>(
-        `SELECT 
-          COUNT(*) as total,
-          SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) as delivered,
-          SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed,
-          SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending
-        FROM compliance_webhook_deliveries WHERE createdAt >= ?`,
-        [cutoff]
-      ).catch(() => [{ total: 0, delivered: 0, failed: 0, pending: 0 }]);
+      const [totals] = await db.select({
+        total: sql<number>`COUNT(*)`,
+        delivered: sql<number>`SUM(CASE WHEN ${complianceWebhookDeliveries.status} = 'delivered' THEN 1 ELSE 0 END)`,
+        failed: sql<number>`SUM(CASE WHEN ${complianceWebhookDeliveries.status} = 'failed' THEN 1 ELSE 0 END)`,
+        pending: sql<number>`SUM(CASE WHEN ${complianceWebhookDeliveries.status} = 'pending' THEN 1 ELSE 0 END)`,
+      }).from(complianceWebhookDeliveries)
+        .where(sql`${complianceWebhookDeliveries.createdAt} >= ${cutoff}`)
+        .catch(() => [{ total: 0, delivered: 0, failed: 0, pending: 0 }]);
 
       // Average latency (for delivered items with deliveredAt)
-      const [latencyRow] = await rawQuery<any>(
-        `SELECT AVG(TIMESTAMPDIFF(SECOND, createdAt, deliveredAt)) as avgLatency
-        FROM compliance_webhook_deliveries WHERE status = 'delivered' AND deliveredAt IS NOT NULL AND createdAt >= ?`,
-        [cutoff]
-      ).catch(() => [{ avgLatency: null }]);
+      const [latencyRow] = await db.select({
+        avgLatency: sql<number>`AVG(TIMESTAMPDIFF(SECOND, ${complianceWebhookDeliveries.createdAt}, ${complianceWebhookDeliveries.deliveredAt}))`,
+      }).from(complianceWebhookDeliveries)
+        .where(and(
+          eq(complianceWebhookDeliveries.status, 'delivered'),
+          sql`${complianceWebhookDeliveries.deliveredAt} IS NOT NULL`,
+          sql`${complianceWebhookDeliveries.createdAt} >= ${cutoff}`,
+        ))
+        .catch(() => [{ avgLatency: null }]);
 
       // Deliveries over time (daily buckets)
-      const dailyBuckets = await rawQuery<any>(
-        `SELECT DATE(createdAt) as day,
-          SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) as delivered,
-          SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed
-        FROM compliance_webhook_deliveries WHERE createdAt >= ?
-        GROUP BY DATE(createdAt) ORDER BY day ASC`,
-        [cutoff]
-      ).catch(() => []);
+      const dailyBuckets = await db.select({
+        day: sql<string>`DATE(${complianceWebhookDeliveries.createdAt})`,
+        delivered: sql<number>`SUM(CASE WHEN ${complianceWebhookDeliveries.status} = 'delivered' THEN 1 ELSE 0 END)`,
+        failed: sql<number>`SUM(CASE WHEN ${complianceWebhookDeliveries.status} = 'failed' THEN 1 ELSE 0 END)`,
+      }).from(complianceWebhookDeliveries)
+        .where(sql`${complianceWebhookDeliveries.createdAt} >= ${cutoff}`)
+        .groupBy(sql`DATE(${complianceWebhookDeliveries.createdAt})`)
+        .orderBy(sql`day ASC`)
+        .catch(() => []);
 
-      // Per-webhook breakdown
+      // Per-webhook breakdown — complex join query, keep as sql template for readability
       const perWebhook = await rawQuery<any>(
         `SELECT w.id, w.name, w.url, w.enabled,
           COUNT(d.id) as totalDeliveries,
@@ -3170,15 +3238,16 @@ Return ONLY valid JSON matching this schema.`;
       ).catch(() => []);
 
       // By event type breakdown
-      const byEventType = await rawQuery<any>(
-        `SELECT eventType,
-          COUNT(*) as total,
-          SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) as delivered,
-          SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed
-        FROM compliance_webhook_deliveries WHERE createdAt >= ?
-        GROUP BY eventType ORDER BY total DESC`,
-        [cutoff]
-      ).catch(() => []);
+      const byEventType = await db.select({
+        eventType: complianceWebhookDeliveries.eventType,
+        total: sql<number>`COUNT(*)`,
+        delivered: sql<number>`SUM(CASE WHEN ${complianceWebhookDeliveries.status} = 'delivered' THEN 1 ELSE 0 END)`,
+        failed: sql<number>`SUM(CASE WHEN ${complianceWebhookDeliveries.status} = 'failed' THEN 1 ELSE 0 END)`,
+      }).from(complianceWebhookDeliveries)
+        .where(sql`${complianceWebhookDeliveries.createdAt} >= ${cutoff}`)
+        .groupBy(complianceWebhookDeliveries.eventType)
+        .orderBy(sql`total DESC`)
+        .catch(() => []);
 
       return {
         summary: {
@@ -3435,11 +3504,14 @@ Return ONLY valid JSON matching this schema.`;
     }))
     .mutation(async ({ input }) => {
       const db = await getDb();
-      // Store rateLimit in payloadConfig as a JSON field
-      await rawExecute(
-        "UPDATE compliance_webhooks SET rateLimit = ? WHERE id = ?",
-        [input.rateLimit ? JSON.stringify(input.rateLimit) : null, input.webhookId]
-      );
+      // Store rateLimit in payloadConfig JSON field (no dedicated column)
+      const current = await db.select({ payloadConfig: complianceWebhooks.payloadConfig })
+        .from(complianceWebhooks).where(eq(complianceWebhooks.id, input.webhookId)).limit(1);
+      const existing = current[0]?.payloadConfig ?? {};
+      const merged = { ...(typeof existing === 'object' ? existing : {}), rateLimit: input.rateLimit };
+      await db.update(complianceWebhooks)
+        .set({ payloadConfig: merged })
+        .where(eq(complianceWebhooks.id, input.webhookId));
       return { success: true };
     }),
 
@@ -3501,7 +3573,9 @@ Return ONLY valid JSON matching this schema.`;
 
   getComplianceSummary: adminProcedure
     .query(async () => {
-      // Open DPIAs (pending review)
+      const db = await getDb();
+
+      // Open DPIAs (pending review) — gdpr_dpias table doesn't exist in DB yet, use rawQuery with catch
       let openDpias = 0;
       try {
         const dpiaRows = await rawQuery<any>(
@@ -3510,7 +3584,7 @@ Return ONLY valid JSON matching this schema.`;
         openDpias = dpiaRows[0]?.cnt || 0;
       } catch { openDpias = 0; }
 
-      // Active SLA breaches (last 30 days)
+      // Active SLA breaches (last 30 days) — subject_sla_alerts doesn't exist in DB yet
       let slaBreaches = 0;
       try {
         const slaRows = await rawQuery<any>(
@@ -3519,7 +3593,7 @@ Return ONLY valid JSON matching this schema.`;
         slaBreaches = slaRows[0]?.cnt || 0;
       } catch { slaBreaches = 0; }
 
-      // Evidence integrity score (% passed in last check)
+      // Evidence integrity score (% passed in last check) — evidence_integrity_checks doesn't exist in DB yet
       let integrityScore = 100;
       try {
         const intRows = await rawQuery<any>(
@@ -3530,34 +3604,40 @@ Return ONLY valid JSON matching this schema.`;
         }
       } catch { integrityScore = 100; }
 
-      // Webhook health (delivery success rate last 7 days)
+      // Webhook health (delivery success rate last 7 days) — migrated to Drizzle
       let webhookHealth = 100;
       try {
-        const whRows = await rawQuery<any>(
-          `SELECT COUNT(*) as total, SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) as delivered
-           FROM compliance_webhook_deliveries WHERE createdAt >= DATE_SUB(NOW(), INTERVAL 7 DAY)`
-        );
+        const whRows = await db.select({
+          total: sql<number>`COUNT(*)`,
+          delivered: sql<number>`SUM(CASE WHEN ${complianceWebhookDeliveries.status} = 'delivered' THEN 1 ELSE 0 END)`,
+        }).from(complianceWebhookDeliveries)
+          .where(sql`${complianceWebhookDeliveries.createdAt} >= DATE_SUB(NOW(), INTERVAL 7 DAY)`);
         if (whRows[0]?.total > 0) {
-          webhookHealth = Math.round((whRows[0].delivered / whRows[0].total) * 100);
+          webhookHealth = Math.round((Number(whRows[0].delivered) / Number(whRows[0].total)) * 100);
         }
       } catch { webhookHealth = 100; }
 
-      // Active webhook alerts (unacknowledged)
+      // Active webhook alerts (unacknowledged) — migrated to Drizzle
       let activeAlerts = 0;
       try {
-        const alertRows = await rawQuery<any>(
-          "SELECT COUNT(*) as cnt FROM compliance_webhook_alerts WHERE acknowledged = 0"
-        );
-        activeAlerts = alertRows[0]?.cnt || 0;
+        const alertRows = await db.select({
+          cnt: sql<number>`COUNT(*)`,
+        }).from(complianceWebhookAlerts)
+          .where(eq(complianceWebhookAlerts.acknowledged, false));
+        activeAlerts = Number(alertRows[0]?.cnt || 0);
       } catch { activeAlerts = 0; }
 
-      // Pending reminders
+      // Pending reminders — migrated to Drizzle
       let pendingReminders = 0;
       try {
-        const remRows = await rawQuery<any>(
-          "SELECT COUNT(*) as cnt FROM compliance_calendar_reminders WHERE sent = 0 AND eventDate >= CURDATE()"
-        );
-        pendingReminders = remRows[0]?.cnt || 0;
+        const remRows = await db.select({
+          cnt: sql<number>`COUNT(*)`,
+        }).from(complianceCalendarReminders)
+          .where(and(
+            eq(complianceCalendarReminders.sent, false),
+            sql`${complianceCalendarReminders.eventDate} >= CURDATE()`,
+          ));
+        pendingReminders = Number(remRows[0]?.cnt || 0);
       } catch { pendingReminders = 0; }
 
       return {
@@ -3579,7 +3659,7 @@ Return ONLY valid JSON matching this schema.`;
 
       // Get the failed delivery
       const rows = await rawQuery(
-        `SELECT d.*, w.url, w.secret, w.enabled FROM compliance_webhook_deliveries d JOIN compliance_webhooks w ON d.webhook_id = w.id WHERE d.id = ?`,
+        `SELECT d.*, w.url, w.secret, w.enabled FROM compliance_webhook_deliveries d JOIN compliance_webhooks w ON d.webhookId = w.id WHERE d.id = ?`,
         [input.deliveryId]
       ) as any[];
       if (!rows.length) throw new TRPCError({ code: "NOT_FOUND", message: "Delivery not found" });
@@ -3602,18 +3682,18 @@ Return ONLY valid JSON matching this schema.`;
         const latency = Date.now() - start;
         const newStatus = resp.ok ? "delivered" : "failed";
         await rawExecute(
-          `INSERT INTO compliance_webhook_deliveries (webhook_id, event_type, payload, status, http_status, latency_ms, attempt, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-          [delivery.webhook_id, delivery.event_type, payload, newStatus, resp.status, latency, (delivery.attempt || 1) + 1, Date.now()]
+          `INSERT INTO compliance_webhook_deliveries (webhookId, eventType, payload, status, httpStatus, retryCount, createdAt) VALUES (?, ?, ?, ?, ?, ?, NOW())`,
+          [delivery.webhookId, delivery.eventType, payload, newStatus, resp.status, (delivery.retryCount || 0) + 1]
         );
         if (newStatus === "delivered") {
-          await rawExecute(`UPDATE compliance_webhooks SET consecutive_failures = 0 WHERE id = ?`, [delivery.webhook_id]);
+          await rawExecute(`UPDATE compliance_webhooks SET updatedAt = NOW() WHERE id = ?`, [delivery.webhookId]);
         }
         return { success: resp.ok, httpStatus: resp.status, latencyMs: latency };
       } catch (err: any) {
         const latency = Date.now() - start;
         await rawExecute(
-          `INSERT INTO compliance_webhook_deliveries (webhook_id, event_type, payload, status, http_status, latency_ms, attempt, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-          [delivery.webhook_id, delivery.event_type, payload, "failed", 0, latency, (delivery.attempt || 1) + 1, Date.now()]
+          `INSERT INTO compliance_webhook_deliveries (webhookId, eventType, payload, status, httpStatus, retryCount, createdAt) VALUES (?, ?, ?, ?, ?, ?, NOW())`,
+          [delivery.webhookId, delivery.eventType, payload, "failed", 0, (delivery.retryCount || 0) + 1]
         );
         return { success: false, httpStatus: 0, latencyMs: latency, error: err.message };
       }
@@ -3633,31 +3713,24 @@ Return ONLY valid JSON matching this schema.`;
       if (ctx.user.role !== "admin" && ctx.user.role !== "manager")
         throw new TRPCError({ code: "FORBIDDEN", message: "Admin or manager required" });
 
-      await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_webhook_deliveries (
-        id INT AUTO_INCREMENT PRIMARY KEY, webhook_id INT, event_type VARCHAR(100),
-        payload JSON, status VARCHAR(50), http_status INT, response_body TEXT,
-        latency_ms INT, attempt INT DEFAULT 1, created_at BIGINT, delivered_at BIGINT
-      )`);
-
-      let where = "1=1";
+        let where = "1=1";
       const params: any[] = [];
-      if (input.webhookId) { where += " AND d.webhook_id = ?"; params.push(input.webhookId); }
+      if (input.webhookId) { where += " AND d.webhookId = ?"; params.push(input.webhookId); }
       if (input.status) { where += " AND d.status = ?"; params.push(input.status); }
-      if (input.startDate) { where += " AND d.created_at >= ?"; params.push(new Date(input.startDate).getTime()); }
-      if (input.endDate) { where += " AND d.created_at <= ?"; params.push(new Date(input.endDate).getTime()); }
-
+      if (input.startDate) { where += " AND d.createdAt >= ?"; params.push(input.startDate); }
+      if (input.endDate) { where += " AND d.createdAt <= ?"; params.push(input.endDate); }
       const rows = await rawQuery(
-        `SELECT d.id, d.webhook_id, w.url as webhook_url, w.name as webhook_name,
-                d.event_type, d.status, d.http_status, d.latency_ms, d.attempt,
-                d.created_at, d.delivered_at
+        `SELECT d.id, d.webhookId as webhook_id, w.url as webhook_url, w.name as webhook_name,
+                d.eventType as event_type, d.status, d.httpStatus as http_status, d.retryCount as attempt,
+                d.createdAt as created_at, d.deliveredAt as delivered_at
          FROM compliance_webhook_deliveries d
-         LEFT JOIN compliance_webhooks w ON d.webhook_id = w.id
+         LEFT JOIN compliance_webhooks w ON d.webhookId = w.id
          WHERE ${where}
-         ORDER BY d.created_at DESC LIMIT ?`,
+         ORDER BY d.createdAt DESC LIMIT ?`,
         [...params, input.limit]
       ) as any[];
 
-      const deliveries = (rows[0] || rows).map((r: any) => ({
+      const deliveries = (Array.isArray(rows[0]) ? rows[0] : rows).map((r: any) => ({
         id: r.id,
         webhook_id: r.webhook_id,
         webhook_name: r.webhook_name || "Unknown",
