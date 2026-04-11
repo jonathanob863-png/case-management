@@ -76,6 +76,11 @@ export default function CmsDashboard() {
   const [smartAssignOpen, setSmartAssignOpen] = useState(false);
   const [smartAssignResult, setSmartAssignResult] = useState<{ analyst: string; reason: string; workload?: { name: string; role: string; activeCases: number; sme: string }[] } | null>(null);
   const [showRecycleBin, setShowRecycleBin] = useState(false);
+  // ─── Bulk Actions State ─────────────────────────────────────────────────
+  const [selectedCaseIds, setSelectedCaseIds] = useState<Set<number>>(new Set());
+  const [bulkStatusTarget, setBulkStatusTarget] = useState<string>("");
+  const [bulkAssignTarget, setBulkAssignTarget] = useState<string>("");
+  const [bulkExportFormat, setBulkExportFormat] = useState<"csv" | "json">("csv");
 
   const [form, setForm] = useState({
     title: "",
@@ -260,6 +265,63 @@ export default function CmsDashboard() {
     },
     onError: (e) => toast.error(e.message),
   });
+
+  // ─── Bulk Action Mutations ─────────────────────────────────────────────
+  const bulkStatusMut = trpc.cms.bulkUpdateStatus.useMutation({
+    onSuccess: (d) => {
+      toast.success(`Updated ${d.updated} case(s)`);
+      setSelectedCaseIds(new Set());
+      utils.cms.cases.list.invalidate();
+      utils.cms.cases.stats.invalidate();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  const bulkAssignMut = trpc.cms.bulkAssign.useMutation({
+    onSuccess: (d) => {
+      toast.success(`Assigned ${d.updated} case(s)`);
+      setSelectedCaseIds(new Set());
+      utils.cms.cases.list.invalidate();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  const bulkExportMut = trpc.cms.bulkExport.useMutation({
+    onSuccess: (d) => {
+      const blob = new Blob([d.data], { type: d.mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = d.filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success(`Exported ${selectedCaseIds.size} case(s)`);
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  const bulkDeleteMut = trpc.cms.bulkDelete.useMutation({
+    onSuccess: (d) => {
+      toast.success(`Deleted ${d.deleted} case(s)`);
+      setSelectedCaseIds(new Set());
+      utils.cms.cases.list.invalidate();
+      utils.cms.cases.stats.invalidate();
+      utils.cms.cases.listDeleted.invalidate();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  function toggleCaseSelection(id: number) {
+    setSelectedCaseIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }
+  function toggleSelectAll() {
+    if (selectedCaseIds.size === cases.length) {
+      setSelectedCaseIds(new Set());
+    } else {
+      setSelectedCaseIds(new Set(cases.map(c => c.id)));
+    }
+  }
 
   const addNoteMut = trpc.cms.notes.add.useMutation({
     onSuccess: () => {
@@ -558,7 +620,112 @@ export default function CmsDashboard() {
         </Button>
       </div>
 
-      {/* Cases List */}
+      {/* Bulk Actions Toolbar */}
+      {selectedCaseIds.size > 0 && (
+        <div className="flex items-center gap-3 mb-3 p-3 rounded-lg flex-wrap" style={{ background: "oklch(0.200 0.040 250)", border: "1px solid oklch(0.300 0.060 250)" }}>
+          <div className="flex items-center gap-2">
+            <CheckSquare size={14} className="text-primary" />
+            <span className="text-xs font-semibold text-primary">{selectedCaseIds.size} selected</span>
+            <button onClick={() => setSelectedCaseIds(new Set())} className="text-xs text-muted-foreground hover:text-foreground underline ml-1">Clear</button>
+          </div>
+          <div className="h-4 w-px bg-border" />
+          {/* Bulk Status */}
+          <div className="flex items-center gap-1.5">
+            <Select value={bulkStatusTarget} onValueChange={setBulkStatusTarget}>
+              <SelectTrigger className="w-32 h-7 text-xs bg-background">
+                <SelectValue placeholder="Set status..." />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(STATUS_LABELS).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 text-xs"
+              disabled={!bulkStatusTarget || bulkStatusMut.isPending}
+              onClick={() => { if (bulkStatusTarget) bulkStatusMut.mutate({ caseIds: [...selectedCaseIds], status: bulkStatusTarget }); }}
+            >
+              {bulkStatusMut.isPending ? <Loader2 size={11} className="animate-spin" /> : "Apply"}
+            </Button>
+          </div>
+          <div className="h-4 w-px bg-border" />
+          {/* Bulk Assign */}
+          <div className="flex items-center gap-1.5">
+            <Select value={bulkAssignTarget} onValueChange={setBulkAssignTarget}>
+              <SelectTrigger className="w-36 h-7 text-xs bg-background">
+                <SelectValue placeholder="Assign to..." />
+              </SelectTrigger>
+              <SelectContent>
+                {teamList.map((m: any) => <SelectItem key={m.name} value={m.name}>{m.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 text-xs"
+              disabled={!bulkAssignTarget || bulkAssignMut.isPending}
+              onClick={() => { if (bulkAssignTarget) bulkAssignMut.mutate({ caseIds: [...selectedCaseIds], analyst: bulkAssignTarget }); }}
+            >
+              {bulkAssignMut.isPending ? <Loader2 size={11} className="animate-spin" /> : "Assign"}
+            </Button>
+          </div>
+          <div className="h-4 w-px bg-border" />
+          {/* Bulk Export */}
+          <div className="flex items-center gap-1.5">
+            <Select value={bulkExportFormat} onValueChange={(v: "csv" | "json") => setBulkExportFormat(v)}>
+              <SelectTrigger className="w-20 h-7 text-xs bg-background">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="csv">CSV</SelectItem>
+                <SelectItem value="json">JSON</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 text-xs border-emerald-600/50 text-emerald-400 hover:bg-emerald-900/20 bg-transparent"
+              disabled={bulkExportMut.isPending}
+              onClick={() => bulkExportMut.mutate({ caseIds: [...selectedCaseIds], format: bulkExportFormat })}
+            >
+              {bulkExportMut.isPending ? <Loader2 size={11} className="animate-spin" /> : "Export"}
+            </Button>
+          </div>
+          <div className="h-4 w-px bg-border" />
+          {/* Bulk Delete */}
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 text-xs border-red-700/50 text-red-400 hover:bg-red-900/20 bg-transparent"
+            disabled={bulkDeleteMut.isPending}
+            onClick={() => {
+              if (confirm(`Delete ${selectedCaseIds.size} selected case(s)? They will be moved to the Recycle Bin.`)) {
+                bulkDeleteMut.mutate({ caseIds: [...selectedCaseIds] });
+              }
+            }}
+          >
+            <Trash2 size={11} className="mr-1" /> Delete
+          </Button>
+        </div>
+      )}
+
+      {/* Select All / Cases List */}
+      {!isLoading && cases.length > 0 && (
+        <div className="flex items-center gap-2 mb-2">
+          <button
+            onClick={toggleSelectAll}
+            className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+          >
+            {selectedCaseIds.size === cases.length ? <CheckSquare size={14} className="text-primary" /> : <Square size={14} />}
+            {selectedCaseIds.size === cases.length ? "Deselect all" : "Select all"}
+          </button>
+          {selectedCaseIds.size > 0 && selectedCaseIds.size < cases.length && (
+            <span className="text-[10px] text-muted-foreground">({selectedCaseIds.size} of {cases.length})</span>
+          )}
+        </div>
+      )}
+
       <div className="space-y-2">
         {isLoading && <div className="text-center py-8 text-muted-foreground">Loading cases...</div>}
         {!isLoading && cases.length === 0 && (
@@ -593,6 +760,13 @@ export default function CmsDashboard() {
               onMouseLeave={e => ((e.currentTarget as HTMLElement).style.background = "")}
               onClick={() => setExpandedCase(expandedCase === c.id ? null : c.id)}
             >
+              {/* Bulk selection checkbox */}
+              <button
+                onClick={e => { e.stopPropagation(); toggleCaseSelection(c.id); }}
+                className="flex-shrink-0 text-muted-foreground hover:text-foreground transition-colors"
+              >
+                {selectedCaseIds.has(c.id) ? <CheckSquare size={15} className="text-primary" /> : <Square size={15} />}
+              </button>
               {/* Case ref — hidden on mobile, shown in sub-line instead */}
               <span className="text-xs font-mono text-muted-foreground w-28 flex-shrink-0 hidden sm:block">{c.caseRef}</span>
 

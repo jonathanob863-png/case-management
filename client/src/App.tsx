@@ -183,6 +183,8 @@ const SlaBreachDashboard = lazy(() => import("./pages/SlaBreachDashboard"));
 const ComplianceAuditLog = lazy(() => import("./pages/ComplianceAuditLog"));
 const ComplianceCalendar = lazy(() => import("./pages/ComplianceCalendar"));
 const WebhookDashboard = lazy(() => import("./pages/WebhookDashboard"));
+const NotificationCenter = lazy(() => import("./pages/NotificationCenter"));
+const UserPreferences = lazy(() => import("./pages/UserPreferences"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -360,6 +362,8 @@ function AuthenticatedApp() {
           <Route path={"/sanctions-screening"} component={SanctionsScreening} />
           <Route path={"/country-risk-profile/:code"} component={CountryRiskProfile} />
           <Route path={"/gdpr-case-gating"} component={GdprCaseGating} />
+          <Route path={"/notification-center"} component={NotificationCenter} />
+          <Route path={"/user-preferences"} component={UserPreferences} />
           <Route path={"/admin/domains"}>{() => <AdminOnly><DomainManagement /></AdminOnly>}</Route>
           <Route path={"/admin/dashboard-presets"}>{() => <AdminOnly><DashboardPresets /></AdminOnly>}</Route>
           <Route path={"/admin/mcp-security"}>{() => <AdminOnly><McpSecurity /></AdminOnly>}</Route>

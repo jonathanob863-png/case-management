@@ -3376,3 +3376,28 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Frontend: 30-second auto-refresh with manual refresh button and hasMore indicator
 ### Shared (COMPLETED)
 - [x] Tests for all new features (627 total tests passing, 28 test files)
+
+## Notification Center, Bulk Case Actions, User Preferences (Apr 11, 2026)
+### Feature 1: Notification Center
+- [x] Backend: app_notifications table with notificationCenter router (getNotifications, markAsRead, markAllAsRead, getUnreadCount, deleteNotification, clearAll)
+- [x] Backend: createNotification() and notifyAllAdmins() helper functions
+- [x] Backend: Auto-generate notifications from SLA breaches, webhook failures, DPIA deadlines, case assignments
+- [x] Frontend: Enhanced NotificationBell with unread badge, type filtering, mark-as-read
+- [x] Frontend: Full /notification-center page with paginated list, type filter, mark-all-read, delete
+- [x] Frontend: Notification type icons and link-to-source navigation
+### Feature 2: Bulk Actions on Cases
+- [x] Backend: bulkUpdateStatus, bulkAssign, bulkExport (CSV/JSON), bulkDelete procedures in CMS router
+- [x] Frontend: Per-case checkbox selection on CmsDashboard case cards
+- [x] Frontend: Bulk action toolbar with status change, assign, export, and delete buttons
+- [x] Frontend: Select all / deselect all toggle with count indicator
+### Feature 3: User Preferences Page
+- [x] Backend: user_preferences table with userPreferences router (getAll, get, update, updateBatch, resetAll, getTimezones)
+- [x] Frontend: /user-preferences page with 4 tabs (Notifications, Display, Shortcuts, General)
+- [x] Frontend: Notification preferences (email/in-app toggles, quiet hours, notification type selector)
+- [x] Frontend: Theme selector (dark/light/system) and timezone selector with auto-detect
+- [x] Frontend: Command palette favorites manager and recent items limit
+- [x] Frontend: Account info display and data/privacy section
+- [x] Frontend: Sticky unsaved changes bar with save/discard
+### Shared
+- [x] Tests for all new procedures (newFeatures.test.ts — 11 tests, 637 total passing)
+- [x] Routes wired in App.tsx, navigation links in WorkspaceLayout user dropdown

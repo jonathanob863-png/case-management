@@ -1885,4 +1885,92 @@ export const cmsRouter = router({
         return { success: true };
       }),
   }),
+
+  // ── Bulk Actions ────────────────────────────────────────────────────────────
+  bulkUpdateStatus: protectedProcedure
+    .input(z.object({
+      caseIds: z.array(z.number()).min(1).max(500),
+      status: z.enum(["new", "in_progress", "in_review", "on_hold", "completed"]),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const placeholders = input.caseIds.map(() => "?").join(",");
+      const tenantId = ctx.user.tenantId ?? 0;
+      await rawExecute(
+        `UPDATE cases SET status = ?, updatedAt = NOW() WHERE id IN (${placeholders}) AND tenantId = ? AND deletedAt IS NULL`,
+        [input.status, ...input.caseIds, tenantId]
+      );
+      const db = await getDb();
+      if (db) {
+        await logAudit(db, "BULK_STATUS_UPDATE", ctx.user.email ?? "", ctx.user.name ?? "", undefined, `Updated ${input.caseIds.length} cases to ${input.status}`, tenantId);
+      }
+      return { success: true, updated: input.caseIds.length };
+    }),
+
+  bulkAssign: protectedProcedure
+    .input(z.object({
+      caseIds: z.array(z.number()).min(1).max(500),
+      analyst: z.string().min(1),
+      analystEmail: z.string().email().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const placeholders = input.caseIds.map(() => "?").join(",");
+      const tenantId = ctx.user.tenantId ?? 0;
+      await rawExecute(
+        `UPDATE cases SET analyst = ?, analystEmail = COALESCE(?, analystEmail), updatedAt = NOW() WHERE id IN (${placeholders}) AND tenantId = ? AND deletedAt IS NULL`,
+        [input.analyst, input.analystEmail || null, ...input.caseIds, tenantId]
+      );
+      const db = await getDb();
+      if (db) {
+        await logAudit(db, "BULK_ASSIGN", ctx.user.email ?? "", ctx.user.name ?? "", undefined, `Assigned ${input.caseIds.length} cases to ${input.analyst}`, tenantId);
+      }
+      return { success: true, updated: input.caseIds.length };
+    }),
+
+  bulkExport: protectedProcedure
+    .input(z.object({
+      caseIds: z.array(z.number()).min(1).max(500),
+      format: z.enum(["csv", "json"]).default("csv"),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const placeholders = input.caseIds.map(() => "?").join(",");
+      const tenantId = ctx.user.tenantId ?? 0;
+      const rows = await rawQuery(
+        `SELECT id, caseRef, title, status, priority, region, analyst, analystEmail, template, createdAt, updatedAt FROM cases WHERE id IN (${placeholders}) AND tenantId = ? AND deletedAt IS NULL ORDER BY id`,
+        [...input.caseIds, tenantId]
+      ) as any[];
+
+      if (input.format === "json") {
+        return { data: JSON.stringify(rows, null, 2), filename: `cases-export-${Date.now()}.json`, mimeType: "application/json" };
+      }
+
+      // CSV
+      if (rows.length === 0) return { data: "", filename: `cases-export-${Date.now()}.csv`, mimeType: "text/csv" };
+      const headers = Object.keys(rows[0]);
+      const csvLines = [headers.join(",")];
+      for (const row of rows) {
+        csvLines.push(headers.map(h => {
+          const v = String(row[h] ?? "");
+          return v.includes(",") || v.includes('"') || v.includes("\n") ? `"${v.replace(/"/g, '""')}"` : v;
+        }).join(","));
+      }
+      return { data: csvLines.join("\n"), filename: `cases-export-${Date.now()}.csv`, mimeType: "text/csv" };
+    }),
+
+  bulkDelete: protectedProcedure
+    .input(z.object({
+      caseIds: z.array(z.number()).min(1).max(500),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const placeholders = input.caseIds.map(() => "?").join(",");
+      const tenantId = ctx.user.tenantId ?? 0;
+      await rawExecute(
+        `UPDATE cases SET deletedAt = NOW() WHERE id IN (${placeholders}) AND tenantId = ? AND deletedAt IS NULL`,
+        [...input.caseIds, tenantId]
+      );
+      const db = await getDb();
+      if (db) {
+        await logAudit(db, "BULK_DELETE", ctx.user.email ?? "", ctx.user.name ?? "", undefined, `Soft-deleted ${input.caseIds.length} cases`, tenantId);
+      }
+      return { success: true, deleted: input.caseIds.length };
+    }),
 });

@@ -93,6 +93,8 @@ import { caseEvidenceRouter } from "./routers/caseEvidence";
 import { agenticInvestigationRouter } from "./routers/agenticInvestigation";
 import { dashboardPresetsRouter } from "./routers/dashboardPresets";
 import { onboardingWizardRouter } from "./routers/onboardingWizard";
+import { notificationCenterRouter } from "./routers/notificationCenter";
+import { userPreferencesRouter } from "./routers/userPreferences";
 import { stripeRouter } from "./stripeIntegration";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
@@ -3359,6 +3361,8 @@ export const appRouter = router({
   securityInvestigator: securityInvestigatorRouter,
   translation: translationRouter,
   aiTimeline: aiTimelineRouter,
+  notificationCenter: notificationCenterRouter,
+  userPreferences: userPreferencesRouter,
 });
 export type AppRouter = typeof appRouter;
 
