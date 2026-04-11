@@ -3324,3 +3324,25 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Tests for all new features (588 total tests passing, 28 test files)
 - [x] Final README update with full website overview, updated stats (192 routes, 588 tests, 185K LoC, 17 background jobs)
 - [x] GitHub sync via checkpoint
+
+## Dashboard Presets, Retry UI, UX Refinements & Documentation (Apr 11, 2026) (COMPLETED)
+### Feature 1: Dashboard Presets per Role (COMPLETED)
+- [x] Backend: Dashboard presets router already existed with full CRUD (save, get, push, reset per role)
+- [x] Frontend: Admin preset management dialog on MyDashboard — role selector, save current layout, push to all users, reset to default
+- [x] Frontend: "Using role preset" indicator when active layout comes from a preset
+### Feature 2: Webhook Delivery Retry UI (COMPLETED)
+- [x] Backend: retryWebhookDelivery mutation — re-sends failed delivery payload with HMAC signature and updates delivery record
+- [x] Frontend: Retry button on each failed delivery in the webhook delivery history with loading state and toast feedback
+- [x] Frontend: Rate-limited deliveries now show amber indicator (previously only green/red)
+### Feature 3: UI/UX Refinements (COMPLETED)
+- [x] Webhook Dashboard: skeleton loading state with KPI card and chart placeholders
+- [x] Webhook Dashboard: improved empty state with illustration, description, and CTA link to webhook settings
+- [x] Compliance Calendar: skeleton loading state with 42-cell grid placeholders matching the calendar layout
+- [x] Scorecard Panel: skeleton loading state with score card and 3-column metric card placeholders
+- [x] Scorecard PDF: added unique report ID, generation timestamp, page number, and subtle watermark
+### Feature 4: User Documentation (COMPLETED)
+- [x] docs/compliance-features.md — comprehensive guide covering Audit Log, Scorecard, Integrity Checks, DPIA, SLA, Retention, and Dashboard Presets
+- [x] docs/webhook-features.md — comprehensive guide covering Webhook Subscriptions, Delivery Dashboard, Payload Customisation, Templates, Alerting Thresholds, Rate Limiting, Retry, Calendar, iCal Subscriptions, Event Notes, and Email Reminders
+### Shared (COMPLETED)
+- [x] Tests for all new features (595 total tests passing, 28 test files)
+- [x] GitHub sync via checkpoint

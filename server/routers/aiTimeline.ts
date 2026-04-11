@@ -3610,6 +3610,55 @@ Return ONLY valid JSON matching this schema.`;
         pendingReminders,
       };
     }),
+
+  /** Manually retry a specific failed webhook delivery */
+  retryWebhookDelivery: protectedProcedure
+    .input(z.object({ deliveryId: z.number() }))
+    .mutation(async ({ ctx, input }) => {
+      if (ctx.user.role !== "admin" && ctx.user.role !== "manager")
+        throw new TRPCError({ code: "FORBIDDEN", message: "Admin or manager required" });
+
+      // Get the failed delivery
+      const rows = await rawQuery(
+        `SELECT d.*, w.url, w.secret, w.enabled FROM compliance_webhook_deliveries d JOIN compliance_webhooks w ON d.webhook_id = w.id WHERE d.id = ?`,
+        [input.deliveryId]
+      ) as any[];
+      if (!rows.length) throw new TRPCError({ code: "NOT_FOUND", message: "Delivery not found" });
+      const delivery = rows[0];
+      if (delivery.status === "delivered") throw new TRPCError({ code: "BAD_REQUEST", message: "Delivery already succeeded" });
+      if (!delivery.enabled) throw new TRPCError({ code: "BAD_REQUEST", message: "Webhook is disabled" });
+
+      // Re-send the payload
+      const payload = delivery.payload ? (typeof delivery.payload === "string" ? delivery.payload : JSON.stringify(delivery.payload)) : "{}";
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (delivery.secret) {
+        const { createHmac } = await import("crypto");
+        const sig = createHmac("sha256", delivery.secret).update(payload).digest("hex");
+        headers["X-Webhook-Signature"] = `sha256=${sig}`;
+      }
+
+      const start = Date.now();
+      try {
+        const resp = await fetch(delivery.url, { method: "POST", headers, body: payload, signal: AbortSignal.timeout(15000) });
+        const latency = Date.now() - start;
+        const newStatus = resp.ok ? "delivered" : "failed";
+        await rawExecute(
+          `INSERT INTO compliance_webhook_deliveries (webhook_id, event_type, payload, status, http_status, latency_ms, attempt, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          [delivery.webhook_id, delivery.event_type, payload, newStatus, resp.status, latency, (delivery.attempt || 1) + 1, Date.now()]
+        );
+        if (newStatus === "delivered") {
+          await rawExecute(`UPDATE compliance_webhooks SET consecutive_failures = 0 WHERE id = ?`, [delivery.webhook_id]);
+        }
+        return { success: resp.ok, httpStatus: resp.status, latencyMs: latency };
+      } catch (err: any) {
+        const latency = Date.now() - start;
+        await rawExecute(
+          `INSERT INTO compliance_webhook_deliveries (webhook_id, event_type, payload, status, http_status, latency_ms, attempt, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          [delivery.webhook_id, delivery.event_type, payload, "failed", 0, latency, (delivery.attempt || 1) + 1, Date.now()]
+        );
+        return { success: false, httpStatus: 0, latencyMs: latency, error: err.message };
+      }
+    }),
 });
 
 // ═══════════════════════════════════════════════════════════════════════════

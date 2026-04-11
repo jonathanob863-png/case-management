@@ -71,11 +71,42 @@ export default function WebhookDashboard() {
 
       <div className="max-w-7xl mx-auto p-6 space-y-6">
         {isLoading ? (
-          <div className="flex items-center justify-center py-20">
-            <div className="animate-spin w-8 h-8 border-2 border-emerald-400 border-t-transparent rounded-full" />
+          <div className="space-y-6">
+            {/* Skeleton KPI cards */}
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="bg-slate-800/50 rounded-xl p-4 animate-pulse">
+                  <div className="h-4 bg-slate-700 rounded w-20 mb-3" />
+                  <div className="h-8 bg-slate-700 rounded w-16" />
+                </div>
+              ))}
+            </div>
+            {/* Skeleton charts */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {[...Array(2)].map((_, i) => (
+                <div key={i} className="bg-slate-800/50 rounded-xl p-6 animate-pulse">
+                  <div className="h-4 bg-slate-700 rounded w-32 mb-4" />
+                  <div className="h-48 bg-slate-700/50 rounded" />
+                </div>
+              ))}
+            </div>
           </div>
-        ) : !data ? (
-          <div className="text-center py-20 text-slate-500">No data available</div>
+        ) : !data || (data.summary.total === 0 && data.webhooks.length === 0) ? (
+          <div className="text-center py-20">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-800 mb-4">
+              <Webhook className="w-8 h-8 text-slate-500" />
+            </div>
+            <h3 className="text-lg font-semibold text-slate-300 mb-2">No Webhook Activity Yet</h3>
+            <p className="text-sm text-slate-500 max-w-md mx-auto mb-6">
+              Configure webhook subscriptions in the Compliance Audit Log to start receiving delivery data here.
+              Once webhooks fire, you'll see delivery stats, success rates, and latency charts.
+            </p>
+            <Link href="/compliance-audit-log">
+              <Button variant="outline" className="border-slate-700 text-slate-300 hover:text-white">
+                <Webhook className="w-4 h-4 mr-2" /> Go to Webhook Settings
+              </Button>
+            </Link>
+          </div>
         ) : (
           <>
             {/* KPI Cards */}
@@ -148,7 +179,11 @@ export default function WebhookDashboard() {
                 </h3>
               </div>
               {data.perWebhook.length === 0 ? (
-                <div className="text-center py-10 text-slate-500 text-sm">No webhooks configured</div>
+                <div className="text-center py-10">
+                  <Webhook className="w-8 h-8 text-slate-600 mx-auto mb-2" />
+                  <p className="text-slate-500 text-sm">No webhooks configured yet</p>
+                  <p className="text-slate-600 text-xs mt-1">Add webhooks in the Compliance Audit Log</p>
+                </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">

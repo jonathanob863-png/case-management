@@ -2,7 +2,7 @@
 
 TriveraCore is a unified, full-stack operations platform built for intelligence, investigations, executive protection, compliance, and case management teams. It consolidates over 160 operational modules — including case lifecycle management, OSINT monitoring, regulatory compliance across 9 frameworks (ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, COBIT), financial crime analysis, sanctions screening, identity governance, HR investigations, KYC/AML due diligence, automated training with quizzes, project management, AI-powered reporting, security investigation playbooks, KQL query library, MITRE ATT&CK coverage matrix, IoC lookup with live threat intel enrichment, STIX/TAXII feed ingestion, SIEM/SOAR webhook integrations, compliance scorecard PDF export, and multi-language support — into a single authenticated web application with 7 dedicated workspaces and 120+ sidebar navigation items.
 
-The platform ships with 192 routes, 91 tRPC routers, 85 standard operating procedures, 81 reusable UI components, 588 automated tests across 28 test suites, 17 scheduled background jobs, 150+ pre-seeded compliance controls, 303 curated RSS feeds from 20 countries, a 6,583-domain US news outlet reference dataset, 27 verified KQL queries, 7 investigation playbooks, and a MITRE ATT&CK technique library. All modules share a common authentication layer, notification system, activity audit log, tenant isolation, role-based access control, and i18n language switching (7 languages with AI auto-translate).
+The platform ships with 192 routes, 91 tRPC routers, 85 standard operating procedures, 81 reusable UI components, 595 automated tests across 28 test suites, 17 scheduled background jobs, 150+ pre-seeded compliance controls, 303 curated RSS feeds from 20 countries, a 6,583-domain US news outlet reference dataset, 27 verified KQL queries, 7 investigation playbooks, and a MITRE ATT&CK technique library. All modules share a common authentication layer, notification system, activity audit log, tenant isolation, role-based access control, and i18n language switching (7 languages with AI auto-translate).
 
 **Codebase:** ~185,000 lines of TypeScript across 460+ source files (70K server, 110K client, 5K schema).
 
@@ -75,7 +75,7 @@ TriveraCore is designed for operational teams that need a single pane of glass a
 | **Maps** | Google Maps JavaScript API (geocoding, directions, drawing, Places) |
 | **Payments** | Stripe Checkout with webhook handling (5 event types) |
 | **Email** | SMTP with HTML templates + 4-trigger drip sequence engine |
-| **Testing** | Vitest (519 tests across 28 suites) |
+| **Testing** | Vitest (595 tests across 28 suites) |
 | **Build** | Vite (frontend) + esbuild (server) |
 | **Typography** | Playfair Display (headings), Inter (body), JetBrains Mono (code) via Google Fonts |
 
@@ -352,6 +352,9 @@ server/
   db.ts                     ← Drizzle query helpers
   rawDb.ts                  ← mysql2 connection pool for non-Drizzle tables (tenant-scoped helpers included)
   sop-docs/                 ← 85 Standard Operating Procedures (Markdown)
+docs/
+  compliance-features.md    ← User guide: Compliance Audit Log, Scorecard, DPIA, SLA, Retention, Calendar
+  webhook-features.md       ← User guide: Webhook Subscriptions, Dashboard, Templates, Alerting, Retry
   training/                 ← Training curriculum (50 modules, 46 assignments, quiz bank)
   encryption.ts             ← AES-256-GCM field-level encryption for executive PII
   emailNotifications.ts     ← SMTP email delivery with HTML templates
@@ -1060,12 +1063,15 @@ CMD ["node", "dist/index.js"]
 - Webhook Rate Limiting — Per-webhook configurable max deliveries per minute with automatic skip and rate_limited status logging
 - Calendar Event Notes — Per-user notes on calendar events with save/edit/retrieve via dedicated database table
 - Compliance Health Summary — Aggregated compliance health score (SLA 40%, DPIA 30%, integrity 30%) with trend direction and category breakdowns
+- Dashboard Presets per Role — Admin-configurable default widget layouts per role (analyst/manager/admin/user) with save, push-to-all, and reset; personal layouts take priority over presets
+- Webhook Delivery Retry UI — Manual retry button on failed deliveries in webhook history with loading state and toast feedback; rate-limited deliveries show amber status
+- UI/UX Refinements — Skeleton loading states on Webhook Dashboard, Compliance Calendar, and Scorecard panel; improved empty states with illustrations and CTAs; enhanced PDF export with report ID, watermark, and generation timestamp
+- User Documentation — Comprehensive guides at docs/compliance-features.md and docs/webhook-features.md covering all compliance and webhook features with step-by-step instructions
 
 ### Planned
 
 - **Global Search** — Unified search bar across cases, RAZOR entries, IoC history, KQL queries, and feeds
 - **Scheduled Threat Digest** — Auto-generated daily/weekly threat intelligence digest via email
-- **Dashboard Presets per Role** — Configurable default dashboard views for analysts vs managers
 - **Chart.js Visualisations in Reports** — WoW trend charts in weekly and monthly reports
 - **Mobile App** — React Native companion app for field analysts
 - **SSO Providers** — SAML 2.0 and OpenID Connect for enterprise SSO

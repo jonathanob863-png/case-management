@@ -215,8 +215,23 @@ export default function ComplianceCalendar() {
           {/* Calendar Grid */}
           <div className="lg:col-span-3">
             {isLoading ? (
-              <div className="flex items-center justify-center h-96 text-slate-500">
-                <div className="animate-spin w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full" />
+              <div className="bg-slate-900/50 rounded-xl border border-slate-800 overflow-hidden">
+                {/* Skeleton day headers */}
+                <div className="grid grid-cols-7 border-b border-slate-800">
+                  {DAY_NAMES.map(d => (
+                    <div key={d} className="text-center text-xs font-medium text-slate-500 py-2 uppercase tracking-wider">{d}</div>
+                  ))}
+                </div>
+                {/* Skeleton cells */}
+                <div className="grid grid-cols-7">
+                  {[...Array(42)].map((_, i) => (
+                    <div key={i} className="min-h-[80px] border-b border-r border-slate-800/50 p-2 animate-pulse">
+                      <div className="h-3 bg-slate-800 rounded w-6 mb-2" />
+                      {i % 5 === 0 && <div className="h-2 bg-slate-800/50 rounded w-16 mb-1" />}
+                      {i % 7 === 2 && <div className="h-2 bg-slate-800/50 rounded w-12" />}
+                    </div>
+                  ))}
+                </div>
               </div>
             ) : (
               <div className="bg-slate-900/50 rounded-xl border border-slate-800 overflow-hidden">

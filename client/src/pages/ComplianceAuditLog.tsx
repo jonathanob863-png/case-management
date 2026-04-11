@@ -16,7 +16,7 @@ import {
   AlertTriangle, CheckCircle2, Info, XCircle, Loader2,
   CalendarDays, Settings, Archive, RotateCcw, ExternalLink,
   Mail, Trash2, Eye, Calendar, Webhook, FileBarChart2,
-  Plus, ToggleLeft, ToggleRight, Send, History, Pencil,
+  Plus, ToggleLeft, ToggleRight, Send, History, Pencil, RefreshCw,
 } from "lucide-react";
 import { Link } from "wouter";
 import { toast } from "sonner";
@@ -1241,9 +1241,12 @@ function WebhookManagementPanel({ isAdmin }: { isAdmin: boolean }) {
                         <div className="space-y-1 max-h-48 overflow-y-auto">
                           {(deliveriesQuery.data || []).map((d: any) => (
                             <div key={d.id} className="flex items-center gap-2 text-xs p-1.5 rounded bg-muted/30">
-                              <span className={`w-2 h-2 rounded-full ${d.status === "delivered" ? "bg-emerald-500" : "bg-red-500"}`} />
+                              <span className={`w-2 h-2 rounded-full ${d.status === "delivered" ? "bg-emerald-500" : d.status === "rate_limited" ? "bg-amber-500" : "bg-red-500"}`} />
                               <span className="font-mono">{d.eventType}</span>
                               <span className="text-muted-foreground">HTTP {d.httpStatus || "N/A"}</span>
+                              {d.status === "failed" && (
+                                <RetryDeliveryButton deliveryId={d.id} onRetried={() => deliveriesQuery.refetch()} />
+                              )}
                               <span className="ml-auto text-muted-foreground">{d.createdAt ? new Date(d.createdAt).toLocaleString() : ""}</span>
                             </div>
                           ))}
@@ -1456,12 +1459,19 @@ function ComplianceScorecardPanel() {
     ];
     intLines.forEach((line, i) => doc.text(line, col3X + 8, colY + 22 + i * 7));
 
-    // Footer
+    // Footer with report ID and timestamp
+    const reportId = `RPT-${Date.now().toString(36).toUpperCase()}`;
+    const genTime = new Date().toLocaleString();
     doc.setFontSize(7);
     doc.setTextColor(100, 116, 139);
-    doc.text("TriveraCore Compliance Scorecard \u2014 Confidential", w / 2, h - 8, { align: "center" });
+    doc.text(`TriveraCore Compliance Scorecard \u2014 Confidential | Report ID: ${reportId} | Generated: ${genTime} | Page 1 of 1`, w / 2, h - 8, { align: "center" });
 
-    doc.save(`compliance-scorecard-${new Date().toISOString().slice(0, 10)}.pdf`);
+    // Watermark-style diagonal
+    doc.setFontSize(50);
+    doc.setTextColor(30, 41, 59);
+    doc.text("COMPLIANCE", w / 2, h / 2, { align: "center", angle: 30 });
+
+    doc.save(`compliance-scorecard-${new Date().toISOString().slice(0, 10)}-${reportId}.pdf`);
     toast.success("Scorecard PDF downloaded");
   };
 
@@ -1497,7 +1507,28 @@ function ComplianceScorecardPanel() {
       </div>
 
       {scorecardQuery.isLoading ? (
-        <div className="flex justify-center py-12"><Loader2 className="animate-spin text-muted-foreground" size={24} /></div>
+        <div className="space-y-4">
+          <Card className="overflow-hidden">
+            <CardContent className="p-6 text-center animate-pulse">
+              <div className="h-4 bg-muted rounded w-40 mx-auto mb-4" />
+              <div className="h-12 bg-muted rounded w-24 mx-auto mb-3" />
+              <div className="h-3 bg-muted/50 rounded w-56 mx-auto" />
+            </CardContent>
+          </Card>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[...Array(3)].map((_, i) => (
+              <Card key={i} className="animate-pulse">
+                <CardContent className="p-4">
+                  <div className="h-4 bg-muted rounded w-28 mb-3" />
+                  <div className="h-8 bg-muted rounded w-16 mb-2" />
+                  <div className="space-y-2">
+                    {[...Array(4)].map((_, j) => <div key={j} className="h-3 bg-muted/50 rounded w-full" />)}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
       ) : data ? (
         <>
           {/* Overall Score */}
@@ -1596,5 +1627,37 @@ function ComplianceScorecardPanel() {
         </>
       ) : null}
     </div>
+  );
+}
+
+
+// ── Retry Delivery Button ──────────────────────────────────────────────────
+function RetryDeliveryButton({ deliveryId, onRetried }: { deliveryId: number; onRetried: () => void }) {
+  const retryMut = trpc.aiTimeline.retryWebhookDelivery.useMutation({
+    onSuccess: (data) => {
+      if (data.success) {
+        toast.success(`Retry succeeded (HTTP ${data.httpStatus}, ${data.latencyMs}ms)`);
+      } else {
+        toast.error(`Retry failed (HTTP ${data.httpStatus || "timeout"})`);
+      }
+      onRetried();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  return (
+    <button
+      onClick={(e) => { e.stopPropagation(); retryMut.mutate({ deliveryId }); }}
+      disabled={retryMut.isPending}
+      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono bg-amber-900/30 text-amber-400 hover:bg-amber-900/50 transition-colors disabled:opacity-50"
+      title="Retry this failed delivery"
+    >
+      {retryMut.isPending ? (
+        <Loader2 size={10} className="animate-spin" />
+      ) : (
+        <RefreshCw size={10} />
+      )}
+      Retry
+    </button>
   );
 }

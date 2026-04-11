@@ -6,8 +6,11 @@
 import { useState, useEffect, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   DndContext,
   closestCenter,
@@ -30,7 +33,7 @@ import {
   CheckSquare, Users, BarChart2, Calendar, Clock, FileText,
   Shield, Zap, Star, Globe, AlertTriangle, Search, Radio,
   BookOpen, Activity, Map, Database, Cpu, TrendingUp, RefreshCw,
-  Settings, Lock, Bell, Award, ChevronRight
+  Settings, Lock, Bell, Award, ChevronRight, Crown, Upload, Undo2
 } from "lucide-react";
 import { Link } from "wouter";
 
@@ -184,7 +187,10 @@ function PreviewCard({ widget }: { widget: WidgetDef }) {
 
 // ── Main page ──────────────────────────────────────────────────────────────────
 export default function MyDashboard() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const utils = trpc.useUtils();
+  const [showPresetDialog, setShowPresetDialog] = useState(false);
 
   const { data: effectiveLayout, isLoading } = trpc.dashboardPresets.getEffectiveLayout.useQuery();
 
@@ -299,6 +305,17 @@ export default function MyDashboard() {
                 Unsaved changes
               </Badge>
             )}
+            {isAdmin && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowPresetDialog(true)}
+                className="text-amber-400 hover:text-amber-300 border border-amber-800/50 text-xs font-mono"
+              >
+                <Crown className="w-3.5 h-3.5 mr-1" />
+                Role Presets
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="sm"
@@ -401,6 +418,117 @@ export default function MyDashboard() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Admin Preset Management Dialog */}
+      {isAdmin && (
+        <Dialog open={showPresetDialog} onOpenChange={setShowPresetDialog}>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Crown className="w-5 h-5 text-amber-400" /> Role Dashboard Presets
+              </DialogTitle>
+            </DialogHeader>
+            <PresetManager currentLayout={layout} onClose={() => setShowPresetDialog(false)} />
+          </DialogContent>
+        </Dialog>
+      )}
+    </div>
+  );
+}
+
+// ── Admin Preset Manager ──────────────────────────────────────────────────────
+function PresetManager({ currentLayout, onClose }: { currentLayout: any[]; onClose: () => void }) {
+  const utils = trpc.useUtils();
+  const [selectedRole, setSelectedRole] = useState<string>("analyst");
+  const presetsQuery = trpc.dashboardPresets.listPresets.useQuery();
+  const saveMut = trpc.dashboardPresets.savePreset.useMutation({
+    onSuccess: () => { toast.success(`Preset saved for ${selectedRole}`); presetsQuery.refetch(); },
+    onError: (e) => toast.error(e.message),
+  });
+  const pushMut = trpc.dashboardPresets.pushToRole.useMutation({
+    onSuccess: (d) => { toast.success(`Pushed to ${d.usersUpdated} users`); },
+    onError: (e) => toast.error(e.message),
+  });
+  const resetMut = trpc.dashboardPresets.resetPreset.useMutation({
+    onSuccess: () => { toast.success(`Reset to built-in default`); presetsQuery.refetch(); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const roles = ["admin", "manager", "analyst", "user"];
+  const presetData = presetsQuery.data;
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">
+        Configure default dashboard layouts per role. Users without a personal layout will see their role's preset.
+      </p>
+
+      <div className="flex items-center gap-3">
+        <Select value={selectedRole} onValueChange={setSelectedRole}>
+          <SelectTrigger className="w-40">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {roles.map(r => (
+              <SelectItem key={r} value={r}>{r.charAt(0).toUpperCase() + r.slice(1)}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        {presetData && presetData[selectedRole] && (
+          <Badge variant="outline" className="text-xs font-mono">
+            {presetData[selectedRole].isDefault ? "Built-in default" : `Custom · ${presetData[selectedRole].layout?.filter((l: any) => l.enabled).length || 0} widgets`}
+          </Badge>
+        )}
+      </div>
+
+      {presetData && presetData[selectedRole] && (
+        <div className="bg-muted/30 rounded-lg p-3 max-h-48 overflow-y-auto">
+          <p className="text-xs font-mono text-muted-foreground mb-2">Active widgets in this preset:</p>
+          <div className="flex flex-wrap gap-1">
+            {(presetData[selectedRole].layout || []).filter((l: any) => l.enabled).map((l: any) => (
+              <Badge key={l.id} variant="secondary" className="text-xs font-mono">{l.id}</Badge>
+            ))}
+          </div>
+          {!presetData[selectedRole].isDefault && presetData[selectedRole].updatedBy && (
+            <p className="text-xs text-muted-foreground mt-2 font-mono">
+              Last updated by {presetData[selectedRole].updatedBy} · {presetData[selectedRole].updatedAt ? new Date(presetData[selectedRole].updatedAt).toLocaleDateString() : ""}
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
+        <Button
+          size="sm"
+          onClick={() => saveMut.mutate({ role: selectedRole as any, layout: currentLayout })}
+          disabled={saveMut.isPending}
+          className="bg-blue-600 hover:bg-blue-500 text-xs font-mono"
+        >
+          <Upload className="w-3.5 h-3.5 mr-1" />
+          {saveMut.isPending ? "Saving..." : "Save Current Layout as Preset"}
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => pushMut.mutate({ role: selectedRole as any })}
+          disabled={pushMut.isPending}
+          className="text-xs font-mono"
+        >
+          <Users className="w-3.5 h-3.5 mr-1" />
+          {pushMut.isPending ? "Pushing..." : "Push to All " + selectedRole.charAt(0).toUpperCase() + selectedRole.slice(1) + "s"}
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => resetMut.mutate({ role: selectedRole as any })}
+          disabled={resetMut.isPending}
+          className="text-xs font-mono text-red-400 hover:text-red-300"
+        >
+          <Undo2 className="w-3.5 h-3.5 mr-1" />
+          Reset to Default
+        </Button>
       </div>
     </div>
   );

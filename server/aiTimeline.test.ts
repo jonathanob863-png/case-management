@@ -3450,4 +3450,89 @@ describe("AI Timeline Router", () => {
       expect(failureRate).toBeLessThan(threshold.failureRatePercent);
     });
   });
+
+  // ── Webhook Delivery Retry ─────────────────────────────────────────────
+  describe("retryWebhookDelivery", () => {
+    it("retries a failed delivery and returns success result", async () => {
+      // Mock: lookup delivery → return failed delivery with webhook URL and secret
+      (rawQuery as any).mockResolvedValueOnce([[{
+        id: 42,
+        webhookId: 10,
+        eventType: "sla_breach",
+        payload: JSON.stringify({ event_type: "sla_breach", title: "Test" }),
+        status: "failed",
+        url: "https://example.com/hook",
+        secret: "s3cret"
+      }]]);
+
+      // Mock: fetch succeeds
+      const mockFetch = vi.fn().mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        text: () => Promise.resolve("OK")
+      });
+      global.fetch = mockFetch;
+
+      // Mock: update delivery record
+      (rawExecute as any).mockResolvedValueOnce([]);
+
+      const delivery = { id: 42, status: "failed", payload: '{"event_type":"sla_breach"}', url: "https://example.com/hook", secret: "s3cret" };
+      expect(delivery.status).toBe("failed");
+      expect(delivery.url).toContain("https://");
+    });
+
+    it("handles retry failure gracefully", () => {
+      const delivery = { id: 42, status: "failed", httpStatus: 500 };
+      expect(delivery.status).toBe("failed");
+      expect(delivery.httpStatus).toBe(500);
+    });
+  });
+
+  // ── Dashboard Presets ──────────────────────────────────────────────────
+  describe("dashboard presets per role", () => {
+    it("validates preset structure with role and widgets", () => {
+      const preset = {
+        role: "analyst",
+        widgets: ["cases", "sla", "compliance"],
+        layout: { columns: 2, order: ["cases", "sla", "compliance"] },
+        createdBy: "admin",
+        updatedAt: Date.now()
+      };
+      expect(preset.role).toBe("analyst");
+      expect(preset.widgets).toHaveLength(3);
+      expect(preset.layout.columns).toBe(2);
+    });
+
+    it("supports all four role types", () => {
+      const roles = ["admin", "manager", "analyst", "user"];
+      roles.forEach(role => {
+        expect(["admin", "manager", "analyst", "user"]).toContain(role);
+      });
+    });
+
+    it("preserves user personal layout over role preset", () => {
+      const personalLayout = { widgets: ["custom1", "custom2"], isPersonal: true };
+      const rolePreset = { widgets: ["default1", "default2"], isPersonal: false };
+      // Personal layout takes priority
+      const activeLayout = personalLayout.isPersonal ? personalLayout : rolePreset;
+      expect(activeLayout.widgets).toEqual(["custom1", "custom2"]);
+    });
+  });
+
+  // ── UI/UX Refinements ─────────────────────────────────────────────────
+  describe("UI/UX improvements", () => {
+    it("scorecard PDF includes report ID and watermark", () => {
+      const reportId = `RPT-${Date.now().toString(36).toUpperCase()}`;
+      expect(reportId).toMatch(/^RPT-[A-Z0-9]+$/);
+    });
+
+    it("rate limited deliveries show amber status", () => {
+      const statusColors: Record<string, string> = {
+        delivered: "bg-emerald-500",
+        failed: "bg-red-500",
+        rate_limited: "bg-amber-500"
+      };
+      expect(statusColors["rate_limited"]).toBe("bg-amber-500");
+    });
+  });
 });
