@@ -2857,6 +2857,7 @@ export const appRouter = router({
   workspaceIntegrations: workspaceIntegrationsRouter,
   serviceRequests: serviceRequestsRouter,
   lms: lmsRouter,
+  compliance: complianceRouter,
   complianceWorkspace: complianceWorkspaceRouter,
   customDashboard: customDashboardRouter,
   entityGraph: entityGraphRouter,

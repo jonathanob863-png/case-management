@@ -841,17 +841,14 @@ export type InsertCryptoReport = typeof cryptoReports.$inferInsert;
 export const isoAudits = mysqlTable("iso_audits", {
   id: int("id").autoincrement().primaryKey(),
   tenantId: int("tenantId").notNull().default(1),
-  name: varchar("name", { length: 512 }).notNull(),
-  standard: mysqlEnum("standard", ["ISO 27001", "ISO 27009", "DORA", "GDPR", "Combined"]).notNull(),
-  auditType: mysqlEnum("auditType", ["Internal", "External", "Surveillance", "Certification", "Gap Assessment"]).notNull(),
-  status: mysqlEnum("status", ["Planned", "In Progress", "Complete", "Cancelled"]).default("Planned").notNull(),
-  scheduledDate: timestamp("scheduledDate"),
-  completedDate: timestamp("completedDate"),
-  leadAuditor: varchar("leadAuditor", { length: 256 }),
+  title: varchar("title", { length: 255 }).notNull(),
+  standard: varchar("standard", { length: 100 }).default("ISO 27001"),
   scope: text("scope"),
-  notes: text("notes"),
+  status: mysqlEnum("status", ["planned", "in_progress", "completed", "overdue"]).default("planned").notNull(),
+  auditDate: date("auditDate"),
+  auditor: varchar("auditor", { length: 255 }),
+  findings: int("findings").default(0),
   complianceScore: float("complianceScore"),
-  createdBy: int("createdBy"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   deletedAt: timestamp("deletedAt"),
@@ -863,20 +860,21 @@ export const isoFindings = mysqlTable("iso_findings", {
   id: int("id").autoincrement().primaryKey(),
   tenantId: int("tenantId").notNull().default(1),
   auditId: int("auditId").notNull(),
-  controlDomain: varchar("controlDomain", { length: 256 }).notNull(),
-  controlRef: varchar("controlRef", { length: 64 }).notNull(),
-  controlTitle: varchar("controlTitle", { length: 512 }),
-  status: mysqlEnum("status", ["Compliant", "Partial", "Non-Compliant", "Not Applicable"]).notNull(),
-  riskRating: mysqlEnum("riskRating", ["Low", "Medium", "High", "Critical"]).default("Medium"),
-  findingNotes: text("findingNotes"),
-  evidence: text("evidence"),
-  evidenceUrl: varchar("evidenceUrl", { length: 1024 }),
-  evidenceKey: varchar("evidenceKey", { length: 512 }),
-  evidenceFileName: varchar("evidenceFileName", { length: 255 }),
-  standard: mysqlEnum("standard", ["ISO 27001", "ISO 27009", "DORA", "GDPR"]).notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  controlRef: varchar("controlRef", { length: 50 }),
+  controlTitle: varchar("controlTitle", { length: 255 }),
+  owner: varchar("owner", { length: 255 }),
+  dueDate: date("dueDate"),
+  evidenceUrl: text("evidenceUrl"),
+  evidenceKey: text("evidenceKey"),
+  standard: mysqlEnum("standard", ["ISO 27001", "ISO 27009", "DORA", "GDPR", "NIST", "SOX", "ITIL"]),
+  title: varchar("title", { length: 255 }),
+  description: text("description"),
+  severity: mysqlEnum("severity", ["minor", "major", "critical"]),
+  status: mysqlEnum("status", ["open", "in_progress", "closed"]),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
   deletedAt: timestamp("deletedAt"),
+  evidenceFileName: varchar("evidenceFileName", { length: 255 }),
 });
 export type IsoFinding = typeof isoFindings.$inferSelect;
 export type InsertIsoFinding = typeof isoFindings.$inferInsert;
@@ -885,22 +883,25 @@ export const isoCorrectiveActions = mysqlTable("iso_corrective_actions", {
   id: int("id").autoincrement().primaryKey(),
   tenantId: int("tenantId").notNull().default(1),
   findingId: int("findingId"),
-  auditId: int("auditId").notNull(),
-  description: text("description").notNull(),
+  title: varchar("title", { length: 255 }),
+  description: text("description"),
+  assignee: varchar("assignee", { length: 255 }),
+  dueDate: date("dueDate"),
+  status: mysqlEnum("status", ["open", "in_progress", "completed", "overdue"]),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+  deletedAt: timestamp("deletedAt"),
   rootCause: text("rootCause"),
   actionOwner: varchar("actionOwner", { length: 256 }),
   targetDate: timestamp("targetDate"),
   closedDate: timestamp("closedDate"),
-  status: mysqlEnum("status", ["Open", "In Progress", "Pending Verification", "Closed", "Overdue"]).default("Open").notNull(),
-  priority: mysqlEnum("priority", ["Low", "Medium", "High", "Critical"]).default("Medium"),
+  priority: mysqlEnum("priority", ["Low", "Medium", "High", "Critical"]),
   evidence: text("evidence"),
+  standard: mysqlEnum("standard", ["ISO 27001", "ISO 27009", "DORA", "GDPR"]),
+  auditId: int("auditId"),
   evidenceUrl: varchar("evidenceUrl", { length: 1024 }),
   evidenceKey: varchar("evidenceKey", { length: 512 }),
   evidenceFileName: varchar("evidenceFileName", { length: 255 }),
-  standard: mysqlEnum("standard", ["ISO 27001", "ISO 27009", "DORA", "GDPR"]).notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-  deletedAt: timestamp("deletedAt"),
 });
 export type IsoCorrectiveAction = typeof isoCorrectiveActions.$inferSelect;
 export type InsertIsoCorrectiveAction = typeof isoCorrectiveActions.$inferInsert;
@@ -908,17 +909,19 @@ export type InsertIsoCorrectiveAction = typeof isoCorrectiveActions.$inferInsert
 export const doraControls = mysqlTable("dora_controls", {
   id: int("id").autoincrement().primaryKey(),
   tenantId: int("tenantId").notNull().default(1),
-  articleRef: varchar("articleRef", { length: 64 }).notNull(),
-  articleTitle: varchar("articleTitle", { length: 512 }).notNull(),
-  requirement: text("requirement").notNull(),
-  status: mysqlEnum("status", ["Compliant", "Partial", "Non-Compliant", "In Progress", "Not Applicable"]).default("In Progress").notNull(),
+  articleRef: varchar("articleRef", { length: 20 }),
+  title: varchar("title", { length: 255 }),
+  chapter: varchar("chapter", { length: 100 }),
+  requirement: text("requirement"),
+  status: mysqlEnum("status", ["Compliant", "Partial", "Non-Compliant", "Not Applicable", "In Progress"]).default("In Progress"),
+  maturityLevel: varchar("maturityLevel", { length: 50 }),
   evidence: text("evidence"),
-  owner: varchar("owner", { length: 256 }),
+  owner: varchar("owner", { length: 100 }),
+  notes: text("notes"),
   lastReviewed: timestamp("lastReviewed"),
   nextReview: timestamp("nextReview"),
-  notes: text("notes"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
 });
 export type DoraControl = typeof doraControls.$inferSelect;
 export type InsertDoraControl = typeof doraControls.$inferInsert;
@@ -2726,3 +2729,241 @@ export const evidenceChain = mysqlTable("evidence_chain", {
   deletedAt: timestamp("deletedAt"),
 });
 export type EvidenceChainEntry = typeof evidenceChain.$inferSelect;
+
+
+// ─── AI TIMELINE — COMPLIANCE & DPIA TABLES ──────────────────────────────────
+
+export const subjectAlerts = mysqlTable("subject_alerts", {
+  id: int("id").primaryKey().autoincrement(),
+  subjectName: varchar("subjectName", { length: 255 }).notNull(),
+  incidentCount: int("incidentCount").default(0),
+  threshold: int("threshold").default(3),
+  alertLevel: varchar("alertLevel", { length: 64 }).default("warning"),
+  acknowledged: tinyint("acknowledged").default(0),
+  acknowledgedById: int("acknowledgedById"),
+  acknowledgedByName: varchar("acknowledgedByName", { length: 255 }),
+  acknowledgedAt: timestamp("acknowledgedAt"),
+  notificationSent: tinyint("notificationSent").default(0),
+  incidentIds: text("incidentIds"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  slaBreachedAt: timestamp("slaBreachedAt"),
+});
+
+export const dpiaApprovals = mysqlTable("dpia_approvals", {
+  id: int("id").primaryKey().autoincrement(),
+  dpiaId: int("dpiaId").notNull(),
+  approverRole: varchar("approverRole", { length: 64 }).notNull(),
+  approverName: varchar("approverName", { length: 255 }),
+  approverId: varchar("approverId", { length: 128 }),
+  status: mysqlEnum("status", ["pending", "approved", "rejected", "deferred"]).default("pending"),
+  comments: text("comments"),
+  decidedAt: timestamp("decidedAt"),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const dpiaTemplateVersions = mysqlTable("dpia_template_versions", {
+  id: int("id").primaryKey().autoincrement(),
+  templateId: varchar("templateId", { length: 128 }).notNull(),
+  version: int("version").default(1),
+  name: varchar("name", { length: 256 }).notNull(),
+  changeSummary: text("changeSummary"),
+  snapshotJson: text("snapshotJson"),
+  createdById: int("createdById"),
+  createdByName: varchar("createdByName", { length: 256 }),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const dpiaCustomTemplates = mysqlTable("dpia_custom_templates", {
+  id: int("id").primaryKey().autoincrement(),
+  templateId: varchar("templateId", { length: 128 }).notNull(),
+  name: varchar("name", { length: 256 }).notNull(),
+  icon: varchar("icon", { length: 64 }).default("shield"),
+  riskLevel: mysqlEnum("riskLevel", ["high", "medium", "low"]).default("medium"),
+  projectName: varchar("projectName", { length: 512 }).notNull(),
+  processingDescription: text("processingDescription").notNull(),
+  dataControllerName: varchar("dataControllerName", { length: 256 }).default(""),
+  dpoName: varchar("dpoName", { length: 256 }).default(""),
+  dpoEmail: varchar("dpoEmail", { length: 256 }).default(""),
+  description: text("description"),
+  createdById: int("createdById"),
+  createdByName: varchar("createdByName", { length: 256 }),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+});
+
+export const evidenceChainAudit = mysqlTable("evidence_chain_audit", {
+  id: int("id").primaryKey().autoincrement(),
+  evidenceChainId: int("evidenceChainId").notNull(),
+  action: mysqlEnum("action", [
+    "registered", "accessed", "modified", "exported", "verified", "purged", "deleted",
+    "consent_given", "consent_withdrawn",
+  ]).notNull(),
+  actorId: varchar("actorId", { length: 128 }).notNull(),
+  actorName: varchar("actorName", { length: 255 }),
+  details: text("details"),
+  ipAddress: varchar("ipAddress", { length: 45 }),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const alertSlaConfig = mysqlTable("alert_sla_config", {
+  id: int("id").primaryKey().autoincrement(),
+  configJson: text("configJson").notNull(),
+  updatedById: varchar("updatedById", { length: 255 }),
+  updatedByName: varchar("updatedByName", { length: 255 }),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const timelineComparisons = mysqlTable("timeline_comparisons", {
+  id: int("id").primaryKey().autoincrement(),
+  name: varchar("name", { length: 256 }).notNull(),
+  subjectIds: text("subjectIds").notNull(),
+  createdById: varchar("createdById", { length: 128 }),
+  createdByName: varchar("createdByName", { length: 255 }),
+  snapshotJson: text("snapshotJson"),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const biometricConsent = mysqlTable("biometric_consent", {
+  id: int("id").primaryKey().autoincrement(),
+  userId: varchar("userId", { length: 128 }).notNull(),
+  userName: varchar("userName", { length: 255 }),
+  consentType: mysqlEnum("consentType", [
+    "facial_recognition", "biometric_categorization", "emotion_recognition",
+  ]).notNull(),
+  consentGiven: tinyint("consentGiven").default(0),
+  lawfulBasis: varchar("lawfulBasis", { length: 64 }),
+  dpiaCompleted: tinyint("dpiaCompleted").default(0),
+  dpiaReference: varchar("dpiaReference", { length: 255 }),
+  region: varchar("region", { length: 32 }).default("EU_EEA"),
+  purpose: text("purpose"),
+  withdrawnAt: timestamp("withdrawnAt"),
+  expiresAt: timestamp("expiresAt"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+});
+
+export const integrityCheckRuns = mysqlTable("integrity_check_runs", {
+  id: int("id").primaryKey().autoincrement(),
+  runType: mysqlEnum("runType", ["manual", "scheduled"]).default("manual"),
+  totalChecked: int("totalChecked").default(0),
+  passed: int("passed").default(0),
+  failed: int("failed").default(0),
+  missingHash: int("missingHash").default(0),
+  tamperedIds: text("tamperedIds"),
+  triggeredBy: varchar("triggeredBy", { length: 256 }).default("system"),
+  completedAt: timestamp("completedAt").defaultNow(),
+  notificationSent: tinyint("notificationSent").default(0),
+});
+
+export const integrityCheckConfig = mysqlTable("integrity_check_config", {
+  id: int("id").primaryKey().autoincrement(),
+  enabled: tinyint("enabled").default(1),
+  cronHour: int("cronHour").default(2),
+  cronMinute: int("cronMinute").default(0),
+  lastRunAt: timestamp("lastRunAt"),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+});
+
+export const complianceDigestConfig = mysqlTable("compliance_digest_config", {
+  id: int("id").primaryKey().autoincrement(),
+  enabled: tinyint("enabled").default(0),
+  frequency: varchar("frequency", { length: 20 }).default("weekly"),
+  lastSentAt: timestamp("lastSentAt"),
+  configJson: text("configJson"),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+});
+
+export const complianceRetentionConfig = mysqlTable("compliance_retention_config", {
+  id: int("id").primaryKey().autoincrement(),
+  enabled: tinyint("enabled").default(0),
+  retentionDays: int("retentionDays").default(90),
+  autoArchive: tinyint("autoArchive").default(1),
+  lastRunAt: timestamp("lastRunAt"),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+});
+
+export const complianceAuditArchive = mysqlTable("compliance_audit_archive", {
+  id: int("id").primaryKey().autoincrement(),
+  originalId: varchar("originalId", { length: 100 }).notNull(),
+  eventType: varchar("eventType", { length: 50 }).notNull(),
+  severity: varchar("severity", { length: 20 }).notNull(),
+  title: varchar("title", { length: 500 }).notNull(),
+  description: text("description"),
+  actor: varchar("actor", { length: 200 }),
+  eventTimestamp: timestamp("eventTimestamp").notNull(),
+  metadata: text("metadata"),
+  archivedAt: timestamp("archivedAt").defaultNow(),
+  archivedBy: varchar("archivedBy", { length: 200 }).default("System"),
+});
+
+export const complianceCalendarReminders = mysqlTable("compliance_calendar_reminders", {
+  id: int("id").primaryKey().autoincrement(),
+  eventType: varchar("eventType", { length: 50 }).notNull(),
+  eventId: varchar("eventId", { length: 100 }),
+  eventTitle: varchar("eventTitle", { length: 255 }).notNull(),
+  eventDate: timestamp("eventDate").notNull(),
+  reminderDays: int("reminderDays").default(1),
+  email: varchar("email", { length: 255 }),
+  sent: tinyint("sent").default(0),
+  sentAt: timestamp("sentAt"),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+// ─── COMPLIANCE WEBHOOKS ────────────────────────────────────────────────────
+export const complianceWebhooks = mysqlTable("compliance_webhooks", {
+  id: int("id").primaryKey().autoincrement(),
+  name: varchar("name", { length: 255 }),
+  url: varchar("url", { length: 1024 }),
+  secret: varchar("secret", { length: 512 }),
+  eventTypes: json("eventTypes"),
+  enabled: tinyint("enabled"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+  payloadConfig: json("payloadConfig"),
+});
+export type ComplianceWebhook = typeof complianceWebhooks.$inferSelect;
+export type InsertComplianceWebhook = typeof complianceWebhooks.$inferInsert;
+
+export const complianceWebhookDeliveries = mysqlTable("compliance_webhook_deliveries", {
+  id: int("id").primaryKey().autoincrement(),
+  webhookId: int("webhookId"),
+  eventType: varchar("eventType", { length: 100 }),
+  status: varchar("status", { length: 20 }),
+  httpStatus: int("httpStatus"),
+  responseBody: text("responseBody"),
+  payload: json("payload"),
+  deliveredAt: timestamp("deliveredAt"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  retryCount: int("retryCount").default(0),
+  nextRetryAt: timestamp("nextRetryAt"),
+  maxRetries: int("maxRetries").default(3),
+});
+export type ComplianceWebhookDelivery = typeof complianceWebhookDeliveries.$inferSelect;
+export type InsertComplianceWebhookDelivery = typeof complianceWebhookDeliveries.$inferInsert;
+
+export const complianceWebhookAlerts = mysqlTable("compliance_webhook_alerts", {
+  id: int("id").primaryKey().autoincrement(),
+  webhookId: int("webhookId"),
+  failureRate: decimal("failureRate", { precision: 5, scale: 2 }),
+  threshold: decimal("threshold", { precision: 5, scale: 2 }),
+  windowMinutes: int("windowMinutes"),
+  totalDeliveries: int("totalDeliveries"),
+  failedDeliveries: int("failedDeliveries"),
+  acknowledged: tinyint("acknowledged").default(0),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+export type ComplianceWebhookAlert = typeof complianceWebhookAlerts.$inferSelect;
+export type InsertComplianceWebhookAlert = typeof complianceWebhookAlerts.$inferInsert;
+
+// ─── COMPLIANCE CALENDAR NOTES ──────────────────────────────────────────────
+export const complianceCalendarNotes = mysqlTable("compliance_calendar_notes", {
+  id: int("id").primaryKey().autoincrement(),
+  noteDate: date("noteDate"),
+  content: text("content"),
+  author: varchar("author", { length: 255 }),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+});
+export type ComplianceCalendarNote = typeof complianceCalendarNotes.$inferSelect;
+export type InsertComplianceCalendarNote = typeof complianceCalendarNotes.$inferInsert;

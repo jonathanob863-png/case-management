@@ -3431,3 +3431,24 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Write tests for razor router: 21 tests (razor.test.ts) — OSINT feed, watchlist, shift briefs, dashboard stats, globe, monitors, sentinel, searches
 - [x] Write tests for hub + high-traffic routers: 18 tests (hub.test.ts) — hub metrics, SOPs, training, certificates, escalation, admin, auth, leads, monitoring, ORP, POI, IR
 - [x] Total: 32 test files, 702 tests, all passing
+
+## Test Coverage Expansion & aiTimeline Drizzle Migration Batch 2 (Apr 11 2026)
+### Drizzle ORM Migration — aiTimeline batch 2
+- [x] Add 4 new tables to drizzle/schema.ts (complianceWebhooks, complianceWebhookDeliveries, complianceWebhookAlerts, complianceCalendarNotes)
+- [x] Fix isoAudits/isoFindings/isoCorrectiveActions schema to match actual DB columns
+- [x] Fix doraControls schema to match actual DB columns (title/chapter instead of articleTitle)
+- [x] Create gdpr_controls table in DB
+- [x] Register missing compliance router in appRouter
+- [x] Migrate aiTimeline webhook CRUD procedures to Drizzle (list/create/update/delete/test webhooks)
+- [x] Migrate aiTimeline webhook delivery/alert procedures to Drizzle (getDeliveries, alertHistory, acknowledge)
+- [x] Migrate aiTimeline calendar notes/reminders to Drizzle (list/save/delete notes, list/create/delete reminders)
+- [x] Fix isoAudit router: upsertDoraControl uses title instead of articleTitle
+- [ ] Migrate aiTimeline DPIA CRUD procedures to Drizzle (deferred — DPIA tables already use Drizzle)
+### Test Coverage Expansion
+- [x] Fix batch test file: corrected 18 failing tests (wrong procedure paths, missing inputs, unregistered routers)
+- [x] Fix finInvestigations router name (was financialInvestigations in tests)
+- [x] Fix caseWorkflow nested sub-router paths (templates.list, analystQueue.allCases, reviews.queue)
+- [x] Fix digitalFootprint/scorecardMetrics procedure names (removed non-existent procedures)
+- [x] Total: 34 test files, 783 tests, all passing
+- [ ] Write tests for aiTimeline router (evidence, DPIA, compliance, webhooks)
+- [ ] Write tests for additional routers (execIntel, monitoring, schedule, etc.)

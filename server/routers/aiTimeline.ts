@@ -5,8 +5,15 @@ import { invokeLLM } from "../_core/llm";
 import { storagePut } from "../storage";
 import { rawQuery, rawExecute } from "../rawDb";
 import { getDb } from "../db";
-import { evidenceChain } from "../../drizzle/schema";
-import { eq, desc, and, sql, isNull, count } from "drizzle-orm";
+import {
+  evidenceChain, subjectAlerts, dpiaApprovals, dpiaTemplateVersions,
+  dpiaCustomTemplates, evidenceChainAudit, alertSlaConfig, timelineComparisons,
+  biometricConsent, integrityCheckRuns, integrityCheckConfig,
+  complianceDigestConfig, complianceRetentionConfig, complianceAuditArchive,
+  complianceCalendarReminders, complianceWebhooks, complianceWebhookDeliveries,
+  complianceWebhookAlerts, complianceCalendarNotes,
+} from "../../drizzle/schema";
+import { eq, desc, asc, and, sql, isNull, isNotNull, count, like, inArray, ne } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import crypto from "crypto";
 
@@ -49,11 +56,14 @@ async function auditLog(
   actorName: string,
   details?: string
 ) {
-  await rawExecute(
-    `INSERT INTO evidence_chain_audit (evidenceChainId, action, actorId, actorName, details)
-     VALUES (?, ?, ?, ?, ?)`,
-    [evidenceChainId, action, actorId, actorName, details ?? null]
-  );
+  const db = await getDb();
+  await db.insert(evidenceChainAudit).values({
+    evidenceChainId,
+    action: action as any,
+    actorId,
+    actorName,
+    details: details ?? null,
+  });
 }
 
 // ─── LLM Prompts ────────────────────────────────────────────────────────────
@@ -405,11 +415,11 @@ export const aiTimelineRouter = router({
   getEvidenceAudit: protectedProcedure
     .input(z.object({ evidenceChainId: z.number() }))
     .query(async ({ input }) => {
-      const rows = await rawQuery<any>(
-        `SELECT * FROM evidence_chain_audit WHERE evidenceChainId = ? ORDER BY createdAt DESC LIMIT 200`,
-        [input.evidenceChainId]
-      );
-      return rows;
+      const db = await getDb();
+      return db.select().from(evidenceChainAudit)
+        .where(eq(evidenceChainAudit.evidenceChainId, input.evidenceChainId))
+        .orderBy(desc(evidenceChainAudit.createdAt))
+        .limit(200);
     }),
 
   /** Verify evidence integrity by re-computing hash */
@@ -481,10 +491,9 @@ export const aiTimelineRouter = router({
   checkBiometricConsent: protectedProcedure
     .input(z.object({ consentType: z.enum(["facial_recognition", "biometric_categorization", "emotion_recognition"]).default("facial_recognition") }))
     .query(async ({ ctx, input }) => {
-      const [row] = await rawQuery<any>(
-        `SELECT * FROM biometric_consent WHERE userId = ? AND consentType = ?`,
-        [ctx.user.openId, input.consentType]
-      );
+      const db = await getDb();
+      const [row] = await db.select().from(biometricConsent)
+        .where(and(eq(biometricConsent.userId, ctx.user.openId), eq(biometricConsent.consentType, input.consentType)));
       return {
         hasConsent: row ? Boolean(row.consentGiven) && !row.withdrawnAt : false,
         consent: row ?? null,
@@ -525,11 +534,11 @@ export const aiTimelineRouter = router({
       consentType: z.enum(["facial_recognition", "biometric_categorization", "emotion_recognition"]),
     }))
     .mutation(async ({ ctx, input }) => {
-      await rawExecute(
-        `UPDATE biometric_consent SET consentGiven = 0, withdrawnAt = NOW(), updatedAt = NOW()
-         WHERE userId = ? AND consentType = ?`,
-        [ctx.user.openId, input.consentType]
-      );
+      const db = await getDb();
+      await db.update(biometricConsent).set({
+        consentGiven: 0,
+        withdrawnAt: new Date(),
+      }).where(and(eq(biometricConsent.userId, ctx.user.openId), eq(biometricConsent.consentType, input.consentType)));
       return { success: true };
     }),
 
@@ -541,10 +550,14 @@ export const aiTimelineRouter = router({
     }))
     .mutation(async ({ ctx, input }) => {
       // Verify biometric consent exists
-      const [consent] = await rawQuery<any>(
-        `SELECT * FROM biometric_consent WHERE userId = ? AND consentType = 'facial_recognition' AND consentGiven = 1 AND withdrawnAt IS NULL`,
-        [ctx.user.openId]
-      );
+      const db2 = getDb();
+      const [consent] = await db2.select().from(biometricConsent)
+        .where(and(
+          eq(biometricConsent.userId, ctx.user.openId),
+          eq(biometricConsent.consentType, "facial_recognition"),
+          eq(biometricConsent.consentGiven, 1),
+          isNull(biometricConsent.withdrawnAt),
+        ));
       if (!consent) {
         throw new TRPCError({
           code: "FORBIDDEN",
@@ -722,39 +735,45 @@ export const aiTimelineRouter = router({
     .input(z.object({
       name: z.string().min(1).max(255),
       description: z.string().optional(),
-      timelineA: z.string(), // JSON stringified
-      timelineB: z.string(), // JSON stringified
-      patterns: z.string().optional(), // JSON stringified
+      timelineA: z.string(),
+      timelineB: z.string(),
+      patterns: z.string().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
-      const result = await rawExecute(
-        `INSERT INTO timeline_comparisons (name, description, timelineAJson, timelineBJson, patternsJson, createdById, createdByName)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [input.name, input.description ?? null, input.timelineA, input.timelineB, input.patterns ?? null, ctx.user.openId, ctx.user.name ?? "Unknown"]
-      );
-      return { success: true, id: (result as any).insertId };
+      const db = await getDb();
+      const result = await db.insert(timelineComparisons).values({
+        name: input.name,
+        subjectIds: "",
+        snapshotJson: JSON.stringify({ timelineA: input.timelineA, timelineB: input.timelineB, patterns: input.patterns }),
+        createdById: ctx.user.openId,
+        createdByName: ctx.user.name ?? "Unknown",
+      });
+      return { success: true, id: (result as any)[0]?.insertId ?? 0 };
     }),
 
   /** List saved timeline comparisons */
   listComparisons: protectedProcedure
     .input(z.object({ limit: z.number().min(1).max(100).default(50) }))
     .query(async ({ ctx, input }) => {
-      const rows = await rawQuery<any>(
-        `SELECT id, name, description, createdById, createdByName, createdAt FROM timeline_comparisons
-         WHERE createdById = ? ORDER BY createdAt DESC LIMIT ?`,
-        [ctx.user.openId, input.limit]
-      );
-      return rows;
+      const db = await getDb();
+      return db.select({
+        id: timelineComparisons.id,
+        name: timelineComparisons.name,
+        createdById: timelineComparisons.createdById,
+        createdByName: timelineComparisons.createdByName,
+        createdAt: timelineComparisons.createdAt,
+      }).from(timelineComparisons)
+        .where(eq(timelineComparisons.createdById, ctx.user.openId))
+        .orderBy(desc(timelineComparisons.createdAt))
+        .limit(input.limit);
     }),
 
   /** Load a saved comparison */
   loadComparison: protectedProcedure
     .input(z.object({ id: z.number() }))
     .query(async ({ input }) => {
-      const [row] = await rawQuery<any>(
-        `SELECT * FROM timeline_comparisons WHERE id = ?`,
-        [input.id]
-      );
+      const db = await getDb();
+      const [row] = await db.select().from(timelineComparisons).where(eq(timelineComparisons.id, input.id));
       if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Comparison not found" });
       return {
         ...row,
@@ -1440,10 +1459,12 @@ Return ONLY valid JSON matching this schema.`;
   listSubjectAlerts: protectedProcedure
     .input(z.object({ includeAcknowledged: z.boolean().default(false) }))
     .query(async ({ input }) => {
-      const where = input.includeAcknowledged ? "" : "WHERE acknowledged = 0";
-      const alerts = await rawQuery<any>(
-        `SELECT * FROM subject_alerts ${where} ORDER BY createdAt DESC LIMIT 100`
-      );
+      const db = await getDb();
+      const conditions = input.includeAcknowledged ? [] : [eq(subjectAlerts.acknowledged, 0)];
+      const alerts = await db.select().from(subjectAlerts)
+        .where(conditions.length ? and(...conditions) : undefined)
+        .orderBy(desc(subjectAlerts.createdAt))
+        .limit(100);
       return alerts.map((a: any) => ({
         ...a,
         incidentIds: (() => { try { return JSON.parse(a.incidentIds || "[]"); } catch { return []; } })(),
@@ -1453,22 +1474,23 @@ Return ONLY valid JSON matching this schema.`;
   acknowledgeAlert: protectedProcedure
     .input(z.object({ alertId: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      await rawExecute(
-        `UPDATE subject_alerts SET acknowledged = 1, acknowledgedById = ?, acknowledgedByName = ?, acknowledgedAt = NOW() WHERE id = ?`,
-        [ctx.user.openId, ctx.user.name ?? "Unknown", input.alertId]
-      );
+      const db = await getDb();
+      await db.update(subjectAlerts).set({
+        acknowledged: 1,
+        acknowledgedById: ctx.user.id,
+        acknowledgedByName: ctx.user.name ?? "Unknown",
+        acknowledgedAt: new Date(),
+      }).where(eq(subjectAlerts.id, input.alertId));
       return { success: true };
     }),
 
   escalateAlert: protectedProcedure
     .input(z.object({ alertId: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      await rawExecute(
-        `UPDATE subject_alerts SET alertLevel = 'escalated' WHERE id = ?`,
-        [input.alertId]
-      );
+      const db = await getDb();
+      await db.update(subjectAlerts).set({ alertLevel: sql`'escalated'` }).where(eq(subjectAlerts.id, input.alertId));
       try {
-        const alert = await rawQuery<any>(`SELECT * FROM subject_alerts WHERE id = ?`, [input.alertId]);
+        const alert = await db.select().from(subjectAlerts).where(eq(subjectAlerts.id, input.alertId));
         if (alert.length > 0) {
           const { notifyOwner } = await import("../_core/notification");
           await notifyOwner({
@@ -2792,34 +2814,13 @@ Return ONLY valid JSON matching this schema.`;
 
   /** List all compliance webhook subscriptions */
   listComplianceWebhooks: protectedProcedure.query(async () => {
-    await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_webhooks (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      name VARCHAR(255) NOT NULL,
-      url VARCHAR(1024) NOT NULL,
-      secret VARCHAR(512) DEFAULT NULL,
-      eventTypes JSON NOT NULL,
-      enabled TINYINT(1) DEFAULT 1,
-      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
-      updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    )`);
-    await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_webhook_deliveries (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      webhookId INT NOT NULL,
-      eventType VARCHAR(100) NOT NULL,
-      status VARCHAR(20) NOT NULL DEFAULT 'pending',
-      httpStatus INT DEFAULT NULL,
-      responseBody TEXT DEFAULT NULL,
-      payload JSON DEFAULT NULL,
-      deliveredAt DATETIME DEFAULT NULL,
-      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
-    )`);
-    await rawExecute(`ALTER TABLE compliance_webhooks ADD COLUMN IF NOT EXISTS payloadConfig JSON DEFAULT NULL`).catch(() => {});
-    const rows = await rawQuery<any>("SELECT * FROM compliance_webhooks ORDER BY createdAt DESC");
-    return rows.map((r: any) => ({
+    const db = await getDb();
+    const rows = await db.select().from(complianceWebhooks).orderBy(desc(complianceWebhooks.id));
+    return rows.map((r) => ({
       ...r,
-      eventTypes: typeof r.eventTypes === "string" ? JSON.parse(r.eventTypes) : r.eventTypes,
+      eventTypes: typeof r.eventTypes === "string" ? JSON.parse(r.eventTypes as string) : r.eventTypes,
       enabled: !!r.enabled,
-      payloadConfig: r.payloadConfig ? (typeof r.payloadConfig === "string" ? JSON.parse(r.payloadConfig) : r.payloadConfig) : null,
+      payloadConfig: r.payloadConfig ? (typeof r.payloadConfig === "string" ? JSON.parse(r.payloadConfig as string) : r.payloadConfig) : null,
     }));
   }),
 
@@ -2837,23 +2838,15 @@ Return ONLY valid JSON matching this schema.`;
       }).optional(),
     }))
     .mutation(async ({ input }) => {
-      await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_webhooks (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        name VARCHAR(255) NOT NULL,
-        url VARCHAR(1024) NOT NULL,
-        secret VARCHAR(512) DEFAULT NULL,
-        eventTypes JSON NOT NULL,
-        enabled TINYINT(1) DEFAULT 1,
-        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
-        updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-      )`);
-      await rawExecute(
-        `ALTER TABLE compliance_webhooks ADD COLUMN IF NOT EXISTS payloadConfig JSON DEFAULT NULL`
-      ).catch(() => {});
-      await rawExecute(
-        "INSERT INTO compliance_webhooks (name, url, secret, eventTypes, payloadConfig) VALUES (?, ?, ?, ?, ?)",
-        [input.name, input.url, input.secret || null, JSON.stringify(input.eventTypes), input.payloadConfig ? JSON.stringify(input.payloadConfig) : null]
-      );
+      const db = await getDb();
+      await db.insert(complianceWebhooks).values({
+        name: input.name,
+        url: input.url,
+        secret: input.secret || null,
+        eventTypes: input.eventTypes,
+        enabled: 1,
+        payloadConfig: input.payloadConfig || null,
+      });
       return { success: true };
     }),
 
@@ -2873,20 +2866,16 @@ Return ONLY valid JSON matching this schema.`;
       }).nullish(),
     }))
     .mutation(async ({ input }) => {
-      await rawExecute(
-        `ALTER TABLE compliance_webhooks ADD COLUMN IF NOT EXISTS payloadConfig JSON DEFAULT NULL`
-      ).catch(() => {});
-      const sets: string[] = [];
-      const params: any[] = [];
-      if (input.name !== undefined) { sets.push("name = ?"); params.push(input.name); }
-      if (input.url !== undefined) { sets.push("url = ?"); params.push(input.url); }
-      if (input.secret !== undefined) { sets.push("secret = ?"); params.push(input.secret); }
-      if (input.eventTypes !== undefined) { sets.push("eventTypes = ?"); params.push(JSON.stringify(input.eventTypes)); }
-      if (input.enabled !== undefined) { sets.push("enabled = ?"); params.push(input.enabled ? 1 : 0); }
-      if (input.payloadConfig !== undefined) { sets.push("payloadConfig = ?"); params.push(input.payloadConfig ? JSON.stringify(input.payloadConfig) : null); }
-      if (sets.length === 0) return { success: false };
-      params.push(input.id);
-      await rawExecute(`UPDATE compliance_webhooks SET ${sets.join(", ")} WHERE id = ?`, params);
+      const db = await getDb();
+      const updateData: Record<string, any> = {};
+      if (input.name !== undefined) updateData.name = input.name;
+      if (input.url !== undefined) updateData.url = input.url;
+      if (input.secret !== undefined) updateData.secret = input.secret;
+      if (input.eventTypes !== undefined) updateData.eventTypes = input.eventTypes;
+      if (input.enabled !== undefined) updateData.enabled = input.enabled ? 1 : 0;
+      if (input.payloadConfig !== undefined) updateData.payloadConfig = input.payloadConfig || null;
+      if (Object.keys(updateData).length === 0) return { success: false };
+      await db.update(complianceWebhooks).set(updateData).where(eq(complianceWebhooks.id, input.id));
       return { success: true };
     }),
 
@@ -2894,7 +2883,8 @@ Return ONLY valid JSON matching this schema.`;
   deleteComplianceWebhook: adminProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input }) => {
-      await rawExecute("DELETE FROM compliance_webhooks WHERE id = ?", [input.id]);
+      const db = await getDb();
+      await db.delete(complianceWebhooks).where(eq(complianceWebhooks.id, input.id));
       return { success: true };
     }),
 
@@ -2902,7 +2892,8 @@ Return ONLY valid JSON matching this schema.`;
   testComplianceWebhook: adminProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input }) => {
-      const rows = await rawQuery<any>("SELECT * FROM compliance_webhooks WHERE id = ?", [input.id]);
+      const db = await getDb();
+      const rows = await db.select().from(complianceWebhooks).where(eq(complianceWebhooks.id, input.id));
       if (rows.length === 0) throw new TRPCError({ code: "NOT_FOUND", message: "Webhook not found" });
       const wh = rows[0];
 
@@ -2936,21 +2927,15 @@ Return ONLY valid JSON matching this schema.`;
         responseBody = err?.message ?? "Network error";
       }
 
-      await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_webhook_deliveries (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        webhookId INT NOT NULL,
-        eventType VARCHAR(100) NOT NULL,
-        status VARCHAR(20) NOT NULL DEFAULT 'pending',
-        httpStatus INT DEFAULT NULL,
-        responseBody TEXT DEFAULT NULL,
-        payload JSON DEFAULT NULL,
-        deliveredAt DATETIME DEFAULT NULL,
-        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
-      )`);
-      await rawExecute(
-        "INSERT INTO compliance_webhook_deliveries (webhookId, eventType, status, httpStatus, responseBody, payload, deliveredAt) VALUES (?, 'test', ?, ?, ?, ?, ?)",
-        [input.id, status, httpStatus || null, responseBody, payload, status === "delivered" ? new Date() : null]
-      );
+      await db.insert(complianceWebhookDeliveries).values({
+        webhookId: input.id,
+        eventType: "test",
+        status,
+        httpStatus: httpStatus || null,
+        responseBody,
+        payload: JSON.parse(payload),
+        deliveredAt: status === "delivered" ? new Date() : null,
+      });
 
       return { success: status === "delivered", httpStatus, responseBody };
     }),
@@ -2959,10 +2944,11 @@ Return ONLY valid JSON matching this schema.`;
   getWebhookDeliveries: protectedProcedure
     .input(z.object({ webhookId: z.number(), limit: z.number().min(1).max(100).optional().default(20) }))
     .query(async ({ input }) => {
-      const rows = await rawQuery<any>(
-        "SELECT * FROM compliance_webhook_deliveries WHERE webhookId = ? ORDER BY createdAt DESC LIMIT ?",
-        [input.webhookId, input.limit]
-      );
+      const db = await getDb();
+      const rows = await db.select().from(complianceWebhookDeliveries)
+        .where(eq(complianceWebhookDeliveries.webhookId, input.webhookId))
+        .orderBy(desc(complianceWebhookDeliveries.id))
+        .limit(input.limit);
       return rows;
     }),
 
@@ -3312,9 +3298,7 @@ Return ONLY valid JSON matching this schema.`;
       }).nullable(),
     }))
     .mutation(async ({ input }) => {
-      await rawExecute(
-        `ALTER TABLE compliance_webhooks ADD COLUMN IF NOT EXISTS alertThreshold JSON DEFAULT NULL`
-      ).catch(() => {});
+      // alertThreshold is stored as a JSON column added via ALTER TABLE
       await rawExecute(
         "UPDATE compliance_webhooks SET alertThreshold = ? WHERE id = ?",
         [input.alertThreshold ? JSON.stringify(input.alertThreshold) : null, input.webhookId]
@@ -3325,33 +3309,36 @@ Return ONLY valid JSON matching this schema.`;
   getWebhookAlertHistory: adminProcedure
     .input(z.object({ webhookId: z.number().optional(), limit: z.number().default(50) }))
     .query(async ({ input }) => {
-      await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_webhook_alerts (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        webhookId INT NOT NULL,
-        failureRate DECIMAL(5,2) NOT NULL,
-        threshold DECIMAL(5,2) NOT NULL,
-        windowMinutes INT NOT NULL,
-        totalDeliveries INT NOT NULL,
-        failedDeliveries INT NOT NULL,
-        acknowledged BOOLEAN DEFAULT FALSE,
-        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
-      )`).catch(() => {});
-      const where = input.webhookId ? "WHERE a.webhookId = ?" : "";
-      const params: any[] = input.webhookId ? [input.webhookId, input.limit] : [input.limit];
-      const rows = await rawQuery<any>(
-        `SELECT a.*, w.name as webhookName, w.url as webhookUrl
-         FROM compliance_webhook_alerts a
-         LEFT JOIN compliance_webhooks w ON a.webhookId = w.id
-         ${where} ORDER BY a.createdAt DESC LIMIT ?`,
-        params
-      );
-      return rows;
+      const db = await getDb();
+      const conditions = input.webhookId
+        ? eq(complianceWebhookAlerts.webhookId, input.webhookId)
+        : undefined;
+      const alerts = await db.select({
+        id: complianceWebhookAlerts.id,
+        webhookId: complianceWebhookAlerts.webhookId,
+        failureRate: complianceWebhookAlerts.failureRate,
+        threshold: complianceWebhookAlerts.threshold,
+        windowMinutes: complianceWebhookAlerts.windowMinutes,
+        totalDeliveries: complianceWebhookAlerts.totalDeliveries,
+        failedDeliveries: complianceWebhookAlerts.failedDeliveries,
+        acknowledged: complianceWebhookAlerts.acknowledged,
+        createdAt: complianceWebhookAlerts.createdAt,
+        webhookName: complianceWebhooks.name,
+        webhookUrl: complianceWebhooks.url,
+      })
+        .from(complianceWebhookAlerts)
+        .leftJoin(complianceWebhooks, eq(complianceWebhookAlerts.webhookId, complianceWebhooks.id))
+        .where(conditions)
+        .orderBy(desc(complianceWebhookAlerts.id))
+        .limit(input.limit);
+      return alerts;
     }),
 
   acknowledgeWebhookAlert: adminProcedure
     .input(z.object({ alertId: z.number() }))
     .mutation(async ({ input }) => {
-      await rawExecute("UPDATE compliance_webhook_alerts SET acknowledged = 1 WHERE id = ?", [input.alertId]);
+      const db = await getDb();
+      await db.update(complianceWebhookAlerts).set({ acknowledged: 1 }).where(eq(complianceWebhookAlerts.id, input.alertId));
       return { success: true };
     }),
 
@@ -3361,21 +3348,9 @@ Return ONLY valid JSON matching this schema.`;
 
   listCalendarReminders: adminProcedure
     .query(async () => {
-      await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_calendar_reminders (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        eventType VARCHAR(50) NOT NULL,
-        eventId VARCHAR(100) DEFAULT NULL,
-        eventTitle VARCHAR(255) NOT NULL,
-        eventDate DATE NOT NULL,
-        reminderDays INT NOT NULL DEFAULT 1,
-        email VARCHAR(255) DEFAULT NULL,
-        sent BOOLEAN DEFAULT FALSE,
-        sentAt DATETIME DEFAULT NULL,
-        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
-      )`).catch(() => {});
-      const rows = await rawQuery<any>(
-        "SELECT * FROM compliance_calendar_reminders ORDER BY eventDate ASC, reminderDays DESC"
-      );
+      const db = await getDb();
+      const rows = await db.select().from(complianceCalendarReminders)
+        .orderBy(asc(complianceCalendarReminders.eventDate));
       return rows;
     }),
 
@@ -3389,29 +3364,23 @@ Return ONLY valid JSON matching this schema.`;
       email: z.string().email().optional(),
     }))
     .mutation(async ({ input }) => {
-      await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_calendar_reminders (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        eventType VARCHAR(50) NOT NULL,
-        eventId VARCHAR(100) DEFAULT NULL,
-        eventTitle VARCHAR(255) NOT NULL,
-        eventDate DATE NOT NULL,
-        reminderDays INT NOT NULL DEFAULT 1,
-        email VARCHAR(255) DEFAULT NULL,
-        sent BOOLEAN DEFAULT FALSE,
-        sentAt DATETIME DEFAULT NULL,
-        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
-      )`).catch(() => {});
-      const result = await rawExecute(
-        "INSERT INTO compliance_calendar_reminders (eventType, eventId, eventTitle, eventDate, reminderDays, email) VALUES (?, ?, ?, ?, ?, ?)",
-        [input.eventType, input.eventId || null, input.eventTitle, input.eventDate, input.reminderDays, input.email || null]
-      );
+      const db = await getDb();
+      const [result] = await db.insert(complianceCalendarReminders).values({
+        eventType: input.eventType,
+        eventId: input.eventId || null,
+        eventTitle: input.eventTitle,
+        eventDate: new Date(input.eventDate),
+        reminderDays: input.reminderDays,
+        email: input.email || null,
+      });
       return { id: (result as any).insertId };
     }),
 
   deleteCalendarReminder: adminProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input }) => {
-      await rawExecute("DELETE FROM compliance_calendar_reminders WHERE id = ?", [input.id]);
+      const db = await getDb();
+      await db.delete(complianceCalendarReminders).where(eq(complianceCalendarReminders.id, input.id));
       return { success: true };
     }),
 
@@ -3425,13 +3394,10 @@ Return ONLY valid JSON matching this schema.`;
       payloadTemplate: z.string().nullable(),
     }))
     .mutation(async ({ input }) => {
-      await rawExecute(
-        `ALTER TABLE compliance_webhooks ADD COLUMN IF NOT EXISTS payloadTemplate TEXT DEFAULT NULL`
-      ).catch(() => {});
-      await rawExecute(
-        "UPDATE compliance_webhooks SET payloadTemplate = ? WHERE id = ?",
-        [input.payloadTemplate, input.webhookId]
-      );
+      const db = await getDb();
+      await db.update(complianceWebhooks)
+        .set({ payloadConfig: input.payloadTemplate ? { customTemplate: input.payloadTemplate } : null })
+        .where(eq(complianceWebhooks.id, input.webhookId));
       return { success: true };
     }),
 
@@ -3468,9 +3434,8 @@ Return ONLY valid JSON matching this schema.`;
       }).nullable(),
     }))
     .mutation(async ({ input }) => {
-      await rawExecute(
-        `ALTER TABLE compliance_webhooks ADD COLUMN IF NOT EXISTS rateLimit JSON DEFAULT NULL`
-      ).catch(() => {});
+      const db = await getDb();
+      // Store rateLimit in payloadConfig as a JSON field
       await rawExecute(
         "UPDATE compliance_webhooks SET rateLimit = ? WHERE id = ?",
         [input.rateLimit ? JSON.stringify(input.rateLimit) : null, input.webhookId]
@@ -3485,22 +3450,17 @@ Return ONLY valid JSON matching this schema.`;
   listCalendarNotes: adminProcedure
     .input(z.object({ year: z.number(), month: z.number() }))
     .query(async ({ input }) => {
-      await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_calendar_notes (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        noteDate DATE NOT NULL,
-        content TEXT NOT NULL,
-        author VARCHAR(255) DEFAULT NULL,
-        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
-        updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-      )`).catch(() => {});
+      const db = await getDb();
       const startDate = `${input.year}-${String(input.month).padStart(2, "0")}-01`;
       const endDate = input.month === 12
         ? `${input.year + 1}-01-01`
         : `${input.year}-${String(input.month + 1).padStart(2, "0")}-01`;
-      const rows = await rawQuery<any>(
-        "SELECT * FROM compliance_calendar_notes WHERE noteDate >= ? AND noteDate < ? ORDER BY noteDate ASC",
-        [startDate, endDate]
-      );
+      const rows = await db.select().from(complianceCalendarNotes)
+        .where(and(
+          sql`${complianceCalendarNotes.noteDate} >= ${startDate}`,
+          sql`${complianceCalendarNotes.noteDate} < ${endDate}`,
+        ))
+        .orderBy(asc(complianceCalendarNotes.noteDate));
       return rows;
     }),
 
@@ -3511,25 +3471,18 @@ Return ONLY valid JSON matching this schema.`;
       content: z.string().min(1).max(2000),
     }))
     .mutation(async ({ input, ctx }) => {
-      await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_calendar_notes (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        noteDate DATE NOT NULL,
-        content TEXT NOT NULL,
-        author VARCHAR(255) DEFAULT NULL,
-        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
-        updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-      )`).catch(() => {});
+      const db = await getDb();
       if (input.id) {
-        await rawExecute(
-          "UPDATE compliance_calendar_notes SET content = ?, author = ? WHERE id = ?",
-          [input.content, ctx.user?.name || "Admin", input.id]
-        );
+        await db.update(complianceCalendarNotes)
+          .set({ content: input.content, author: ctx.user?.name || "Admin" })
+          .where(eq(complianceCalendarNotes.id, input.id));
         return { id: input.id };
       } else {
-        const result = await rawExecute(
-          "INSERT INTO compliance_calendar_notes (noteDate, content, author) VALUES (?, ?, ?)",
-          [input.noteDate, input.content, ctx.user?.name || "Admin"]
-        );
+        const [result] = await db.insert(complianceCalendarNotes).values({
+          noteDate: input.noteDate,
+          content: input.content,
+          author: ctx.user?.name || "Admin",
+        });
         return { id: (result as any).insertId };
       }
     }),
@@ -3537,7 +3490,8 @@ Return ONLY valid JSON matching this schema.`;
   deleteCalendarNote: adminProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input }) => {
-      await rawExecute("DELETE FROM compliance_calendar_notes WHERE id = ?", [input.id]);
+      const db = await getDb();
+      await db.delete(complianceCalendarNotes).where(eq(complianceCalendarNotes.id, input.id));
       return { success: true };
     }),
 

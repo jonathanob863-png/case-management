@@ -293,9 +293,11 @@ export const isoAuditRouter = router({
     .input(z.object({
       id: z.number().optional(),
       articleRef: z.string().max(1024),
-      articleTitle: z.string().max(1024),
+      title: z.string().max(1024),
+      chapter: z.string().max(1024).optional(),
       requirement: z.string().max(1024),
       status: z.enum(["Compliant", "Partial", "Non-Compliant", "In Progress", "Not Applicable"]),
+      maturityLevel: z.string().max(50).optional(),
       evidence: z.string().max(100000).optional(),
       owner: z.string().max(1024).optional(),
       notes: z.string().max(100000).optional(),
@@ -330,7 +332,7 @@ export const isoAuditRouter = router({
     .input(z.object({
       id: z.number().optional(),
       articleRef: z.string().max(1024),
-      articleTitle: z.string().max(1024),
+      title: z.string().max(1024),
       requirement: z.string().max(1024),
       status: z.enum(["Compliant", "Partial", "Non-Compliant", "In Progress", "Not Applicable"]),
       evidence: z.string().max(100000).optional(),
@@ -453,15 +455,15 @@ export const isoAuditRouter = router({
     if (existing.length > 0) return { seeded: false, message: "DORA controls already exist" };
 
     const doraArticles = [
-      { articleRef: "Art. 5-10", articleTitle: "ICT Risk Management Framework", requirement: "Establish and maintain a comprehensive ICT risk management framework including policies, procedures, and governance structures." },
-      { articleRef: "Art. 11", articleTitle: "ICT Business Continuity Management", requirement: "Implement ICT business continuity policies and plans to ensure continuity of critical functions during disruptions." },
-      { articleRef: "Art. 12", articleTitle: "ICT Response and Recovery Plans", requirement: "Develop and test response and recovery plans for ICT-related incidents, including communication procedures." },
-      { articleRef: "Art. 13", articleTitle: "ICT Learning and Evolving", requirement: "Establish mechanisms to learn from ICT incidents and continuously improve resilience capabilities." },
-      { articleRef: "Art. 17", articleTitle: "ICT-related Incident Management", requirement: "Implement an ICT-related incident management process to detect, manage, notify, and report incidents." },
-      { articleRef: "Art. 19", articleTitle: "Major ICT Incident Reporting", requirement: "Report major ICT-related incidents to competent authorities within prescribed timeframes (4h initial, 72h intermediate, 1 month final)." },
-      { articleRef: "Art. 24-27", articleTitle: "Digital Operational Resilience Testing", requirement: "Conduct regular DORA testing including vulnerability assessments, penetration tests, and threat-led penetration testing (TLPT) for significant entities." },
-      { articleRef: "Art. 28-44", articleTitle: "ICT Third-Party Risk Management", requirement: "Manage ICT third-party risks through due diligence, contractual arrangements, and ongoing monitoring of critical ICT service providers." },
-      { articleRef: "Art. 45-49", articleTitle: "Information Sharing", requirement: "Participate in cyber threat intelligence sharing arrangements to enhance collective resilience." },
+      { articleRef: "Art. 5-10", title: "ICT Risk Management Framework", requirement: "Establish and maintain a comprehensive ICT risk management framework including policies, procedures, and governance structures." },
+      { articleRef: "Art. 11", title: "ICT Business Continuity Management", requirement: "Implement ICT business continuity policies and plans to ensure continuity of critical functions during disruptions." },
+      { articleRef: "Art. 12", title: "ICT Response and Recovery Plans", requirement: "Develop and test response and recovery plans for ICT-related incidents, including communication procedures." },
+      { articleRef: "Art. 13", title: "ICT Learning and Evolving", requirement: "Establish mechanisms to learn from ICT incidents and continuously improve resilience capabilities." },
+      { articleRef: "Art. 17", title: "ICT-related Incident Management", requirement: "Implement an ICT-related incident management process to detect, manage, notify, and report incidents." },
+      { articleRef: "Art. 19", title: "Major ICT Incident Reporting", requirement: "Report major ICT-related incidents to competent authorities within prescribed timeframes (4h initial, 72h intermediate, 1 month final)." },
+      { articleRef: "Art. 24-27", title: "Digital Operational Resilience Testing", requirement: "Conduct regular DORA testing including vulnerability assessments, penetration tests, and threat-led penetration testing (TLPT) for significant entities." },
+      { articleRef: "Art. 28-44", title: "ICT Third-Party Risk Management", requirement: "Manage ICT third-party risks through due diligence, contractual arrangements, and ongoing monitoring of critical ICT service providers." },
+      { articleRef: "Art. 45-49", title: "Information Sharing", requirement: "Participate in cyber threat intelligence sharing arrangements to enhance collective resilience." },
     ];
 
     for (const article of doraArticles) {
@@ -581,16 +583,16 @@ export const isoAuditRouter = router({
     if (existing.length > 0) return { seeded: false, message: "GDPR controls already exist" };
 
     const gdprArticles = [
-      { articleRef: "Art. 5", articleTitle: "Principles of Data Processing", requirement: "Ensure data is processed lawfully, fairly, transparently, for specified purposes, minimised, accurate, retained appropriately, and with integrity and confidentiality." },
-      { articleRef: "Art. 6", articleTitle: "Lawful Basis for Processing", requirement: "Identify and document a valid lawful basis for every processing activity." },
-      { articleRef: "Art. 12-23", articleTitle: "Data Subject Rights", requirement: "Implement processes to handle data subject rights: access, rectification, erasure, restriction, portability, objection, and automated decision-making rights." },
-      { articleRef: "Art. 25", articleTitle: "Data Protection by Design and Default", requirement: "Implement data protection by design and by default in all systems and processes handling personal data." },
-      { articleRef: "Art. 28", articleTitle: "Data Processor Agreements", requirement: "Ensure all data processors have appropriate data processing agreements in place." },
-      { articleRef: "Art. 30", articleTitle: "Records of Processing Activities", requirement: "Maintain a comprehensive and up-to-date record of all processing activities (ROPA)." },
-      { articleRef: "Art. 32", articleTitle: "Security of Processing", requirement: "Implement appropriate technical and organisational measures to ensure security of personal data, including encryption, pseudonymisation, and access controls." },
-      { articleRef: "Art. 33-34", articleTitle: "Breach Notification", requirement: "Notify supervisory authority within 72 hours of becoming aware of a personal data breach likely to result in risk. Notify affected individuals for high-risk breaches." },
-      { articleRef: "Art. 35", articleTitle: "Data Protection Impact Assessment", requirement: "Conduct DPIAs for high-risk processing activities before commencing processing." },
-      { articleRef: "Art. 37-39", articleTitle: "Data Protection Officer", requirement: "Appoint a DPO where required and ensure they can fulfil their tasks independently." },
+      { articleRef: "Art. 5", title: "Principles of Data Processing", requirement: "Ensure data is processed lawfully, fairly, transparently, for specified purposes, minimised, accurate, retained appropriately, and with integrity and confidentiality." },
+      { articleRef: "Art. 6", title: "Lawful Basis for Processing", requirement: "Identify and document a valid lawful basis for every processing activity." },
+      { articleRef: "Art. 12-23", title: "Data Subject Rights", requirement: "Implement processes to handle data subject rights: access, rectification, erasure, restriction, portability, objection, and automated decision-making rights." },
+      { articleRef: "Art. 25", title: "Data Protection by Design and Default", requirement: "Implement data protection by design and by default in all systems and processes handling personal data." },
+      { articleRef: "Art. 28", title: "Data Processor Agreements", requirement: "Ensure all data processors have appropriate data processing agreements in place." },
+      { articleRef: "Art. 30", title: "Records of Processing Activities", requirement: "Maintain a comprehensive and up-to-date record of all processing activities (ROPA)." },
+      { articleRef: "Art. 32", title: "Security of Processing", requirement: "Implement appropriate technical and organisational measures to ensure security of personal data, including encryption, pseudonymisation, and access controls." },
+      { articleRef: "Art. 33-34", title: "Breach Notification", requirement: "Notify supervisory authority within 72 hours of becoming aware of a personal data breach likely to result in risk. Notify affected individuals for high-risk breaches." },
+      { articleRef: "Art. 35", title: "Data Protection Impact Assessment", requirement: "Conduct DPIAs for high-risk processing activities before commencing processing." },
+      { articleRef: "Art. 37-39", title: "Data Protection Officer", requirement: "Appoint a DPO where required and ensure they can fulfil their tasks independently." },
     ];
 
     for (const article of gdprArticles) {
