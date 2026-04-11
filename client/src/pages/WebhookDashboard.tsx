@@ -95,7 +95,7 @@ export default function WebhookDashboard() {
               ))}
             </div>
           </div>
-        ) : !data || (data.summary.total === 0 && data.webhooks.length === 0) ? (
+        ) : !data || (data.summary.total === 0 && data.perWebhook.length === 0) ? (
           <div className="text-center py-20">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-800 mb-4">
               <Webhook className="w-8 h-8 text-slate-500" />

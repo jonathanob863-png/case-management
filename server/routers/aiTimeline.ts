@@ -3396,7 +3396,7 @@ Return ONLY valid JSON matching this schema.`;
         sentAt DATETIME DEFAULT NULL,
         createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
       )`).catch(() => {});
-      const [result] = await rawExecute(
+      const result = await rawExecute(
         "INSERT INTO compliance_calendar_reminders (eventType, eventId, eventTitle, eventDate, reminderDays, email) VALUES (?, ?, ?, ?, ?, ?)",
         [input.eventType, input.eventId || null, input.eventTitle, input.eventDate, input.reminderDays, input.email || null]
       );
@@ -3439,7 +3439,7 @@ Return ONLY valid JSON matching this schema.`;
         title: z.string().default("Sample SLA Breach"),
         description: z.string().default("Subject exceeded 72-hour SLA threshold"),
         timestamp: z.string().optional(),
-      }).default({}),
+      }).default({ event_type: "sla_breach", severity: "high", title: "Sample SLA Breach", description: "Subject exceeded 72-hour SLA threshold" }),
     }))
     .mutation(async ({ input }) => {
       const rendered = renderPayloadTemplate(input.template, {
@@ -3521,7 +3521,7 @@ Return ONLY valid JSON matching this schema.`;
         );
         return { id: input.id };
       } else {
-        const [result] = await rawExecute(
+        const result = await rawExecute(
           "INSERT INTO compliance_calendar_notes (noteDate, content, author) VALUES (?, ?, ?)",
           [input.noteDate, input.content, ctx.user?.name || "Admin"]
         );
@@ -3728,6 +3728,108 @@ Return ONLY valid JSON matching this schema.`;
         }).join(","));
       }
       return { format: "csv", data: csvRows.join("\n"), count: deliveries.length, filename: `webhook-deliveries-${new Date().toISOString().slice(0,10)}.csv` };
+    }),
+
+  // ─── Activity Feed ─────────────────────────────────────────────────────
+  getActivityFeed: protectedProcedure
+    .input(z.object({
+      limit: z.number().min(1).max(100).default(30),
+      offset: z.number().min(0).default(0),
+      types: z.array(z.enum(["cases", "razor", "compliance", "reports", "system"])).optional(),
+    }).optional())
+    .query(async ({ input }) => {
+      const limit = input?.limit ?? 30;
+      const offset = input?.offset ?? 0;
+      const types = input?.types;
+
+      const feeds: Array<{ id: string; type: string; action: string; detail: string; userName: string; userEmail: string; timestamp: string; link?: string }> = [];
+
+      // Cases audit log
+      if (!types || types.includes("cases")) {
+        const caseRows = await rawQuery(
+          `SELECT id, action, detail, userName, userEmail, caseRef, createdAt FROM case_audit_log ORDER BY createdAt DESC LIMIT 50`
+        ) as any[];
+        for (const r of caseRows) {
+          feeds.push({
+            id: `case-${r.id}`,
+            type: "cases",
+            action: r.action || "Case action",
+            detail: r.detail || "",
+            userName: r.userName || "System",
+            userEmail: r.userEmail || "",
+            timestamp: r.createdAt ? new Date(r.createdAt).toISOString() : new Date().toISOString(),
+            link: r.caseRef ? `/cms/cases` : undefined,
+          });
+        }
+      }
+
+      // Monitoring audit log (RAZOR/monitoring)
+      if (!types || types.includes("razor")) {
+        const monRows = await rawQuery(
+          `SELECT id, action, detail, userName, userEmail, createdAt FROM monitoring_audit_log ORDER BY createdAt DESC LIMIT 50`
+        ) as any[];
+        for (const r of monRows) {
+          feeds.push({
+            id: `razor-${r.id}`,
+            type: "razor",
+            action: r.action || "Monitoring action",
+            detail: r.detail || "",
+            userName: r.userName || "System",
+            userEmail: r.userEmail || "",
+            timestamp: r.createdAt ? new Date(r.createdAt).toISOString() : new Date().toISOString(),
+            link: "/razor",
+          });
+        }
+      }
+
+      // Compliance events (from compliance_audit_events if exists, otherwise from timeline)
+      if (!types || types.includes("compliance")) {
+        try {
+          const compRows = await rawQuery(
+            `SELECT id, event_type, title, description, severity, created_at FROM ai_timeline_events WHERE category IN ('compliance','sla','dpia','integrity') ORDER BY created_at DESC LIMIT 50`
+          ) as any[];
+          for (const r of compRows) {
+            feeds.push({
+              id: `comp-${r.id}`,
+              type: "compliance",
+              action: r.event_type || r.title || "Compliance event",
+              detail: r.description || r.title || "",
+              userName: "Compliance System",
+              userEmail: "",
+              timestamp: r.created_at ? new Date(r.created_at).toISOString() : new Date().toISOString(),
+              link: "/compliance-audit-log",
+            });
+          }
+        } catch { /* table may not exist yet */ }
+      }
+
+      // Report exports
+      if (!types || types.includes("reports")) {
+        try {
+          const repRows = await rawQuery(
+            `SELECT id, reportType, reportTitle, exporterName, exporterEmail, exportedAt FROM report_exports ORDER BY exportedAt DESC LIMIT 50`
+          ) as any[];
+          for (const r of repRows) {
+            feeds.push({
+              id: `report-${r.id}`,
+              type: "reports",
+              action: `Exported ${r.reportType || "report"}`,
+              detail: r.reportTitle || "",
+              userName: r.exporterName || "Unknown",
+              userEmail: r.exporterEmail || "",
+              timestamp: r.exportedAt ? new Date(r.exportedAt).toISOString() : new Date().toISOString(),
+              link: "/reports",
+            });
+          }
+        } catch { /* table may not exist yet */ }
+      }
+
+      // Sort all feeds by timestamp descending
+      feeds.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
+      // Apply pagination
+      const paginated = feeds.slice(offset, offset + limit);
+      return { items: paginated, total: feeds.length, hasMore: offset + limit < feeds.length };
     }),
 });
 

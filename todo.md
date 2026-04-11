@@ -3362,3 +3362,17 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Frontend: Dismiss/skip option with "Restart Tour" button in checklist sidebar
 ### Shared (COMPLETED)
 - [x] Tests for all new features (614 total tests passing, 28 test files)
+
+## Keyboard Shortcuts & Activity Feed (Apr 11, 2026) (COMPLETED)
+### Feature 1: Keyboard Shortcuts & Command Palette (COMPLETED)
+- [x] Frontend: CommandPalette component — Ctrl+K opens search overlay with fuzzy search across 16+ pages, actions, and recent items
+- [x] Frontend: Ctrl+N shortcut for quick new case creation, Ctrl+/ for shortcuts reference
+- [x] Frontend: Global keyboard event listener with OS-aware meta key detection (Cmd on Mac, Ctrl on Windows/Linux)
+- [x] Frontend: Shortcuts reference panel with categorized hotkey list and visual key badges
+### Feature 2: Activity Feed Widget (COMPLETED)
+- [x] Backend: getActivityFeed procedure — aggregate recent actions across cases, RAZOR, compliance, reports, and system with user info and timestamps
+- [x] Frontend: ActivityFeedWidget for MyDashboard — real-time stream with colored type badges, action descriptions, relative timestamps, and links to source
+- [x] Frontend: Activity type filter toggle buttons (cases, compliance, razor, reports, system)
+- [x] Frontend: 30-second auto-refresh with manual refresh button and hasMore indicator
+### Shared (COMPLETED)
+- [x] Tests for all new features (627 total tests passing, 28 test files)

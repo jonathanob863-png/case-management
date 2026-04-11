@@ -85,6 +85,7 @@ const ALL_WIDGETS: WidgetDef[] = [
   { id: "compliance-calendar",  title: "Compliance Calendar",    description: "Monthly calendar view of DPIA reviews, SLA deadlines, integrity checks, and scheduled digests",                 icon: <Calendar className="w-5 h-5" />,     path: "/compliance-calendar",  category: "Compliance", color: "#6366f1" },
   { id: "webhook-dashboard",     title: "Webhook Dashboard",      description: "Monitor delivery performance, success rates, and latency across all compliance webhooks",                        icon: <Activity className="w-5 h-5" />,     path: "/webhook-dashboard",    category: "Compliance", color: "#10b981" },
   { id: "compliance-summary",     title: "Compliance Health",       description: "At-a-glance compliance health score combining SLA performance, DPIA completion, and evidence integrity",         icon: <Shield className="w-5 h-5" />,       path: "/compliance-audit-log", category: "Compliance", color: "#8b5cf6" },
+  { id: "activity-feed",           title: "Activity Feed",           description: "Real-time activity stream showing recent actions across all workspaces with user avatars and timestamps",         icon: <Activity className="w-5 h-5" />,     path: "/activity-log",         category: "Admin",      color: "var(--muted-foreground)" },
 ];
 
 const CATEGORIES = ["Intelligence", "Case Management", "Reports", "Tools", "Admin", "Compliance"];
@@ -420,6 +421,13 @@ export default function MyDashboard() {
         </div>
       </div>
 
+      {/* ── Activity Feed Widget ── */}
+      {sortedLayout.find(l => l.id === "activity-feed" && l.enabled) && (
+        <div className="max-w-6xl mx-auto mt-6">
+          <ActivityFeedWidget />
+        </div>
+      )}
+
       {/* Admin Preset Management Dialog */}
       {isAdmin && (
         <Dialog open={showPresetDialog} onOpenChange={setShowPresetDialog}>
@@ -530,6 +538,158 @@ function PresetManager({ currentLayout, onClose }: { currentLayout: any[]; onClo
           Reset to Default
         </Button>
       </div>
+    </div>
+  );
+}
+
+
+// ── Activity Feed Widget ──────────────────────────────────────────────────────
+const TYPE_CONFIG: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
+  cases: { label: "Cases", color: "#3b82f6", icon: <CheckSquare className="w-3.5 h-3.5" /> },
+  razor: { label: "RAZOR", color: "#ef4444", icon: <Radio className="w-3.5 h-3.5" /> },
+  compliance: { label: "Compliance", color: "#10b981", icon: <Shield className="w-3.5 h-3.5" /> },
+  reports: { label: "Reports", color: "#f59e0b", icon: <FileText className="w-3.5 h-3.5" /> },
+  system: { label: "System", color: "#8b5cf6", icon: <Settings className="w-3.5 h-3.5" /> },
+};
+
+function ActivityFeedWidget() {
+  const [activeFilter, setActiveFilter] = useState<string | null>(null);
+  const { data, isLoading, refetch } = trpc.aiTimeline.getActivityFeed.useQuery(
+    { limit: 20, types: activeFilter ? [activeFilter as any] : undefined },
+    { refetchInterval: 30000 }
+  );
+
+  const formatTime = (ts: string) => {
+    const d = new Date(ts);
+    const now = new Date();
+    const diffMs = now.getTime() - d.getTime();
+    const diffMin = Math.floor(diffMs / 60000);
+    if (diffMin < 1) return "Just now";
+    if (diffMin < 60) return `${diffMin}m ago`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr}h ago`;
+    const diffDay = Math.floor(diffHr / 24);
+    if (diffDay < 7) return `${diffDay}d ago`;
+    return d.toLocaleDateString();
+  };
+
+  const getInitials = (name: string) => {
+    return name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2);
+  };
+
+  return (
+    <div className="bg-background/50 border border-border rounded-xl p-4">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <Activity className="w-5 h-5 text-primary" />
+          <h2 className="text-sm font-bold text-foreground tracking-tight">Activity Feed</h2>
+          {data && (
+            <Badge className="bg-primary/10 text-primary border-none text-xs font-mono">
+              {data.total} events
+            </Badge>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          {/* Type filters */}
+          <div className="flex items-center gap-1">
+            {Object.entries(TYPE_CONFIG).map(([key, cfg]) => (
+              <button
+                key={key}
+                onClick={() => setActiveFilter(activeFilter === key ? null : key)}
+                className={`flex items-center gap-1 px-2 py-1 rounded text-[10px] font-mono transition-colors ${
+                  activeFilter === key
+                    ? "text-white"
+                    : "text-muted-foreground hover:text-foreground bg-muted/30"
+                }`}
+                style={activeFilter === key ? { background: cfg.color } : {}}
+              >
+                {cfg.icon}
+                {cfg.label}
+              </button>
+            ))}
+          </div>
+          <button onClick={() => refetch()} className="text-muted-foreground hover:text-foreground transition-colors">
+            <RefreshCw className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Feed list */}
+      {isLoading ? (
+        <div className="space-y-3">
+          {[1, 2, 3, 4, 5].map(i => (
+            <div key={i} className="flex items-start gap-3 animate-pulse">
+              <div className="w-8 h-8 rounded-full bg-muted shrink-0" />
+              <div className="flex-1 space-y-1.5">
+                <div className="h-3 bg-muted rounded w-2/3" />
+                <div className="h-2.5 bg-muted rounded w-1/2" />
+              </div>
+              <div className="h-2.5 bg-muted rounded w-12" />
+            </div>
+          ))}
+        </div>
+      ) : !data?.items.length ? (
+        <div className="text-center py-8 text-muted-foreground text-sm font-mono">
+          <Activity className="w-8 h-8 mx-auto mb-2 opacity-30" />
+          No recent activity found.
+        </div>
+      ) : (
+        <div className="space-y-1">
+          {data.items.map((item, i) => {
+            const cfg = TYPE_CONFIG[item.type] || TYPE_CONFIG.system;
+            return (
+              <div
+                key={item.id}
+                className={`flex items-start gap-3 py-2.5 px-2 rounded-lg hover:bg-muted/20 transition-colors ${
+                  i < data.items.length - 1 ? "border-b border-border/30" : ""
+                }`}
+              >
+                {/* Avatar */}
+                <div
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0"
+                  style={{ background: cfg.color + "22", color: cfg.color }}
+                >
+                  {item.userName ? getInitials(item.userName) : "SY"}
+                </div>
+
+                {/* Content */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-medium text-foreground">{item.userName || "System"}</span>
+                    <span
+                      className="text-[10px] px-1.5 py-0.5 rounded font-mono"
+                      style={{ background: cfg.color + "22", color: cfg.color }}
+                    >
+                      {cfg.label}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                    <span className="font-medium text-foreground/80">{item.action}</span>
+                    {item.detail && ` — ${item.detail}`}
+                  </p>
+                </div>
+
+                {/* Timestamp */}
+                <span className="text-[10px] text-muted-foreground font-mono shrink-0 pt-1">
+                  {formatTime(item.timestamp)}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Footer */}
+      {data && data.hasMore && (
+        <div className="mt-3 pt-3 border-t border-border text-center">
+          <Link href="/activity-log">
+            <button className="text-xs text-primary hover:text-primary/80 font-mono transition-colors">
+              View full activity log →
+            </button>
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

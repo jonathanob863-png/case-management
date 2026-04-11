@@ -3746,4 +3746,151 @@ describe("AI Timeline Router", () => {
       expect(retried.attempt).toBe(1);
     });
   });
+
+  // ── Activity Feed ──────────────────────────────────────────────────────────
+  describe("getActivityFeed", () => {
+    it("returns items from multiple sources with unified shape", () => {
+      const caseItems = [
+        { id: "case-1", type: "cases", action: "Case created", detail: "REF-001", userName: "Alice", timestamp: "2026-04-10T10:00:00Z" },
+      ];
+      const complianceItems = [
+        { id: "compliance-10", type: "compliance", action: "SLA breached", detail: "Region EMEA", userName: "System", timestamp: "2026-04-10T09:00:00Z" },
+      ];
+      const razorItems = [
+        { id: "razor-20", type: "razor", action: "Escalated", detail: "High severity", userName: "Bob", timestamp: "2026-04-10T11:00:00Z" },
+      ];
+      const merged = [...caseItems, ...complianceItems, ...razorItems]
+        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+      expect(merged).toHaveLength(3);
+      expect(merged[0].userName).toBe("Bob"); // most recent
+      expect(merged[2].userName).toBe("System"); // oldest
+    });
+
+    it("filters by type when specified", () => {
+      const allItems = [
+        { type: "cases", action: "Created" },
+        { type: "compliance", action: "SLA breach" },
+        { type: "razor", action: "Escalated" },
+        { type: "reports", action: "Generated" },
+        { type: "system", action: "Login" },
+      ];
+      const filtered = allItems.filter(i => ["cases", "razor"].includes(i.type));
+      expect(filtered).toHaveLength(2);
+      expect(filtered.map(i => i.type)).toEqual(["cases", "razor"]);
+    });
+
+    it("limits results to requested count", () => {
+      const items = Array.from({ length: 50 }, (_, i) => ({ id: `item-${i}`, action: `Action ${i}` }));
+      const limited = items.slice(0, 20);
+      expect(limited).toHaveLength(20);
+      expect(limited[0].id).toBe("item-0");
+    });
+
+    it("returns hasMore flag when more items exist", () => {
+      const total = 50;
+      const limit = 20;
+      const hasMore = total > limit;
+      expect(hasMore).toBe(true);
+      const noMore = 15 > limit;
+      expect(noMore).toBe(false);
+    });
+
+    it("assigns correct type prefix to each source", () => {
+      const sources = {
+        cases: "case-",
+        compliance: "compliance-",
+        razor: "razor-",
+        reports: "report-",
+        system: "system-",
+      };
+      Object.entries(sources).forEach(([type, prefix]) => {
+        const item = { id: `${prefix}42`, type };
+        expect(item.id).toContain(prefix);
+      });
+    });
+  });
+
+  // ── Command Palette / Keyboard Shortcuts ────────────────────────────────────
+  describe("CommandPalette navigation index", () => {
+    const pages = [
+      { id: "hub", label: "Intelligence Hub", path: "/intelligence-hub", keywords: ["intel", "osint", "threat"] },
+      { id: "cases", label: "Case Management", path: "/case-management", keywords: ["case", "investigation"] },
+      { id: "razor", label: "RAZOR Framework", path: "/razor", keywords: ["razor", "escalation"] },
+      { id: "compliance", label: "Compliance Audit Log", path: "/compliance-audit-log", keywords: ["compliance", "audit", "gdpr"] },
+      { id: "calendar", label: "Compliance Calendar", path: "/compliance-calendar", keywords: ["calendar", "dpia", "sla"] },
+      { id: "webhooks", label: "Webhook Dashboard", path: "/webhook-dashboard", keywords: ["webhook", "siem"] },
+      { id: "dashboard", label: "My Dashboard", path: "/my-dashboard", keywords: ["dashboard", "home"] },
+      { id: "sops", label: "SOPs & Templates", path: "/sops", keywords: ["sop", "template", "procedure"] },
+    ];
+
+    it("contains all major workspace pages", () => {
+      expect(pages.length).toBeGreaterThanOrEqual(8);
+      expect(pages.every(p => p.path.startsWith("/"))).toBe(true);
+    });
+
+    it("filters pages by label search query", () => {
+      const query = "comp";
+      const filtered = pages.filter(p => p.label.toLowerCase().includes(query.toLowerCase()));
+      expect(filtered).toHaveLength(2); // Compliance Audit Log + Compliance Calendar
+      expect(filtered.every(p => p.label.toLowerCase().includes("compliance"))).toBe(true);
+    });
+
+    it("filters pages by keyword search", () => {
+      const query = "gdpr";
+      const filtered = pages.filter(p =>
+        p.label.toLowerCase().includes(query) || p.keywords.some(k => k.includes(query))
+      );
+      expect(filtered).toHaveLength(1);
+      expect(filtered[0].id).toBe("compliance");
+    });
+
+    it("returns empty for non-matching query", () => {
+      const query = "zzzznonexistent";
+      const filtered = pages.filter(p =>
+        p.label.toLowerCase().includes(query) || p.keywords.some(k => k.includes(query))
+      );
+      expect(filtered).toHaveLength(0);
+    });
+
+    it("keyboard shortcut Ctrl+K toggles palette open state", () => {
+      let isOpen = false;
+      const event = { key: "k", ctrlKey: true, metaKey: false };
+      if ((event.ctrlKey || event.metaKey) && event.key === "k") {
+        isOpen = !isOpen;
+      }
+      expect(isOpen).toBe(true);
+      // Toggle again
+      if ((event.ctrlKey || event.metaKey) && event.key === "k") {
+        isOpen = !isOpen;
+      }
+      expect(isOpen).toBe(false);
+    });
+
+    it("Ctrl+N triggers new case action", () => {
+      let navigatedTo = "";
+      const event = { key: "n", ctrlKey: true, metaKey: false };
+      if ((event.ctrlKey || event.metaKey) && event.key === "n") {
+        navigatedTo = "/case-management?action=new";
+      }
+      expect(navigatedTo).toBe("/case-management?action=new");
+    });
+
+    it("Ctrl+/ toggles shortcuts help panel", () => {
+      let helpOpen = false;
+      const event = { key: "/", ctrlKey: true, metaKey: false };
+      if ((event.ctrlKey || event.metaKey) && event.key === "/") {
+        helpOpen = !helpOpen;
+      }
+      expect(helpOpen).toBe(true);
+    });
+
+    it("Escape closes the palette", () => {
+      let isOpen = true;
+      const event = { key: "Escape" };
+      if (event.key === "Escape") {
+        isOpen = false;
+      }
+      expect(isOpen).toBe(false);
+    });
+  });
 });

@@ -367,13 +367,13 @@ export default function ComplianceCalendar() {
 function CalendarNoteEditor({ eventId, eventTitle }: { eventId: string; eventTitle: string }) {
   const [editing, setEditing] = useState(false);
   const [note, setNote] = useState("");
-  const noteQuery = trpc.aiTimeline.getCalendarEventNote.useQuery({ eventId });
-  const saveNote = trpc.aiTimeline.saveCalendarEventNote.useMutation({
+  const noteQuery = trpc.aiTimeline.listCalendarNotes.useQuery({ year: new Date().getFullYear(), month: new Date().getMonth() + 1 });
+  const saveNote = trpc.aiTimeline.saveCalendarNote.useMutation({
     onSuccess: () => { toast.success("Note saved"); noteQuery.refetch(); setEditing(false); },
     onError: (e: any) => toast.error(e.message),
   });
 
-  const existingNote = noteQuery.data?.note;
+  const existingNote = (noteQuery.data as any[])?.find((n: any) => n.noteDate === eventId)?.content;
 
   return (
     <div className="mt-2 pt-2 border-t border-slate-700/50" onClick={(e) => e.stopPropagation()}>
@@ -400,7 +400,7 @@ function CalendarNoteEditor({ eventId, eventTitle }: { eventId: string; eventTit
           />
           <div className="flex gap-1.5 mt-1">
             <button
-              onClick={(e) => { e.stopPropagation(); saveNote.mutate({ eventId, note, eventTitle }); }}
+              onClick={(e) => { e.stopPropagation(); saveNote.mutate({ noteDate: eventId, content: note }); }}
               disabled={saveNote.isPending}
               className="px-2 py-0.5 rounded text-[10px] bg-indigo-600 text-white hover:bg-indigo-500 disabled:opacity-50"
             >

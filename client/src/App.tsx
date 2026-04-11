@@ -10,6 +10,7 @@ import { FloatingHelpBot } from "./components/FloatingHelpBot";
 import { AdminOnly, ManagerOnly } from "./components/RequireRole";
 import { lazy, Suspense } from "react";
 import OnboardingWizard from "./components/OnboardingWizard";
+import CommandPalette from "./components/CommandPalette";
 import { Loader2 } from "lucide-react";
 
 // ─── Page-level lazy imports ─────────────────────────────────────────────────
@@ -368,6 +369,7 @@ function AuthenticatedApp() {
         </Suspense>
       </RouteErrorBoundary>
       <OnboardingWizard />
+      <CommandPalette />
     </WorkspaceLayout>
   );
 }
