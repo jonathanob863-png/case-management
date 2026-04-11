@@ -4,6 +4,9 @@ import { protectedProcedure, adminProcedure, router } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import { storagePut } from "../storage";
 import { rawQuery, rawExecute } from "../rawDb";
+import { getDb } from "../db";
+import { evidenceChain } from "../../drizzle/schema";
+import { eq, desc, and, sql, isNull, count } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import crypto from "crypto";
 
@@ -374,27 +377,28 @@ export const aiTimelineRouter = router({
       offset: z.number().min(0).default(0),
     }))
     .query(async ({ ctx, input }) => {
-      const conditions = ["deletedAt IS NULL"];
-      const params: any[] = [];
-      if (input.caseId) { conditions.push("caseId = ?"); params.push(input.caseId); }
-      if (input.status) { conditions.push("status = ?"); params.push(input.status); }
-      const where = conditions.join(" AND ");
+      const db = await getDb();
+      if (!db) return { items: [], total: 0 };
+      const conditions: any[] = [isNull(evidenceChain.deletedAt)];
+      if (input.caseId) conditions.push(eq(evidenceChain.caseId, input.caseId));
+      if (input.status) conditions.push(eq(evidenceChain.status, input.status as any));
+      const whereClause = and(...conditions);
 
-      const rows = await rawQuery<any>(
-        `SELECT * FROM evidence_chain WHERE ${where} ORDER BY createdAt DESC LIMIT ? OFFSET ?`,
-        [...params, input.limit, input.offset]
-      );
-      const [countRow] = await rawQuery<any>(
-        `SELECT COUNT(*) as total FROM evidence_chain WHERE ${where}`,
-        params
-      );
+      const rows = await db.select().from(evidenceChain)
+        .where(whereClause)
+        .orderBy(desc(evidenceChain.createdAt))
+        .limit(input.limit)
+        .offset(input.offset);
+
+      const [countRow] = await db.select({ total: count() }).from(evidenceChain)
+        .where(whereClause);
 
       // Log access
       for (const row of rows) {
         await auditLog(row.id, "accessed", ctx.user.openId, ctx.user.name ?? "Unknown", "Listed in evidence chain view");
       }
 
-      return { items: rows, total: countRow?.total ?? 0 };
+      return { items: rows as any[], total: countRow?.total ?? 0 };
     }),
 
   /** Get evidence chain audit trail */
@@ -412,10 +416,10 @@ export const aiTimelineRouter = router({
   verifyEvidence: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ ctx, input }) => {
-      const [row] = await rawQuery<any>(
-        `SELECT * FROM evidence_chain WHERE id = ? AND deletedAt IS NULL`,
-        [input.id]
-      );
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+      const [row] = await db.select().from(evidenceChain)
+        .where(and(eq(evidenceChain.id, input.id), isNull(evidenceChain.deletedAt)));
       if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Evidence not found" });
 
       const hashInput = `${row.timestamp}|${row.cameraName ?? ""}|${row.description}|${row.fileUrl ?? ""}`;
@@ -432,10 +436,11 @@ export const aiTimelineRouter = router({
   deleteEvidence: protectedProcedure
     .input(z.object({ id: z.number(), reason: z.string().min(1) }))
     .mutation(async ({ ctx, input }) => {
-      await rawExecute(
-        "UPDATE evidence_chain SET deletedAt = NOW(), status = 'deleted' WHERE id = ?",
-        [input.id]
-      );
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+      await db.update(evidenceChain)
+        .set({ deletedAt: sql`NOW()`, status: "deleted" })
+        .where(eq(evidenceChain.id, input.id));
       await auditLog(input.id, "deleted", ctx.user.openId, ctx.user.name ?? "Unknown", input.reason);
       return { success: true };
     }),

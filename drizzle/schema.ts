@@ -1,5 +1,6 @@
 import {
-  int, mysqlEnum, mysqlTable, text, longtext, timestamp, varchar, boolean, json, float, date
+  int, mysqlEnum, mysqlTable, text, longtext, timestamp, varchar, boolean, json, float, date,
+  decimal, tinyint, bigint, index,
 } from "drizzle-orm/mysql-core";
 
 /**
@@ -2518,3 +2519,210 @@ export const whitepaperLeads = mysqlTable("whitepaper_leads", {
 });
 export type WhitepaperLead = typeof whitepaperLeads.$inferSelect;
 export type InsertWhitepaperLead = typeof whitepaperLeads.$inferInsert;
+
+
+// ─── Case Stage Transitions ──────────────────────────────────────────────────
+export const caseStageTransitions = mysqlTable("case_stage_transitions", {
+  id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
+  caseId: int("caseId").notNull(),
+  caseRef: varchar("caseRef", { length: 64 }),
+  fromStage: varchar("fromStage", { length: 64 }),
+  toStage: varchar("toStage", { length: 64 }).notNull(),
+  changedBy: varchar("changedBy", { length: 256 }),
+  changedByEmail: varchar("changedByEmail", { length: 320 }),
+  durationMinutes: int("durationMinutes"),
+  transitionedAt: timestamp("transitionedAt").defaultNow(),
+});
+export type CaseStageTransition = typeof caseStageTransitions.$inferSelect;
+
+// ─── Case Reports ────────────────────────────────────────────────────────────
+export const caseReports = mysqlTable("case_reports", {
+  id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
+  caseId: int("caseId").notNull(),
+  caseRef: varchar("caseRef", { length: 64 }).notNull(),
+  templateId: int("templateId"),
+  productName: varchar("productName", { length: 256 }),
+  title: varchar("title", { length: 512 }).notNull(),
+  status: mysqlEnum("status", ["draft", "in_progress", "pending_review", "revision_requested", "approved", "finalised"]).default("draft"),
+  sections: json("sections").notNull(),
+  analystId: int("analystId"),
+  analystName: varchar("analystName", { length: 256 }),
+  reviewerId: int("reviewerId"),
+  reviewerName: varchar("reviewerName", { length: 256 }),
+  reviewNotes: text("reviewNotes"),
+  reviewedAt: timestamp("reviewedAt"),
+  submittedAt: timestamp("submittedAt"),
+  finalisedAt: timestamp("finalisedAt"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+});
+export type CaseReport = typeof caseReports.$inferSelect;
+
+// ─── GDPR Retention Rules ────────────────────────────────────────────────────
+export const gdprRetentionRules = mysqlTable("gdpr_retention_rules", {
+  id: int("id").autoincrement().primaryKey(),
+  region: mysqlEnum("region", ["EU_EEA", "UK", "US", "APAC", "LATAM", "GLOBAL"]).notNull(),
+  recordType: mysqlEnum("record_type", ["orp", "ddrs", "monitoring", "case", "entity", "investigation", "other"]).notNull(),
+  lawfulBasis: mysqlEnum("lawful_basis", ["legitimate_interest", "legal_obligation", "vital_interests", "public_task", "consent", "contract"]).notNull(),
+  retentionDays: int("retention_days").notNull(),
+  legalReference: varchar("legal_reference", { length: 500 }),
+  notes: text("notes"),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
+});
+export type GdprRetentionRule = typeof gdprRetentionRules.$inferSelect;
+
+// ─── Corporate Lookups ───────────────────────────────────────────────────────
+export const corporateLookups = mysqlTable("corporate_lookups", {
+  id: int("id").autoincrement().primaryKey(),
+  companyName: varchar("company_name", { length: 500 }).notNull(),
+  jurisdiction: varchar("jurisdiction", { length: 100 }),
+  companyNumber: varchar("company_number", { length: 100 }),
+  profileJson: longtext("profile_json"),
+  lookedUpBy: varchar("looked_up_by", { length: 255 }),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+export type CorporateLookup = typeof corporateLookups.$inferSelect;
+
+// ─── Data Retention Flags ────────────────────────────────────────────────────
+export const dataRetentionFlags = mysqlTable("data_retention_flags", {
+  id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenant_id").notNull().default(1),
+  caseRef: varchar("case_ref", { length: 50 }).notNull(),
+  caseTitle: varchar("case_title", { length: 500 }),
+  region: varchar("region", { length: 100 }),
+  recordType: varchar("record_type", { length: 100 }),
+  retentionDays: int("retention_days").notNull().default(365),
+  retentionExpiry: timestamp("retention_expiry").notNull(),
+  legalReference: varchar("legal_reference", { length: 500 }),
+  flaggedBy: varchar("flagged_by", { length: 255 }),
+  status: mysqlEnum("status", ["active", "expired", "deleted", "extended"]).notNull().default("active"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
+});
+export type DataRetentionFlag = typeof dataRetentionFlags.$inferSelect;
+
+// ─── RAZOR Intelligence Tables ────────────────────────────────────────────────
+
+export const razorOsintEntries = mysqlTable("razor_osint_entries", {
+  id: int("id").autoincrement().primaryKey(),
+  monitorId: varchar("monitor_id", { length: 50 }).notNull(),
+  title: varchar("title", { length: 500 }).notNull(),
+  summary: text("summary"),
+  source: varchar("source", { length: 200 }),
+  sourceUrl: text("source_url"),
+  region: varchar("region", { length: 50 }),
+  severity: mysqlEnum("severity", ["low", "medium", "high", "critical"]).default("low"),
+  category: varchar("category", { length: 100 }),
+  location: varchar("location", { length: 200 }),
+  lat: decimal("lat", { precision: 10, scale: 6 }),
+  lng: decimal("lng", { precision: 10, scale: 6 }),
+  escalated: tinyint("escalated").default(0),
+  dismissed: tinyint("dismissed").default(0),
+  dismissReason: varchar("dismiss_reason", { length: 500 }),
+  analyst: varchar("analyst", { length: 200 }),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  tenantId: int("tenantId"),
+}, (t) => [
+  index("idx_razor_osint_severity").on(t.severity),
+  index("idx_razor_osint_created").on(t.createdAt),
+  index("idx_razor_osint_monitor").on(t.monitorId),
+  index("idx_razor_osint_escalated").on(t.escalated),
+  index("idx_razor_osint_ts").on(t.tenantId, t.severity),
+  index("idx_razor_osint_tc").on(t.tenantId, t.createdAt),
+]);
+
+export const razorWatchlist = mysqlTable("razor_watchlist", {
+  id: int("id").autoincrement().primaryKey(),
+  subject: varchar("subject", { length: 500 }).notNull(),
+  category: mysqlEnum("category", ["person", "location", "organisation", "keyword", "vessel", "vehicle"]).notNull(),
+  description: text("description"),
+  aliases: text("aliases"),
+  region: varchar("region", { length: 50 }),
+  priority: mysqlEnum("priority", ["low", "medium", "high", "critical"]).default("medium"),
+  linkedMonitors: text("linked_monitors"),
+  status: mysqlEnum("status", ["active", "inactive", "archived"]).default("active"),
+  createdBy: varchar("created_by", { length: 200 }),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+}, (t) => [
+  index("idx_wl_category").on(t.category),
+  index("idx_wl_status").on(t.status),
+  index("idx_wl_priority").on(t.priority),
+]);
+
+export const razorShiftBriefs = mysqlTable("razor_shift_briefs", {
+  id: int("id").autoincrement().primaryKey(),
+  shiftType: varchar("shift_type", { length: 100 }).notNull(),
+  content: text("content").notNull(),
+  generatedBy: varchar("generated_by", { length: 200 }),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+}, (t) => [
+  index("idx_sb_created").on(t.createdAt),
+]);
+
+export const razorSearchResults = mysqlTable("razor_search_results", {
+  id: int("id").autoincrement().primaryKey(),
+  searchId: int("search_id"),
+  queryText: text("query_text"),
+  region: varchar("region", { length: 64 }),
+  severity: varchar("severity", { length: 64 }),
+  monitors: text("monitors"),
+  resultCount: int("result_count").default(0),
+  resultsJson: text("results_json"),
+  executedBy: varchar("executed_by", { length: 255 }).notNull(),
+  executedAt: bigint("executed_at", { mode: "number" }).notNull(),
+}, (t) => [
+  index("idx_sr_search").on(t.searchId),
+  index("idx_sr_executed").on(t.executedAt),
+]);
+
+export const razorSavedSearches = mysqlTable("razor_saved_searches", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 256 }).notNull(),
+  description: text("description"),
+  queryText: text("query_text").notNull(),
+  region: varchar("region", { length: 64 }),
+  severity: varchar("severity", { length: 64 }),
+  monitors: text("monitors"),
+  cadence: mysqlEnum("cadence", ["manual", "hourly", "daily", "weekly"]).default("manual"),
+  isActive: tinyint("is_active").default(1),
+  lastRunAt: bigint("last_run_at", { mode: "number" }),
+  nextRunAt: bigint("next_run_at", { mode: "number" }),
+  createdBy: varchar("created_by", { length: 255 }).notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+}, (t) => [
+  index("idx_ss_cadence").on(t.cadence, t.isActive),
+  index("idx_ss_next_run").on(t.nextRunAt),
+]);
+
+// ─── Evidence Chain (AI Timeline / Compliance) ────────────────────────────────
+
+export const evidenceChain = mysqlTable("evidence_chain", {
+  id: int("id").autoincrement().primaryKey(),
+  caseId: int("caseId"),
+  caseRef: varchar("caseRef", { length: 128 }),
+  sourceType: mysqlEnum("sourceType", ["video_timeline", "image_timeline", "manual"]).notNull().default("manual"),
+  entryIndex: int("entryIndex"),
+  timestamp: varchar("timestamp", { length: 128 }),
+  cameraName: varchar("cameraName", { length: 512 }),
+  location: varchar("location", { length: 512 }),
+  description: text("description"),
+  annotation: text("annotation"),
+  fileUrl: text("fileUrl"),
+  fileKey: varchar("fileKey", { length: 512 }),
+  sha256Hash: varchar("sha256Hash", { length: 64 }),
+  classification: mysqlEnum("classification", ["UNCLASSIFIED", "RESTRICTED", "CONFIDENTIAL", "SECRET"]).default("RESTRICTED"),
+  gdprConsent: boolean("gdprConsent").default(false),
+  gdprLawfulBasis: varchar("gdprLawfulBasis", { length: 64 }),
+  gdprRegion: varchar("gdprRegion", { length: 32 }),
+  retentionDays: int("retentionDays").default(365),
+  retentionExpiresAt: timestamp("retentionExpiresAt"),
+  registeredById: varchar("registeredById", { length: 128 }).notNull(),
+  registeredByName: varchar("registeredByName", { length: 255 }),
+  status: mysqlEnum("status", ["active", "review_due", "purge_due", "purged", "deleted"]).default("active"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+  deletedAt: timestamp("deletedAt"),
+});
+export type EvidenceChainEntry = typeof evidenceChain.$inferSelect;

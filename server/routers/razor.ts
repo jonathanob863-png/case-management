@@ -9,6 +9,12 @@ import { invokeLLM } from "../_core/llm";
 import { notifyOwner } from "../_core/notification";
 import { makeRequest, GeocodingResult } from "../_core/map";
 import { rawQuery, rawExecute, rawTransaction } from "../rawDb";
+import { getDb } from "../db";
+import {
+  razorOsintEntries, razorWatchlist, razorShiftBriefs,
+  razorSearchResults, razorSavedSearches,
+} from "../../drizzle/schema";
+import { eq, desc, and, sql, inArray, isNull, or, like, gte, lte } from "drizzle-orm";
 import { cacheDel } from "../cache";
 import { US_NEWS_DOMAIN_SET, US_NEWS_DOMAINS } from "../usNewsDomains";
 
@@ -53,14 +59,17 @@ export const razorRouter = router({
       limit: z.number().default(50),
     }))
     .query(async ({ input, ctx }) => {
-        let sql = `SELECT * FROM razor_osint_entries WHERE 1=1`;
-        const params: any[] = [];
-        if (input.monitorId) { sql += ` AND monitor_id = ?`; params.push(input.monitorId); }
-        if (input.region) { sql += ` AND region = ?`; params.push(input.region); }
-        if (input.severity) { sql += ` AND severity = ?`; params.push(input.severity); }
+        const db = await getDb();
+        if (!db) return [];
+        const conditions: any[] = [];
+        if (input.monitorId) conditions.push(eq(razorOsintEntries.monitorId, input.monitorId));
+        if (input.region) conditions.push(eq(razorOsintEntries.region, input.region));
+        if (input.severity) conditions.push(eq(razorOsintEntries.severity, input.severity as any));
         const limitVal = Math.floor(Number(input.limit)) || 50;
-        sql += ` ORDER BY created_at DESC LIMIT ${limitVal}`;
-        const rows = await rawQuery(sql, params) as any[];
+        const rows = await db.select().from(razorOsintEntries)
+          .where(conditions.length > 0 ? and(...conditions) : undefined)
+          .orderBy(desc(razorOsintEntries.createdAt))
+          .limit(limitVal);
         return rows as any[];
     }),
 
@@ -92,19 +101,26 @@ export const razorRouter = router({
           }
         }
 
-        const result = await rawExecute(`
-          INSERT INTO razor_osint_entries
-            (monitor_id, title, summary, source, source_url, region, severity, category, location, lat, lng, escalated, dismissed, analyst, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `, [
-          input.monitorId, input.title, input.summary, input.source ?? null,
-          input.sourceUrl ?? null, input.region ?? null, input.severity,
-          input.category ?? null, input.location ?? null,
-          resolvedLat, resolvedLng,
-          input.escalated ? 1 : 0, input.dismissed ? 1 : 0,
-          ctx.user.name ?? ctx.user.email ?? "Unknown", Date.now()
-        ]) as any;
-        const newId = (result as any).insertId as number;
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        const result = await db.insert(razorOsintEntries).values({
+          monitorId: input.monitorId,
+          title: input.title,
+          summary: input.summary,
+          source: input.source ?? null,
+          sourceUrl: input.sourceUrl ?? null,
+          region: input.region ?? null,
+          severity: input.severity as any,
+          category: input.category ?? null,
+          location: input.location ?? null,
+          lat: resolvedLat?.toString() ?? null,
+          lng: resolvedLng?.toString() ?? null,
+          escalated: input.escalated ? 1 : 0,
+          dismissed: input.dismissed ? 1 : 0,
+          analyst: ctx.user.name ?? ctx.user.email ?? "Unknown",
+          createdAt: Date.now(),
+        });
+        const newId = Number(result[0].insertId);
         if (input.escalated) {
           // Notify owner
           await notifyOwner({
@@ -181,12 +197,14 @@ export const razorRouter = router({
   getWatchlist: protectedProcedure
     .input(z.object({ category: z.string().max(1024).optional(), status: z.string().optional() }))
     .query(async ({ input, ctx }) => {
-        let sql = `SELECT * FROM razor_watchlist WHERE 1=1`;
-        const params: any[] = [];
-        if (input.category) { sql += ` AND category = ?`; params.push(input.category); }
-        if (input.status) { sql += ` AND status = ?`; params.push(input.status); }
-        sql += ` ORDER BY priority DESC, created_at DESC`;
-        const rows = await rawQuery(sql, params) as any[];
+        const db = await getDb();
+        if (!db) return [];
+        const conditions: any[] = [];
+        if (input.category) conditions.push(eq(razorWatchlist.category, input.category as any));
+        if (input.status) conditions.push(eq(razorWatchlist.status, input.status as any));
+        const rows = await db.select().from(razorWatchlist)
+          .where(conditions.length > 0 ? and(...conditions) : undefined)
+          .orderBy(desc(razorWatchlist.priority), desc(razorWatchlist.createdAt));
         return rows as any[];
     }),
 
@@ -202,16 +220,20 @@ export const razorRouter = router({
       assignee: z.string().max(256).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-        const result = await rawExecute(`
-          INSERT INTO razor_watchlist
-            (subject, category, description, aliases, region, priority, status, assignee, created_by, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `, [
-          input.subject, input.category, input.description ?? null, input.aliases ?? null,
-          input.region ?? null, input.priority, input.status, input.assignee ?? null,
-          ctx.user.name ?? ctx.user.email ?? "Unknown", Date.now()
-        ]) as any;
-        return { success: true, id: (result as any).insertId };
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        const result = await db.insert(razorWatchlist).values({
+          subject: input.subject,
+          category: input.category as any,
+          description: input.description ?? null,
+          aliases: input.aliases ?? null,
+          region: input.region ?? null,
+          priority: input.priority as any,
+          status: input.status as any,
+          createdBy: ctx.user.name ?? ctx.user.email ?? "Unknown",
+          createdAt: Date.now(),
+        });
+        return { success: true, id: Number(result[0].insertId) };
     }),
 
   updateWatchlistEntry: protectedProcedure
@@ -222,38 +244,44 @@ export const razorRouter = router({
       assignee: z.string().max(256).optional(),
     }))
     .mutation(async ({ input }) => {
-        const sets: string[] = [];
-        const params: any[] = [];
-        if (input.priority) { sets.push("priority = ?"); params.push(input.priority); }
-        if (input.status) { sets.push("status = ?"); params.push(input.status); }
-        if (input.assignee) { sets.push("assignee = ?"); params.push(input.assignee); }
-        if (sets.length === 0) return { success: true };
-        params.push(input.id);
-        await rawExecute(`UPDATE razor_watchlist SET ${sets.join(", ")} WHERE id = ?`, params);
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        const updateData: Record<string, any> = {};
+        if (input.priority) updateData.priority = input.priority;
+        if (input.status) updateData.status = input.status;
+        if (Object.keys(updateData).length === 0) return { success: true };
+        await db.update(razorWatchlist).set(updateData).where(eq(razorWatchlist.id, input.id));
         return { success: true };
     }),
 
   deleteWatchlistEntry: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input }) => {
-        await rawExecute(`DELETE FROM razor_watchlist WHERE id = ?`, [input.id]);
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        await db.delete(razorWatchlist).where(eq(razorWatchlist.id, input.id));
         return { success: true };
     }),
 
   // ── Shift Brief ──────────────────────────────────────────────────────────
   getShiftBriefs: protectedProcedure
     .query(async () => {
-        const rows = await rawQuery(`SELECT * FROM razor_shift_briefs ORDER BY created_at DESC LIMIT 100`) as any[];
+        const db = await getDb();
+        if (!db) return [];
+        const rows = await db.select().from(razorShiftBriefs)
+          .orderBy(desc(razorShiftBriefs.createdAt))
+          .limit(100);
         return rows as any[];
     }),
 
   getShiftBrief: protectedProcedure
     .input(z.object({ id: z.number() }))
     .query(async ({ input }) => {
-        const rows = await rawQuery(`SELECT * FROM razor_shift_briefs WHERE id = ?`, [input.id]) as any[];
-        const brief = (rows as any[])[0];
-        if (!brief) throw new TRPCError({ code: "NOT_FOUND", message: "Brief not found" });
-        return brief as any;
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        const rows = await db.select().from(razorShiftBriefs).where(eq(razorShiftBriefs.id, input.id));
+        if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Brief not found" });
+        return rows[0] as any;
     }),
 
   generateShiftBrief: protectedProcedure
@@ -322,18 +350,24 @@ export const razorRouter = router({
         });
         const briefContent = llmResponse.choices?.[0]?.message?.content ?? "";
 
-        const result = await rawExecute(`
-          INSERT INTO razor_shift_briefs (shift_type, content, generated_by, created_at)
-          VALUES (?, ?, ?, ?)
-        `, [input.shiftType, briefContent, ctx.user.name ?? ctx.user.email ?? "Unknown", Date.now()]) as any;
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        const result = await db.insert(razorShiftBriefs).values({
+          shiftType: input.shiftType,
+          content: briefContent,
+          generatedBy: ctx.user.name ?? ctx.user.email ?? "Unknown",
+          createdAt: Date.now(),
+        });
 
-        return { success: true, id: (result as any).insertId, content: briefContent };
+        return { success: true, id: Number(result[0].insertId), content: briefContent };
     }),
 
   deleteShiftBrief: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input }) => {
-        await rawExecute(`DELETE FROM razor_shift_briefs WHERE id = ?`, [input.id]);
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        await db.delete(razorShiftBriefs).where(eq(razorShiftBriefs.id, input.id));
         return { success: true };
     }),
   // ── Export Shift Brief to Google Slides ─────────────────────────────────────
@@ -439,27 +473,31 @@ export const razorRouter = router({
   /** Backfill lat/lng for existing entries that have a location but no coordinates */
   backfillGeocode: protectedProcedure
     .mutation(async ({ ctx }) => {
-        const rows = await rawQuery(
-          `SELECT id, location FROM razor_osint_entries WHERE lat IS NULL AND location IS NOT NULL AND location != '' LIMIT 50`
-        ) as any[];
+        const db = await getDb();
+        if (!db) return { success: false, updated: 0, failed: 0, remaining: 0 };
+        const rows = await db.select({ id: razorOsintEntries.id, location: razorOsintEntries.location })
+          .from(razorOsintEntries)
+          .where(and(
+            isNull(razorOsintEntries.lat),
+            sql`${razorOsintEntries.location} IS NOT NULL AND ${razorOsintEntries.location} != ''`
+          ))
+          .limit(50);
         let updated = 0;
         let failed = 0;
-        for (const row of rows as any[]) {
-          const coords = await geocodeLocation(row.location);
+        for (const row of rows) {
+          const coords = await geocodeLocation(row.location!);
           if (coords) {
-            await rawExecute(
-              `UPDATE razor_osint_entries SET lat = ?, lng = ? WHERE id = ?`,
-              [coords.lat, coords.lng, row.id]
-            );
+            await db.update(razorOsintEntries)
+              .set({ lat: coords.lat.toString(), lng: coords.lng.toString() })
+              .where(eq(razorOsintEntries.id, row.id));
             updated++;
           } else {
             failed++;
           }
-          // Small delay to avoid rate limiting
           await new Promise(r => setTimeout(r, 100));
         }
         await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
-        return { success: true, updated, failed, remaining: (rows as any[]).length - updated - failed };
+        return { success: true, updated, failed, remaining: rows.length - updated - failed };
     }),
 
   // ── MonitorCore Globe Data ─────────────────────────────────────────────────

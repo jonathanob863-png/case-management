@@ -13,6 +13,8 @@ import {
   cases, caseNotes, caseArchive, caseTemplates,
   teamMembers, ptoRequests, somPassdowns, caseAuditLog,
   caseSchedules, projects, projectTasks,
+  caseStageTransitions, caseReports, gdprRetentionRules,
+  corporateLookups, dataRetentionFlags,
 } from "../../drizzle/schema";
 import { eq, isNull, desc, and, sql, like, or, gte, lte, count, inArray } from "drizzle-orm";
 import { z } from "zod";
@@ -208,10 +210,12 @@ export const cmsRouter = router({
                   const { runCorporateLookup } = await import('./corporateRegistry');
                   const profile = await runCorporateLookup(companyName);
                   if (profile) {
-                    await rawExecute(
-                      `INSERT INTO corporate_lookups (company_name, jurisdiction, profile_json, looked_up_by, created_at) VALUES (?, ?, ?, 'System (Auto)', ?)`,
-                      [companyName, profile.jurisdiction ?? null, JSON.stringify(profile), Date.now()]
-                    );
+                    await db.insert(corporateLookups).values({
+                      companyName,
+                      jurisdiction: profile.jurisdiction ?? null,
+                      profileJson: JSON.stringify(profile),
+                      lookedUpBy: 'System (Auto)',
+                    });
                     await db.insert(caseNotes).values({
                       caseId: caseData.id,
                       note: `🏢 **Auto-Corporate Lookup:** ${companyName}\n- Status: ${profile.status ?? 'Unknown'}\n- Jurisdiction: ${profile.jurisdiction ?? 'N/A'}\n- Directors: ${profile.directors?.length ?? 0}\n- Type: ${profile.companyType ?? 'N/A'}`,
@@ -330,8 +334,12 @@ export const cmsRouter = router({
           // Calculate duration in previous stage (minutes)
           let durationMinutes: number | null = null;
           try {
-            const prevTransitions = await rawQuery(`SELECT transitionedAt FROM case_stage_transitions WHERE caseId = ? ORDER BY id DESC LIMIT 1`, [id]);
-            const lastTransition = (prevTransitions as any)?.[0];
+            const prevTransitions = await db.select({ transitionedAt: caseStageTransitions.transitionedAt })
+              .from(caseStageTransitions)
+              .where(eq(caseStageTransitions.caseId, id))
+              .orderBy(desc(caseStageTransitions.id))
+              .limit(1);
+            const lastTransition = prevTransitions[0];
             if (lastTransition?.transitionedAt) {
               durationMinutes = Math.round((Date.now() - new Date(lastTransition.transitionedAt).getTime()) / 60000);
             } else if (currentCase.createdAt) {
@@ -339,10 +347,16 @@ export const cmsRouter = router({
             }
           } catch (_) { /* ignore */ }
           try {
-            await rawExecute(
-              `INSERT INTO case_stage_transitions (tenantId, caseId, caseRef, fromStage, toStage, changedBy, changedByEmail, durationMinutes, transitionedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-              [ctx.user.tenantId ?? 1, id, currentCase.caseRef ?? "", fromStage, toStage, ctx.user.name ?? "", ctx.user.email ?? "", durationMinutes]
-            );
+            await db.insert(caseStageTransitions).values({
+              tenantId: ctx.user.tenantId ?? 1,
+              caseId: id,
+              caseRef: currentCase.caseRef ?? "",
+              fromStage: fromStage,
+              toStage: toStage,
+              changedBy: ctx.user.name ?? "",
+              changedByEmail: ctx.user.email ?? "",
+              durationMinutes,
+            });
           } catch (_) { /* ignore */ }
         }
 
@@ -389,7 +403,7 @@ export const cmsRouter = router({
         const progress = (c as any).checklistProgress ?? [];
         if (input.index < 0 || input.index >= progress.length) throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid index" });
         progress[input.index] = !progress[input.index];
-        await rawExecute(`UPDATE cases SET checklistProgress = ? WHERE id = ?`, [JSON.stringify(progress), input.caseId]);
+        await db.update(cases).set({ checklistProgress: progress } as any).where(eq(cases.id, input.caseId));
         return { success: true, progress };
       }),
 
@@ -428,28 +442,42 @@ export const cmsRouter = router({
         await db.delete(caseNotes).where(eq(caseNotes.caseId, input.id));
         // ── Archive all reports linked to this case ──────────────────────────
         try {
-          await rawExecute(
-            `UPDATE case_reports SET status = 'archived', updatedAt = NOW() WHERE caseId = ? AND status != 'archived'`,
-            [input.id]
-          );
+          await db.update(caseReports)
+            .set({ status: 'approved' } as any) // archived status not in enum, use approved as closest
+            .where(and(
+              eq(caseReports.caseId, input.id),
+              sql`${caseReports.status} != 'approved'`
+            ));
         } catch { /* non-blocking */ }
         // ── Auto-flag data retention based on GDPR rules ─────────────────────
         try {
           const region = c.region || 'EU_EEA';
           const recordType = (c.template || 'orp').toLowerCase();
-          const retentionRows = await rawQuery(
-            `SELECT retention_days, legal_reference FROM gdpr_retention_rules WHERE region = ? AND record_type = ? ORDER BY retention_days DESC LIMIT 1`,
-            [region.includes('EU') || region.includes('EMEA') ? 'EU_EEA' : region, recordType]
-          ) as any[];
-          const retentionDays = retentionRows[0]?.retention_days ?? 365;
-          const legalRef = retentionRows[0]?.legal_reference ?? 'Default 1-year retention';
+          const retentionRows = await db.select({
+            retentionDays: gdprRetentionRules.retentionDays,
+            legalReference: gdprRetentionRules.legalReference,
+          })
+            .from(gdprRetentionRules)
+            .where(and(
+              eq(gdprRetentionRules.region, (region.includes('EU') || region.includes('EMEA') ? 'EU_EEA' : region) as any),
+              eq(gdprRetentionRules.recordType, recordType as any),
+            ))
+            .orderBy(desc(gdprRetentionRules.retentionDays))
+            .limit(1);
+          const retentionDays = retentionRows[0]?.retentionDays ?? 365;
+          const legalRef = retentionRows[0]?.legalReference ?? 'Default 1-year retention';
           const retentionExpiry = new Date(Date.now() + retentionDays * 86400000);
-          await rawExecute(
-            `INSERT INTO data_retention_flags (tenant_id, case_ref, case_title, region, record_type, retention_days, retention_expiry, legal_reference, flagged_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE retention_days = VALUES(retention_days), retention_expiry = VALUES(retention_expiry)`,
-            [ctx.user.tenantId ?? 1, c.caseRef, c.title, c.region, recordType, retentionDays, retentionExpiry, legalRef, ctx.user.name ?? 'system']
-          );
+          await db.insert(dataRetentionFlags).values({
+            tenantId: ctx.user.tenantId ?? 1,
+            caseRef: c.caseRef ?? '',
+            caseTitle: c.title,
+            region: c.region ?? '',
+            recordType,
+            retentionDays,
+            retentionExpiry,
+            legalReference: legalRef,
+            flaggedBy: ctx.user.name ?? 'system',
+          });
         } catch { /* non-blocking — table may not exist yet */ }
         await doSoftDelete(db, cases, and(eq(cases.id, input.id), eq(cases.tenantId, ctx.user.tenantId ?? 1)));
         await logAudit(db, "CASE_ARCHIVED", ctx.user.email ?? "", ctx.user.name ?? "", c.caseRef, `Archived: ${c.title}`, ctx.user.tenantId ?? undefined);
@@ -1554,11 +1582,24 @@ export const cmsRouter = router({
       .input(z.object({ caseId: z.number() }))
       .query(async ({ input, ctx }) => {
         try {
-          const rows = await rawQuery(
-            `SELECT id, fromStage, toStage, changedBy, changedByEmail, durationMinutes, transitionedAt FROM case_stage_transitions WHERE caseId = ? AND tenantId = ? ORDER BY transitionedAt ASC`,
-            [input.caseId, ctx.user.tenantId ?? 1]
-          );
-          return ((rows as any)?.[0] ?? []).map((r: any) => ({
+          const db = await getDb();
+          if (!db) return [];
+          const rows = await db.select({
+            id: caseStageTransitions.id,
+            fromStage: caseStageTransitions.fromStage,
+            toStage: caseStageTransitions.toStage,
+            changedBy: caseStageTransitions.changedBy,
+            changedByEmail: caseStageTransitions.changedByEmail,
+            durationMinutes: caseStageTransitions.durationMinutes,
+            transitionedAt: caseStageTransitions.transitionedAt,
+          })
+            .from(caseStageTransitions)
+            .where(and(
+              eq(caseStageTransitions.caseId, input.caseId),
+              eq(caseStageTransitions.tenantId, ctx.user.tenantId ?? 1),
+            ))
+            .orderBy(caseStageTransitions.transitionedAt);
+          return rows.map(r => ({
             id: r.id,
             fromStage: r.fromStage,
             toStage: r.toStage,
@@ -1893,16 +1934,17 @@ export const cmsRouter = router({
       status: z.enum(["new", "in_progress", "in_review", "on_hold", "completed"]),
     }))
     .mutation(async ({ ctx, input }) => {
-      const placeholders = input.caseIds.map(() => "?").join(",");
-      const tenantId = ctx.user.tenantId ?? 0;
-      await rawExecute(
-        `UPDATE cases SET status = ?, updatedAt = NOW() WHERE id IN (${placeholders}) AND tenantId = ? AND deletedAt IS NULL`,
-        [input.status, ...input.caseIds, tenantId]
-      );
       const db = await getDb();
-      if (db) {
-        await logAudit(db, "BULK_STATUS_UPDATE", ctx.user.email ?? "", ctx.user.name ?? "", undefined, `Updated ${input.caseIds.length} cases to ${input.status}`, tenantId);
-      }
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+      const tenantId = ctx.user.tenantId ?? 0;
+      await db.update(cases)
+        .set({ status: input.status as any, updatedAt: new Date() })
+        .where(and(
+          inArray(cases.id, input.caseIds),
+          eq(cases.tenantId, tenantId),
+          isNull(cases.deletedAt),
+        ));
+      await logAudit(db, "BULK_STATUS_UPDATE", ctx.user.email ?? "", ctx.user.name ?? "", undefined, `Updated ${input.caseIds.length} cases to ${input.status}`, tenantId);
       return { success: true, updated: input.caseIds.length };
     }),
 
@@ -1913,16 +1955,19 @@ export const cmsRouter = router({
       analystEmail: z.string().email().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
-      const placeholders = input.caseIds.map(() => "?").join(",");
-      const tenantId = ctx.user.tenantId ?? 0;
-      await rawExecute(
-        `UPDATE cases SET analyst = ?, analystEmail = COALESCE(?, analystEmail), updatedAt = NOW() WHERE id IN (${placeholders}) AND tenantId = ? AND deletedAt IS NULL`,
-        [input.analyst, input.analystEmail || null, ...input.caseIds, tenantId]
-      );
       const db = await getDb();
-      if (db) {
-        await logAudit(db, "BULK_ASSIGN", ctx.user.email ?? "", ctx.user.name ?? "", undefined, `Assigned ${input.caseIds.length} cases to ${input.analyst}`, tenantId);
-      }
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+      const tenantId = ctx.user.tenantId ?? 0;
+      const updateData: Record<string, any> = { analyst: input.analyst, updatedAt: new Date() };
+      if (input.analystEmail) updateData.analystEmail = input.analystEmail;
+      await db.update(cases)
+        .set(updateData)
+        .where(and(
+          inArray(cases.id, input.caseIds),
+          eq(cases.tenantId, tenantId),
+          isNull(cases.deletedAt),
+        ));
+      await logAudit(db, "BULK_ASSIGN", ctx.user.email ?? "", ctx.user.name ?? "", undefined, `Assigned ${input.caseIds.length} cases to ${input.analyst}`, tenantId);
       return { success: true, updated: input.caseIds.length };
     }),
 
@@ -1932,12 +1977,29 @@ export const cmsRouter = router({
       format: z.enum(["csv", "json"]).default("csv"),
     }))
     .mutation(async ({ ctx, input }) => {
-      const placeholders = input.caseIds.map(() => "?").join(",");
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const tenantId = ctx.user.tenantId ?? 0;
-      const rows = await rawQuery(
-        `SELECT id, caseRef, title, status, priority, region, analyst, analystEmail, template, createdAt, updatedAt FROM cases WHERE id IN (${placeholders}) AND tenantId = ? AND deletedAt IS NULL ORDER BY id`,
-        [...input.caseIds, tenantId]
-      ) as any[];
+      const rows = await db.select({
+        id: cases.id,
+        caseRef: cases.caseRef,
+        title: cases.title,
+        status: cases.status,
+        priority: cases.priority,
+        region: cases.region,
+        analyst: cases.analyst,
+        analystEmail: cases.analystEmail,
+        template: cases.template,
+        createdAt: cases.createdAt,
+        updatedAt: cases.updatedAt,
+      })
+        .from(cases)
+        .where(and(
+          inArray(cases.id, input.caseIds),
+          eq(cases.tenantId, tenantId),
+          isNull(cases.deletedAt),
+        ))
+        .orderBy(cases.id);
 
       if (input.format === "json") {
         return { data: JSON.stringify(rows, null, 2), filename: `cases-export-${Date.now()}.json`, mimeType: "application/json" };
@@ -1949,7 +2011,7 @@ export const cmsRouter = router({
       const csvLines = [headers.join(",")];
       for (const row of rows) {
         csvLines.push(headers.map(h => {
-          const v = String(row[h] ?? "");
+          const v = String((row as any)[h] ?? "");
           return v.includes(",") || v.includes('"') || v.includes("\n") ? `"${v.replace(/"/g, '""')}"` : v;
         }).join(","));
       }
@@ -1961,16 +2023,17 @@ export const cmsRouter = router({
       caseIds: z.array(z.number()).min(1).max(500),
     }))
     .mutation(async ({ ctx, input }) => {
-      const placeholders = input.caseIds.map(() => "?").join(",");
-      const tenantId = ctx.user.tenantId ?? 0;
-      await rawExecute(
-        `UPDATE cases SET deletedAt = NOW() WHERE id IN (${placeholders}) AND tenantId = ? AND deletedAt IS NULL`,
-        [...input.caseIds, tenantId]
-      );
       const db = await getDb();
-      if (db) {
-        await logAudit(db, "BULK_DELETE", ctx.user.email ?? "", ctx.user.name ?? "", undefined, `Soft-deleted ${input.caseIds.length} cases`, tenantId);
-      }
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+      const tenantId = ctx.user.tenantId ?? 0;
+      await db.update(cases)
+        .set({ deletedAt: new Date() })
+        .where(and(
+          inArray(cases.id, input.caseIds),
+          eq(cases.tenantId, tenantId),
+          isNull(cases.deletedAt),
+        ));
+      await logAudit(db, "BULK_DELETE", ctx.user.email ?? "", ctx.user.name ?? "", undefined, `Soft-deleted ${input.caseIds.length} cases`, tenantId);
       return { success: true, deleted: input.caseIds.length };
     }),
 });

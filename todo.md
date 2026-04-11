@@ -3419,3 +3419,15 @@ Analysts and managers can register office locations and individual people (trave
 ### P3 — Lower
 - [x] Connect user preferences to actual UI behaviour: theme changes apply immediately via ThemeContext, supports light/dark/system, persists in localStorage + server
 - [ ] Configure SMTP / notification delivery path (requires external SMTP credentials)
+
+## Test Coverage & Drizzle Migration (Apr 11 2026)
+### Drizzle ORM Migration
+- [x] Migrate cms.ts: 9 raw SQL calls → Drizzle (corporate_lookups, stage transitions, checklist, retention, bulk actions)
+- [x] Migrate razor.ts: 9 raw SQL calls → Drizzle (OSINT feed, watchlist CRUD, shift briefs, geocode backfill)
+- [x] Migrate aiTimeline.ts: 4 raw SQL calls → Drizzle (evidence chain list/verify/delete)
+- [x] Added 11 new table definitions to drizzle/schema.ts for migrated tables
+### Test Coverage
+- [x] Write tests for cms router: 18 tests (cms.test.ts) — cases CRUD, notes, team workload, templates, archive, bulk actions
+- [x] Write tests for razor router: 21 tests (razor.test.ts) — OSINT feed, watchlist, shift briefs, dashboard stats, globe, monitors, sentinel, searches
+- [x] Write tests for hub + high-traffic routers: 18 tests (hub.test.ts) — hub metrics, SOPs, training, certificates, escalation, admin, auth, leads, monitoring, ORP, POI, IR
+- [x] Total: 32 test files, 702 tests, all passing
