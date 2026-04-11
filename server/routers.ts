@@ -93,6 +93,7 @@ import { caseEvidenceRouter } from "./routers/caseEvidence";
 import { agenticInvestigationRouter } from "./routers/agenticInvestigation";
 import { dashboardPresetsRouter } from "./routers/dashboardPresets";
 import { onboardingWizardRouter } from "./routers/onboardingWizard";
+import { monitoringGroupsRouter } from "./routers/monitoringGroups";
 import { notificationCenterRouter } from "./routers/notificationCenter";
 import { userPreferencesRouter } from "./routers/userPreferences";
 import { stripeRouter } from "./stripeIntegration";
@@ -208,6 +209,7 @@ export const appRouter = router({
   agenticInvestigation: agenticInvestigationRouter,
   dashboardPresets: dashboardPresetsRouter,
   onboardingWizard: onboardingWizardRouter,
+  monitoringGroups: monitoringGroupsRouter,
   // ── Admin: user management ─────────────────────────────────────────────────
   admin: router({
     // ── Report Scheduling ─────────────────────────────────────────────────────

@@ -15,13 +15,13 @@ import {
   Plus, RefreshCw, ChevronRight, MapPin, Clock, Globe,
   TrendingUp, Zap, Target, Radio, X, ExternalLink, Send,
   Sparkles, BrainCircuit, Copy, CheckCheck, Filter, Rss, ToggleLeft, ToggleRight, Trash2, FolderOpen,
-  Save, History, Play, Pause, Archive, Bookmark, Settings
+  Save, History, Play, Pause, Archive, Bookmark, Settings, Layers
 } from "lucide-react";
 import { MapView } from "@/components/Map";
 import { useReportExport } from "@/hooks/useReportExport";
 
 // ── Types ────────────────────────────────────────────────────────────────────
-type View = "central" | "monitors" | "search" | "sentinel" | "escalations" | "brief" | "watchlist" | "map" | "feeds";
+type View = "central" | "monitors" | "search" | "sentinel" | "escalations" | "brief" | "watchlist" | "map" | "feeds" | "monitoring";
 
 const SEVERITY_COLORS: Record<string, string> = {
   critical: "bg-red-600 text-foreground",
@@ -159,11 +159,11 @@ function RequestPipelinePanel() {
   );
 }
 
-function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
+function CentralCommand({ stats, feed, onRefresh, onEscalate }: {
   stats: any;
   feed: any[];
   onRefresh: () => void;
-  onEscalateToCase?: (entry: any) => void;
+  onEscalate?: (entry: any) => void;
 }) {
   const { regions: REGIONS } = useRegions();
   const classifyMut = trpc.razor.aiClassifyThreat.useMutation();
@@ -246,14 +246,14 @@ function CentralCommand({ stats, feed, onRefresh, onEscalateToCase }: {
                   </div>
                 </div>
                 <div className="flex gap-1.5 flex-shrink-0 mt-1">
-                  {onEscalateToCase && !entry.dismissed && (
+                  {onEscalate && !entry.dismissed && !entry.escalated && (
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-6 text-[10px] text-primary hover:bg-primary/10 px-1.5"
-                      onClick={() => onEscalateToCase(entry)}
+                      className="h-6 text-[10px] text-red-400 hover:bg-red-900/20 px-1.5"
+                      onClick={() => onEscalate(entry)}
                     >
-                      <FolderOpen size={9} className="mr-1" /> Case
+                      <AlertTriangle size={9} className="mr-1" /> Escalate
                     </Button>
                   )}
                   <Button
@@ -623,39 +623,34 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
   const utils = trpc.useUtils();
   const [dismissTarget, setDismissTarget] = useState<number | null>(null);
   const [dismissReason, setDismissReason] = useState("");
-  const [escalateToCaseEntry, setEscalateToCaseEntry] = useState<any | null>(null);
-  const [caseForm, setCaseForm] = useState({ title: "", region: "", priority: "high" as "regular" | "high", notes: "" });
-  const createCaseMut = trpc.cms.cases.create.useMutation();
+  const [escalateEntry, setEscalateEntry] = useState<any | null>(null);
+  const [escalateMessage, setEscalateMessage] = useState("");
+  const escalateToRequesterMut = trpc.razor.escalateToRequester.useMutation();
   const DISMISS_REASONS = ["Duplicate", "Not relevant", "False positive", "Already actioned", "Low confidence source", "Other"];
 
-  const handleEscalate = async (id: number) => {
-    await updateEntry.mutateAsync({ id, escalated: true });
-    utils.razor.getOsintFeed.invalidate();
+  // Look up linked case when escalation dialog opens
+  const { data: linkedCaseInfo } = trpc.razor.getLinkedCase.useQuery(
+    { entryId: escalateEntry?.id ?? 0 },
+    { enabled: !!escalateEntry }
+  );
+
+  const openEscalate = (entry: any) => {
+    setEscalateMessage(`**Source:** RAZOR Intelligence Feed\n**Severity:** ${(entry.severity ?? "UNKNOWN").toUpperCase()}\n**Monitor:** ${entry.monitor_id}\n**Location:** ${entry.location ?? "N/A"}\n\n**Summary:**\n${entry.summary ?? ""}`);
+    setEscalateEntry(entry);
   };
-  const openEscalateToCase = (entry: any) => {
-    const regionMap: Record<string, string> = {
-      EMEA: "EMEA", emea: "EMEA",
-      APAC: "APAC", apac: "APAC",
-      AMER: "AMER", LATAM: "AMER", latam: "AMER",
-    };
-    setCaseForm({
-      title: `[RAZOR] ${entry.title}`,
-      region: regionMap[entry.region] ?? entry.region ?? "",
-      priority: (entry.severity === "critical" || entry.severity === "high") ? "high" : "regular",
-      notes: `**Source:** RAZOR Intelligence Feed\n**Severity:** ${(entry.severity ?? "UNKNOWN").toUpperCase()}\n**Monitor:** ${entry.monitor_id}\n**Location:** ${entry.location ?? "N/A"}\n**Source URL:** ${entry.source ?? "N/A"}\n\n**Summary:**\n${entry.summary ?? ""}`,
-    });
-    setEscalateToCaseEntry(entry);
-  };
-  const confirmEscalateToCase = async () => {
-    if (!escalateToCaseEntry || !caseForm.title.trim()) return;
+  const confirmEscalate = async () => {
+    if (!escalateEntry || !escalateMessage.trim()) return;
     try {
-      const result = await createCaseMut.mutateAsync({ title: caseForm.title, region: caseForm.region, priority: caseForm.priority, notes: caseForm.notes, template: "Due Diligence" });
-      await updateEntry.mutateAsync({ id: escalateToCaseEntry.id, escalated: true });
+      const result = await escalateToRequesterMut.mutateAsync({
+        entryId: escalateEntry.id,
+        message: escalateMessage,
+        linkedCaseId: linkedCaseInfo?.id,
+      });
       utils.razor.getOsintFeed.invalidate();
       utils.razor.getDashboardStats.invalidate();
-      toast.success("Case created from RAZOR entry", { description: `Case ${(result as any)?.caseRef ?? ""} created and entry marked as escalated.` });
-      setEscalateToCaseEntry(null);
-    } catch (err: any) { toast.error("Failed to create case", { description: err.message }); }
+      toast.success("Escalated to requester/team", { description: `Notified ${result.requesterName}${result.caseRef !== 'N/A' ? ` — Case ${result.caseRef}` : ''}` });
+      setEscalateEntry(null);
+    } catch (err: any) { toast.error("Failed to escalate", { description: err.message }); }
   };
   const confirmDismiss = async () => {
     if (dismissTarget === null || !dismissReason) return;
@@ -668,46 +663,45 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
 
   return (
     <div>
-      {/* Escalate to Case dialog */}
-      <Dialog open={escalateToCaseEntry !== null} onOpenChange={(o) => { if (!o) setEscalateToCaseEntry(null); }}>
+      {/* Escalate to Requester/Team dialog */}
+      <Dialog open={escalateEntry !== null} onOpenChange={(o) => { if (!o) setEscalateEntry(null); }}>
         <DialogContent className="bg-background border-border text-foreground max-w-md">
-          <DialogHeader><DialogTitle className="text-foreground text-sm flex items-center gap-2"><FileText size={14} className="text-primary" /> Escalate to Case</DialogTitle></DialogHeader>
-          <p className="text-xs text-muted-foreground mb-3">A new case will be created in Case Management and this RAZOR entry will be marked as escalated.</p>
+          <DialogHeader><DialogTitle className="text-foreground text-sm flex items-center gap-2"><AlertTriangle size={14} className="text-red-400" /> Escalate to Requester / Team</DialogTitle></DialogHeader>
+          <p className="text-xs text-muted-foreground mb-3">This will notify the requester/team who requested the monitoring and add an escalation note to the linked case.</p>
+          {linkedCaseInfo && (
+            <div className="bg-card border border-border rounded-lg p-3 mb-2">
+              <div className="flex items-center gap-2 text-xs">
+                <FileText size={12} className="text-primary" />
+                <span className="font-semibold text-foreground">Linked Case: {linkedCaseInfo.caseRef}</span>
+                <Badge className="bg-muted text-foreground text-[10px]">{linkedCaseInfo.status}</Badge>
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-1">{linkedCaseInfo.title}</p>
+              {linkedCaseInfo.requesterName && (
+                <p className="text-[11px] text-primary mt-1">Requester: {linkedCaseInfo.requesterName}{linkedCaseInfo.requesterEmail ? ` (${linkedCaseInfo.requesterEmail})` : ''}</p>
+              )}
+              {!linkedCaseInfo.requesterName && linkedCaseInfo.analyst && (
+                <p className="text-[11px] text-primary mt-1">Analyst: {linkedCaseInfo.analyst}</p>
+              )}
+              {linkedCaseInfo.isApproxMatch && (
+                <p className="text-[10px] text-yellow-400 mt-1">Note: No direct link found — showing closest monitoring case match</p>
+              )}
+            </div>
+          )}
+          {!linkedCaseInfo && (
+            <div className="bg-card border border-border rounded-lg p-3 mb-2 text-center">
+              <p className="text-xs text-muted-foreground">No linked case found. Notification will be sent to the team.</p>
+            </div>
+          )}
           <div className="space-y-3">
             <div>
-              <Label className="text-xs text-muted-foreground mb-1 block">Case Title</Label>
-              <Input value={caseForm.title} onChange={e => setCaseForm(f => ({ ...f, title: e.target.value }))} className="bg-card border-border text-foreground text-xs h-8" />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1 block">Region</Label>
-                <Select value={caseForm.region} onValueChange={v => setCaseForm(f => ({ ...f, region: v as any }))}>
-                  <SelectTrigger className="bg-card border-border text-foreground text-xs h-8"><SelectValue /></SelectTrigger>
-                  <SelectContent className="bg-card border-border text-foreground">
-                    {REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1 block">Priority</Label>
-                <Select value={caseForm.priority} onValueChange={v => setCaseForm(f => ({ ...f, priority: v as any }))}>
-                  <SelectTrigger className="bg-card border-border text-foreground text-xs h-8"><SelectValue /></SelectTrigger>
-                  <SelectContent className="bg-card border-border text-foreground">
-                    <SelectItem value="high">High</SelectItem>
-                    <SelectItem value="regular">Regular</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1 block">Notes (pre-filled from RAZOR entry)</Label>
-              <Textarea value={caseForm.notes} onChange={e => setCaseForm(f => ({ ...f, notes: e.target.value }))} className="bg-card border-border text-foreground text-xs" rows={5} />
+              <Label className="text-xs text-muted-foreground mb-1 block">Escalation Message</Label>
+              <Textarea value={escalateMessage} onChange={e => setEscalateMessage(e.target.value)} className="bg-card border-border text-foreground text-xs" rows={5} placeholder="Describe the escalation..." />
             </div>
           </div>
           <div className="flex gap-2 mt-2">
-            <Button size="sm" variant="ghost" onClick={() => setEscalateToCaseEntry(null)} className="flex-1 text-muted-foreground">Cancel</Button>
-            <Button size="sm" disabled={!caseForm.title.trim() || createCaseMut.isPending} onClick={confirmEscalateToCase} className="flex-1 bg-blue-700 hover:bg-blue-600 text-foreground">
-              {createCaseMut.isPending ? "Creating..." : "Create Case"}
+            <Button size="sm" variant="ghost" onClick={() => setEscalateEntry(null)} className="flex-1 text-muted-foreground">Cancel</Button>
+            <Button size="sm" disabled={!escalateMessage.trim() || escalateToRequesterMut.isPending} onClick={confirmEscalate} className="flex-1 bg-red-700 hover:bg-red-600 text-foreground">
+              {escalateToRequesterMut.isPending ? "Escalating..." : "Escalate"}
             </Button>
           </div>
         </DialogContent>
@@ -771,13 +765,9 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
                 <div className="flex gap-1.5 flex-shrink-0 flex-wrap justify-end">
                   {!e.escalated && (
                     <>
-                      <Button size="sm" variant="outline" onClick={() => openEscalateToCase(e)}
-                        className="h-7 text-xs border-blue-700 text-primary hover:bg-primary/10" title="Create case from this entry">
-                        <FileText size={11} className="mr-1" /> Case
-                      </Button>
-                      <Button size="sm" variant="outline" onClick={() => handleEscalate(e.id)}
-                        className="h-7 text-xs border-red-700 text-red-400 hover:bg-red-900/20">
-                        Escalate
+                      <Button size="sm" variant="outline" onClick={() => openEscalate(e)}
+                        className="h-7 text-xs border-red-700 text-red-400 hover:bg-red-900/20" title="Escalate to requester/team">
+                        <AlertTriangle size={11} className="mr-1" /> Escalate
                       </Button>
                     </>
                   )}
@@ -2055,33 +2045,34 @@ export default function Razor() {
 
   // Lifted escalate-to-case state so both CentralCommand and MonitorDetail can share the dialog
   const [globalEscalateEntry, setGlobalEscalateEntry] = useState<any | null>(null);
-  const [globalCaseForm, setGlobalCaseForm] = useState<{ title: string; region: 'EMEA' | 'APAC' | 'AMER'; priority: 'high' | 'regular'; notes: string; template: string }>({ title: '', region: 'EMEA', priority: 'regular', notes: '', template: 'Due Diligence' });
-  const globalCreateCaseMut = trpc.cms.cases.create.useMutation();
-  const globalUpdateEntry = trpc.razor.updateOsintEntry.useMutation();
+  const [globalEscalateMessage, setGlobalEscalateMessage] = useState('');
+  const globalEscalateToRequesterMut = trpc.razor.escalateToRequester.useMutation();
   const globalUtils = trpc.useUtils();
 
+  // Look up linked case when global escalation dialog opens
+  const { data: globalLinkedCaseInfo } = trpc.razor.getLinkedCase.useQuery(
+    { entryId: globalEscalateEntry?.id ?? 0 },
+    { enabled: !!globalEscalateEntry }
+  );
+
   const openGlobalEscalate = (entry: any) => {
-    const regionMap: Record<string, 'EMEA' | 'APAC' | 'AMER'> = { EMEA: 'EMEA', APAC: 'APAC', AMER: 'AMER' };
-    setGlobalCaseForm({
-      title: entry.title ?? '',
-      region: regionMap[entry.region] ?? 'EMEA',
-      priority: (entry.severity === 'critical' || entry.severity === 'high') ? 'high' : 'regular',
-      notes: `RAZOR Entry #${entry.id}\nMonitor: ${entry.monitor_id ?? 'N/A'}\nSeverity: ${entry.severity}\nLocation: ${entry.location ?? 'N/A'}\n\n${entry.summary ?? ''}`,
-      template: 'Due Diligence',
-    });
+    setGlobalEscalateMessage(`RAZOR Entry #${entry.id}\nMonitor: ${entry.monitor_id ?? 'N/A'}\nSeverity: ${entry.severity}\nLocation: ${entry.location ?? 'N/A'}\n\n${entry.summary ?? ''}`);
     setGlobalEscalateEntry(entry);
   };
 
   const confirmGlobalEscalate = async () => {
-    if (!globalEscalateEntry || !globalCaseForm.title.trim()) return;
+    if (!globalEscalateEntry || !globalEscalateMessage.trim()) return;
     try {
-      await globalCreateCaseMut.mutateAsync({ title: globalCaseForm.title, region: globalCaseForm.region, priority: globalCaseForm.priority, notes: globalCaseForm.notes, template: globalCaseForm.template, razorEntryId: globalEscalateEntry.id });
-      await globalUpdateEntry.mutateAsync({ id: globalEscalateEntry.id, escalated: true });
+      const result = await globalEscalateToRequesterMut.mutateAsync({
+        entryId: globalEscalateEntry.id,
+        message: globalEscalateMessage,
+        linkedCaseId: globalLinkedCaseInfo?.id,
+      });
       globalUtils.razor.getOsintFeed.invalidate();
       globalUtils.razor.getDashboardStats.invalidate();
-      toast.success('Case created and entry marked as escalated');
+      toast.success('Escalated to requester/team', { description: `Notified ${result.requesterName}${result.caseRef !== 'N/A' ? ` \u2014 Case ${result.caseRef}` : ''}` });
       setGlobalEscalateEntry(null);
-    } catch { toast.error('Failed to create case'); }
+    } catch { toast.error('Failed to escalate'); }
   };
 
   const { data: stats, refetch: refetchStats } = trpc.razor.getDashboardStats.useQuery(
@@ -2117,6 +2108,7 @@ export default function Razor() {
     { id: "brief", label: "Shift Brief", icon: <FileText size={14} /> },
     { id: "watchlist", label: "Watchlist", icon: <Target size={14} />, badge: stats?.totalWatchlist },
     { id: "feeds", label: "Feed Sources", icon: <Rss size={14} /> },
+    { id: "monitoring", label: "Monitoring Groups", icon: <Layers size={14} /> },
   ];
 
   return (
@@ -2180,7 +2172,7 @@ export default function Razor() {
       {/* Content */}
       <div className="p-3 sm:p-6">
         {activeView === "central" && (
-          <CentralCommand stats={stats} feed={feed} onRefresh={handleRefresh} onEscalateToCase={openGlobalEscalate} />
+          <CentralCommand stats={stats} feed={feed} onRefresh={handleRefresh} onEscalate={openGlobalEscalate} />
         )}
         {activeView === "monitors" && !selectedMonitor && (
           <MonitorGrid configs={configs} feed={feed} onSelectMonitor={id => setSelectedMonitor(id)} />
@@ -2201,87 +2193,62 @@ export default function Razor() {
         {activeView === "brief" && <ShiftBriefView />}
         {activeView === "watchlist" && <WatchlistView />}
         {activeView === "feeds" && <FeedSourcesView />}
+        {activeView === "monitoring" && <MonitoringGroupsView />}
       </div>
 
-      {/* Global Escalate to Case Dialog */}
+      {/* Global Escalate to Requester/Team Dialog */}
       <Dialog open={globalEscalateEntry !== null} onOpenChange={(o) => { if (!o) setGlobalEscalateEntry(null); }}>
         <DialogContent className="bg-background border-border text-foreground max-w-md">
           <DialogHeader>
             <DialogTitle className="text-foreground flex items-center gap-2">
-              <FolderOpen size={16} className="text-primary" /> Escalate to Case
+              <AlertTriangle size={16} className="text-red-400" /> Escalate to Requester / Team
             </DialogTitle>
           </DialogHeader>
+          <p className="text-xs text-muted-foreground">This will notify the requester/team who requested the monitoring and add an escalation note to the linked case.</p>
+          {globalLinkedCaseInfo && (
+            <div className="bg-card border border-border rounded-lg p-3">
+              <div className="flex items-center gap-2 text-xs">
+                <FileText size={12} className="text-primary" />
+                <span className="font-semibold text-foreground">Linked Case: {globalLinkedCaseInfo.caseRef}</span>
+                <Badge className="bg-muted text-foreground text-[10px]">{globalLinkedCaseInfo.status}</Badge>
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-1">{globalLinkedCaseInfo.title}</p>
+              {globalLinkedCaseInfo.requesterName && (
+                <p className="text-[11px] text-primary mt-1">Requester: {globalLinkedCaseInfo.requesterName}{globalLinkedCaseInfo.requesterEmail ? ` (${globalLinkedCaseInfo.requesterEmail})` : ''}</p>
+              )}
+              {!globalLinkedCaseInfo.requesterName && globalLinkedCaseInfo.analyst && (
+                <p className="text-[11px] text-primary mt-1">Analyst: {globalLinkedCaseInfo.analyst}</p>
+              )}
+              {globalLinkedCaseInfo.isApproxMatch && (
+                <p className="text-[10px] text-yellow-400 mt-1">Note: No direct link found — showing closest monitoring case match</p>
+              )}
+            </div>
+          )}
+          {!globalLinkedCaseInfo && (
+            <div className="bg-card border border-border rounded-lg p-3 text-center">
+              <p className="text-xs text-muted-foreground">No linked case found. Notification will be sent to the team.</p>
+            </div>
+          )}
           <div className="space-y-3 pt-1">
             <div>
-              <Label className="text-xs text-muted-foreground mb-1 block">Case Title</Label>
-              <Input
-                value={globalCaseForm.title}
-                onChange={e => setGlobalCaseForm(f => ({ ...f, title: e.target.value }))}
-                className="bg-card border-border text-foreground text-sm"
-                placeholder="Case title..."
-              />
-            </div>
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1 block">Case Template</Label>
-              <Select value={globalCaseForm.template} onValueChange={(v: string) => setGlobalCaseForm(f => ({ ...f, template: v }))}>
-                <SelectTrigger className="bg-card border-border text-foreground text-sm h-8">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="bg-card border-border">
-                  <SelectItem value="Due Diligence">Due Diligence</SelectItem>
-                  <SelectItem value="Investigation">Investigation</SelectItem>
-                  <SelectItem value="Risk Assessment">Risk Assessment</SelectItem>
-                  <SelectItem value="Financial Crime">Financial Crime</SelectItem>
-                  <SelectItem value="Crypto">Crypto</SelectItem>
-                  <SelectItem value="Online Risk Profile">Online Risk Profile</SelectItem>
-                  <SelectItem value="Executive Protection">Executive Protection</SelectItem>
-                  <SelectItem value="Monitoring">Monitoring</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1 block">Region</Label>
-                <Select value={globalCaseForm.region} onValueChange={(v: 'EMEA' | 'APAC' | 'AMER') => setGlobalCaseForm(f => ({ ...f, region: v }))}>
-                  <SelectTrigger className="bg-card border-border text-foreground text-sm h-8">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="bg-card border-border">
-                    {REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1 block">Priority</Label>
-                <Select value={globalCaseForm.priority} onValueChange={(v: 'high' | 'regular') => setGlobalCaseForm(f => ({ ...f, priority: v }))}>
-                  <SelectTrigger className="bg-card border-border text-foreground text-sm h-8">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="bg-card border-border">
-                    <SelectItem value="high">High</SelectItem>
-                    <SelectItem value="regular">Regular</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1 block">Notes (pre-filled from RAZOR entry)</Label>
+              <Label className="text-xs text-muted-foreground mb-1 block">Escalation Message</Label>
               <Textarea
-                value={globalCaseForm.notes}
-                onChange={e => setGlobalCaseForm(f => ({ ...f, notes: e.target.value }))}
+                value={globalEscalateMessage}
+                onChange={e => setGlobalEscalateMessage(e.target.value)}
                 className="bg-card border-border text-foreground text-xs min-h-[80px]"
                 rows={4}
+                placeholder="Describe the escalation..."
               />
             </div>
             <div className="flex gap-2 pt-1">
               <Button size="sm" variant="ghost" onClick={() => setGlobalEscalateEntry(null)} className="flex-1 text-muted-foreground">Cancel</Button>
               <Button
                 size="sm"
-                disabled={!globalCaseForm.title.trim() || globalCreateCaseMut.isPending}
+                disabled={!globalEscalateMessage.trim() || globalEscalateToRequesterMut.isPending}
                 onClick={confirmGlobalEscalate}
-                className="flex-1 bg-blue-700 hover:bg-blue-600 text-foreground"
+                className="flex-1 bg-red-700 hover:bg-red-600 text-foreground"
               >
-                {globalCreateCaseMut.isPending ? 'Creating...' : 'Create Case'}
+                {globalEscalateToRequesterMut.isPending ? 'Escalating...' : 'Escalate'}
               </Button>
             </div>
           </div>
@@ -2423,6 +2390,543 @@ function FeedCoverageHeatmapWidget() {
           <span style={{ fontSize: 9, color: "#666", marginLeft: 8 }}>Cell: articles (top) / feeds (bottom)</span>
         </div>
       </div>
+    </div>
+  );
+}
+
+
+// ── Monitoring Groups View ──────────────────────────────────────────────────
+function MonitoringGroupsView() {
+  const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
+  const [showAddEntry, setShowAddEntry] = useState(false);
+  const [editingGroup, setEditingGroup] = useState<any>(null);
+  const [filterStatus, setFilterStatus] = useState<string>("");
+  const [filterMonitor, setFilterMonitor] = useState<string>("");
+
+  const { data: groups = [], refetch: refetchGroups } = trpc.monitoringGroups.list.useQuery(
+    { ...(filterStatus ? { status: filterStatus as any } : {}), ...(filterMonitor ? { monitorId: filterMonitor } : {}) },
+  );
+  const { data: statsData } = trpc.monitoringGroups.stats.useQuery();
+  const { data: selectedGroup, refetch: refetchSelected } = trpc.monitoringGroups.get.useQuery(
+    { id: selectedGroupId! },
+    { enabled: !!selectedGroupId }
+  );
+
+  const createMut = trpc.monitoringGroups.create.useMutation({ onSuccess: () => { refetchGroups(); setShowCreate(false); toast.success("Monitoring group created"); } });
+  const updateMut = trpc.monitoringGroups.update.useMutation({ onSuccess: () => { refetchGroups(); refetchSelected(); setEditingGroup(null); toast.success("Updated"); } });
+  const deleteMut = trpc.monitoringGroups.delete.useMutation({ onSuccess: () => { refetchGroups(); setSelectedGroupId(null); toast.success("Deleted"); } });
+  const addEntryMut = trpc.monitoringGroups.addEntry.useMutation({ onSuccess: () => { refetchSelected(); setShowAddEntry(false); toast.success("Entry added"); } });
+  const escalateEntryMut = trpc.monitoringGroups.escalateEntry.useMutation({ onSuccess: () => { refetchSelected(); toast.success("Escalated to requester/team"); } });
+  const dismissEntryMut = trpc.monitoringGroups.dismissEntry.useMutation({ onSuccess: () => { refetchSelected(); toast.success("Dismissed"); } });
+  const markReviewedMut = trpc.monitoringGroups.markReviewed.useMutation({ onSuccess: () => { refetchGroups(); refetchSelected(); toast.success("Marked as reviewed"); } });
+
+  // ── Create form state ──
+  const [createForm, setCreateForm] = useState({
+    name: "", description: "", monitorId: "", assignedAnalystName: "",
+    linkedCaseRef: "", requesterName: "", requesterEmail: "", requesterDepartment: "",
+    cadence: "continuous" as const, region: "", priority: "medium" as const, keywords: "", notes: "",
+  });
+
+  // ── Add entry form state ──
+  const [entryForm, setEntryForm] = useState({
+    title: "", content: "", source: "", sentiment: "neutral" as const, severity: "medium" as const, analystNotes: "",
+  });
+
+  // ── Escalation dialog state ──
+  const [escalateEntryId, setEscalateEntryId] = useState<number | null>(null);
+  const [escalateNotes, setEscalateNotes] = useState("");
+
+  const MONITOR_OPTIONS = [
+    { id: "cyber", label: "Cyber" }, { id: "financial", label: "Financial" },
+    { id: "geopolitical", label: "Geopolitical" }, { id: "physical", label: "Physical" },
+    { id: "insider", label: "Insider" }, { id: "reputational", label: "Reputational" },
+    { id: "sanctions", label: "Sanctions" }, { id: "supply_chain", label: "Supply Chain" },
+    { id: "darkweb", label: "Dark Web" },
+  ];
+
+  const PRIORITY_COLORS: Record<string, string> = {
+    low: "bg-gray-600 text-gray-200", medium: "bg-blue-600 text-blue-100",
+    high: "bg-orange-600 text-orange-100", critical: "bg-red-600 text-red-100",
+  };
+
+  const STATUS_COLORS: Record<string, string> = {
+    active: "bg-green-600 text-green-100", paused: "bg-yellow-600 text-yellow-100",
+    completed: "bg-blue-600 text-blue-100", cancelled: "bg-gray-600 text-gray-200",
+  };
+
+  // ── Detail view ──
+  if (selectedGroupId && selectedGroup) {
+    return (
+      <div className="space-y-4">
+        {/* Back + header */}
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <div className="flex items-center gap-3">
+            <Button size="sm" variant="ghost" onClick={() => setSelectedGroupId(null)} className="text-muted-foreground">
+              <ChevronRight size={14} className="rotate-180 mr-1" /> Back
+            </Button>
+            <div>
+              <h2 className="text-lg font-bold text-foreground">{selectedGroup.name}</h2>
+              <p className="text-xs text-muted-foreground">{selectedGroup.description || "No description"}</p>
+            </div>
+            <Badge className={STATUS_COLORS[selectedGroup.mg_status] || "bg-muted text-foreground"} >{selectedGroup.mg_status}</Badge>
+            <Badge className={PRIORITY_COLORS[selectedGroup.mg_priority] || "bg-muted text-foreground"} >{selectedGroup.mg_priority}</Badge>
+          </div>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => markReviewedMut.mutate({ id: selectedGroupId })} className="text-xs">
+              <CheckCheck size={12} className="mr-1" /> Mark Reviewed
+            </Button>
+            <Button size="sm" onClick={() => setShowAddEntry(true)} className="bg-blue-600 hover:bg-blue-500 text-foreground text-xs">
+              <Plus size={12} className="mr-1" /> Add Entry
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setEditingGroup(selectedGroup)} className="text-xs text-muted-foreground">
+              <Settings size={12} className="mr-1" /> Edit
+            </Button>
+          </div>
+        </div>
+
+        {/* Group info cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="bg-card border border-border rounded-lg p-3">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Requester</p>
+            <p className="text-sm font-semibold text-foreground mt-1">{selectedGroup.requesterName || "—"}</p>
+            {selectedGroup.requesterEmail && <p className="text-[10px] text-muted-foreground">{selectedGroup.requesterEmail}</p>}
+          </div>
+          <div className="bg-card border border-border rounded-lg p-3">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Analyst</p>
+            <p className="text-sm font-semibold text-foreground mt-1">{selectedGroup.assignedAnalystName || "Unassigned"}</p>
+          </div>
+          <div className="bg-card border border-border rounded-lg p-3">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Linked Case</p>
+            <p className="text-sm font-semibold text-foreground mt-1">{selectedGroup.linkedCaseRef || "None"}</p>
+          </div>
+          <div className="bg-card border border-border rounded-lg p-3">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Last Reviewed</p>
+            <p className="text-sm font-semibold text-foreground mt-1">{selectedGroup.lastReviewedAt ? new Date(selectedGroup.lastReviewedAt).toLocaleDateString() : "Never"}</p>
+          </div>
+        </div>
+
+        {/* Keywords */}
+        {selectedGroup.keywords && (
+          <div className="bg-card border border-border rounded-lg p-3">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-2">Keywords</p>
+            <div className="flex flex-wrap gap-1.5">
+              {selectedGroup.keywords.split(",").map((kw: string, i: number) => (
+                <Badge key={i} className="bg-muted text-foreground text-[10px]">{kw.trim()}</Badge>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Entries list */}
+        <div>
+          <h3 className="text-sm font-semibold text-foreground mb-3">Entries ({(selectedGroup.entries || []).length})</h3>
+          {(selectedGroup.entries || []).length === 0 ? (
+            <div className="bg-card border border-border rounded-lg p-8 text-center">
+              <Layers size={24} className="mx-auto text-muted-foreground mb-2 opacity-40" />
+              <p className="text-sm text-muted-foreground">No entries yet. Add your first monitoring entry.</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {(selectedGroup.entries || []).map((entry: any) => (
+                <div key={entry.id} className={`bg-card border rounded-lg p-3 ${entry.mge_escalated ? 'border-red-500/30' : entry.mge_dismissed ? 'border-border opacity-60' : 'border-border'}`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-sm font-medium text-foreground">{entry.mge_title}</p>
+                        <Badge className={`text-[9px] ${PRIORITY_COLORS[entry.mge_severity] || 'bg-muted text-foreground'}`}>{entry.mge_severity}</Badge>
+                        <Badge className={`text-[9px] ${entry.mge_sentiment === 'negative' ? 'bg-red-900 text-red-200' : entry.mge_sentiment === 'positive' ? 'bg-green-900 text-green-200' : 'bg-muted text-foreground'}`}>{entry.mge_sentiment}</Badge>
+                        {entry.mge_escalated && <Badge className="bg-red-600 text-red-100 text-[9px]">ESCALATED</Badge>}
+                        {entry.mge_dismissed && <Badge className="bg-gray-700 text-gray-300 text-[9px]">DISMISSED</Badge>}
+                      </div>
+                      {entry.mge_content && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{entry.mge_content}</p>}
+                      {entry.mge_source && (
+                        <a href={entry.mge_source} target="_blank" rel="noopener noreferrer" className="text-[10px] text-blue-400 hover:underline mt-1 inline-flex items-center gap-1">
+                          <ExternalLink size={9} /> {entry.mge_source.length > 60 ? entry.mge_source.slice(0, 60) + "..." : entry.mge_source}
+                        </a>
+                      )}
+                      {entry.escalationNotes && (
+                        <div className="mt-2 bg-red-900/20 border border-red-500/20 rounded p-2">
+                          <p className="text-[10px] text-red-400 font-semibold">Escalation Notes:</p>
+                          <p className="text-[11px] text-red-200">{entry.escalationNotes}</p>
+                          {entry.escalatedTo && <p className="text-[10px] text-red-400 mt-1">To: {entry.escalatedTo}</p>}
+                        </div>
+                      )}
+                      <p className="text-[10px] text-muted-foreground mt-1">{new Date(entry.mge_createdAt).toLocaleString()}</p>
+                    </div>
+                    {!entry.mge_escalated && !entry.mge_dismissed && (
+                      <div className="flex gap-1 flex-shrink-0">
+                        <Button size="sm" variant="ghost" className="h-6 text-[10px] text-red-400 hover:bg-red-900/20 px-1.5"
+                          onClick={() => { setEscalateEntryId(entry.id); setEscalateNotes(""); }}>
+                          <AlertTriangle size={10} className="mr-1" /> Escalate
+                        </Button>
+                        <Button size="sm" variant="ghost" className="h-6 text-[10px] text-muted-foreground hover:bg-muted px-1.5"
+                          onClick={() => {
+                            const reason = prompt("Dismiss reason:");
+                            if (reason) dismissEntryMut.mutate({ entryId: entry.id, reason });
+                          }}>
+                          <X size={10} className="mr-1" /> Dismiss
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Add Entry Dialog */}
+        <Dialog open={showAddEntry} onOpenChange={setShowAddEntry}>
+          <DialogContent className="bg-background border-border text-foreground max-w-lg">
+            <DialogHeader>
+              <DialogTitle className="text-foreground flex items-center gap-2">
+                <Plus size={16} className="text-primary" /> Add Monitoring Entry
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3 pt-1">
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1 block">Title</Label>
+                <Input value={entryForm.title} onChange={e => setEntryForm(f => ({ ...f, title: e.target.value }))}
+                  className="bg-card border-border text-foreground text-sm" placeholder="Entry title..." />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1 block">Content / Summary</Label>
+                <Textarea value={entryForm.content} onChange={e => setEntryForm(f => ({ ...f, content: e.target.value }))}
+                  className="bg-card border-border text-foreground text-xs min-h-[60px]" rows={3} placeholder="Details..." />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1 block">Source URL</Label>
+                <Input value={entryForm.source} onChange={e => setEntryForm(f => ({ ...f, source: e.target.value }))}
+                  className="bg-card border-border text-foreground text-sm" placeholder="https://..." />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1 block">Sentiment</Label>
+                  <Select value={entryForm.sentiment} onValueChange={(v: any) => setEntryForm(f => ({ ...f, sentiment: v }))}>
+                    <SelectTrigger className="bg-card border-border text-foreground text-sm h-8"><SelectValue /></SelectTrigger>
+                    <SelectContent className="bg-card border-border">
+                      {["positive", "neutral", "negative", "mixed"].map(s => <SelectItem key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1 block">Severity</Label>
+                  <Select value={entryForm.severity} onValueChange={(v: any) => setEntryForm(f => ({ ...f, severity: v }))}>
+                    <SelectTrigger className="bg-card border-border text-foreground text-sm h-8"><SelectValue /></SelectTrigger>
+                    <SelectContent className="bg-card border-border">
+                      {["low", "medium", "high", "critical"].map(s => <SelectItem key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1 block">Analyst Notes</Label>
+                <Textarea value={entryForm.analystNotes} onChange={e => setEntryForm(f => ({ ...f, analystNotes: e.target.value }))}
+                  className="bg-card border-border text-foreground text-xs min-h-[40px]" rows={2} placeholder="Notes..." />
+              </div>
+              <div className="flex gap-2 pt-1">
+                <Button size="sm" variant="ghost" onClick={() => setShowAddEntry(false)} className="flex-1 text-muted-foreground">Cancel</Button>
+                <Button size="sm" disabled={!entryForm.title.trim() || addEntryMut.isPending}
+                  onClick={() => addEntryMut.mutate({ groupId: selectedGroupId!, ...entryForm })}
+                  className="flex-1 bg-blue-700 hover:bg-blue-600 text-foreground">
+                  {addEntryMut.isPending ? "Adding..." : "Add Entry"}
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* Escalate Entry Dialog */}
+        <Dialog open={escalateEntryId !== null} onOpenChange={(o) => { if (!o) setEscalateEntryId(null); }}>
+          <DialogContent className="bg-background border-border text-foreground max-w-md">
+            <DialogHeader>
+              <DialogTitle className="text-foreground flex items-center gap-2">
+                <AlertTriangle size={16} className="text-red-400" /> Escalate Entry
+              </DialogTitle>
+            </DialogHeader>
+            <p className="text-xs text-muted-foreground">This will escalate to {selectedGroup.requesterName || selectedGroup.assignedAnalystName || "the team"} and add a note to the linked case.</p>
+            <div className="space-y-3 pt-1">
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1 block">Escalation Notes</Label>
+                <Textarea value={escalateNotes} onChange={e => setEscalateNotes(e.target.value)}
+                  className="bg-card border-border text-foreground text-xs min-h-[80px]" rows={4} placeholder="Describe the escalation..." />
+              </div>
+              <div className="flex gap-2 pt-1">
+                <Button size="sm" variant="ghost" onClick={() => setEscalateEntryId(null)} className="flex-1 text-muted-foreground">Cancel</Button>
+                <Button size="sm" disabled={!escalateNotes.trim() || escalateEntryMut.isPending}
+                  onClick={() => { escalateEntryMut.mutate({ entryId: escalateEntryId!, escalationNotes: escalateNotes }); setEscalateEntryId(null); }}
+                  className="flex-1 bg-red-700 hover:bg-red-600 text-foreground">
+                  {escalateEntryMut.isPending ? "Escalating..." : "Escalate"}
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* Edit Group Dialog */}
+        <Dialog open={editingGroup !== null} onOpenChange={(o) => { if (!o) setEditingGroup(null); }}>
+          <DialogContent className="bg-background border-border text-foreground max-w-lg max-h-[80vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="text-foreground">Edit Monitoring Group</DialogTitle>
+            </DialogHeader>
+            {editingGroup && (
+              <div className="space-y-3 pt-1">
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1 block">Name</Label>
+                  <Input value={editingGroup.name} onChange={e => setEditingGroup((g: any) => ({ ...g, name: e.target.value }))}
+                    className="bg-card border-border text-foreground text-sm" />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1 block">Description</Label>
+                  <Textarea value={editingGroup.description || ""} onChange={e => setEditingGroup((g: any) => ({ ...g, description: e.target.value }))}
+                    className="bg-card border-border text-foreground text-xs" rows={2} />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label className="text-xs text-muted-foreground mb-1 block">Status</Label>
+                    <Select value={editingGroup.mg_status} onValueChange={(v: any) => setEditingGroup((g: any) => ({ ...g, mg_status: v }))}>
+                      <SelectTrigger className="bg-card border-border text-foreground text-sm h-8"><SelectValue /></SelectTrigger>
+                      <SelectContent className="bg-card border-border">
+                        {["active", "paused", "completed", "cancelled"].map(s => <SelectItem key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground mb-1 block">Priority</Label>
+                    <Select value={editingGroup.mg_priority} onValueChange={(v: any) => setEditingGroup((g: any) => ({ ...g, mg_priority: v }))}>
+                      <SelectTrigger className="bg-card border-border text-foreground text-sm h-8"><SelectValue /></SelectTrigger>
+                      <SelectContent className="bg-card border-border">
+                        {["low", "medium", "high", "critical"].map(s => <SelectItem key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1 block">Assigned Analyst</Label>
+                  <Input value={editingGroup.assignedAnalystName || ""} onChange={e => setEditingGroup((g: any) => ({ ...g, assignedAnalystName: e.target.value }))}
+                    className="bg-card border-border text-foreground text-sm" />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1 block">Keywords</Label>
+                  <Input value={editingGroup.keywords || ""} onChange={e => setEditingGroup((g: any) => ({ ...g, keywords: e.target.value }))}
+                    className="bg-card border-border text-foreground text-sm" placeholder="keyword1, keyword2, ..." />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1 block">Notes</Label>
+                  <Textarea value={editingGroup.notes || ""} onChange={e => setEditingGroup((g: any) => ({ ...g, notes: e.target.value }))}
+                    className="bg-card border-border text-foreground text-xs" rows={2} />
+                </div>
+                <div className="flex gap-2 pt-2">
+                  <Button size="sm" variant="ghost" onClick={() => setEditingGroup(null)} className="flex-1 text-muted-foreground">Cancel</Button>
+                  <Button size="sm" variant="destructive" className="text-xs"
+                    onClick={() => { if (confirm("Delete this monitoring group and all entries?")) deleteMut.mutate({ id: editingGroup.id }); }}>
+                    Delete
+                  </Button>
+                  <Button size="sm" disabled={updateMut.isPending}
+                    onClick={() => updateMut.mutate({
+                      id: editingGroup.id, name: editingGroup.name, description: editingGroup.description,
+                      status: editingGroup.mg_status, priority: editingGroup.mg_priority,
+                      assignedAnalystName: editingGroup.assignedAnalystName, keywords: editingGroup.keywords, notes: editingGroup.notes,
+                    })}
+                    className="flex-1 bg-blue-700 hover:bg-blue-600 text-foreground">
+                    {updateMut.isPending ? "Saving..." : "Save Changes"}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+      </div>
+    );
+  }
+
+  // ── List view ──
+  return (
+    <div className="space-y-4">
+      {/* Stats bar */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+        {[
+          { label: "Total Groups", value: statsData?.totalGroups ?? 0, color: "text-foreground" },
+          { label: "Active", value: statsData?.activeGroups ?? 0, color: "text-green-400" },
+          { label: "Paused", value: statsData?.pausedGroups ?? 0, color: "text-yellow-400" },
+          { label: "Critical", value: statsData?.criticalGroups ?? 0, color: "text-red-400" },
+          { label: "Total Entries", value: statsData?.totalEntries ?? 0, color: "text-blue-400" },
+          { label: "Escalated", value: statsData?.totalEscalated ?? 0, color: "text-orange-400" },
+          { label: "Last 24h", value: statsData?.entries24h ?? 0, color: "text-purple-400" },
+        ].map(s => (
+          <div key={s.label} className="bg-card border border-border rounded-lg p-3 text-center">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{s.label}</p>
+            <p className={`text-xl font-bold mt-1 ${s.color}`}>{Number(s.value).toLocaleString()}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Filters + Create */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div className="flex items-center gap-2">
+          <Select value={filterStatus || "all"} onValueChange={v => setFilterStatus(v === "all" ? "" : v)}>
+            <SelectTrigger className="bg-card border-border text-foreground text-xs h-8 w-[120px]"><SelectValue placeholder="Status" /></SelectTrigger>
+            <SelectContent className="bg-card border-border">
+              <SelectItem value="all">All Status</SelectItem>
+              {["active", "paused", "completed", "cancelled"].map(s => <SelectItem key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={filterMonitor || "all"} onValueChange={v => setFilterMonitor(v === "all" ? "" : v)}>
+            <SelectTrigger className="bg-card border-border text-foreground text-xs h-8 w-[140px]"><SelectValue placeholder="Monitor" /></SelectTrigger>
+            <SelectContent className="bg-card border-border">
+              <SelectItem value="all">All Monitors</SelectItem>
+              {MONITOR_OPTIONS.map(m => <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <Button size="sm" onClick={() => setShowCreate(true)} className="bg-blue-600 hover:bg-blue-500 text-foreground text-xs">
+          <Plus size={12} className="mr-1" /> New Monitoring Group
+        </Button>
+      </div>
+
+      {/* Groups grid */}
+      {groups.length === 0 ? (
+        <div className="bg-card border border-border rounded-lg p-12 text-center">
+          <Layers size={32} className="mx-auto text-muted-foreground mb-3 opacity-40" />
+          <p className="text-sm text-muted-foreground">No monitoring groups yet.</p>
+          <p className="text-xs text-muted-foreground mt-1">Create your first monitoring group to start tracking.</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {groups.map((g: any) => (
+            <div key={g.id} onClick={() => setSelectedGroupId(g.id)}
+              className="bg-card border border-border rounded-lg p-4 cursor-pointer hover:border-primary/40 transition-colors">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-sm font-semibold text-foreground truncate">{g.name}</h3>
+                    <Badge className={`text-[9px] ${STATUS_COLORS[g.mg_status] || 'bg-muted text-foreground'}`}>{g.mg_status}</Badge>
+                    <Badge className={`text-[9px] ${PRIORITY_COLORS[g.mg_priority] || 'bg-muted text-foreground'}`}>{g.mg_priority}</Badge>
+                  </div>
+                  {g.description && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{g.description}</p>}
+                </div>
+                {g.monitorId && (
+                  <Badge className="bg-muted text-foreground text-[9px] flex-shrink-0">
+                    {MONITOR_OPTIONS.find(m => m.id === g.monitorId)?.label || g.monitorId}
+                  </Badge>
+                )}
+              </div>
+              <div className="flex items-center gap-4 mt-3 text-[10px] text-muted-foreground">
+                <span>{g.entryCount ?? 0} entries</span>
+                {Number(g.escalatedCount) > 0 && <span className="text-red-400">{g.escalatedCount} escalated</span>}
+                {g.requesterName && <span>Req: {g.requesterName}</span>}
+                {g.assignedAnalystName && <span>Analyst: {g.assignedAnalystName}</span>}
+              </div>
+              <div className="flex items-center gap-3 mt-2 text-[10px] text-muted-foreground">
+                {g.linkedCaseRef && <span className="text-primary">Case: {g.linkedCaseRef}</span>}
+                {g.lastEntryAt && <span>Last: {new Date(g.lastEntryAt).toLocaleDateString()}</span>}
+                {g.mg_cadence && <span>Cadence: {g.mg_cadence}</span>}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Create Group Dialog */}
+      <Dialog open={showCreate} onOpenChange={setShowCreate}>
+        <DialogContent className="bg-background border-border text-foreground max-w-lg max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-foreground flex items-center gap-2">
+              <Plus size={16} className="text-primary" /> New Monitoring Group
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 pt-1">
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1 block">Group Name *</Label>
+              <Input value={createForm.name} onChange={e => setCreateForm(f => ({ ...f, name: e.target.value }))}
+                className="bg-card border-border text-foreground text-sm" placeholder="e.g. Client X Social Media Monitoring" />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1 block">Description</Label>
+              <Textarea value={createForm.description} onChange={e => setCreateForm(f => ({ ...f, description: e.target.value }))}
+                className="bg-card border-border text-foreground text-xs" rows={2} placeholder="What is being monitored and why..." />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1 block">Monitor Category</Label>
+                <Select value={createForm.monitorId || "none"} onValueChange={v => setCreateForm(f => ({ ...f, monitorId: v === "none" ? "" : v }))}>
+                  <SelectTrigger className="bg-card border-border text-foreground text-sm h-8"><SelectValue /></SelectTrigger>
+                  <SelectContent className="bg-card border-border">
+                    <SelectItem value="none">None</SelectItem>
+                    {MONITOR_OPTIONS.map(m => <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1 block">Cadence</Label>
+                <Select value={createForm.cadence} onValueChange={(v: any) => setCreateForm(f => ({ ...f, cadence: v }))}>
+                  <SelectTrigger className="bg-card border-border text-foreground text-sm h-8"><SelectValue /></SelectTrigger>
+                  <SelectContent className="bg-card border-border">
+                    {["continuous", "daily", "weekly", "monthly"].map(s => <SelectItem key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1 block">Priority</Label>
+                <Select value={createForm.priority} onValueChange={(v: any) => setCreateForm(f => ({ ...f, priority: v }))}>
+                  <SelectTrigger className="bg-card border-border text-foreground text-sm h-8"><SelectValue /></SelectTrigger>
+                  <SelectContent className="bg-card border-border">
+                    {["low", "medium", "high", "critical"].map(s => <SelectItem key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1 block">Region</Label>
+                <Input value={createForm.region} onChange={e => setCreateForm(f => ({ ...f, region: e.target.value }))}
+                  className="bg-card border-border text-foreground text-sm" placeholder="EMEA / APAC / AMER" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1 block">Requester Name</Label>
+                <Input value={createForm.requesterName} onChange={e => setCreateForm(f => ({ ...f, requesterName: e.target.value }))}
+                  className="bg-card border-border text-foreground text-sm" />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1 block">Requester Email</Label>
+                <Input value={createForm.requesterEmail} onChange={e => setCreateForm(f => ({ ...f, requesterEmail: e.target.value }))}
+                  className="bg-card border-border text-foreground text-sm" />
+              </div>
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1 block">Assigned Analyst</Label>
+              <Input value={createForm.assignedAnalystName} onChange={e => setCreateForm(f => ({ ...f, assignedAnalystName: e.target.value }))}
+                className="bg-card border-border text-foreground text-sm" />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1 block">Linked Case Reference</Label>
+              <Input value={createForm.linkedCaseRef} onChange={e => setCreateForm(f => ({ ...f, linkedCaseRef: e.target.value }))}
+                className="bg-card border-border text-foreground text-sm" placeholder="e.g. CASE-2024-0042" />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1 block">Keywords (comma-separated)</Label>
+              <Input value={createForm.keywords} onChange={e => setCreateForm(f => ({ ...f, keywords: e.target.value }))}
+                className="bg-card border-border text-foreground text-sm" placeholder="keyword1, keyword2, ..." />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1 block">Notes</Label>
+              <Textarea value={createForm.notes} onChange={e => setCreateForm(f => ({ ...f, notes: e.target.value }))}
+                className="bg-card border-border text-foreground text-xs" rows={2} />
+            </div>
+            <div className="flex gap-2 pt-2">
+              <Button size="sm" variant="ghost" onClick={() => setShowCreate(false)} className="flex-1 text-muted-foreground">Cancel</Button>
+              <Button size="sm" disabled={!createForm.name.trim() || createMut.isPending}
+                onClick={() => createMut.mutate(createForm)}
+                className="flex-1 bg-blue-700 hover:bg-blue-600 text-foreground">
+                {createMut.isPending ? "Creating..." : "Create Group"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

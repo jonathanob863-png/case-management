@@ -57,6 +57,13 @@
       "when": 1743634800000,
       "tag": "0007_password_reset_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1744408800000,
+      "tag": "0010_monitoring_groups",
+      "breakpoints": true
     }
   ]
 }

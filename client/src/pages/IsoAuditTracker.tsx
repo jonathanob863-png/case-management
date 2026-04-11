@@ -7,7 +7,7 @@ import {
   Shield, FileText, ChevronDown, ChevronRight, Loader2, Sparkles,
   AlertCircle, TrendingUp, BarChart2, Lock, Globe, BookOpen, Download, ExternalLink, Upload
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useRef, useCallback } from "react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
 
@@ -89,62 +89,144 @@ function StatusBadge({ status }: { status: string }) {
 
 // ─── FINDINGS REGISTER TAB ───────────────────────────────────────────────────
 /** Expandable panel showing all evidence files for a finding */
-function FindingEvidencePanel({ findingId, onDelete }: { findingId: number; onDelete: (fileId: number) => void }) {
+const ACCEPTED_TYPES = ".pdf,.doc,.docx,.png,.jpg,.jpeg,.txt,.xlsx,.csv,.pptx,.zip";
+const MAX_FILE_SIZE = 16 * 1024 * 1024;
+const MIME_ICONS: Record<string, string> = {
+  "application/pdf": "📄", "image/png": "🖼️", "image/jpeg": "🖼️", "image/jpg": "🖼️",
+  "text/plain": "📝", "text/csv": "📊", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "📊",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "📄",
+  "application/zip": "📦",
+};
+const formatSize = (bytes: number | null) => {
+  if (!bytes) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+type UploadProgress = { fileName: string; progress: number; status: "reading" | "uploading" | "done" | "error" };
+
+function EvidenceDropZone({ onFilesSelected, uploading }: { onFilesSelected: (files: File[]) => void; uploading: UploadProgress[] }) {
+  const [dragging, setDragging] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault(); setDragging(false);
+    const files = Array.from(e.dataTransfer.files).filter(f => f.size <= MAX_FILE_SIZE);
+    const rejected = Array.from(e.dataTransfer.files).filter(f => f.size > MAX_FILE_SIZE);
+    if (rejected.length) toast.error(`${rejected.length} file(s) exceed 16 MB limit`);
+    if (files.length) onFilesSelected(files);
+  }, [onFilesSelected]);
+  const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []).filter(f => f.size <= MAX_FILE_SIZE);
+    const rejected = Array.from(e.target.files ?? []).filter(f => f.size > MAX_FILE_SIZE);
+    if (rejected.length) toast.error(`${rejected.length} file(s) exceed 16 MB limit`);
+    if (files.length) onFilesSelected(files);
+    e.target.value = "";
+  }, [onFilesSelected]);
+  const activeUploads = uploading.filter(u => u.status !== "done");
+  return (
+    <div>
+      <div
+        onDragOver={e => { e.preventDefault(); setDragging(true); }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={handleDrop}
+        onClick={() => fileRef.current?.click()}
+        style={{
+          border: `2px dashed ${dragging ? S.accent : S.border}`,
+          borderRadius: 8, padding: "14px 16px", textAlign: "center", cursor: "pointer",
+          background: dragging ? `${S.accent}08` : "rgba(0,0,0,0.1)",
+          transition: "all 0.2s",
+        }}
+      >
+        <Upload size={18} color={dragging ? S.accent : S.muted} style={{ margin: "0 auto 6px" }} />
+        <p style={{ fontSize: 11, fontWeight: 600, color: dragging ? S.accent : S.text, margin: 0 }}>
+          Drop files here or click to browse
+        </p>
+        <p style={{ fontSize: 10, color: S.muted, margin: "3px 0 0" }}>
+          PDF, DOC, images, spreadsheets — max 16 MB each — multiple files supported
+        </p>
+        <input ref={fileRef} type="file" multiple accept={ACCEPTED_TYPES} style={{ display: "none" }} onChange={handleInputChange} />
+      </div>
+      {activeUploads.length > 0 && (
+        <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 4 }}>
+          {activeUploads.map((u, i) => (
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 8px", background: "rgba(0,0,0,0.2)", borderRadius: 6, border: `1px solid ${S.border}` }}>
+              {u.status === "error" ? <XCircle size={10} color={S.danger} /> : <Loader2 size={10} className="animate-spin" style={{ color: S.accent }} />}
+              <span style={{ color: u.status === "error" ? S.danger : S.text, fontSize: 10, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {u.fileName}
+              </span>
+              <span style={{ color: S.muted, fontSize: 10, flexShrink: 0 }}>
+                {u.status === "reading" ? "Reading…" : u.status === "error" ? "Failed" : `${u.progress}%`}
+              </span>
+              <div style={{ width: 60, height: 4, background: "rgba(255,255,255,0.06)", borderRadius: 2, flexShrink: 0 }}>
+                <div style={{ height: "100%", width: `${u.progress}%`, background: u.status === "error" ? S.danger : S.accent, borderRadius: 2, transition: "width 0.3s" }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FindingEvidencePanel({ findingId, onUpload, onDelete }: { findingId: number; onUpload: (findingId: number, files: File[]) => void; onDelete: (fileId: number) => void }) {
   const { data: files, isLoading } = trpc.isoAudit.listFindingEvidenceFiles.useQuery({ findingId });
   const utils = trpc.useUtils();
+  const [uploading, setUploading] = useState<UploadProgress[]>([]);
 
-  if (isLoading) return (
-    <div style={{ padding: "8px 12px", display: "flex", alignItems: "center", gap: 6, color: S.muted, fontSize: 11 }}>
-      <Loader2 size={10} className="animate-spin" /> Loading evidence files…
-    </div>
-  );
-
-  if (!files?.length) return (
-    <div style={{ padding: "8px 12px", color: S.muted, fontSize: 11, fontStyle: "italic" }}>
-      No evidence files attached yet. Use the Upload button to add files.
-    </div>
-  );
-
-  const formatSize = (bytes: number | null) => {
-    if (!bytes) return "";
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  };
-
-  const MIME_ICONS: Record<string, string> = {
-    "application/pdf": "📄",
-    "image/png": "🖼️",
-    "image/jpeg": "🖼️",
-    "image/jpg": "🖼️",
-    "text/plain": "📝",
-    "text/csv": "📊",
-  };
+  const handleFilesSelected = useCallback((selectedFiles: File[]) => {
+    onUpload(findingId, selectedFiles);
+    // Show progress indicators
+    const newProgress = selectedFiles.map(f => ({ fileName: f.name, progress: 0, status: "reading" as const }));
+    setUploading(prev => [...prev, ...newProgress]);
+    // Simulate progress (actual upload is handled by parent)
+    selectedFiles.forEach((f, i) => {
+      const idx = uploading.length + i;
+      setTimeout(() => setUploading(prev => prev.map((u, j) => j === idx ? { ...u, progress: 30, status: "uploading" } : u)), 200);
+      setTimeout(() => setUploading(prev => prev.map((u, j) => j === idx ? { ...u, progress: 70 } : u)), 600);
+      setTimeout(() => setUploading(prev => prev.map((u, j) => j === idx ? { ...u, progress: 100, status: "done" } : u)), 1200);
+    });
+    // Clear completed after 2s
+    setTimeout(() => setUploading(prev => prev.filter(u => u.status !== "done")), 2500);
+  }, [findingId, onUpload, uploading.length]);
 
   return (
     <div style={{ borderTop: `1px solid ${S.border}`, padding: "8px 12px", background: "rgba(0,0,0,0.15)" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
-        <FileText size={11} style={{ color: S.accent }} />
-        <span style={{ color: S.text, fontSize: 11, fontWeight: 600 }}>{files.length} evidence file{files.length !== 1 ? "s" : ""}</span>
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        {files.map((f: any) => (
-          <div key={f.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 8px", background: "rgba(255,255,255,0.03)", borderRadius: 6, border: `1px solid ${S.border}` }}>
-            <span style={{ fontSize: 14 }}>{MIME_ICONS[f.mimeType] ?? "📁"}</span>
-            <a href={f.fileUrl} target="_blank" rel="noopener noreferrer"
-              style={{ color: S.accent, fontSize: 11, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textDecoration: "none" }}>
-              {f.fileName}
-            </a>
-            {f.fileSize > 0 && <span style={{ color: S.muted, fontSize: 10, flexShrink: 0 }}>{formatSize(f.fileSize)}</span>}
-            <span style={{ color: S.muted, fontSize: 10, flexShrink: 0 }}>{f.category?.replace(/_/g, " ")}</span>
-            <span style={{ color: S.muted, fontSize: 10, flexShrink: 0 }}>{new Date(f.createdAt).toLocaleDateString()}</span>
-            <button onClick={() => { onDelete(f.id); setTimeout(() => utils.isoAudit.listFindingEvidenceFiles.invalidate({ findingId }), 500); }}
-              style={{ background: `${S.danger}15`, border: `1px solid ${S.danger}30`, borderRadius: 4, padding: "2px 6px", color: S.danger, fontSize: 10, cursor: "pointer", flexShrink: 0 }}>
-              Remove
-            </button>
+      <EvidenceDropZone onFilesSelected={handleFilesSelected} uploading={uploading} />
+      {isLoading && (
+        <div style={{ padding: "8px 0", display: "flex", alignItems: "center", gap: 6, color: S.muted, fontSize: 11 }}>
+          <Loader2 size={10} className="animate-spin" /> Loading evidence files…
+        </div>
+      )}
+      {!isLoading && files && files.length > 0 && (
+        <div style={{ marginTop: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
+            <FileText size={11} style={{ color: S.accent }} />
+            <span style={{ color: S.text, fontSize: 11, fontWeight: 600 }}>{files.length} evidence file{files.length !== 1 ? "s" : ""}</span>
           </div>
-        ))}
-      </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            {files.map((f: any) => (
+              <div key={f.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 8px", background: "rgba(255,255,255,0.03)", borderRadius: 6, border: `1px solid ${S.border}` }}>
+                <span style={{ fontSize: 14 }}>{MIME_ICONS[f.mimeType] ?? "📁"}</span>
+                <a href={f.fileUrl} target="_blank" rel="noopener noreferrer"
+                  style={{ color: S.accent, fontSize: 11, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textDecoration: "none" }}>
+                  {f.fileName}
+                </a>
+                {f.fileSize > 0 && <span style={{ color: S.muted, fontSize: 10, flexShrink: 0 }}>{formatSize(f.fileSize)}</span>}
+                <span style={{ color: S.muted, fontSize: 10, flexShrink: 0 }}>{f.category?.replace(/_/g, " ")}</span>
+                <span style={{ color: S.muted, fontSize: 10, flexShrink: 0 }}>{new Date(f.createdAt).toLocaleDateString()}</span>
+                <button onClick={() => { onDelete(f.id); setTimeout(() => utils.isoAudit.listFindingEvidenceFiles.invalidate({ findingId }), 500); }}
+                  style={{ background: `${S.danger}15`, border: `1px solid ${S.danger}30`, borderRadius: 4, padding: "2px 6px", color: S.danger, fontSize: 10, cursor: "pointer", flexShrink: 0 }}>
+                  Remove
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {!isLoading && (!files || files.length === 0) && (
+        <p style={{ color: S.muted, fontSize: 10, fontStyle: "italic", margin: "8px 0 0" }}>No evidence files yet.</p>
+      )}
     </div>
   );
 }
@@ -181,6 +263,21 @@ function FindingsRegisterTab() {
       refetch();
     } catch { toast.error("Upload failed"); }
     finally { setUploadingId(null); }
+  };
+  const handleMultiFileEvidenceUpload = async (findingId: number, files: File[]) => {
+    for (const file of files) {
+      try {
+        const base64 = await new Promise<string>((res, rej) => {
+          const reader = new FileReader();
+          reader.onload = () => res((reader.result as string).split(",")[1] ?? "");
+          reader.onerror = rej;
+          reader.readAsDataURL(file);
+        });
+        await uploadEvidenceFile.mutateAsync({ findingId, fileName: file.name, fileBase64: base64, mimeType: file.type || "application/octet-stream" });
+      } catch { toast.error(`Failed to upload ${file.name}`); }
+    }
+    toast.success(`${files.length} file(s) uploaded`);
+    refetch();
   };
   const handleDeleteEvidenceFile = async (fileId: number) => {
     if (!confirm("Remove this evidence file?")) return;
@@ -371,9 +468,9 @@ function FindingsRegisterTab() {
                     )}
                   </div>
                 </div>
-                {/* Expanded evidence files panel */}
-                {expandedEvidenceId === f.id && <FindingEvidencePanel findingId={f.id} onDelete={handleDeleteEvidenceFile} />}
               )}
+              {/* Expanded evidence files panel */}
+              {expandedEvidenceId === f.id && <FindingEvidencePanel findingId={f.id} onUpload={handleMultiFileEvidenceUpload} onDelete={handleDeleteEvidenceFile} />}
             </div>
           ))}
         </div>
@@ -1252,53 +1349,61 @@ function AuditsTab() {
   );
 }
 
-/** Expandable panel showing all evidence files for a corrective action */
-function CaEvidencePanel({ caId, onDelete }: { caId: number; onDelete: (fileId: number) => void }) {
+/** Expandable panel showing all evidence files for a corrective action — with drag-and-drop */
+function CaEvidencePanel({ caId, onUpload, onDelete }: { caId: number; onUpload: (caId: number, files: File[]) => void; onDelete: (fileId: number) => void }) {
   const { data: files, isLoading } = trpc.isoAudit.listCorrectiveActionEvidenceFiles.useQuery({ caId });
   const utils = trpc.useUtils();
+  const [uploading, setUploading] = useState<UploadProgress[]>([]);
 
-  if (isLoading) return (
-    <div style={{ padding: "8px 12px", display: "flex", alignItems: "center", gap: 6, color: S.muted, fontSize: 11 }}>
-      <Loader2 size={10} className="animate-spin" /> Loading evidence files…
-    </div>
-  );
-
-  if (!files?.length) return (
-    <div style={{ padding: "8px 12px", color: S.muted, fontSize: 11, fontStyle: "italic" }}>
-      No evidence files attached yet. Use the Evidence button to upload files.
-    </div>
-  );
-
-  const formatSize = (bytes: number | null) => {
-    if (!bytes) return "";
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  };
+  const handleFilesSelected = useCallback((selectedFiles: File[]) => {
+    onUpload(caId, selectedFiles);
+    const newProgress = selectedFiles.map(f => ({ fileName: f.name, progress: 0, status: "reading" as const }));
+    setUploading(prev => [...prev, ...newProgress]);
+    selectedFiles.forEach((_, i) => {
+      const idx = uploading.length + i;
+      setTimeout(() => setUploading(prev => prev.map((u, j) => j === idx ? { ...u, progress: 30, status: "uploading" } : u)), 200);
+      setTimeout(() => setUploading(prev => prev.map((u, j) => j === idx ? { ...u, progress: 70 } : u)), 600);
+      setTimeout(() => setUploading(prev => prev.map((u, j) => j === idx ? { ...u, progress: 100, status: "done" } : u)), 1200);
+    });
+    setTimeout(() => setUploading(prev => prev.filter(u => u.status !== "done")), 2500);
+  }, [caId, onUpload, uploading.length]);
 
   return (
     <div style={{ borderTop: `1px solid ${S.border}`, padding: "8px 12px", marginTop: 6, background: "rgba(0,0,0,0.15)" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
-        <FileText size={11} style={{ color: S.accent }} />
-        <span style={{ color: S.text, fontSize: 11, fontWeight: 600 }}>{files.length} evidence file{files.length !== 1 ? "s" : ""}</span>
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        {files.map((f: any) => (
-          <div key={f.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 8px", background: "rgba(255,255,255,0.03)", borderRadius: 6, border: `1px solid ${S.border}` }}>
-            <span style={{ fontSize: 14 }}>{f.mimeType?.includes("pdf") ? "📄" : f.mimeType?.includes("image") ? "🖼️" : "📁"}</span>
-            <a href={f.fileUrl} target="_blank" rel="noopener noreferrer"
-              style={{ color: S.accent, fontSize: 11, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textDecoration: "none" }}>
-              {f.fileName}
-            </a>
-            {f.fileSize > 0 && <span style={{ color: S.muted, fontSize: 10, flexShrink: 0 }}>{formatSize(f.fileSize)}</span>}
-            <span style={{ color: S.muted, fontSize: 10, flexShrink: 0 }}>{new Date(f.createdAt).toLocaleDateString()}</span>
-            <button onClick={() => { onDelete(f.id); setTimeout(() => utils.isoAudit.listCorrectiveActionEvidenceFiles.invalidate({ caId }), 500); }}
-              style={{ background: `${S.danger}15`, border: `1px solid ${S.danger}30`, borderRadius: 4, padding: "2px 6px", color: S.danger, fontSize: 10, cursor: "pointer", flexShrink: 0 }}>
-              Remove
-            </button>
+      <EvidenceDropZone onFilesSelected={handleFilesSelected} uploading={uploading} />
+      {isLoading && (
+        <div style={{ padding: "8px 0", display: "flex", alignItems: "center", gap: 6, color: S.muted, fontSize: 11 }}>
+          <Loader2 size={10} className="animate-spin" /> Loading evidence files…
+        </div>
+      )}
+      {!isLoading && files && files.length > 0 && (
+        <div style={{ marginTop: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
+            <FileText size={11} style={{ color: S.accent }} />
+            <span style={{ color: S.text, fontSize: 11, fontWeight: 600 }}>{files.length} evidence file{files.length !== 1 ? "s" : ""}</span>
           </div>
-        ))}
-      </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            {files.map((f: any) => (
+              <div key={f.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 8px", background: "rgba(255,255,255,0.03)", borderRadius: 6, border: `1px solid ${S.border}` }}>
+                <span style={{ fontSize: 14 }}>{MIME_ICONS[f.mimeType] ?? "📁"}</span>
+                <a href={f.fileUrl} target="_blank" rel="noopener noreferrer"
+                  style={{ color: S.accent, fontSize: 11, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textDecoration: "none" }}>
+                  {f.fileName}
+                </a>
+                {f.fileSize > 0 && <span style={{ color: S.muted, fontSize: 10, flexShrink: 0 }}>{formatSize(f.fileSize)}</span>}
+                <span style={{ color: S.muted, fontSize: 10, flexShrink: 0 }}>{new Date(f.createdAt).toLocaleDateString()}</span>
+                <button onClick={() => { onDelete(f.id); setTimeout(() => utils.isoAudit.listCorrectiveActionEvidenceFiles.invalidate({ caId }), 500); }}
+                  style={{ background: `${S.danger}15`, border: `1px solid ${S.danger}30`, borderRadius: 4, padding: "2px 6px", color: S.danger, fontSize: 10, cursor: "pointer", flexShrink: 0 }}>
+                  Remove
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {!isLoading && (!files || files.length === 0) && (
+        <p style={{ color: S.muted, fontSize: 10, fontStyle: "italic", margin: "8px 0 0" }}>No evidence files yet.</p>
+      )}
     </div>
   );
 }
@@ -1326,6 +1431,19 @@ function CorrectiveActionsTab() {
       refetch();
     } catch { toast.error("Upload failed"); }
     finally { setUploadingCaId(null); }
+  };
+  const handleMultiCaEvidenceUpload = async (caId: number, files: File[]) => {
+    // Find the audit ID for this CA
+    const ca = cas?.find(c => c.id === caId);
+    const auditId = ca?.auditId ?? 0;
+    for (const file of files) {
+      try {
+        const base64 = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res((r.result as string).split(",")[1]); r.onerror = rej; r.readAsDataURL(file); });
+        await uploadCaMut.mutateAsync({ caId, auditId, fileName: file.name, fileBase64: base64, mimeType: file.type || "application/octet-stream" });
+      } catch { toast.error(`Failed to upload ${file.name}`); }
+    }
+    toast.success(`${files.length} file(s) uploaded`);
+    refetch();
   };
   const handleDeleteCaEvidenceFile = async (fileId: number) => {
     if (!confirm("Remove this evidence file?")) return;
@@ -1490,7 +1608,7 @@ function CorrectiveActionsTab() {
                 {expandedCaEvidenceId === ca.id ? <ChevronDown size={10} /> : <ChevronRight size={10} />}
                 Evidence Files
               </button>
-              {expandedCaEvidenceId === ca.id && <CaEvidencePanel caId={ca.id} onDelete={handleDeleteCaEvidenceFile} />}
+              {expandedCaEvidenceId === ca.id && <CaEvidencePanel caId={ca.id} onUpload={handleMultiCaEvidenceUpload} onDelete={handleDeleteCaEvidenceFile} />}
             </div>
           );
         })}

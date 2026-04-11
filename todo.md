@@ -3485,3 +3485,43 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Fix legacy evidence display (f.evidenceFileUrl → f.evidenceUrl)
 - [x] Write 4 integration tests for multi-evidence procedures
 - [x] Total: 35 test files, 840 tests, all passing
+
+## Batch 4: Drizzle Migration Completion + Drag-Drop Evidence + Findings Register (Apr 11 2026)
+### 1. Drizzle ORM Migration — remaining ~95 raw SQL calls
+- [ ] Add missing table schemas for tables referenced by raw SQL
+- [ ] Migrate compliance audit log aggregation queries to Drizzle
+- [ ] Migrate SLA breach monitoring queries to Drizzle
+- [ ] Migrate evidence chain analytics queries to Drizzle
+- [ ] Migrate remaining CRUD and lookup procedures to Drizzle
+- [ ] Fix any schema mismatches discovered during migration
+### 2. Drag-and-Drop Evidence Upload
+- [ ] Create DropZone component with drag-over visual feedback
+- [ ] Support multi-file selection and upload with progress indicators
+- [ ] Replace file input buttons in FindingEvidencePanel with DropZone
+- [ ] Replace file input buttons in CaEvidencePanel with DropZone
+- [ ] Add upload progress bar per file
+### 3. Findings Register per Audit
+- [ ] Build FindingsRegister component — dedicated view for logging control-level findings per audit cycle
+- [ ] Add findings register route and navigation
+- [ ] Add bulk finding creation (import from previous audit)
+- [ ] Add findings summary statistics per audit
+- [ ] Write tests for new procedures
+
+## RAZOR Escalation Fix & Monitoring Groups (Apr 2026)
+
+### Escalation Flow Fix
+- [x] Replace "Escalate to Case" dialog with "Escalate to Requester/Team" — notify original requester, link to existing case
+- [x] Update backend escalation procedure to send notification to requester instead of creating new case
+- [x] Update frontend escalation dialog to show requester info and case link
+
+### Monitoring Groups View
+- [x] Add monitoring_groups DB table (id, name, description, monitorId, assignedAnalyst, linkedCaseId, requesterName, requesterEmail, status, cadence, notes, createdAt, updatedAt)
+- [x] Add monitoring_group_entries DB table (id, groupId, title, content, sentiment, severity, escalated, escalatedTo, escalatedAt, createdAt)
+- [x] Backend: monitoringGroups tRPC procedures (list, get, create, update, delete, addEntry, escalateEntry)
+- [x] Frontend: Monitoring Groups sub-view in RAZOR with group cards, entry log, escalation actions
+- [x] Wire Monitoring Groups into RAZOR nav tabs
+
+### Evidence Drop Zone Completion
+- [x] Verify EvidenceDropZone component integration in FindingEvidencePanel
+- [x] Verify EvidenceDropZone component integration in CaEvidencePanel
+- [x] Test multi-file upload handlers for both panels

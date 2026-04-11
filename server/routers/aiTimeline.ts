@@ -9,9 +9,10 @@ import {
   evidenceChain, subjectAlerts, dpiaApprovals, dpiaTemplateVersions,
   dpiaCustomTemplates, evidenceChainAudit, alertSlaConfig, timelineComparisons,
   biometricConsent, integrityCheckRuns, integrityCheckConfig,
-  complianceDigestConfig, complianceRetentionConfig, complianceAuditArchive,
+  complianceDigestConfig, complianceRetentionConfig, complianceAuditArchive, users,
   complianceCalendarReminders, complianceWebhooks, complianceWebhookDeliveries,
   complianceWebhookAlerts, complianceCalendarNotes,
+  caseAuditLog, monitoringAuditLog, reportExports, inAppNotifications,
 } from "../../drizzle/schema";
 import { eq, desc, asc, and, sql, isNull, isNotNull, count, like, inArray, ne } from "drizzle-orm";
 import { nanoid } from "nanoid";
@@ -347,27 +348,29 @@ export const aiTimelineRouter = router({
         const hashInput = `${entry.timestamp}|${entry.cameraName ?? ""}|${entry.description}|${entry.fileUrl ?? ""}`;
         const hash = sha256(hashInput);
 
-        const result = await rawExecute(
-          `INSERT INTO evidence_chain
-           (caseId, caseRef, sourceType, entryIndex, timestamp, cameraName, location,
-            description, annotation, fileUrl, fileKey, sha256Hash, classification,
-            gdprConsent, gdprLawfulBasis, gdprRegion, retentionDays, retentionExpiresAt,
-            registeredById, registeredByName)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            input.caseId ?? null, input.caseRef ?? null,
-            entry.sourceType, entry.entryIndex ?? null,
-            entry.timestamp, entry.cameraName ?? null, entry.location ?? null,
-            entry.description, entry.annotation ?? null,
-            entry.fileUrl ?? null, entry.fileKey ?? null,
-            hash, input.classification,
-            input.gdprConsent ? 1 : 0,
-            input.gdprLawfulBasis ?? null, input.gdprRegion ?? null,
-            input.retentionDays, retentionExpires,
-            ctx.user.openId, ctx.user.name ?? "Unknown",
-          ]
-        );
-
+         const db = await getDb();
+        const [result] = await db.insert(evidenceChain).values({
+          caseId: input.caseId ?? null,
+          caseRef: input.caseRef ?? null,
+          sourceType: entry.sourceType,
+          entryIndex: entry.entryIndex ?? null,
+          timestamp: entry.timestamp,
+          cameraName: entry.cameraName ?? null,
+          location: entry.location ?? null,
+          description: entry.description,
+          annotation: entry.annotation ?? null,
+          fileUrl: entry.fileUrl ?? null,
+          fileKey: entry.fileKey ?? null,
+          sha256Hash: hash,
+          classification: input.classification,
+          gdprConsent: input.gdprConsent ? 1 : 0,
+          gdprLawfulBasis: input.gdprLawfulBasis ?? null,
+          gdprRegion: input.gdprRegion ?? null,
+          retentionDays: input.retentionDays,
+          retentionExpiresAt: retentionExpires,
+          registeredById: ctx.user.openId,
+          registeredByName: ctx.user.name ?? "Unknown",
+        } as any);
         const insertId = (result as any).insertId;
         registeredIds.push(insertId);
 
@@ -455,31 +458,24 @@ export const aiTimelineRouter = router({
       return { success: true };
     }),
 
-  /** Get evidence chain stats */
+   /** Get evidence chain stats */
   evidenceStats: protectedProcedure
     .input(z.object({ caseId: z.number().optional() }))
     .query(async ({ input }) => {
-      const caseFilter = input.caseId ? "AND caseId = ?" : "";
-      const params = input.caseId ? [input.caseId] : [];
-
-      const [total] = await rawQuery<any>(
-        `SELECT COUNT(*) as cnt FROM evidence_chain WHERE deletedAt IS NULL ${caseFilter}`, params
-      );
-      const statuses = await rawQuery<any>(
-        `SELECT status, COUNT(*) as cnt FROM evidence_chain WHERE deletedAt IS NULL ${caseFilter} GROUP BY status`, params
-      );
-      const sources = await rawQuery<any>(
-        `SELECT sourceType, COUNT(*) as cnt FROM evidence_chain WHERE deletedAt IS NULL ${caseFilter} GROUP BY sourceType`, params
-      );
-      const [retention] = await rawQuery<any>(
-        `SELECT COUNT(*) as cnt FROM evidence_chain WHERE deletedAt IS NULL AND retentionExpiresAt < NOW() ${caseFilter}`, params
-      );
-
+      const db = await getDb();
+      const conditions = [isNull(evidenceChain.deletedAt)];
+      if (input.caseId) conditions.push(eq(evidenceChain.caseId, input.caseId));
+      const where = and(...conditions);
+      const [totalRow] = await db.select({ cnt: count() }).from(evidenceChain).where(where);
+      const statuses = await db.select({ status: evidenceChain.status, cnt: count() }).from(evidenceChain).where(where).groupBy(evidenceChain.status);
+      const sources = await db.select({ sourceType: evidenceChain.sourceType, cnt: count() }).from(evidenceChain).where(where).groupBy(evidenceChain.sourceType);
+      const [retentionRow] = await db.select({ cnt: count() }).from(evidenceChain)
+        .where(and(...conditions, sql`${evidenceChain.retentionExpiresAt} < NOW()`));
       return {
-        totalItems: total?.cnt ?? 0,
+        totalItems: totalRow?.cnt ?? 0,
         byStatus: statuses ?? [],
         bySource: sources ?? [],
-        retentionExpired: retention?.cnt ?? 0,
+        retentionExpired: retentionRow?.cnt ?? 0,
       };
     }),
 
@@ -513,17 +509,28 @@ export const aiTimelineRouter = router({
       // EU AI Act: facial recognition for law enforcement requires explicit consent + DPIA
       const requiresDpia = input.region === "EU_EEA" || input.region === "UK";
 
-      await rawExecute(
-        `INSERT INTO biometric_consent (userId, userName, consentType, consentGiven, lawfulBasis, region, purpose, dpiaReference, dpiaCompleted)
-         VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?)
-         ON DUPLICATE KEY UPDATE consentGiven = 1, lawfulBasis = VALUES(lawfulBasis), region = VALUES(region),
-           purpose = VALUES(purpose), dpiaReference = VALUES(dpiaReference), withdrawnAt = NULL, updatedAt = NOW()`,
-        [
-          ctx.user.openId, ctx.user.name ?? "Unknown", input.consentType,
-          input.lawfulBasis, input.region, input.purpose,
-          input.dpiaReference ?? null, requiresDpia && input.dpiaReference ? 1 : 0,
-        ]
-      );
+      const db = await getDb();
+      await db.insert(biometricConsent).values({
+        userId: ctx.user.openId,
+        userName: ctx.user.name ?? "Unknown",
+        consentType: input.consentType,
+        consentGiven: 1,
+        lawfulBasis: input.lawfulBasis,
+        region: input.region,
+        purpose: input.purpose,
+        dpiaReference: input.dpiaReference ?? null,
+        dpiaCompleted: requiresDpia && input.dpiaReference ? 1 : 0,
+      }).onDuplicateKeyUpdate({
+        set: {
+          consentGiven: 1,
+          lawfulBasis: sql`VALUES(lawfulBasis)`,
+          region: sql`VALUES(region)`,
+          purpose: sql`VALUES(purpose)`,
+          dpiaReference: sql`VALUES(dpiaReference)`,
+          withdrawnAt: sql`NULL`,
+          updatedAt: sql`NOW()`,
+        },
+      });
 
       return { success: true, requiresDpia, consentType: input.consentType };
     }),
@@ -796,64 +803,53 @@ export const aiTimelineRouter = router({
   /** Get evidence analytics — aggregated stats for the analytics dashboard */
   getEvidenceAnalytics: protectedProcedure
     .query(async () => {
+      const db = await getDb();
+      const notDeleted = isNull(evidenceChain.deletedAt);
       // Total evidence by status
-      const statusCounts = await rawQuery<any>(
-        `SELECT status, COUNT(*) as count FROM evidence_chain WHERE deletedAt IS NULL GROUP BY status`
-      );
-
+      const statusCounts = await db.select({ status: evidenceChain.status, count: count() })
+        .from(evidenceChain).where(notDeleted).groupBy(evidenceChain.status);
       // By classification
-      const classificationCounts = await rawQuery<any>(
-        `SELECT classification, COUNT(*) as count FROM evidence_chain WHERE deletedAt IS NULL GROUP BY classification`
-      );
-
-      // By source type (was category)
-      const categoryCounts = await rawQuery<any>(
-        `SELECT sourceType as category, COUNT(*) as count FROM evidence_chain WHERE deletedAt IS NULL GROUP BY sourceType`
-      );
-
+      const classificationCounts = await db.select({ classification: evidenceChain.classification, count: count() })
+        .from(evidenceChain).where(notDeleted).groupBy(evidenceChain.classification);
+      // By source type
+      const categoryCounts = await db.select({ category: evidenceChain.sourceType, count: count() })
+        .from(evidenceChain).where(notDeleted).groupBy(evidenceChain.sourceType);
       // By lawful basis
-      const lawfulBasisCounts = await rawQuery<any>(
-        `SELECT gdprLawfulBasis, COUNT(*) as count FROM evidence_chain WHERE deletedAt IS NULL AND gdprLawfulBasis IS NOT NULL GROUP BY gdprLawfulBasis`
-      );
-
+      const lawfulBasisCounts = await db.select({ gdprLawfulBasis: evidenceChain.gdprLawfulBasis, count: count() })
+        .from(evidenceChain).where(and(notDeleted, isNotNull(evidenceChain.gdprLawfulBasis)))
+        .groupBy(evidenceChain.gdprLawfulBasis);
       // Registrations over time (last 30 days)
-      const registrationsOverTime = await rawQuery<any>(
-        `SELECT DATE(createdAt) as date, COUNT(*) as count FROM evidence_chain WHERE deletedAt IS NULL AND createdAt >= DATE_SUB(NOW(), INTERVAL 30 DAY) GROUP BY DATE(createdAt) ORDER BY date`
-      );
-
+      const registrationsOverTime = await db.select({ date: sql<string>`DATE(\`evidence_chain\`.\`createdAt\`)`.as('date'), count: count() })
+        .from(evidenceChain).where(and(notDeleted, sql`${evidenceChain.createdAt} >= DATE_SUB(NOW(), INTERVAL 30 DAY)`))
+        .groupBy(sql`DATE(\`evidence_chain\`.\`createdAt\`)`).orderBy(sql`date`);
       // Retention compliance
-      const retentionStats = await rawQuery<any>(
-        `SELECT 
-          SUM(CASE WHEN retentionExpiresAt IS NOT NULL AND retentionExpiresAt < NOW() AND status = 'active' THEN 1 ELSE 0 END) as expired,
-          SUM(CASE WHEN retentionExpiresAt IS NOT NULL AND retentionExpiresAt BETWEEN NOW() AND DATE_ADD(NOW(), INTERVAL 7 DAY) AND status = 'active' THEN 1 ELSE 0 END) as expiringSoon,
-          SUM(CASE WHEN retentionExpiresAt IS NOT NULL AND retentionExpiresAt > DATE_ADD(NOW(), INTERVAL 7 DAY) AND status = 'active' THEN 1 ELSE 0 END) as compliant,
-          SUM(CASE WHEN retentionExpiresAt IS NULL AND status = 'active' THEN 1 ELSE 0 END) as noRetention,
-          COUNT(*) as total
-        FROM evidence_chain WHERE deletedAt IS NULL`
-      );
-
+      const retentionStats = await db.select({
+        expired: sql<number>`SUM(CASE WHEN retentionExpiresAt IS NOT NULL AND retentionExpiresAt < NOW() AND status = 'active' THEN 1 ELSE 0 END)`,
+        expiringSoon: sql<number>`SUM(CASE WHEN retentionExpiresAt IS NOT NULL AND retentionExpiresAt BETWEEN NOW() AND DATE_ADD(NOW(), INTERVAL 7 DAY) AND status = 'active' THEN 1 ELSE 0 END)`,
+        compliant: sql<number>`SUM(CASE WHEN retentionExpiresAt IS NOT NULL AND retentionExpiresAt > DATE_ADD(NOW(), INTERVAL 7 DAY) AND status = 'active' THEN 1 ELSE 0 END)`,
+        noRetention: sql<number>`SUM(CASE WHEN retentionExpiresAt IS NULL AND status = 'active' THEN 1 ELSE 0 END)`,
+        total: count(),
+      }).from(evidenceChain).where(notDeleted);
       // Integrity verification stats
-      const integrityStats = await rawQuery<any>(
-        `SELECT 
-          SUM(CASE WHEN action = 'verified' AND details LIKE '%Integrity verified%' THEN 1 ELSE 0 END) as passed,
-          SUM(CASE WHEN action = 'verified' AND details LIKE '%TAMPERED%' THEN 1 ELSE 0 END) as failed,
-          COUNT(DISTINCT evidenceChainId) as totalChecked
-        FROM evidence_chain_audit WHERE action = 'verified'`
-      );
-
+      const integrityStats = await db.select({
+        passed: sql<number>`SUM(CASE WHEN action = 'verified' AND details LIKE '%Integrity verified%' THEN 1 ELSE 0 END)`,
+        failed: sql<number>`SUM(CASE WHEN action = 'verified' AND details LIKE '%TAMPERED%' THEN 1 ELSE 0 END)`,
+        totalChecked: sql<number>`COUNT(DISTINCT evidenceChainId)`,
+      }).from(evidenceChainAudit).where(eq(evidenceChainAudit.action, 'verified'));
       // Recent audit activity
-      const recentAudit = await rawQuery<any>(
-        `SELECT action, actorName, details, createdAt FROM evidence_chain_audit ORDER BY createdAt DESC LIMIT 20`
-      );
-
+      const recentAudit = await db.select({
+        action: evidenceChainAudit.action, actorName: evidenceChainAudit.actorName,
+        details: evidenceChainAudit.details, createdAt: evidenceChainAudit.createdAt,
+      }).from(evidenceChainAudit).orderBy(desc(evidenceChainAudit.createdAt)).limit(20);
       // Items approaching retention deadline
-      const approachingRetention = await rawQuery<any>(
-        `SELECT id, description as title, classification, sourceType as category, retentionExpiresAt, registeredByName
-         FROM evidence_chain
-         WHERE status = 'active' AND deletedAt IS NULL AND retentionExpiresAt IS NOT NULL
-           AND retentionExpiresAt BETWEEN NOW() AND DATE_ADD(NOW(), INTERVAL 30 DAY)
-         ORDER BY retentionExpiresAt ASC LIMIT 50`
-      );
+      const approachingRetention = await db.select({
+        id: evidenceChain.id, title: evidenceChain.description, classification: evidenceChain.classification,
+        category: evidenceChain.sourceType, retentionExpiresAt: evidenceChain.retentionExpiresAt,
+        registeredByName: evidenceChain.registeredByName,
+      }).from(evidenceChain).where(and(
+        eq(evidenceChain.status, 'active'), notDeleted, isNotNull(evidenceChain.retentionExpiresAt),
+        sql`${evidenceChain.retentionExpiresAt} BETWEEN NOW() AND DATE_ADD(NOW(), INTERVAL 30 DAY)`,
+      )).orderBy(evidenceChain.retentionExpiresAt).limit(50);
 
       return {
         statusCounts,
@@ -882,22 +878,22 @@ export const aiTimelineRouter = router({
       dpoEmail: z.string().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
-      // Gather biometric consent records
-      const consents = await rawQuery<any>(
-        `SELECT * FROM biometric_consent WHERE consentGiven = 1 AND withdrawnAt IS NULL ORDER BY createdAt DESC`
-      );
-
+       // Gather biometric consent records
+      const db = await getDb();
+      const consents = await db.select().from(biometricConsent)
+        .where(and(eq(biometricConsent.consentGiven, 1), isNull(biometricConsent.withdrawnAt)))
+        .orderBy(desc(biometricConsent.createdAt));
       // Gather evidence with GDPR metadata
-      const evidenceItems = await rawQuery<any>(
-        `SELECT classification, sourceType as category, gdprLawfulBasis, gdprRegion, retentionDays, COUNT(*) as count
-         FROM evidence_chain WHERE deletedAt IS NULL AND gdprLawfulBasis IS NOT NULL
-         GROUP BY classification, sourceType, gdprLawfulBasis, gdprRegion, retentionDays`
-      );
-
+      const evidenceItems = await db.select({
+        classification: evidenceChain.classification, category: evidenceChain.sourceType,
+        gdprLawfulBasis: evidenceChain.gdprLawfulBasis, gdprRegion: evidenceChain.gdprRegion,
+        retentionDays: evidenceChain.retentionDays, count: count(),
+      }).from(evidenceChain)
+        .where(and(isNull(evidenceChain.deletedAt), isNotNull(evidenceChain.gdprLawfulBasis)))
+        .groupBy(evidenceChain.classification, evidenceChain.sourceType, evidenceChain.gdprLawfulBasis, evidenceChain.gdprRegion, evidenceChain.retentionDays);
       // Gather audit activity summary
-      const auditSummary = await rawQuery<any>(
-        `SELECT action, COUNT(*) as count FROM evidence_chain_audit GROUP BY action`
-      );
+      const auditSummary = await db.select({ action: evidenceChainAudit.action, count: count() })
+        .from(evidenceChainAudit).groupBy(evidenceChainAudit.action);
 
       // Use LLM to generate the full DPIA report
       const dpiaPrompt = `Generate a comprehensive Data Protection Impact Assessment (DPIA) report based on the following data.
@@ -1008,10 +1004,14 @@ Return ONLY valid JSON matching this schema.`;
   /** List previously generated DPIA reports (stored in timeline_comparisons as type='dpia') */
   listDpiaReports: protectedProcedure
     .query(async () => {
-      const rows = await rawQuery<any>(
-        `SELECT id, name, description, createdByName, createdAt FROM timeline_comparisons WHERE name LIKE 'DPIA:%' ORDER BY createdAt DESC LIMIT 50`
-      );
-      return rows;
+      const db = await getDb();
+      return await db.select({
+        id: timelineComparisons.id, name: timelineComparisons.name,
+        description: timelineComparisons.description, createdByName: timelineComparisons.createdByName,
+        createdAt: timelineComparisons.createdAt,
+      }).from(timelineComparisons)
+        .where(like(timelineComparisons.name, 'DPIA:%'))
+        .orderBy(desc(timelineComparisons.createdAt)).limit(50);
     }),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1026,33 +1026,28 @@ Return ONLY valid JSON matching this schema.`;
       subjectFilter: z.string().optional(),
     }))
     .query(async ({ input }) => {
+       const db = await getDb();
       // Get all timeline comparisons with patterns
-      let compQuery = `SELECT id, name, description, timelineAJson, timelineBJson, patternsJson, createdAt FROM timeline_comparisons WHERE patternsJson IS NOT NULL`;
-      const params: any[] = [];
-      if (input.dateFrom) {
-        compQuery += ` AND createdAt >= ?`;
-        params.push(input.dateFrom);
-      }
-      if (input.dateTo) {
-        compQuery += ` AND createdAt <= ?`;
-        params.push(input.dateTo);
-      }
-      compQuery += ` ORDER BY createdAt DESC LIMIT 100`;
-      const comparisons = await rawQuery<any>(compQuery, params);
-
+      const compConditions: any[] = [isNotNull(timelineComparisons.patternsJson)];
+      if (input.dateFrom) compConditions.push(sql`${timelineComparisons.createdAt} >= ${input.dateFrom}`);
+      if (input.dateTo) compConditions.push(sql`${timelineComparisons.createdAt} <= ${input.dateTo}`);
+      const comparisons = await db.select({
+        id: timelineComparisons.id, name: timelineComparisons.name,
+        description: timelineComparisons.description,
+        timelineAJson: timelineComparisons.timelineAJson, timelineBJson: timelineComparisons.timelineBJson,
+        patternsJson: timelineComparisons.patternsJson, createdAt: timelineComparisons.createdAt,
+      }).from(timelineComparisons).where(and(...compConditions))
+        .orderBy(desc(timelineComparisons.createdAt)).limit(100);
       // Get evidence items with descriptions
-      let evQuery = `SELECT id, description as title, description, sourceType as category, classification, registeredByName, createdAt FROM evidence_chain WHERE deletedAt IS NULL`;
-      const evParams: any[] = [];
-      if (input.dateFrom) {
-        evQuery += ` AND createdAt >= ?`;
-        evParams.push(input.dateFrom);
-      }
-      if (input.dateTo) {
-        evQuery += ` AND createdAt <= ?`;
-        evParams.push(input.dateTo);
-      }
-      evQuery += ` ORDER BY createdAt DESC LIMIT 200`;
-      const evidence = await rawQuery<any>(evQuery, evParams);
+      const evConditions: any[] = [isNull(evidenceChain.deletedAt)];
+      if (input.dateFrom) evConditions.push(sql`${evidenceChain.createdAt} >= ${input.dateFrom}`);
+      if (input.dateTo) evConditions.push(sql`${evidenceChain.createdAt} <= ${input.dateTo}`);
+      const evidence = await db.select({
+        id: evidenceChain.id, title: evidenceChain.description, description: evidenceChain.description,
+        category: evidenceChain.sourceType, classification: evidenceChain.classification,
+        registeredByName: evidenceChain.registeredByName, createdAt: evidenceChain.createdAt,
+      }).from(evidenceChain).where(and(...evConditions))
+        .orderBy(desc(evidenceChain.createdAt)).limit(200);
 
       // Build nodes and edges
       const subjectMap = new Map<string, { id: string; label: string; incidents: string[]; evidence: number[]; descriptions: string[]; count: number }>();
@@ -1161,9 +1156,10 @@ Return ONLY valid JSON matching this schema.`;
   analyzeSubjectNetwork: protectedProcedure
     .mutation(async () => {
       // Get all comparisons with subject patterns
-      const comparisons = await rawQuery<any>(
-        `SELECT name, patternsJson FROM timeline_comparisons WHERE patternsJson IS NOT NULL ORDER BY createdAt DESC LIMIT 50`
-      );
+      const db = await getDb();
+      const comparisons = await db.select({ name: timelineComparisons.name, patternsJson: timelineComparisons.patternsJson })
+        .from(timelineComparisons).where(isNotNull(timelineComparisons.patternsJson))
+        .orderBy(desc(timelineComparisons.createdAt)).limit(50);
 
       const subjectPatterns: string[] = [];
       for (const comp of comparisons) {
@@ -1245,15 +1241,18 @@ Return ONLY valid JSON matching this schema.`;
   /** Purge expired evidence (retention enforcement) */
   purgeExpiredEvidence: protectedProcedure
     .mutation(async ({ ctx }) => {
-      const expired = await rawQuery<any>(
-        `SELECT id FROM evidence_chain WHERE status = 'active' AND retentionExpiresAt < NOW() AND deletedAt IS NULL`
-      );
+      const db = await getDb();
+      const expired = await db.select({ id: evidenceChain.id }).from(evidenceChain)
+        .where(and(
+          sql`${evidenceChain.status} = 'active'`,
+          sql`${evidenceChain.retentionExpiresAt} < NOW()`,
+          isNull(evidenceChain.deletedAt)
+        ));
       let purged = 0;
       for (const row of expired) {
-        await rawExecute(
-          "UPDATE evidence_chain SET status = 'purged', deletedAt = NOW() WHERE id = ?",
-          [row.id]
-        );
+        await db.update(evidenceChain).set({
+          status: 'purged', deletedAt: new Date(),
+        } as any).where(eq(evidenceChain.id, row.id));
         await auditLog(row.id, "purged", ctx.user.openId, ctx.user.name ?? "Unknown", "Retention period expired — automatic purge");
         purged++;
       }
@@ -1271,22 +1270,15 @@ Return ONLY valid JSON matching this schema.`;
       examinerTitle: z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      let whereClause = "WHERE ec.deletedAt IS NULL";
-      const params: any[] = [];
+      const db = await getDb();
+      const conditions: any[] = [isNull(evidenceChain.deletedAt)];
       if (input.evidenceIds && input.evidenceIds.length > 0) {
-        whereClause += ` AND ec.id IN (${input.evidenceIds.map(() => "?").join(",")})`;
-        params.push(...input.evidenceIds);
+        conditions.push(inArray(evidenceChain.id, input.evidenceIds));
       } else if (input.caseId) {
-        whereClause += " AND ec.caseId = ?";
-        params.push(input.caseId);
+        conditions.push(eq(evidenceChain.caseId, input.caseId));
       }
-
-      const evidence = await rawQuery<any>(
-        `SELECT ec.*, 
-          (SELECT COUNT(*) FROM evidence_chain_audit WHERE evidenceChainId = ec.id) as auditCount
-         FROM evidence_chain ec ${whereClause} ORDER BY ec.createdAt ASC`,
-        params
-      );
+      const evidence = await db.select().from(evidenceChain)
+        .where(and(...conditions)).orderBy(evidenceChain.createdAt);
 
       if (evidence.length === 0) {
         throw new TRPCError({ code: "NOT_FOUND", message: "No evidence items found for the specified criteria." });
@@ -1296,10 +1288,9 @@ Return ONLY valid JSON matching this schema.`;
       let auditTrails: Record<number, any[]> = {};
       if (input.includeAuditTrail) {
         for (const item of evidence) {
-          const trail = await rawQuery<any>(
-            `SELECT * FROM evidence_chain_audit WHERE evidenceChainId = ? ORDER BY createdAt ASC`,
-            [item.id]
-          );
+          const trail = await db.select().from(evidenceChainAudit)
+            .where(eq(evidenceChainAudit.evidenceChainId, item.id))
+            .orderBy(evidenceChainAudit.createdAt);
           auditTrails[item.id] = trail;
         }
       }
@@ -1362,9 +1353,12 @@ Return ONLY valid JSON matching this schema.`;
     .input(z.object({ threshold: z.number().min(2).default(3) }))
     .mutation(async ({ input, ctx }) => {
       // Get all subjects from timeline comparisons and evidence
-      const comparisons = await rawQuery<any>(
-        `SELECT id, name, timelineAJson, timelineBJson, patternsJson FROM timeline_comparisons`
-      );
+      const db = await getDb();
+      const comparisons = await db.select({
+        id: timelineComparisons.id, name: timelineComparisons.name,
+        timelineAJson: timelineComparisons.timelineAJson, timelineBJson: timelineComparisons.timelineBJson,
+        patternsJson: timelineComparisons.patternsJson,
+      }).from(timelineComparisons).orderBy(desc(timelineComparisons.createdAt)).limit(100);
 
       const subjectMap: Record<string, { incidents: Set<string>; count: number; descriptions: string[] }> = {};
 
@@ -1401,9 +1395,10 @@ Return ONLY valid JSON matching this schema.`;
       }
 
       // Also scan evidence chain for subject references
-      const evidenceItems = await rawQuery<any>(
-        `SELECT id, caseRef, description, annotation FROM evidence_chain WHERE deletedAt IS NULL`
-      );
+      const evidenceItems = await db.select({
+        id: evidenceChain.id, caseRef: evidenceChain.caseRef,
+        description: evidenceChain.description, annotation: evidenceChain.annotation,
+      }).from(evidenceChain).where(isNull(evidenceChain.deletedAt));
       for (const item of evidenceItems) {
         const text = `${item.description || ""} ${item.annotation || ""}`;
         const personMatches = text.match(/(?:Person|Subject|Individual)\s+[A-Z][a-z]*/gi) || [];
@@ -1423,17 +1418,16 @@ Return ONLY valid JSON matching this schema.`;
           const alertLevel = incidentCount >= input.threshold * 2 ? "critical" : incidentCount >= input.threshold ? "warning" : "warning";
           
           // Check if alert already exists
-          const existing = await rawQuery<any>(
-            `SELECT id, acknowledged FROM subject_alerts WHERE subjectName = ? ORDER BY createdAt DESC LIMIT 1`,
-            [name]
-          );
+          const existing = await db.select({ id: subjectAlerts.id, acknowledged: subjectAlerts.acknowledged })
+            .from(subjectAlerts).where(eq(subjectAlerts.subjectName, name))
+            .orderBy(desc(subjectAlerts.createdAt)).limit(1);
 
           if (existing.length === 0 || existing[0].acknowledged) {
             // Create new alert
-            await rawExecute(
-              `INSERT INTO subject_alerts (subjectName, incidentCount, threshold, alertLevel, incidentIds) VALUES (?, ?, ?, ?, ?)`,
-              [name, incidentCount, input.threshold, alertLevel, JSON.stringify([...data.incidents])]
-            );
+            await db.insert(subjectAlerts).values({
+              subjectName: name, incidentCount, threshold: input.threshold,
+              alertLevel, incidentIds: JSON.stringify([...data.incidents]),
+            } as any);
 
             // Send notification
             try {
@@ -1442,10 +1436,12 @@ Return ONLY valid JSON matching this schema.`;
                 title: `\u26A0\uFE0F Repeat Offender Alert: ${name}`,
                 content: `Subject "${name}" has been identified across ${incidentCount} incidents (threshold: ${input.threshold}).\n\nIncidents: ${[...data.incidents].join(", ")}\n\nAlert Level: ${alertLevel.toUpperCase()}\n\nPlease review the Subject Graph for detailed analysis.`,
               });
-              await rawExecute(
-                `UPDATE subject_alerts SET notificationSent = 1 WHERE subjectName = ? ORDER BY createdAt DESC LIMIT 1`,
-                [name]
-              );
+              const latestAlert = await db.select({ id: subjectAlerts.id }).from(subjectAlerts)
+                .where(eq(subjectAlerts.subjectName, name)).orderBy(desc(subjectAlerts.createdAt)).limit(1);
+              if (latestAlert.length > 0) {
+                await db.update(subjectAlerts).set({ notificationSent: 1 } as any)
+                  .where(eq(subjectAlerts.id, latestAlert[0].id));
+              }
             } catch { /* notification service may be unavailable */ }
 
             alerts.push({ subjectName: name, incidentCount, alertLevel, incidents: [...data.incidents], isNew: true });
@@ -1653,15 +1649,20 @@ Return ONLY valid JSON matching this schema.`;
 
   listAllDpiaApprovals: protectedProcedure
     .query(async () => {
-      // Complex subquery — keep as raw SQL for readability
-      const approvals = await rawQuery<any>(
-        `SELECT da.*, 
-          (SELECT COUNT(*) FROM dpia_approvals da2 WHERE da2.dpiaId = da.dpiaId AND da2.status = 'approved') as approvedCount,
-          (SELECT COUNT(*) FROM dpia_approvals da2 WHERE da2.dpiaId = da.dpiaId AND da2.status = 'rejected') as rejectedCount
-         FROM dpia_approvals da 
-         WHERE da.stage = 'dpo_review'
-         ORDER BY da.createdAt DESC LIMIT 50`
-      );
+      const db = await getDb();
+      const approvals = await db.select({
+        ...(() => {
+          const cols: Record<string, any> = {};
+          for (const [k, v] of Object.entries(dpiaApprovals)) {
+            if (typeof v === 'object' && v?.name) cols[k] = v;
+          }
+          return cols;
+        })(),
+        approvedCount: sql<number>`(SELECT COUNT(*) FROM dpia_approvals da2 WHERE da2.dpiaId = ${dpiaApprovals.dpiaId} AND da2.status = 'approved')`,
+        rejectedCount: sql<number>`(SELECT COUNT(*) FROM dpia_approvals da2 WHERE da2.dpiaId = ${dpiaApprovals.dpiaId} AND da2.status = 'rejected')`,
+      }).from(dpiaApprovals)
+        .where(eq(dpiaApprovals.stage, 'dpo_review'))
+        .orderBy(desc(dpiaApprovals.createdAt)).limit(50);
       return approvals;
     }),
 
@@ -1828,21 +1829,19 @@ Return ONLY valid JSON matching this schema.`;
     }))
     .mutation(async ({ ctx, input }) => {
       // Upsert SLA config — use a simple settings table approach
-      const configJson = JSON.stringify(input);
-      const existing = await rawQuery<any>(
-        `SELECT id FROM alert_sla_config LIMIT 1`
-      ).catch(() => []);
-
+       const configJson = JSON.stringify(input);
+      const db = await getDb();
+      const existing = await db.select({ id: alertSlaConfig.id }).from(alertSlaConfig).limit(1);
       if (existing.length > 0) {
-        await rawExecute(
-          `UPDATE alert_sla_config SET configJson = ?, updatedById = ?, updatedByName = ?, updatedAt = NOW() WHERE id = ?`,
-          [configJson, ctx.user.openId, ctx.user.name ?? "Unknown", existing[0].id]
-        );
+        await db.update(alertSlaConfig).set({
+          configJson, updatedById: ctx.user.openId,
+          updatedByName: ctx.user.name ?? "Unknown", updatedAt: new Date(),
+        }).where(eq(alertSlaConfig.id, existing[0].id));
       } else {
-        await rawExecute(
-          `INSERT INTO alert_sla_config (configJson, updatedById, updatedByName, updatedAt) VALUES (?, ?, ?, NOW())`,
-          [configJson, ctx.user.openId, ctx.user.name ?? "Unknown"]
-        );
+        await db.insert(alertSlaConfig).values({
+          configJson, updatedById: ctx.user.openId,
+          updatedByName: ctx.user.name ?? "Unknown", updatedAt: new Date(),
+        } as any);
       }
       return { success: true };
     }),
@@ -1851,9 +1850,11 @@ Return ONLY valid JSON matching this schema.`;
   getAlertSlaConfig: protectedProcedure
     .query(async () => {
       try {
-        const rows = await rawQuery<any>(`SELECT configJson FROM alert_sla_config ORDER BY updatedAt DESC LIMIT 1`);
+        const db = await getDb();
+        const rows = await db.select({ configJson: alertSlaConfig.configJson }).from(alertSlaConfig)
+          .orderBy(desc(alertSlaConfig.updatedAt)).limit(1);
         if (rows.length > 0 && rows[0].configJson) {
-          return JSON.parse(rows[0].configJson);
+          return JSON.parse(rows[0].configJson as string);
         }
       } catch { /* table may not exist yet */ }
       // Default SLA windows in minutes
@@ -1865,17 +1866,18 @@ Return ONLY valid JSON matching this schema.`;
     .mutation(async ({ ctx }) => {
       // Get SLA config
       let slaConfig = { critical: 30, high: 120, medium: 480, low: 1440 };
+      const db = await getDb();
       try {
-        const rows = await rawQuery<any>(`SELECT configJson FROM alert_sla_config ORDER BY updatedAt DESC LIMIT 1`);
+        const rows = await db.select({ configJson: alertSlaConfig.configJson }).from(alertSlaConfig)
+          .orderBy(desc(alertSlaConfig.updatedAt)).limit(1);
         if (rows.length > 0 && rows[0].configJson) {
-          slaConfig = JSON.parse(rows[0].configJson);
+          slaConfig = JSON.parse(rows[0].configJson as string);
         }
       } catch { /* use defaults */ }
-
       // Get unacknowledged, non-escalated alerts
-      const alerts = await rawQuery<any>(
-        `SELECT * FROM subject_alerts WHERE acknowledged = 0 AND alertLevel != 'escalated' ORDER BY createdAt ASC`
-      );
+      const alerts = await db.select().from(subjectAlerts)
+        .where(and(eq(subjectAlerts.acknowledged, 0), sql`${subjectAlerts.alertLevel} != 'escalated'`))
+        .orderBy(subjectAlerts.createdAt);
 
       const breached: any[] = [];
       const now = Date.now();
@@ -1889,10 +1891,9 @@ Return ONLY valid JSON matching this schema.`;
 
         if (elapsed > slaMs) {
           // Auto-escalate
-          await rawExecute(
-            `UPDATE subject_alerts SET alertLevel = 'escalated', slaBreachedAt = NOW() WHERE id = ?`,
-            [alert.id]
-          );
+          await db.update(subjectAlerts).set({
+            alertLevel: 'escalated', slaBreachedAt: new Date(),
+          }).where(eq(subjectAlerts.id, alert.id));
           breached.push({
             id: alert.id,
             subjectName: alert.subjectName,
@@ -1931,21 +1932,19 @@ Return ONLY valid JSON matching this schema.`;
       analystEmail: z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const alert = await rawQuery<any>(`SELECT * FROM subject_alerts WHERE id = ?`, [input.alertId]);
+       const db = await getDb();
+      const alert = await db.select().from(subjectAlerts).where(eq(subjectAlerts.id, input.alertId));
       if (!alert.length) throw new TRPCError({ code: "NOT_FOUND", message: "Alert not found" });
-
       const a = alert[0];
       const analystName = input.analystName || ctx.user.name || "Analyst";
 
       // Create in-app notification for the analyst
-      await rawExecute(
-        `INSERT INTO in_app_notifications (title, message, type, severity, \`read\`, link, \`createdAt\`)
-         VALUES (?, ?, 'sla_breach', 'warning', 0, '/subject-graph', NOW())`,
-        [
-          `SLA Breach: ${a.subjectName}`,
-          `Alert for subject "${a.subjectName}" has breached its SLA window. Alert level: ${a.alertLevel}. Incidents: ${a.incidentCount}. Please acknowledge and investigate immediately.`,
-        ]
-      );
+      await db.insert(inAppNotifications).values({
+        title: `SLA Breach: ${a.subjectName}`,
+        message: `Alert for subject "${a.subjectName}" has breached its SLA window. Alert level: ${a.alertLevel}. Incidents: ${a.incidentCount}. Please acknowledge and investigate immediately.`,
+        type: 'sla_breach', severity: 'warning', read: false, link: '/subject-graph',
+        createdAt: new Date(),
+      } as any);
 
       // Also notify owner
       try {
@@ -1962,10 +1961,11 @@ Return ONLY valid JSON matching this schema.`;
   // Get analysts available for alert assignment
   getAvailableAnalysts: protectedProcedure.query(async () => {
     try {
-      const analysts = await rawQuery<any>(
-        `SELECT DISTINCT id, name, email FROM users WHERE role IN ('admin', 'user') ORDER BY name ASC LIMIT 100`
-      );
-      return analysts;
+      const db = await getDb();
+      return await db.select({ id: users.id, name: users.name, email: users.email })
+        .from(users)
+        .where(sql`${users.role} IN ('admin', 'user')`)
+        .orderBy(users.name).limit(100);
     } catch {
       return [];
     }
@@ -2098,7 +2098,8 @@ Return ONLY valid JSON matching this schema.`;
 
   getIntegrityCheckConfig: protectedProcedure.query(async () => {
     try {
-      const rows = await rawQuery<any>(`SELECT * FROM integrity_check_config ORDER BY id ASC LIMIT 1`);
+      const db = await getDb();
+      const rows = await db.select().from(integrityCheckConfig).orderBy(integrityCheckConfig.id).limit(1);
       if (rows.length > 0) {
         return { enabled: !!rows[0].enabled, cronHour: rows[0].cronHour, cronMinute: rows[0].cronMinute, lastRunAt: rows[0].lastRunAt };
       }
@@ -2113,17 +2114,16 @@ Return ONLY valid JSON matching this schema.`;
       cronMinute: z.number().min(0).max(59).default(0),
     }))
     .mutation(async ({ input }) => {
-      const rows = await rawQuery<any>(`SELECT id FROM integrity_check_config LIMIT 1`);
+      const db = await getDb();
+      const rows = await db.select({ id: integrityCheckConfig.id }).from(integrityCheckConfig).limit(1);
       if (rows.length > 0) {
-        await rawExecute(
-          `UPDATE integrity_check_config SET enabled=?, cronHour=?, cronMinute=? WHERE id=?`,
-          [input.enabled ? 1 : 0, input.cronHour, input.cronMinute, rows[0].id]
-        );
+        await db.update(integrityCheckConfig).set({
+          enabled: input.enabled ? 1 : 0, cronHour: input.cronHour, cronMinute: input.cronMinute,
+        }).where(eq(integrityCheckConfig.id, rows[0].id));
       } else {
-        await rawExecute(
-          `INSERT INTO integrity_check_config (enabled, cronHour, cronMinute) VALUES (?, ?, ?)`,
-          [input.enabled ? 1 : 0, input.cronHour, input.cronMinute]
-        );
+        await db.insert(integrityCheckConfig).values({
+          enabled: input.enabled ? 1 : 0, cronHour: input.cronHour, cronMinute: input.cronMinute,
+        } as any);
       }
       return { success: true };
     }),
@@ -2132,10 +2132,9 @@ Return ONLY valid JSON matching this schema.`;
     .input(z.object({ limit: z.number().min(1).max(50).default(10) }))
     .query(async ({ input }) => {
       try {
-        const rows = await rawQuery<any>(
-          `SELECT * FROM integrity_check_runs ORDER BY completedAt DESC LIMIT ?`,
-          [input.limit]
-        );
+        const db = await getDb();
+        const rows = await db.select().from(integrityCheckRuns)
+          .orderBy(desc(integrityCheckRuns.completedAt)).limit(input.limit);
         return rows.map((r: any) => ({
           ...r,
           tamperedIds: typeof r.tamperedIds === "string" ? JSON.parse(r.tamperedIds) : (r.tamperedIds || []),
@@ -2152,13 +2151,18 @@ Return ONLY valid JSON matching this schema.`;
   getSlaBreachDashboard: protectedProcedure.query(async () => {
     try {
       // Get SLA config
-      const configRows = await rawQuery<any>("SELECT configJson FROM alert_sla_config ORDER BY id DESC LIMIT 1");
+       const db = await getDb();
+      const configRows = await db.select({ configJson: alertSlaConfig.configJson }).from(alertSlaConfig)
+        .orderBy(desc(alertSlaConfig.id)).limit(1);
       const slaWindows: Record<string, number> = configRows.length > 0
-        ? JSON.parse(configRows[0].configJson)
+        ? JSON.parse(configRows[0].configJson as string)
         : { critical: 60, high: 240, medium: 1440, low: 4320 };
-
       // Get all alerts
-      const alerts = await rawQuery<any>("SELECT id, alertLevel, acknowledged, createdAt, slaBreachedAt FROM subject_alerts ORDER BY createdAt DESC");
+      const alerts = await db.select({
+        id: subjectAlerts.id, alertLevel: subjectAlerts.alertLevel,
+        acknowledged: subjectAlerts.acknowledged, createdAt: subjectAlerts.createdAt,
+        slaBreachedAt: subjectAlerts.slaBreachedAt,
+      }).from(subjectAlerts).orderBy(desc(subjectAlerts.createdAt));
 
       const now = Date.now();
       const summary = { critical: { total: 0, breached: 0, acknowledged: 0, avgResponseMin: 0, responseTimes: [] as number[] },
@@ -2310,23 +2314,13 @@ Return ONLY valid JSON matching this schema.`;
     }))
     .query(async ({ input }) => {
       try {
-        let query = `SELECT * FROM integrity_check_runs`;
-        const params: any[] = [];
-        const conditions: string[] = [];
-
-        if (input.dateFrom) {
-          conditions.push(`completedAt >= ?`);
-          params.push(input.dateFrom);
-        }
-        if (input.dateTo) {
-          conditions.push(`completedAt <= ?`);
-          params.push(input.dateTo);
-        }
-        if (conditions.length > 0) query += ` WHERE ` + conditions.join(" AND ");
-        query += ` ORDER BY completedAt DESC LIMIT ?`;
-        params.push(input.limit);
-
-        const rows = await rawQuery<any>(query, params);
+        const db = await getDb();
+        const conds: any[] = [];
+        if (input.dateFrom) conds.push(sql`${integrityCheckRuns.completedAt} >= ${input.dateFrom}`);
+        if (input.dateTo) conds.push(sql`${integrityCheckRuns.completedAt} <= ${input.dateTo}`);
+        const rows = await db.select().from(integrityCheckRuns)
+          .where(conds.length ? and(...conds) : undefined)
+          .orderBy(desc(integrityCheckRuns.completedAt)).limit(input.limit);
 
         if (input.format === "csv") {
           const headers = ["ID", "Run Type", "Total Checked", "Passed", "Failed", "Missing Hash", "Tampered IDs", "Triggered By", "Completed At", "Notification Sent"];
@@ -2351,16 +2345,13 @@ Return ONLY valid JSON matching this schema.`;
     }))
     .query(async ({ input }) => {
       try {
-        let query = `SELECT * FROM integrity_check_runs`;
-        const params: any[] = [];
-        const conditions: string[] = [];
-
-        if (input.dateFrom) { conditions.push(`completedAt >= ?`); params.push(input.dateFrom); }
-        if (input.dateTo) { conditions.push(`completedAt <= ?`); params.push(input.dateTo); }
-        if (conditions.length > 0) query += ` WHERE ` + conditions.join(" AND ");
-        query += ` ORDER BY completedAt DESC`;
-
-        const runs = await rawQuery<any>(query, params);
+         const db = await getDb();
+        const conds: any[] = [];
+        if (input.dateFrom) conds.push(sql`${integrityCheckRuns.completedAt} >= ${input.dateFrom}`);
+        if (input.dateTo) conds.push(sql`${integrityCheckRuns.completedAt} <= ${input.dateTo}`);
+        const runs = await db.select().from(integrityCheckRuns)
+          .where(conds.length ? and(...conds) : undefined)
+          .orderBy(desc(integrityCheckRuns.completedAt));
 
         const totalRuns = runs.length;
         const totalChecked = runs.reduce((s: number, r: any) => s + (r.totalChecked || 0), 0);
@@ -2688,27 +2679,24 @@ Return ONLY valid JSON matching this schema.`;
       pageSize: z.number().min(10).max(100).optional().default(25),
     }))
     .query(async ({ input }) => {
-      let where = "WHERE 1=1";
-      const params: any[] = [];
+        const db = await getDb();
+      const conds: any[] = [];
       if (input.eventTypes && input.eventTypes.length > 0) {
-        where += ` AND eventType IN (${input.eventTypes.map(() => "?").join(",")})`;
-        params.push(...input.eventTypes);
+        conds.push(inArray(complianceAuditArchive.eventType, input.eventTypes));
       }
       if (input.search && input.search.trim()) {
-        where += " AND (title LIKE ? OR description LIKE ? OR actor LIKE ?)";
         const q = `%${input.search}%`;
-        params.push(q, q, q);
+        conds.push(sql`(${complianceAuditArchive.title} LIKE ${q} OR ${complianceAuditArchive.description} LIKE ${q} OR ${complianceAuditArchive.actor} LIKE ${q})`);
       }
-
-      const countRows = await rawQuery<any>(`SELECT COUNT(*) as cnt FROM compliance_audit_archive ${where}`, params);
-      const total = countRows[0]?.cnt ?? 0;
+      const whereClause = conds.length ? and(...conds) : undefined;
+      const [countResult] = await db.select({ cnt: count() }).from(complianceAuditArchive).where(whereClause);
+      const total = countResult?.cnt ?? 0;
       const totalPages = Math.ceil(total / input.pageSize);
       const offset = (input.page - 1) * input.pageSize;
-
-      const events = await rawQuery<any>(
-        `SELECT * FROM compliance_audit_archive ${where} ORDER BY eventTimestamp DESC LIMIT ? OFFSET ?`,
-        [...params, input.pageSize, offset]
-      );
+      const events = await db.select().from(complianceAuditArchive)
+        .where(whereClause)
+        .orderBy(desc(complianceAuditArchive.eventTimestamp))
+        .limit(input.pageSize).offset(offset);
 
       return {
         events: events.map((e: any) => ({
@@ -3063,9 +3051,10 @@ Return ONLY valid JSON matching this schema.`;
 
       // 1. DPIA review dates — approvals with upcoming review dates
       try {
-        const dpias = await rawQuery<any>(
-          `SELECT * FROM dpia_approvals WHERE status = 'approved' ORDER BY updatedAt DESC LIMIT 200`
-        );
+        const db2 = await getDb();
+        const dpias = await db2.select().from(dpiaApprovals)
+          .where(eq(dpiaApprovals.status, 'approved'))
+          .orderBy(desc(dpiaApprovals.updatedAt)).limit(200);
         for (const d of dpias) {
           // Schedule review 90 days after approval
           const approvedDate = new Date(d.updatedAt || d.createdAt);
@@ -3087,10 +3076,13 @@ Return ONLY valid JSON matching this schema.`;
 
       // 2. SLA deadlines — active unacknowledged alerts with SLA config
       try {
-        const configRows = await rawQuery<any>("SELECT configJson FROM alert_sla_config ORDER BY id DESC LIMIT 1");
+        const db3 = await getDb();
+        const configRows = await db3.select({ configJson: alertSlaConfig.configJson }).from(alertSlaConfig)
+          .orderBy(desc(alertSlaConfig.id)).limit(1);
         if (configRows.length > 0) {
           const config = typeof configRows[0].configJson === "string" ? JSON.parse(configRows[0].configJson) : configRows[0].configJson;
-          const activeAlerts = await rawQuery<any>("SELECT * FROM subject_alerts WHERE acknowledged = 0 ORDER BY createdAt ASC");
+          const activeAlerts = await db3.select().from(subjectAlerts)
+            .where(eq(subjectAlerts.acknowledged, 0)).orderBy(subjectAlerts.createdAt);
           for (const alert of activeAlerts) {
             const level = alert.incidentCount >= 5 ? "critical" : alert.incidentCount >= 4 ? "high" : alert.incidentCount >= 3 ? "medium" : "low";
             const slaMinutes = config[level] || config.medium || 60;
@@ -3139,7 +3131,8 @@ Return ONLY valid JSON matching this schema.`;
 
       // 4. Digest scheduled events
       try {
-        const digestConfig = await rawQuery<any>("SELECT * FROM compliance_digest_config LIMIT 1").catch(() => []);
+        const db5 = await getDb();
+        const digestConfig = await db5.select().from(complianceDigestConfig).limit(1).catch(() => [] as any[]);
         if (digestConfig.length > 0 && digestConfig[0].enabled) {
           const freq = digestConfig[0].frequency || "weekly";
           const daysInMonth = new Date(input.year, input.month, 0).getDate();
@@ -3222,20 +3215,24 @@ Return ONLY valid JSON matching this schema.`;
         .orderBy(sql`day ASC`)
         .catch(() => []);
 
-      // Per-webhook breakdown — complex join query, keep as sql template for readability
-      const perWebhook = await rawQuery<any>(
-        `SELECT w.id, w.name, w.url, w.enabled,
-          COUNT(d.id) as totalDeliveries,
-          SUM(CASE WHEN d.status = 'delivered' THEN 1 ELSE 0 END) as successCount,
-          SUM(CASE WHEN d.status = 'failed' THEN 1 ELSE 0 END) as failCount,
-          AVG(CASE WHEN d.status = 'delivered' AND d.deliveredAt IS NOT NULL THEN TIMESTAMPDIFF(SECOND, d.createdAt, d.deliveredAt) ELSE NULL END) as avgResponseTime,
-          MAX(d.createdAt) as lastDeliveryAt,
-          (SELECT status FROM compliance_webhook_deliveries WHERE webhookId = w.id ORDER BY createdAt DESC LIMIT 1) as lastStatus
-        FROM compliance_webhooks w
-        LEFT JOIN compliance_webhook_deliveries d ON w.id = d.webhookId AND d.createdAt >= ?
-        GROUP BY w.id ORDER BY totalDeliveries DESC`,
-        [cutoff]
-      ).catch(() => []);
+      // Per-webhook breakdown
+      const perWebhook = await db.select({
+        id: complianceWebhooks.id, name: complianceWebhooks.name,
+        url: complianceWebhooks.url, enabled: complianceWebhooks.enabled,
+        totalDeliveries: sql<number>`COUNT(${complianceWebhookDeliveries.id})`,
+        successCount: sql<number>`SUM(CASE WHEN ${complianceWebhookDeliveries.status} = 'delivered' THEN 1 ELSE 0 END)`,
+        failCount: sql<number>`SUM(CASE WHEN ${complianceWebhookDeliveries.status} = 'failed' THEN 1 ELSE 0 END)`,
+        avgResponseTime: sql<number>`AVG(CASE WHEN ${complianceWebhookDeliveries.status} = 'delivered' AND ${complianceWebhookDeliveries.deliveredAt} IS NOT NULL THEN TIMESTAMPDIFF(SECOND, ${complianceWebhookDeliveries.createdAt}, ${complianceWebhookDeliveries.deliveredAt}) ELSE NULL END)`,
+        lastDeliveryAt: sql<Date>`MAX(${complianceWebhookDeliveries.createdAt})`,
+        lastStatus: sql<string>`(SELECT status FROM compliance_webhook_deliveries WHERE webhookId = ${complianceWebhooks.id} ORDER BY createdAt DESC LIMIT 1)`,
+      }).from(complianceWebhooks)
+        .leftJoin(complianceWebhookDeliveries, and(
+          eq(complianceWebhooks.id, complianceWebhookDeliveries.webhookId),
+          sql`${complianceWebhookDeliveries.createdAt} >= ${cutoff}`
+        ))
+        .groupBy(complianceWebhooks.id)
+        .orderBy(sql`totalDeliveries DESC`)
+        .catch(() => []);
 
       // By event type breakdown
       const byEventType = await db.select({
@@ -3302,10 +3299,15 @@ Return ONLY valid JSON matching this schema.`;
 
       // DPIA reviews
       try {
-        const dpias = await rawQuery<any>(
-          `SELECT dpiaId, dpiaName, nextReviewDate FROM dpia_approvals WHERE nextReviewDate >= ? AND nextReviewDate < ? AND status = 'approved'`,
-          [startDate, endDate]
-        );
+        const db5 = await getDb();
+        const dpias = await db5.select({
+          dpiaId: dpiaApprovals.dpiaId, dpiaName: dpiaApprovals.dpiaName,
+          nextReviewDate: dpiaApprovals.nextReviewDate,
+        }).from(dpiaApprovals).where(and(
+          sql`${dpiaApprovals.nextReviewDate} >= ${startDate}`,
+          sql`${dpiaApprovals.nextReviewDate} < ${endDate}`,
+          eq(dpiaApprovals.status, 'approved')
+        ));
         for (const d of dpias) {
           if (d.nextReviewDate) {
             allEvents.push({
@@ -3320,10 +3322,14 @@ Return ONLY valid JSON matching this schema.`;
 
       // SLA breaches
       try {
-        const breaches = await rawQuery<any>(
-          `SELECT id, subjectName, slaBreachedAt, alertLevel FROM subject_alerts WHERE slaBreachedAt >= ? AND slaBreachedAt < ?`,
-          [startDate, endDate]
-        );
+        const db6 = await getDb();
+        const breaches = await db6.select({
+          id: subjectAlerts.id, subjectName: subjectAlerts.subjectName,
+          slaBreachedAt: subjectAlerts.slaBreachedAt, alertLevel: subjectAlerts.alertLevel,
+        }).from(subjectAlerts).where(and(
+          sql`${subjectAlerts.slaBreachedAt} >= ${startDate}`,
+          sql`${subjectAlerts.slaBreachedAt} < ${endDate}`
+        ));
         for (const b of breaches) {
           allEvents.push({
             date: new Date(b.slaBreachedAt).toISOString().slice(0, 10),
@@ -3336,10 +3342,15 @@ Return ONLY valid JSON matching this schema.`;
 
       // Integrity checks
       try {
-        const checks = await rawQuery<any>(
-          `SELECT id, completedAt, totalChecked, passed, failed FROM integrity_check_runs WHERE completedAt >= ? AND completedAt < ?`,
-          [startDate, endDate]
-        );
+        const db7 = await getDb();
+        const checks = await db7.select({
+          id: integrityCheckRuns.id, completedAt: integrityCheckRuns.completedAt,
+          totalChecked: integrityCheckRuns.totalChecked, passed: integrityCheckRuns.passed,
+          failed: integrityCheckRuns.failed,
+        }).from(integrityCheckRuns).where(and(
+          sql`${integrityCheckRuns.completedAt} >= ${startDate}`,
+          sql`${integrityCheckRuns.completedAt} < ${endDate}`
+        ));
         for (const c of checks) {
           allEvents.push({
             date: new Date(c.completedAt).toISOString().slice(0, 10),
@@ -3367,11 +3378,10 @@ Return ONLY valid JSON matching this schema.`;
       }).nullable(),
     }))
     .mutation(async ({ input }) => {
-      // alertThreshold is stored as a JSON column added via ALTER TABLE
-      await rawExecute(
-        "UPDATE compliance_webhooks SET alertThreshold = ? WHERE id = ?",
-        [input.alertThreshold ? JSON.stringify(input.alertThreshold) : null, input.webhookId]
-      );
+      const db = await getDb();
+      await db.update(complianceWebhooks).set({
+        alertThreshold: input.alertThreshold ? JSON.stringify(input.alertThreshold) : null,
+      } as any).where(eq(complianceWebhooks.id, input.webhookId));
       return { success: true };
     }),
 
@@ -3658,10 +3668,11 @@ Return ONLY valid JSON matching this schema.`;
         throw new TRPCError({ code: "FORBIDDEN", message: "Admin or manager required" });
 
       // Get the failed delivery
-      const rows = await rawQuery(
-        `SELECT d.*, w.url, w.secret, w.enabled FROM compliance_webhook_deliveries d JOIN compliance_webhooks w ON d.webhookId = w.id WHERE d.id = ?`,
-        [input.deliveryId]
-      ) as any[];
+      const db = await getDb();
+      const rows = await db.select()
+        .from(complianceWebhookDeliveries)
+        .innerJoin(complianceWebhooks, eq(complianceWebhookDeliveries.webhookId, complianceWebhooks.id))
+        .where(eq(complianceWebhookDeliveries.id, input.deliveryId)) as any[];
       if (!rows.length) throw new TRPCError({ code: "NOT_FOUND", message: "Delivery not found" });
       const delivery = rows[0];
       if (delivery.status === "delivered") throw new TRPCError({ code: "BAD_REQUEST", message: "Delivery already succeeded" });
@@ -3681,20 +3692,23 @@ Return ONLY valid JSON matching this schema.`;
         const resp = await fetch(delivery.url, { method: "POST", headers, body: payload, signal: AbortSignal.timeout(15000) });
         const latency = Date.now() - start;
         const newStatus = resp.ok ? "delivered" : "failed";
-        await rawExecute(
-          `INSERT INTO compliance_webhook_deliveries (webhookId, eventType, payload, status, httpStatus, retryCount, createdAt) VALUES (?, ?, ?, ?, ?, ?, NOW())`,
-          [delivery.webhookId, delivery.eventType, payload, newStatus, resp.status, (delivery.retryCount || 0) + 1]
-        );
+        await db.insert(complianceWebhookDeliveries).values({
+          webhookId: delivery.webhookId, eventType: delivery.eventType,
+          payload: payload, status: newStatus, httpStatus: resp.status,
+          retryCount: (delivery.retryCount || 0) + 1, createdAt: new Date(),
+        } as any);
         if (newStatus === "delivered") {
-          await rawExecute(`UPDATE compliance_webhooks SET updatedAt = NOW() WHERE id = ?`, [delivery.webhookId]);
+          await db.update(complianceWebhooks).set({ updatedAt: new Date() } as any)
+            .where(eq(complianceWebhooks.id, delivery.webhookId));
         }
         return { success: resp.ok, httpStatus: resp.status, latencyMs: latency };
       } catch (err: any) {
         const latency = Date.now() - start;
-        await rawExecute(
-          `INSERT INTO compliance_webhook_deliveries (webhookId, eventType, payload, status, httpStatus, retryCount, createdAt) VALUES (?, ?, ?, ?, ?, ?, NOW())`,
-          [delivery.webhookId, delivery.eventType, payload, "failed", 0, (delivery.retryCount || 0) + 1]
-        );
+        await db.insert(complianceWebhookDeliveries).values({
+          webhookId: delivery.webhookId, eventType: delivery.eventType,
+          payload: payload, status: 'failed', httpStatus: 0,
+          retryCount: (delivery.retryCount || 0) + 1, createdAt: new Date(),
+        } as any);
         return { success: false, httpStatus: 0, latencyMs: latency, error: err.message };
       }
     }),
@@ -3713,22 +3727,28 @@ Return ONLY valid JSON matching this schema.`;
       if (ctx.user.role !== "admin" && ctx.user.role !== "manager")
         throw new TRPCError({ code: "FORBIDDEN", message: "Admin or manager required" });
 
-        let where = "1=1";
-      const params: any[] = [];
-      if (input.webhookId) { where += " AND d.webhookId = ?"; params.push(input.webhookId); }
-      if (input.status) { where += " AND d.status = ?"; params.push(input.status); }
-      if (input.startDate) { where += " AND d.createdAt >= ?"; params.push(input.startDate); }
-      if (input.endDate) { where += " AND d.createdAt <= ?"; params.push(input.endDate); }
-      const rows = await rawQuery(
-        `SELECT d.id, d.webhookId as webhook_id, w.url as webhook_url, w.name as webhook_name,
-                d.eventType as event_type, d.status, d.httpStatus as http_status, d.retryCount as attempt,
-                d.createdAt as created_at, d.deliveredAt as delivered_at
-         FROM compliance_webhook_deliveries d
-         LEFT JOIN compliance_webhooks w ON d.webhookId = w.id
-         WHERE ${where}
-         ORDER BY d.createdAt DESC LIMIT ?`,
-        [...params, input.limit]
-      ) as any[];
+      const db = await getDb();
+      const conds: any[] = [];
+      if (input.webhookId) conds.push(eq(complianceWebhookDeliveries.webhookId, input.webhookId));
+      if (input.status) conds.push(eq(complianceWebhookDeliveries.status, input.status));
+      if (input.startDate) conds.push(sql`${complianceWebhookDeliveries.createdAt} >= ${input.startDate}`);
+      if (input.endDate) conds.push(sql`${complianceWebhookDeliveries.createdAt} <= ${input.endDate}`);
+      const rows = await db.select({
+        id: complianceWebhookDeliveries.id,
+        webhook_id: complianceWebhookDeliveries.webhookId,
+        webhook_url: complianceWebhooks.url,
+        webhook_name: complianceWebhooks.name,
+        event_type: complianceWebhookDeliveries.eventType,
+        status: complianceWebhookDeliveries.status,
+        http_status: complianceWebhookDeliveries.httpStatus,
+        attempt: complianceWebhookDeliveries.retryCount,
+        created_at: complianceWebhookDeliveries.createdAt,
+        delivered_at: complianceWebhookDeliveries.deliveredAt,
+      }).from(complianceWebhookDeliveries)
+        .leftJoin(complianceWebhooks, eq(complianceWebhookDeliveries.webhookId, complianceWebhooks.id))
+        .where(conds.length ? and(...conds) : undefined)
+        .orderBy(desc(complianceWebhookDeliveries.createdAt))
+        .limit(input.limit) as any[];
 
       const deliveries = (Array.isArray(rows[0]) ? rows[0] : rows).map((r: any) => ({
         id: r.id,
@@ -3778,9 +3798,9 @@ Return ONLY valid JSON matching this schema.`;
 
       // Cases audit log
       if (!types || types.includes("cases")) {
-        const caseRows = await rawQuery(
-          `SELECT id, action, detail, userName, userEmail, caseRef, createdAt FROM case_audit_log ORDER BY createdAt DESC LIMIT 50`
-        ) as any[];
+        const db = await getDb();
+        const caseRows = await db.select().from(caseAuditLog)
+          .orderBy(desc(caseAuditLog.createdAt)).limit(50) as any[];
         for (const r of caseRows) {
           feeds.push({
             id: `case-${r.id}`,
@@ -3797,9 +3817,9 @@ Return ONLY valid JSON matching this schema.`;
 
       // Monitoring audit log (RAZOR/monitoring)
       if (!types || types.includes("razor")) {
-        const monRows = await rawQuery(
-          `SELECT id, action, detail, userName, userEmail, createdAt FROM monitoring_audit_log ORDER BY createdAt DESC LIMIT 50`
-        ) as any[];
+        const dbMon = await getDb();
+        const monRows = await dbMon.select().from(monitoringAuditLog)
+          .orderBy(desc(monitoringAuditLog.createdAt)).limit(50) as any[];
         for (const r of monRows) {
           feeds.push({
             id: `razor-${r.id}`,
@@ -3838,9 +3858,9 @@ Return ONLY valid JSON matching this schema.`;
       // Report exports
       if (!types || types.includes("reports")) {
         try {
-          const repRows = await rawQuery(
-            `SELECT id, reportType, reportTitle, exporterName, exporterEmail, exportedAt FROM report_exports ORDER BY exportedAt DESC LIMIT 50`
-          ) as any[];
+          const dbRep = await getDb();
+          const repRows = await dbRep.select().from(reportExports)
+            .orderBy(desc(reportExports.exportedAt)).limit(50) as any[];
           for (const r of repRows) {
             feeds.push({
               id: `report-${r.id}`,
@@ -3883,14 +3903,9 @@ export async function dispatchComplianceWebhooks(event: {
   metadata?: Record<string, any>;
 }) {
   try {
-    // Ensure retry columns exist
-    await rawExecute(`ALTER TABLE compliance_webhook_deliveries ADD COLUMN IF NOT EXISTS retryCount INT DEFAULT 0`).catch(() => {});
-    await rawExecute(`ALTER TABLE compliance_webhook_deliveries ADD COLUMN IF NOT EXISTS nextRetryAt DATETIME DEFAULT NULL`).catch(() => {});
-    await rawExecute(`ALTER TABLE compliance_webhook_deliveries ADD COLUMN IF NOT EXISTS maxRetries INT DEFAULT ${MAX_RETRIES}`).catch(() => {});
-
-    const webhooks = await rawQuery<any>(
-      "SELECT * FROM compliance_webhooks WHERE enabled = 1"
-    ).catch(() => []);
+    const db = await getDb();
+    const webhooks = await db.select().from(complianceWebhooks)
+      .where(eq(complianceWebhooks.enabled, true)).catch(() => [] as any[]);
 
     for (const wh of webhooks) {
       const allowedTypes: string[] = typeof wh.eventTypes === "string" ? JSON.parse(wh.eventTypes) : (wh.eventTypes || []);
@@ -3900,16 +3915,19 @@ export async function dispatchComplianceWebhooks(event: {
       try {
         const rlConfig = typeof wh.rateLimit === "string" ? JSON.parse(wh.rateLimit) : wh.rateLimit;
         if (rlConfig?.maxPerMinute) {
-          const recentCount = await rawQuery<any>(
-            `SELECT COUNT(*) as cnt FROM compliance_webhook_deliveries WHERE webhookId = ? AND createdAt >= DATE_SUB(NOW(), INTERVAL 1 MINUTE)`,
-            [wh.id]
-          );
+          const recentCount = await db.select({ cnt: sql<number>`COUNT(*)` })
+            .from(complianceWebhookDeliveries)
+            .where(and(
+              eq(complianceWebhookDeliveries.webhookId, wh.id),
+              sql`${complianceWebhookDeliveries.createdAt} >= DATE_SUB(NOW(), INTERVAL 1 MINUTE)`
+            ));
           if ((recentCount[0]?.cnt || 0) >= rlConfig.maxPerMinute) {
-            // Rate limited — queue for next cycle by inserting as 'queued'
-            await rawExecute(
-              "INSERT INTO compliance_webhook_deliveries (webhookId, eventType, status, payload, retryCount, nextRetryAt, maxRetries) VALUES (?, ?, 'queued', ?, 0, DATE_ADD(NOW(), INTERVAL 1 MINUTE), ?)",
-              [wh.id, event.eventType, JSON.stringify({ event_type: event.eventType, severity: event.severity, title: event.title, description: event.description, metadata: event.metadata || {}, timestamp: new Date().toISOString(), source: "triveracore-compliance" }), MAX_RETRIES]
-            ).catch(() => {});
+            // Rate limited — queue for next cycle
+            await db.insert(complianceWebhookDeliveries).values({
+              webhookId: wh.id, eventType: event.eventType, status: 'queued',
+              payload: JSON.stringify({ event_type: event.eventType, severity: event.severity, title: event.title, description: event.description, metadata: event.metadata || {}, timestamp: new Date().toISOString(), source: "triveracore-compliance" }),
+              retryCount: 0, nextRetryAt: new Date(Date.now() + 60000), maxRetries: MAX_RETRIES,
+            } as any).catch(() => {});
             continue;
           }
         }
@@ -3966,10 +3984,11 @@ export async function dispatchComplianceWebhooks(event: {
         nextRetryAt = new Date(Date.now() + backoffMinutes * 60 * 1000);
       }
 
-      await rawExecute(
-        "INSERT INTO compliance_webhook_deliveries (webhookId, eventType, status, httpStatus, responseBody, payload, deliveredAt, retryCount, nextRetryAt, maxRetries) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
-        [wh.id, event.eventType, status, httpStatus || null, responseBody, payload, status === "delivered" ? new Date() : null, nextRetryAt, MAX_RETRIES]
-      ).catch(() => {});
+      await db.insert(complianceWebhookDeliveries).values({
+        webhookId: wh.id, eventType: event.eventType, status, httpStatus: httpStatus || null,
+        responseBody, payload, deliveredAt: status === "delivered" ? new Date() : null,
+        retryCount: 0, nextRetryAt, maxRetries: MAX_RETRIES,
+      } as any).catch(() => {});
 
       // Check consecutive failures for auto-disable
       if (status === "failed") {
@@ -4012,12 +4031,15 @@ async function attemptWebhookDelivery(wh: any, payload: string): Promise<{ statu
 /** Check if a webhook has too many consecutive failures and auto-disable it */
 async function checkAndAutoDisableWebhook(webhookId: number): Promise<void> {
   try {
-    const recent = await rawQuery<any>(
-      `SELECT status FROM compliance_webhook_deliveries WHERE webhookId = ? ORDER BY createdAt DESC LIMIT ?`,
-      [webhookId, CONSECUTIVE_FAILURES_DISABLE]
-    );
+    const db = await getDb();
+    const recent = await db.select({ status: complianceWebhookDeliveries.status })
+      .from(complianceWebhookDeliveries)
+      .where(eq(complianceWebhookDeliveries.webhookId, webhookId))
+      .orderBy(desc(complianceWebhookDeliveries.createdAt))
+      .limit(CONSECUTIVE_FAILURES_DISABLE);
     if (recent.length >= CONSECUTIVE_FAILURES_DISABLE && recent.every((r: any) => r.status === "failed")) {
-      await rawExecute("UPDATE compliance_webhooks SET enabled = 0 WHERE id = ?", [webhookId]);
+      await db.update(complianceWebhooks).set({ enabled: false } as any)
+        .where(eq(complianceWebhooks.id, webhookId));
       console.log(`[Compliance Webhook] Auto-disabled webhook #${webhookId} after ${CONSECUTIVE_FAILURES_DISABLE} consecutive failures`);
     }
   } catch { /* ignore */ }
@@ -4027,24 +4049,29 @@ async function checkAndAutoDisableWebhook(webhookId: number): Promise<void> {
 export async function retryFailedWebhookDeliveries(): Promise<number> {
   let retried = 0;
   try {
-    // Ensure retry columns exist
-    await rawExecute(`ALTER TABLE compliance_webhook_deliveries ADD COLUMN IF NOT EXISTS retryCount INT DEFAULT 0`).catch(() => {});
-    await rawExecute(`ALTER TABLE compliance_webhook_deliveries ADD COLUMN IF NOT EXISTS nextRetryAt DATETIME DEFAULT NULL`).catch(() => {});
-    await rawExecute(`ALTER TABLE compliance_webhook_deliveries ADD COLUMN IF NOT EXISTS maxRetries INT DEFAULT ${MAX_RETRIES}`).catch(() => {});
-
+     const db = await getDb();
     // Find failed deliveries that are due for retry
-    const pendingRetries = await rawQuery<any>(
-      `SELECT d.*, w.url, w.secret, w.enabled
-       FROM compliance_webhook_deliveries d
-       JOIN compliance_webhooks w ON d.webhookId = w.id
-       WHERE d.status = 'failed'
-         AND d.nextRetryAt IS NOT NULL
-         AND d.nextRetryAt <= NOW()
-         AND d.retryCount < d.maxRetries
-         AND w.enabled = 1
-       ORDER BY d.nextRetryAt ASC
-       LIMIT 50`
-    ).catch(() => []);
+    const pendingRetries = await db.select({
+      id: complianceWebhookDeliveries.id,
+      webhookId: complianceWebhookDeliveries.webhookId,
+      eventType: complianceWebhookDeliveries.eventType,
+      status: complianceWebhookDeliveries.status,
+      payload: complianceWebhookDeliveries.payload,
+      retryCount: complianceWebhookDeliveries.retryCount,
+      maxRetries: complianceWebhookDeliveries.maxRetries,
+      url: complianceWebhooks.url,
+      secret: complianceWebhooks.secret,
+    }).from(complianceWebhookDeliveries)
+      .innerJoin(complianceWebhooks, eq(complianceWebhookDeliveries.webhookId, complianceWebhooks.id))
+      .where(and(
+        eq(complianceWebhookDeliveries.status, 'failed'),
+        isNotNull(complianceWebhookDeliveries.nextRetryAt),
+        sql`${complianceWebhookDeliveries.nextRetryAt} <= NOW()`,
+        sql`${complianceWebhookDeliveries.retryCount} < ${complianceWebhookDeliveries.maxRetries}`,
+        eq(complianceWebhooks.enabled, true),
+      ))
+      .orderBy(asc(complianceWebhookDeliveries.nextRetryAt))
+      .limit(50).catch(() => [] as any[]);
 
     for (const delivery of pendingRetries) {
       const wh = { id: delivery.webhookId, url: delivery.url, secret: delivery.secret };
@@ -4053,22 +4080,20 @@ export async function retryFailedWebhookDeliveries(): Promise<number> {
       const { status, httpStatus, responseBody } = await attemptWebhookDelivery(wh, payload);
       const newRetryCount = (delivery.retryCount ?? 0) + 1;
 
-      if (status === "delivered") {
-        await rawExecute(
-          "UPDATE compliance_webhook_deliveries SET status = 'delivered', httpStatus = ?, responseBody = ?, deliveredAt = NOW(), retryCount = ?, nextRetryAt = NULL WHERE id = ?",
-          [httpStatus, responseBody, newRetryCount, delivery.id]
-        ).catch(() => {});
+       if (status === "delivered") {
+        await db.update(complianceWebhookDeliveries).set({
+          status: 'delivered', httpStatus, responseBody,
+          deliveredAt: new Date(), retryCount: newRetryCount, nextRetryAt: null,
+        } as any).where(eq(complianceWebhookDeliveries.id, delivery.id)).catch(() => {});
       } else {
         let nextRetryAt: Date | null = null;
         if (newRetryCount < MAX_RETRIES) {
           const backoffMinutes = RETRY_BACKOFF_MINUTES[Math.min(newRetryCount, RETRY_BACKOFF_MINUTES.length - 1)];
           nextRetryAt = new Date(Date.now() + backoffMinutes * 60 * 1000);
         }
-        await rawExecute(
-          "UPDATE compliance_webhook_deliveries SET retryCount = ?, httpStatus = ?, responseBody = ?, nextRetryAt = ? WHERE id = ?",
-          [newRetryCount, httpStatus || null, responseBody, nextRetryAt, delivery.id]
-        ).catch(() => {});
-
+        await db.update(complianceWebhookDeliveries).set({
+          retryCount: newRetryCount, httpStatus: httpStatus || null, responseBody, nextRetryAt,
+        } as any).where(eq(complianceWebhookDeliveries.id, delivery.id)).catch(() => {});
         await checkAndAutoDisableWebhook(delivery.webhookId);
       }
       retried++;
@@ -4153,20 +4178,9 @@ function renderPayloadTemplate(template: string, data: Record<string, any>): str
 
 export async function checkWebhookAlertThreshold(webhookId: number): Promise<void> {
   try {
-    await rawExecute(`ALTER TABLE compliance_webhooks ADD COLUMN IF NOT EXISTS alertThreshold JSON DEFAULT NULL`).catch(() => {});
-    await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_webhook_alerts (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      webhookId INT NOT NULL,
-      failureRate DECIMAL(5,2) NOT NULL,
-      threshold DECIMAL(5,2) NOT NULL,
-      windowMinutes INT NOT NULL,
-      totalDeliveries INT NOT NULL,
-      failedDeliveries INT NOT NULL,
-      acknowledged BOOLEAN DEFAULT FALSE,
-      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
-    )`).catch(() => {});
-
-    const webhooks = await rawQuery<any>("SELECT * FROM compliance_webhooks WHERE id = ?", [webhookId]);
+    const db = await getDb();
+    const webhooks = await db.select().from(complianceWebhooks)
+      .where(eq(complianceWebhooks.id, webhookId));
     if (!webhooks[0]?.alertThreshold) return;
 
     const config = typeof webhooks[0].alertThreshold === "string"
@@ -4174,12 +4188,14 @@ export async function checkWebhookAlertThreshold(webhookId: number): Promise<voi
       : webhooks[0].alertThreshold;
     if (!config?.failureRatePercent || !config?.windowMinutes) return;
 
-    const deliveries = await rawQuery<any>(
-      `SELECT COUNT(*) as total, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed
-       FROM compliance_webhook_deliveries
-       WHERE webhookId = ? AND createdAt >= DATE_SUB(NOW(), INTERVAL ? MINUTE)`,
-      [webhookId, config.windowMinutes]
-    );
+    const deliveries = await db.select({
+      total: sql<number>`COUNT(*)`,
+      failed: sql<number>`SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END)`,
+    }).from(complianceWebhookDeliveries)
+      .where(and(
+        eq(complianceWebhookDeliveries.webhookId, webhookId),
+        sql`${complianceWebhookDeliveries.createdAt} >= DATE_SUB(NOW(), INTERVAL ${config.windowMinutes} MINUTE)`,
+      ));
 
     const total = deliveries[0]?.total || 0;
     const failed = deliveries[0]?.failed || 0;
@@ -4188,18 +4204,17 @@ export async function checkWebhookAlertThreshold(webhookId: number): Promise<voi
     const failureRate = (failed / total) * 100;
     if (failureRate >= config.failureRatePercent) {
       // Check if we already alerted recently (within the window)
-      const recentAlerts = await rawQuery<any>(
-        `SELECT id FROM compliance_webhook_alerts
-         WHERE webhookId = ? AND createdAt >= DATE_SUB(NOW(), INTERVAL ? MINUTE)`,
-        [webhookId, config.windowMinutes]
-      );
+      const recentAlerts = await db.select({ id: complianceWebhookAlerts.id })
+        .from(complianceWebhookAlerts)
+        .where(and(
+          eq(complianceWebhookAlerts.webhookId, webhookId),
+          sql`${complianceWebhookAlerts.createdAt} >= DATE_SUB(NOW(), INTERVAL ${config.windowMinutes} MINUTE)`,
+        ));
       if (recentAlerts.length > 0) return; // Already alerted
-
-      await rawExecute(
-        `INSERT INTO compliance_webhook_alerts (webhookId, failureRate, threshold, windowMinutes, totalDeliveries, failedDeliveries)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-        [webhookId, failureRate, config.failureRatePercent, config.windowMinutes, total, failed]
-      );
+      await db.insert(complianceWebhookAlerts).values({
+        webhookId, failureRate: failureRate.toFixed(2), threshold: config.failureRatePercent.toString(),
+        windowMinutes: config.windowMinutes, totalDeliveries: total, failedDeliveries: failed,
+      } as any);
 
       // Notify owner
       try {
@@ -4221,25 +4236,14 @@ export async function checkWebhookAlertThreshold(webhookId: number): Promise<voi
 
 export async function processCalendarReminders(): Promise<number> {
   try {
-    await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_calendar_reminders (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      eventType VARCHAR(50) NOT NULL,
-      eventId VARCHAR(100) DEFAULT NULL,
-      eventTitle VARCHAR(255) NOT NULL,
-      eventDate DATE NOT NULL,
-      reminderDays INT NOT NULL DEFAULT 1,
-      email VARCHAR(255) DEFAULT NULL,
-      sent BOOLEAN DEFAULT FALSE,
-      sentAt DATETIME DEFAULT NULL,
-      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
-    )`).catch(() => {});
-
+    const db = await getDb();
     // Find reminders due today
-    const dueReminders = await rawQuery<any>(
-      `SELECT * FROM compliance_calendar_reminders
-       WHERE sent = 0 AND DATE_SUB(eventDate, INTERVAL reminderDays DAY) <= CURDATE()
-       AND eventDate >= CURDATE()`
-    );
+    const dueReminders = await db.select().from(complianceCalendarReminders)
+      .where(and(
+        eq(complianceCalendarReminders.sent, false),
+        sql`DATE_SUB(${complianceCalendarReminders.eventDate}, INTERVAL ${complianceCalendarReminders.reminderDays} DAY) <= CURDATE()`,
+        sql`${complianceCalendarReminders.eventDate} >= CURDATE()`,
+      ));
 
     let sent = 0;
     for (const reminder of dueReminders) {
@@ -4250,10 +4254,9 @@ export async function processCalendarReminders(): Promise<number> {
           title: `📅 Compliance Reminder: ${reminder.eventTitle}`,
           content: `${reminder.eventType} event "${reminder.eventTitle}" is due in ${daysUntil} day${daysUntil !== 1 ? "s" : ""} (${reminder.eventDate}).`,
         });
-        await rawExecute(
-          "UPDATE compliance_calendar_reminders SET sent = 1, sentAt = NOW() WHERE id = ?",
-          [reminder.id]
-        );
+        await db.update(complianceCalendarReminders).set({
+          sent: true, sentAt: new Date(),
+        } as any).where(eq(complianceCalendarReminders.id, reminder.id));
         sent++;
       } catch { /* skip failed reminders */ }
     }

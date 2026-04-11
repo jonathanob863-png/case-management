@@ -2930,9 +2930,10 @@ export const complianceWebhooks = mysqlTable("compliance_webhooks", {
   secret: varchar("secret", { length: 512 }),
   eventTypes: json("eventTypes"),
   enabled: tinyint("enabled"),
-  createdAt: timestamp("createdAt").defaultNow(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+  createdAt: datetime("createdAt"),
+  updatedAt: datetime("updatedAt"),
   payloadConfig: json("payloadConfig"),
+  alertThreshold: json("alertThreshold"),
 });
 export type ComplianceWebhook = typeof complianceWebhooks.$inferSelect;
 export type InsertComplianceWebhook = typeof complianceWebhooks.$inferInsert;
@@ -2945,10 +2946,10 @@ export const complianceWebhookDeliveries = mysqlTable("compliance_webhook_delive
   httpStatus: int("httpStatus"),
   responseBody: text("responseBody"),
   payload: json("payload"),
-  deliveredAt: timestamp("deliveredAt"),
-  createdAt: timestamp("createdAt").defaultNow(),
+  deliveredAt: datetime("deliveredAt"),
+  createdAt: datetime("createdAt"),
   retryCount: int("retryCount").default(0),
-  nextRetryAt: timestamp("nextRetryAt"),
+  nextRetryAt: datetime("nextRetryAt"),
   maxRetries: int("maxRetries").default(3),
 });
 export type ComplianceWebhookDelivery = typeof complianceWebhookDeliveries.$inferSelect;
@@ -2979,3 +2980,55 @@ export const complianceCalendarNotes = mysqlTable("compliance_calendar_notes", {
 });
 export type ComplianceCalendarNote = typeof complianceCalendarNotes.$inferSelect;
 export type InsertComplianceCalendarNote = typeof complianceCalendarNotes.$inferInsert;
+
+// ─── RAZOR MONITORING GROUPS ────────────────────────────────────────────────
+export const monitoringGroups = mysqlTable("monitoring_groups", {
+  id: int("id").primaryKey().autoincrement(),
+  tenantId: int("tenantId").notNull().default(1),
+  name: varchar("name", { length: 256 }).notNull(),
+  description: text("description"),
+  monitorId: varchar("monitorId", { length: 64 }),         // links to monitor config id (cyber, financial, etc.)
+  assignedAnalystId: int("assignedAnalystId"),
+  assignedAnalystName: varchar("assignedAnalystName", { length: 128 }),
+  linkedCaseId: int("linkedCaseId"),                        // FK to cases.id
+  linkedCaseRef: varchar("linkedCaseRef", { length: 64 }),
+  requesterName: varchar("requesterName", { length: 128 }),
+  requesterEmail: varchar("requesterEmail", { length: 320 }),
+  requesterDepartment: varchar("requesterDepartment", { length: 128 }),
+  status: mysqlEnum("mg_status", ["active", "paused", "completed", "cancelled"]).default("active").notNull(),
+  cadence: mysqlEnum("mg_cadence", ["continuous", "daily", "weekly", "monthly"]).default("continuous"),
+  region: varchar("mg_region", { length: 64 }),
+  priority: mysqlEnum("mg_priority", ["low", "medium", "high", "critical"]).default("medium"),
+  keywords: text("keywords"),                               // comma-separated keywords to monitor
+  notes: text("notes"),
+  lastReviewedAt: timestamp("lastReviewedAt"),
+  nextReviewDue: timestamp("nextReviewDue"),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type MonitoringGroup = typeof monitoringGroups.$inferSelect;
+export type InsertMonitoringGroup = typeof monitoringGroups.$inferInsert;
+
+export const monitoringGroupEntries = mysqlTable("monitoring_group_entries", {
+  id: int("id").primaryKey().autoincrement(),
+  tenantId: int("tenantId").notNull().default(1),
+  groupId: int("groupId").notNull(),                        // FK to monitoring_groups.id
+  title: varchar("mge_title", { length: 512 }).notNull(),
+  content: text("mge_content"),
+  source: varchar("mge_source", { length: 1024 }),          // URL or source name
+  sentiment: mysqlEnum("mge_sentiment", ["positive", "neutral", "negative", "mixed"]).default("neutral"),
+  severity: mysqlEnum("mge_severity", ["low", "medium", "high", "critical"]).default("medium"),
+  escalated: boolean("mge_escalated").default(false),
+  escalatedTo: varchar("escalatedTo", { length: 256 }),     // name/email of person escalated to
+  escalatedAt: timestamp("escalatedAt"),
+  escalationNotes: text("escalationNotes"),
+  dismissed: boolean("mge_dismissed").default(false),
+  dismissReason: varchar("mge_dismissReason", { length: 256 }),
+  analystNotes: text("analystNotes"),
+  razorEntryId: int("razorEntryId"),                        // FK to razor_osint_entries.id if linked
+  createdBy: int("mge_createdBy"),
+  createdAt: timestamp("mge_createdAt").defaultNow().notNull(),
+});
+export type MonitoringGroupEntry = typeof monitoringGroupEntries.$inferSelect;
+export type InsertMonitoringGroupEntry = typeof monitoringGroupEntries.$inferInsert;

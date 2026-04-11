@@ -1252,4 +1252,131 @@ export const razorRouter = router({
       const matches = US_NEWS_DOMAINS.filter(d => d.includes(q)).slice(0, input.limit);
       return { query: q, matches, total: matches.length, datasetSize: US_NEWS_DOMAINS.length };
     }),
+
+  // ── Escalate to Requester / Team ───────────────────────────────────────────
+  /**
+   * Look up the linked case for a RAZOR entry, then find the service request
+   * and requester. Send notification to the requester/team rather than creating
+   * a new case.
+   */
+  escalateToRequester: protectedProcedure
+    .input(z.object({
+      entryId: z.number(),
+      message: z.string().min(1).max(5000),
+      linkedCaseId: z.number().optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      // 1. Mark the OSINT entry as escalated
+      await rawExecute(`UPDATE razor_osint_entries SET escalated = 1 WHERE id = ?`, [input.entryId]);
+
+      // 2. Get the entry details
+      const entryRows = await rawQuery(`SELECT * FROM razor_osint_entries WHERE id = ?`, [input.entryId]) as any[];
+      const entry = entryRows[0];
+      if (!entry) throw new TRPCError({ code: 'NOT_FOUND', message: 'RAZOR entry not found' });
+
+      // 3. Find the linked case — either from input or by looking up cases with this razor_entry_id
+      let linkedCase: any = null;
+      let serviceRequest: any = null;
+
+      if (input.linkedCaseId) {
+        const caseRows = await rawQuery(`SELECT * FROM cases WHERE id = ?`, [input.linkedCaseId]) as any[];
+        linkedCase = caseRows[0];
+      } else {
+        // Try to find a case linked to this RAZOR entry
+        const caseRows = await rawQuery(`SELECT * FROM cases WHERE razor_entry_id = ? LIMIT 1`, [input.entryId]) as any[];
+        linkedCase = caseRows[0];
+      }
+
+      // 4. If we have a case, try to find the service request that created it
+      if (linkedCase) {
+        const srRows = await rawQuery(`SELECT * FROM service_requests WHERE linkedCaseId = ? LIMIT 1`, [linkedCase.id]) as any[];
+        serviceRequest = srRows[0];
+      }
+
+      // 5. Build the notification
+      const requesterName = serviceRequest?.requesterName ?? linkedCase?.analyst ?? 'Team';
+      const requesterEmail = serviceRequest?.requesterEmail ?? linkedCase?.analystEmail ?? null;
+      const caseRef = linkedCase?.caseRef ?? 'N/A';
+      const notifTitle = `🚨 RAZOR Escalation: ${entry.title}`;
+      const notifBody = `Case: ${caseRef}\nMonitor: ${entry.monitor_id}\nSeverity: ${(entry.severity || 'medium').toUpperCase()}\nRegion: ${entry.region ?? 'GLOBAL'}\n\n${input.message}`;
+
+      // 6. Create in-app notification
+      try {
+        await rawExecute(
+          `INSERT INTO in_app_notifications (title, message, type, \`read\`, link, created_at) VALUES (?, ?, 'escalation', 0, ?, NOW())`,
+          [notifTitle, notifBody, linkedCase ? `/cms/cases/${linkedCase.id}` : '/razor']
+        );
+      } catch { /* non-blocking */ }
+
+      // 7. Add a note to the linked case if it exists
+      if (linkedCase) {
+        try {
+          await rawExecute(
+            `INSERT INTO case_notes (caseId, content, type, authorName, authorEmail, createdBy, createdAt, tenantId) VALUES (?, ?, 'escalation', ?, ?, ?, NOW(), ?)`,
+            [
+              linkedCase.id,
+              `**RAZOR Escalation**\n\n${input.message}\n\n---\n*Entry:* ${entry.title}\n*Severity:* ${(entry.severity || 'medium').toUpperCase()}\n*Monitor:* ${entry.monitor_id}\n*Region:* ${entry.region ?? 'GLOBAL'}`,
+              ctx.user.name ?? ctx.user.email ?? 'System',
+              ctx.user.email ?? null,
+              ctx.user.id,
+              ctx.user.tenantId ?? 1,
+            ]
+          );
+        } catch { /* non-blocking */ }
+      }
+
+      // 8. Send workspace notification (Slack/Teams/webhook)
+      try {
+        const { sendWorkspaceNotification } = await import('./workspaceIntegrations');
+        await sendWorkspaceNotification(
+          'razor_escalation',
+          notifTitle,
+          `To: ${requesterName}${requesterEmail ? ` (${requesterEmail})` : ''}\nCase: ${caseRef}\n${notifBody}`,
+          entry.severity === 'critical' ? 'critical' : 'warning',
+          linkedCase ? `/cms/cases/${linkedCase.id}` : '/razor'
+        );
+      } catch { /* non-blocking */ }
+
+      // 9. Notify owner
+      await notifyOwner({
+        title: notifTitle,
+        content: `Escalated to: ${requesterName}\nCase: ${caseRef}\n\n${notifBody}`,
+      });
+
+      await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
+
+      return {
+        success: true,
+        requesterName,
+        requesterEmail,
+        caseRef,
+        linkedCaseId: linkedCase?.id ?? null,
+      };
+    }),
+
+  // ── Find linked case for a RAZOR entry ─────────────────────────────────────
+  getLinkedCase: protectedProcedure
+    .input(z.object({ entryId: z.number() }))
+    .query(async ({ input }) => {
+      // Look up cases linked to this RAZOR entry
+      const caseRows = await rawQuery(
+        `SELECT c.id, c.caseRef, c.title, c.status, c.region, c.analyst, c.analystEmail, sr.requesterName, sr.requesterEmail, sr.requesterDepartment
+         FROM cases c
+         LEFT JOIN service_requests sr ON sr.linkedCaseId = c.id
+         WHERE c.razor_entry_id = ? LIMIT 1`,
+        [input.entryId]
+      ) as any[];
+      if (caseRows.length > 0) return caseRows[0];
+
+      // Also check if any monitoring-type case references this entry in notes
+      const monitorCases = await rawQuery(
+        `SELECT c.id, c.caseRef, c.title, c.status, c.region, c.analyst, c.analystEmail, sr.requesterName, sr.requesterEmail, sr.requesterDepartment
+         FROM cases c
+         LEFT JOIN service_requests sr ON sr.linkedCaseId = c.id
+         WHERE c.isMonitoring = 1 AND c.status IN ('new', 'in_progress', 'in_review')
+         ORDER BY c.createdAt DESC LIMIT 5`,
+        []
+      ) as any[];
+      return monitorCases.length > 0 ? { ...monitorCases[0], isApproxMatch: true, candidates: monitorCases } : null;
+    }),
 });
