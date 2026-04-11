@@ -295,20 +295,7 @@ export const scorecardMetricsRouter = router({
       })),
     }))
     .mutation(async ({ input }) => {
-      // Create targets table if not exists
-      await rawExecute(`
-        CREATE TABLE IF NOT EXISTS scorecard_targets (
-          id INT AUTO_INCREMENT PRIMARY KEY,
-          tenantId INT DEFAULT 1,
-          metricKey VARCHAR(100) NOT NULL,
-          region VARCHAR(50),
-          targetValue DECIMAL(10,2) NOT NULL,
-          weekNumber INT,
-          createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
-          updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-          UNIQUE KEY uq_target (tenantId, metricKey, region, weekNumber)
-        )
-      `);
+      // scorecard_targets table is defined in drizzle/schema.ts and created via migrations
 
       for (const t of input.targets) {
         await rawExecute(`

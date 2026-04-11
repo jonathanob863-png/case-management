@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { useTheme as useThemeContext } from "@/contexts/ThemeContext";
 
 const NOTIFICATION_TYPES = [
   { key: "sla_breach", label: "SLA Breach Alerts", desc: "When a case breaches its SLA deadline" },
@@ -56,6 +57,7 @@ export default function UserPreferences() {
   const [quietEnd, setQuietEnd] = useState<string>("");
   const [enabledTypes, setEnabledTypes] = useState<string[]>(NOTIFICATION_TYPES.map(t => t.key));
   const [timezone, setTimezone] = useState("auto");
+  const { setTheme: applyTheme } = useThemeContext();
   const [theme, setTheme] = useState("dark");
   const [favorites, setFavorites] = useState<string[]>([]);
   const [recentLimit, setRecentLimit] = useState(5);
@@ -93,6 +95,8 @@ export default function UserPreferences() {
   });
 
   function handleSave() {
+    // Apply theme immediately to the UI
+    applyTheme(theme as "light" | "dark" | "system");
     updateBatch.mutate({
       preferences: {
         "notifications.email": emailNotifs,

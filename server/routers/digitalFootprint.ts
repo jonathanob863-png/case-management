@@ -203,8 +203,8 @@ Return a JSON object with this structure:
     .query(async () => {
       try {
         return await rawQuery(
-          `SELECT id, subject_name, risk_score, risk_level, scanned_by, created_at
-           FROM digital_footprint_scans ORDER BY created_at DESC LIMIT 20`
+          `SELECT id, searchQuery AS subject_name, 0 AS risk_score, 'low' AS risk_level, scannedBy AS scanned_by, createdAt AS created_at
+           FROM digital_footprint_scans ORDER BY createdAt DESC LIMIT 20`
         );
       } catch {
         return [];

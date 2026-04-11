@@ -26,7 +26,13 @@ function maybeEncrypt(val: string | null | undefined): string | null {
 }
 
 /* ── Table creation ────────────────────────────────────────────────── */
+// All exec intel tables are now defined in drizzle/schema.ts and created via migrations.
+// This function is kept as a no-op for backward compatibility with startup calls.
 export async function ensureExecIntelTables() {
+  return; // Tables managed by Drizzle ORM
+}
+
+async function _legacyEnsureExecIntelTables_UNUSED() {
     // Companies being monitored
     await rawExecute(`
       CREATE TABLE IF NOT EXISTS exec_companies (

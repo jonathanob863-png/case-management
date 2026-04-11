@@ -3401,3 +3401,21 @@ Analysts and managers can register office locations and individual people (trave
 ### Shared
 - [x] Tests for all new procedures (newFeatures.test.ts — 11 tests, 637 total passing)
 - [x] Routes wired in App.tsx, navigation links in WorkspaceLayout user dropdown
+
+## Audit Fix Sweep (Apr 11 2026)
+### P0 — Critical
+- [x] Fix SQL syntax error: onboarding CREATE TABLE with UNIX_TIMESTAMP() * 1000
+- [x] Fix SQL error: Unknown column 'created_at' in order clause (razor.ts, digitalFootprint.ts, notificationRules.ts)
+- [x] Consolidate runtime CREATE TABLE IF NOT EXISTS: removed duplicates for 17 schema.ts tables, added _tableReady flags to per-request ensureTable calls, no-op'd execIntel startup DDL
+### P1 — High
+- [x] Refresh seed data: fixed 32→11 overdue cases (realistic 1-5 day overdue), standardized all 95 case refs to TC-2026-xxxx format
+- [x] Fix /cms/dashboard 404 route mismatch (added /cms/dashboard alias route)
+- [x] Fix database connection pool keep-alive: added 2-minute ping interval to prevent TiDB idle drops
+### P2 — Medium
+- [x] Add Drizzle relations for key tables (cases, notes, audit log, evidence, scorecard, monitoring, POI, training, ISO, projects, exec intel)
+- [x] Fix SLA breach calculation: changed from 'cases older than 7 days' to 'cases past dueDate'
+- [x] Fix capacity calculation: changed from users table to team_members table
+- [ ] Migrate high-value raw-SQL routers to Drizzle ORM queries (deferred — large effort)
+### P3 — Lower
+- [x] Connect user preferences to actual UI behaviour: theme changes apply immediately via ThemeContext, supports light/dark/system, persists in localStorage + server
+- [ ] Configure SMTP / notification delivery path (requires external SMTP credentials)

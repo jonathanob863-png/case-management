@@ -268,6 +268,7 @@ function AuthenticatedApp() {
           <Route path={"/tool/crypto-report"} component={CryptoReport} />
           {/* CMS Routes */}
           <Route path={"/cms"} component={CmsDashboard} />
+          <Route path={"/cms/dashboard"} component={CmsDashboard} />
           <Route path={"/cms/team"} component={CmsTeam} />
           <Route path={"/cms/analyst"} component={CmsAnalystPortal} />
           <Route path={"/cms/archive"} component={CmsArchive} />
@@ -422,7 +423,7 @@ function Router() {
 function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider defaultTheme="light">
+      <ThemeProvider defaultTheme="light" switchable={true}>
         <TooltipProvider>
           <Toaster />
           <Router />

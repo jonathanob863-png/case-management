@@ -16,14 +16,16 @@ const ONBOARDING_STEPS = [
   { id: "profile", title: "Complete Your Profile", description: "Set your region, notification preferences, and language", workspace: "all" },
 ] as const;
 
+let _tableReady = false;
 const ensureTable = async () => {
+  if (_tableReady) return;
   await rawExecute(`CREATE TABLE IF NOT EXISTS user_onboarding (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id VARCHAR(255) NOT NULL,
     step_id VARCHAR(100) NOT NULL,
     completed BOOLEAN DEFAULT FALSE,
     completed_at BIGINT,
-    created_at BIGINT DEFAULT (UNIX_TIMESTAMP(NOW(3)) * 1000),
+    created_at BIGINT,
     UNIQUE KEY unique_user_step (user_id, step_id)
   )`);
   await rawExecute(`CREATE TABLE IF NOT EXISTS user_onboarding_state (
@@ -31,9 +33,10 @@ const ensureTable = async () => {
     dismissed BOOLEAN DEFAULT FALSE,
     dismissed_at BIGINT,
     current_step INT DEFAULT 0,
-    created_at BIGINT DEFAULT (UNIX_TIMESTAMP(NOW(3)) * 1000),
-    updated_at BIGINT DEFAULT (UNIX_TIMESTAMP(NOW(3)) * 1000)
+    created_at BIGINT,
+    updated_at BIGINT
   )`);
+  _tableReady = true;
 };
 
 export const onboardingWizardRouter = router({

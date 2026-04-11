@@ -2881,15 +2881,15 @@ export const appRouter = router({
         );
         const srPending = (_srPending_arr as any[])[0];
 
-        // SLA breaches — active cases older than 7 days (cases.status has no 'closed'; use 'completed')
+        // SLA breaches — active cases past their due date
         const _slaBreach_arr = await rawQuery(
-          "SELECT COUNT(*) as cnt FROM cases WHERE status != 'completed' AND createdAt < DATE_SUB(NOW(), INTERVAL 7 DAY)"
+          "SELECT COUNT(*) as cnt FROM cases WHERE status NOT IN ('completed','closed') AND dueDate IS NOT NULL AND dueDate < NOW()"
         );
         const slaBreach = (_slaBreach_arr as any[])[0];
 
-        // SLA approaching — active cases 5–7 days old
+        // SLA approaching — active cases due within the next 3 days
         const _slaWarn_arr = await rawQuery(
-          "SELECT COUNT(*) as cnt FROM cases WHERE status != 'completed' AND createdAt BETWEEN DATE_SUB(NOW(), INTERVAL 7 DAY) AND DATE_SUB(NOW(), INTERVAL 5 DAY)"
+          "SELECT COUNT(*) as cnt FROM cases WHERE status NOT IN ('completed','closed') AND dueDate IS NOT NULL AND dueDate BETWEEN NOW() AND DATE_ADD(NOW(), INTERVAL 3 DAY)"
         );
         const slaWarn = (_slaWarn_arr as any[])[0];
 
@@ -2917,13 +2917,13 @@ export const appRouter = router({
         );
         const highPri = (_highPri_arr as any[])[0];
 
-        // Team capacity: distinct analysts assigned to active cases / total analyst users
+        // Team capacity: distinct analysts assigned to active cases / total active team members
         const _totalAnalysts_arr = await rawQuery(
-          "SELECT COUNT(*) as cnt FROM users WHERE role IN ('analyst','manager')"
+          "SELECT COUNT(*) as cnt FROM team_members WHERE isActive = 1"
         );
         const totalAnalysts = (_totalAnalysts_arr as any[])[0];
         const _busyAnalysts_arr = await rawQuery(
-          "SELECT COUNT(DISTINCT analyst) as cnt FROM cases WHERE status != 'completed' AND analyst IS NOT NULL AND analyst != ''"
+          "SELECT COUNT(DISTINCT analyst) as cnt FROM cases WHERE status NOT IN ('completed','closed') AND analyst IS NOT NULL AND analyst != ''"
         );
         const busyAnalysts = (_busyAnalysts_arr as any[])[0];
         const totalA = Number(totalAnalysts?.cnt ?? 0);
@@ -2937,9 +2937,9 @@ export const appRouter = router({
         );
         const lastWkOpen = Number((_lastWkOpen_arr as any[])[0]?.cnt ?? 0);
 
-        // Last week's SLA breaches
+        // Last week's SLA breaches (overdue as of 7 days ago)
         const _lastWkSla_arr = await rawQuery(
-          "SELECT COUNT(*) as cnt FROM cases WHERE status != 'completed' AND createdAt < DATE_SUB(NOW(), INTERVAL 14 DAY)"
+          "SELECT COUNT(*) as cnt FROM cases WHERE status NOT IN ('completed','closed') AND dueDate IS NOT NULL AND dueDate < DATE_SUB(NOW(), INTERVAL 7 DAY)"
         );
         const lastWkSla = Number((_lastWkSla_arr as any[])[0]?.cnt ?? 0);
 
@@ -2972,13 +2972,13 @@ export const appRouter = router({
           GROUP BY DATE(updatedAt)
           ORDER BY day ASC
         `);
-        // 30-day trend: SLA breaches per day (cases older than 7 days, grouped by creation date)
+        // 30-day trend: SLA breaches per day (cases that went overdue, grouped by due date)
         const _trend30Sla = await rawQuery(`
-          SELECT DATE(createdAt) as day, COUNT(*) as cnt
+          SELECT DATE(dueDate) as day, COUNT(*) as cnt
           FROM cases
-          WHERE status != 'completed' AND createdAt < DATE_SUB(NOW(), INTERVAL 7 DAY)
-            AND createdAt >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
-          GROUP BY DATE(createdAt)
+          WHERE status NOT IN ('completed','closed') AND dueDate IS NOT NULL AND dueDate < NOW()
+            AND dueDate >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+          GROUP BY DATE(dueDate)
           ORDER BY day ASC
         `);
 
@@ -3022,13 +3022,13 @@ export const appRouter = router({
         };
         const openCasesTrend = buildTrend(caseTrendRows);
 
-        // 7-day SLA breach trend
+        // 7-day SLA breach trend (cases that went overdue, grouped by due date)
         const _slaTrend = await rawQuery(`
-          SELECT DATE(createdAt) as day, COUNT(*) as cnt
+          SELECT DATE(dueDate) as day, COUNT(*) as cnt
           FROM cases
-          WHERE status != 'completed' AND createdAt < DATE_SUB(NOW(), INTERVAL 7 DAY)
-            AND createdAt >= DATE_SUB(CURDATE(), INTERVAL 14 DAY)
-          GROUP BY DATE(createdAt)
+          WHERE status NOT IN ('completed','closed') AND dueDate IS NOT NULL AND dueDate < NOW()
+            AND dueDate >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+          GROUP BY DATE(dueDate)
           ORDER BY day ASC
         `);
         const slaBreachTrend = buildTrend(_slaTrend as Array<{ day: string; cnt: number }>);
@@ -3093,9 +3093,9 @@ export const appRouter = router({
           "SELECT COUNT(*) as cnt FROM cases WHERE status NOT IN ('closed','archived')"
         );
         const casesRow = (_rows_casesRow_arr as any[])[0]
-        // Cases breaching SLA (open > 7 days) — column is camelCase 'createdAt'
+        // Cases breaching SLA — active cases past their due date
         const _rows_slaRow_arr = await rawQuery(
-          "SELECT COUNT(*) as cnt FROM cases WHERE status NOT IN ('closed','archived') AND createdAt < DATE_SUB(NOW(), INTERVAL 7 DAY)"
+          "SELECT COUNT(*) as cnt FROM cases WHERE status NOT IN ('completed','closed','archived') AND dueDate IS NOT NULL AND dueDate < NOW()"
         );
         const slaRow = (_rows_slaRow_arr as any[])[0]
         // RAZOR critical/high in last 7 days — table is razor_osint_entries, column is created_at (YYYYMMDDHHMMSS int)

@@ -203,6 +203,28 @@ export async function closeDb(): Promise<void> {
   }
 }
 
+// ─── Keep-alive ping ─────────────────────────────────────────────────────────
+// TiDB serverless drops idle connections after ~4 minutes.
+// Ping every 2 minutes to keep the pool warm.
+const KEEP_ALIVE_INTERVAL_MS = 2 * 60 * 1000;
+let keepAliveTimer: ReturnType<typeof setInterval> | null = null;
+
+function startKeepAlive() {
+  if (keepAliveTimer) return;
+  keepAliveTimer = setInterval(async () => {
+    try {
+      const p = await getRawDb();
+      await p.query('SELECT 1');
+    } catch (e) {
+      console.warn('[DB] Keep-alive ping failed:', (e as Error).message);
+    }
+  }, KEEP_ALIVE_INTERVAL_MS);
+  console.log('[DB] Keep-alive ping started (every 2 min)');
+}
+
+// Start keep-alive once pool is ready
+getRawDb().then(() => startKeepAlive()).catch(() => {});
+
 /**
  * Get pool status for health checks.
  */

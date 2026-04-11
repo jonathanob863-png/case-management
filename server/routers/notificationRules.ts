@@ -23,7 +23,7 @@ export const notificationRulesRouter = router({
   list: protectedProcedure.query(async ({ ctx }) => {
     
       const rows = await rawQuery(
-        "SELECT * FROM notification_rules WHERE created_by = ? OR is_global = 1 ORDER BY created_at DESC",
+        "SELECT * FROM notification_rules WHERE createdBy = ? ORDER BY createdAt DESC",
         [ctx.user.id]
       ) as any[];
       return rows as any[];

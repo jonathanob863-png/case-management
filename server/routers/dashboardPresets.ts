@@ -10,7 +10,9 @@ import { protectedProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 
 // ── Ensure table exists ──────────────────────────────────────────────────────
+let _tableReady = false;
 async function ensureTable() {
+  if (_tableReady) return;
   await rawExecute(`
     CREATE TABLE IF NOT EXISTS dashboard_role_presets (
       id INT AUTO_INCREMENT PRIMARY KEY,
@@ -20,6 +22,7 @@ async function ensureTable() {
       updated_at BIGINT NOT NULL
     )
   ` as any);
+  _tableReady = true;
 }
 
 // ── Default presets per role ─────────────────────────────────────────────────

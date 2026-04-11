@@ -917,7 +917,7 @@ export const razorRouter = router({
     .input(z.object({ limit: z.number().default(10) }))
     .query(async ({ input }) => {
       const rows = await rawQuery(
-        `SELECT * FROM service_requests ORDER BY created_at DESC LIMIT ?`,
+        `SELECT * FROM service_requests ORDER BY createdAt DESC LIMIT ?`,
         [input.limit]
       ) as any[];
       return rows;
