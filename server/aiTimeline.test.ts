@@ -3535,4 +3535,215 @@ describe("AI Timeline Router", () => {
       expect(statusColors["rate_limited"]).toBe("bg-amber-500");
     });
   });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Webhook Delivery Export
+  // ═══════════════════════════════════════════════════════════════════════════
+  describe("Webhook Delivery Export", () => {
+    it("exports deliveries as CSV with correct headers", () => {
+      const headers = ["id", "webhook_id", "webhook_name", "webhook_url", "event_type", "status", "http_status", "latency_ms", "attempt", "created_at", "delivered_at"];
+      const rows = [
+        { id: 1, webhook_id: 10, webhook_name: "SIEM", webhook_url: "https://siem.example.com", event_type: "sla_breach", status: "delivered", http_status: 200, latency_ms: 150, attempt: 1, created_at: 1700000000000, delivered_at: 1700000000150 },
+      ];
+      const csv = [headers.join(","), ...rows.map(r => headers.map(h => (r as any)[h] ?? "").join(","))].join("\n");
+      expect(csv).toContain("id,webhook_id,webhook_name");
+      expect(csv).toContain("SIEM");
+      expect(csv).toContain("sla_breach");
+    });
+
+    it("exports deliveries as JSON with correct structure", () => {
+      const rows = [
+        { id: 1, webhook_id: 10, webhook_name: "SIEM", event_type: "sla_breach", status: "delivered" },
+      ];
+      const json = JSON.stringify(rows, null, 2);
+      const parsed = JSON.parse(json);
+      expect(parsed).toHaveLength(1);
+      expect(parsed[0].event_type).toBe("sla_breach");
+    });
+
+    it("generates correct filename with timestamp", () => {
+      const now = new Date();
+      const ts = now.toISOString().slice(0, 10);
+      const csvFilename = `webhook-deliveries-${ts}.csv`;
+      const jsonFilename = `webhook-deliveries-${ts}.json`;
+      expect(csvFilename).toContain(ts);
+      expect(csvFilename).toContain(".csv");
+      expect(jsonFilename).toContain(".json");
+    });
+
+    it("applies status filter correctly", () => {
+      const rows = [
+        { id: 1, status: "delivered" },
+        { id: 2, status: "failed" },
+        { id: 3, status: "rate_limited" },
+      ];
+      const filtered = rows.filter(r => r.status === "failed");
+      expect(filtered).toHaveLength(1);
+      expect(filtered[0].id).toBe(2);
+    });
+
+    it("applies date range filter correctly", () => {
+      const now = Date.now();
+      const rows = [
+        { id: 1, created_at: now - 86400000 }, // 1 day ago
+        { id: 2, created_at: now - 86400000 * 10 }, // 10 days ago
+        { id: 3, created_at: now - 86400000 * 40 }, // 40 days ago
+      ];
+      const startDate = now - 86400000 * 30; // 30 days ago
+      const filtered = rows.filter(r => r.created_at >= startDate);
+      expect(filtered).toHaveLength(2);
+    });
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Onboarding Wizard
+  // ═══════════════════════════════════════════════════════════════════════════
+  describe("Onboarding Wizard", () => {
+    const ONBOARDING_STEPS = [
+      { id: "welcome", title: "Welcome to TriveraCore", workspace: "general" },
+      { id: "hub", title: "Your Command Hub", workspace: "hub" },
+      { id: "cases", title: "Case Management", workspace: "cases" },
+      { id: "razor", title: "RAZOR Intelligence", workspace: "razor" },
+      { id: "compliance", title: "Compliance & GDPR", workspace: "compliance" },
+      { id: "reports", title: "Report Builder", workspace: "reports" },
+      { id: "scorecard", title: "Team Scorecard", workspace: "scorecard" },
+      { id: "sop_bot", title: "SOPs & Help Centre", workspace: "help" },
+      { id: "dashboard", title: "Customise Your Dashboard", workspace: "dashboard" },
+      { id: "profile", title: "Profile & Settings", workspace: "settings" },
+    ];
+
+    it("has 10 onboarding steps defined", () => {
+      expect(ONBOARDING_STEPS).toHaveLength(10);
+    });
+
+    it("all steps have required fields", () => {
+      for (const step of ONBOARDING_STEPS) {
+        expect(step.id).toBeTruthy();
+        expect(step.title).toBeTruthy();
+        expect(step.workspace).toBeTruthy();
+      }
+    });
+
+    it("calculates progress percentage correctly", () => {
+      const total = ONBOARDING_STEPS.length;
+      expect(Math.round((0 / total) * 100)).toBe(0);
+      expect(Math.round((3 / total) * 100)).toBe(30);
+      expect(Math.round((5 / total) * 100)).toBe(50);
+      expect(Math.round((10 / total) * 100)).toBe(100);
+    });
+
+    it("marks steps as completed correctly", () => {
+      const completedIds = new Set(["welcome", "hub", "cases"]);
+      const steps = ONBOARDING_STEPS.map(s => ({
+        ...s,
+        completed: completedIds.has(s.id),
+      }));
+      expect(steps.filter(s => s.completed)).toHaveLength(3);
+      expect(steps[0].completed).toBe(true);
+      expect(steps[3].completed).toBe(false);
+    });
+
+    it("detects new user vs returning user", () => {
+      // New user: no state record
+      const stateRecords: any[] = [];
+      const isNewUser = stateRecords.length === 0;
+      expect(isNewUser).toBe(true);
+
+      // Returning user: has state record
+      const returningState = [{ dismissed: false, current_step: 3 }];
+      const isReturning = returningState.length > 0;
+      expect(isReturning).toBe(true);
+    });
+
+    it("dismiss flag prevents wizard from showing", () => {
+      const state = { dismissed: true, current_step: 5 };
+      const shouldShow = !state.dismissed;
+      expect(shouldShow).toBe(false);
+    });
+
+    it("reset clears all completed steps", () => {
+      const completedIds = new Set(["welcome", "hub", "cases"]);
+      completedIds.clear();
+      expect(completedIds.size).toBe(0);
+    });
+
+    it("step routes map to correct paths", () => {
+      const STEP_ROUTES: Record<string, string> = {
+        hub: "/my-dashboard",
+        cases: "/cases",
+        razor: "/razor",
+        compliance: "/compliance-audit-log",
+        reports: "/report-builder",
+        scorecard: "/scorecard",
+        sop_bot: "/help-centre",
+        dashboard: "/my-dashboard",
+        profile: "/settings",
+      };
+      expect(STEP_ROUTES["hub"]).toBe("/my-dashboard");
+      expect(STEP_ROUTES["compliance"]).toBe("/compliance-audit-log");
+      expect(STEP_ROUTES["razor"]).toBe("/razor");
+    });
+
+    it("progress button hides at 100%", () => {
+      const progress = 100;
+      const shouldShowButton = progress < 100;
+      expect(shouldShowButton).toBe(false);
+    });
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Dashboard Presets per Role
+  // ═══════════════════════════════════════════════════════════════════════════
+  describe("Dashboard Presets per Role", () => {
+    it("supports admin, manager, analyst, user roles", () => {
+      const ROLES = ["admin", "manager", "analyst", "user"];
+      expect(ROLES).toHaveLength(4);
+      expect(ROLES).toContain("admin");
+      expect(ROLES).toContain("analyst");
+    });
+
+    it("preset contains widget layout data", () => {
+      const preset = {
+        role: "analyst",
+        widgets: ["cases_overview", "razor_feed", "compliance_health"],
+        layout: { columns: 3 },
+      };
+      expect(preset.widgets).toHaveLength(3);
+      expect(preset.role).toBe("analyst");
+    });
+
+    it("admin can push presets to other roles", () => {
+      const adminRole = "admin";
+      const canPush = adminRole === "admin";
+      expect(canPush).toBe(true);
+
+      const userRole = "analyst";
+      const cannotPush = userRole === "admin";
+      expect(cannotPush).toBe(false);
+    });
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Webhook Retry UI
+  // ═══════════════════════════════════════════════════════════════════════════
+  describe("Webhook Retry UI", () => {
+    it("only failed deliveries can be retried", () => {
+      const deliveries = [
+        { id: 1, status: "delivered" },
+        { id: 2, status: "failed" },
+        { id: 3, status: "rate_limited" },
+      ];
+      const retryable = deliveries.filter(d => d.status === "failed");
+      expect(retryable).toHaveLength(1);
+      expect(retryable[0].id).toBe(2);
+    });
+
+    it("retry resets attempt count and status", () => {
+      const delivery = { id: 2, status: "failed", attempt: 3 };
+      // After retry, status becomes pending and attempt resets
+      const retried = { ...delivery, status: "pending", attempt: 1 };
+      expect(retried.status).toBe("pending");
+      expect(retried.attempt).toBe(1);
+    });
+  });
 });

@@ -13,6 +13,9 @@ import {
   RefreshCw,
   TrendingUp,
   BarChart3,
+  Download,
+  FileJson,
+  FileSpreadsheet,
 } from "lucide-react";
 import Chart from "chart.js/auto";
 
@@ -65,6 +68,7 @@ export default function WebhookDashboard() {
               <RefreshCw className="w-3.5 h-3.5 mr-1" />
               Refresh
             </Button>
+            <ExportDropdown days={days} />
           </div>
         </div>
       </div>
@@ -360,4 +364,109 @@ function EventTypeChart({ data: eventData }: { data: Array<{ eventType: string; 
 
   if (!eventData.length) return <div className="flex items-center justify-center h-full text-slate-500 text-sm">No events recorded</div>;
   return <canvas ref={canvasRef} />;
+}
+
+
+function ExportDropdown({ days }: { days: number }) {
+  const [open, setOpen] = useState(false);
+  const [exporting, setExporting] = useState<"csv" | "json" | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string>("");
+
+  const handleExport = async (format: "csv" | "json") => {
+    setExporting(format);
+    try {
+      const startDate = new Date();
+      startDate.setDate(startDate.getDate() - days);
+      const params: any = { format, startDate: startDate.toISOString(), limit: 10000 };
+      if (statusFilter) params.status = statusFilter;
+
+      const resp = await fetch(`/api/trpc/aiTimeline.exportWebhookDeliveries?input=${encodeURIComponent(JSON.stringify(params))}`, {
+        credentials: "include",
+      });
+      const json = await resp.json();
+      const result = json.result?.data;
+      if (!result?.data) throw new Error("No data returned");
+
+      const blob = new Blob([result.data], { type: format === "csv" ? "text/csv" : "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = result.filename || `webhook-deliveries.${format}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setOpen(false);
+    } catch (err) {
+      console.error("Export failed:", err);
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  return (
+    <div className="relative">
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => setOpen(!open)}
+        className="text-xs border-slate-700 text-slate-300 hover:bg-slate-800"
+      >
+        <Download className="w-3.5 h-3.5 mr-1" />
+        Export
+      </Button>
+      {open && (
+        <div className="absolute right-0 top-full mt-1 w-64 bg-slate-800 border border-slate-700 rounded-lg shadow-xl z-50 p-3 space-y-3">
+          <div>
+            <label className="text-xs text-slate-400 block mb-1">Status filter</label>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-slate-300"
+            >
+              <option value="">All statuses</option>
+              <option value="delivered">Delivered</option>
+              <option value="failed">Failed</option>
+              <option value="rate_limited">Rate Limited</option>
+            </select>
+          </div>
+          <div className="text-xs text-slate-500">
+            Exporting last {days} days of deliveries
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={() => handleExport("csv")}
+              disabled={!!exporting}
+              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-emerald-600/20 text-emerald-400 rounded-lg text-xs font-medium hover:bg-emerald-600/30 transition-colors disabled:opacity-50"
+            >
+              {exporting === "csv" ? (
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+              )}
+              CSV
+            </button>
+            <button
+              onClick={() => handleExport("json")}
+              disabled={!!exporting}
+              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-blue-600/20 text-blue-400 rounded-lg text-xs font-medium hover:bg-blue-600/30 transition-colors disabled:opacity-50"
+            >
+              {exporting === "json" ? (
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <FileJson className="w-3.5 h-3.5" />
+              )}
+              JSON
+            </button>
+          </div>
+          <button
+            onClick={() => setOpen(false)}
+            className="w-full text-center text-xs text-slate-500 hover:text-slate-300 pt-1"
+          >
+            Cancel
+          </button>
+        </div>
+      )}
+    </div>
+  );
 }

@@ -3659,6 +3659,76 @@ Return ONLY valid JSON matching this schema.`;
         return { success: false, httpStatus: 0, latencyMs: latency, error: err.message };
       }
     }),
+
+  /** Export webhook deliveries as CSV or JSON */
+  exportWebhookDeliveries: protectedProcedure
+    .input(z.object({
+      format: z.enum(["csv", "json"]),
+      webhookId: z.number().optional(),
+      status: z.enum(["delivered", "failed", "rate_limited"]).optional(),
+      startDate: z.string().optional(),
+      endDate: z.string().optional(),
+      limit: z.number().min(1).max(10000).default(5000),
+    }))
+    .query(async ({ ctx, input }) => {
+      if (ctx.user.role !== "admin" && ctx.user.role !== "manager")
+        throw new TRPCError({ code: "FORBIDDEN", message: "Admin or manager required" });
+
+      await rawExecute(`CREATE TABLE IF NOT EXISTS compliance_webhook_deliveries (
+        id INT AUTO_INCREMENT PRIMARY KEY, webhook_id INT, event_type VARCHAR(100),
+        payload JSON, status VARCHAR(50), http_status INT, response_body TEXT,
+        latency_ms INT, attempt INT DEFAULT 1, created_at BIGINT, delivered_at BIGINT
+      )`);
+
+      let where = "1=1";
+      const params: any[] = [];
+      if (input.webhookId) { where += " AND d.webhook_id = ?"; params.push(input.webhookId); }
+      if (input.status) { where += " AND d.status = ?"; params.push(input.status); }
+      if (input.startDate) { where += " AND d.created_at >= ?"; params.push(new Date(input.startDate).getTime()); }
+      if (input.endDate) { where += " AND d.created_at <= ?"; params.push(new Date(input.endDate).getTime()); }
+
+      const rows = await rawQuery(
+        `SELECT d.id, d.webhook_id, w.url as webhook_url, w.name as webhook_name,
+                d.event_type, d.status, d.http_status, d.latency_ms, d.attempt,
+                d.created_at, d.delivered_at
+         FROM compliance_webhook_deliveries d
+         LEFT JOIN compliance_webhooks w ON d.webhook_id = w.id
+         WHERE ${where}
+         ORDER BY d.created_at DESC LIMIT ?`,
+        [...params, input.limit]
+      ) as any[];
+
+      const deliveries = (rows[0] || rows).map((r: any) => ({
+        id: r.id,
+        webhook_id: r.webhook_id,
+        webhook_name: r.webhook_name || "Unknown",
+        webhook_url: r.webhook_url || "Unknown",
+        event_type: r.event_type,
+        status: r.status,
+        http_status: r.http_status,
+        latency_ms: r.latency_ms,
+        attempt: r.attempt,
+        created_at: r.created_at ? new Date(Number(r.created_at)).toISOString() : null,
+        delivered_at: r.delivered_at ? new Date(Number(r.delivered_at)).toISOString() : null,
+      }));
+
+      if (input.format === "json") {
+        return { format: "json", data: JSON.stringify(deliveries, null, 2), count: deliveries.length, filename: `webhook-deliveries-${new Date().toISOString().slice(0,10)}.json` };
+      }
+
+      // CSV
+      const headers = ["id","webhook_id","webhook_name","webhook_url","event_type","status","http_status","latency_ms","attempt","created_at","delivered_at"];
+      const csvRows = [headers.join(",")];
+      for (const d of deliveries) {
+        csvRows.push(headers.map(h => {
+          const val = (d as any)[h];
+          if (val === null || val === undefined) return "";
+          const str = String(val);
+          return str.includes(",") || str.includes('"') || str.includes("\n") ? `"${str.replace(/"/g, '""')}"` : str;
+        }).join(","));
+      }
+      return { format: "csv", data: csvRows.join("\n"), count: deliveries.length, filename: `webhook-deliveries-${new Date().toISOString().slice(0,10)}.csv` };
+    }),
 });
 
 // ═══════════════════════════════════════════════════════════════════════════

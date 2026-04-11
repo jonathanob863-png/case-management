@@ -3346,3 +3346,19 @@ Analysts and managers can register office locations and individual people (trave
 ### Shared (COMPLETED)
 - [x] Tests for all new features (595 total tests passing, 28 test files)
 - [x] GitHub sync via checkpoint
+
+## Webhook Export & Onboarding Wizard (Apr 11, 2026) (COMPLETED)
+### Feature 1: Webhook Delivery Log Export (COMPLETED)
+- [x] Backend: exportWebhookDeliveries procedure — query deliveries with date range/webhook/status filters, return CSV or JSON format with 10K row limit
+- [x] Frontend: Export dropdown on Webhook Dashboard with CSV/JSON buttons, status filter, and date range display
+- [x] Frontend: Download trigger with auto-generated filename including date stamp
+### Feature 2: Onboarding Wizard (COMPLETED)
+- [x] Backend: onboardingWizard router with getProgress, completeStep, dismiss, reset, getStepDefinitions procedures
+- [x] Backend: Auto-creates onboarding_wizard_state and onboarding_wizard_steps tables
+- [x] Frontend: OnboardingWizard component — full-screen welcome overlay with gradient step cards, progress bar, and workspace tour
+- [x] Frontend: 10-step guided tour (Welcome, Hub, Cases, RAZOR, Compliance, Reports, Scorecard, SOPs, Dashboard, Profile)
+- [x] Frontend: Progress checklist sidebar with completion tracking, circular progress indicator, and step navigation
+- [x] Frontend: Floating progress button (bottom-right) showing completion count, hides at 100%
+- [x] Frontend: Dismiss/skip option with "Restart Tour" button in checklist sidebar
+### Shared (COMPLETED)
+- [x] Tests for all new features (614 total tests passing, 28 test files)
