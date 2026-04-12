@@ -3,8 +3,13 @@ import { trpc } from "@/lib/trpc";
 import { MapView } from "@/components/Map";
 import {
   Loader2, MapPin, AlertTriangle, X, Clock, ChevronDown, ChevronUp,
-  Globe, BarChart2, Shield, ExternalLink, Filter
+  Globe, BarChart2, Shield, ExternalLink, Filter,
+  TrendingUp, TrendingDown, Minus, Siren, Heart, Activity, Car, Flame
 } from "lucide-react";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { useLocation } from "wouter";
 
 const SEV_CONFIG: Record<string, { color: string; label: string; level: number; bg: string; border: string }> = {
   critical: { color: "#ef4444", label: "S1", level: 1, bg: "rgba(239,68,68,0.15)", border: "rgba(239,68,68,0.4)" },
@@ -60,8 +65,10 @@ export default function GeoIntelMap() {
   );
   const [activeCategory, setActiveCategory] = useState<string>("All");
   const [selectedEntry, setSelectedEntry] = useState<any>(null);
+  const [selectedCountry, setSelectedCountry] = useState<any>(null);
   const [showIntelTable, setShowIntelTable] = useState(true);
   const [showChoropleth, setShowChoropleth] = useState(false);
+  const [, navigate] = useLocation();
   const [tableSearch, setTableSearch] = useState("");
   const [tableSortCol, setTableSortCol] = useState<"severity" | "region" | "created_at">("created_at");
   const [tableSortDir, setTableSortDir] = useState<"asc" | "desc">("desc");
@@ -160,8 +167,15 @@ export default function GeoIntelMap() {
         strokeColor: riskColor.replace("88", "dd"),
         strokeWeight: 1,
         strokeOpacity: 0.5,
-        clickable: false,
+        clickable: true,
         zIndex: 0,
+      });
+      circle.addListener("click", () => {
+        setSelectedCountry(cr);
+        if (mapRef.current) {
+          mapRef.current.panTo({ lat: coords[0], lng: coords[1] });
+          mapRef.current.setZoom(5);
+        }
       });
       choroplethLayersRef.current.push(circle);
     });
@@ -486,7 +500,10 @@ export default function GeoIntelMap() {
         </div>
       </div>
 
-      {/* ── Intel Data Panel (below map) ─────────────────────────────────────── */}
+      {/* ── Country Risk Side Panel ──────────────────────────────────────── */}
+      <CountryRiskPanel country={selectedCountry} open={!!selectedCountry} onClose={() => setSelectedCountry(null)} onNavigate={navigate} />
+
+      {/* ── Intel Data Panel (below map) ───────────────────────────────────── */}
       {showIntelTable && (
         <div style={{ height: 320, background: "#0d1520", borderTop: "1px solid #1e2a3a", display: "flex", flexDirection: "column" }}>
 
@@ -613,5 +630,153 @@ export default function GeoIntelMap() {
         </div>
       )}
     </div>
+  );
+}
+
+// ── Country Risk Side Panel ──────────────────────────────────────────────────
+
+const PANEL_RISK_COLORS: Record<string, { bg: string; text: string; border: string }> = {
+  Low:           { bg: "bg-emerald-500/10", text: "text-emerald-400", border: "border-emerald-500/30" },
+  "Medium-Low":  { bg: "bg-lime-500/10",    text: "text-lime-400",    border: "border-lime-500/30" },
+  Medium:        { bg: "bg-amber-500/10",    text: "text-amber-400",   border: "border-amber-500/30" },
+  "Medium-High": { bg: "bg-orange-500/10",   text: "text-orange-400",  border: "border-orange-500/30" },
+  High:          { bg: "bg-orange-600/10",   text: "text-orange-400",  border: "border-orange-600/30" },
+  Critical:      { bg: "bg-red-500/10",      text: "text-red-400",     border: "border-red-500/30" },
+};
+
+const SCORE_CATEGORIES = [
+  { key: "terrorism", label: "Terrorism", icon: Siren },
+  { key: "crime",     label: "Crime",     icon: Shield },
+  { key: "civilUnrest",label: "Civil Unrest", icon: Flame },
+  { key: "health",    label: "Health",    icon: Heart },
+  { key: "naturalDisaster", label: "Natural Disasters", icon: Activity },
+  { key: "transport", label: "Transport", icon: Car },
+];
+
+function getFlagEmoji(code: string): string {
+  if (!code || code.length !== 2) return "\u{1F30D}";
+  const codePoints = code.toUpperCase().split("").map(ch => 127397 + ch.charCodeAt(0));
+  return String.fromCodePoint(...codePoints);
+}
+
+function CountryRiskPanel({ country, open, onClose, onNavigate }: { country: any; open: boolean; onClose: () => void; onNavigate: (path: string) => void }) {
+  if (!country) return null;
+
+  // Normalize snake_case / camelCase
+  const name = country.country_name || country.countryName || "Unknown";
+  const code = (country.country_code || country.countryCode || "").toUpperCase();
+  const region = country.region || "Unknown";
+  const riskRating = country.risk_rating || country.riskRating || "Medium";
+  const trend = country.trend || "Stable";
+  const summary = country.summary || "";
+  const travelAdvice = country.travel_advice || country.travelAdvice || "";
+  const keyThreats = country.key_threats || country.keyThreats || "";
+
+  const scores: Record<string, number> = {
+    terrorism: country.terrorism_score ?? country.terrorismScore ?? 0,
+    crime: country.crime_score ?? country.crimeScore ?? 0,
+    civilUnrest: country.civil_unrest_score ?? country.civilUnrestScore ?? 0,
+    health: country.health_score ?? country.healthScore ?? 0,
+    naturalDisaster: country.natural_disaster_score ?? country.naturalDisasterScore ?? 0,
+    transport: country.transport_score ?? country.transportScore ?? 0,
+  };
+  const composite = Math.round(Object.values(scores).reduce((a, b) => a + b, 0) / 6);
+
+  const rc = PANEL_RISK_COLORS[riskRating] || PANEL_RISK_COLORS.Medium;
+  const TrendIcon = trend === "Improving" ? TrendingUp : trend === "Deteriorating" ? TrendingDown : Minus;
+  const trendColor = trend === "Improving" ? "text-emerald-400" : trend === "Deteriorating" ? "text-red-400" : "text-muted-foreground";
+
+  return (
+    <Sheet open={open} onOpenChange={v => { if (!v) onClose(); }}>
+      <SheetContent side="right" className="w-[420px] sm:max-w-[420px] overflow-y-auto border-l border-border" style={{ background: "#0d1520" }}>
+        <SheetHeader className="pb-4 border-b border-border">
+          <div className="flex items-center gap-3">
+            <span className="text-3xl">{getFlagEmoji(code)}</span>
+            <div className="flex-1 min-w-0">
+              <SheetTitle className="text-lg font-bold text-foreground">{name}</SheetTitle>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                <span>{code}</span>
+                <span>·</span>
+                <span>{region}</span>
+                <span>·</span>
+                <TrendIcon className={`h-3 w-3 ${trendColor}`} />
+                <span className={trendColor}>{trend}</span>
+              </div>
+            </div>
+          </div>
+        </SheetHeader>
+
+        <div className="space-y-5 pt-4">
+          {/* Risk badge + composite */}
+          <div className="flex items-center justify-between">
+            <Badge className={`${rc.bg} ${rc.text} ${rc.border} border text-sm px-3 py-1`}>{riskRating} Risk</Badge>
+            <div className="text-right">
+              <span className={`text-2xl font-bold ${rc.text}`}>{composite}</span>
+              <span className="text-xs text-muted-foreground">/100</span>
+            </div>
+          </div>
+
+          {/* Score bars */}
+          <div className="space-y-3">
+            <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Risk Dimensions</h4>
+            {SCORE_CATEGORIES.map(({ key, label, icon: Icon }) => {
+              const val = scores[key] ?? 0;
+              const barColor = val >= 70 ? "bg-red-500" : val >= 40 ? "bg-amber-500" : "bg-emerald-500";
+              const textColor = val >= 70 ? "text-red-400" : val >= 40 ? "text-amber-400" : "text-emerald-400";
+              return (
+                <div key={key}>
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-2">
+                      <Icon className={`h-3.5 w-3.5 ${textColor}`} />
+                      <span className="text-xs font-medium">{label}</span>
+                    </div>
+                    <span className={`text-xs font-bold ${textColor}`}>{val}</span>
+                  </div>
+                  <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
+                    <div className={`h-full rounded-full ${barColor}`} style={{ width: `${val}%`, transition: "width 0.4s" }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Summary */}
+          {summary && (
+            <div>
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Summary</h4>
+              <p className="text-xs text-muted-foreground leading-relaxed">{summary}</p>
+            </div>
+          )}
+
+          {/* Travel advice */}
+          {travelAdvice && (
+            <div>
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Travel Advisory</h4>
+              <p className="text-xs text-muted-foreground leading-relaxed">{travelAdvice}</p>
+            </div>
+          )}
+
+          {/* Key threats */}
+          {keyThreats && (
+            <div>
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Key Threats</h4>
+              <p className="text-xs text-muted-foreground leading-relaxed">{keyThreats}</p>
+            </div>
+          )}
+
+          {/* Actions */}
+          <div className="space-y-2 pt-2 border-t border-border">
+            <Button variant="outline" size="sm" className="w-full justify-start gap-2 text-xs" onClick={() => onNavigate(`/country-risk-profile/${code}`)}>
+              <Globe className="h-3.5 w-3.5" /> View Full Country Profile
+              <ExternalLink className="h-3 w-3 ml-auto" />
+            </Button>
+            <Button variant="outline" size="sm" className="w-full justify-start gap-2 text-xs" onClick={() => onNavigate("/country-risk-assessment")}>
+              <Shield className="h-3.5 w-3.5" /> Run AI Risk Assessment
+              <ExternalLink className="h-3 w-3 ml-auto" />
+            </Button>
+          </div>
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }

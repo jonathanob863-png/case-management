@@ -2,128 +2,80 @@ import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Streamdown } from "streamdown";
+import { Link } from "wouter";
 import {
   Shield, Download, RefreshCw, CheckCircle2, AlertTriangle,
   XCircle, Clock, FileText, Users, Activity, Lock, Eye,
-  Server, Database, Zap, ChevronDown, ChevronRight
+  Server, Database, Zap, ChevronDown, ChevronRight,
+  Loader2, Sparkles, Save, BookOpen, FileSearch
 } from "lucide-react";
 import { toast } from "sonner";
 
-// ── SOC 2 Trust Services Criteria (TSC) ─────────────────────────────────────
-const TSC_CRITERIA = [
-  // CC1 – Control Environment
-  { ref: "CC1.1", category: "CC1", title: "COSO Principle 1 – Integrity & Ethics", description: "The entity demonstrates a commitment to integrity and ethical values.", category_label: "Control Environment" },
-  { ref: "CC1.2", category: "CC1", title: "COSO Principle 2 – Board Independence", description: "The board of directors demonstrates independence from management and exercises oversight.", category_label: "Control Environment" },
-  { ref: "CC1.3", category: "CC1", title: "COSO Principle 3 – Structures & Reporting", description: "Management establishes structures, reporting lines, and appropriate authorities.", category_label: "Control Environment" },
-  { ref: "CC1.4", category: "CC1", title: "COSO Principle 4 – Competence", description: "The entity demonstrates a commitment to attract, develop, and retain competent individuals.", category_label: "Control Environment" },
-  { ref: "CC1.5", category: "CC1", title: "COSO Principle 5 – Accountability", description: "The entity holds individuals accountable for their internal control responsibilities.", category_label: "Control Environment" },
-  // CC2 – Communication & Information
-  { ref: "CC2.1", category: "CC2", title: "COSO Principle 13 – Information Quality", description: "The entity obtains or generates and uses relevant, quality information.", category_label: "Communication & Information" },
-  { ref: "CC2.2", category: "CC2", title: "COSO Principle 14 – Internal Communication", description: "The entity internally communicates information, including objectives and responsibilities.", category_label: "Communication & Information" },
-  { ref: "CC2.3", category: "CC2", title: "COSO Principle 15 – External Communication", description: "The entity communicates with external parties regarding matters affecting the functioning of internal control.", category_label: "Communication & Information" },
-  // CC3 – Risk Assessment
-  { ref: "CC3.1", category: "CC3", title: "COSO Principle 6 – Objectives", description: "The entity specifies objectives with sufficient clarity to enable the identification and assessment of risks.", category_label: "Risk Assessment" },
-  { ref: "CC3.2", category: "CC3", title: "COSO Principle 7 – Risk Identification", description: "The entity identifies risks to the achievement of its objectives and analyzes risks.", category_label: "Risk Assessment" },
-  { ref: "CC3.3", category: "CC3", title: "COSO Principle 8 – Fraud Risk", description: "The entity considers the potential for fraud in assessing risks.", category_label: "Risk Assessment" },
-  { ref: "CC3.4", category: "CC3", title: "COSO Principle 9 – Change Management", description: "The entity identifies and assesses changes that could significantly impact the system of internal control.", category_label: "Risk Assessment" },
-  // CC4 – Monitoring Activities
-  { ref: "CC4.1", category: "CC4", title: "COSO Principle 16 – Ongoing Evaluations", description: "The entity selects, develops, and performs ongoing and/or separate evaluations.", category_label: "Monitoring Activities" },
-  { ref: "CC4.2", category: "CC4", title: "COSO Principle 17 – Deficiency Communication", description: "The entity evaluates and communicates internal control deficiencies in a timely manner.", category_label: "Monitoring Activities" },
-  // CC5 – Control Activities
-  { ref: "CC5.1", category: "CC5", title: "COSO Principle 10 – Control Selection", description: "The entity selects and develops control activities that contribute to the mitigation of risks.", category_label: "Control Activities" },
-  { ref: "CC5.2", category: "CC5", title: "COSO Principle 11 – Technology Controls", description: "The entity selects and develops general control activities over technology.", category_label: "Control Activities" },
-  { ref: "CC5.3", category: "CC5", title: "COSO Principle 12 – Policies & Procedures", description: "The entity deploys control activities through policies that establish what is expected.", category_label: "Control Activities" },
-  // CC6 – Logical & Physical Access
-  { ref: "CC6.1", category: "CC6", title: "Logical Access Security", description: "The entity implements logical access security software, infrastructure, and architectures.", category_label: "Logical & Physical Access" },
-  { ref: "CC6.2", category: "CC6", title: "Access Provisioning", description: "Prior to issuing system credentials and granting system access, the entity registers and authorizes new internal and external users.", category_label: "Logical & Physical Access" },
-  { ref: "CC6.3", category: "CC6", title: "Access Removal", description: "The entity authorizes, modifies, or removes access to data, software, functions, and other protected information assets.", category_label: "Logical & Physical Access" },
-  { ref: "CC6.4", category: "CC6", title: "Physical Access Restrictions", description: "The entity restricts physical access to facilities and protected information assets.", category_label: "Logical & Physical Access" },
-  { ref: "CC6.5", category: "CC6", title: "Logical Access Removal on Termination", description: "The entity discontinues logical and physical protections over physical assets only after the ability to read or modify information on those assets has been diminished.", category_label: "Logical & Physical Access" },
-  { ref: "CC6.6", category: "CC6", title: "External Threat Protection", description: "The entity implements controls to prevent or detect and act upon the introduction of unauthorized or malicious software.", category_label: "Logical & Physical Access" },
-  { ref: "CC6.7", category: "CC6", title: "Transmission Encryption", description: "The entity restricts the transmission, movement, and removal of information to authorized internal and external users.", category_label: "Logical & Physical Access" },
-  { ref: "CC6.8", category: "CC6", title: "Malware Protection", description: "The entity implements controls to prevent or detect and act upon the introduction of unauthorized or malicious software.", category_label: "Logical & Physical Access" },
-  // CC7 – System Operations
-  { ref: "CC7.1", category: "CC7", title: "Vulnerability Detection", description: "To meet its objectives, the entity uses detection and monitoring procedures to identify changes to configurations.", category_label: "System Operations" },
-  { ref: "CC7.2", category: "CC7", title: "Anomaly Detection", description: "The entity monitors system components and the operation of those components for anomalies.", category_label: "System Operations" },
-  { ref: "CC7.3", category: "CC7", title: "Incident Evaluation", description: "The entity evaluates security events to determine whether they could or have resulted in a failure of the entity to meet its objectives.", category_label: "System Operations" },
-  { ref: "CC7.4", category: "CC7", title: "Incident Response", description: "The entity responds to identified security incidents by executing a defined incident response program.", category_label: "System Operations" },
-  { ref: "CC7.5", category: "CC7", title: "Incident Recovery", description: "The entity identifies, develops, and implements activities to recover from identified security incidents.", category_label: "System Operations" },
-  // CC8 – Change Management
-  { ref: "CC8.1", category: "CC8", title: "Change Management Process", description: "The entity authorizes, designs, develops or acquires, configures, documents, tests, approves, and implements changes to infrastructure, data, software, and procedures.", category_label: "Change Management" },
-  // CC9 – Risk Mitigation
-  { ref: "CC9.1", category: "CC9", title: "Risk Mitigation Activities", description: "The entity identifies, selects, and develops risk mitigation activities for risks arising from potential business disruptions.", category_label: "Risk Mitigation" },
-  { ref: "CC9.2", category: "CC9", title: "Vendor Risk Management", description: "The entity assesses and manages risks associated with vendors and business partners.", category_label: "Risk Mitigation" },
-];
-
+// ── Category config ──────────────────────────────────────────────────────────
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
-  CC1: <Shield className="w-4 h-4" />,
-  CC2: <FileText className="w-4 h-4" />,
-  CC3: <AlertTriangle className="w-4 h-4" />,
-  CC4: <Activity className="w-4 h-4" />,
-  CC5: <Zap className="w-4 h-4" />,
-  CC6: <Lock className="w-4 h-4" />,
-  CC7: <Server className="w-4 h-4" />,
-  CC8: <RefreshCw className="w-4 h-4" />,
-  CC9: <Database className="w-4 h-4" />,
+  Security: <Shield className="w-4 h-4" />,
+  Availability: <Server className="w-4 h-4" />,
+  "Processing Integrity": <Activity className="w-4 h-4" />,
+  Confidentiality: <Lock className="w-4 h-4" />,
+  Privacy: <Eye className="w-4 h-4" />,
 };
 
-type EvidenceStatus = "met" | "partial" | "gap" | "not-applicable";
-
-const STATUS_CONFIG: Record<EvidenceStatus, { label: string; color: string; icon: React.ReactNode }> = {
-  met: { label: "Met", color: "#22c55e", icon: <CheckCircle2 className="w-3.5 h-3.5" /> },
-  partial: { label: "Partial", color: "#f59e0b", icon: <Clock className="w-3.5 h-3.5" /> },
-  gap: { label: "Gap", color: "#ef4444", icon: <XCircle className="w-3.5 h-3.5" /> },
-  "not-applicable": { label: "N/A", color: "#6b7280", icon: <Eye className="w-3.5 h-3.5" /> },
-};
-
-// Default status map — can be overridden by saved compliance controls
-const DEFAULT_STATUS: Record<string, EvidenceStatus> = {
-  "CC1.1": "met", "CC1.2": "partial", "CC1.3": "met", "CC1.4": "met", "CC1.5": "partial",
-  "CC2.1": "met", "CC2.2": "met", "CC2.3": "partial",
-  "CC3.1": "met", "CC3.2": "met", "CC3.3": "partial", "CC3.4": "partial",
-  "CC4.1": "met", "CC4.2": "partial",
-  "CC5.1": "met", "CC5.2": "met", "CC5.3": "partial",
-  "CC6.1": "met", "CC6.2": "met", "CC6.3": "met", "CC6.4": "partial",
-  "CC6.5": "met", "CC6.6": "partial", "CC6.7": "met", "CC6.8": "partial",
-  "CC7.1": "partial", "CC7.2": "met", "CC7.3": "met", "CC7.4": "met", "CC7.5": "partial",
-  "CC8.1": "partial",
-  "CC9.1": "gap", "CC9.2": "gap",
+const STATUS_COLORS: Record<string, { bg: string; text: string; border: string }> = {
+  Effective:          { bg: "bg-emerald-500/15", text: "text-emerald-400", border: "border-emerald-500/30" },
+  Deficient:          { bg: "bg-red-500/15",     text: "text-red-400",     border: "border-red-500/30" },
+  "Needs Improvement":{ bg: "bg-amber-500/15",   text: "text-amber-400",   border: "border-amber-500/30" },
+  "In Progress":      { bg: "bg-blue-500/15",    text: "text-blue-400",    border: "border-blue-500/30" },
+  "Not Applicable":   { bg: "bg-zinc-500/15",    text: "text-zinc-400",    border: "border-zinc-500/30" },
 };
 
 export default function Soc2Audit() {
-  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(["CC6", "CC7"]));
-  const [statusOverrides, setStatusOverrides] = useState<Record<string, EvidenceStatus>>({});
+  const utils = trpc.useUtils();
+  const { data: controls, isLoading } = trpc.auditFrameworks.soc2List.useQuery();
+  const { data: stats } = trpc.auditFrameworks.soc2Stats.useQuery();
+  const seedMut = trpc.auditFrameworks.soc2Seed.useMutation({
+    onSuccess: () => { utils.auditFrameworks.soc2List.invalidate(); utils.auditFrameworks.soc2Stats.invalidate(); toast.success("SOC 2 controls seeded"); },
+  });
+  const updateMut = trpc.auditFrameworks.soc2Update.useMutation({
+    onSuccess: () => { utils.auditFrameworks.soc2List.invalidate(); utils.auditFrameworks.soc2Stats.invalidate(); },
+  });
+  const gapMut = trpc.auditFrameworks.soc2AiGapAssessment.useMutation();
 
-  // Live data from existing routers
+  // Live evidence data
   const siemStats = trpc.siemEvents.stats.useQuery();
   const accessReviews = trpc.iam.listAccessReviews.useQuery();
   const exportCsvQuery = trpc.siemEvents.exportCsv.useQuery(undefined, { enabled: false });
 
-  // Merge default status with any saved overrides
-  const effectiveStatus = useMemo(() => ({ ...DEFAULT_STATUS, ...statusOverrides }), [statusOverrides]);
+  const [catFilter, setCatFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
+  const [editData, setEditData] = useState<Record<number, any>>({});
+  const [expandedId, setExpandedId] = useState<number | null>(null);
 
-  // Compute readiness stats
-  const stats = useMemo(() => {
-    const total = TSC_CRITERIA.length;
-    const met = TSC_CRITERIA.filter(c => effectiveStatus[c.ref] === "met").length;
-    const partial = TSC_CRITERIA.filter(c => effectiveStatus[c.ref] === "partial").length;
-    const gap = TSC_CRITERIA.filter(c => effectiveStatus[c.ref] === "gap").length;
-    const na = TSC_CRITERIA.filter(c => effectiveStatus[c.ref] === "not-applicable").length;
-    const applicable = total - na;
-    const readinessPercent = applicable > 0 ? Math.round(((met + partial * 0.5) / applicable) * 100) : 0;
-    return { total, met, partial, gap, na, applicable, readinessPercent };
-  }, [effectiveStatus]);
+  const filtered = useMemo(() => {
+    if (!controls) return [];
+    return controls.filter((c: any) => {
+      if (catFilter !== "all" && c.trustServiceCategory !== catFilter) return false;
+      if (statusFilter !== "all" && c.status !== statusFilter) return false;
+      return true;
+    });
+  }, [controls, catFilter, statusFilter]);
 
-  // Group criteria by category
   const grouped = useMemo(() => {
-    const map = new Map<string, typeof TSC_CRITERIA>();
-    for (const c of TSC_CRITERIA) {
-      if (!map.has(c.category)) map.set(c.category, []);
-      map.get(c.category)!.push(c);
+    const map: Record<string, typeof filtered> = {};
+    for (const c of filtered) {
+      const cat = c.trustServiceCategory ?? "Unspecified";
+      if (!map[cat]) map[cat] = [];
+      map[cat].push(c);
     }
     return map;
-  }, []);
+  }, [filtered]);
 
   const toggleCategory = (cat: string) => {
     setExpandedCategories(prev => {
@@ -133,11 +85,30 @@ export default function Soc2Audit() {
     });
   };
 
-  const cycleStatus = (ref: string) => {
-    const order: EvidenceStatus[] = ["met", "partial", "gap", "not-applicable"];
-    const current = effectiveStatus[ref] ?? "gap";
-    const next = order[(order.indexOf(current) + 1) % order.length];
-    setStatusOverrides(prev => ({ ...prev, [ref]: next }));
+  const handleSave = (id: number) => {
+    const d = editData[id];
+    if (!d) return;
+    updateMut.mutate({ id, ...d }, {
+      onSuccess: () => {
+        toast.success("Control updated");
+        setEditData(prev => { const n = { ...prev }; delete n[id]; return n; });
+        setExpandedId(null);
+      },
+    });
+  };
+
+  const handleExportTscReport = () => {
+    if (!controls) return;
+    const rows = controls.map((c: any) => [
+      c.controlRef, c.trustServiceCategory, c.controlTitle, `"${(c.criteria ?? "").replace(/"/g, '""')}"`, c.status, c.maturityLevel ?? "", c.owner ?? ""
+    ].join(","));
+    const csv = ["Control Ref,Category,Title,Criteria,Status,Maturity,Owner", ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `soc2-readiness-${new Date().toISOString().split("T")[0]}.csv`; a.click();
+    URL.revokeObjectURL(url);
+    toast.success("SOC 2 readiness report exported");
   };
 
   const handleExportAuditLog = async () => {
@@ -147,30 +118,35 @@ export default function Soc2Audit() {
       const blob = new Blob([result.data.csv], { type: "text/csv" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = url;
-      a.download = `soc2-audit-log-${new Date().toISOString().split("T")[0]}.csv`;
-      a.click();
+      a.href = url; a.download = `soc2-audit-log-${new Date().toISOString().split("T")[0]}.csv`; a.click();
       URL.revokeObjectURL(url);
       toast.success(`Exported ${result.data.count} audit events`);
-    } catch {
-      toast.error("Failed to export audit log");
-    }
+    } catch { toast.error("Failed to export audit log"); }
   };
 
-  const handleExportTscReport = () => {
-    const rows = TSC_CRITERIA.map(c => [
-      c.ref, c.category_label, c.title, c.description, effectiveStatus[c.ref] ?? "gap"
-    ].join(","));
-    const csv = ["TSC Ref,Category,Title,Description,Status", ...rows].join("\n");
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `soc2-tsc-readiness-${new Date().toISOString().split("T")[0]}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success("SOC 2 TSC readiness report exported");
-  };
+  // ── Loading state ──────────────────────────────────────────────────────────
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-blue-400" />
+      </div>
+    );
+  }
+
+  // ── Empty / seed state ─────────────────────────────────────────────────────
+  if (!controls || controls.length === 0) {
+    return (
+      <div className="p-8 text-center">
+        <Shield className="h-16 w-16 mx-auto mb-4 text-blue-400 opacity-50" />
+        <h2 className="text-2xl font-bold mb-2">SOC 2 Type II Readiness</h2>
+        <p className="text-muted-foreground mb-6">Seed 33 Trust Service Criteria controls across 5 categories to get started.</p>
+        <Button onClick={() => seedMut.mutate()} disabled={seedMut.isPending}>
+          {seedMut.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />}
+          Seed SOC 2 Controls
+        </Button>
+      </div>
+    );
+  }
 
   const latestReview = accessReviews.data?.[0];
   const openReviews = accessReviews.data?.filter((r: any) => r.status === "in-progress" || r.status === "draft").length ?? 0;
@@ -185,54 +161,105 @@ export default function Soc2Audit() {
           </div>
           <div>
             <h2 className="text-xl font-bold text-foreground">SOC 2 Type II Readiness</h2>
-            <p className="text-xs text-muted-foreground">Trust Services Criteria (TSC) — AICPA 2017</p>
+            <p className="text-xs text-muted-foreground">Trust Services Criteria — AICPA 2017 · {controls.length} controls</p>
           </div>
         </div>
         <div className="flex gap-2 flex-wrap">
+          <Link href="/sop-library?search=Audit+Frameworks">
+            <Button variant="outline" size="sm" className="gap-1.5 text-xs border-purple-500/30 text-purple-400 hover:bg-purple-500/10">
+              <BookOpen className="w-3.5 h-3.5" /> SOP
+            </Button>
+          </Link>
+          <Link href="/findings-register?standard=SOC2">
+            <Button variant="outline" size="sm" className="gap-1.5 text-xs border-amber-500/30 text-amber-400 hover:bg-amber-500/10">
+              <FileSearch className="w-3.5 h-3.5" /> Findings Register
+            </Button>
+          </Link>
           <Button variant="outline" size="sm" onClick={handleExportTscReport} className="gap-1.5 text-xs">
             <Download className="w-3.5 h-3.5" /> TSC Report
           </Button>
           <Button variant="outline" size="sm" onClick={handleExportAuditLog} className="gap-1.5 text-xs" disabled={exportCsvQuery.isFetching}>
             <Activity className="w-3.5 h-3.5" /> {exportCsvQuery.isFetching ? "Exporting…" : "Audit Log CSV"}
           </Button>
+          <Button variant="outline" size="sm" onClick={() => { utils.auditFrameworks.soc2List.invalidate(); utils.auditFrameworks.soc2Stats.invalidate(); }}>
+            <RefreshCw className="w-3.5 h-3.5 mr-1" /> Refresh
+          </Button>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button size="sm" className="bg-blue-600 hover:bg-blue-700 gap-1.5 text-xs" onClick={() => gapMut.mutate({ category: catFilter !== "all" ? catFilter : undefined })}>
+                <Sparkles className="w-3.5 h-3.5" /> AI Gap Assessment
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+              <DialogHeader><DialogTitle>SOC 2 AI Gap Assessment</DialogTitle></DialogHeader>
+              {gapMut.isPending ? (
+                <div className="flex items-center gap-2 py-8 justify-center"><Loader2 className="h-5 w-5 animate-spin" /> Analysing controls…</div>
+              ) : gapMut.data ? (
+                <div className="prose prose-invert prose-sm max-w-none"><Streamdown>{gapMut.data.assessment}</Streamdown></div>
+              ) : (
+                <p className="text-muted-foreground text-sm">Click the button to generate an AI gap assessment.</p>
+              )}
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
 
-      {/* Summary cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {[
-          { label: "Readiness Score", value: `${stats.readinessPercent}%`, color: stats.readinessPercent >= 80 ? "#22c55e" : stats.readinessPercent >= 60 ? "#f59e0b" : "#ef4444", sub: `${stats.applicable} applicable criteria` },
-          { label: "Criteria Met", value: stats.met, color: "#22c55e", sub: `of ${stats.applicable} applicable` },
-          { label: "Partial / In Progress", value: stats.partial, color: "#f59e0b", sub: "need evidence" },
-          { label: "Gaps", value: stats.gap, color: "#ef4444", sub: "require remediation" },
-        ].map(card => (
-          <div key={card.label} className="rounded-xl p-4" style={{ background: `${card.color}10`, border: `1px solid ${card.color}25` }}>
-            <div className="text-2xl font-bold" style={{ color: card.color }}>{card.value}</div>
-            <div className="text-xs font-medium text-foreground mt-0.5">{card.label}</div>
-            <div className="text-xs text-muted-foreground mt-0.5">{card.sub}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* Readiness progress bar */}
-      <div className="rounded-xl p-4" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}>
-        <div className="flex justify-between items-center mb-2">
-          <span className="text-sm font-medium text-foreground">Overall Readiness</span>
-          <span className="text-sm font-bold text-primary">{stats.readinessPercent}%</span>
+      {/* Stats cards */}
+      {stats && (
+        <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
+          <Card className="p-4 text-center bg-card/50 border-border/50">
+            <div className="text-2xl font-bold">{stats.total}</div>
+            <div className="text-xs text-muted-foreground">Total</div>
+          </Card>
+          <Card className="p-4 text-center bg-emerald-500/10 border-emerald-500/20">
+            <div className="text-2xl font-bold text-emerald-400">{stats.effective}</div>
+            <div className="text-xs text-emerald-400/70">Effective</div>
+          </Card>
+          <Card className="p-4 text-center bg-amber-500/10 border-amber-500/20">
+            <div className="text-2xl font-bold text-amber-400">{stats.needsImprovement}</div>
+            <div className="text-xs text-amber-400/70">Needs Improvement</div>
+          </Card>
+          <Card className="p-4 text-center bg-red-500/10 border-red-500/20">
+            <div className="text-2xl font-bold text-red-400">{stats.deficient}</div>
+            <div className="text-xs text-red-400/70">Deficient</div>
+          </Card>
+          <Card className="p-4 text-center bg-blue-500/10 border-blue-500/20">
+            <div className="text-2xl font-bold text-blue-400">{stats.inProgress}</div>
+            <div className="text-xs text-blue-400/70">In Progress</div>
+          </Card>
+          <Card className="p-4 text-center bg-card/50 border-border/50">
+            <div className="text-2xl font-bold">{stats.score}%</div>
+            <div className="text-xs text-muted-foreground">Overall Score</div>
+          </Card>
         </div>
-        <Progress value={stats.readinessPercent} className="h-2" />
-        <p className="text-xs text-muted-foreground mt-2">
-          Click any criterion status badge to cycle through: Met → Partial → Gap → N/A. Changes are tracked locally.
-        </p>
-      </div>
+      )}
+
+      {/* Category score bars */}
+      {stats?.byCategory && (
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
+          {Object.entries(stats.byCategory).map(([cat, data]: [string, any]) => (
+            <Card key={cat} className="p-3 bg-card/50 border-border/50">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-blue-400">{CATEGORY_ICONS[cat] || <Shield className="w-4 h-4" />}</span>
+                <span className="text-xs font-medium truncate">{cat}</span>
+                <span className="text-xs text-muted-foreground ml-auto">{data.score}%</span>
+              </div>
+              <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
+                <div className="h-full bg-blue-500 rounded-full transition-all" style={{ width: `${data.score}%` }} />
+              </div>
+              <div className="text-[10px] text-muted-foreground mt-1">{data.effective}/{data.total} effective</div>
+            </Card>
+          ))}
+        </div>
+      )}
 
       {/* Live evidence panel */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {/* SIEM stats */}
-        <div className="rounded-xl p-4" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}>
+        <Card className="p-4 bg-card/30 border-border/40">
           <div className="flex items-center gap-2 mb-3">
             <Activity className="w-4 h-4 text-primary" />
-            <span className="text-sm font-semibold text-foreground">Audit Log (CC7.2)</span>
+            <span className="text-sm font-semibold">Audit Log (CC7.2)</span>
           </div>
           {siemStats.isLoading ? (
             <div className="text-xs text-muted-foreground">Loading…</div>
@@ -246,20 +273,20 @@ export default function Soc2Audit() {
               ].map(row => (
                 <div key={row.label} className="flex justify-between text-xs">
                   <span className="text-muted-foreground">{row.label}</span>
-                  <span className="font-medium text-foreground">{row.value.toLocaleString()}</span>
+                  <span className="font-medium">{row.value.toLocaleString()}</span>
                 </div>
               ))}
             </div>
           ) : (
             <div className="text-xs text-muted-foreground">No data</div>
           )}
-        </div>
+        </Card>
 
         {/* Access reviews */}
-        <div className="rounded-xl p-4" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}>
+        <Card className="p-4 bg-card/30 border-border/40">
           <div className="flex items-center gap-2 mb-3">
             <Users className="w-4 h-4 text-purple-400" />
-            <span className="text-sm font-semibold text-foreground">Access Reviews (CC6.3)</span>
+            <span className="text-sm font-semibold">Access Reviews (CC6.3)</span>
           </div>
           {accessReviews.isLoading ? (
             <div className="text-xs text-muted-foreground">Loading…</div>
@@ -267,30 +294,27 @@ export default function Soc2Audit() {
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">Total reviews</span>
-                <span className="font-medium text-foreground">{accessReviews.data?.length ?? 0}</span>
+                <span className="font-medium">{accessReviews.data?.length ?? 0}</span>
               </div>
               <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">Open / in-progress</span>
-                <span className="font-medium text-foreground">{openReviews}</span>
+                <span className="font-medium">{openReviews}</span>
               </div>
               {latestReview && (
                 <div className="flex justify-between text-xs">
                   <span className="text-muted-foreground">Latest review</span>
-                  <span className="font-medium text-foreground truncate max-w-[120px]">{latestReview.name}</span>
+                  <span className="font-medium truncate max-w-[120px]">{latestReview.name}</span>
                 </div>
-              )}
-              {!latestReview && (
-                <div className="text-xs text-amber-400 mt-1">No access reviews found — create one in Identity Governance.</div>
               )}
             </div>
           )}
-        </div>
+        </Card>
 
-        {/* Data retention note */}
-        <div className="rounded-xl p-4" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}>
+        {/* Data retention */}
+        <Card className="p-4 bg-card/30 border-border/40">
           <div className="flex items-center gap-2 mb-3">
             <Database className="w-4 h-4 text-green-400" />
-            <span className="text-sm font-semibold text-foreground">Data Retention (CC6.5)</span>
+            <span className="text-sm font-semibold">Data Retention (CC6.5)</span>
           </div>
           <div className="space-y-1.5 text-xs">
             {[
@@ -301,84 +325,169 @@ export default function Soc2Audit() {
             ].map(row => (
               <div key={row.label} className="flex justify-between">
                 <span className="text-muted-foreground">{row.label}</span>
-                <span className="font-medium text-foreground">{row.value}</span>
+                <span className="font-medium">{row.value}</span>
               </div>
             ))}
-            <p className="text-muted-foreground mt-2 leading-relaxed">
-              Set <code className="text-xs bg-white/5 px-1 rounded">AUDIT_LOG_RETENTION_DAYS</code> in your environment to adjust the retention window.
-            </p>
           </div>
-        </div>
+        </Card>
       </div>
 
-      {/* TSC Criteria checklist */}
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold text-foreground">Trust Services Criteria Checklist</h3>
-        {Array.from(grouped.entries()).map(([cat, criteria]) => {
-          const catMet = criteria.filter(c => effectiveStatus[c.ref] === "met").length;
-          const catTotal = criteria.filter(c => effectiveStatus[c.ref] !== "not-applicable").length;
-          const isExpanded = expandedCategories.has(cat);
-          const catLabel = criteria[0].category_label;
-          return (
-            <div key={cat} className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(255,255,255,0.06)" }}>
-              {/* Category header */}
-              <button
-                onClick={() => toggleCategory(cat)}
-                className="w-full flex items-center justify-between px-4 py-3 text-left transition-colors hover:bg-white/[0.02]"
-                style={{ background: "rgba(255,255,255,0.02)" }}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="text-muted-foreground">{CATEGORY_ICONS[cat]}</span>
-                  <span className="text-sm font-semibold text-foreground">{cat}</span>
-                  <span className="text-xs text-muted-foreground">{catLabel}</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="text-xs text-muted-foreground">{catMet}/{catTotal} met</span>
-                  <div className="w-16">
-                    <Progress value={catTotal > 0 ? (catMet / catTotal) * 100 : 0} className="h-1.5" />
-                  </div>
-                  {isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
-                </div>
-              </button>
-              {/* Criteria rows */}
-              {isExpanded && (
-                <div className="divide-y divide-white/[0.04]">
-                  {criteria.map(c => {
-                    const status = effectiveStatus[c.ref] ?? "gap";
-                    const cfg = STATUS_CONFIG[status];
-                    return (
-                      <div key={c.ref} className="flex items-start gap-3 px-4 py-3">
-                        <div className="flex-shrink-0 mt-0.5">
-                          <button
-                            onClick={() => cycleStatus(c.ref)}
-                            className="flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium transition-all"
-                            style={{ background: `${cfg.color}15`, color: cfg.color, border: `1px solid ${cfg.color}30` }}
-                            title="Click to cycle status"
-                          >
-                            {cfg.icon}
-                            {cfg.label}
-                          </button>
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-mono text-muted-foreground">{c.ref}</span>
-                            <span className="text-sm font-medium text-foreground">{c.title}</span>
-                          </div>
-                          <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{c.description}</p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          );
-        })}
+      {/* Filters */}
+      <div className="flex gap-3 flex-wrap">
+        <Select value={catFilter} onValueChange={setCatFilter}>
+          <SelectTrigger className="w-[200px]"><SelectValue placeholder="All Categories" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Categories</SelectItem>
+            <SelectItem value="Security">Security</SelectItem>
+            <SelectItem value="Availability">Availability</SelectItem>
+            <SelectItem value="Processing Integrity">Processing Integrity</SelectItem>
+            <SelectItem value="Confidentiality">Confidentiality</SelectItem>
+            <SelectItem value="Privacy">Privacy</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-[200px]"><SelectValue placeholder="All Statuses" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Statuses</SelectItem>
+            <SelectItem value="Effective">Effective</SelectItem>
+            <SelectItem value="Deficient">Deficient</SelectItem>
+            <SelectItem value="Needs Improvement">Needs Improvement</SelectItem>
+            <SelectItem value="In Progress">In Progress</SelectItem>
+            <SelectItem value="Not Applicable">Not Applicable</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
+
+      {/* Controls grouped by Trust Service Category */}
+      {Object.entries(grouped).map(([cat, ctrls]) => {
+        const isExpanded = expandedCategories.has(cat);
+        const catEffective = ctrls.filter((c: any) => c.status === "Effective").length;
+        const catApplicable = ctrls.filter((c: any) => c.status !== "Not Applicable").length;
+        return (
+          <div key={cat} className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(255,255,255,0.06)" }}>
+            {/* Category header */}
+            <button
+              onClick={() => toggleCategory(cat)}
+              className="w-full flex items-center justify-between px-4 py-3 text-left transition-colors hover:bg-white/[0.02]"
+              style={{ background: "rgba(255,255,255,0.02)" }}
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="text-muted-foreground">{CATEGORY_ICONS[cat] || <Shield className="w-4 h-4" />}</span>
+                <span className="text-sm font-semibold">{cat}</span>
+                <span className="text-xs text-muted-foreground">({ctrls.length} controls)</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-xs text-muted-foreground">{catEffective}/{catApplicable} effective</span>
+                <div className="w-16">
+                  <Progress value={catApplicable > 0 ? (catEffective / catApplicable) * 100 : 0} className="h-1.5" />
+                </div>
+                {isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+              </div>
+            </button>
+
+            {/* Criteria rows */}
+            {isExpanded && (
+              <div className="divide-y divide-white/[0.04]">
+                {ctrls.map((c: any) => {
+                  const sc = STATUS_COLORS[c.status] || STATUS_COLORS["In Progress"];
+                  const isOpen = expandedId === c.id;
+                  const ed = editData[c.id] || {};
+                  return (
+                    <div key={c.id}>
+                      <div
+                        className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-white/[0.02] transition-colors"
+                        onClick={() => setExpandedId(isOpen ? null : c.id)}
+                      >
+                        <code className="text-xs text-blue-400 font-mono w-14 shrink-0">{c.controlRef}</code>
+                        <span className="text-sm font-medium flex-1 truncate">{c.controlTitle}</span>
+                        <Badge variant="outline" className={`text-[10px] ${sc.bg} ${sc.text} ${sc.border}`}>{c.status}</Badge>
+                        <Badge variant="outline" className="text-[10px] border-zinc-600 text-zinc-400">{c.maturityLevel || "Initial"}</Badge>
+                        {isOpen ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+                      </div>
+                      {isOpen && (
+                        <div className="border-t border-white/[0.04] px-4 py-4 space-y-3 bg-card/20">
+                          <p className="text-sm text-muted-foreground leading-relaxed">{c.criteria}</p>
+                          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                            <div>
+                              <label className="text-xs text-muted-foreground mb-1 block">Status</label>
+                              <Select value={ed.status ?? c.status} onValueChange={v => setEditData(prev => ({ ...prev, [c.id]: { ...prev[c.id], status: v } }))}>
+                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  {["Effective", "Deficient", "Needs Improvement", "In Progress", "Not Applicable"].map(s => (
+                                    <SelectItem key={s} value={s}>{s}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <label className="text-xs text-muted-foreground mb-1 block">Maturity Level</label>
+                              <Select value={ed.maturityLevel ?? c.maturityLevel ?? "Initial"} onValueChange={v => setEditData(prev => ({ ...prev, [c.id]: { ...prev[c.id], maturityLevel: v } }))}>
+                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  {["Initial", "Managed", "Defined", "Quantitatively Managed", "Optimizing"].map(m => (
+                                    <SelectItem key={m} value={m}>{m}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <label className="text-xs text-muted-foreground mb-1 block">Testing Frequency</label>
+                              <Select value={ed.testingFrequency ?? c.testingFrequency ?? "Annual"} onValueChange={v => setEditData(prev => ({ ...prev, [c.id]: { ...prev[c.id], testingFrequency: v } }))}>
+                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  {["Annual", "Quarterly", "Monthly", "Continuous"].map(f => (
+                                    <SelectItem key={f} value={f}>{f}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <label className="text-xs text-muted-foreground mb-1 block">Owner</label>
+                              <Input
+                                value={ed.owner ?? c.owner ?? ""}
+                                onChange={e => setEditData(prev => ({ ...prev, [c.id]: { ...prev[c.id], owner: e.target.value } }))}
+                                placeholder="Assign owner…"
+                              />
+                            </div>
+                          </div>
+                          <div>
+                            <label className="text-xs text-muted-foreground mb-1 block">Evidence</label>
+                            <Textarea
+                              value={ed.evidence ?? c.evidence ?? ""}
+                              onChange={e => setEditData(prev => ({ ...prev, [c.id]: { ...prev[c.id], evidence: e.target.value } }))}
+                              placeholder="Document evidence of control effectiveness…"
+                              rows={2}
+                            />
+                          </div>
+                          <div>
+                            <label className="text-xs text-muted-foreground mb-1 block">Notes</label>
+                            <Textarea
+                              value={ed.notes ?? c.notes ?? ""}
+                              onChange={e => setEditData(prev => ({ ...prev, [c.id]: { ...prev[c.id], notes: e.target.value } }))}
+                              placeholder="Additional notes…"
+                              rows={2}
+                            />
+                          </div>
+                          <div className="flex justify-end">
+                            <Button size="sm" onClick={() => handleSave(c.id)} disabled={!editData[c.id] || updateMut.isPending}>
+                              {updateMut.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Save className="h-4 w-4 mr-1" />}
+                              Save
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
 
       {/* Footer note */}
       <div className="rounded-xl p-4 text-xs text-muted-foreground leading-relaxed" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}>
-        <strong className="text-foreground">Note:</strong> This readiness tracker reflects the current self-assessed status of each Trust Services Criterion. For a formal SOC 2 Type II opinion, engage an AICPA-accredited CPA firm to conduct an independent audit covering a minimum 6-month observation period. Status changes made here are stored in browser session only — connect to the compliance controls database to persist assessments.
+        <strong className="text-foreground">Note:</strong> This readiness tracker reflects the current assessed status of each Trust Services Criterion. All changes are persisted to the database. For a formal SOC 2 Type II opinion, engage an AICPA-accredited CPA firm to conduct an independent audit covering a minimum 6-month observation period.
       </div>
     </div>
   );

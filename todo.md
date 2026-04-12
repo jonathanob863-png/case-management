@@ -739,7 +739,7 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add server-side geocoding to RAZOR OSINT ingestion (auto-populate lat/lng from location field)
 - [x] Add backfillGeocode procedure for existing RAZOR entries without coordinates
 - [x] Upgrade System Health page: auto-retry failed checks, send owner notification on failure
-- [ ] Add country risk choropleth layer to Geo Intel Map (GeoJSON polygon fills by risk rating)
+- [x] Add country risk choropleth layer to Geo Intel Map (GeoJSON polygon fills by risk rating)
 
 ## Workflow Integration — April 2026
 - [x] Hub disappearing fix — remove p-4 padding on Hub/root routes in DashboardLayout
@@ -988,7 +988,7 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Add mobile-responsive layout to DashboardLayout sidebar
 - [ ] Add mobile-responsive layout to Cases, ServiceRequests, RAZOR pages
 - [ ] Add dynamic module allowlist (env-driven feature gating via ENABLED_MODULES)
-- [ ] Add SOC 2 readiness page (audit log export, access review, retention controls)
+- [x] Add SOC 2 readiness page (audit log export, access review, retention controls)
 - [ ] Add custom domain / APP_BASE_URL config page in admin settings
 - [ ] Propagate APP_BASE_URL to all email templates and reset links
 
@@ -3627,3 +3627,13 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add "Findings Register" link to DORA audit page header (pre-filters by ?standard=DORA)
 - [x] Add bulk CSV import dialog to FindingsRegister (parse CSV, validate, preview table, bulkCreateFindings, downloadable template)
 - [ ] Continue with next priority items
+
+## SOC 2 Audit & Choropleth Drill-Down (Apr 12)
+- [x] Add soc2_controls table to schema (controlRef, title, trustServiceCategory, criteria, status, maturityLevel, testingFrequency, owner, evidence, notes)
+- [x] Seed SOC 2 controls across 5 Trust Service Categories (Security, Availability, Processing Integrity, Confidentiality, Privacy)
+- [x] Add SOC 2 backend procedures (soc2Seed, soc2List, soc2Stats, soc2Update, soc2AiGapAssessment) in auditFrameworks router
+- [x] Build Soc2Audit.tsx frontend page with same pattern as NIST/SOX/ITIL/DORA
+- [x] Add SOC 2 route (/soc2-audit) and sidebar navigation link
+- [x] Add Findings Register + SOP links to SOC 2 audit page header
+- [x] Wire choropleth drill-down on Geo Intel Map (click country → side panel with full risk profile)
+- [x] Conduct production-readiness assessment across all modules

@@ -1,7 +1,7 @@
 import { protectedProcedure, router } from "../_core/trpc";
 import { z } from "zod";
 import { getDb } from "../db";
-import { nistControls, soxControls, itilControls, doraControls } from "../../drizzle/schema";
+import { nistControls, soxControls, itilControls, doraControls, soc2Controls } from "../../drizzle/schema";
 import { eq, asc } from "drizzle-orm";
 import { invokeLLM } from "../_core/llm";
 import { cacheDel } from "../cache";
@@ -149,7 +149,48 @@ const DORA_SEED = [
   { articleRef: "Art. 45", title: "Information-Sharing Arrangements", chapter: "Information Sharing", requirement: "Financial entities may exchange amongst themselves cyber threat information and intelligence, including indicators of compromise, tactics, techniques and procedures." },
 ];
 
-// ─── ROUTER ─────────────────────────────────────────────────────────────────────
+const SOC2_SEED = [
+  // Security (Common Criteria)
+  { trustServiceCategory: "Security", controlRef: "CC1.1", controlTitle: "COSO Principle 1: Integrity & Ethics", criteria: "The entity demonstrates a commitment to integrity and ethical values." },
+  { trustServiceCategory: "Security", controlRef: "CC1.2", controlTitle: "Board Independence & Oversight", criteria: "The board of directors demonstrates independence from management and exercises oversight of internal controls." },
+  { trustServiceCategory: "Security", controlRef: "CC2.1", controlTitle: "Information Quality", criteria: "The entity obtains or generates and uses relevant, quality information to support the functioning of internal control." },
+  { trustServiceCategory: "Security", controlRef: "CC3.1", controlTitle: "Risk Identification", criteria: "The entity specifies objectives with sufficient clarity to enable the identification and assessment of risks relating to objectives." },
+  { trustServiceCategory: "Security", controlRef: "CC3.2", controlTitle: "Risk Assessment", criteria: "The entity identifies risks to the achievement of its objectives and analyzes risks as a basis for determining how the risks should be managed." },
+  { trustServiceCategory: "Security", controlRef: "CC4.1", controlTitle: "Monitoring Activities", criteria: "The entity selects, develops, and performs ongoing and/or separate evaluations to ascertain whether the components of internal control are present and functioning." },
+  { trustServiceCategory: "Security", controlRef: "CC5.1", controlTitle: "Control Activities", criteria: "The entity selects and develops control activities that contribute to the mitigation of risks to the achievement of objectives to acceptable levels." },
+  { trustServiceCategory: "Security", controlRef: "CC5.2", controlTitle: "Technology General Controls", criteria: "The entity also selects and develops general control activities over technology to support the achievement of objectives." },
+  { trustServiceCategory: "Security", controlRef: "CC6.1", controlTitle: "Logical & Physical Access", criteria: "The entity implements logical access security software, infrastructure, and architectures over protected information assets." },
+  { trustServiceCategory: "Security", controlRef: "CC6.2", controlTitle: "User Authentication", criteria: "Prior to issuing system credentials and granting system access, the entity registers and authorizes new internal and external users." },
+  { trustServiceCategory: "Security", controlRef: "CC6.3", controlTitle: "Access Removal", criteria: "The entity authorizes, modifies, or removes access to data, software, functions, and other protected information assets based on roles." },
+  { trustServiceCategory: "Security", controlRef: "CC7.1", controlTitle: "Threat Detection", criteria: "To meet its objectives, the entity uses detection and monitoring procedures to identify changes to configurations that result in the introduction of new vulnerabilities." },
+  { trustServiceCategory: "Security", controlRef: "CC7.2", controlTitle: "Anomaly Monitoring", criteria: "The entity monitors system components and the operation of those components for anomalies that are indicative of malicious acts." },
+  { trustServiceCategory: "Security", controlRef: "CC7.3", controlTitle: "Security Event Evaluation", criteria: "The entity evaluates security events to determine whether they could or have resulted in a failure to meet objectives." },
+  { trustServiceCategory: "Security", controlRef: "CC7.4", controlTitle: "Incident Response", criteria: "The entity responds to identified security incidents by executing a defined incident response programme." },
+  { trustServiceCategory: "Security", controlRef: "CC8.1", controlTitle: "Change Management", criteria: "The entity authorizes, designs, develops or acquires, configures, documents, tests, approves, and implements changes to infrastructure, data, software, and procedures." },
+  { trustServiceCategory: "Security", controlRef: "CC9.1", controlTitle: "Risk Mitigation", criteria: "The entity identifies, selects, and develops risk mitigation activities for risks arising from potential business disruptions." },
+  // Availability
+  { trustServiceCategory: "Availability", controlRef: "A1.1", controlTitle: "System Availability Commitment", criteria: "The entity maintains, monitors, and evaluates current processing capacity and use of system components to manage capacity demand and to enable the implementation of additional capacity." },
+  { trustServiceCategory: "Availability", controlRef: "A1.2", controlTitle: "Recovery Planning", criteria: "The entity authorizes, designs, develops or acquires, implements, operates, approves, maintains, and monitors environmental protections, software, data backup processes, and recovery infrastructure." },
+  { trustServiceCategory: "Availability", controlRef: "A1.3", controlTitle: "Recovery Testing", criteria: "The entity tests recovery plan procedures supporting system recovery to meet its objectives." },
+  // Processing Integrity
+  { trustServiceCategory: "Processing Integrity", controlRef: "PI1.1", controlTitle: "Processing Accuracy", criteria: "The entity obtains or generates, uses, and communicates relevant, quality information regarding the objectives related to processing." },
+  { trustServiceCategory: "Processing Integrity", controlRef: "PI1.2", controlTitle: "System Input Validation", criteria: "The entity implements policies and procedures over system inputs that result in products, services, and reporting to meet the entity's objectives." },
+  { trustServiceCategory: "Processing Integrity", controlRef: "PI1.3", controlTitle: "Processing Completeness", criteria: "The entity implements policies and procedures over system processing to result in products, services, and reporting that are complete, accurate, and timely." },
+  // Confidentiality
+  { trustServiceCategory: "Confidentiality", controlRef: "C1.1", controlTitle: "Confidential Information Identification", criteria: "The entity identifies and maintains confidential information to meet the entity's objectives related to confidentiality." },
+  { trustServiceCategory: "Confidentiality", controlRef: "C1.2", controlTitle: "Confidential Information Disposal", criteria: "The entity disposes of confidential information to meet the entity's objectives related to confidentiality." },
+  // Privacy
+  { trustServiceCategory: "Privacy", controlRef: "P1.1", controlTitle: "Privacy Notice", criteria: "The entity provides notice to data subjects about its privacy practices to meet the entity's objectives related to privacy." },
+  { trustServiceCategory: "Privacy", controlRef: "P2.1", controlTitle: "Consent & Choice", criteria: "The entity communicates choices available regarding the collection, use, retention, disclosure, and disposal of personal information." },
+  { trustServiceCategory: "Privacy", controlRef: "P3.1", controlTitle: "Data Collection", criteria: "Personal information is collected consistent with the entity's objectives related to privacy." },
+  { trustServiceCategory: "Privacy", controlRef: "P4.1", controlTitle: "Data Use & Retention", criteria: "The entity limits the use, retention, and disposal of personal information to meet the entity's objectives related to privacy." },
+  { trustServiceCategory: "Privacy", controlRef: "P5.1", controlTitle: "Data Subject Access", criteria: "The entity grants identified and authenticated data subjects the ability to access their stored personal information for review." },
+  { trustServiceCategory: "Privacy", controlRef: "P6.1", controlTitle: "Third-Party Disclosure", criteria: "The entity discloses personal information to third parties with the consent of the data subject only for the purposes identified in the notice." },
+  { trustServiceCategory: "Privacy", controlRef: "P7.1", controlTitle: "Data Quality", criteria: "The entity collects and maintains accurate, up-to-date, complete, and relevant personal information." },
+  { trustServiceCategory: "Privacy", controlRef: "P8.1", controlTitle: "Complaint Management", criteria: "The entity implements a process for receiving, addressing, resolving, and communicating the resolution of inquiries, complaints, and disputes." },
+];
+
+// ─── ROUTER ───────────────────────────────────────────────────────────────────────
 export const auditFrameworksRouter = router({
 
   // ── NIST ──────────────────────────────────────────────────────────────────
@@ -467,6 +508,81 @@ Provide:
       const response = await invokeLLM({
         messages: [
           { role: "system", content: "You are a DORA compliance expert. Be specific, actionable, and reference article numbers." },
+          { role: "user", content: prompt },
+        ],
+      });
+      return { assessment: (response as any).choices?.[0]?.message?.content ?? "Assessment unavailable" };
+    }),
+
+  // ─── SOC 2 ────────────────────────────────────────────────────────────────────
+  soc2List: protectedProcedure.query(async () => {
+    const db = await getDb();
+    return db.select().from(soc2Controls).orderBy(asc(soc2Controls.id));
+  }),
+  soc2Seed: protectedProcedure.mutation(async () => {
+    const db = await getDb();
+    const existing = await db.select().from(soc2Controls);
+    if (existing.length > 0) return { seeded: 0, message: "Already seeded" };
+    await db.insert(soc2Controls).values(SOC2_SEED as any);
+    return { seeded: SOC2_SEED.length };
+  }),
+  soc2Update: protectedProcedure
+    .input(z.object({
+      id: z.number(),
+      status: z.enum(["Effective", "Deficient", "Needs Improvement", "In Progress", "Not Applicable"]).optional(),
+      maturityLevel: z.string().max(50).optional(),
+      testingFrequency: z.string().max(20).optional(),
+      evidence: z.string().max(100000).optional(),
+      owner: z.string().max(100).optional(),
+      notes: z.string().max(100000).optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const { id, ...data } = input;
+      await (await getDb()).update(soc2Controls).set({ ...data, updatedAt: new Date() } as any).where(eq(soc2Controls.id, id));
+      return { ok: true };
+    }),
+  soc2Stats: protectedProcedure.query(async () => {
+    const db = await getDb();
+    const all = await db.select().from(soc2Controls);
+    const total = all.length;
+    const effective = all.filter(c => c.status === "Effective").length;
+    const deficient = all.filter(c => c.status === "Deficient").length;
+    const needsImprovement = all.filter(c => c.status === "Needs Improvement").length;
+    const inProgress = all.filter(c => c.status === "In Progress").length;
+    const score = total > 0 ? Math.round(((effective + needsImprovement * 0.5) / total) * 100) : 0;
+    const byCategory: Record<string, { total: number; effective: number; score: number }> = {};
+    for (const c of all) {
+      const cat = c.trustServiceCategory ?? "Unspecified";
+      if (!byCategory[cat]) byCategory[cat] = { total: 0, effective: 0, score: 0 };
+      byCategory[cat].total++;
+      if (c.status === "Effective") byCategory[cat].effective++;
+      else if (c.status === "Needs Improvement") byCategory[cat].effective += 0.5;
+    }
+    for (const k of Object.keys(byCategory)) {
+      byCategory[k].score = Math.round((byCategory[k].effective / byCategory[k].total) * 100);
+    }
+    return { total, effective, deficient, needsImprovement, inProgress, score, byCategory };
+  }),
+  soc2AiGapAssessment: protectedProcedure
+    .input(z.object({ category: z.string().optional() }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      const all = await db.select().from(soc2Controls);
+      const filtered = input.category ? all.filter(c => c.trustServiceCategory === input.category) : all;
+      const gaps = filtered.filter(c => c.status === "Deficient" || c.status === "Needs Improvement");
+      const prompt = `You are a SOC 2 compliance expert. Review the following control gaps and provide a structured gap assessment with prioritised remediation recommendations.
+SOC 2 Controls with Gaps (${gaps.length} of ${filtered.length}):
+${gaps.map(c => `- [${c.controlRef}] ${c.controlTitle} (${c.trustServiceCategory}): Status=${c.status}, Maturity=${c.maturityLevel ?? "N/A"}
+  Criteria: ${c.criteria}
+  Notes: ${c.notes ?? "None"}`).join("\n")}
+Provide:
+1. Executive Summary (2-3 sentences)
+2. Critical Gaps (top 5 by audit risk)
+3. Remediation Roadmap (immediate / 30-day / 90-day actions)
+4. SOC 2 Type II readiness assessment`;
+      const response = await invokeLLM({
+        messages: [
+          { role: "system", content: "You are a SOC 2 compliance expert. Be specific, actionable, and reference control IDs." },
           { role: "user", content: prompt },
         ],
       });

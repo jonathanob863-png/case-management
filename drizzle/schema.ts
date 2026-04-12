@@ -944,6 +944,28 @@ export const gdprControls = mysqlTable("gdpr_controls", {
 export type GdprControl = typeof gdprControls.$inferSelect;
 export type InsertGdprControl = typeof gdprControls.$inferInsert;
 
+// ─── SOC 2 CONTROLS ──────────────────────────────────────────────────────────
+export const soc2Controls = mysqlTable("soc2_controls", {
+  id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
+  trustServiceCategory: varchar("trustServiceCategory", { length: 128 }).notNull(),  // Security, Availability, Processing Integrity, Confidentiality, Privacy
+  controlRef: varchar("controlRef", { length: 32 }).notNull(),       // e.g. CC1.1, A1.1, PI1.1
+  controlTitle: varchar("controlTitle", { length: 512 }).notNull(),
+  criteria: text("criteria").notNull(),                               // The SOC 2 criteria text
+  status: mysqlEnum("status", ["Effective", "Deficient", "Needs Improvement", "In Progress", "Not Applicable"]).default("In Progress").notNull(),
+  maturityLevel: mysqlEnum("maturityLevel", ["Initial", "Managed", "Defined", "Quantitatively Managed", "Optimizing"]).default("Initial"),
+  testingFrequency: mysqlEnum("testingFrequency", ["Annual", "Quarterly", "Monthly", "Continuous"]).default("Annual"),
+  lastTested: timestamp("lastTested"),
+  nextTest: timestamp("nextTest"),
+  evidence: text("evidence"),
+  owner: varchar("owner", { length: 256 }),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type Soc2Control = typeof soc2Controls.$inferSelect;
+export type InsertSoc2Control = typeof soc2Controls.$inferInsert;
+
 // ─── COUNTRY RISK REGISTER ────────────────────────────────────────────────────
 export const countryRiskRegister = mysqlTable("country_risk_register", {
   id: int("id").autoincrement().primaryKey(),

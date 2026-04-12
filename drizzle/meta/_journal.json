@@ -64,6 +64,13 @@
       "when": 1744408800000,
       "tag": "0010_monitoring_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1744495200000,
+      "tag": "0011_soc2_controls",
+      "breakpoints": true
     }
   ]
 }
