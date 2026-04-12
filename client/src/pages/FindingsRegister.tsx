@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useSearch } from "wouter";
 import { toast } from "sonner";
@@ -12,8 +12,9 @@ import { Label } from "@/components/ui/label";
 import {
   Search, Plus, Filter, BarChart2, AlertTriangle, CheckCircle2,
   Clock, XCircle, ChevronDown, ChevronRight, Loader2, Shield,
-  FileText, Download, Copy, RefreshCw
+  FileText, Download, Copy, RefreshCw, Upload
 } from "lucide-react";
+import { useMemo, useRef } from "react";
 
 const SEVERITY_COLORS: Record<string, string> = {
   minor: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30",
@@ -129,6 +130,80 @@ export default function FindingsRegister() {
     onError: (e) => toast.error(e.message),
   });
 
+  // CSV import state
+  const [csvImportOpen, setCsvImportOpen] = useState(false);
+  const [csvPreview, setCsvPreview] = useState<any[]>([]);
+  const [csvErrors, setCsvErrors] = useState<string[]>([]);
+  const [csvAuditId, setCsvAuditId] = useState("");
+  const [csvStandard, setCsvStandard] = useState("ISO 27001");
+  const csvInputRef = useRef<HTMLInputElement>(null);
+
+  const bulkCreateMut = trpc.isoAudit.bulkCreateFindings.useMutation({
+    onSuccess: (data) => {
+      for (const id of auditIds) utils.isoAudit.listFindings.invalidate({ auditId: id });
+      toast.success(`Imported ${data.imported} findings`);
+      setCsvImportOpen(false);
+      setCsvPreview([]);
+      setCsvErrors([]);
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const parseCsv = (text: string) => {
+    const lines = text.split(/\r?\n/).filter(l => l.trim());
+    if (lines.length < 2) { setCsvErrors(["CSV must have a header row and at least one data row"]); return; }
+    const headers = lines[0].split(",").map(h => h.trim().replace(/^"|"$/g, "").toLowerCase());
+    const requiredCols = ["controlref", "status"];
+    const missing = requiredCols.filter(c => !headers.includes(c));
+    if (missing.length > 0) { setCsvErrors([`Missing required columns: ${missing.join(", ")}. Required: controlRef, status`]); return; }
+    const rows: any[] = [];
+    const errors: string[] = [];
+    const validStatuses = ["Compliant", "Partial", "Non-Compliant", "Not Applicable"];
+    const validRisks = ["Low", "Medium", "High", "Critical"];
+    for (let i = 1; i < lines.length; i++) {
+      // Simple CSV parse (handles quoted fields with commas)
+      const vals: string[] = [];
+      let current = "";
+      let inQuotes = false;
+      for (const ch of lines[i]) {
+        if (ch === '"') { inQuotes = !inQuotes; continue; }
+        if (ch === ',' && !inQuotes) { vals.push(current.trim()); current = ""; continue; }
+        current += ch;
+      }
+      vals.push(current.trim());
+      const row: Record<string, string> = {};
+      headers.forEach((h, idx) => { row[h] = vals[idx] ?? ""; });
+      const controlRef = row["controlref"] || row["control_ref"] || row["ref"] || "";
+      const status = row["status"] || "Non-Compliant";
+      if (!controlRef) { errors.push(`Row ${i + 1}: missing controlRef`); continue; }
+      if (!validStatuses.includes(status)) { errors.push(`Row ${i + 1}: invalid status "${status}" (must be: ${validStatuses.join(", ")})`); continue; }
+      const riskRating = row["riskrating"] || row["risk_rating"] || row["risk"] || undefined;
+      if (riskRating && !validRisks.includes(riskRating)) { errors.push(`Row ${i + 1}: invalid riskRating "${riskRating}"`); continue; }
+      rows.push({
+        controlRef,
+        controlDomain: row["controldomain"] || row["domain"] || csvStandard,
+        controlTitle: row["controltitle"] || row["title"] || "",
+        status: status as any,
+        riskRating: (riskRating || undefined) as any,
+        findingNotes: row["findingnotes"] || row["notes"] || row["description"] || "",
+        evidence: row["evidence"] || "",
+      });
+    }
+    setCsvPreview(rows);
+    setCsvErrors(errors);
+  };
+
+  const handleCsvFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const text = ev.target?.result as string;
+      parseCsv(text);
+    };
+    reader.readAsText(file);
+  };
+
   // Create finding form
   const [createForm, setCreateForm] = useState({
     auditId: "",
@@ -208,6 +283,9 @@ export default function FindingsRegister() {
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={exportCsv} className="gap-1">
             <Download size={14} /> Export CSV
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setCsvImportOpen(true)} className="gap-1">
+            <Upload size={14} /> Import CSV
           </Button>
           <Button size="sm" onClick={() => setCreateOpen(true)} className="gap-1">
             <Plus size={14} /> Log Finding
@@ -487,6 +565,131 @@ export default function FindingsRegister() {
                 {createMut.isPending ? <Loader2 size={12} className="animate-spin mr-1" /> : <Plus size={12} className="mr-1" />}
                 Log Finding
               </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* CSV Import Dialog */}
+      <Dialog open={csvImportOpen} onOpenChange={setCsvImportOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-sm flex items-center gap-2">
+              <Upload size={16} className="text-primary" />
+              Import Findings from CSV
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs">Target Audit Cycle *</Label>
+                <Select value={csvAuditId} onValueChange={setCsvAuditId}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Select audit..." /></SelectTrigger>
+                  <SelectContent>
+                    {audits.map(a => (
+                      <SelectItem key={a.id} value={String(a.id)}>{a.name} ({a.standard})</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs">Default Standard</Label>
+                <Select value={csvStandard} onValueChange={setCsvStandard}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {["ISO 27001", "ISO 27009", "DORA", "GDPR"].map(s => (
+                      <SelectItem key={s} value={s}>{s}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div
+              className="border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-primary/50 transition-colors"
+              onClick={() => csvInputRef.current?.click()}
+            >
+              <Upload size={24} className="mx-auto mb-2 text-muted-foreground" />
+              <p className="text-xs text-muted-foreground">Click to select a CSV file or drag and drop</p>
+              <p className="text-[10px] text-muted-foreground mt-1">
+                Required columns: <span className="font-mono text-primary">controlRef</span>, <span className="font-mono text-primary">status</span>
+              </p>
+              <p className="text-[10px] text-muted-foreground">
+                Optional: <span className="font-mono">controlTitle, controlDomain, riskRating, findingNotes, evidence</span>
+              </p>
+              <input ref={csvInputRef} type="file" accept=".csv" className="hidden" onChange={handleCsvFile} />
+            </div>
+
+            {csvErrors.length > 0 && (
+              <div className="rounded-lg p-3 text-xs space-y-1" style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)" }}>
+                <p className="font-semibold text-red-400">Validation Errors ({csvErrors.length}):</p>
+                {csvErrors.slice(0, 10).map((e, i) => <p key={i} className="text-red-300">{e}</p>)}
+                {csvErrors.length > 10 && <p className="text-red-300">...and {csvErrors.length - 10} more</p>}
+              </div>
+            )}
+
+            {csvPreview.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-medium text-foreground">{csvPreview.length} findings ready to import</p>
+                <div className="max-h-48 overflow-y-auto rounded-lg" style={{ background: "var(--background)", border: "1px solid var(--border)" }}>
+                  <table className="w-full text-[10px]">
+                    <thead>
+                      <tr className="border-b border-border">
+                        <th className="text-left px-2 py-1.5 text-muted-foreground">Ref</th>
+                        <th className="text-left px-2 py-1.5 text-muted-foreground">Title</th>
+                        <th className="text-left px-2 py-1.5 text-muted-foreground">Status</th>
+                        <th className="text-left px-2 py-1.5 text-muted-foreground">Risk</th>
+                        <th className="text-left px-2 py-1.5 text-muted-foreground">Notes</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {csvPreview.slice(0, 20).map((r, i) => (
+                        <tr key={i} className="border-b border-border/50">
+                          <td className="px-2 py-1 font-mono text-primary">{r.controlRef}</td>
+                          <td className="px-2 py-1 text-foreground truncate max-w-[150px]">{r.controlTitle || "—"}</td>
+                          <td className="px-2 py-1">{r.status}</td>
+                          <td className="px-2 py-1">{r.riskRating || "—"}</td>
+                          <td className="px-2 py-1 text-muted-foreground truncate max-w-[150px]">{r.findingNotes || "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {csvPreview.length > 20 && <p className="text-[10px] text-muted-foreground text-center py-1">...and {csvPreview.length - 20} more rows</p>}
+                </div>
+              </div>
+            )}
+
+            <div className="flex justify-between items-center pt-2">
+              <Button variant="ghost" size="sm" className="text-xs" onClick={() => {
+                const sample = 'controlRef,controlTitle,status,riskRating,findingNotes\nA.8.1,"Asset Inventory",Non-Compliant,High,"Incomplete asset register"\nA.9.2,"User Access Management",Partial,Medium,"MFA not enforced for all users"';
+                const blob = new Blob([sample], { type: "text/csv" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url; a.download = "findings-import-template.csv";
+                document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                toast.success("Template downloaded");
+              }}>
+                <Download size={12} className="mr-1" /> Download Template
+              </Button>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => { setCsvImportOpen(false); setCsvPreview([]); setCsvErrors([]); }}>Cancel</Button>
+                <Button
+                  size="sm"
+                  disabled={!csvAuditId || csvPreview.length === 0 || bulkCreateMut.isPending}
+                  onClick={() => {
+                    const findings = csvPreview.map(r => ({
+                      ...r,
+                      auditId: parseInt(csvAuditId),
+                      standard: csvStandard as any,
+                    }));
+                    bulkCreateMut.mutate({ findings });
+                  }}
+                >
+                  {bulkCreateMut.isPending ? <Loader2 size={12} className="animate-spin mr-1" /> : <Upload size={12} className="mr-1" />}
+                  Import {csvPreview.length} Finding{csvPreview.length !== 1 ? "s" : ""}
+                </Button>
+              </div>
             </div>
           </div>
         </DialogContent>

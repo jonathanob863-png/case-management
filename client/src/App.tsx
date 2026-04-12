@@ -154,6 +154,7 @@ const ItilAudit = lazy(() => import("./pages/ItilAudit"));
 const NistAudit = lazy(() => import("./pages/NistAudit"));
 const Soc2Audit = lazy(() => import("./pages/Soc2Audit"));
 const SoxAudit = lazy(() => import("./pages/SoxAudit"));
+const DoraAudit = lazy(() => import("./pages/DoraAudit"));
 const TrainingPortal = lazy(() => import("./pages/TrainingPortal"));
 const TemplateManager = lazy(() => import("./pages/TemplateManager"));
 const ProjectDashboard = lazy(() => import("./pages/ProjectDashboard"));
@@ -361,6 +362,7 @@ function AuthenticatedApp() {
           <Route path={"/nist-audit"} component={NistAudit} />
           <Route path={"/soc2-audit"} component={Soc2Audit} />
           <Route path={"/sox-audit"} component={SoxAudit} />
+          <Route path={"/dora-audit"} component={DoraAudit} />
           <Route path={"/training-portal"} component={TrainingPortal} />
           <Route path={"/exec-intel"} component={ExecIntelDashboard} />
           <Route path={"/sanctions-screening"} component={SanctionsScreening} />

@@ -1,7 +1,7 @@
 import { protectedProcedure, router } from "../_core/trpc";
 import { z } from "zod";
 import { getDb } from "../db";
-import { nistControls, soxControls, itilControls } from "../../drizzle/schema";
+import { nistControls, soxControls, itilControls, doraControls } from "../../drizzle/schema";
 import { eq, asc } from "drizzle-orm";
 import { invokeLLM } from "../_core/llm";
 import { cacheDel } from "../cache";
@@ -118,7 +118,38 @@ const ITIL_SEED = [
   { practiceArea: "Continual Improvement", controlRef: "ITIL-CI-02", controlTitle: "Improvement Measurement", requirement: "Metrics and KPIs are defined and used to measure the effectiveness of improvement initiatives." },
 ];
 
-// ─── ROUTER ───────────────────────────────────────────────────────────────────
+// ─── DORA SEED DATA ─────────────────────────────────────────────────────────
+const DORA_SEED = [
+  // Chapter II — ICT Risk Management (Art. 5–16)
+  { articleRef: "Art. 5", title: "ICT Risk Management Framework", chapter: "ICT Risk Management", requirement: "Financial entities shall have a sound, comprehensive and well-documented ICT risk management framework as part of their overall risk management system." },
+  { articleRef: "Art. 6", title: "ICT Systems, Protocols & Tools", chapter: "ICT Risk Management", requirement: "Financial entities shall use and maintain updated ICT systems, protocols and tools that are appropriate to support all operations and the provision of services." },
+  { articleRef: "Art. 7", title: "Identification of ICT Risks", chapter: "ICT Risk Management", requirement: "Financial entities shall identify, classify and adequately document all ICT-supported business functions, roles and responsibilities, information assets and ICT assets." },
+  { articleRef: "Art. 8", title: "Protection & Prevention", chapter: "ICT Risk Management", requirement: "Financial entities shall develop and document an information security policy defining rules to protect the confidentiality, integrity and availability of ICT assets." },
+  { articleRef: "Art. 9", title: "Detection of Anomalous Activities", chapter: "ICT Risk Management", requirement: "Financial entities shall have in place mechanisms to promptly detect anomalous activities, including ICT network performance issues and ICT-related incidents." },
+  { articleRef: "Art. 10", title: "Response & Recovery", chapter: "ICT Risk Management", requirement: "Financial entities shall put in place a comprehensive ICT business continuity policy, including ICT response and recovery plans." },
+  { articleRef: "Art. 11", title: "Backup Policies & Recovery Methods", chapter: "ICT Risk Management", requirement: "Financial entities shall develop and document backup policies specifying the scope and frequency of backups, and shall develop recovery methods and procedures." },
+  { articleRef: "Art. 12", title: "Learning & Evolving", chapter: "ICT Risk Management", requirement: "Financial entities shall gather information on vulnerabilities, cyber threats, ICT-related incidents, and analyse their impact on digital operational resilience." },
+  { articleRef: "Art. 13", title: "Communication", chapter: "ICT Risk Management", requirement: "Financial entities shall have communication plans enabling responsible disclosure of ICT-related incidents or major vulnerabilities to clients and counterparts." },
+  // Chapter III — ICT-Related Incident Management (Art. 17–23)
+  { articleRef: "Art. 17", title: "ICT-Related Incident Management Process", chapter: "ICT Incident Reporting", requirement: "Financial entities shall define, establish and implement an ICT-related incident management process to detect, manage and notify ICT-related incidents." },
+  { articleRef: "Art. 18", title: "Classification of ICT-Related Incidents", chapter: "ICT Incident Reporting", requirement: "Financial entities shall classify ICT-related incidents and determine their impact on the basis of criteria including the number of clients affected, duration, and geographical spread." },
+  { articleRef: "Art. 19", title: "Reporting of Major ICT-Related Incidents", chapter: "ICT Incident Reporting", requirement: "Financial entities shall report major ICT-related incidents to the relevant competent authority using the initial, intermediate and final report templates." },
+  { articleRef: "Art. 20", title: "Harmonisation of Reporting Content", chapter: "ICT Incident Reporting", requirement: "ESAs shall develop common draft regulatory technical standards to establish the content of the reports for major ICT-related incidents." },
+  // Chapter IV — Digital Operational Resilience Testing (Art. 24–27)
+  { articleRef: "Art. 24", title: "General Requirements for Resilience Testing", chapter: "Resilience Testing", requirement: "Financial entities shall establish, maintain and review a sound and comprehensive digital operational resilience testing programme as an integral part of the ICT risk management framework." },
+  { articleRef: "Art. 25", title: "Testing of ICT Tools & Systems", chapter: "Resilience Testing", requirement: "The digital operational resilience testing programme shall provide for the execution of appropriate tests, such as vulnerability assessments, network security assessments, and scenario-based tests." },
+  { articleRef: "Art. 26", title: "Advanced Testing (TLPT)", chapter: "Resilience Testing", requirement: "Financial entities identified by competent authorities shall carry out at least every 3 years advanced testing by means of threat-led penetration testing (TLPT)." },
+  { articleRef: "Art. 27", title: "Requirements for Testers", chapter: "Resilience Testing", requirement: "Financial entities shall only use testers for TLPT that are of the highest suitability and reputability, possess technical and organisational capabilities, and are certified." },
+  // Chapter V — Managing ICT Third-Party Risk (Art. 28–44)
+  { articleRef: "Art. 28", title: "General Principles for ICT Third-Party Risk", chapter: "Third-Party Risk", requirement: "Financial entities shall manage ICT third-party risk as an integral component of ICT risk within their ICT risk management framework." },
+  { articleRef: "Art. 29", title: "Preliminary Assessment of ICT Concentration Risk", chapter: "Third-Party Risk", requirement: "Financial entities shall assess whether the conclusion of a contractual arrangement on ICT services would lead to ICT concentration risk." },
+  { articleRef: "Art. 30", title: "Key Contractual Provisions", chapter: "Third-Party Risk", requirement: "The rights and obligations of the financial entity and the ICT third-party service provider shall be clearly allocated and set out in writing." },
+  { articleRef: "Art. 31", title: "Designation of Critical ICT Third-Party Providers", chapter: "Third-Party Risk", requirement: "ESAs shall designate the ICT third-party service providers that are critical for financial entities, taking into account systemic impact criteria." },
+  // Chapter VI — Information-Sharing Arrangements (Art. 45)
+  { articleRef: "Art. 45", title: "Information-Sharing Arrangements", chapter: "Information Sharing", requirement: "Financial entities may exchange amongst themselves cyber threat information and intelligence, including indicators of compromise, tactics, techniques and procedures." },
+];
+
+// ─── ROUTER ─────────────────────────────────────────────────────────────────────
 export const auditFrameworksRouter = router({
 
   // ── NIST ──────────────────────────────────────────────────────────────────
@@ -368,4 +399,77 @@ Provide:
       return { assessment: (response as any).choices?.[0]?.message?.content ?? "Assessment unavailable" };
     }),
 
+  // ── DORA (Digital Operational Resilience Act) ─────────────────────────────────
+  doraList: protectedProcedure.query(async () => {
+    const db = await getDb();
+    return db.select().from(doraControls).orderBy(asc(doraControls.id));
+  }),
+  doraSeed: protectedProcedure.mutation(async () => {
+    const db = await getDb();
+    const existing = await db.select().from(doraControls);
+    if (existing.length > 0) return { seeded: 0, message: "Already seeded" };
+    await db.insert(doraControls).values(DORA_SEED as any);
+    return { seeded: DORA_SEED.length };
+  }),
+  doraUpdate: protectedProcedure
+    .input(z.object({
+      id: z.number(),
+      status: z.enum(["Compliant", "Partial", "Non-Compliant", "In Progress", "Not Applicable"]).optional(),
+      maturityLevel: z.string().max(50).optional(),
+      evidence: z.string().max(100000).optional(),
+      owner: z.string().max(100).optional(),
+      notes: z.string().max(100000).optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const { id, ...data } = input;
+      await (await getDb()).update(doraControls).set({ ...data, updatedAt: new Date() } as any).where(eq(doraControls.id, id));
+      return { ok: true };
+    }),
+  doraStats: protectedProcedure.query(async () => {
+    const db = await getDb();
+    const all = await db.select().from(doraControls);
+    const total = all.length;
+    const compliant = all.filter(c => c.status === "Compliant").length;
+    const partial = all.filter(c => c.status === "Partial").length;
+    const nonCompliant = all.filter(c => c.status === "Non-Compliant").length;
+    const inProgress = all.filter(c => c.status === "In Progress").length;
+    const score = total > 0 ? Math.round(((compliant + partial * 0.5) / total) * 100) : 0;
+    const byPillar: Record<string, { total: number; compliant: number; score: number }> = {};
+    for (const c of all) {
+      const pillar = c.chapter ?? "Unspecified";
+      if (!byPillar[pillar]) byPillar[pillar] = { total: 0, compliant: 0, score: 0 };
+      byPillar[pillar].total++;
+      if (c.status === "Compliant") byPillar[pillar].compliant++;
+      else if (c.status === "Partial") byPillar[pillar].compliant += 0.5;
+    }
+    for (const p of Object.keys(byPillar)) {
+      byPillar[p].score = Math.round((byPillar[p].compliant / byPillar[p].total) * 100);
+    }
+    return { total, compliant, partial, nonCompliant, inProgress, score, byPillar };
+  }),
+  doraAiGapAssessment: protectedProcedure
+    .input(z.object({ pillar: z.string().optional() }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      const all = await db.select().from(doraControls);
+      const filtered = input.pillar ? all.filter(c => c.chapter === input.pillar) : all;
+      const gaps = filtered.filter(c => c.status === "Non-Compliant" || c.status === "Partial");
+      const prompt = `You are a DORA (Digital Operational Resilience Act) compliance expert. Review the following control gaps and provide a structured gap assessment with prioritised remediation recommendations.
+DORA Controls with Gaps (${gaps.length} of ${filtered.length}):
+${gaps.map(c => `- [${c.articleRef}] ${c.title} (${c.chapter}): Status=${c.status}, Maturity=${c.maturityLevel ?? "N/A"}
+  Requirement: ${c.requirement}
+  Notes: ${c.notes ?? "None"}`).join("\n")}
+Provide:
+1. Executive Summary (2-3 sentences)
+2. Critical Gaps (top 5 by regulatory risk)
+3. Remediation Roadmap (immediate / 30-day / 90-day actions)
+4. Key regulatory deadlines and enforcement considerations`;
+      const response = await invokeLLM({
+        messages: [
+          { role: "system", content: "You are a DORA compliance expert. Be specific, actionable, and reference article numbers." },
+          { role: "user", content: prompt },
+        ],
+      });
+      return { assessment: (response as any).choices?.[0]?.message?.content ?? "Assessment unavailable" };
+    }),
 });

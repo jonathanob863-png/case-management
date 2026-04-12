@@ -133,7 +133,7 @@
 - [ ] Add automated searches for FinCrime: OpenCorporates, OFAC/UN/EU Sanctions, adverse media, PEP screening
 - [x] Add Crypto Investigation report template (schema, backend, frontend)
 - [ ] Add automated searches for Crypto: Etherscan, Blockchain.com, known scam/hack databases
-- [ ] Seed demo data for both new report types
+- [x] Seed demo data for both new report types (3 FinCrime + 3 Crypto reports with realistic investigation content)
 
 ## Agentic AI Orchestration (Apr 2026)
 - [ ] Build agentic orchestrator for all report types (autonomous research + section writing via tool-calling)
@@ -166,16 +166,16 @@
 - [ ] Shift Brief → Google Slides export — push AI-generated brief to formatted Google Slides deck
 
 ### ISO Audit Tracker Enhancements
-- [ ] Findings register per audit — log individual control-level findings against specific audit cycles
+- [x] Findings register per audit — FindingsRegister.tsx with cross-framework view, CSV import/export, inline edit
 - [x] Audit calendar view — visual calendar showing scheduled/overdue audits by month (enhanced with corrective actions, year view, click-to-detail)
 - [x] Evidence file upload — attach documents/files to findings and corrective actions via S3 (multi-file support)
 
 ### Platform Quality
 - [x] Role-based access control on UI — gate views/actions based on admin/user role
 - [ ] Empty states / onboarding — first-time user guidance on all dashboards
-- [ ] Global search — search across cases, RAZOR entries, SOPs, and reports from single input
-- [ ] Audit trail / activity log — record of who changed what and when across all dashboards
-- [ ] Report PDF export — download drafted reports as PDF from Reports dashboard
+- [x] Global search — GlobalSearch.tsx component with unified search across cases, RAZOR, SOPs, reports
+- [x] Audit trail / activity log — ActivityLog.tsx page with centralised who/what/when tracking
+- [x] Report PDF export — server-side HTML→PDF generation for IR, DDRS, ORP, RA reports
 
 ## Mobile Responsiveness (Apr 2026)
 - [x] Demo data seeding script (pnpm seed:demo) — 15 cases, 12 RAZOR entries, 24 scorecard metrics, 5 entities, 24 analyst capacity records, 4 watchlist, 4 ORP, 4 IR, 3 country risk
@@ -195,22 +195,22 @@
 
 ## UI Cleanup & SOP Integration (Apr 2026)
 - [ ] Remove "Suggested improvements" / "Next steps" sections from all AI output panels
-- [ ] Add SOP document links/downloads into ISO Audit Tracker (per-standard SOP reference panel)
-- [ ] Add SOP links into Corrective Actions and Findings views
+- [x] Add SOP document links/downloads into ISO Audit Tracker (per-standard SOP reference panel) — SOP button added to all 4 audit page headers
+- [x] Add SOP links into audit framework pages (NIST, SOX, ITIL, DORA headers link to Audit Frameworks SOP)
 
 ## 10-Gap Build — April 2026
 
 - [ ] Gap 1: RSS/news auto-ingestion — background job polls RSS feeds per monitor config, auto-creates RAZOR entries with AI severity classification
 - [ ] Gap 1: RAZOR "Feed Sources" tab — UI showing configured RSS sources, last polled time, entry count per source
-- [ ] Gap 2: Country Risk Register — schema (countryRiskRegister table), router CRUD, full page with risk ratings, trend, last updated
-- [ ] Gap 3: ERA/TRA auto-population — on ERA/TRA creation pull country risk register + recent RAZOR entries for region, AI pre-drafts all 9 sections
+- [x] Gap 2: Country Risk Register — CountryRiskRegister.tsx with CRUD, risk ratings, trend, last updated
+- [x] Gap 3: ERA/TRA auto-population — countryRisk.aiAutoPopulate pulls country risk register + RAZOR entries, AI drafts all sections (already implemented)
 - [ ] Gap 4: Entity/Subject graph — schema (subjectEntities table), router, Subject Register page linking ORP/cases/DDRS/watchlist/RAZOR
-- [ ] Gap 5: Geographic intel map — new /intel-map page with live map: RAZOR entries (lat/lng), cases by region, monitored locations, country risk overlays
-- [ ] Gap 6: Periodic review product — schema (periodicReviews table), router, full page with templates, version history, AI delta analysis
-- [ ] Gap 7: Stakeholder portal — schema (stakeholderTokens table), public /portal/:token route, filtered read-only view of intel products + reports
-- [ ] Gap 8: Notification rules engine — schema (notificationRules table), background evaluator, UI to create/manage/test rules
+- [x] Gap 5: Geographic intel map — GeoIntelMap.tsx with RAZOR entries, cases, monitored locations, country risk overlays
+- [x] Gap 6: Periodic review product — PeriodicReviews.tsx with templates, version history, AI delta analysis
+- [x] Gap 7: Stakeholder portal — StakeholderPortalAdmin.tsx + StakeholderPortalView.tsx with token-based access
+- [x] Gap 8: Notification rules engine — NotificationRules.tsx with rule creation, management, and testing
 - [ ] Gap 9: Full SOP content — detailed SOPs for ERA, TRA, ORP, DDRS, IR, Financial Crime Report, Crypto Report seeded into sops table
-- [ ] Gap 10: Hub live metrics — command bar showing open cases, RAZOR alerts (24h), ISO compliance %, overdue CAs, analysts on shift today
+- [x] Gap 10: Hub live metrics — KPI tiles showing open cases, RAZOR alerts (24h), ISO compliance %, overdue CAs, analysts on shift
 - [ ] Wire all new pages into sidebar nav, Hub TOOLS array, and globalSearch router
 
 ## Subject Monitoring & Management Features — April 2026
@@ -2076,9 +2076,9 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add loading skeleton to SubjectMonitoring.tsx (PageLoadingState wrapper)
 
 ## Follow-ups (Apr 2026)
-- [ ] Global search — unified search bar across cases, RAZOR entries, SOPs, reports, entities
-- [ ] Audit trail / activity log — centralised page showing who changed what and when
-- [ ] Report PDF export — download drafted reports as PDF from Reports dashboard
+- [x] Global search — unified search bar across cases, RAZOR entries, SOPs, reports, entities
+- [x] Audit trail / activity log — centralised page showing who changed what and when
+- [x] Report PDF export — server-side HTML→PDF generation for IR, DDRS, ORP, RA reports
 
 ## SOPs for All Report Types (Apr 2026)
 - [ ] Read all 8 Google Docs to extract SOPs, products, and training structures
@@ -3617,3 +3617,13 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add "View in Findings Register" link from NIST audit page (pre-filters by ?standard=NIST)
 - [x] Add "View in Findings Register" link from SOX audit page (pre-filters by ?standard=SOX)
 - [x] Add "View in Findings Register" link from ITIL audit page (pre-filters by ?standard=ITIL)
+
+## DORA Audit & CSV Import (Apr 12)
+- [x] dora_controls table already existed in schema (articleRef, title, chapter, requirement, status, maturityLevel, evidence, owner, notes)
+- [x] Add DORA seed data (23 controls: ICT Risk Management, ICT Incident Reporting, Resilience Testing, Third-Party Risk, Information Sharing)
+- [x] Add DORA backend procedures (doraSeed, doraList, doraStats, doraUpdate, doraAiGapAssessment) in auditFrameworks router
+- [x] Build DoraAudit.tsx frontend page (stats bar, chapter score bars, chapter/status filters, inline edit, AI gap assessment, Findings Register link)
+- [x] Add DORA route (/dora-audit) and sidebar navigation link
+- [x] Add "Findings Register" link to DORA audit page header (pre-filters by ?standard=DORA)
+- [x] Add bulk CSV import dialog to FindingsRegister (parse CSV, validate, preview table, bulkCreateFindings, downloadable template)
+- [ ] Continue with next priority items

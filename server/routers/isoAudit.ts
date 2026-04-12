@@ -781,6 +781,33 @@ export const isoAuditRouter = router({
       return { ok: true, id: (result as any).insertId, url, fileKey, fileName: input.fileName };
     }),
 
+  /** Bulk create findings from CSV import */
+  bulkCreateFindings: protectedProcedure
+    .input(z.object({
+      findings: z.array(z.object({
+        auditId: z.number(),
+        controlDomain: z.string().max(1024),
+        controlRef: z.string().max(1024),
+        controlTitle: z.string().max(1024).optional(),
+        status: z.enum(["Compliant", "Partial", "Non-Compliant", "Not Applicable"]),
+        riskRating: z.enum(["Low", "Medium", "High", "Critical"]).optional(),
+        findingNotes: z.string().max(1024).optional(),
+        evidence: z.string().max(100000).optional(),
+        standard: z.enum(["ISO 27001", "ISO 27009", "DORA", "GDPR"]),
+      })).min(1).max(500),
+    }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      // Insert in batches of 50 to avoid query size limits
+      let imported = 0;
+      for (let i = 0; i < input.findings.length; i += 50) {
+        const batch = input.findings.slice(i, i + 50);
+        await db.insert(isoFindings).values(batch as any);
+        imported += batch.length;
+      }
+      return { imported };
+    }),
+
   /** List evidence files for a corrective action */
   listCorrectiveActionEvidenceFiles: protectedProcedure
     .input(z.object({ caId: z.number() }))

@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Link } from "wouter";
 import {
   FileText, Sparkles, Loader2, Plus, RefreshCw, ChevronDown, ChevronRight,
-  CheckCircle, AlertTriangle, XCircle, Clock, BarChart2, Shield, FileSearch
+  CheckCircle, AlertTriangle, XCircle, Clock, BarChart2, Shield, FileSearch, BookOpen
 } from "lucide-react";
 
 const S = {
@@ -197,6 +197,11 @@ export default function SoxAudit() {
               Seed Controls
             </button>
           )}
+          <Link href="/sops/120006">
+            <button style={{ background: "rgba(168,85,247,0.1)", border: "1px solid rgba(168,85,247,0.3)", borderRadius: 8, padding: "6px 14px", color: "#a855f7", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+              <BookOpen size={12} /> SOP
+            </button>
+          </Link>
           <Link href="/findings-register?standard=SOX">
             <button style={{ background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.3)", borderRadius: 8, padding: "6px 14px", color: "#f59e0b", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
               <FileSearch size={12} /> Findings Register
