@@ -3737,3 +3737,10 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Create new SOPs for uncovered features — 22 new SOPs created (FinCrime, Crypto, DPIA, Breach Register, SOC2, DORA, MCA/RCSA, etc.)
 - [x] Verify AI bot RAG integration — all 122 SOPs indexed and searchable, PAGE_MAP expanded to 80+ entries
 - [x] Test AI bot answers against updated SOPs — 10/10 test queries return relevant results, duplicates cleaned up
+
+## SOP Recategorisation & ToolKey Mapping (Apr 12 2026)
+- [x] Pull full SOP list with current categories and toolKeys
+- [x] Plan recategorisation — split 62 "General" SOPs into 18 domain-specific categories
+- [x] Add toolKey mappings to all 62 SOPs — now 122/122 have unique toolKeys
+- [x] Run bulk update script — 92 SOPs recategorised
+- [x] Verify category distribution and toolKey coverage — 0 duplicates, 0 General, 0 missing toolKeys
