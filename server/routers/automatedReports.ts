@@ -260,11 +260,13 @@ Team Performance, Strategic Observations, Recommendations for Next Month.`
       year: z.number(),
       quarter: z.number(), // 1-4
       recipientEmails: z.string().max(320).optional(),
+      exportToSlides: z.boolean().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const qStart = getQuarterStart(input.year, input.quarter);
       const qEnd = getQuarterEnd(input.year, input.quarter);
 
+      // --- Case Management Data ---
       const caseStats = await rawQuery(
         `SELECT COUNT(*) as total, SUM(CASE WHEN status='completed' THEN 1 ELSE 0 END) as completed,
           SUM(CASE WHEN priority='high' THEN 1 ELSE 0 END) as highPriority,
@@ -273,38 +275,100 @@ Team Performance, Strategic Observations, Recommendations for Next Month.`
         [qStart, qEnd]
       );
 
+      // --- RAZOR Intelligence Data ---
       const razorStats = await rawQuery(
         `SELECT severity, COUNT(*) as cnt FROM osint_entries 
          WHERE DATE(created_at) BETWEEN ? AND ? GROUP BY severity`,
         [qStart, qEnd]
       );
 
+      // --- Team Capacity Data ---
       const capacityStats = await rawQuery(
         `SELECT SUM(availableHours) as totalAvail, SUM(loggedHours) as totalLogged, COUNT(DISTINCT analystName) as analysts
          FROM analyst_capacity WHERE weekStart >= ? AND weekStart <= ?`,
         [qStart, qEnd]
       );
 
+      // --- SOP Review Data ---
+      const sopReviewStats = await rawQuery(
+        `SELECT COUNT(*) as totalSops,
+          SUM(CASE WHEN nextReviewDate IS NOT NULL AND nextReviewDate < NOW() AND reviewedBy IS NULL THEN 1 ELSE 0 END) as overdue,
+          SUM(CASE WHEN reviewedBy IS NOT NULL THEN 1 ELSE 0 END) as reviewed
+         FROM sops WHERE deletedAt IS NULL`,
+        []
+      ) as any[];
+      const reviewVersions = await rawQuery(
+        `SELECT COUNT(*) as cnt FROM sop_versions
+         WHERE change_note LIKE '%Review completed%' AND created_at >= ? AND created_at <= ?`,
+        [new Date(qStart).getTime(), new Date(qEnd).getTime()]
+      ) as any[];
+      const sopCategoryBreakdown = await rawQuery(
+        `SELECT category, COUNT(*) as total,
+          SUM(CASE WHEN reviewedBy IS NOT NULL THEN 1 ELSE 0 END) as reviewed
+         FROM sops WHERE deletedAt IS NULL GROUP BY category ORDER BY total DESC`,
+        []
+      ) as any[];
+
+      // --- Scorecard Data ---
+      const scorecardData = await rawQuery(
+        `SELECT region, metricType, AVG(value) as avgValue, COUNT(*) as entries
+         FROM scorecard_metrics WHERE weekStart >= ? AND weekStart <= ?
+         GROUP BY region, metricType`,
+        [qStart, qEnd]
+      ) as any[];
+
+      // --- Training Coverage ---
+      const trainingPlans = await rawQuery(
+        `SELECT COUNT(*) as total, SUM(CASE WHEN status='completed' THEN 1 ELSE 0 END) as completed
+         FROM training_plans WHERE createdAt >= ? AND createdAt <= ?`,
+        [qStart, qEnd]
+      ) as any[];
+
       const dataContext = `
 Quarter: Q${input.quarter} ${input.year} (${qStart} to ${qEnd})
-Case Statistics: ${caseStats.map((r: any) => `${r.region}: ${r.total} total, ${r.completed} completed, ${r.highPriority} high-priority`).join("; ")}
-RAZOR Intelligence Volume: ${razorStats.map((r: any) => `${r.cnt} ${r.severity}`).join(", ") || "none"}
-Team Capacity: ${capacityStats[0]?.analysts || 0} analysts, ${capacityStats[0]?.totalAvail || 0}h available, ${capacityStats[0]?.totalLogged || 0}h logged
+
+CASE MANAGEMENT:
+${caseStats.map((r: any) => `${r.region || 'ALL'}: ${r.total} total, ${r.completed} completed, ${r.highPriority} high-priority, avg ${(r.avgHours || 0).toFixed(1)}h per case`).join("\n")}
+
+RAZOR INTELLIGENCE:
+${razorStats.map((r: any) => `${r.severity}: ${r.cnt} entries`).join(", ") || "No intelligence entries this quarter"}
+
+TEAM CAPACITY:
+${capacityStats[0]?.analysts || 0} analysts, ${capacityStats[0]?.totalAvail || 0}h available, ${capacityStats[0]?.totalLogged || 0}h logged, utilisation: ${capacityStats[0]?.totalAvail ? Math.round(((capacityStats[0]?.totalLogged || 0) / capacityStats[0]?.totalAvail) * 100) : 0}%
+
+SOP REVIEW STATUS:
+Total SOPs: ${sopReviewStats[0]?.totalSops || 0}, Reviews completed this quarter: ${reviewVersions[0]?.cnt || 0}, Overdue: ${sopReviewStats[0]?.overdue || 0}
+Category breakdown: ${sopCategoryBreakdown.map((c: any) => `${c.category}: ${c.reviewed}/${c.total} reviewed`).join(", ")}
+
+SCORECARD METRICS:
+${scorecardData.length > 0 ? scorecardData.map((s: any) => `${s.region} - ${s.metricType}: avg ${(s.avgValue || 0).toFixed(1)} (${s.entries} entries)`).join("\n") : "No scorecard data this quarter"}
+
+TRAINING:
+${trainingPlans[0]?.total || 0} training plans created, ${trainingPlans[0]?.completed || 0} completed
       `.trim();
 
       const llmResponse = await invokeLLM({
         messages: [
           {
             role: "system",
-            content: `You are a VP of Operations generating a Quarterly Business Review (QBR) pack for executive leadership. 
-Write in a strategic, data-driven tone with markdown formatting. Include: Quarter Highlights, 
-KPI Scorecard vs Targets, Case Management Performance, Intelligence & Threat Landscape, 
-Compliance & Risk Summary, Team Capacity & Efficiency, Strategic Initiatives Progress, 
-Challenges & Mitigations, Q${input.quarter + 1} Roadmap & Priorities.`
+            content: `You are a VP of Operations generating a Quarterly Business Review (QBR) pack for executive leadership.
+Write in a strategic, data-driven tone with markdown formatting. Structure the report with these sections:
+1. Executive Summary & Quarter Highlights
+2. KPI Scorecard vs Targets (use actual scorecard data provided)
+3. Case Management Performance (by region, completion rates, avg hours)
+4. Intelligence & Threat Landscape (RAZOR data)
+5. SOP Governance & Review Compliance (review completion rate, overdue items, category breakdown)
+6. Training & Development Progress
+7. Team Capacity & Efficiency (utilisation rates)
+8. Compliance & Risk Summary
+9. Challenges & Mitigations
+10. Q${input.quarter < 4 ? input.quarter + 1 : 1} ${input.quarter < 4 ? input.year : input.year + 1} Roadmap & Priorities
+
+Use tables where appropriate. Be specific with numbers — do not round or generalise when exact figures are available.`
           },
           {
             role: "user",
-            content: `Generate a QBR Pack for Q${input.quarter} ${input.year}:\n\n${dataContext}`
+            content: `Generate a comprehensive QBR Pack for Q${input.quarter} ${input.year}:\n\n${dataContext}`
           }
         ]
       });
@@ -317,7 +381,23 @@ Challenges & Mitigations, Q${input.quarter + 1} Roadmap & Priorities.`
         ["qbr_pack", title, qStart, qEnd, "draft", content, input.recipientEmails || null, ctx.user.name || "System", ctx.user.id]
       );
 
-      return { id: result.insertId, title, content };
+      // --- Google Slides Export ---
+      let slidesUrl: string | null = null;
+      if (input.exportToSlides) {
+        try {
+          const { execSync } = await import("child_process");
+          const escapedContent = content.replace(/'/g, "'\''");
+          const escapedTitle = title.replace(/'/g, "'\''");
+          const cmd = `python3 ${process.cwd()}/scripts/export_qbr_to_slides.py '${escapedTitle}' '${escapedContent}'`;
+          const output = execSync(cmd, { timeout: 60000, encoding: "utf-8" });
+          const urlMatch = output.match(/https:\/\/docs\.google\.com\/presentation\/d\/[^\s]+/);
+          if (urlMatch) slidesUrl = urlMatch[0];
+        } catch (e: any) {
+          console.error("[QBR] Slides export failed:", e.message);
+        }
+      }
+
+      return { id: result.insertId, title, content, slidesUrl };
     }),
 
   // Approve a draft report (manager/supervisor review)

@@ -668,12 +668,12 @@ export const appRouter = router({
         const cutoff = new Date();
         cutoff.setMonth(cutoff.getMonth() + months);
         const rows = await rawQuery(
-          `SELECT id, title, category, toolKey, owner, version, reviewCycle, nextReviewDate, reviewedBy, reviewNotes
+          `SELECT id, title, category, toolKey, owner, version, reviewCycle, nextReviewDate, reviewedBy, reviewNotes, reviewAssignedTo, reviewAssignedAt
            FROM sops
            WHERE deletedAt IS NULL AND nextReviewDate IS NOT NULL AND nextReviewDate <= ?
            ORDER BY nextReviewDate ASC`,
           [cutoff]
-        ) as Array<{ id: number; title: string; category: string; toolKey: string; owner: string; version: string; reviewCycle: string; nextReviewDate: string; reviewedBy: string | null; reviewNotes: string | null }>;
+        ) as Array<{ id: number; title: string; category: string; toolKey: string; owner: string; version: string; reviewCycle: string; nextReviewDate: string; reviewedBy: string | null; reviewNotes: string | null; reviewAssignedTo: string | null; reviewAssignedAt: string | null }>;
         return rows;
       }),
 
@@ -879,6 +879,89 @@ export const appRouter = router({
 
         return { ...report, googleDocsUrl };
       }),
+
+    /** Delegate SOP review to a specific analyst */
+    delegateReview: protectedProcedure
+      .input(z.object({
+        sopId: z.number(),
+        assigneeName: z.string().min(1).max(128),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (!['admin', 'manager'].includes(ctx.user.role ?? '')) throw new TRPCError({ code: 'FORBIDDEN', message: 'Managers and admins only' });
+        await rawExecute(
+          `UPDATE sops SET reviewAssignedTo = ?, reviewAssignedAt = NOW() WHERE id = ? AND deletedAt IS NULL`,
+          [input.assigneeName, input.sopId]
+        );
+        // Notify the assignee via owner notification
+        try {
+          const { notifyOwner } = await import('./_core/notification');
+          const [sop] = await rawQuery(`SELECT title FROM sops WHERE id = ?`, [input.sopId]) as any[];
+          await notifyOwner({
+            title: `SOP Review Delegated: ${sop?.title || 'Unknown'}`,
+            content: `${ctx.user.name || 'A manager'} has assigned the review of "${sop?.title}" to ${input.assigneeName}. Please complete the review before the next review date.`,
+          });
+        } catch (e) { /* notification is best-effort */ }
+        return { success: true, assignedTo: input.assigneeName };
+      }),
+
+    /** Bulk delegate reviews by category */
+    bulkDelegateReviews: protectedProcedure
+      .input(z.object({
+        category: z.string().min(1),
+        assigneeName: z.string().min(1).max(128),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (!['admin', 'manager'].includes(ctx.user.role ?? '')) throw new TRPCError({ code: 'FORBIDDEN', message: 'Managers and admins only' });
+        const result = await rawExecute(
+          `UPDATE sops SET reviewAssignedTo = ?, reviewAssignedAt = NOW() WHERE category = ? AND deletedAt IS NULL AND nextReviewDate IS NOT NULL`,
+          [input.assigneeName, input.category]
+        );
+        return { success: true, assignedTo: input.assigneeName, count: result.affectedRows || 0 };
+      }),
+
+    /** Remove delegation from an SOP */
+    removeDelegation: protectedProcedure
+      .input(z.object({ sopId: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        if (!['admin', 'manager'].includes(ctx.user.role ?? '')) throw new TRPCError({ code: 'FORBIDDEN', message: 'Managers and admins only' });
+        await rawExecute(
+          `UPDATE sops SET reviewAssignedTo = NULL, reviewAssignedAt = NULL WHERE id = ?`,
+          [input.sopId]
+        );
+        return { success: true };
+      }),
+
+    /** Get delegation summary — who is assigned to review what */
+    getDelegationSummary: protectedProcedure.query(async () => {
+      const delegations = await rawQuery(
+        `SELECT id, title, category, owner, nextReviewDate, reviewCycle, reviewAssignedTo, reviewAssignedAt, reviewedBy
+         FROM sops WHERE deletedAt IS NULL AND reviewAssignedTo IS NOT NULL
+         ORDER BY reviewAssignedTo, nextReviewDate`,
+        []
+      ) as any[];
+      // Group by assignee
+      const byAssignee = new Map<string, any[]>();
+      for (const d of delegations) {
+        const key = d.reviewAssignedTo;
+        if (!byAssignee.has(key)) byAssignee.set(key, []);
+        byAssignee.get(key)!.push(d);
+      }
+      return {
+        totalDelegated: delegations.length,
+        assignees: [...byAssignee.entries()].map(([name, sops]) => ({
+          name,
+          count: sops.length,
+          overdue: sops.filter((s: any) => s.nextReviewDate && new Date(s.nextReviewDate) < new Date()).length,
+          sops: sops.map((s: any) => ({
+            id: s.id,
+            title: s.title,
+            category: s.category,
+            nextReviewDate: s.nextReviewDate,
+            reviewedBy: s.reviewedBy,
+          })),
+        })).sort((a, b) => b.count - a.count),
+      };
+    }),
   }),
   // ─── TRAINING PROGRESS ────────────────────────────────────────────────────────────────────────
   trainingProgress: router({

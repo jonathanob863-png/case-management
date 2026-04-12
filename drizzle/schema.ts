@@ -64,6 +64,8 @@ export const sops = mysqlTable("sops", {
   estimatedMinutes: int("estimatedMinutes").default(60),  // estimated time to study for training
   nextReviewDate: timestamp("nextReviewDate"),  // next scheduled review date
   reviewCycle: varchar("reviewCycle", { length: 20 }),  // quarterly | semi-annual
+  reviewAssignedTo: varchar("reviewAssignedTo", { length: 128 }),  // analyst assigned to review
+  reviewAssignedAt: timestamp("reviewAssignedAt"),  // when the review was delegated
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   deletedAt: timestamp("deletedAt"),

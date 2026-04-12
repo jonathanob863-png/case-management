@@ -57,6 +57,7 @@ export default function AutomatedReports() {
   const [qbrYear, setQbrYear] = useState(new Date().getFullYear());
   const [qbrQuarter, setQbrQuarter] = useState(Math.ceil((new Date().getMonth() + 1) / 3));
   const [recipientEmails, setRecipientEmails] = useState("");
+  const [exportToSlides, setExportToSlides] = useState(false);
 
   const { data: reports = [], refetch } = trpc.automatedReports.list.useQuery({
     reportType: activeTab === "all" ? "all" : (activeTab as any),
@@ -84,7 +85,15 @@ export default function AutomatedReports() {
   });
 
   const qbrMutation = trpc.automatedReports.generateQbrPack.useMutation({
-    onSuccess: () => { toast.success("QBR Pack generated as draft"); setShowGenerateDialog(false); setIsGenerating(false); refetch(); },
+    onSuccess: (data: any) => {
+      if (data.slidesUrl) {
+        toast.success("QBR Pack generated with Google Slides", { description: "Opening Slides in new tab..." });
+        window.open(data.slidesUrl, '_blank');
+      } else {
+        toast.success("QBR Pack generated as draft");
+      }
+      setShowGenerateDialog(false); setIsGenerating(false); setExportToSlides(false); refetch();
+    },
     onError: (e: any) => { toast.error("Generation failed", { description: e.message }); setIsGenerating(false); },
   });
 
@@ -121,7 +130,7 @@ export default function AutomatedReports() {
     if (generateType === "daily_brief") dailyMutation.mutate({ date: dailyDate, recipientEmails });
     else if (generateType === "weekly_ops") weeklyMutation.mutate({ weekStart: weeklyWeekStart, recipientEmails });
     else if (generateType === "monthly_summary") monthlyMutation.mutate({ year: monthlyYear, month: monthlyMonth, recipientEmails });
-    else if (generateType === "qbr_pack") qbrMutation.mutate({ year: qbrYear, quarter: qbrQuarter, recipientEmails });
+    else if (generateType === "qbr_pack") qbrMutation.mutate({ year: qbrYear, quarter: qbrQuarter, recipientEmails, exportToSlides });
   };
 
   // Stats
@@ -334,15 +343,22 @@ export default function AutomatedReports() {
             )}
 
             {generateType === "qbr_pack" && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <Label className="text-foreground">Year</Label>
-                  <Input type="number" value={qbrYear} onChange={e => setQbrYear(+e.target.value)} className="bg-muted border-border text-foreground" />
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <Label className="text-foreground">Year</Label>
+                    <Input type="number" value={qbrYear} onChange={e => setQbrYear(+e.target.value)} className="bg-muted border-border text-foreground" />
+                  </div>
+                  <div>
+                    <Label className="text-foreground">Quarter (1-4)</Label>
+                    <Input type="number" min={1} max={4} value={qbrQuarter} onChange={e => setQbrQuarter(+e.target.value)} className="bg-muted border-border text-foreground" />
+                  </div>
                 </div>
-                <div>
-                  <Label className="text-foreground">Quarter (1-4)</Label>
-                  <Input type="number" min={1} max={4} value={qbrQuarter} onChange={e => setQbrQuarter(+e.target.value)} className="bg-muted border-border text-foreground" />
-                </div>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={exportToSlides} onChange={e => setExportToSlides(e.target.checked)} className="rounded border-border" />
+                  <span className="text-sm text-foreground">Also export to Google Slides</span>
+                  <span className="text-xs text-muted-foreground">(opens in new tab)</span>
+                </label>
               </div>
             )}
 
@@ -353,7 +369,7 @@ export default function AutomatedReports() {
 
             <div className="bg-muted/50 rounded-lg p-3 space-y-1">
               <p className="text-muted-foreground text-xs">
-                <span className="text-yellow-400 font-medium">AI-powered:</span> This report is generated using live data from Cases, RAZOR Intelligence, Scorecard, and Compliance modules. Generation may take 15-30 seconds.
+                <span className="text-yellow-400 font-medium">AI-powered:</span> This report is generated using live data from Cases, RAZOR Intelligence, Scorecard, SOP Reviews, Training, and Compliance modules. Generation may take 15-30 seconds.
               </p>
               <p className="text-muted-foreground text-xs">
                 <span className="text-emerald-400 font-medium">Approval required:</span> Reports are saved as drafts and require manager/supervisor approval before they can be sent.

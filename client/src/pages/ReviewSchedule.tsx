@@ -11,10 +11,11 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import { Input } from "@/components/ui/input";
 import {
   CalendarClock, CheckCircle2, AlertTriangle, Clock, ChevronDown,
   ChevronRight, FileText, ShieldCheck, Loader2, RotateCcw, Filter,
-  BarChart3, BookOpen, Eye
+  BarChart3, BookOpen, Eye, UserPlus, Users, X
 } from "lucide-react";
 
 const s = {
@@ -58,6 +59,8 @@ type ReviewSop = {
   nextReviewDate: string;
   reviewedBy: string | null;
   reviewNotes: string | null;
+  reviewAssignedTo: string | null;
+  reviewAssignedAt: string | null;
 };
 
 function getStatus(dateStr: string): "overdue" | "due_soon" | "upcoming" {
@@ -95,6 +98,11 @@ export default function ReviewSchedule() {
   const [expandedMonths, setExpandedMonths] = useState<Set<string>>(new Set());
   const [reviewDialog, setReviewDialog] = useState<ReviewSop | null>(null);
   const [reviewNotes, setReviewNotes] = useState("");
+  const [delegateDialog, setDelegateDialog] = useState<ReviewSop | null>(null);
+  const [delegateName, setDelegateName] = useState("");
+  const [bulkDelegateDialog, setBulkDelegateDialog] = useState<string | null>(null);
+  const [bulkDelegateName, setBulkDelegateName] = useState("");
+  const [showDelegationSummary, setShowDelegationSummary] = useState(false);
 
   const { data: schedule = [], isLoading, refetch } = trpc.sop.getReviewSchedule.useQuery({ months: 18 });
   const completeReview = trpc.sop.completeReview.useMutation({
@@ -105,6 +113,38 @@ export default function ReviewSchedule() {
       refetch();
     },
     onError: (err) => toast.error(err.message),
+  });
+
+  const delegateReview = trpc.sop.delegateReview.useMutation({
+    onSuccess: (data) => {
+      toast.success(`Review delegated to ${data.assignedTo}`);
+      setDelegateDialog(null);
+      setDelegateName("");
+      refetch();
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const bulkDelegate = trpc.sop.bulkDelegateReviews.useMutation({
+    onSuccess: (data) => {
+      toast.success(`${data.count} reviews delegated to ${data.assignedTo}`);
+      setBulkDelegateDialog(null);
+      setBulkDelegateName("");
+      refetch();
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const removeDelegation = trpc.sop.removeDelegation.useMutation({
+    onSuccess: () => {
+      toast.success("Delegation removed");
+      refetch();
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const { data: delegationSummary } = trpc.sop.getDelegationSummary.useQuery(undefined, {
+    enabled: showDelegationSummary,
   });
 
   // Compute stats
@@ -193,12 +233,22 @@ export default function ReviewSchedule() {
             Track and manage quarterly & semi-annual SOP reviews across all categories
           </p>
         </div>
-        <button
-          onClick={() => refetch()}
-          style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 16px", background: s.card, border: `1px solid ${s.border}`, borderRadius: 8, color: s.text, fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}
-        >
-          <RotateCcw style={{ width: 14, height: 14 }} /> Refresh
-        </button>
+        <div style={{ display: "flex", gap: 8 }}>
+          {isAdmin && (
+            <button
+              onClick={() => setShowDelegationSummary(!showDelegationSummary)}
+              style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 16px", background: showDelegationSummary ? `${s.purple}15` : s.card, border: `1px solid ${showDelegationSummary ? `${s.purple}40` : s.border}`, borderRadius: 8, color: showDelegationSummary ? s.purple : s.text, fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}
+            >
+              <Users style={{ width: 14, height: 14 }} /> Delegations
+            </button>
+          )}
+          <button
+            onClick={() => refetch()}
+            style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 16px", background: s.card, border: `1px solid ${s.border}`, borderRadius: 8, color: s.text, fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}
+          >
+            <RotateCcw style={{ width: 14, height: 14 }} /> Refresh
+          </button>
+        </div>
       </div>
 
       {/* Stats cards */}
@@ -244,18 +294,34 @@ export default function ReviewSchedule() {
           All Categories
         </button>
         {categories.map(cat => (
-          <button
-            key={cat}
-            onClick={() => setCategoryFilter(categoryFilter === cat ? "all" : cat)}
-            style={{
-              padding: "4px 12px", borderRadius: 99, fontSize: 12, fontWeight: 600, cursor: "pointer",
-              fontFamily: "inherit", border: "none",
-              background: categoryFilter === cat ? (CATEGORY_COLORS[cat] || s.accent) : s.card,
-              color: categoryFilter === cat ? "#fff" : s.muted,
-            }}
-          >
-            {cat} ({schedule.filter(r => r.category === cat).length})
-          </button>
+          <div key={cat} style={{ display: "flex", alignItems: "center", gap: 2 }}>
+            <button
+              onClick={() => setCategoryFilter(categoryFilter === cat ? "all" : cat)}
+              style={{
+                padding: "4px 12px", borderRadius: isAdmin ? "99px 0 0 99px" : 99, fontSize: 12, fontWeight: 600, cursor: "pointer",
+                fontFamily: "inherit", border: "none",
+                background: categoryFilter === cat ? (CATEGORY_COLORS[cat] || s.accent) : s.card,
+                color: categoryFilter === cat ? "#fff" : s.muted,
+              }}
+            >
+              {cat} ({schedule.filter(r => r.category === cat).length})
+            </button>
+            {isAdmin && (
+              <button
+                onClick={() => { setBulkDelegateDialog(cat); setBulkDelegateName(""); }}
+                title={`Bulk delegate ${cat}`}
+                style={{
+                  padding: "4px 6px", borderRadius: "0 99px 99px 0", fontSize: 10, cursor: "pointer",
+                  fontFamily: "inherit", border: "none",
+                  background: categoryFilter === cat ? (CATEGORY_COLORS[cat] || s.accent) : s.card,
+                  color: categoryFilter === cat ? "#fff" : s.cyan,
+                  opacity: 0.8,
+                }}
+              >
+                <UserPlus style={{ width: 10, height: 10 }} />
+              </button>
+            )}
+          </div>
         ))}
       </div>
 
@@ -340,6 +406,9 @@ export default function ReviewSchedule() {
                                   <span style={{ fontSize: 11, color: catColor, fontWeight: 600 }}>{item.category}</span>
                                   <span style={{ fontSize: 11, color: s.muted }}>v{item.version}</span>
                                   <span style={{ fontSize: 11, color: s.muted }}>{item.reviewCycle}</span>
+                                  {item.reviewAssignedTo && (
+                                    <span style={{ fontSize: 11, color: s.cyan, fontWeight: 600 }}>Assigned: {item.reviewAssignedTo}</span>
+                                  )}
                                   {item.reviewedBy && (
                                     <span style={{ fontSize: 11, color: s.purple, fontWeight: 500 }}>Last: {item.reviewedBy}</span>
                                   )}
@@ -358,18 +427,45 @@ export default function ReviewSchedule() {
                               </div>
 
                               {isAdmin && (
-                                <button
-                                  onClick={() => { setReviewDialog(item); setReviewNotes(""); }}
-                                  style={{
-                                    display: "flex", alignItems: "center", gap: 4, padding: "6px 12px",
-                                    background: status === "overdue" ? s.danger : s.accent,
-                                    color: "#fff", border: "none", borderRadius: 6, fontSize: 11,
-                                    fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
-                                  }}
-                                >
-                                  <ShieldCheck style={{ width: 12, height: 12 }} />
-                                  Sign Off
-                                </button>
+                                <div style={{ display: "flex", gap: 4 }}>
+                                  {item.reviewAssignedTo ? (
+                                    <button
+                                      onClick={() => removeDelegation.mutate({ sopId: item.id })}
+                                      title="Remove delegation"
+                                      style={{
+                                        display: "flex", alignItems: "center", gap: 4, padding: "6px 8px",
+                                        background: `${s.cyan}15`, color: s.cyan, border: `1px solid ${s.cyan}30`,
+                                        borderRadius: 6, fontSize: 11, fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
+                                      }}
+                                    >
+                                      <X style={{ width: 10, height: 10 }} />
+                                    </button>
+                                  ) : (
+                                    <button
+                                      onClick={() => { setDelegateDialog(item); setDelegateName(""); }}
+                                      title="Delegate review"
+                                      style={{
+                                        display: "flex", alignItems: "center", gap: 4, padding: "6px 8px",
+                                        background: `${s.cyan}15`, color: s.cyan, border: `1px solid ${s.cyan}30`,
+                                        borderRadius: 6, fontSize: 11, fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
+                                      }}
+                                    >
+                                      <UserPlus style={{ width: 12, height: 12 }} />
+                                    </button>
+                                  )}
+                                  <button
+                                    onClick={() => { setReviewDialog(item); setReviewNotes(""); }}
+                                    style={{
+                                      display: "flex", alignItems: "center", gap: 4, padding: "6px 12px",
+                                      background: status === "overdue" ? s.danger : s.accent,
+                                      color: "#fff", border: "none", borderRadius: 6, fontSize: 11,
+                                      fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
+                                    }}
+                                  >
+                                    <ShieldCheck style={{ width: 12, height: 12 }} />
+                                    Sign Off
+                                  </button>
+                                </div>
                               )}
                             </div>
                           </div>
@@ -444,6 +540,130 @@ export default function ReviewSchedule() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Delegate review dialog */}
+      <Dialog open={!!delegateDialog} onOpenChange={(open) => { if (!open) setDelegateDialog(null); }}>
+        <DialogContent style={{ background: s.card, border: `1px solid ${s.border}`, maxWidth: 420 }}>
+          <DialogHeader>
+            <DialogTitle style={{ color: s.text, display: "flex", alignItems: "center", gap: 8 }}>
+              <UserPlus style={{ width: 18, height: 18, color: s.cyan }} />
+              Delegate Review
+            </DialogTitle>
+          </DialogHeader>
+          {delegateDialog && (
+            <div style={{ display: "grid", gap: 16 }}>
+              <div style={{ background: s.base, borderRadius: 8, padding: 12 }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: s.text }}>{delegateDialog.title}</div>
+                <div style={{ fontSize: 11, color: s.muted, marginTop: 2 }}>{delegateDialog.category} · v{delegateDialog.version}</div>
+              </div>
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 600, color: s.muted, display: "block", marginBottom: 6 }}>Assign to</label>
+                <Input
+                  value={delegateName}
+                  onChange={(e) => setDelegateName(e.target.value)}
+                  placeholder="Analyst name..."
+                  style={{ background: s.base, border: `1px solid ${s.border}`, color: s.text }}
+                />
+              </div>
+              <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+                <Button variant="outline" onClick={() => setDelegateDialog(null)} style={{ color: s.muted }}>Cancel</Button>
+                <Button
+                  onClick={() => delegateReview.mutate({ sopId: delegateDialog.id, assigneeName: delegateName })}
+                  disabled={!delegateName.trim() || delegateReview.isPending}
+                  style={{ background: s.cyan, color: "#fff" }}
+                >
+                  {delegateReview.isPending ? <Loader2 className="animate-spin" style={{ width: 14, height: 14 }} /> : <UserPlus style={{ width: 14, height: 14 }} />}
+                  <span style={{ marginLeft: 6 }}>Delegate</span>
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk delegate dialog */}
+      <Dialog open={!!bulkDelegateDialog} onOpenChange={(open) => { if (!open) setBulkDelegateDialog(null); }}>
+        <DialogContent style={{ background: s.card, border: `1px solid ${s.border}`, maxWidth: 420 }}>
+          <DialogHeader>
+            <DialogTitle style={{ color: s.text, display: "flex", alignItems: "center", gap: 8 }}>
+              <Users style={{ width: 18, height: 18, color: s.cyan }} />
+              Bulk Delegate: {bulkDelegateDialog}
+            </DialogTitle>
+          </DialogHeader>
+          <div style={{ display: "grid", gap: 16 }}>
+            <p style={{ fontSize: 13, color: s.muted, margin: 0 }}>
+              Assign all SOPs in <strong style={{ color: s.text }}>{bulkDelegateDialog}</strong> to a single reviewer.
+            </p>
+            <div>
+              <label style={{ fontSize: 12, fontWeight: 600, color: s.muted, display: "block", marginBottom: 6 }}>Assign to</label>
+              <Input
+                value={bulkDelegateName}
+                onChange={(e) => setBulkDelegateName(e.target.value)}
+                placeholder="Analyst name..."
+                style={{ background: s.base, border: `1px solid ${s.border}`, color: s.text }}
+              />
+            </div>
+            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+              <Button variant="outline" onClick={() => setBulkDelegateDialog(null)} style={{ color: s.muted }}>Cancel</Button>
+              <Button
+                onClick={() => bulkDelegate.mutate({ category: bulkDelegateDialog!, assigneeName: bulkDelegateName })}
+                disabled={!bulkDelegateName.trim() || bulkDelegate.isPending}
+                style={{ background: s.cyan, color: "#fff" }}
+              >
+                {bulkDelegate.isPending ? <Loader2 className="animate-spin" style={{ width: 14, height: 14 }} /> : <Users style={{ width: 14, height: 14 }} />}
+                <span style={{ marginLeft: 6 }}>Delegate All</span>
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delegation summary panel */}
+      {showDelegationSummary && delegationSummary && (
+        <div style={{ position: "fixed", top: 0, right: 0, width: 400, height: "100vh", background: s.card, borderLeft: `1px solid ${s.border}`, zIndex: 50, overflowY: "auto", padding: "24px 20px" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
+            <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: s.text, display: "flex", alignItems: "center", gap: 8 }}>
+              <Users style={{ width: 18, height: 18, color: s.cyan }} />
+              Delegation Summary
+            </h2>
+            <button onClick={() => setShowDelegationSummary(false)} style={{ background: "none", border: "none", cursor: "pointer", color: s.muted }}>
+              <X style={{ width: 18, height: 18 }} />
+            </button>
+          </div>
+          <div style={{ background: s.base, borderRadius: 8, padding: 16, marginBottom: 16 }}>
+            <div style={{ fontSize: 24, fontWeight: 800, color: s.cyan }}>{delegationSummary.totalDelegated}</div>
+            <div style={{ fontSize: 12, color: s.muted }}>Total Delegated Reviews</div>
+          </div>
+          {delegationSummary.assignees.length === 0 ? (
+            <p style={{ fontSize: 13, color: s.muted, textAlign: "center", padding: 20 }}>No reviews delegated yet. Use the delegate button on individual SOPs or bulk delegate by category.</p>
+          ) : (
+            <div style={{ display: "grid", gap: 12 }}>
+              {delegationSummary.assignees.map((a: any) => (
+                <div key={a.name} style={{ background: s.base, borderRadius: 8, padding: 16, border: `1px solid ${s.border}` }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: s.text }}>{a.name}</span>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <Badge style={{ background: `${s.cyan}15`, color: s.cyan, fontSize: 10 }}>{a.count} assigned</Badge>
+                      {a.overdue > 0 && <Badge style={{ background: `${s.danger}15`, color: s.danger, fontSize: 10 }}>{a.overdue} overdue</Badge>}
+                    </div>
+                  </div>
+                  <div style={{ display: "grid", gap: 4 }}>
+                    {a.sops.slice(0, 5).map((sop: any) => (
+                      <div key={sop.id} style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: s.muted }}>
+                        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 200 }}>{sop.title}</span>
+                        <span style={{ color: sop.nextReviewDate && new Date(sop.nextReviewDate) < new Date() ? s.danger : s.muted, fontWeight: 600, flexShrink: 0 }}>
+                          {sop.nextReviewDate ? formatDate(sop.nextReviewDate) : "—"}
+                        </span>
+                      </div>
+                    ))}
+                    {a.sops.length > 5 && <div style={{ fontSize: 10, color: s.muted, fontStyle: "italic" }}>+{a.sops.length - 5} more</div>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

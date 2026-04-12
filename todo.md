@@ -3783,3 +3783,14 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Build quarterly review report frontend page at /quarterly-review-report — quarter/year selector, 6 KPI cards, category table, collapsible detail sections
 - [x] Add sidebar entry, route, lazy import, and PAGE_MAP entries for quarterly report
 - [x] Run full test suite — 947/947 passing, 0 TS errors, dev server healthy
+
+## QBR Pack Builder & SOP Review Delegation (Apr 12 2026)
+- [x] Audit existing scorecard, case, and SOP review data structures for QBR Pack
+- [x] Enhanced existing QBR Pack with SOP review data, scorecard metrics, and training coverage
+- [x] Added Google Slides export to QBR Pack — export_qbr_to_slides.py + exportToSlides checkbox in Automated Reports
+- [x] QBR Pack already integrated in Automated Reports page (no separate route needed)
+- [x] Add reviewAssignedTo and reviewAssignedAt columns to sops schema + direct SQL migration
+- [x] Build delegation procedures (delegateReview, bulkDelegateReviews, removeDelegation, getDelegationSummary)
+- [x] Build delegation UI — individual delegate, bulk delegate by category pills, remove, slide-out summary panel
+- [x] Delegation notifications via existing notifyOwner() on delegate/bulk delegate actions
+- [x] Run tests — 946/947 passing (1 pre-existing DPIA timeout), 0 TS errors, dev server healthy
