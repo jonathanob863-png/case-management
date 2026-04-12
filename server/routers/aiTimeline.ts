@@ -3644,7 +3644,7 @@ Return ONLY valid JSON matching this schema.`;
           cnt: sql<number>`COUNT(*)`,
         }).from(complianceCalendarReminders)
           .where(and(
-            eq(complianceCalendarReminders.sent, false),
+            eq(complianceCalendarReminders.sent, 0),
             sql`${complianceCalendarReminders.eventDate} >= CURDATE()`,
           ));
         pendingReminders = Number(remRows[0]?.cnt || 0);
@@ -3905,7 +3905,7 @@ export async function dispatchComplianceWebhooks(event: {
   try {
     const db = await getDb();
     const webhooks = await db.select().from(complianceWebhooks)
-      .where(eq(complianceWebhooks.enabled, true)).catch(() => [] as any[]);
+      .where(eq(complianceWebhooks.enabled, 1)).catch(() => [] as any[]);
 
     for (const wh of webhooks) {
       const allowedTypes: string[] = typeof wh.eventTypes === "string" ? JSON.parse(wh.eventTypes) : (wh.eventTypes || []);
@@ -4068,7 +4068,7 @@ export async function retryFailedWebhookDeliveries(): Promise<number> {
         isNotNull(complianceWebhookDeliveries.nextRetryAt),
         sql`${complianceWebhookDeliveries.nextRetryAt} <= NOW()`,
         sql`${complianceWebhookDeliveries.retryCount} < ${complianceWebhookDeliveries.maxRetries}`,
-        eq(complianceWebhooks.enabled, true),
+        eq(complianceWebhooks.enabled, 1),
       ))
       .orderBy(asc(complianceWebhookDeliveries.nextRetryAt))
       .limit(50).catch(() => [] as any[]);
@@ -4240,7 +4240,7 @@ export async function processCalendarReminders(): Promise<number> {
     // Find reminders due today
     const dueReminders = await db.select().from(complianceCalendarReminders)
       .where(and(
-        eq(complianceCalendarReminders.sent, false),
+        eq(complianceCalendarReminders.sent, 0),
         sql`DATE_SUB(${complianceCalendarReminders.eventDate}, INTERVAL ${complianceCalendarReminders.reminderDays} DAY) <= CURDATE()`,
         sql`${complianceCalendarReminders.eventDate} >= CURDATE()`,
       ));
@@ -4255,7 +4255,7 @@ export async function processCalendarReminders(): Promise<number> {
           content: `${reminder.eventType} event "${reminder.eventTitle}" is due in ${daysUntil} day${daysUntil !== 1 ? "s" : ""} (${reminder.eventDate}).`,
         });
         await db.update(complianceCalendarReminders).set({
-          sent: true, sentAt: new Date(),
+          sent: 1, sentAt: new Date(),
         } as any).where(eq(complianceCalendarReminders.id, reminder.id));
         sent++;
       } catch { /* skip failed reminders */ }

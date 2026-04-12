@@ -19,43 +19,76 @@ const ONBOARDING_STEPS = [
 let _tableReady = false;
 const ensureTable = async () => {
   if (_tableReady) return;
-  await rawExecute(`CREATE TABLE IF NOT EXISTS user_onboarding (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id VARCHAR(255) NOT NULL,
-    step_id VARCHAR(100) NOT NULL,
-    completed BOOLEAN DEFAULT FALSE,
-    completed_at BIGINT,
-    created_at BIGINT,
-    UNIQUE KEY unique_user_step (user_id, step_id)
-  )`);
-  await rawExecute(`CREATE TABLE IF NOT EXISTS user_onboarding_state (
-    user_id VARCHAR(255) PRIMARY KEY,
-    dismissed BOOLEAN DEFAULT FALSE,
-    dismissed_at BIGINT,
-    current_step INT DEFAULT 0,
-    created_at BIGINT,
-    updated_at BIGINT
-  )`);
-  _tableReady = true;
+  try {
+    await rawExecute(`CREATE TABLE IF NOT EXISTS user_onboarding (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id VARCHAR(255) NOT NULL,
+      step_id VARCHAR(100) NOT NULL,
+      completed BOOLEAN DEFAULT FALSE,
+      completed_at BIGINT,
+      created_at BIGINT,
+      UNIQUE KEY unique_user_step (user_id, step_id)
+    )`);
+    await rawExecute(`CREATE TABLE IF NOT EXISTS user_onboarding_state (
+      user_id VARCHAR(255) PRIMARY KEY,
+      dismissed BOOLEAN DEFAULT FALSE,
+      dismissed_at BIGINT,
+      current_step INT DEFAULT 0,
+      created_at BIGINT,
+      updated_at BIGINT
+    )`);
+    _tableReady = true;
+  } catch (err) {
+    console.error("[Onboarding] Failed to ensure tables:", (err as Error).message);
+    // Don't set _tableReady so it retries next call
+    throw err;
+  }
 };
 
 export const onboardingWizardRouter = router({
   /** Get onboarding steps and user's progress */
   getProgress: protectedProcedure.query(async ({ ctx }) => {
-    await ensureTable();
+    try {
+      await ensureTable();
+    } catch {
+      // If table creation fails, return safe defaults
+      return {
+        steps: ONBOARDING_STEPS.map(s => ({ ...s, completed: false })),
+        totalSteps: ONBOARDING_STEPS.length,
+        completedCount: 0,
+        progressPercent: 0,
+        dismissed: false,
+        currentStep: 0,
+        isNewUser: true,
+      };
+    }
+
     const userId = ctx.user.openId;
 
-    // Get state
-    const stateRows = await rawQuery(
-      `SELECT * FROM user_onboarding_state WHERE user_id = ?`, [userId]
-    ) as any[];
-    const state = (stateRows[0] || stateRows)?.[0] || null;
+    // rawQuery returns T[] (flat array of row objects)
+    let state: any = null;
+    try {
+      const stateRows = await rawQuery<{
+        user_id: string;
+        dismissed: number;
+        dismissed_at: number | null;
+        current_step: number;
+      }>(`SELECT * FROM user_onboarding_state WHERE user_id = ?`, [userId]);
+      state = stateRows.length > 0 ? stateRows[0] : null;
+    } catch (err) {
+      console.error("[Onboarding] Failed to get state:", (err as Error).message);
+    }
 
     // Get completed steps
-    const completedRows = await rawQuery(
-      `SELECT step_id, completed_at FROM user_onboarding WHERE user_id = ? AND completed = TRUE`, [userId]
-    ) as any[];
-    const completedSteps = new Set(((completedRows[0] || completedRows) as any[]).map((r: any) => r.step_id));
+    let completedSteps = new Set<string>();
+    try {
+      const completedRows = await rawQuery<{ step_id: string; completed_at: number }>(
+        `SELECT step_id, completed_at FROM user_onboarding WHERE user_id = ? AND completed = TRUE`, [userId]
+      );
+      completedSteps = new Set(completedRows.map(r => r.step_id));
+    } catch (err) {
+      console.error("[Onboarding] Failed to get completed steps:", (err as Error).message);
+    }
 
     const steps = ONBOARDING_STEPS.map(s => ({
       ...s,
@@ -69,7 +102,7 @@ export const onboardingWizardRouter = router({
       totalSteps: ONBOARDING_STEPS.length,
       completedCount: totalCompleted,
       progressPercent: Math.round((totalCompleted / ONBOARDING_STEPS.length) * 100),
-      dismissed: state?.dismissed ?? false,
+      dismissed: state?.dismissed ? true : false,
       currentStep: state?.current_step ?? 0,
       isNewUser: !state,
     };

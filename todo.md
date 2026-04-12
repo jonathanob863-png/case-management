@@ -3561,3 +3561,19 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Escalation rate chart (% escalated per group over time)
 - [x] Sentiment distribution chart (positive/neutral/negative per group)
 - [x] Backend: getGroupAnalytics procedure with time-series aggregation
+
+## Onboarding Wizard Fix & Razor.tsx Refactor (Apr 12)
+
+### Onboarding Wizard 500 Errors
+- [x] Diagnose root cause of onboardingWizard.getProgress 500 errors (SQL syntax + double-indexing rawQuery results)
+- [x] Fix the backend procedure with proper error handling and graceful fallback
+- [x] Verify tables exist and queries work correctly
+
+### Razor.tsx Component Split
+- [x] Extract CentralCommand into client/src/pages/razor/CentralCommand.tsx (425 lines)
+- [x] Extract MonitorGrid and MonitorDetail into client/src/pages/razor/MonitorViews.tsx (352 lines)
+- [x] Extract EscalationsView into client/src/pages/razor/IntelligenceViews.tsx (with SearchBuilder, RazorAI, ShiftBrief, Watchlist — 470 lines)
+- [x] Extract MonitoringGroupsView into client/src/pages/razor/MonitoringGroupsView.tsx (729 lines)
+- [x] Extract CyberReconPanel (134 lines), GeoMapView (378 lines), FeedViews (353 lines)
+- [x] Update Razor.tsx to thin shell importing from sub-component files (255 lines, down from 3,251)
+- [x] All 853 tests passing after split
