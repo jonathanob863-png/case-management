@@ -72,9 +72,9 @@ export default function CmsPto() {
   const totalDays = approved.reduce((s, r) => s + (r.days ?? 0), 0);
 
   return (
-    <div className="min-h-screen bg-background text-foreground p-6">
+    <div className="min-h-screen bg-background text-foreground p-3 sm:p-6">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 gap-3">
         <div className="flex items-center gap-3">
           <Link href="/cms">
             <Button variant="outline" size="sm" className="border-border text-muted-foreground hover:text-foreground bg-transparent h-8 w-8 p-0">
@@ -82,11 +82,11 @@ export default function CmsPto() {
             </Button>
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-foreground">PTO Calendar</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">Leave management and absence tracking</p>
+            <h1 className="text-lg sm:text-2xl font-bold text-foreground">PTO Calendar</h1>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">Leave management and absence tracking</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <Select value={regionFilter} onValueChange={setRegionFilter}>
             <SelectTrigger className="w-28 bg-card border-border text-foreground h-9">
               <SelectValue />

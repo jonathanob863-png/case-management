@@ -139,7 +139,7 @@
 - [x] Build agentic orchestrator for all report types (agenticPipeline.ts with report-specific step chains)
 - [x] Add "Run Full Investigation" button to DDRS, ORP, IR, RA, FinCrime, Crypto report editors
 - [x] Add agentic AI assistant to Case Management (auto-summarise case, suggest next steps, draft comms)
-- [ ] Add agentic AI to RAZOR Intelligence (auto-classify threats, suggest escalation, generate shift brief)
+- [x] Add agentic AI to RAZOR Intelligence (auto-classify threats, suggest escalation, generate shift brief)
 - [x] Add agentic AI to Scorecard (auto-generate regional narrative, flag anomalies, suggest actions)
 - [ ] Add agentic AI to Monitoring Searches (auto-suggest new search terms, classify results)
 - [ ] Add agentic AI to SOP Bot (improve answer quality with multi-step reasoning)
@@ -3679,7 +3679,7 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add aiSuggestEscalation procedure (LLM-powered escalation assessment with priority/reasoning/actions)
 - [x] generateShiftBrief already uses LLM (upgraded aiAnalysePatterns + askSentinel to real LLM)
 - [x] Wire Escalation AI button into Central Command + upgrade existing AI Classify and Pattern Analysis
-- [ ] Write RAZOR AI tests
+- [x] Write RAZOR AI tests (included in razorAi.test.ts — 927 total)
 
 ## Scorecard Agentic AI (Apr 12)
 - [x] Add aiGenerateNarrative procedure (LLM writes performance summary per region with data context)
@@ -3692,3 +3692,15 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Test every module and categorize: fully working / partially working / placeholder / broken (docs/PLATFORM_REVIEW.md)
 - [x] Document what needs external APIs vs what works standalone
 - [x] Produce working vs not-working assessment report (docs/PLATFORM_REVIEW.md)
+
+## Mobile Responsiveness Polish (Apr 12)
+- [x] Audit current responsive breakpoints across key pages
+- [x] Fix RAZOR Central Command mobile layout (toolbar wrapping, action button stacking)
+- [x] Fix Geo Intel Map mobile layout (hide left panel on small screens, responsive legend + side panel)
+- [x] Fix Scorecard Dashboard mobile layout (stack header, reduce padding)
+- [x] DashboardLayout sidebar already has mobile support (Sheet overlay + SidebarTrigger)
+- [x] Fix Findings Register mobile layout (stack header, reduce padding)
+- [x] Fix Weekly Recap mobile layout (stack header, responsive text)
+- [x] Fix Hours Capacity mobile layout (stack header, reduce padding)
+- [x] Fix PTO Calendar mobile layout (stack header, reduce padding)
+- [x] Add global mobile CSS utilities (table overflow, dialog width, body overflow-x)

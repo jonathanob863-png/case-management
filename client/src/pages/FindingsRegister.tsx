@@ -268,19 +268,19 @@ export default function FindingsRegister() {
   }, [audits]);
 
   return (
-    <div className="min-h-screen p-6 space-y-6" style={{ background: "var(--background)" }}>
+    <div className="min-h-screen p-3 sm:p-6 space-y-4 sm:space-y-6" style={{ background: "var(--background)" }}>
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
+          <h1 className="text-lg sm:text-xl font-bold text-foreground flex items-center gap-2">
             <Shield size={20} className="text-primary" />
             Findings Register
           </h1>
           <p className="text-xs text-muted-foreground mt-1">
-            Cross-framework view of all audit findings — NIST, ISO, SOX, ITIL, DORA, GDPR
+            Cross-framework audit findings — NIST, ISO, SOX, ITIL, DORA, GDPR
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <Button variant="outline" size="sm" onClick={exportCsv} className="gap-1">
             <Download size={14} /> Export CSV
           </Button>

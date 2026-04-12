@@ -286,7 +286,7 @@ export default function GeoIntelMap() {
       <div className="flex flex-1 overflow-hidden" style={{ height: showIntelTable ? "calc(100vh - 48px - 320px)" : "calc(100vh - 48px)" }}>
 
         {/* ── Left Feed Panel ─────────────────────────────────────────────────── */}
-        <div className="w-80 flex-shrink-0 flex flex-col border-r border-border" style={{ background: "#0d1520" }}>
+        <div className="hidden md:flex w-80 flex-shrink-0 flex-col border-r border-border" style={{ background: "#0d1520" }}>
 
           {/* Feed Header */}
           <div className="px-4 pt-4 pb-0 border-b border-border">
@@ -457,7 +457,7 @@ export default function GeoIntelMap() {
               ? selectedEntry.created_at
               : selectedEntry.createdAt ? new Date(selectedEntry.createdAt).getTime() : null;
             return (
-              <div className="absolute bottom-4 right-4 w-96 rounded-xl border p-4 z-20"
+              <div className="absolute bottom-4 right-2 sm:right-4 w-[calc(100%-1rem)] sm:w-96 rounded-xl border p-3 sm:p-4 z-20"
                 style={{ background: "rgba(13,21,32,0.97)", borderColor: "#1e2a3a", backdropFilter: "blur(8px)" }}>
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -688,7 +688,7 @@ function CountryRiskPanel({ country, open, onClose, onNavigate }: { country: any
 
   return (
     <Sheet open={open} onOpenChange={v => { if (!v) onClose(); }}>
-      <SheetContent side="right" className="w-[420px] sm:max-w-[420px] overflow-y-auto border-l border-border" style={{ background: "#0d1520" }}>
+      <SheetContent side="right" className="w-full sm:w-[420px] sm:max-w-[420px] overflow-y-auto border-l border-border" style={{ background: "#0d1520" }}>
         <SheetHeader className="pb-4 border-b border-border">
           <div className="flex items-center gap-3">
             <span className="text-3xl">{getFlagEmoji(code)}</span>

@@ -219,13 +219,13 @@ export default function CentralCommand({ stats, feed, onRefresh, onEscalate }: {
 
       {/* Live OSINT feed */}
       <div className="bg-background border border-border rounded-lg overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between px-4 py-3 border-b border-border gap-2">
           <div className="flex items-center gap-2">
             <Radio size={14} className="text-green-400 animate-pulse" />
             <span className="text-sm font-semibold text-foreground">Live Intelligence Feed</span>
             <Badge className="bg-green-900 text-green-300 text-xs">LIVE</Badge>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             {selectedEntryIds.size > 0 && (
               <Button
                 size="sm"
@@ -254,8 +254,8 @@ export default function CentralCommand({ stats, feed, onRefresh, onEscalate }: {
             <div className="text-center py-10 text-muted-foreground">No intelligence entries yet.</div>
           ) : feed.map((entry: any) => (
             <div key={entry.id} className={`px-4 py-3 hover:bg-card/50 ${entry.dismissed ? 'opacity-40' : ''} ${selectedEntryIds.has(entry.id) ? 'bg-primary/5 border-l-2 border-l-primary' : ''}`}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-2.5 min-w-0">
+              <div className="flex flex-col sm:flex-row items-start justify-between gap-2 sm:gap-3">
+                <div className="flex items-start gap-2.5 min-w-0 w-full sm:w-auto">
                   <Checkbox checked={selectedEntryIds.has(entry.id)} onCheckedChange={() => toggleEntry(entry.id)} className="mt-1.5 flex-shrink-0" />
                   <div className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 ${SEVERITY_DOT[entry.severity] ?? 'bg-muted'}`} />
                   <div className="min-w-0">
@@ -275,7 +275,7 @@ export default function CentralCommand({ stats, feed, onRefresh, onEscalate }: {
                     </div>
                   </div>
                 </div>
-                <div className="flex gap-1.5 flex-shrink-0 mt-1">
+                <div className="flex gap-1.5 flex-shrink-0 mt-2 sm:mt-1 flex-wrap pl-7 sm:pl-0">
                   {onEscalate && !entry.dismissed && !entry.escalated && (
                     <Button
                       size="sm"

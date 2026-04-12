@@ -491,3 +491,23 @@ body, #root {
 
 .dark-workspace ::-webkit-scrollbar-thumb { background: oklch(1 0 0 / 12%); }
 .dark-workspace ::-webkit-scrollbar-thumb:hover { background: oklch(1 0 0 / 20%); }
+
+/* ── Mobile responsiveness utilities ─────────────────────────────────────── */
+@media (max-width: 640px) {
+  /* Ensure tables scroll horizontally on small screens */
+  table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  thead, tbody, tr { display: table; width: 100%; table-layout: auto; }
+  
+  /* Reduce dialog widths on mobile */
+  [role="dialog"] { max-width: calc(100vw - 2rem) !important; }
+  
+  /* Stack flex rows that overflow */
+  .mobile-stack { flex-direction: column !important; align-items: flex-start !important; }
+  
+  /* Reduce padding on main content areas */
+  .p-6 { padding: 0.75rem; }
+  .p-8 { padding: 1rem; }
+  
+  /* Prevent horizontal overflow on body */
+  body { overflow-x: hidden; }
+}

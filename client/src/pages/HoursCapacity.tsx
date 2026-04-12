@@ -118,14 +118,14 @@ export default function HoursCapacity() {
 
   return (
 
-      <div className="p-6 space-y-6">
+      <div className="p-3 sm:p-6 space-y-4 sm:space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Hours Capacity</h1>
-            <p className="text-muted-foreground text-sm mt-1">Weekly analyst availability, allocation, and utilisation</p>
+            <h1 className="text-lg sm:text-2xl font-bold text-foreground">Hours Capacity</h1>
+            <p className="text-muted-foreground text-xs sm:text-sm mt-1">Weekly analyst availability, allocation, and utilisation</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
             <Button variant="outline" size="sm" onClick={() => importMutation.mutate({ weekStart: currentWeek })}>
               <RefreshCw className="h-4 w-4 mr-2" />Import Team
             </Button>

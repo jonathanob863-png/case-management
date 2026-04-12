@@ -105,21 +105,21 @@ export default function ScoreCardDashboard() {
   REGIONS.forEach((r, i) => { REGION_COLORS[r] = getRegionColor(r, REGIONS); });
 
   return (
-    <div className="p-6 space-y-6 max-w-[1600px]">
+    <div className="p-3 sm:p-6 space-y-4 sm:space-y-6 max-w-[1600px]">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-blue-500/20 rounded-lg">
-            <BarChart3 className="w-7 h-7 text-primary" />
+            <BarChart3 className="w-6 h-6 sm:w-7 sm:h-7 text-primary" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-foreground">ScoreCard Dashboard</h1>
-            <p className="text-sm text-muted-foreground">
-              Week {weeklyData?.weekNumber} · {weeklyData?.year} — Operational Metrics & Cost Analysis
+            <h1 className="text-lg sm:text-2xl font-bold text-foreground">ScoreCard Dashboard</h1>
+            <p className="text-xs sm:text-sm text-muted-foreground">
+              Week {weeklyData?.weekNumber} · {weeklyData?.year} — Metrics & Cost
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
           <Select value={selectedRegion} onValueChange={setSelectedRegion}>
             <SelectTrigger className="w-[140px] bg-card border-border text-foreground">
               <SelectValue />
