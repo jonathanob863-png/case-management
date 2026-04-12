@@ -158,6 +158,9 @@ async function startServer() {
   registerLocalAuthRoutes(app);
   // Forgot-password / reset-password routes (self-hosted only)
   registerForgotPasswordRoutes(app);
+  // xyOps job orchestration webhook
+  const { registerXyOpsWebhook } = await import("../xyopsWebhook.js");
+  registerXyOpsWebhook(app);
   // API key Bearer token middleware — authenticates programmatic requests
   app.use(apiKeyMiddleware);
   // REST API v1 — programmatic access (GET /api/v1/health, GET /api/v1/me)
@@ -521,6 +524,11 @@ import("../startupMigrations.js").then(({ runStartupMigrations }) => runStartupM
 import("../seedSops.js").then(({ seedSops }) => seedSops()).catch((e: any) => console.error("[SOP Seed] Error:", e));
 // Seed action permissions matrix
 import("../seedActionPermissions.js").then(({ seedActionPermissions }) => seedActionPermissions()).catch((e: any) => console.error("[Action Permissions] Import error:", e?.message));
+
+// ─── xyOps Job Registry ─────────────────────────────────────────────────────
+import("../services/xyops.js").then(({ initJobRegistry }) => {
+  initJobRegistry();
+}).catch((e: any) => console.error('[xyOps] Registry init error:', e?.message));
 
 // ─── RSS Feed Ingestion ─────────────────────────────────────────────────────
 import("../rssIngestion.js").then(async ({ seedDefaultFeeds, pollRssFeeds }) => {

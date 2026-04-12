@@ -84,6 +84,7 @@ const RequesterPortal = lazy(() => import("./pages/RequesterPortal"));
 const GdprBreachRegister = lazy(() => import("./pages/GdprBreachRegister"));
 const IntelReportGenerator = lazy(() => import("./pages/IntelReportGenerator"));
 const SystemHealth = lazy(() => import("./pages/SystemHealth"));
+const JobMonitor = lazy(() => import("./pages/JobMonitor"));
 const HelpCentre = lazy(() => import("./pages/HelpCentre"));
 const RequestStatus = lazy(() => import("./pages/RequestStatus"));
 const SaasTenantAdmin = lazy(() => import("./pages/SaasTenantAdmin"));
@@ -349,6 +350,7 @@ function AuthenticatedApp() {
           <Route path={"/pii-removal"}>{() => <AdminOnly><PiiRemoval /></AdminOnly>}</Route>
           <Route path={"/intel-report"} component={IntelReportGenerator} />
           <Route path={"/system-health"}>{() => <AdminOnly><SystemHealth /></AdminOnly>}</Route>
+          <Route path={"/job-monitor"}>{() => <AdminOnly><JobMonitor /></AdminOnly>}</Route>
           <Route path={"/security-log"}>{() => <AdminOnly><SecurityLog /></AdminOnly>}</Route>
           <Route path={"/help"} component={HelpCentre} />
           <Route path={"/system-presentation"} component={SystemPresentation} />

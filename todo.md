@@ -3646,3 +3646,16 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Create docs/env-template.md reference with all environment variables
 - [x] Create CHANGELOG.md with versioned release history from completed roadmap
 - [x] Create GitHub Actions CI workflow (.github/workflows/ci.yml) — already existed with audit + type-check + test + build + health smoke
+
+## GitHub Branch Protection (Apr 12)
+- [ ] Enable branch protection on main requiring CI to pass before merge (BLOCKED: requires GitHub Pro or public repo)
+
+## xyOps Integration (Apr 12)
+- [x] Research xyOps REST API endpoints and Docker setup
+- [x] Create Docker Compose config for xyOps alongside TriveraCore
+- [x] Build xyOps client service layer (server/services/xyops.ts) with remote + local fallback
+- [x] Register 22 background jobs in xyOps job registry
+- [x] Build Job Monitor dashboard page (JobMonitor.tsx) with category grouping, detail panel, manual triggers
+- [x] Wire xyOps webhook handler (POST /api/xyops/webhook) into notification system + SIEM logging
+- [x] Add xyOps connection settings to environment config (XYOPS_BASE_URL, XYOPS_API_KEY)
+- [x] Write xyOps integration tests (11 tests passing, 906 total)
