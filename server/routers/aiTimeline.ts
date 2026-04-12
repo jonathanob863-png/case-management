@@ -3633,7 +3633,7 @@ Return ONLY valid JSON matching this schema.`;
         const alertRows = await db.select({
           cnt: sql<number>`COUNT(*)`,
         }).from(complianceWebhookAlerts)
-          .where(eq(complianceWebhookAlerts.acknowledged, false));
+          .where(eq(complianceWebhookAlerts.acknowledged, 0));
         activeAlerts = Number(alertRows[0]?.cnt || 0);
       } catch { activeAlerts = 0; }
 
