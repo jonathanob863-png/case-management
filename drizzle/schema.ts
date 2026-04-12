@@ -62,6 +62,8 @@ export const sops = mysqlTable("sops", {
   sopType: varchar("sopType", { length: 32 }).default("sop"),  // sop | wi | guide
   toolKey: varchar("toolKey", { length: 128 }),  // links SOP to platform tool for training
   estimatedMinutes: int("estimatedMinutes").default(60),  // estimated time to study for training
+  nextReviewDate: timestamp("nextReviewDate"),  // next scheduled review date
+  reviewCycle: varchar("reviewCycle", { length: 20 }),  // quarterly | semi-annual
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   deletedAt: timestamp("deletedAt"),

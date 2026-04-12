@@ -13,16 +13,53 @@ import { getDb } from "../db.js";
 import { trainingPlans, trainingPlanDays, sops } from "../../drizzle/schema.js";
 import { eq, and, inArray, desc, isNull } from "drizzle-orm";
 
-// Available tool keys that map to SOPs
+// Available tool keys that map to SOPs — dynamically loaded from DB at runtime
+// This static list is kept as a type reference and fallback
 const TOOL_KEYS = [
-  "orp", "ddrs_individual", "ddrs_entity", "ddrs_affiliations", "ddrs_human_rights",
-  "ir", "ra", "fcr", "crypto", "monitoring", "razor", "case_management",
-  "watchlist", "scorecard", "hours", "recap", "writing_style", "video_review",
-  "analyst_routines", "intel_monitoring", "training_development",
+  // Reports
+  "orp", "orp_guide", "ddrs_individual", "ddrs_entity", "ddrs_affiliations", "ddrs_human_rights",
+  "ddrs_legacy", "ir", "ir_writing_standards", "ra", "fcr", "crypto_report", "crypto_report_legacy",
+  "online_risk_profile", "automated_report_builder", "report_export", "report_template_engine",
+  "reports_dashboard", "monthly_report_pipeline", "weekly_report_pipeline", "recap",
+  // Compliance
+  "compliance_vault", "compliance_calendar", "soc2", "dora", "mca_rcsa", "gdpr_breach",
+  "gdpr_dpia", "gdpr_compliance", "gdpr_compliance_gate", "gdpr_dashboard", "pii_removal",
+  "audit_frameworks", "iso_27009", "iso_audit_tracker", "data_classification", "identity_governance",
+  "regulatory_monitor",
+  // Intelligence
+  "razor", "razor_analyst_guide", "country_risk", "country_risk_register", "entity_register",
+  "entity_register_legacy", "entity_graph", "exec_intel", "exec_summary", "exec_summary_dashboard",
+  "watchlist", "stream_view", "location_monitor", "saved_snapshots", "intel_hub_overview",
+  "intel_hub_location", "intel_hub_alerts",
+  // Investigations
+  "case_management", "case_management_system", "case_intake_triage", "case_workflow",
+  "fincrime", "crypto_investigations", "financial_investigations", "hr_investigations",
+  "supply_chain", "background_investigations", "digital_forensics", "osint_automation",
+  "video_review", "kyc_aml",
+  // Monitoring
+  "intel_monitoring", "intel_collection", "subject_monitoring", "monitoring_searches",
+  "monitoring_sources", "notification_rules", "periodic_reviews", "detection_engine",
+  "threat_intel_feed",
+  // Administration
+  "admin_console", "tenant_admin", "domain_management", "mcp_security", "system_health",
+  "api_keys", "job_monitor", "security_log", "bulk_upload", "workspace_integrations",
+  "activity_log", "notifications",
+  // Analyst Operations
+  "analyst_routines", "analyst_queue", "analyst_schedules", "analyst_workflow",
+  "manager_approval", "review_workflow", "search_builder", "workflow_stages",
+  // Team Management
+  "hours", "hours_capacity", "scorecard", "scorecard_dashboard", "scorecard_metrics_guide",
+  "cost_scorecard", "team_analytics", "jml_tracker", "schedule_pto_guide", "projects",
+  // AI & Automation
+  "ai_assistant", "agentic_pipeline", "ai_governance", "custom_dashboard",
+  // Training & Development
+  "training_development", "writing_style", "lms", "sop_bot", "platform_overview", "global_search",
+  // Service Management
+  "service_requests", "service_request_portal", "requester_portal", "stakeholder_portal",
 ] as const;
 
 // Core SOPs that every trainee should get (foundational)
-const CORE_TOOL_KEYS = ["analyst_routines", "writing_style", "case_management"];
+const CORE_TOOL_KEYS = ["analyst_routines", "writing_style", "case_management", "platform_overview"];
 
 // Region timezone offsets for display
 const REGION_TIMEZONES: Record<string, { label: string; tz: string; offset: number }> = {
@@ -594,13 +631,14 @@ export const trainingPlanRouter = router({
     const allSops = await db.select({
       toolKey: sops.toolKey,
       title: sops.title,
+      category: sops.category,
       estimatedMinutes: sops.estimatedMinutes,
     }).from(sops).where(isNull(sops.deletedAt));
 
-    const toolMap = new Map<string, { count: number; totalMinutes: number; titles: string[] }>();
+    const toolMap = new Map<string, { count: number; totalMinutes: number; titles: string[]; category: string }>();
     for (const s of allSops) {
       if (!s.toolKey) continue;
-      const existing = toolMap.get(s.toolKey) || { count: 0, totalMinutes: 0, titles: [] };
+      const existing = toolMap.get(s.toolKey) || { count: 0, totalMinutes: 0, titles: [], category: s.category || "General" };
       existing.count++;
       existing.totalMinutes += s.estimatedMinutes || 60;
       existing.titles.push(s.title);
@@ -610,6 +648,7 @@ export const trainingPlanRouter = router({
     return Array.from(toolMap.entries()).map(([key, val]) => ({
       toolKey: key,
       label: key.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()),
+      category: val.category,
       sopCount: val.count,
       totalMinutes: val.totalMinutes,
       sopTitles: val.titles,

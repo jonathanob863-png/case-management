@@ -3744,3 +3744,10 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add toolKey mappings to all 62 SOPs — now 122/122 have unique toolKeys
 - [x] Run bulk update script — 92 SOPs recategorised
 - [x] Verify category distribution and toolKey coverage — 0 duplicates, 0 General, 0 missing toolKeys
+
+## SOP Category Consolidation, Review Dates & Training Links (Apr 12 2026)
+- [x] Consolidate small single-item categories — 18 → 13 categories, 0 in General, 0 single-item categories
+- [x] Add reviewDate + reviewCycle columns to SOP schema (Drizzle + direct SQL migration)
+- [x] Assign quarterly/semi-annual review dates to all 122 SOPs — 65 quarterly, 57 semi-annual, staggered Jul 2026–Jan 2027
+- [x] Build SOP-to-Training auto-link pipeline — 122/122 unique toolKeys, dynamic taxonomy in Training Plans UI, getTrainingLinks + getReviewSchedule + completeReview procedures
+- [x] Verify all changes — 0 duplicates, 0 General, 0 missing toolKeys, 0 missing review dates

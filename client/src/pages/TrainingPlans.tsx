@@ -6,7 +6,7 @@
  * - Progressive lifecycle: Learn → Practice → Work → Audit → Review → Sign-off
  * - Block types: training, practice, audit, review, assessment, independent_work, briefing, break
  */
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -53,36 +53,28 @@ const ASSIGNED_TO_CONFIG: Record<string, { label: string; color: string; icon: R
   supervisor: { label: "Supervisor", color: "#a78bfa", icon: UserCheck },
 };
 
-const TOOL_LABELS: Record<string, string> = {
-  orp: "Online Risk Profile (ORP)",
-  ddrs_individual: "Due Diligence — Individual",
-  ddrs_entity: "Due Diligence — Entity",
-  ddrs_affiliations: "Due Diligence — Affiliations",
-  ddrs_human_rights: "Due Diligence — Human Rights",
-  ir: "Investigation Report (IR)",
-  ra: "Risk Assessment (TRA/ERA)",
-  fcr: "Financial Crime Report (FCR)",
-  crypto: "Crypto Report",
-  monitoring: "Monitoring Searches",
-  razor: "RAZOR Intelligence",
-  case_management: "Case Management",
-  watchlist: "Watchlist Management",
-  scorecard: "Scorecard & Metrics",
-  hours: "Hours & PTO",
-  recap: "Weekly Recap",
-  writing_style: "Writing Style Guide",
-  video_review: "Video Review",
-  analyst_routines: "Analyst Routines",
-  intel_monitoring: "Intel Monitoring",
-  training_development: "Training & Development",
-};
-
-const TOOL_CATEGORIES: Record<string, string[]> = {
-  "Core Reports": ["orp", "ir", "ra", "fcr", "crypto"],
-  "Due Diligence (Due Diligence)": ["ddrs_individual", "ddrs_entity", "ddrs_affiliations", "ddrs_human_rights"],
-  "Operations": ["case_management", "monitoring", "razor", "watchlist", "intel_monitoring"],
-  "Admin & Standards": ["scorecard", "hours", "recap", "writing_style", "analyst_routines", "video_review", "training_development"],
-};
+// Tool labels and categories are now derived dynamically from the backend.
+// The backend getAvailableTools procedure returns { toolKey, label, category, sopCount, totalMinutes, sopTitles }
+// We build TOOL_LABELS and TOOL_CATEGORIES at render time from that data.
+function buildToolTaxonomy(availableTools: Array<{ toolKey: string; label: string; category?: string; sopCount: number; totalMinutes: number; sopTitles: string[] }>) {
+  const labels: Record<string, string> = {};
+  const categories: Record<string, string[]> = {};
+  for (const t of availableTools) {
+    labels[t.toolKey] = t.label;
+    const cat = t.category || "Other";
+    if (!categories[cat]) categories[cat] = [];
+    categories[cat].push(t.toolKey);
+  }
+  // Sort categories alphabetically, but put "Other" last
+  const sortedCategories: Record<string, string[]> = {};
+  const keys = Object.keys(categories).sort((a, b) => {
+    if (a === "Other") return 1;
+    if (b === "Other") return -1;
+    return a.localeCompare(b);
+  });
+  for (const k of keys) sortedCategories[k] = categories[k].sort();
+  return { labels, categories: sortedCategories };
+}
 
 const TEMPLATES = [
   {
@@ -278,7 +270,6 @@ function PlanCreator({ onBack, onCreated }: { onBack: () => void; onCreated: (id
   });
   const [selectedTools, setSelectedTools] = useState<string[]>(["orp", "ir"]);
   const [notes, setNotes] = useState("");
-  const [expandedCats, setExpandedCats] = useState<Set<string>>(new Set(Object.keys(TOOL_CATEGORIES)));
 
   const { data: availableTools = [] } = trpc.trainingPlan.getAvailableTools.useQuery();
   const createMut = trpc.trainingPlan.create.useMutation({
@@ -289,6 +280,15 @@ function PlanCreator({ onBack, onCreated }: { onBack: () => void; onCreated: (id
     onError: (err) => toast.error("Failed to create plan: " + err.message),
   });
 
+  const { labels: TOOL_LABELS, categories: TOOL_CATEGORIES } = useMemo(() => buildToolTaxonomy(availableTools as any), [availableTools]);
+  const [expandedCats, setExpandedCats] = useState<Set<string>>(new Set<string>());
+  // Auto-expand all categories when data loads
+  useEffect(() => {
+    const catKeys = Object.keys(TOOL_CATEGORIES);
+    if (catKeys.length > 0 && expandedCats.size === 0) {
+      setExpandedCats(new Set(catKeys));
+    }
+  }, [TOOL_CATEGORIES]);
   const availableToolKeys = useMemo(() => new Set(availableTools.map((t: any) => t.toolKey)), [availableTools]);
   const template = TEMPLATES.find(t => t.key === selectedTemplate)!;
 
@@ -504,7 +504,7 @@ function PlanCreator({ onBack, onCreated }: { onBack: () => void; onCreated: (id
               <BookOpen style={{ width: 16, height: 16, color: s.accent }} /> Select Tools & Modules
             </h3>
             <p style={{ margin: "0 0 16px", fontSize: 12, color: s.muted }}>
-              Core tools (Analyst Routines, Writing Style, Case Management) are always included automatically.
+              Core tools (Analyst Routines, Writing Style, Case Management, Platform Overview) are always included automatically.
             </p>
 
             {Object.entries(TOOL_CATEGORIES).map(([cat, tools]) => {
@@ -541,7 +541,7 @@ function PlanCreator({ onBack, onCreated }: { onBack: () => void; onCreated: (id
                       {tools.map(toolKey => {
                         const available = availableToolKeys.has(toolKey);
                         const selected = selectedTools.includes(toolKey);
-                        const isCore = ["analyst_routines", "writing_style", "case_management"].includes(toolKey);
+                        const isCore = ["analyst_routines", "writing_style", "case_management", "platform_overview"].includes(toolKey);
                         const toolInfo = availableTools.find((t: any) => t.toolKey === toolKey);
                         return (
                           <div

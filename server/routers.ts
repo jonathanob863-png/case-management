@@ -659,6 +659,85 @@ export const appRouter = router({
       const { sendSopExpiryDigest } = await import('./sopExpiryDigest.js');
       return sendSopExpiryDigest();
     }),
+
+    /** Get the SOP review schedule — upcoming reviews grouped by month */
+    getReviewSchedule: protectedProcedure
+      .input(z.object({ months: z.number().min(1).max(24).optional() }))
+      .query(async ({ input }) => {
+        const months = input.months ?? 12;
+        const cutoff = new Date();
+        cutoff.setMonth(cutoff.getMonth() + months);
+        const rows = await rawQuery(
+          `SELECT id, title, category, toolKey, owner, version, reviewCycle, nextReviewDate
+           FROM sops
+           WHERE deletedAt IS NULL AND nextReviewDate IS NOT NULL AND nextReviewDate <= ?
+           ORDER BY nextReviewDate ASC`,
+          [cutoff]
+        ) as Array<{ id: number; title: string; category: string; toolKey: string; owner: string; version: string; reviewCycle: string; nextReviewDate: string }>;
+        return rows;
+      }),
+
+    /** Update review date after a review is completed */
+    completeReview: protectedProcedure
+      .input(z.object({ id: z.number(), notes: z.string().max(2000).optional() }))
+      .mutation(async ({ input, ctx }) => {
+        if (!['admin', 'manager'].includes(ctx.user.role ?? '')) throw new TRPCError({ code: 'FORBIDDEN', message: 'Managers and admins only' });
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'DB unavailable' });
+        // Get current review cycle to calculate next date
+        const [current] = await db.select({ reviewCycle: sops.reviewCycle, nextReviewDate: sops.nextReviewDate }).from(sops).where(eq(sops.id, input.id));
+        const cycle = current?.reviewCycle ?? 'quarterly';
+        const monthsToAdd = cycle === 'quarterly' ? 3 : 6;
+        const nextDate = new Date();
+        nextDate.setMonth(nextDate.getMonth() + monthsToAdd);
+        await rawQuery(
+          `UPDATE sops SET nextReviewDate = ?, reviewNotes = ?, reviewedBy = ? WHERE id = ?`,
+          [nextDate, input.notes ?? null, ctx.user.name ?? String(ctx.user.id), input.id]
+        );
+        // Log version snapshot
+        await rawQuery(
+          `INSERT INTO sop_versions (sop_id, version, title, content, edited_by_id, edited_by_name, change_note, created_at) SELECT id, version, title, content, ?, ?, ?, ? FROM sops WHERE id = ?`,
+          [ctx.user.id, ctx.user.name ?? String(ctx.user.id), `Review completed. Next review: ${nextDate.toISOString().split('T')[0]}. ${input.notes ?? ''}`, Date.now(), input.id]
+        );
+        return { success: true, nextReviewDate: nextDate.toISOString() };
+      }),
+
+    /** Get SOPs linked to training modules — shows which SOPs have training coverage */
+    getTrainingLinks: protectedProcedure.query(async () => {
+      const db = await getDb();
+      if (!db) return [];
+      const allSops = await db.select({
+        id: sops.id,
+        title: sops.title,
+        category: sops.category,
+        toolKey: sops.toolKey,
+        sopType: sops.sopType,
+        estimatedMinutes: sops.estimatedMinutes,
+      }).from(sops).where(isNull(sops.deletedAt));
+
+      // Check which toolKeys have training plans
+      const plans = await rawQuery(
+        `SELECT selectedTools FROM training_plans WHERE status != 'cancelled'`
+      ) as Array<{ selectedTools: string | string[] }>;
+      const trainedToolKeys = new Set<string>();
+      for (const p of plans) {
+        const tools = typeof p.selectedTools === 'string' ? JSON.parse(p.selectedTools) : p.selectedTools;
+        if (Array.isArray(tools)) tools.forEach((t: string) => trainedToolKeys.add(t));
+      }
+
+      // Check which SOPs have quizzes
+      const quizzes = await rawQuery(
+        `SELECT DISTINCT sopId FROM training_quizzes WHERE status = 'active'`
+      ) as Array<{ sopId: number }>;
+      const quizzedSopIds = new Set(quizzes.map(q => q.sopId));
+
+      return allSops.map(s => ({
+        ...s,
+        hasTrainingPlan: trainedToolKeys.has(s.toolKey ?? ''),
+        hasQuiz: quizzedSopIds.has(s.id),
+        trainingCoverage: (trainedToolKeys.has(s.toolKey ?? '') ? 1 : 0) + (quizzedSopIds.has(s.id) ? 1 : 0),
+      }));
+    }),
   }),
   // ─── TRAINING PROGRESS ────────────────────────────────────────────────────────────────────────
   trainingProgress: router({
