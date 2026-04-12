@@ -140,7 +140,7 @@
 - [x] Add "Run Full Investigation" button to DDRS, ORP, IR, RA, FinCrime, Crypto report editors
 - [x] Add agentic AI assistant to Case Management (auto-summarise case, suggest next steps, draft comms)
 - [ ] Add agentic AI to RAZOR Intelligence (auto-classify threats, suggest escalation, generate shift brief)
-- [ ] Add agentic AI to Scorecard (auto-generate regional narrative, flag anomalies, suggest actions)
+- [x] Add agentic AI to Scorecard (auto-generate regional narrative, flag anomalies, suggest actions)
 - [ ] Add agentic AI to Monitoring Searches (auto-suggest new search terms, classify results)
 - [ ] Add agentic AI to SOP Bot (improve answer quality with multi-step reasoning)
 
@@ -3673,3 +3673,22 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Pipeline progress UI (AgenticInvestigationPanel + per-report toast tracking)
 - [x] Pipeline jobs registered in xyOps job registry
 - [x] Write agentic pipeline tests (10 tests passing — 916 total)
+
+## RAZOR Agentic AI (Apr 12)
+- [x] Upgrade aiClassifyThreat to use real LLM with structured JSON output + persist to DB
+- [x] Add aiSuggestEscalation procedure (LLM-powered escalation assessment with priority/reasoning/actions)
+- [x] generateShiftBrief already uses LLM (upgraded aiAnalysePatterns + askSentinel to real LLM)
+- [x] Wire Escalation AI button into Central Command + upgrade existing AI Classify and Pattern Analysis
+- [ ] Write RAZOR AI tests
+
+## Scorecard Agentic AI (Apr 12)
+- [x] Add aiGenerateNarrative procedure (LLM writes performance summary per region with data context)
+- [x] Add aiFlagAnomalies procedure (detect spikes/drops across 5-week trend via structured JSON)
+- [x] Add aiSuggestActions procedure (recommend improvements with priority/impact per region)
+- [x] Wire AI Insights button into ScoreCard Dashboard with dialog panel (narrative + anomalies + actions)
+- [x] Write RAZOR AI + Scorecard AI tests (11 tests passing — 927 total)
+
+## Full Platform Review (Apr 12)
+- [x] Test every module and categorize: fully working / partially working / placeholder / broken (docs/PLATFORM_REVIEW.md)
+- [x] Document what needs external APIs vs what works standalone
+- [x] Produce working vs not-working assessment report (docs/PLATFORM_REVIEW.md)

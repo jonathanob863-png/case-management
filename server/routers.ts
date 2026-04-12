@@ -1780,6 +1780,124 @@ export const appRouter = router({
 
         return { populated: inserted.length, metrics: inserted };
       }),
+
+    // ── Scorecard AI ──────────────────────────────────────────────────────────
+    aiGenerateNarrative: protectedProcedure
+      .input(z.object({ weekKey: z.string(), region: z.string().optional() }))
+      .mutation(async ({ input }) => {
+        try {
+          const db = await getDb();
+          if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'DB unavailable' });
+          const rows = await db.select().from(scorecardMetrics).where(eq(scorecardMetrics.weekKey, input.weekKey));
+          const savedTargets = await db.select().from(scorecardTargets);
+          const TARGETS: Record<string, number> = { highPriorityCompleted: 25, avgTimeHighPriority: 2.0, avgTimeToComplete: 3.5, avgTimeAllProducts: 4.5, customerSatisfaction: 90 };
+          for (const t of savedTargets) TARGETS[t.metricKey] = t.targetValue;
+          const regions = input.region ? [input.region] : Array.from(new Set(rows.map(r => r.region).filter(Boolean) as string[]));
+          const dataContext = regions.map(region => {
+            const regionRows = rows.filter(r => r.region === region);
+            const metrics = regionRows.map(r => `${r.metricType}: ${r.value} (target: ${TARGETS[r.metricType] ?? 'N/A'})`).join(', ');
+            return `${region}: ${metrics}`;
+          }).join('\n');
+          const llmRes = await invokeLLM({
+            messages: [
+              { role: 'system', content: 'You are a performance analyst writing executive summaries for a security operations scorecard. Be concise, data-driven, and actionable. Use Markdown formatting.' },
+              { role: 'user', content: `Generate a performance narrative for week ${input.weekKey}.\n\nData by region:\n${dataContext}\n\nWrite 2-3 paragraphs covering: overall performance vs targets, regional highlights (best/worst), and specific recommendations. Reference actual numbers.` },
+            ],
+          });
+          return { narrative: llmRes.choices?.[0]?.message?.content ?? 'Unable to generate narrative.', regions };
+        } catch (e) {
+          console.error('[Scorecard AI] Narrative generation failed:', e);
+          return { narrative: 'AI narrative generation temporarily unavailable.', regions: [] };
+        }
+      }),
+
+    aiFlagAnomalies: protectedProcedure
+      .input(z.object({ weekKey: z.string() }))
+      .mutation(async ({ input }) => {
+        try {
+          const db = await getDb();
+          if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'DB unavailable' });
+          // Get current week + previous 4 weeks for trend comparison
+          const allRows = await db.select().from(scorecardMetrics).orderBy(desc(scorecardMetrics.weekKey));
+          const weekKeys = Array.from(new Set(allRows.map(r => r.weekKey))).sort().reverse().slice(0, 5);
+          const trendData = weekKeys.map(wk => {
+            const wkRows = allRows.filter(r => r.weekKey === wk);
+            return { week: wk, metrics: wkRows.map(r => ({ region: r.region, type: r.metricType, value: r.value })) };
+          });
+          const context = JSON.stringify(trendData.slice(0, 3), null, 1);
+          const llmRes = await invokeLLM({
+            messages: [
+              { role: 'system', content: 'You are a data analyst specialising in anomaly detection for operational KPIs. Identify sudden changes, outliers, and concerning trends.' },
+              { role: 'user', content: `Analyse these scorecard metrics for anomalies (last ${weekKeys.length} weeks):\n\n${context}\n\nReturn JSON with: anomalies (array of {region: string, metric: string, type: "spike"|"drop"|"trend"|"outlier", description: string, severity: "low"|"medium"|"high", currentValue: number, previousValue: number}), summary (string, 1-2 sentences).` },
+            ],
+            response_format: {
+              type: 'json_schema',
+              json_schema: {
+                name: 'anomaly_detection',
+                strict: true,
+                schema: {
+                  type: 'object',
+                  properties: {
+                    anomalies: { type: 'array', items: { type: 'object', properties: { region: { type: 'string' }, metric: { type: 'string' }, type: { type: 'string' }, description: { type: 'string' }, severity: { type: 'string' }, currentValue: { type: 'number' }, previousValue: { type: 'number' } }, required: ['region', 'metric', 'type', 'description', 'severity', 'currentValue', 'previousValue'], additionalProperties: false } },
+                    summary: { type: 'string' },
+                  },
+                  required: ['anomalies', 'summary'],
+                  additionalProperties: false,
+                },
+              },
+            },
+          });
+          const parsed = JSON.parse(llmRes.choices?.[0]?.message?.content ?? '{}');
+          return { anomalies: parsed.anomalies ?? [], summary: parsed.summary ?? 'No anomalies detected.', weeksAnalysed: weekKeys.length };
+        } catch (e) {
+          console.error('[Scorecard AI] Anomaly detection failed:', e);
+          return { anomalies: [], summary: 'Anomaly detection temporarily unavailable.', weeksAnalysed: 0 };
+        }
+      }),
+
+    aiSuggestActions: protectedProcedure
+      .input(z.object({ weekKey: z.string(), region: z.string().optional() }))
+      .mutation(async ({ input }) => {
+        try {
+          const db = await getDb();
+          if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'DB unavailable' });
+          const rows = await db.select().from(scorecardMetrics).where(eq(scorecardMetrics.weekKey, input.weekKey));
+          const savedTargets = await db.select().from(scorecardTargets);
+          const TARGETS: Record<string, number> = { highPriorityCompleted: 25, avgTimeHighPriority: 2.0, avgTimeToComplete: 3.5, avgTimeAllProducts: 4.5, customerSatisfaction: 90 };
+          for (const t of savedTargets) TARGETS[t.metricKey] = t.targetValue;
+          const regionData = input.region
+            ? rows.filter(r => r.region === input.region)
+            : rows;
+          const context = regionData.map(r => `${r.region} - ${r.metricType}: ${r.value} (target: ${TARGETS[r.metricType] ?? 'N/A'})`).join('\n');
+          const llmRes = await invokeLLM({
+            messages: [
+              { role: 'system', content: 'You are an operations improvement advisor. Suggest specific, actionable corrective measures for underperforming KPIs.' },
+              { role: 'user', content: `Based on this scorecard data for week ${input.weekKey}:\n\n${context}\n\nReturn JSON with: actions (array of {region: string, metric: string, action: string, priority: "low"|"medium"|"high", expectedImpact: string}), overallRecommendation (string, 2-3 sentences).` },
+            ],
+            response_format: {
+              type: 'json_schema',
+              json_schema: {
+                name: 'action_suggestions',
+                strict: true,
+                schema: {
+                  type: 'object',
+                  properties: {
+                    actions: { type: 'array', items: { type: 'object', properties: { region: { type: 'string' }, metric: { type: 'string' }, action: { type: 'string' }, priority: { type: 'string' }, expectedImpact: { type: 'string' } }, required: ['region', 'metric', 'action', 'priority', 'expectedImpact'], additionalProperties: false } },
+                    overallRecommendation: { type: 'string' },
+                  },
+                  required: ['actions', 'overallRecommendation'],
+                  additionalProperties: false,
+                },
+              },
+            },
+          });
+          const parsed = JSON.parse(llmRes.choices?.[0]?.message?.content ?? '{}');
+          return { actions: parsed.actions ?? [], overallRecommendation: parsed.overallRecommendation ?? 'No recommendations available.' };
+        } catch (e) {
+          console.error('[Scorecard AI] Action suggestions failed:', e);
+          return { actions: [], overallRecommendation: 'AI action suggestions temporarily unavailable.' };
+        }
+      }),
   }),
   // ─── TOOL 9: ONLINE RISK PROFILE ──────────────────────────────────────────
   orp: router({

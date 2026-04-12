@@ -9,8 +9,11 @@ import {
   BarChart3, TrendingUp, TrendingDown, Minus, DollarSign, Clock,
   Target, Globe2, Users, FileText, ChevronRight, Download,
   ArrowUpRight, ArrowDownRight, Activity, Layers, PieChart,
-  Calendar, Hash, AlertTriangle, CheckCircle2, Timer
+  Calendar, Hash, AlertTriangle, CheckCircle2, Timer, Sparkles, Zap, Search
 } from "lucide-react";
+import { toast } from "sonner";
+import { Streamdown } from "streamdown";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 // Dynamic region palette — auto-assigned to whatever regions exist in the data
 const REGION_PALETTE = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899", "#14b8a6", "#f97316"];
@@ -28,6 +31,13 @@ const PILLAR_COLORS: Record<string, string> = {
 export default function ScoreCardDashboard() {
   const [selectedRegion, setSelectedRegion] = useState<string>("ALL");
   const [activeTab, setActiveTab] = useState("overview");
+  const [aiPanelOpen, setAiPanelOpen] = useState(false);
+  const [aiNarrative, setAiNarrative] = useState<string | null>(null);
+  const [aiAnomalies, setAiAnomalies] = useState<any>(null);
+  const [aiActions, setAiActions] = useState<any>(null);
+  const narrativeMut = trpc.scorecard.aiGenerateNarrative.useMutation();
+  const anomalyMut = trpc.scorecard.aiFlagAnomalies.useMutation();
+  const actionsMut = trpc.scorecard.aiSuggestActions.useMutation();
 
   const { data: weeklyData, isLoading: weeklyLoading } = trpc.scorecardMetrics.weeklyScorecard.useQuery({});
   const { data: qbrData, isLoading: qbrLoading } = trpc.scorecardMetrics.monthlyQbr.useQuery({});
@@ -123,6 +133,33 @@ export default function ScoreCardDashboard() {
           </Select>
           <Button variant="outline" size="sm" className="border-border text-foreground hover:bg-muted">
             <Download className="w-4 h-4 mr-1" /> Export
+          </Button>
+          <Button
+            size="sm"
+            className="bg-purple-600 hover:bg-purple-700 text-white"
+            disabled={narrativeMut.isPending || anomalyMut.isPending || actionsMut.isPending}
+            onClick={async () => {
+              const weekKey = `${weeklyData?.year}-W${String(weeklyData?.weekNumber).padStart(2, '0')}`;
+              const region = selectedRegion === 'ALL' ? undefined : selectedRegion;
+              setAiPanelOpen(true);
+              setAiNarrative(null); setAiAnomalies(null); setAiActions(null);
+              toast.info('Running AI analysis...');
+              try {
+                const [narr, anom, acts] = await Promise.all([
+                  narrativeMut.mutateAsync({ weekKey, region }),
+                  anomalyMut.mutateAsync({ weekKey }),
+                  actionsMut.mutateAsync({ weekKey, region }),
+                ]);
+                setAiNarrative(narr.narrative);
+                setAiAnomalies(anom);
+                setAiActions(acts);
+                toast.success('AI analysis complete');
+              } catch { toast.error('AI analysis failed'); }
+            }}
+          >
+            {(narrativeMut.isPending || anomalyMut.isPending || actionsMut.isPending)
+              ? <><Sparkles className="w-4 h-4 mr-1 animate-pulse" /> Analysing...</>
+              : <><Sparkles className="w-4 h-4 mr-1" /> AI Insights</>}
           </Button>
         </div>
       </div>
@@ -684,6 +721,89 @@ export default function ScoreCardDashboard() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* AI Insights Dialog */}
+      <Dialog open={aiPanelOpen} onOpenChange={setAiPanelOpen}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto bg-card border-border">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-foreground">
+              <Sparkles className="w-5 h-5 text-purple-400" />
+              AI Scorecard Insights
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-6">
+            {/* Narrative */}
+            <div>
+              <h3 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
+                <FileText className="w-4 h-4 text-blue-400" /> Performance Narrative
+              </h3>
+              {narrativeMut.isPending ? (
+                <div className="animate-pulse bg-muted rounded h-24" />
+              ) : aiNarrative ? (
+                <div className="text-sm text-muted-foreground bg-muted/30 rounded-lg p-4 prose prose-invert prose-sm max-w-none">
+                  <Streamdown>{aiNarrative}</Streamdown>
+                </div>
+              ) : null}
+            </div>
+
+            {/* Anomalies */}
+            <div>
+              <h3 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
+                <Search className="w-4 h-4 text-amber-400" /> Anomaly Detection
+              </h3>
+              {anomalyMut.isPending ? (
+                <div className="animate-pulse bg-muted rounded h-20" />
+              ) : aiAnomalies ? (
+                <div className="space-y-2">
+                  <p className="text-xs text-muted-foreground">{aiAnomalies.summary} ({aiAnomalies.weeksAnalysed} weeks analysed)</p>
+                  {aiAnomalies.anomalies?.length > 0 ? aiAnomalies.anomalies.map((a: any, i: number) => (
+                    <div key={i} className="flex items-start gap-2 bg-muted/30 rounded p-2">
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${
+                        a.severity === 'high' ? 'bg-red-900/40 text-red-300' :
+                        a.severity === 'medium' ? 'bg-amber-900/40 text-amber-300' :
+                        'bg-blue-900/40 text-blue-300'
+                      }`}>{a.severity}</span>
+                      <div className="flex-1">
+                        <p className="text-xs text-foreground font-medium">{a.region} — {a.metric}</p>
+                        <p className="text-[10px] text-muted-foreground">{a.description}</p>
+                        <p className="text-[10px] text-muted-foreground">Was {a.previousValue} → Now {a.currentValue} ({a.type})</p>
+                      </div>
+                    </div>
+                  )) : <p className="text-xs text-green-400">No anomalies detected.</p>}
+                </div>
+              ) : null}
+            </div>
+
+            {/* Suggested Actions */}
+            <div>
+              <h3 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
+                <Zap className="w-4 h-4 text-green-400" /> Suggested Actions
+              </h3>
+              {actionsMut.isPending ? (
+                <div className="animate-pulse bg-muted rounded h-20" />
+              ) : aiActions ? (
+                <div className="space-y-2">
+                  <p className="text-xs text-muted-foreground italic">{aiActions.overallRecommendation}</p>
+                  {aiActions.actions?.map((a: any, i: number) => (
+                    <div key={i} className="flex items-start gap-2 bg-muted/30 rounded p-2">
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${
+                        a.priority === 'high' ? 'bg-red-900/40 text-red-300' :
+                        a.priority === 'medium' ? 'bg-amber-900/40 text-amber-300' :
+                        'bg-green-900/40 text-green-300'
+                      }`}>{a.priority}</span>
+                      <div className="flex-1">
+                        <p className="text-xs text-foreground font-medium">{a.region} — {a.metric}</p>
+                        <p className="text-[10px] text-muted-foreground">{a.action}</p>
+                        <p className="text-[10px] text-primary">Impact: {a.expectedImpact}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

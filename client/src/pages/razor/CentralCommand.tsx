@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import {
-  AlertTriangle, List, Plus, RefreshCw, MapPin, Clock,
+  AlertTriangle, List, Plus, RefreshCw, MapPin, Clock, ArrowUpRight,
   TrendingUp, Zap, Target, Radio, Send, Sparkles, BrainCircuit,
   Copy, CheckCheck, Shield, Layers
 } from "lucide-react";
@@ -141,7 +141,9 @@ export default function CentralCommand({ stats, feed, onRefresh, onEscalate }: {
   const { regions: REGIONS } = useRegions();
   const classifyMut = trpc.razor.aiClassifyThreat.useMutation();
   const patternMut = trpc.razor.aiAnalysePatterns.useMutation();
+  const escalationMut = trpc.razor.aiSuggestEscalation.useMutation();
   const [classifyResults, setClassifyResults] = useState<Record<number, any>>({});
+  const [escalationResults, setEscalationResults] = useState<Record<number, any>>({});
   const [patternAnalysis, setPatternAnalysis] = useState<any>(null);
   const [patternLoading, setPatternLoading] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -178,6 +180,13 @@ export default function CentralCommand({ stats, feed, onRefresh, onEscalate }: {
       setClassifyResults(prev => ({ ...prev, [entry.id]: result }));
       toast.success("Threat classified by AI");
     } catch { toast.error("Classification failed"); }
+  };
+  const handleEscalationSuggestion = async (entry: any) => {
+    try {
+      const result = await escalationMut.mutateAsync({ entryId: entry.id });
+      setEscalationResults(prev => ({ ...prev, [entry.id]: result }));
+      toast.success(result.shouldEscalate ? "Escalation recommended" : "No escalation needed");
+    } catch { toast.error("Escalation assessment failed"); }
   };
   const handlePatternAnalysis = async () => {
     setPatternLoading(true);
@@ -289,8 +298,39 @@ export default function CentralCommand({ stats, feed, onRefresh, onEscalate }: {
                       : <Sparkles size={9} className="mr-1" />}
                     AI Classify
                   </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-6 text-[10px] text-amber-400 hover:bg-amber-900/20 px-1.5"
+                    disabled={escalationMut.isPending && escalationMut.variables?.entryId === entry.id}
+                    onClick={() => handleEscalationSuggestion(entry)}
+                  >
+                    {escalationMut.isPending && escalationMut.variables?.entryId === entry.id
+                      ? <RefreshCw size={9} className="animate-spin mr-1" />
+                      : <ArrowUpRight size={9} className="mr-1" />}
+                    Escalation AI
+                  </Button>
                 </div>
               </div>
+              {escalationResults[entry.id] && (
+                <div className="mt-1 ml-4 rounded bg-amber-950/30 border border-amber-900/30 p-2">
+                  <div className="flex items-center gap-2 flex-wrap text-[10px]">
+                    <span className={`px-1.5 py-0.5 rounded font-semibold ${escalationResults[entry.id].shouldEscalate ? 'bg-red-900/40 text-red-300' : 'bg-green-900/40 text-green-300'}`}>
+                      {escalationResults[entry.id].shouldEscalate ? 'ESCALATE' : 'NO ESCALATION'}
+                    </span>
+                    <span className="text-muted-foreground">Priority: {escalationResults[entry.id].priority}</span>
+                    <span className="text-amber-300">→ {escalationResults[entry.id].escalateTo}</span>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground mt-1">{escalationResults[entry.id].reasoning}</p>
+                  {escalationResults[entry.id].suggestedActions?.length > 0 && (
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {escalationResults[entry.id].suggestedActions.map((a: string, i: number) => (
+                        <span key={i} className="text-[9px] bg-amber-900/20 text-amber-300 px-1.5 py-0.5 rounded">{a}</span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
               {classifyResults[entry.id] && (
                 <div className="mt-2 ml-4 rounded bg-purple-950/30 border border-purple-900/30 p-2">
                   <div className="flex items-center gap-2 flex-wrap text-[10px]">

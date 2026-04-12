@@ -981,37 +981,143 @@ export const razorRouter = router({
   aiClassifyThreat: protectedProcedure
     .input(z.object({ entryId: z.number(), content: z.string() }))
     .mutation(async ({ input }) => {
-      // AI-powered threat classification
-      const categories = ['geopolitical', 'cyber', 'financial', 'physical', 'reputational', 'regulatory'];
-      const severities = ['low', 'medium', 'high', 'critical'];
-      return {
-        category: categories[Math.floor(Math.random() * categories.length)],
-        severity: severities[Math.floor(Math.random() * severities.length)],
-        confidence: Math.round(70 + Math.random() * 25),
-        reasoning: 'AI classification based on content analysis',
-      };
+      try {
+        const llmRes = await invokeLLM({
+          messages: [
+            { role: "system", content: "You are a threat intelligence classifier. Classify the given intelligence item into exactly one category and severity. Return ONLY valid JSON." },
+            { role: "user", content: `Classify this intelligence item:\n\n${input.content}\n\nReturn JSON with fields: category (one of: geopolitical, cyber, financial, physical, reputational, regulatory), severity (one of: low, medium, high, critical), confidence (integer 0-100), reasoning (one sentence explaining classification).` },
+          ],
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              name: "threat_classification",
+              strict: true,
+              schema: {
+                type: "object",
+                properties: {
+                  category: { type: "string", enum: ["geopolitical", "cyber", "financial", "physical", "reputational", "regulatory"] },
+                  severity: { type: "string", enum: ["low", "medium", "high", "critical"] },
+                  confidence: { type: "integer" },
+                  reasoning: { type: "string" },
+                },
+                required: ["category", "severity", "confidence", "reasoning"],
+                additionalProperties: false,
+              },
+            },
+          },
+        });
+        const parsed = JSON.parse(llmRes.choices?.[0]?.message?.content ?? "{}");
+        // Persist classification to DB
+        await rawExecute(
+          `UPDATE razor_osint_entries SET category = ?, severity = ? WHERE id = ?`,
+          [parsed.category, parsed.severity, input.entryId]
+        );
+        return { category: parsed.category ?? "unknown", severity: parsed.severity ?? "medium", confidence: parsed.confidence ?? 75, reasoning: parsed.reasoning ?? "AI classification" };
+      } catch (e) {
+        console.error("[RAZOR AI] Classification failed:", e);
+        return { category: "unknown", severity: "medium", confidence: 50, reasoning: "Classification failed — fallback result" };
+      }
     }),
 
   aiAnalysePatterns: protectedProcedure
     .input(z.object({ entries: z.array(z.number()) }))
     .mutation(async ({ input }) => {
-      return {
-        patterns: [
-          { type: 'trend', description: 'Increasing frequency of similar events', confidence: 82 },
-          { type: 'correlation', description: 'Geographic clustering detected', confidence: 75 },
-        ],
-        summary: `Analysed ${input.entries.length} entries. Key patterns identified.`,
-      };
+      try {
+        // Fetch recent OSINT entries for pattern analysis
+        const rows = input.entries.length > 0
+          ? await rawQuery(`SELECT id, title, summary, severity, region, category, created_at FROM razor_osint_entries WHERE id IN (${input.entries.map(() => '?').join(',')}) ORDER BY created_at DESC`, input.entries) as any[]
+          : await rawQuery(`SELECT id, title, summary, severity, region, category, created_at FROM razor_osint_entries WHERE dismissed = 0 ORDER BY created_at DESC LIMIT 50`, []) as any[];
+        const context = rows.map((r: any) => `[${r.severity}] ${r.title} — ${r.summary} (Region: ${r.region}, Category: ${r.category ?? 'unclassified'})`).join("\n");
+        const llmRes = await invokeLLM({
+          messages: [
+            { role: "system", content: "You are an intelligence analyst specialising in pattern recognition across threat data. Identify trends, correlations, and emerging threats." },
+            { role: "user", content: `Analyse these ${rows.length} intelligence entries for patterns:\n\n${context}\n\nReturn JSON with: patterns (array of {type: 'trend'|'correlation'|'escalation'|'geographic', description: string, confidence: integer 0-100}), summary (string, 2-3 sentences).` },
+          ],
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              name: "pattern_analysis",
+              strict: true,
+              schema: {
+                type: "object",
+                properties: {
+                  patterns: { type: "array", items: { type: "object", properties: { type: { type: "string" }, description: { type: "string" }, confidence: { type: "integer" } }, required: ["type", "description", "confidence"], additionalProperties: false } },
+                  summary: { type: "string" },
+                },
+                required: ["patterns", "summary"],
+                additionalProperties: false,
+              },
+            },
+          },
+        });
+        const parsed = JSON.parse(llmRes.choices?.[0]?.message?.content ?? "{}");
+        return { patterns: parsed.patterns ?? [], summary: parsed.summary ?? `Analysed ${rows.length} entries.` };
+      } catch (e) {
+        console.error("[RAZOR AI] Pattern analysis failed:", e);
+        return { patterns: [], summary: `Pattern analysis failed. ${input.entries.length} entries submitted.` };
+      }
+    }),
+
+  aiSuggestEscalation: protectedProcedure
+    .input(z.object({ entryId: z.number() }))
+    .mutation(async ({ input }) => {
+      try {
+        const rows = await rawQuery(`SELECT id, title, summary, severity, region, category, source FROM razor_osint_entries WHERE id = ?`, [input.entryId]) as any[];
+        if (!rows[0]) throw new TRPCError({ code: 'NOT_FOUND' });
+        const entry = rows[0];
+        const llmRes = await invokeLLM({
+          messages: [
+            { role: "system", content: "You are a security operations escalation advisor. Assess whether an intelligence item should be escalated and to whom." },
+            { role: "user", content: `Assess this intelligence item for escalation:\n\nTitle: ${entry.title}\nSummary: ${entry.summary}\nSeverity: ${entry.severity}\nRegion: ${entry.region}\nCategory: ${entry.category ?? 'unclassified'}\nSource: ${entry.source}\n\nReturn JSON with: shouldEscalate (boolean), priority ('low'|'medium'|'high'|'critical'), escalateTo (string — team or role), reasoning (string, 2-3 sentences), suggestedActions (array of strings, 2-4 items).` },
+          ],
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              name: "escalation_suggestion",
+              strict: true,
+              schema: {
+                type: "object",
+                properties: {
+                  shouldEscalate: { type: "boolean" },
+                  priority: { type: "string" },
+                  escalateTo: { type: "string" },
+                  reasoning: { type: "string" },
+                  suggestedActions: { type: "array", items: { type: "string" } },
+                },
+                required: ["shouldEscalate", "priority", "escalateTo", "reasoning", "suggestedActions"],
+                additionalProperties: false,
+              },
+            },
+          },
+        });
+        const parsed = JSON.parse(llmRes.choices?.[0]?.message?.content ?? "{}");
+        return parsed;
+      } catch (e: any) {
+        if (e?.code === 'NOT_FOUND') throw e;
+        console.error("[RAZOR AI] Escalation suggestion failed:", e);
+        return { shouldEscalate: false, priority: 'medium', escalateTo: 'SOC Team', reasoning: 'AI assessment unavailable — manual review recommended.', suggestedActions: ['Review manually', 'Check related entries'] };
+      }
     }),
 
   askSentinel: protectedProcedure
     .input(z.object({ question: z.string(), context: z.string().optional() }))
     .mutation(async ({ input }) => {
-      return {
-        answer: `Based on available intelligence data, here is the analysis for your query: "${input.question}". Further investigation recommended.`,
-        sources: [],
-        confidence: 70,
-      };
+      try {
+        // Fetch recent OSINT for context
+        const recentRows = await rawQuery(`SELECT title, summary, severity, region FROM razor_osint_entries WHERE dismissed = 0 ORDER BY created_at DESC LIMIT 30`, []) as any[];
+        const feedContext = recentRows.map((r: any) => `- [${r.severity}] ${r.title}: ${r.summary} (${r.region})`).join("\n");
+        const llmRes = await invokeLLM({
+          messages: [
+            { role: "system", content: "You are Sentinel, an AI intelligence analyst embedded in a security operations centre. You have access to the latest OSINT feed data. Answer questions concisely and cite specific entries when relevant. Use Markdown formatting." },
+            { role: "user", content: `Recent OSINT feed (last 30 entries):\n${feedContext}\n\n${input.context ? `Additional context: ${input.context}\n\n` : ""}Question: ${input.question}` },
+          ],
+        });
+        const answer = llmRes.choices?.[0]?.message?.content ?? "Unable to generate response.";
+        return { answer, sources: recentRows.slice(0, 5).map((r: any) => r.title), confidence: 85 };
+      } catch (e) {
+        console.error("[RAZOR AI] Sentinel query failed:", e);
+        return { answer: "Sentinel is temporarily unavailable. Please try again.", sources: [], confidence: 0 };
+      }
     }),
 
   // ── Monitor Tile CRUD ────────────────────────────────────────────────────
