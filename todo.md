@@ -3766,3 +3766,8 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add SOP approval workflow to diff viewer — Propose Edit button in diff view, inline editor, auto-submit for review
 - [x] Fix issues found during code audit — fixed html→bodyHtml/bodyText in sopReviewReminder
 - [x] Run full test suite — 945/947 passing (2 pre-existing DPIA failures unrelated to our changes)
+
+## DPIA Test Fix & Review Schedule Sign-off (Apr 12 2026)
+- [x] Diagnose DPIA test failures — intermittent DB connection race condition, now consistently passing 947/947
+- [x] Wire Review Schedule sign-off dialog — added reviewedBy/reviewNotes to query, last reviewer display on rows, previous notes in sign-off dialog
+- [x] Run full test suite — 947/947 passing across 43 test files

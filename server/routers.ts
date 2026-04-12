@@ -668,12 +668,12 @@ export const appRouter = router({
         const cutoff = new Date();
         cutoff.setMonth(cutoff.getMonth() + months);
         const rows = await rawQuery(
-          `SELECT id, title, category, toolKey, owner, version, reviewCycle, nextReviewDate
+          `SELECT id, title, category, toolKey, owner, version, reviewCycle, nextReviewDate, reviewedBy, reviewNotes
            FROM sops
            WHERE deletedAt IS NULL AND nextReviewDate IS NOT NULL AND nextReviewDate <= ?
            ORDER BY nextReviewDate ASC`,
           [cutoff]
-        ) as Array<{ id: number; title: string; category: string; toolKey: string; owner: string; version: string; reviewCycle: string; nextReviewDate: string }>;
+        ) as Array<{ id: number; title: string; category: string; toolKey: string; owner: string; version: string; reviewCycle: string; nextReviewDate: string; reviewedBy: string | null; reviewNotes: string | null }>;
         return rows;
       }),
 

@@ -56,6 +56,8 @@ type ReviewSop = {
   version: string;
   reviewCycle: string;
   nextReviewDate: string;
+  reviewedBy: string | null;
+  reviewNotes: string | null;
 };
 
 function getStatus(dateStr: string): "overdue" | "due_soon" | "upcoming" {
@@ -338,6 +340,9 @@ export default function ReviewSchedule() {
                                   <span style={{ fontSize: 11, color: catColor, fontWeight: 600 }}>{item.category}</span>
                                   <span style={{ fontSize: 11, color: s.muted }}>v{item.version}</span>
                                   <span style={{ fontSize: 11, color: s.muted }}>{item.reviewCycle}</span>
+                                  {item.reviewedBy && (
+                                    <span style={{ fontSize: 11, color: s.purple, fontWeight: 500 }}>Last: {item.reviewedBy}</span>
+                                  )}
                                 </div>
                               </div>
                             </div>
@@ -392,13 +397,22 @@ export default function ReviewSchedule() {
             <div style={{ display: "grid", gap: 16 }}>
               <div style={{ background: s.base, borderRadius: 8, padding: 16 }}>
                 <div style={{ fontSize: 14, fontWeight: 600, color: s.text, marginBottom: 4 }}>{reviewDialog.title}</div>
-                <div style={{ display: "flex", gap: 8, fontSize: 12, color: s.muted }}>
+                <div style={{ display: "flex", gap: 8, fontSize: 12, color: s.muted, flexWrap: "wrap" }}>
                   <span>{reviewDialog.category}</span>
                   <span>·</span>
                   <span>v{reviewDialog.version}</span>
                   <span>·</span>
                   <span>{reviewDialog.reviewCycle}</span>
+                  {reviewDialog.reviewedBy && (
+                    <><span>·</span><span style={{ color: s.purple }}>Last reviewed by: {reviewDialog.reviewedBy}</span></>
+                  )}
                 </div>
+                {reviewDialog.reviewNotes && (
+                  <div style={{ marginTop: 8, padding: "8px 12px", background: `${s.purple}08`, borderRadius: 6, border: `1px solid ${s.purple}15` }}>
+                    <div style={{ fontSize: 10, fontWeight: 700, color: s.purple, marginBottom: 4, textTransform: "uppercase" }}>Previous Review Notes</div>
+                    <div style={{ fontSize: 12, color: s.muted, lineHeight: 1.5 }}>{reviewDialog.reviewNotes}</div>
+                  </div>
+                )}
               </div>
 
               <div>
