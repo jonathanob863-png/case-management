@@ -681,7 +681,18 @@ export const appRouter = router({
     completeReview: protectedProcedure
       .input(z.object({ id: z.number(), notes: z.string().max(2000).optional() }))
       .mutation(async ({ input, ctx }) => {
-        if (!['admin', 'manager'].includes(ctx.user.role ?? '')) throw new TRPCError({ code: 'FORBIDDEN', message: 'Managers and admins only' });
+        const isAdminOrManager = ['admin', 'manager'].includes(ctx.user.role ?? '');
+        // Also allow the user who has been delegated this review
+        if (!isAdminOrManager) {
+          const db2 = await getDb();
+          if (db2) {
+            const [sop] = await db2.select({ delegatedTo: sops.delegatedTo }).from(sops).where(eq(sops.id, input.id));
+            const isDelegated = sop?.delegatedTo && sop.delegatedTo.toLowerCase() === (ctx.user.name ?? '').toLowerCase();
+            if (!isDelegated) throw new TRPCError({ code: 'FORBIDDEN', message: 'Managers and admins only' });
+          } else {
+            throw new TRPCError({ code: 'FORBIDDEN', message: 'Managers and admins only' });
+          }
+        }
         const db = await getDb();
         if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'DB unavailable' });
         // Get current review cycle to calculate next date

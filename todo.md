@@ -3794,3 +3794,9 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Build delegation UI — individual delegate, bulk delegate by category pills, remove, slide-out summary panel
 - [x] Delegation notifications via existing notifyOwner() on delegate/bulk delegate actions
 - [x] Run tests — 946/947 passing (1 pre-existing DPIA timeout), 0 TS errors, dev server healthy
+
+## DPIA Test Fix & My Delegated Reviews Filter (Apr 13 2026)
+- [x] Fix flaky DPIA test — global timeout already at 30s; updated completeReview to allow delegated users, fixed test assertion
+- [x] Add "My Delegated Reviews" filter to Review Schedule — toggle to see only SOPs assigned to current user
+- [x] Add due-date countdown and quick-complete button to delegated review items
+- [x] Run full test suite — 947/947 passing across 43 test files

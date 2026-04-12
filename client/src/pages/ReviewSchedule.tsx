@@ -95,6 +95,7 @@ export default function ReviewSchedule() {
   const isAdmin = user?.role === "admin";
   const [filter, setFilter] = useState<"all" | "overdue" | "due_soon" | "upcoming">("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [myReviewsOnly, setMyReviewsOnly] = useState(false);
   const [expandedMonths, setExpandedMonths] = useState<Set<string>>(new Set());
   const [reviewDialog, setReviewDialog] = useState<ReviewSop | null>(null);
   const [reviewNotes, setReviewNotes] = useState("");
@@ -161,14 +162,21 @@ export default function ReviewSchedule() {
     return Array.from(cats).sort();
   }, [schedule]);
 
+  // Count my delegated reviews
+  const myDelegatedCount = useMemo(() => {
+    if (!user?.name) return 0;
+    return schedule.filter(r => r.reviewAssignedTo?.toLowerCase() === user.name.toLowerCase()).length;
+  }, [schedule, user]);
+
   // Filter
   const filtered = useMemo(() => {
     return schedule.filter(r => {
+      if (myReviewsOnly && user?.name && r.reviewAssignedTo?.toLowerCase() !== user.name.toLowerCase()) return false;
       if (filter !== "all" && getStatus(r.nextReviewDate) !== filter) return false;
       if (categoryFilter !== "all" && r.category !== categoryFilter) return false;
       return true;
     });
-  }, [schedule, filter, categoryFilter]);
+  }, [schedule, filter, categoryFilter, myReviewsOnly, user]);
 
   // Group by month
   const grouped = useMemo(() => {
@@ -279,6 +287,27 @@ export default function ReviewSchedule() {
         ))}
       </div>
 
+      {/* My Reviews toggle */}
+      {myDelegatedCount > 0 && (
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16, padding: "12px 20px", background: myReviewsOnly ? `${s.cyan}10` : s.card, border: `1px solid ${myReviewsOnly ? `${s.cyan}30` : s.border}`, borderRadius: 10 }}>
+          <button
+            onClick={() => setMyReviewsOnly(!myReviewsOnly)}
+            style={{
+              display: "flex", alignItems: "center", gap: 8, padding: "6px 16px", borderRadius: 8,
+              background: myReviewsOnly ? s.cyan : "transparent", color: myReviewsOnly ? "#fff" : s.cyan,
+              border: `1px solid ${myReviewsOnly ? s.cyan : `${s.cyan}40`}`, fontSize: 13, fontWeight: 700,
+              cursor: "pointer", fontFamily: "inherit",
+            }}
+          >
+            <Eye style={{ width: 14, height: 14 }} />
+            {myReviewsOnly ? "Showing My Reviews" : "My Delegated Reviews"}
+          </button>
+          <span style={{ fontSize: 12, color: s.muted }}>
+            {myDelegatedCount} SOP{myDelegatedCount !== 1 ? "s" : ""} assigned to you
+          </span>
+        </div>
+      )}
+
       {/* Category filter */}
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 24, flexWrap: "wrap" }}>
         <Filter style={{ width: 14, height: 14, color: s.muted }} />
@@ -387,13 +416,18 @@ export default function ReviewSchedule() {
                         const statusColor = status === "overdue" ? s.danger : status === "due_soon" ? s.warning : s.success;
                         const catColor = CATEGORY_COLORS[item.category] || s.accent;
 
+                        const isAssignedToMe = user?.name && item.reviewAssignedTo?.toLowerCase() === user.name.toLowerCase();
+                        const daysUntilDue = Math.ceil((new Date(item.nextReviewDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+                        const countdownText = daysUntilDue < 0 ? `${Math.abs(daysUntilDue)}d overdue` : daysUntilDue === 0 ? "Due today" : `${daysUntilDue}d left`;
+                        const countdownColor = daysUntilDue < 0 ? s.danger : daysUntilDue <= 7 ? s.warning : s.success;
+
                         return (
                           <div
                             key={item.id}
                             style={{
                               display: "flex", alignItems: "center", justifyContent: "space-between",
-                              padding: "12px 16px", background: s.base, borderRadius: 8,
-                              border: `1px solid ${s.border}`,
+                              padding: "12px 16px", background: isAssignedToMe ? `${s.cyan}05` : s.base, borderRadius: 8,
+                              border: `1px solid ${isAssignedToMe ? `${s.cyan}20` : s.border}`,
                             }}
                           >
                             <div style={{ display: "flex", alignItems: "center", gap: 12, flex: 1, minWidth: 0 }}>
@@ -407,8 +441,13 @@ export default function ReviewSchedule() {
                                   <span style={{ fontSize: 11, color: s.muted }}>v{item.version}</span>
                                   <span style={{ fontSize: 11, color: s.muted }}>{item.reviewCycle}</span>
                                   {item.reviewAssignedTo && (
-                                    <span style={{ fontSize: 11, color: s.cyan, fontWeight: 600 }}>Assigned: {item.reviewAssignedTo}</span>
+                                    <span style={{ fontSize: 11, color: isAssignedToMe ? s.accent : s.cyan, fontWeight: 600 }}>
+                                      {isAssignedToMe ? "Assigned to you" : `Assigned: ${item.reviewAssignedTo}`}
+                                    </span>
                                   )}
+                                  <span style={{ fontSize: 10, fontWeight: 700, color: countdownColor, padding: "1px 6px", borderRadius: 4, background: `${countdownColor}12` }}>
+                                    {countdownText}
+                                  </span>
                                   {item.reviewedBy && (
                                     <span style={{ fontSize: 11, color: s.purple, fontWeight: 500 }}>Last: {item.reviewedBy}</span>
                                   )}
@@ -425,6 +464,21 @@ export default function ReviewSchedule() {
                                   {status === "overdue" ? "OVERDUE" : status === "due_soon" ? "DUE SOON" : "SCHEDULED"}
                                 </div>
                               </div>
+
+                              {/* Quick-complete for assigned user */}
+                              {isAssignedToMe && !isAdmin && (
+                                <button
+                                  onClick={() => { setReviewDialog(item); setReviewNotes(""); }}
+                                  style={{
+                                    display: "flex", alignItems: "center", gap: 4, padding: "6px 14px",
+                                    background: s.success, color: "#fff", border: "none", borderRadius: 6,
+                                    fontSize: 11, fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
+                                  }}
+                                >
+                                  <CheckCircle2 style={{ width: 12, height: 12 }} />
+                                  Complete Review
+                                </button>
+                              )}
 
                               {isAdmin && (
                                 <div style={{ display: "flex", gap: 4 }}>
