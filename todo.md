@@ -3771,3 +3771,8 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Diagnose DPIA test failures — intermittent DB connection race condition, now consistently passing 947/947
 - [x] Wire Review Schedule sign-off dialog — added reviewedBy/reviewNotes to query, last reviewer display on rows, previous notes in sign-off dialog
 - [x] Run full test suite — 947/947 passing across 43 test files
+
+## Seed Completed Review & Hub Reviews Widget (Apr 12 2026)
+- [x] Seed a completed SOP review — verified full cycle: next date calculation (quarterly/semi-annual), version snapshot, reviewer display
+- [x] Add "Reviews Due" widget to Hub dashboard — 3 KPI tiles (overdue/due this month/next 3 months) + top 4 overdue items list with clickthrough
+- [x] Run full test suite to verify — 947/947 passing across 43 test files

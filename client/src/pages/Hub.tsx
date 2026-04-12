@@ -4,11 +4,11 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import {
   ArrowRight, AlertTriangle, CheckCircle2, TrendingUp,
   Briefcase, Shield, BookOpen, Activity, Globe,
-  BarChart2, Users, Calendar, Clock,
+  BarChart2, Users, Calendar, Clock, CalendarClock,
   Lock, ShieldAlert, ExternalLink, Bell,
   Building2, FileDown, Download, DollarSign,
   Search, Crosshair, Scale, Settings, GraduationCap,
-  ChevronRight, AlertCircle, Loader2
+  ChevronRight, AlertCircle, Loader2, FileText
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -101,10 +101,133 @@ const WORKSPACE_CARDS: Array<{
   { id: "knowledge",   label: "Knowledge Base",         desc: "SOPs, docs, training, help centre",                   icon: GraduationCap, path: "/sop-bot",                color: "oklch(0.480 0.140 200)" },
   { id: "admin",       label: "Administration",         desc: "Users, security, integrations, config",                icon: Settings,      path: "/admin",                  color: "oklch(0.400 0.080 250)" },
 ];
+// ── Reviews Due Widget ───────────────────────────────────────────────────────────
+function ReviewsDueWidget({ navigate }: { navigate: (path: string) => void }) {
+  const { data: schedule = [], isLoading } = trpc.sop.getReviewSchedule.useQuery(
+    { months: 3 },
+    { refetchInterval: 120000 }
+  );
 
-// ── Main Dashboard ───────────────────────────────────────────────────────────
-export default function Hub() {
-  const [, navigate] = useLocation();
+  const overdue = schedule.filter((r: any) => new Date(r.nextReviewDate) < new Date());
+  const dueSoon = schedule.filter((r: any) => {
+    const d = new Date(r.nextReviewDate);
+    const now = new Date();
+    return d >= now && (d.getTime() - now.getTime()) / (1000 * 60 * 60 * 24) <= 30;
+  });
+  const total = schedule.length;
+
+  if (isLoading || total === 0) return null;
+
+  const overdueCategories = [...new Set(overdue.map((r: any) => r.category))];
+  const dueSoonCategories = [...new Set(dueSoon.map((r: any) => r.category))];
+
+  return (
+    <div style={{ marginBottom: 32 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <h2 style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--muted-foreground)" }}>
+            SOP Reviews
+          </h2>
+          {overdue.length > 0 && (
+            <div style={{
+              display: "inline-flex", alignItems: "center", gap: 4,
+              background: "oklch(0.530 0.220 27 / 10%)",
+              border: "1px solid oklch(0.530 0.220 27 / 20%)",
+              borderRadius: 16, padding: "2px 10px",
+            }}>
+              <AlertTriangle style={{ width: 10, height: 10, color: "oklch(0.530 0.220 27)" }} />
+              <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "oklch(0.530 0.220 27)" }}>
+                {overdue.length} Overdue
+              </span>
+            </div>
+          )}
+        </div>
+        <button
+          onClick={() => navigate("/review-schedule")}
+          style={{
+            display: "inline-flex", alignItems: "center", gap: 5,
+            fontSize: 11, fontWeight: 600, color: "var(--primary)",
+            background: "none", border: "none", cursor: "pointer",
+          }}
+        >
+          View Full Schedule <ArrowRight style={{ width: 10, height: 10 }} />
+        </button>
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+        <KpiTile
+          label="Overdue Reviews"
+          value={overdue.length}
+          icon={AlertTriangle}
+          status={overdue.length > 0 ? "alert" : "ok"}
+          onClick={() => navigate("/review-schedule")}
+        />
+        <KpiTile
+          label="Due This Month"
+          value={dueSoon.length}
+          icon={Clock}
+          status={dueSoon.length > 5 ? "warn" : "neutral"}
+          onClick={() => navigate("/review-schedule")}
+        />
+        <KpiTile
+          label="Total (Next 3 Mo)"
+          value={total}
+          icon={CalendarClock}
+          status="neutral"
+          onClick={() => navigate("/review-schedule")}
+        />
+      </div>
+
+      {/* Show top overdue items */}
+      {overdue.length > 0 && (
+        <div style={{ marginTop: 12, display: "grid", gap: 6 }}>
+          {overdue.slice(0, 4).map((item: any) => (
+            <div
+              key={item.id}
+              onClick={() => navigate("/review-schedule")}
+              style={{
+                display: "flex", alignItems: "center", justifyContent: "space-between",
+                padding: "10px 16px", background: "var(--card)", borderRadius: 8,
+                cursor: "pointer", transition: "box-shadow 0.15s",
+                borderLeft: "3px solid oklch(0.530 0.220 27)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0, flex: 1 }}>
+                <FileText style={{ width: 14, height: 14, color: "oklch(0.530 0.220 27)", flexShrink: 0 }} />
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: "var(--foreground)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {item.title}
+                  </div>
+                  <div style={{ fontSize: 10, color: "var(--muted-foreground)" }}>
+                    {item.category} · v{item.version}
+                  </div>
+                </div>
+              </div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "oklch(0.530 0.220 27)", flexShrink: 0 }}>
+                {new Date(item.nextReviewDate).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+              </div>
+            </div>
+          ))}
+          {overdue.length > 4 && (
+            <button
+              onClick={() => navigate("/review-schedule")}
+              style={{
+                fontSize: 11, fontWeight: 600, color: "oklch(0.530 0.220 27)",
+                background: "none", border: "none", cursor: "pointer",
+                textAlign: "left", padding: "4px 16px",
+              }}
+            >
+              + {overdue.length - 4} more overdue reviews →
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Main Dashboard ───────────────────────────────────────────────────────────────
+export default function Hub() {const [, navigate] = useLocation();
   const { user } = useAuth();
   const isManager = user?.role === "admin" || (user as any)?.role === "manager";
 
@@ -338,7 +461,10 @@ export default function Hub() {
           </div>
         </div>
 
-        {/* ── Quick Actions ──────────────────────────────────────────────────── */}
+        {/* ── SOP Reviews Due Widget ───────────────────────────────────────────────────── */}
+        <ReviewsDueWidget navigate={navigate} />
+
+        {/* ── Quick Actions ────────────────────────────────────────────────────────────── */}
         <div>
           <h2 style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--muted-foreground)", marginBottom: 14 }}>
             Quick Actions
