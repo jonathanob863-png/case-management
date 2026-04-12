@@ -3637,3 +3637,7 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add Findings Register + SOP links to SOC 2 audit page header
 - [x] Wire choropleth drill-down on Geo Intel Map (click country → side panel with full risk profile)
 - [x] Conduct production-readiness assessment across all modules
+
+## README & GitHub Sync (Apr 12)
+- [x] Rewrite README.md with comprehensive platform documentation
+- [x] Sync updated README to GitHub via checkpoint
