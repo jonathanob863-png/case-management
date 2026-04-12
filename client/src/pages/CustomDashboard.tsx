@@ -207,7 +207,7 @@ function WidgetContent({ type, config }: { type: string; config?: string }) {
       return (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", color: S.muted, gap: 8 }}>
           <span style={{ fontSize: 28 }}>📊</span>
-          <span style={{ fontSize: 12 }}>Live data coming soon</span>
+          <span style={{ fontSize: 12 }}>Widget data not available for this type</span>
         </div>
       );
   }

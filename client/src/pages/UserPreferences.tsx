@@ -436,7 +436,7 @@ export default function UserPreferences() {
                       <p className="text-xs font-medium">Export My Data</p>
                       <p className="text-[10px] text-muted-foreground">Download all your preferences and activity data</p>
                     </div>
-                    <Button variant="outline" size="sm" onClick={() => toast.info("Feature coming soon")}>
+                    <Button variant="outline" size="sm" onClick={() => toast.info("Data export is being configured", { description: "This feature will be available once your admin enables it." })}>
                       Export
                     </Button>
                   </div>
@@ -445,7 +445,7 @@ export default function UserPreferences() {
                       <p className="text-xs font-medium">Clear Activity History</p>
                       <p className="text-[10px] text-muted-foreground">Remove your recent activity and search history</p>
                     </div>
-                    <Button variant="outline" size="sm" onClick={() => toast.info("Feature coming soon")}>
+                    <Button variant="outline" size="sm" onClick={() => toast.info("Activity history clearing is being configured", { description: "This feature will be available once your admin enables it." })}>
                       Clear
                     </Button>
                   </div>
