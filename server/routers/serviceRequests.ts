@@ -469,6 +469,49 @@ export const serviceRequestsRouter = router({
         } catch { /* non-blocking */ }
       }
 
+      // ── Auto-create Monitoring Group for monitoring-type requests ──────────
+      if (caseId && serviceType && serviceType.category === "Monitoring") {
+        (async () => {
+          try {
+            const monitorCategoryMap: Record<string, string> = {
+              monitoring_individual: "reputational",
+              monitoring_incident: "physical",
+              location_monitor: "geopolitical",
+            };
+            const monitorId = monitorCategoryMap[req.requestType] || "";
+            const details = typeof req.requestDetails === 'string' ? JSON.parse(req.requestDetails || '{}') : (req.requestDetails || {});
+            const keywords = [req.subjectName, details.keywords, details.aliases].filter(Boolean).join(", ");
+            const caseRefRow = await rawQuery(`SELECT caseRef FROM cases WHERE id = ? LIMIT 1`, [caseId]);
+            const caseRef = caseRefRow[0]?.caseRef || null;
+            await rawExecute(
+              `INSERT INTO monitoring_groups (tenantId, name, description, monitorId, assignedAnalystName, linkedCaseId, linkedCaseRef, requesterName, requesterEmail, requesterDepartment, mg_status, mg_cadence, mg_region, mg_priority, keywords, notes, createdBy)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?)`,
+              [
+                tid,
+                `[Auto] ${req.subjectName || serviceType.label} — ${req.requesterName}`,
+                `Auto-created from Service Request ${req.requestRef}. ${req.sr_description || details.description || ""}`.slice(0, 5000),
+                monitorId,
+                analystName || null,
+                caseId,
+                caseRef,
+                req.requesterName || null,
+                req.requesterEmail || null,
+                req.requesterDepartment || null,
+                req.deliveryFrequency === "one_time" ? "daily" : (req.deliveryFrequency || "continuous"),
+                req.subjectRegion || req.region || null,
+                req.sr_priority || "medium",
+                keywords || null,
+                `Requester: ${req.requesterName}\nRequest: ${req.requestRef}\nType: ${serviceType.label}`,
+                ctx.user.id,
+              ]
+            );
+            console.log(`[AutoMonitorGroup] Created monitoring group for case ${caseRef} from SR ${req.requestRef}`);
+          } catch (mgErr) {
+            console.error('[AutoMonitorGroup Error]', mgErr);
+          }
+        })();
+      }
+
       await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
       return { success: true, caseId };
     }),

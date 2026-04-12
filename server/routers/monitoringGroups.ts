@@ -274,6 +274,69 @@ export const monitoringGroupsRouter = router({
       return { success: true };
     }),
 
+  // ── Bulk import OSINT entries into a monitoring group ───────────────────────
+  bulkImport: protectedProcedure
+    .input(z.object({
+      groupId: z.number(),
+      entryIds: z.array(z.number()).min(1).max(500),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      // Verify group exists
+      const groups = await rawQuery(`SELECT id, name FROM monitoring_groups WHERE id = ?`, [input.groupId]) as any[];
+      if (groups.length === 0) throw new TRPCError({ code: "NOT_FOUND", message: "Monitoring group not found" });
+
+      // Fetch the OSINT entries
+      const placeholders = input.entryIds.map(() => "?").join(",");
+      const osintEntries = await rawQuery(
+        `SELECT id, title, summary, source, source_url, severity, monitor_id, region, category FROM razor_osint_entries WHERE id IN (${placeholders})`,
+        input.entryIds
+      ) as any[];
+
+      if (osintEntries.length === 0) throw new TRPCError({ code: "NOT_FOUND", message: "No OSINT entries found" });
+
+      // Check for duplicates (entries already imported)
+      const existingRows = await rawQuery(
+        `SELECT razorEntryId FROM monitoring_group_entries WHERE groupId = ? AND razorEntryId IN (${placeholders})`,
+        [input.groupId, ...input.entryIds]
+      ) as any[];
+      const existingIds = new Set(existingRows.map((r: any) => r.razorEntryId));
+
+      let imported = 0;
+      let skipped = 0;
+
+      for (const entry of osintEntries) {
+        if (existingIds.has(entry.id)) {
+          skipped++;
+          continue;
+        }
+
+        // Map OSINT severity to monitoring entry severity
+        const severity = entry.severity || "medium";
+        // Derive sentiment from severity as a default
+        const sentiment = severity === "critical" || severity === "high" ? "negative" : "neutral";
+
+        await rawExecute(
+          `INSERT INTO monitoring_group_entries (tenantId, groupId, mge_title, mge_content, mge_source, mge_sentiment, mge_severity, analystNotes, razorEntryId, mge_createdBy)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            ctx.user.tenantId ?? 1,
+            input.groupId,
+            entry.title,
+            entry.summary || null,
+            entry.source_url || entry.source || null,
+            sentiment,
+            severity,
+            `Imported from OSINT feed (${entry.monitor_id || "unknown"} / ${entry.category || "general"})`,
+            entry.id,
+            ctx.user.id,
+          ]
+        );
+        imported++;
+      }
+
+      return { success: true, imported, skipped, total: osintEntries.length };
+    }),
+
   // ── Stats for monitoring groups dashboard ───────────────────────────────────
   stats: protectedProcedure
     .query(async () => {

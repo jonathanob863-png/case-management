@@ -3525,3 +3525,20 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Verify EvidenceDropZone component integration in FindingEvidencePanel
 - [x] Verify EvidenceDropZone component integration in CaEvidencePanel
 - [x] Test multi-file upload handlers for both panels
+
+## Auto-link, Scheduled Reports & Bulk Import (Apr 12)
+
+### Auto-link Monitoring Groups to Service Requests
+- [x] When a case is created from a service request, auto-generate a monitoring group linked to it
+- [x] Pre-populate group with requester info, case reference, and relevant monitor category
+- [x] Backend: hook into case creation flow to trigger monitoring group creation
+
+### Monitoring Group Scheduled Reports
+- [x] Add digest settings to monitoring groups (cadence: daily/weekly/monthly, recipients)
+- [x] Backend: scheduled job to generate and email digest summaries per group
+- [x] Include new entries count, escalation count, and entry highlights in digest
+
+### Bulk Import OSINT Entries into Monitoring Groups
+- [x] Frontend: multi-select OSINT feed entries in Central Command or Monitors view
+- [x] Frontend: "Assign to Monitoring Group" action with group selector dialog
+- [x] Backend: bulkImportEntries procedure to create monitoring_group_entries from OSINT entries

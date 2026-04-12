@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import {
   Shield, AlertTriangle, Eye, Search, Bot, FileText, List,
@@ -172,6 +173,33 @@ function CentralCommand({ stats, feed, onRefresh, onEscalate }: {
   const [patternAnalysis, setPatternAnalysis] = useState<any>(null);
   const [patternLoading, setPatternLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  // ── Multi-select & Bulk Import ──
+  const [selectedEntryIds, setSelectedEntryIds] = useState<Set<number>>(new Set());
+  const [bulkImportOpen, setBulkImportOpen] = useState(false);
+  const [selectedGroupId, setSelectedGroupId] = useState<string>("");
+  const monGroupsQ = trpc.monitoringGroups.list.useQuery(undefined, { enabled: bulkImportOpen });
+  const bulkImportMut = trpc.monitoringGroups.bulkImport.useMutation();
+  const toggleEntry = (id: number) => {
+    setSelectedEntryIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+  const toggleAll = () => {
+    if (selectedEntryIds.size === feed.length) setSelectedEntryIds(new Set());
+    else setSelectedEntryIds(new Set(feed.map(e => e.id)));
+  };
+  const handleBulkImport = async () => {
+    if (!selectedGroupId || selectedEntryIds.size === 0) return;
+    try {
+      const result = await bulkImportMut.mutateAsync({ groupId: Number(selectedGroupId), entryIds: Array.from(selectedEntryIds) });
+      toast.success(`Imported ${result.imported} entries${result.skipped > 0 ? ` (${result.skipped} duplicates skipped)` : ""}`);
+      setBulkImportOpen(false);
+      setSelectedEntryIds(new Set());
+      setSelectedGroupId("");
+    } catch { toast.error("Bulk import failed"); }
+  };
   const handleClassify = async (entry: any) => {
     try {
       const result = await classifyMut.mutateAsync({ entryId: entry.id, content: `${entry.title} ${entry.summary} ${entry.region}` });
@@ -216,17 +244,38 @@ function CentralCommand({ stats, feed, onRefresh, onEscalate }: {
             <span className="text-sm font-semibold text-foreground">Live Intelligence Feed</span>
             <Badge className="bg-green-900 text-green-300 text-xs">LIVE</Badge>
           </div>
-          <Button variant="ghost" size="sm" onClick={onRefresh} className="text-muted-foreground hover:text-foreground h-7">
-            <RefreshCw size={13} className="mr-1" /> Refresh
-          </Button>
+          <div className="flex items-center gap-2">
+            {selectedEntryIds.size > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 text-xs border-primary/50 text-primary hover:bg-primary/10 bg-transparent"
+                onClick={() => setBulkImportOpen(true)}
+              >
+                <Layers size={11} className="mr-1" /> Assign {selectedEntryIds.size} to Group
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-7 text-xs text-muted-foreground hover:text-foreground"
+              onClick={toggleAll}
+            >
+              {selectedEntryIds.size === feed.length && feed.length > 0 ? "Deselect All" : "Select All"}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={onRefresh} className="text-muted-foreground hover:text-foreground h-7">
+              <RefreshCw size={13} className="mr-1" /> Refresh
+            </Button>
+          </div>
         </div>
         <div className="divide-y divide-gray-800 max-h-[500px] overflow-y-auto">
           {feed.length === 0 ? (
             <div className="text-center py-10 text-muted-foreground">No intelligence entries yet.</div>
           ) : feed.map((entry: any) => (
-            <div key={entry.id} className={`px-4 py-3 hover:bg-card/50 ${entry.dismissed ? 'opacity-40' : ''}`}>
+            <div key={entry.id} className={`px-4 py-3 hover:bg-card/50 ${entry.dismissed ? 'opacity-40' : ''} ${selectedEntryIds.has(entry.id) ? 'bg-primary/5 border-l-2 border-l-primary' : ''}`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-2.5 min-w-0">
+                  <Checkbox checked={selectedEntryIds.has(entry.id)} onCheckedChange={() => toggleEntry(entry.id)} className="mt-1.5 flex-shrink-0" />
                   <div className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 ${SEVERITY_DOT[entry.severity] ?? 'bg-muted'}`} />
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -364,6 +413,46 @@ function CentralCommand({ stats, feed, onRefresh, onEscalate }: {
         </div>
         <CyberReconPanel />
       </div>
+
+      {/* Bulk Import to Monitoring Group Dialog */}
+      <Dialog open={bulkImportOpen} onOpenChange={setBulkImportOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Assign to Monitoring Group</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            {selectedEntryIds.size} OSINT {selectedEntryIds.size === 1 ? "entry" : "entries"} selected. Choose a monitoring group to import them into.
+          </p>
+          <div className="space-y-3 mt-2">
+            <div>
+              <Label className="text-xs">Monitoring Group</Label>
+              <Select value={selectedGroupId} onValueChange={setSelectedGroupId}>
+                <SelectTrigger className="mt-1">
+                  <SelectValue placeholder="Select a group..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {(monGroupsQ.data ?? []).map((g: any) => (
+                    <SelectItem key={g.id} value={String(g.id)}>
+                      {g.name} {g.linkedCaseRef ? `(${g.linkedCaseRef})` : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="ghost" size="sm" onClick={() => setBulkImportOpen(false)}>Cancel</Button>
+              <Button
+                size="sm"
+                disabled={!selectedGroupId || bulkImportMut.isPending}
+                onClick={handleBulkImport}
+              >
+                {bulkImportMut.isPending ? <RefreshCw size={12} className="animate-spin mr-1" /> : <Layers size={12} className="mr-1" />}
+                Import {selectedEntryIds.size} Entries
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -1121,17 +1210,7 @@ function EscalationsView({ feed, onRefresh }: { feed: any[]; onRefresh: () => vo
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <AlertTriangle size={16} className="text-red-400" />
-          <h2 className="text-sm font-semibold text-foreground">Active Escalations</h2>
-          <Badge className="bg-red-900 text-red-300">{escalated.length}</Badge>
-        </div>
-        <Button variant="ghost" size="sm" onClick={onRefresh} className="text-muted-foreground hover:text-foreground h-7">
-          <RefreshCw size={13} className="mr-1" /> Refresh
-        </Button>
-      </div>
+    <div className="space-y-3">
       {escalated.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
           <AlertTriangle size={32} className="mx-auto mb-2 opacity-30" />

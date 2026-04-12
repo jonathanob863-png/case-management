@@ -205,6 +205,59 @@ describe("monitoringGroups router", () => {
     });
   });
 
+  describe("bulkImport", () => {
+    it("imports OSINT entries into a monitoring group", async () => {
+      // Mock group lookup
+      mockRawQuery.mockResolvedValueOnce([{ id: 1, name: "Test Group" }]);
+      // Mock OSINT entries fetch
+      mockRawQuery.mockResolvedValueOnce([
+        { id: 100, title: "Threat 1", summary: "Details", source: "RSS", source_url: "https://example.com", severity: "high", monitor_id: "cyber", region: "EMEA", category: "cyber" },
+        { id: 101, title: "Threat 2", summary: "More details", source: "Manual", source_url: null, severity: "low", monitor_id: "physical", region: "APAC", category: "physical" },
+      ]);
+      // Mock duplicate check
+      mockRawQuery.mockResolvedValueOnce([{ razorEntryId: 100 }]); // entry 100 already imported
+      // Mock insert for entry 101
+      mockRawExecute.mockResolvedValueOnce([{}]);
+
+      const caller = monitoringGroupsRouter.createCaller({
+        user: { id: 1, tenantId: 1, role: "admin", name: "Test", email: "test@test.com" },
+        req: {} as any,
+        res: {} as any,
+      } as any);
+
+      const result = await caller.bulkImport({ groupId: 1, entryIds: [100, 101] });
+      expect(result.success).toBe(true);
+      expect(result.imported).toBe(1);
+      expect(result.skipped).toBe(1);
+      expect(result.total).toBe(2);
+    });
+
+    it("throws NOT_FOUND for missing group", async () => {
+      mockRawQuery.mockResolvedValueOnce([]);
+
+      const caller = monitoringGroupsRouter.createCaller({
+        user: { id: 1, tenantId: 1, role: "admin", name: "Test", email: "test@test.com" },
+        req: {} as any,
+        res: {} as any,
+      } as any);
+
+      await expect(caller.bulkImport({ groupId: 999, entryIds: [1] })).rejects.toThrow("Monitoring group not found");
+    });
+
+    it("throws NOT_FOUND when no OSINT entries match", async () => {
+      mockRawQuery.mockResolvedValueOnce([{ id: 1, name: "Test Group" }]);
+      mockRawQuery.mockResolvedValueOnce([]);
+
+      const caller = monitoringGroupsRouter.createCaller({
+        user: { id: 1, tenantId: 1, role: "admin", name: "Test", email: "test@test.com" },
+        req: {} as any,
+        res: {} as any,
+      } as any);
+
+      await expect(caller.bulkImport({ groupId: 1, entryIds: [999] })).rejects.toThrow("No OSINT entries found");
+    });
+  });
+
   describe("delete", () => {
     it("deletes group and its entries", async () => {
       mockRawExecute.mockResolvedValueOnce([{}]); // delete entries

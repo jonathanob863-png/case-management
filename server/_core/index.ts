@@ -424,6 +424,11 @@ async function gracefulShutdown(signal: string) {
     const { stopRetentionArchiveJob } = await import('../retentionArchiveJob.js');
     stopRetentionArchiveJob();
   } catch { /* ignore */ }
+  // 2f. Stop monitoring digest job
+  try {
+    const { stopMonitoringDigestJob } = await import('../monitoringDigestJob.js');
+    stopMonitoringDigestJob();
+  } catch { /* ignore */ }
   // 3. Stop email drip processor
   try { stopDripProcessor(); } catch { /* ignore */ }
   // 4. Stop all cron jobs
@@ -608,6 +613,11 @@ import("../integrityCheckJob.js").then(({ startIntegrityCheckJob }) => {
 import("../complianceDigestJob.js").then(({ startComplianceDigestJob }) => {
   startComplianceDigestJob();
 }).catch((e: any) => console.error('[ComplianceDigest] Job import error:', e?.message));
+
+// ─── Monitoring Group Digest Job ──────────────────────────────────────────
+import("../monitoringDigestJob.js").then(({ startMonitoringDigestJob }) => {
+  startMonitoringDigestJob();
+}).catch((e: any) => console.error('[MonitoringDigest] Job import error:', e?.message));
 
 // ─── Retention Archive Job ─────────────────────────────────────────────────
 import("../retentionArchiveJob.js").then(({ startRetentionArchiveJob }) => {
