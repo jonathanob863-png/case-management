@@ -18,6 +18,7 @@ import { notificationRulesRouter } from "./routers/notificationRules";
 import { subjectMonitoringRouter } from "./routers/subjectMonitoring";
 import { gdprComplianceRouter } from "./routers/gdprCompliance";
 import { gdprBreachRouter } from "./routers/gdprBreach";
+import { runPipeline, getStepsForType } from "./services/agenticPipeline";
 import { piiRemovalRouter } from "./routers/piiRemoval";
 import { intelReportGenRouter } from "./routers/intelReportGen";
 import { locationMonitorRouter } from "./routers/locationMonitor";
@@ -1991,6 +1992,16 @@ export const appRouter = router({
         await db.update(orpProfiles).set({ recommendations }).where(eq(orpProfiles.id, input.id));
         return { recommendations };
       }),
+    agentRunInvestigation: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        const tid = ctx.user?.tenantId ?? 1;
+        return runPipeline("orp", input.id, tid);
+      }),
+    getPipelineSteps: publicProcedure
+      .query(() => getStepsForType("orp").map(s => ({ id: s.id, label: s.label, section: s.section }))),
   }),
 
   // ─── POI PROFILES ─────────────────────────────────────────────────────────
@@ -2412,6 +2423,16 @@ export const appRouter = router({
         }).catch(() => {});
         return { url: response.url };
       }),
+    agentRunInvestigation: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        const tid = ctx.user?.tenantId ?? 1;
+        return runPipeline("ir", input.id, tid);
+      }),
+    getPipelineSteps: publicProcedure
+      .query(() => getStepsForType("ir").map(s => ({ id: s.id, label: s.label, section: s.section }))),
   }),
 
   // ─── DUE DILIGENCE REPORTS ───────────────────────────────────────────────────────────
@@ -2560,6 +2581,16 @@ export const appRouter = router({
           return { report: rows[0] };
         }
       }),
+    agentRunInvestigation: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        const tid = ctx.user?.tenantId ?? 1;
+        return runPipeline("ddrs", input.id, tid);
+      }),
+    getPipelineSteps: publicProcedure
+      .query(() => getStepsForType("ddrs").map(s => ({ id: s.id, label: s.label, section: s.section }))),
   }),
 
   // ─── RISK ASSESSMENT REPORTS ────────────────────────────────────────────────
@@ -2698,6 +2729,16 @@ export const appRouter = router({
           return { report: rows[0] };
         }
       }),
+    agentRunInvestigation: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        const tid = ctx.user?.tenantId ?? 1;
+        return runPipeline("ra", input.id, tid);
+      }),
+    getPipelineSteps: publicProcedure
+      .query(() => getStepsForType("ra").map(s => ({ id: s.id, label: s.label, section: s.section }))),
   }),
   cms: cmsRouter,
   schedule: scheduleRouter,

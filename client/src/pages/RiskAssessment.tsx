@@ -243,6 +243,17 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
     onError: () => { setSaving(false); toast.error("Save failed"); },
   });
 
+  const agentRunMut = trpc.ra.agentRunInvestigation.useMutation({
+    onSuccess: (data) => {
+      toast.dismiss("ra-pipeline");
+      toast.success(`Investigation complete — ${data.completedSteps}/${data.totalSteps} sections written${data.riskRating ? `, risk: ${data.riskRating}` : ""}`);
+      utils.ra.get.invalidate({ id: local.id });
+    },
+    onError: (err) => {
+      toast.dismiss("ra-pipeline");
+      toast.error("Investigation failed: " + err.message);
+    },
+  });
   const autoPopulateMutation = trpc.countryRisk.aiAutoPopulate.useMutation();
 
   const exportDocsMut = trpc.ra.exportToGoogleDocs.useMutation({
@@ -362,6 +373,18 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
           </Select>
           <Button size="sm" onClick={save} disabled={saving} className="bg-white text-orange-800 hover:bg-orange-50 gap-1.5">
             {saving ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} Save
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => {
+              toast.loading("Running full investigation pipeline...", { id: "ra-pipeline" });
+              agentRunMut.mutate({ id: local.id });
+            }}
+            disabled={agentRunMut.isPending}
+            className="bg-amber-600 hover:bg-amber-500 text-foreground gap-1.5 text-xs"
+          >
+            {agentRunMut.isPending ? <Loader2 size={13} className="animate-spin" /> : <Zap size={13} />}
+            {agentRunMut.isPending ? "Running..." : "Run Full Investigation"}
           </Button>
           <Button
             size="sm"

@@ -136,8 +136,8 @@
 - [x] Seed demo data for both new report types (3 FinCrime + 3 Crypto reports with realistic investigation content)
 
 ## Agentic AI Orchestration (Apr 2026)
-- [ ] Build agentic orchestrator for all report types (autonomous research + section writing via tool-calling)
-- [ ] Add "Run Full Investigation" button to DDRS, ORP, IR, RA, FinCrime, Crypto report editors
+- [x] Build agentic orchestrator for all report types (agenticPipeline.ts with report-specific step chains)
+- [x] Add "Run Full Investigation" button to DDRS, ORP, IR, RA, FinCrime, Crypto report editors
 - [x] Add agentic AI assistant to Case Management (auto-summarise case, suggest next steps, draft comms)
 - [ ] Add agentic AI to RAZOR Intelligence (auto-classify threats, suggest escalation, generate shift brief)
 - [ ] Add agentic AI to Scorecard (auto-generate regional narrative, flag anomalies, suggest actions)
@@ -3659,3 +3659,17 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Wire xyOps webhook handler (POST /api/xyops/webhook) into notification system + SIEM logging
 - [x] Add xyOps connection settings to environment config (XYOPS_BASE_URL, XYOPS_API_KEY)
 - [x] Write xyOps integration tests (11 tests passing, 906 total)
+
+## Agentic AI Investigation Pipeline (Apr 12)
+- [x] Design pipeline steps for each report type (ORP: 12, DDRS: 10, IR: 8, RA: 10 steps)
+- [x] Build agentic orchestrator engine (server/services/agenticPipeline.ts) with step-based execution
+- [x] Pipeline writes directly to report DB fields per step (no separate tracking table needed)
+- [x] Add "Run Full Investigation" button to DDRS report editor
+- [x] Add "Run Full Investigation" button to ORP report editor
+- [x] Add "Run Full Investigation" button to IR report editor
+- [x] Add "Run Full Investigation" button to RA report editor
+- [x] FinCrime already has Run Full Investigation (existing agenticInvestigation router)
+- [x] Crypto already has Run Full Investigation (existing agenticInvestigation router)
+- [x] Pipeline progress UI (AgenticInvestigationPanel + per-report toast tracking)
+- [x] Pipeline jobs registered in xyOps job registry
+- [x] Write agentic pipeline tests (10 tests passing — 916 total)

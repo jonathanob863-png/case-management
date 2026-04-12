@@ -565,6 +565,18 @@ function DdrsBuilder({
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const autoSaveRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const ddrsUtils = trpc.useUtils();
+  const agentRunMut = trpc.ddrs.agentRunInvestigation.useMutation({
+    onSuccess: (data) => {
+      toast.dismiss("ddrs-pipeline");
+      toast.success(`Investigation complete — ${data.completedSteps}/${data.totalSteps} sections written${data.riskRating ? `, risk: ${data.riskRating}` : ""}`);
+      if (savedId) ddrsUtils.ddrs.get.invalidate({ id: savedId });
+    },
+    onError: (err) => {
+      toast.dismiss("ddrs-pipeline");
+      toast.error("Investigation failed: " + err.message);
+    },
+  });
   const saveMut = trpc.ddrs.save.useMutation({
     onSuccess: (result: any) => {
       if (result?.report) { onSaved(result.report); setSavedId(result.report.id); }
@@ -639,6 +651,17 @@ function DdrsBuilder({
         </button>
         <button onClick={save} disabled={saveMut.isPending} style={{ padding: "8px 14px", border: "none", borderRadius: 8, background: "#1a5fb4", color: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 600 }}>
           {saveMut.isPending ? "Saving..." : "💾 Save Draft"}
+        </button>
+        <button
+          onClick={() => {
+            if (!savedId) { toast.error("Save the report first"); return; }
+            toast.loading("Running full investigation pipeline...", { id: "ddrs-pipeline" });
+            agentRunMut.mutate({ id: savedId });
+          }}
+          disabled={!savedId || agentRunMut.isPending}
+          style={{ padding: "8px 14px", border: "1px solid #f59e0b", borderRadius: 8, background: "transparent", color: "#f59e0b", cursor: !savedId ? "not-allowed" : "pointer", fontSize: 13, fontWeight: 600, opacity: !savedId ? 0.5 : 1 }}
+        >
+          {agentRunMut.isPending ? "⏳ Running Investigation..." : "⚡ Run Full Investigation"}
         </button>
         <button
           onClick={() => {

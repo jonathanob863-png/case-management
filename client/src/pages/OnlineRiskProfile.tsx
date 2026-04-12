@@ -6,7 +6,7 @@ import {
   Users, ShieldAlert, BookOpen, ChevronDown, ChevronRight,
   Plus, Search, Clock, CheckCircle, Circle, ExternalLink,
   Bot, Trash2, AlertTriangle, Loader2, RefreshCw, Send,
-  Sparkles, FileCheck2
+  Sparkles, FileCheck2, Zap
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -442,6 +442,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
   const [showSearchPanel, setShowSearchPanel] = useState(false);
   const saveTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const utils = trpc.useUtils();
   const updateMutation = trpc.orp.update.useMutation();
   const searchMutation = trpc.orp.generateSearchUrls.useMutation({
     onSuccess: (results) => { setSearchResults(results); setShowSearchPanel(true); },
@@ -465,6 +466,18 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
       window.open(data.url, "_blank");
     },
     onError: (err) => toast.error("Export failed: " + err.message),
+  });
+
+  const agentRunMut = trpc.orp.agentRunInvestigation.useMutation({
+    onSuccess: (data) => {
+      toast.dismiss("orp-pipeline");
+      toast.success(`Investigation complete — ${data.completedSteps}/${data.totalSteps} sections written${data.riskRating ? `, risk: ${data.riskRating}` : ""}`);
+      utils.orp.get.invalidate({ id: profile.id });
+    },
+    onError: (err) => {
+      toast.dismiss("orp-pipeline");
+      toast.error("Investigation failed: " + err.message);
+    },
   });
 
   // Timer
@@ -607,6 +620,20 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
             onClick={() => { updateMutation.mutate({ id: profile.id, timeSpentSeconds: timerSecs }); toast.success("Saved"); }}
           >
             Save
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-amber-500/40 text-amber-600 hover:bg-amber-50 text-xs gap-1"
+            onClick={() => {
+              if (!profile.id) { toast.error("Save the profile first"); return; }
+              toast.loading("Running full investigation pipeline...", { id: "orp-pipeline" });
+              agentRunMut.mutate({ id: profile.id });
+            }}
+            disabled={agentRunMut.isPending}
+          >
+            {agentRunMut.isPending ? <Loader2 size={12} className="animate-spin" /> : <Zap size={12} />}
+            {agentRunMut.isPending ? "Running Investigation..." : "Run Full Investigation"}
           </Button>
           <Button
             size="sm"

@@ -14,7 +14,7 @@ import {
   Search, Plus, Trash2, Edit2, Save, ChevronRight, ChevronLeft,
   AlertTriangle, Clock, FileText, User, Brain, Wand2, Copy,
   RefreshCw, X, CheckCircle, Info, Loader2, ArrowRight, ArrowLeft,
-  ClipboardList, ListChecks, Star, Recycle, RotateCcw, Download, ArrowDownToLine
+  ClipboardList, ListChecks, Star, Recycle, RotateCcw, Download, ArrowDownToLine, Zap
 } from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -180,6 +180,18 @@ export default function InvestigationReport() {
     onError: (err) => toast.error("Plan generation failed: " + err.message),
   });
 
+  const irUtils = trpc.useUtils();
+  const agentRunMut = trpc.ir.agentRunInvestigation.useMutation({
+    onSuccess: (data) => {
+      toast.dismiss("ir-pipeline");
+      toast.success(`Investigation complete — ${data.completedSteps}/${data.totalSteps} sections written`);
+      if (report.id) irUtils.ir.get.invalidate({ id: report.id });
+    },
+    onError: (err) => {
+      toast.dismiss("ir-pipeline");
+      toast.error("Investigation failed: " + err.message);
+    },
+  });
   const exportDocsMut = trpc.ir.exportToGoogleDocs.useMutation({
     onSuccess: (data) => {
       toast.success("Exported to Google Docs — opening now");
@@ -552,6 +564,19 @@ export default function InvestigationReport() {
           >
             {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
             Save Draft
+          </Button>
+          <Button
+            onClick={() => {
+              if (!report.id) { toast.error("Save the report first"); return; }
+              toast.loading("Running full investigation pipeline...", { id: "ir-pipeline" });
+              agentRunMut.mutate({ id: report.id! });
+            }}
+            disabled={!report.id || agentRunMut.isPending}
+            variant="outline"
+            className="border-amber-500/30 text-amber-400 hover:bg-amber-500/10"
+          >
+            {agentRunMut.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Zap className="w-4 h-4 mr-2" />}
+            {agentRunMut.isPending ? "Running Investigation..." : "Run Full Investigation"}
           </Button>
           <Button
             onClick={() => {
