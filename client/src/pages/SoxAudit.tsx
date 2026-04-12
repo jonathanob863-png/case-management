@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import { Link } from "wouter";
 import {
   FileText, Sparkles, Loader2, Plus, RefreshCw, ChevronDown, ChevronRight,
-  CheckCircle, AlertTriangle, XCircle, Clock, BarChart2, Shield
+  CheckCircle, AlertTriangle, XCircle, Clock, BarChart2, Shield, FileSearch
 } from "lucide-react";
 
 const S = {
@@ -196,6 +197,11 @@ export default function SoxAudit() {
               Seed Controls
             </button>
           )}
+          <Link href="/findings-register?standard=SOX">
+            <button style={{ background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.3)", borderRadius: 8, padding: "6px 14px", color: "#f59e0b", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+              <FileSearch size={12} /> Findings Register
+            </button>
+          </Link>
           <button onClick={() => { refetch(); refetchStats(); }}
             style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${S.border}`, borderRadius: 8, padding: "6px 10px", color: S.muted, cursor: "pointer" }}>
             <RefreshCw size={14} />

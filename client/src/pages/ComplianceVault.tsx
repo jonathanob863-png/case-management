@@ -17,6 +17,7 @@ import {
   RotateCcw, Trash2, Download, Clock, CheckCircle, Eye, History,
   Plus, Filter, X, Shield, Tag
 } from "lucide-react";
+import { DropZone, createDropZoneFile, type DropZoneFile } from "@/components/DropZone";
 
 const CATEGORIES = [
   "Policies & Procedures", "Audit Reports", "Certifications",
@@ -394,7 +395,16 @@ export default function ComplianceVault() {
           <div className="space-y-4">
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">File</label>
-              <Input type="file" onChange={(e) => setUploadFile(e.target.files?.[0] || null)} className="bg-card border-border" />
+              <DropZone
+                multiple={false}
+                maxSizeMb={25}
+                onFilesSelected={(files) => setUploadFile(files[0] || null)}
+                files={uploadFile ? [{ file: uploadFile, id: 'upload', progress: 0, status: 'pending' }] : []}
+                onRemove={() => setUploadFile(null)}
+                compact
+                label="Drop document here or click to browse"
+                description="Max 25 MB · PDF, DOCX, XLSX, or any document"
+              />
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Title</label>
@@ -579,7 +589,16 @@ export default function ComplianceVault() {
             <div className="space-y-4">
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">File</label>
-                <Input type="file" onChange={(e) => setVersionFile(e.target.files?.[0] || null)} className="bg-card border-border" />
+                <DropZone
+                  multiple={false}
+                  maxSizeMb={25}
+                  onFilesSelected={(files) => setVersionFile(files[0] || null)}
+                  files={versionFile ? [{ file: versionFile, id: 'version', progress: 0, status: 'pending' }] : []}
+                  onRemove={() => setVersionFile(null)}
+                  compact
+                  label="Drop new version here or click to browse"
+                  description="Max 25 MB"
+                />
               </div>
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Version Notes</label>

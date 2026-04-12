@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import { Link } from "wouter";
 import {
   Shield, Sparkles, Loader2, Plus, RefreshCw, ChevronDown, ChevronRight,
-  CheckCircle, AlertTriangle, XCircle, Clock, BarChart2
+  CheckCircle, AlertTriangle, XCircle, Clock, BarChart2, FileSearch
 } from "lucide-react";
 
 const S = {
@@ -169,6 +170,11 @@ export default function NistAudit() {
               Seed Controls
             </button>
           )}
+          <Link href="/findings-register?standard=NIST">
+            <button style={{ background: "rgba(30,144,255,0.1)", border: "1px solid rgba(30,144,255,0.3)", borderRadius: 8, padding: "6px 14px", color: "#1e90ff", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+              <FileSearch size={12} /> Findings Register
+            </button>
+          </Link>
           <button onClick={() => { refetch(); refetchStats(); }}
             style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${S.border}`, borderRadius: 8, padding: "6px 10px", color: S.muted, cursor: "pointer" }}>
             <RefreshCw size={14} />

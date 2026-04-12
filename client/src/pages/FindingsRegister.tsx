@@ -1,5 +1,6 @@
-import { useState, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
+import { useSearch } from "wouter";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -35,8 +36,13 @@ const STATUS_ICONS: Record<string, React.ReactNode> = {
 const STANDARDS = ["ISO 27001", "ISO 27009", "DORA", "GDPR", "NIST", "SOX", "ITIL"] as const;
 
 export default function FindingsRegister() {
+  const searchStr = useSearch();
   const [search, setSearch] = useState("");
-  const [standardFilter, setStandardFilter] = useState<string>("all");
+  const [standardFilter, setStandardFilter] = useState<string>(() => {
+    const params = new URLSearchParams(searchStr);
+    const std = params.get("standard");
+    return std && STANDARDS.includes(std as any) ? std : "all";
+  });
   const [severityFilter, setSeverityFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [auditFilter, setAuditFilter] = useState<string>("all");

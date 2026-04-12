@@ -3610,3 +3610,10 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add frontend pagination to compliance audit log view (already had full pagination: page/pageSize state, Previous/Next buttons, page counter)
 - [x] Add frontend pagination to case list view (CmsDashboard) — 50 per page, Previous/Next, page counter, auto-reset on filter change
 - [x] Continue with remaining todo items after checkpoint
+
+## Next Steps (Apr 12 — Part 2)
+- [x] Replace ComplianceVault file inputs with DropZone component (document upload + version upload)
+- [x] Add backend pagination (offset/limit) to compliance audit log getAuditLog procedure (already had page/pageSize/total/totalPages in backend + frontend)
+- [x] Add "View in Findings Register" link from NIST audit page (pre-filters by ?standard=NIST)
+- [x] Add "View in Findings Register" link from SOX audit page (pre-filters by ?standard=SOX)
+- [x] Add "View in Findings Register" link from ITIL audit page (pre-filters by ?standard=ITIL)
