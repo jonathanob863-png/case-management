@@ -3729,3 +3729,11 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add 13 tests for platformAssistant procedures (ask, suggestNavigation, submitFeedback, submitBug, investigationAgent, listFeedback)
 - [x] Write LIVE_READINESS_ASSESSMENT.md — honest breakdown of what works, what doesn't, and pre-go-live checklist
 - [x] 940 tests passing across 42 suites, 0 TypeScript errors in new code
+
+## SOP Library Audit & Update (Apr 12 2026)
+- [x] Audit all existing SOPs against current platform features
+- [x] Identify gaps — new SOPs needed for features added since last SOP update
+- [x] Update existing SOPs with new workflows (floating bot, agentic AI, navigation, bug reporting, etc.) — 8 SOPs updated to v2.0/v3.0
+- [x] Create new SOPs for uncovered features — 22 new SOPs created (FinCrime, Crypto, DPIA, Breach Register, SOC2, DORA, MCA/RCSA, etc.)
+- [x] Verify AI bot RAG integration — all 122 SOPs indexed and searchable, PAGE_MAP expanded to 80+ entries
+- [x] Test AI bot answers against updated SOPs — 10/10 test queries return relevant results, duplicates cleaned up
