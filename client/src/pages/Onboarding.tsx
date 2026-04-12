@@ -24,15 +24,15 @@ const WEEKS: TrainingWeek[] = [
     ],
     2: [
       { n: "Team Pillars Overview", m: 15, t: "Q", o: "Understand the team pillars and how they interconnect.", q: "https://forms.gle/k2pyur8xfguS7AAj6" },
-      { n: "GSII Threat Mgmt & Product Security", m: 30, t: "Q", o: "Threat Management scope, investigation types, team intelligence products (PT/BOLO, OOI, VR/IR, ORP).", q: "https://forms.gle/ZUiTsqCy3rp9FPSG6" },
+      { n: "Threat Management & Product Security", m: 30, t: "Q", o: "Threat Management scope, investigation types, team intelligence products and report workflows.", q: "https://forms.gle/ZUiTsqCy3rp9FPSG6" },
       { n: "GDPR Impact on Operations", m: 60, t: "Q", o: "GDPR scope, impacted team products, LOD role, legal approval, video retention requirements.", q: "https://forms.gle/rGEUgggsyLUfyPcr8" },
       { n: "Organisation Mandatory Training", m: 210, t: "R", o: "Complete all organisation mandatory training videos.", p: ["What training videos have been assigned?", "Current status?", "Any access issues?"] },
     ],
     3: [
-      { n: "GSII Protective Intelligence Products & Processes", m: 60, t: "Q", o: "Protective Intelligence products, ORP, PII Removal, Badge Requests, VR/IR processes.", q: "https://forms.gle/4sVx8w6D3aeWbQ5RA" },
-      { n: "GSII Intelligence & Analytics Overview", m: 30, t: "Q", o: "Intel & Analytics: Event Scrubs, ERA, TRA, OSINT, Periodic Reviews, Intel Monitoring.", q: "https://forms.gle/71uxC2VD9JXYMjE9A" },
-      { n: "GSII Due Diligence Overview", m: 30, t: "Q", o: "Due Diligence: Due Diligence Individual, Entity, HRSA, Affiliation Reports.", q: "https://forms.gle/L4pjgmKJqsVfcjV28" },
-      { n: "GSII Counterterrorism & DOI Overview", m: 30, t: "Q", o: "CT-DOI team purpose, DOI list management, intelligence products.", q: "https://forms.gle/fhD2Z15NbuT2Njwv7" },
+      { n: "Protective Intelligence Products & Processes", m: 60, t: "Q", o: "Protective Intelligence products, ORP, PII Removal, Badge Requests, report processes.", q: "https://forms.gle/4sVx8w6D3aeWbQ5RA" },
+      { n: "Intelligence & Analytics Overview", m: 30, t: "Q", o: "Intel & Analytics: Event Scrubs, ERA, TRA, OSINT, Periodic Reviews, Intel Monitoring.", q: "https://forms.gle/71uxC2VD9JXYMjE9A" },
+      { n: "Due Diligence Overview", m: 30, t: "Q", o: "Due Diligence: Due Diligence Individual, Entity, HRSA, Affiliation Reports.", q: "https://forms.gle/L4pjgmKJqsVfcjV28" },
+      { n: "Counterterrorism & DOI Overview", m: 30, t: "Q", o: "CT-DOI team purpose, DOI list management, intelligence products.", q: "https://forms.gle/fhD2Z15NbuT2Njwv7" },
     ],
     4: [
       { n: "Communication Channels & Protocols", m: 30, t: "Q", o: "Team communication channels: Butterfly, MatterMost, Workplace, email protocols.", q: "https://forms.gle/f4PqJ5THLpRwfh2w9" },
@@ -370,7 +370,7 @@ const ANALYST_NOTEBOOKS = [
   "Event Scrub NotebookLM", "PII Removal & 360 Privacy NotebookLM", "Due Diligence NotebookLM",
 ];
 const SOM_NOTEBOOKS = [
-  "NotebookLM for LOD Guide", "GSOC SOPs NotebookLM", "IPSC NotebookLM",
+  "NotebookLM for LOD Guide", "Operations SOPs NotebookLM", "Intelligence Products NotebookLM",
   "Operational Plan Template Guidance and Checklists",
 ];
 const ALL_NOTEBOOKS = ["Blind Monitoring Training", "Investigative Mindset Training"];

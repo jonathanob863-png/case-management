@@ -569,8 +569,8 @@ export const irReports = mysqlTable("ir_reports", {
   incidentDate: varchar("incidentDate", { length: 32 }),
   businessUnit: varchar("businessUnit", { length: 256 }),
   caseId: int("caseId"),
-  ccnGsoc: varchar("ccnGsoc", { length: 64 }),
-  ccnGsii: varchar("ccnGsii", { length: 64 }),
+  ccnGsoc: varchar("ccnGsoc", { length: 64 }), // Legacy column name — UI label: "Case Reference"
+  ccnGsii: varchar("ccnGsii", { length: 64 }), // Legacy column name — UI label: "Secondary Reference"
   incidentLocation: varchar("incidentLocation", { length: 512 }),
   investigator: varchar("investigator", { length: 256 }),
   department: varchar("department", { length: 512 }),

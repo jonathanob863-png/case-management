@@ -903,14 +903,33 @@ export const appRouter = router({
           `UPDATE sops SET reviewAssignedTo = ?, reviewAssignedAt = NOW() WHERE id = ? AND deletedAt IS NULL`,
           [input.assigneeName, input.sopId]
         );
-        // Notify the assignee via owner notification
+        // Notify the assignee via owner notification + email
         try {
           const { notifyOwner } = await import('./_core/notification');
-          const [sop] = await rawQuery(`SELECT title FROM sops WHERE id = ?`, [input.sopId]) as any[];
+          const [sop] = await rawQuery(`SELECT title, category, nextReviewDate FROM sops WHERE id = ?`, [input.sopId]) as any[];
           await notifyOwner({
             title: `SOP Review Delegated: ${sop?.title || 'Unknown'}`,
             content: `${ctx.user.name || 'A manager'} has assigned the review of "${sop?.title}" to ${input.assigneeName}. Please complete the review before the next review date.`,
           });
+          // Send email notification to the assignee
+          const { buildSopDelegationEmail, sendEmailNotification } = await import('./emailNotifications');
+          const users = await rawQuery<{ email: string; name: string }>(
+            `SELECT email, name FROM users WHERE name = ? LIMIT 1`, [input.assigneeName]
+          );
+          if (users.length > 0 && users[0].email) {
+            const origin = ctx.req?.headers?.origin || '';
+            const emailPayload = buildSopDelegationEmail({
+              sopTitle: sop?.title || 'Unknown',
+              sopId: input.sopId,
+              sopCategory: sop?.category || '',
+              nextReviewDate: sop?.nextReviewDate || null,
+              delegatedBy: ctx.user.name || 'A manager',
+              assigneeName: users[0].name,
+              assigneeEmail: users[0].email,
+              portalUrl: origin,
+            });
+            await sendEmailNotification(emailPayload);
+          }
         } catch (e) { /* notification is best-effort */ }
         return { success: true, assignedTo: input.assigneeName };
       }),
@@ -927,6 +946,30 @@ export const appRouter = router({
           `UPDATE sops SET reviewAssignedTo = ?, reviewAssignedAt = NOW() WHERE category = ? AND deletedAt IS NULL AND nextReviewDate IS NOT NULL`,
           [input.assigneeName, input.category]
         );
+        // Send email notification for bulk delegation
+        try {
+          const { buildBulkDelegationEmail, sendEmailNotification } = await import('./emailNotifications');
+          const users = await rawQuery<{ email: string; name: string }>(
+            `SELECT email, name FROM users WHERE name = ? LIMIT 1`, [input.assigneeName]
+          );
+          if (users.length > 0 && users[0].email) {
+            const sopRows = await rawQuery<{ title: string }>(
+              `SELECT title FROM sops WHERE category = ? AND deletedAt IS NULL AND nextReviewDate IS NOT NULL AND reviewAssignedTo = ?`,
+              [input.category, input.assigneeName]
+            );
+            const origin = ctx.req?.headers?.origin || '';
+            const emailPayload = buildBulkDelegationEmail({
+              category: input.category,
+              sopCount: result.affectedRows || sopRows.length,
+              delegatedBy: ctx.user.name || 'A manager',
+              assigneeName: users[0].name,
+              assigneeEmail: users[0].email,
+              portalUrl: origin,
+              sopTitles: sopRows.map(s => s.title),
+            });
+            await sendEmailNotification(emailPayload);
+          }
+        } catch (e) { /* email notification is best-effort */ }
         return { success: true, assignedTo: input.assigneeName, count: result.affectedRows || 0 };
       }),
 
@@ -2704,7 +2747,7 @@ export const appRouter = router({
           return db.select().from(irReports).where(
             and(
               isNull(irReports.deletedAt),
-              or(like(irReports.caseName, `%${input.search}%`), like(irReports.ccnGsoc, `%${input.search}%`), like(irReports.investigator, `%${input.search}%`))
+              or(like(irReports.caseName, `%${input.search}%`), like(irReports.ccnGsoc, `%${input.search}%`), like(irReports.investigator, `%${input.search}%`)) // ccnGsoc is the DB column name (legacy); UI shows as "Case Reference"
             )
           ).orderBy(desc(irReports.updatedAt));
         }
@@ -2723,8 +2766,8 @@ export const appRouter = router({
         caseName: z.string().min(1),
         incidentDate: z.string().max(1024).optional(),
         businessUnit: z.string().max(1024).optional(),
-        ccnGsoc: z.string().max(1024).optional(),
-        ccnGsii: z.string().max(1024).optional(),
+        ccnGsoc: z.string().max(1024).optional(), // Legacy DB column — UI label: "Case Reference"
+        ccnGsii: z.string().max(1024).optional(), // Legacy DB column — UI label: "Secondary Reference"
         incidentLocation: z.string().max(1024).optional(),
         investigator: z.string().max(1024).optional(),
         department: z.string().max(1024).optional(),

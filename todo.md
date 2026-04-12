@@ -3800,3 +3800,12 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add "My Delegated Reviews" filter to Review Schedule — toggle to see only SOPs assigned to current user
 - [x] Add due-date countdown and quick-complete button to delegated review items
 - [x] Run full test suite — 947/947 passing across 43 test files
+
+## Remove IIC References & Delegation Email Notifications (Apr 13 2026)
+- [x] Audit entire codebase for IIC-specific references (grep for IIC, iic, GSII, GSOC, Intelligence & Investigations, etc.)
+- [x] Remove/replace all IIC references with generic platform terminology (GSOC CCN → Case Reference, GSII CCN → Secondary Reference, GSII training modules → generic names)
+- [x] Verify SOP content doesn't contain IIC-specific branding — slide_content.md, export script, migration files all cleaned
+- [x] Add email notification when SOP review is delegated to an analyst — buildSopDelegationEmail with HTML template
+- [x] Add email notification when SOP review is bulk-delegated by category — buildBulkDelegationEmail with SOP list
+- [x] Include direct link to Review Schedule page in delegation emails — both templates include CTA button
+- [x] Run full test suite — 947/947 passing across 43 test files

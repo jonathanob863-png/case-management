@@ -134,7 +134,7 @@ export const caseToReportRouter = router({
             caseName: caseData.title,
             caseId: input.caseId,
             caseRef: caseData.caseRef,
-            ccnGsoc: caseData.caseRef,
+            ccnGsoc: caseData.caseRef, // Legacy DB column — maps to "Case Reference" in UI
             investigator: caseData.analyst ?? analyst,
             department: caseData.region ?? "",
             category: caseData.template ?? "",
@@ -312,7 +312,7 @@ export const caseToReportRouter = router({
       // Check each report table for linked reports
       const irRows = await db.select().from(irReports).where(eq(irReports.caseId, input.caseId));
       for (const r of irRows) {
-        results.push({ type: "IR", id: r.id, ref: r.ccnGsoc ?? `IR-${r.id}`, status: r.workflowStatus ?? "analyst_draft", title: r.caseName, url: `/investigation-report?id=${r.id}`, createdAt: r.createdAt });
+        results.push({ type: "IR", id: r.id, ref: r.ccnGsoc ?? `IR-${r.id}`, status: r.workflowStatus ?? "analyst_draft", title: r.caseName, url: `/investigation-report?id=${r.id}`, createdAt: r.createdAt }); // ccnGsoc = legacy "Case Reference" column
       }
 
       const ddrsRows = await db.select().from(ddrsReports).where(eq(ddrsReports.caseId, input.caseId));

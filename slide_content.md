@@ -134,7 +134,7 @@ The built-in AI assistant is powered by Gemini 2.0 Flash and reads live data fro
 **Heading:** The same codebase powers portals for operations, training, analytics, and beyond.
 
 **Body:**
-The portal was originally built for an intelligence and investigations team. It has since been generalized — all team-specific references removed — so any team can deploy it with their own branding, categories, and app catalog. The APP_META object in Code.gs lets you define custom icons, colors, and descriptions per app.
+The portal is designed to be fully generic and reusable. Any team can deploy it with their own branding, categories, and app catalog. The configuration system lets you define custom icons, colors, and descriptions per module.
 
 **Customization options:**
 - **Portal title** — rename to anything (e.g., "Sales Ops Portal", "Trust & Safety Hub")

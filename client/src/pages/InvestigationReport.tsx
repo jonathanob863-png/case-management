@@ -32,8 +32,8 @@ interface IrReportLocal {
   caseName: string;
   incidentDate?: string;
   businessUnit?: string;
-  ccnGsoc?: string;
-  ccnGsii?: string;
+  caseRef?: string;
+  secondaryRef?: string;
   incidentLocation?: string;
   investigator?: string;
   department?: string;
@@ -209,8 +209,8 @@ export default function InvestigationReport() {
         caseName: d.caseName || "",
         incidentDate: d.incidentDate || "",
         businessUnit: d.businessUnit || "",
-        ccnGsoc: d.ccnGsoc || "",
-        ccnGsii: d.ccnGsii || "",
+        caseRef: d.ccnGsoc || d.caseRef || "",
+        secondaryRef: d.ccnGsii || d.secondaryRef || "",
         incidentLocation: d.incidentLocation || "",
         investigator: d.investigator || "",
         department: d.department || "",
@@ -391,7 +391,7 @@ export default function InvestigationReport() {
                     )}
                   </div>
                   <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                    {r.ccnGsoc && <span>CCN: {r.ccnGsoc}</span>}
+                    {r.caseRef && <span>Ref: {r.caseRef}</span>}
                     {r.investigator && <span>👤 {r.investigator}</span>}
                     {r.incidentDate && <span>📅 {r.incidentDate}</span>}
                     {r.incidentLocation && <span>📍 {r.incidentLocation}</span>}
@@ -708,12 +708,12 @@ export default function InvestigationReport() {
             </div>
             <div>
               <label className="text-xs font-medium text-muted-foreground mb-1 block">
-                GSOC CCN # <span className="text-red-400">*</span>
+                Case Reference # <span className="text-red-400">*</span>
               </label>
               <Input
                 placeholder="CCN0000001"
-                value={report.ccnGsoc || ""}
-                onChange={e => handleFieldChange("ccnGsoc", e.target.value)}
+                value={report.caseRef || ""}
+                onChange={e => handleFieldChange("caseRef", e.target.value)}
               />
             </div>
             <div>
@@ -729,11 +729,11 @@ export default function InvestigationReport() {
               </datalist>
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">GSII CCN #</label>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">Secondary Reference #</label>
               <Input
                 placeholder="CCN0000002"
-                value={report.ccnGsii || ""}
-                onChange={e => handleFieldChange("ccnGsii", e.target.value)}
+                value={report.secondaryRef || ""}
+                onChange={e => handleFieldChange("secondaryRef", e.target.value)}
               />
             </div>
             <div>

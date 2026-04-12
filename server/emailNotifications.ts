@@ -40,7 +40,7 @@ export interface EmailNotificationPayload {
   subject: string;
   bodyText: string;
   bodyHtml?: string;
-  eventType?: "sr_approved" | "sr_rejected" | "sr_comment" | "sr_status_change" | "sop_submitted_for_review" | "sop_approved" | "sop_rejected";
+  eventType?: "sr_approved" | "sr_rejected" | "sr_comment" | "sr_status_change" | "sop_submitted_for_review" | "sop_approved" | "sop_rejected" | "sop_delegated" | "sop_bulk_delegated";
   referenceId?: number;
   referenceRef?: string;
   attachments?: EmailAttachment[];
@@ -380,5 +380,123 @@ export function buildSubmissionConfirmationEmail(params: {
     bodyText,
     eventType: "sr_status_change",
     referenceRef: params.requestRef,
+  };
+}
+
+// ─── SOP delegation email templates ─────────────────────────────────────────
+
+export function buildSopDelegationEmail(params: {
+  sopTitle: string;
+  sopId: number;
+  sopCategory: string;
+  nextReviewDate: string | null;
+  delegatedBy: string;
+  assigneeName: string;
+  assigneeEmail: string;
+  portalUrl: string;
+}): EmailNotificationPayload {
+  const dueLine = params.nextReviewDate
+    ? `Review Due Date: ${new Date(params.nextReviewDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
+    : 'Review Due Date: Not set';
+
+  const subject = `[TriveraCore] SOP Review Assigned to You: ${params.sopTitle}`;
+
+  const html = `
+    <div style="font-family:system-ui,-apple-system,sans-serif;max-width:600px;margin:0 auto;">
+      <h2 style="color:#1e293b;margin-bottom:4px;">SOP Review Delegated to You</h2>
+      <p style="color:#64748b;margin-top:0;">Hi ${params.assigneeName},</p>
+      <p style="color:#334155;">${params.delegatedBy} has assigned you to review the following SOP:</p>
+      <table style="width:100%;border-collapse:collapse;font-size:14px;margin:16px 0;">
+        <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-weight:600;width:140px;">SOP Title</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">${params.sopTitle}</td></tr>
+        <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-weight:600;">Category</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">${params.sopCategory || '—'}</td></tr>
+        <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-weight:600;">Due Date</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">${params.nextReviewDate ? new Date(params.nextReviewDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not set'}</td></tr>
+        <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-weight:600;">Assigned By</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">${params.delegatedBy}</td></tr>
+      </table>
+      <p style="color:#334155;">Please log in to the <strong>Review Schedule</strong> page to complete your review:</p>
+      <p><a href="${params.portalUrl}/review-schedule" style="display:inline-block;background:#1e40af;color:#ffffff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;">Open Review Schedule</a></p>
+      <p style="color:#94a3b8;font-size:12px;margin-top:24px;">TriveraCore — Operations Platform</p>
+    </div>
+  `;
+
+  const bodyText = [
+    `Hi ${params.assigneeName},`,
+    ``,
+    `${params.delegatedBy} has assigned you to review the following SOP:`,
+    ``,
+    `SOP Title: ${params.sopTitle}`,
+    `Category: ${params.sopCategory || '—'}`,
+    dueLine,
+    `Assigned By: ${params.delegatedBy}`,
+    ``,
+    `Please log in to the Review Schedule page to complete your review:`,
+    `${params.portalUrl}/review-schedule`,
+    ``,
+    `TriveraCore — Operations Platform`,
+  ].join('\n');
+
+  return {
+    to: params.assigneeEmail,
+    toName: params.assigneeName,
+    subject,
+    bodyText,
+    bodyHtml: html,
+    eventType: 'sop_delegated',
+    referenceId: params.sopId,
+    referenceRef: `SOP-${params.sopId}`,
+  };
+}
+
+export function buildBulkDelegationEmail(params: {
+  category: string;
+  sopCount: number;
+  delegatedBy: string;
+  assigneeName: string;
+  assigneeEmail: string;
+  portalUrl: string;
+  sopTitles: string[];
+}): EmailNotificationPayload {
+  const subject = `[TriveraCore] ${params.sopCount} SOP Reviews Assigned to You (${params.category})`;
+
+  const sopListHtml = params.sopTitles.slice(0, 20).map(t =>
+    `<li style="padding:4px 0;color:#334155;">${t}</li>`
+  ).join('');
+  const moreNote = params.sopTitles.length > 20
+    ? `<li style="padding:4px 0;color:#94a3b8;font-style:italic;">...and ${params.sopTitles.length - 20} more</li>`
+    : '';
+
+  const html = `
+    <div style="font-family:system-ui,-apple-system,sans-serif;max-width:600px;margin:0 auto;">
+      <h2 style="color:#1e293b;margin-bottom:4px;">SOP Reviews Assigned to You</h2>
+      <p style="color:#64748b;margin-top:0;">Hi ${params.assigneeName},</p>
+      <p style="color:#334155;">${params.delegatedBy} has assigned <strong>${params.sopCount} SOPs</strong> in the <strong>${params.category}</strong> category to you for review:</p>
+      <ul style="font-size:14px;padding-left:20px;">${sopListHtml}${moreNote}</ul>
+      <p style="color:#334155;">Please log in to the <strong>Review Schedule</strong> page and use the <strong>"My Delegated Reviews"</strong> filter to see all your assigned SOPs:</p>
+      <p><a href="${params.portalUrl}/review-schedule" style="display:inline-block;background:#1e40af;color:#ffffff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;">Open Review Schedule</a></p>
+      <p style="color:#94a3b8;font-size:12px;margin-top:24px;">TriveraCore — Operations Platform</p>
+    </div>
+  `;
+
+  const bodyText = [
+    `Hi ${params.assigneeName},`,
+    ``,
+    `${params.delegatedBy} has assigned ${params.sopCount} SOPs in the "${params.category}" category to you for review:`,
+    ``,
+    ...params.sopTitles.slice(0, 20).map(t => `  - ${t}`),
+    params.sopTitles.length > 20 ? `  ...and ${params.sopTitles.length - 20} more` : '',
+    ``,
+    `Please log in to the Review Schedule page to complete your reviews:`,
+    `${params.portalUrl}/review-schedule`,
+    ``,
+    `TriveraCore — Operations Platform`,
+  ].filter(l => l !== '').join('\n');
+
+  return {
+    to: params.assigneeEmail,
+    toName: params.assigneeName,
+    subject,
+    bodyText,
+    bodyHtml: html,
+    eventType: 'sop_bulk_delegated',
+    referenceRef: `BULK-${params.category}`,
   };
 }

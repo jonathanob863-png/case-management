@@ -393,7 +393,7 @@ function buildContext(reportType: ReportType, report: Record<string, any>): stri
     case "ddrs":
       return `Subject: ${report.subjectName}\nDDRS Type: ${report.ddrsType}\nReport Type: ${report.reportType ?? "Standard"}\nCompany: ${report.company ?? "N/A"}\nRegion: ${report.region ?? "N/A"}\nCase Ref: ${report.caseRef ?? "N/A"}\nAnalyst: ${report.analyst ?? "Unassigned"}`;
     case "ir":
-      return `Case: ${report.caseName}\nIncident Date: ${report.incidentDate ?? "N/A"}\nBusiness Unit: ${report.businessUnit ?? "N/A"}\nLocation: ${report.incidentLocation ?? "N/A"}\nInvestigator: ${report.investigator ?? "Unassigned"}\nCategory: ${report.category ?? "N/A"}\nSubcategory: ${report.subcategory ?? "N/A"}\nCCN-GSOC: ${report.ccnGsoc ?? "N/A"}`;
+      return `Case: ${report.caseName}\nIncident Date: ${report.incidentDate ?? "N/A"}\nBusiness Unit: ${report.businessUnit ?? "N/A"}\nLocation: ${report.incidentLocation ?? "N/A"}\nInvestigator: ${report.investigator ?? "Unassigned"}\nCategory: ${report.category ?? "N/A"}\nSubcategory: ${report.subcategory ?? "N/A"}\nCase Reference: ${report.ccnGsoc ?? "N/A"}`;
     case "ra":
       return `Report Type: ${report.reportType ?? "TRA"}\nLocation: ${report.location ?? report.venue ?? "N/A"}\nCountry: ${report.country ?? "N/A"}\nEvent: ${report.eventName ?? "N/A"}\nEvent Date: ${report.eventDate ?? "N/A"}\nAs Of: ${report.asOfDate ?? new Date().toISOString().slice(0, 10)}\nAnalyst: ${report.analyst ?? "Unassigned"}`;
     default:
