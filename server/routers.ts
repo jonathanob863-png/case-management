@@ -738,6 +738,147 @@ export const appRouter = router({
         trainingCoverage: (trainedToolKeys.has(s.toolKey ?? '') ? 1 : 0) + (quizzedSopIds.has(s.id) ? 1 : 0),
       }));
     }),
+
+    /** Generate quarterly SOP review report — summary of reviews completed/missed per quarter */
+    generateQuarterlyReport: protectedProcedure
+      .input(z.object({
+        quarter: z.enum(['Q1', 'Q2', 'Q3', 'Q4']),
+        year: z.number().min(2024).max(2030),
+        exportToGoogleDocs: z.boolean().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (!['admin', 'manager'].includes(ctx.user.role ?? '')) throw new TRPCError({ code: 'FORBIDDEN', message: 'Managers and admins only' });
+        // Calculate quarter date range
+        const qMap: Record<string, [number, number]> = { Q1: [0, 2], Q2: [3, 5], Q3: [6, 8], Q4: [9, 11] };
+        const [startMonth, endMonth] = qMap[input.quarter];
+        const startDate = new Date(input.year, startMonth, 1);
+        const endDate = new Date(input.year, endMonth + 1, 0, 23, 59, 59);
+
+        // Get all SOPs with review dates in this quarter
+        const allSops = await rawQuery(
+          `SELECT id, title, category, toolKey, owner, version, reviewCycle, nextReviewDate, reviewedBy, reviewNotes
+           FROM sops WHERE deletedAt IS NULL AND nextReviewDate IS NOT NULL
+           ORDER BY category, title`,
+          []
+        ) as Array<{ id: number; title: string; category: string; toolKey: string; owner: string; version: string; reviewCycle: string; nextReviewDate: string; reviewedBy: string | null; reviewNotes: string | null }>;
+
+        // Get version history for reviews completed in this quarter
+        const reviewVersions = await rawQuery(
+          `SELECT sop_id, version, edited_by_name, change_note, created_at
+           FROM sop_versions
+           WHERE change_note LIKE '%Review completed%' AND created_at >= ? AND created_at <= ?
+           ORDER BY created_at DESC`,
+          [startDate.getTime(), endDate.getTime()]
+        ) as Array<{ sop_id: number; version: string; edited_by_name: string; change_note: string; created_at: number }>;
+
+        const completedIds = new Set(reviewVersions.map(v => v.sop_id));
+
+        // Categorise SOPs
+        const dueThisQuarter = allSops.filter(s => {
+          const d = new Date(s.nextReviewDate);
+          // If review was completed, the nextReviewDate moved forward — check version history
+          return completedIds.has(s.id) || (d >= startDate && d <= endDate);
+        });
+
+        const completed = dueThisQuarter.filter(s => completedIds.has(s.id));
+        const missed = dueThisQuarter.filter(s => !completedIds.has(s.id) && new Date(s.nextReviewDate) < new Date());
+        const upcoming = dueThisQuarter.filter(s => !completedIds.has(s.id) && new Date(s.nextReviewDate) >= new Date());
+
+        // Get training coverage
+        const plans = await rawQuery(
+          `SELECT selectedTools FROM training_plans WHERE status != 'cancelled'`
+        ) as Array<{ selectedTools: string | string[] }>;
+        const trainedToolKeys = new Set<string>();
+        for (const p of plans) {
+          const tools = typeof p.selectedTools === 'string' ? JSON.parse(p.selectedTools) : p.selectedTools;
+          if (Array.isArray(tools)) tools.forEach((t: string) => trainedToolKeys.add(t));
+        }
+
+        // Build category breakdown
+        const categoryMap = new Map<string, { total: number; completed: number; missed: number; upcoming: number; trained: number }>();
+        for (const s of allSops) {
+          const cat = s.category || 'Uncategorised';
+          if (!categoryMap.has(cat)) categoryMap.set(cat, { total: 0, completed: 0, missed: 0, upcoming: 0, trained: 0 });
+          const entry = categoryMap.get(cat)!;
+          entry.total++;
+          if (completedIds.has(s.id)) entry.completed++;
+          if (missed.some(m => m.id === s.id)) entry.missed++;
+          if (upcoming.some(u => u.id === s.id)) entry.upcoming++;
+          if (trainedToolKeys.has(s.toolKey ?? '')) entry.trained++;
+        }
+
+        const categories = [...categoryMap.entries()].map(([name, stats]) => ({
+          name,
+          ...stats,
+          trainingCoverage: stats.total > 0 ? Math.round((stats.trained / stats.total) * 100) : 0,
+        })).sort((a, b) => b.total - a.total);
+
+        const report = {
+          quarter: input.quarter,
+          year: input.year,
+          generatedAt: new Date().toISOString(),
+          generatedBy: ctx.user.name ?? String(ctx.user.id),
+          summary: {
+            totalSops: allSops.length,
+            dueThisQuarter: dueThisQuarter.length,
+            completed: completed.length,
+            missed: missed.length,
+            upcoming: upcoming.length,
+            completionRate: dueThisQuarter.length > 0 ? Math.round((completed.length / dueThisQuarter.length) * 100) : 100,
+            globalTrainingCoverage: allSops.length > 0 ? Math.round(([...trainedToolKeys].length / allSops.length) * 100) : 0,
+          },
+          categories,
+          completedReviews: reviewVersions.map(v => {
+            const sop = allSops.find(s => s.id === v.sop_id);
+            return {
+              sopId: v.sop_id,
+              title: sop?.title ?? `SOP #${v.sop_id}`,
+              category: sop?.category ?? 'Unknown',
+              reviewedBy: v.edited_by_name,
+              reviewedAt: new Date(v.created_at).toISOString(),
+              notes: v.change_note,
+            };
+          }),
+          missedReviews: missed.map(s => ({
+            sopId: s.id,
+            title: s.title,
+            category: s.category,
+            owner: s.owner,
+            dueDate: s.nextReviewDate,
+            daysPastDue: Math.floor((Date.now() - new Date(s.nextReviewDate).getTime()) / (1000 * 60 * 60 * 24)),
+          })),
+          upcomingReviews: upcoming.map(s => ({
+            sopId: s.id,
+            title: s.title,
+            category: s.category,
+            owner: s.owner,
+            dueDate: s.nextReviewDate,
+          })),
+        };
+
+        // Optionally export to Google Docs
+        let googleDocsUrl: string | undefined;
+        if (input.exportToGoogleDocs) {
+          try {
+            const { execSync } = await import('child_process');
+            const reportJson = JSON.stringify(report);
+            const result = execSync(
+              `cd /home/ubuntu/team-portal-showcase && python3 scripts/export_quarterly_review.py '${reportJson.replace(/'/g, "'\\'")}'  2>&1`,
+              { encoding: 'utf-8', maxBuffer: 10 * 1024 * 1024 }
+            );
+            const response = JSON.parse(result);
+            googleDocsUrl = response.url;
+            await rawQuery(
+              `INSERT INTO report_exports (reportType, title, docsUrl, exportedBy, exportedByEmail) VALUES (?, ?, ?, ?, ?)`,
+              ['quarterly_review', `${input.quarter} ${input.year} SOP Review Report`, googleDocsUrl, ctx.user.name ?? '', ctx.user.email ?? '']
+            ).catch(() => {});
+          } catch (e: any) {
+            console.error('[QuarterlyReport] Google Docs export failed:', e.message);
+          }
+        }
+
+        return { ...report, googleDocsUrl };
+      }),
   }),
   // ─── TRAINING PROGRESS ────────────────────────────────────────────────────────────────────────
   trainingProgress: router({

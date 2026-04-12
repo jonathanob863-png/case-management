@@ -35,6 +35,7 @@ const ExecSummary = lazy(() => import("./pages/ExecSummary"));
 const SopBot = lazy(() => import("./pages/SopBot"));
 const ReviewSchedule = lazy(() => import("./pages/ReviewSchedule"));
 const ReviewCoverage = lazy(() => import("./pages/ReviewCoverage"));
+const QuarterlyReviewReport = lazy(() => import("./pages/QuarterlyReviewReport"));
 const TdDashboard = lazy(() => import("./pages/TdDashboard"));
 const Reports = lazy(() => import("./pages/Reports"));
 const Cases = lazy(() => import("./pages/Cases"));
@@ -243,6 +244,7 @@ function AuthenticatedApp() {
           <Route path={"/sop-bot"} component={SopBot} />
           <Route path={"/review-schedule"} component={ReviewSchedule} />
           <Route path={"/review-coverage"} component={ReviewCoverage} />
+          <Route path={"/quarterly-review-report"} component={QuarterlyReviewReport} />
           <Route path={"/knowledge"} component={Knowledge} />
           <Route path={"/td-dashboard"} component={TdDashboard} />
           <Route path={"/team-dashboard"} component={TeamDashboard} />

@@ -107,6 +107,15 @@ function ReviewsDueWidget({ navigate }: { navigate: (path: string) => void }) {
     { months: 3 },
     { refetchInterval: 120000 }
   );
+  const { data: trainingLinks = [] } = trpc.sop.getTrainingLinks.useQuery(
+    undefined,
+    { refetchInterval: 120000 }
+  );
+
+  // Compute global training coverage
+  const coverageTotal = trainingLinks.length;
+  const coverageCovered = trainingLinks.filter((t: any) => t.hasTrainingPlan).length;
+  const coveragePct = coverageTotal > 0 ? Math.round((coverageCovered / coverageTotal) * 100) : 0;
 
   const overdue = schedule.filter((r: any) => new Date(r.nextReviewDate) < new Date());
   const dueSoon = schedule.filter((r: any) => {
@@ -176,6 +185,15 @@ function ReviewsDueWidget({ navigate }: { navigate: (path: string) => void }) {
           status="neutral"
           onClick={() => navigate("/review-schedule")}
         />
+        {coverageTotal > 0 && (
+          <KpiTile
+            label="Training Coverage"
+            value={`${coveragePct}%`}
+            icon={GraduationCap}
+            status={coveragePct >= 80 ? "ok" : coveragePct >= 50 ? "warn" : "alert"}
+            onClick={() => navigate("/review-coverage")}
+          />
+        )}
       </div>
 
       {/* Show top overdue items */}

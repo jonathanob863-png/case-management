@@ -3776,3 +3776,10 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Seed a completed SOP review — verified full cycle: next date calculation (quarterly/semi-annual), version snapshot, reviewer display
 - [x] Add "Reviews Due" widget to Hub dashboard — 3 KPI tiles (overdue/due this month/next 3 months) + top 4 overdue items list with clickthrough
 - [x] Run full test suite to verify — 947/947 passing across 43 test files
+
+## Review Coverage KPI & Quarterly Review Report (Apr 12 2026)
+- [x] Add Review Coverage KPI tile to Hub dashboard — 4th tile showing global training coverage % with color-coded progress bar
+- [x] Build quarterly SOP review report backend procedure — generateQuarterlyReport with category breakdown, training coverage, Google Docs export
+- [x] Build quarterly review report frontend page at /quarterly-review-report — quarter/year selector, 6 KPI cards, category table, collapsible detail sections
+- [x] Add sidebar entry, route, lazy import, and PAGE_MAP entries for quarterly report
+- [x] Run full test suite — 947/947 passing, 0 TS errors, dev server healthy

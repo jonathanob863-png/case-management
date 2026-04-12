@@ -135,6 +135,7 @@ const NAV_GROUPS = [
       { icon: BookOpen,        label: "SOP Bot",          path: "/sop-bot" },
       { icon: CalendarClock,    label: "Review Schedule",  path: "/review-schedule" },
       { icon: BarChart3,        label: "Review Coverage",   path: "/review-coverage" },
+      { icon: FileText,         label: "Quarterly Report",  path: "/quarterly-review-report" },
       { icon: GraduationCap,   label: "Training",         path: "/training" },
       { icon: GraduationCap,   label: "Training Plans",    path: "/training/plans" },
       { icon: ClipboardCheck,   label: "Training Quizzes",   path: "/training/quizzes" },
