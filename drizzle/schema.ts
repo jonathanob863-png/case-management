@@ -3003,6 +3003,10 @@ export const monitoringGroups = mysqlTable("monitoring_groups", {
   notes: text("notes"),
   lastReviewedAt: timestamp("lastReviewedAt"),
   nextReviewDue: timestamp("nextReviewDue"),
+  digestCadence: varchar("digestCadence", { length: 16 }).default("none"),   // none, daily, weekly, monthly
+  digestRecipients: text("digestRecipients"),                                 // comma-separated emails
+  lastDigestSentAt: timestamp("lastDigestSentAt"),
+  assignedAnalystEmail: varchar("assignedAnalystEmail", { length: 320 }),
   createdBy: int("createdBy"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

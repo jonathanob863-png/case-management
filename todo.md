@@ -3542,3 +3542,22 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Frontend: multi-select OSINT feed entries in Central Command or Monitors view
 - [x] Frontend: "Assign to Monitoring Group" action with group selector dialog
 - [x] Backend: bulkImportEntries procedure to create monitoring_group_entries from OSINT entries
+
+## Monitoring Groups Enhancements (Apr 12 - Round 2)
+
+### Digest Cadence Configuration UI
+- [x] Add settings panel on each monitoring group card for cadence (daily/weekly/monthly) and recipient emails
+- [x] Backend: update procedure to persist cadence and recipients on monitoring_groups table
+- [x] Frontend: cadence selector dropdown + email tag input in group settings dialog
+
+### Bulk Import from Monitors View
+- [x] Extend multi-select + assign-to-group action to individual Monitor drill-down feeds
+- [x] Add checkboxes to MonitorDetail entry list
+- [x] Reuse existing bulk import dialog and backend procedure
+
+### Monitoring Group Analytics Dashboard
+- [x] Add analytics sub-tab within Monitoring Groups view
+- [x] Entry volume trend chart (entries per day/week over time)
+- [x] Escalation rate chart (% escalated per group over time)
+- [x] Sentiment distribution chart (positive/neutral/negative per group)
+- [x] Backend: getGroupAnalytics procedure with time-series aggregation

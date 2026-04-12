@@ -717,6 +717,23 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
   const escalateToRequesterMut = trpc.razor.escalateToRequester.useMutation();
   const DISMISS_REASONS = ["Duplicate", "Not relevant", "False positive", "Already actioned", "Low confidence source", "Other"];
 
+  // Multi-select for bulk import to monitoring groups
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [showBulkImport, setShowBulkImport] = useState(false);
+  const [bulkGroupId, setBulkGroupId] = useState<number | null>(null);
+  const { data: monGroups = [] } = trpc.monitoringGroups.list.useQuery({ status: "active" }, { enabled: showBulkImport });
+  const bulkImportMut = trpc.monitoringGroups.bulkImport.useMutation();
+  const toggleSelect = (id: number) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const toggleAll = () => { const nonDismissed = entries.filter((e: any) => !e.dismissed).map((e: any) => e.id); setSelectedIds(prev => prev.size === nonDismissed.length ? new Set() : new Set(nonDismissed)); };
+  const handleBulkImport = async () => {
+    if (!bulkGroupId || selectedIds.size === 0) return;
+    try {
+      const result = await bulkImportMut.mutateAsync({ groupId: bulkGroupId, entryIds: Array.from(selectedIds) });
+      toast.success(`Imported ${result.imported} entries`, { description: result.skipped > 0 ? `${result.skipped} duplicates skipped` : undefined });
+      setShowBulkImport(false); setSelectedIds(new Set()); setBulkGroupId(null);
+    } catch (err: any) { toast.error("Bulk import failed", { description: err.message }); }
+  };
+
   // Look up linked case when escalation dialog opens
   const { data: linkedCaseInfo } = trpc.razor.getLinkedCase.useQuery(
     { entryId: escalateEntry?.id ?? 0 },
@@ -826,16 +843,49 @@ function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: {
           <h2 className="text-lg font-bold text-foreground">{cfg?.name}</h2>
           <p className="text-xs text-muted-foreground">{cfg?.region} · {cfg?.category} · {entries.length} entries</p>
         </div>
-        <Button size="sm" onClick={onAddEntry} className="ml-auto bg-blue-600 hover:bg-blue-700 text-foreground">
-          <Plus size={14} className="mr-1" /> Add Entry
-        </Button>
+        <div className="ml-auto flex items-center gap-2">
+          {selectedIds.size > 0 && (
+            <Button size="sm" variant="outline" onClick={() => setShowBulkImport(true)} className="h-7 text-xs border-primary text-primary">
+              <Layers size={12} className="mr-1" /> Assign {selectedIds.size} to Group
+            </Button>
+          )}
+          <Button size="sm" onClick={onAddEntry} className="bg-blue-600 hover:bg-blue-700 text-foreground">
+            <Plus size={14} className="mr-1" /> Add Entry
+          </Button>
+        </div>
       </div>
+      {/* Bulk Import Dialog */}
+      <Dialog open={showBulkImport} onOpenChange={setShowBulkImport}>
+        <DialogContent className="bg-background border-border text-foreground max-w-sm">
+          <DialogHeader><DialogTitle className="text-foreground text-sm">Assign to Monitoring Group</DialogTitle></DialogHeader>
+          <p className="text-xs text-muted-foreground">{selectedIds.size} entries selected</p>
+          <Select value={bulkGroupId?.toString() ?? ""} onValueChange={v => setBulkGroupId(Number(v))}>
+            <SelectTrigger className="bg-card border-border text-foreground text-xs"><SelectValue placeholder="Select group..." /></SelectTrigger>
+            <SelectContent className="bg-card border-border">
+              {(monGroups as any[]).map((g: any) => <SelectItem key={g.id} value={g.id.toString()} className="text-foreground text-xs">{g.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <div className="flex gap-2 mt-2">
+            <Button size="sm" variant="ghost" onClick={() => setShowBulkImport(false)} className="flex-1 text-muted-foreground">Cancel</Button>
+            <Button size="sm" disabled={!bulkGroupId || bulkImportMut.isPending} onClick={handleBulkImport} className="flex-1 bg-primary text-primary-foreground">
+              {bulkImportMut.isPending ? "Importing..." : "Import"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      {entries.length > 0 && (
+        <div className="flex items-center gap-2 mb-1">
+          <Checkbox checked={selectedIds.size === entries.filter((e: any) => !e.dismissed).length && entries.length > 0} onCheckedChange={toggleAll} className="border-muted-foreground" />
+          <span className="text-[10px] text-muted-foreground">Select all ({entries.filter((e: any) => !e.dismissed).length})</span>
+        </div>
+      )}
       <div className="space-y-2">
         {entries.length === 0 ? (
           <div className="text-center py-10 text-muted-foreground">No entries for this monitor.</div>
         ) : entries.map((e: any) => (
           <div key={e.id} className={`bg-background border border-border rounded-lg p-3 ${e.dismissed ? 'opacity-40' : ''}`}>
             <div className="flex items-start justify-between gap-3">
+              {!e.dismissed && <Checkbox checked={selectedIds.has(e.id)} onCheckedChange={() => toggleSelect(e.id)} className="border-muted-foreground mt-0.5 flex-shrink-0" />}
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${SEVERITY_COLORS[e.severity] ?? ''}`}>{e.severity}</span>
@@ -2482,11 +2532,17 @@ function MonitoringGroupsView() {
   const [editingGroup, setEditingGroup] = useState<any>(null);
   const [filterStatus, setFilterStatus] = useState<string>("");
   const [filterMonitor, setFilterMonitor] = useState<string>("");
+  const [viewTab, setViewTab] = useState<"groups" | "analytics">("groups");
+  const [analyticsDays, setAnalyticsDays] = useState(30);
 
   const { data: groups = [], refetch: refetchGroups } = trpc.monitoringGroups.list.useQuery(
     { ...(filterStatus ? { status: filterStatus as any } : {}), ...(filterMonitor ? { monitorId: filterMonitor } : {}) },
   );
   const { data: statsData } = trpc.monitoringGroups.stats.useQuery();
+  const { data: analyticsData, isLoading: analyticsLoading } = trpc.monitoringGroups.getGroupAnalytics.useQuery(
+    { days: analyticsDays },
+    { enabled: viewTab === "analytics" }
+  );
   const { data: selectedGroup, refetch: refetchSelected } = trpc.monitoringGroups.get.useQuery(
     { id: selectedGroupId! },
     { enabled: !!selectedGroupId }
@@ -2796,6 +2852,34 @@ function MonitoringGroupsView() {
                   <Textarea value={editingGroup.notes || ""} onChange={e => setEditingGroup((g: any) => ({ ...g, notes: e.target.value }))}
                     className="bg-card border-border text-foreground text-xs" rows={2} />
                 </div>
+                {/* Digest Settings */}
+                <div className="border-t border-border pt-3 mt-2">
+                  <p className="text-xs font-semibold text-foreground mb-2">Digest Report Settings</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Label className="text-xs text-muted-foreground mb-1 block">Digest Cadence</Label>
+                      <Select value={editingGroup.digestCadence || "none"} onValueChange={(v: any) => setEditingGroup((g: any) => ({ ...g, digestCadence: v }))}>
+                        <SelectTrigger className="bg-card border-border text-foreground text-sm h-8"><SelectValue /></SelectTrigger>
+                        <SelectContent className="bg-card border-border">
+                          {["none", "daily", "weekly", "monthly"].map(s => <SelectItem key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label className="text-xs text-muted-foreground mb-1 block">Analyst Email</Label>
+                      <Input value={editingGroup.assignedAnalystEmail || ""} onChange={e => setEditingGroup((g: any) => ({ ...g, assignedAnalystEmail: e.target.value }))}
+                        className="bg-card border-border text-foreground text-sm" placeholder="analyst@example.com" />
+                    </div>
+                  </div>
+                  <div className="mt-2">
+                    <Label className="text-xs text-muted-foreground mb-1 block">Additional Recipients (comma-separated emails)</Label>
+                    <Input value={editingGroup.digestRecipients || ""} onChange={e => setEditingGroup((g: any) => ({ ...g, digestRecipients: e.target.value }))}
+                      className="bg-card border-border text-foreground text-sm" placeholder="manager@example.com, team@example.com" />
+                  </div>
+                  {editingGroup.lastDigestSentAt && (
+                    <p className="text-[10px] text-muted-foreground mt-2">Last digest sent: {new Date(editingGroup.lastDigestSentAt).toLocaleString()}</p>
+                  )}
+                </div>
                 <div className="flex gap-2 pt-2">
                   <Button size="sm" variant="ghost" onClick={() => setEditingGroup(null)} className="flex-1 text-muted-foreground">Cancel</Button>
                   <Button size="sm" variant="destructive" className="text-xs"
@@ -2807,6 +2891,7 @@ function MonitoringGroupsView() {
                       id: editingGroup.id, name: editingGroup.name, description: editingGroup.description,
                       status: editingGroup.mg_status, priority: editingGroup.mg_priority,
                       assignedAnalystName: editingGroup.assignedAnalystName, keywords: editingGroup.keywords, notes: editingGroup.notes,
+                      digestCadence: editingGroup.digestCadence, digestRecipients: editingGroup.digestRecipients, assignedAnalystEmail: editingGroup.assignedAnalystEmail,
                     })}
                     className="flex-1 bg-blue-700 hover:bg-blue-600 text-foreground">
                     {updateMut.isPending ? "Saving..." : "Save Changes"}
@@ -2840,6 +2925,159 @@ function MonitoringGroupsView() {
           </div>
         ))}
       </div>
+
+      {/* Tab switcher */}
+      <div className="flex items-center gap-4 border-b border-border pb-2">
+        <button onClick={() => setViewTab("groups")} className={`text-sm font-medium pb-1 border-b-2 transition-colors ${viewTab === "groups" ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>Groups</button>
+        <button onClick={() => setViewTab("analytics")} className={`text-sm font-medium pb-1 border-b-2 transition-colors ${viewTab === "analytics" ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>Analytics</button>
+      </div>
+
+      {viewTab === "analytics" ? (
+        <div className="space-y-4">
+          {/* Period selector */}
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-muted-foreground">Period:</span>
+            {[7, 14, 30, 90, 180, 365].map(d => (
+              <button key={d} onClick={() => setAnalyticsDays(d)}
+                className={`text-xs px-2 py-1 rounded ${analyticsDays === d ? 'bg-primary text-primary-foreground' : 'bg-card text-muted-foreground hover:text-foreground border border-border'}`}>
+                {d <= 30 ? `${d}d` : d <= 90 ? `${Math.round(d/30)}mo` : d <= 180 ? '6mo' : '1y'}
+              </button>
+            ))}
+          </div>
+
+          {analyticsLoading ? (
+            <div className="text-center py-10 text-muted-foreground">Loading analytics...</div>
+          ) : analyticsData ? (
+            <>
+              {/* Sentiment & Severity Distribution */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="bg-card border border-border rounded-lg p-4">
+                  <h4 className="text-xs font-semibold text-foreground mb-3 uppercase tracking-wider">Sentiment Distribution</h4>
+                  <div className="space-y-2">
+                    {(analyticsData.sentimentDistribution || []).map((s: any) => {
+                      const total = (analyticsData.sentimentDistribution || []).reduce((a: number, b: any) => a + Number(b.count), 0) || 1;
+                      const pct = Math.round((Number(s.count) / total) * 100);
+                      const colors: Record<string, string> = { positive: 'bg-green-500', neutral: 'bg-blue-500', negative: 'bg-red-500', mixed: 'bg-yellow-500' };
+                      return (
+                        <div key={s.sentiment} className="flex items-center gap-3">
+                          <span className="text-xs text-muted-foreground w-16 capitalize">{s.sentiment || 'N/A'}</span>
+                          <div className="flex-1 bg-muted rounded-full h-2 overflow-hidden">
+                            <div className={`h-full rounded-full ${colors[s.sentiment] || 'bg-muted-foreground'}`} style={{ width: `${pct}%` }} />
+                          </div>
+                          <span className="text-xs text-foreground w-12 text-right">{Number(s.count)} ({pct}%)</span>
+                        </div>
+                      );
+                    })}
+                    {(analyticsData.sentimentDistribution || []).length === 0 && <p className="text-xs text-muted-foreground">No data</p>}
+                  </div>
+                </div>
+                <div className="bg-card border border-border rounded-lg p-4">
+                  <h4 className="text-xs font-semibold text-foreground mb-3 uppercase tracking-wider">Severity Distribution</h4>
+                  <div className="space-y-2">
+                    {(analyticsData.severityDistribution || []).map((s: any) => {
+                      const total = (analyticsData.severityDistribution || []).reduce((a: number, b: any) => a + Number(b.count), 0) || 1;
+                      const pct = Math.round((Number(s.count) / total) * 100);
+                      const colors: Record<string, string> = { critical: 'bg-red-500', high: 'bg-orange-500', medium: 'bg-blue-500', low: 'bg-gray-500' };
+                      return (
+                        <div key={s.severity} className="flex items-center gap-3">
+                          <span className="text-xs text-muted-foreground w-16 capitalize">{s.severity || 'N/A'}</span>
+                          <div className="flex-1 bg-muted rounded-full h-2 overflow-hidden">
+                            <div className={`h-full rounded-full ${colors[s.severity] || 'bg-muted-foreground'}`} style={{ width: `${pct}%` }} />
+                          </div>
+                          <span className="text-xs text-foreground w-12 text-right">{Number(s.count)} ({pct}%)</span>
+                        </div>
+                      );
+                    })}
+                    {(analyticsData.severityDistribution || []).length === 0 && <p className="text-xs text-muted-foreground">No data</p>}
+                  </div>
+                </div>
+              </div>
+
+              {/* Entry Volume Trend */}
+              <div className="bg-card border border-border rounded-lg p-4">
+                <h4 className="text-xs font-semibold text-foreground mb-3 uppercase tracking-wider">Entry Volume ({analyticsDays}d)</h4>
+                {(analyticsData.volumeByDay || []).length > 0 ? (
+                  <div className="flex items-end gap-1 h-24">
+                    {(() => {
+                      const vols = analyticsData.volumeByDay || [];
+                      const maxCount = Math.max(...vols.map((v: any) => Number(v.count)), 1);
+                      return vols.map((v: any, i: number) => (
+                        <div key={i} className="flex-1 flex flex-col items-center" title={`${v.date}: ${v.count}`}>
+                          <div className="w-full bg-primary/80 rounded-t" style={{ height: `${Math.max((Number(v.count) / maxCount) * 80, 2)}px` }} />
+                        </div>
+                      ));
+                    })()}
+                  </div>
+                ) : <p className="text-xs text-muted-foreground">No entries in this period</p>}
+              </div>
+
+              {/* Escalation Rate Trend */}
+              <div className="bg-card border border-border rounded-lg p-4">
+                <h4 className="text-xs font-semibold text-foreground mb-3 uppercase tracking-wider">Escalation Rate ({analyticsDays}d)</h4>
+                {(analyticsData.escalationByDay || []).length > 0 ? (
+                  <div className="flex items-end gap-1 h-24">
+                    {(() => {
+                      const escs = analyticsData.escalationByDay || [];
+                      const maxTotal = Math.max(...escs.map((e: any) => Number(e.total)), 1);
+                      return escs.map((e: any, i: number) => {
+                        const total = Number(e.total) || 1;
+                        const escalated = Number(e.escalated) || 0;
+                        const escPct = Math.round((escalated / total) * 100);
+                        return (
+                          <div key={i} className="flex-1 flex flex-col items-center" title={`${e.date}: ${escalated}/${total} (${escPct}%)`}>
+                            <div className="w-full rounded-t relative" style={{ height: `${Math.max((total / maxTotal) * 80, 2)}px` }}>
+                              <div className="absolute bottom-0 w-full bg-muted rounded-t" style={{ height: '100%' }} />
+                              <div className="absolute bottom-0 w-full bg-red-500/80 rounded-t" style={{ height: `${escPct}%` }} />
+                            </div>
+                          </div>
+                        );
+                      });
+                    })()}
+                  </div>
+                ) : <p className="text-xs text-muted-foreground">No entries in this period</p>}
+                <div className="flex items-center gap-4 mt-2 text-[10px] text-muted-foreground">
+                  <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-muted inline-block" /> Total</span>
+                  <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500 inline-block" /> Escalated</span>
+                </div>
+              </div>
+
+              {/* Group Breakdown Table */}
+              {(analyticsData.groupBreakdown || []).length > 0 && (
+                <div className="bg-card border border-border rounded-lg p-4">
+                  <h4 className="text-xs font-semibold text-foreground mb-3 uppercase tracking-wider">Group Breakdown</h4>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="border-b border-border">
+                          <th className="text-left py-2 text-muted-foreground font-medium">Group</th>
+                          <th className="text-center py-2 text-muted-foreground font-medium">Status</th>
+                          <th className="text-center py-2 text-muted-foreground font-medium">Priority</th>
+                          <th className="text-right py-2 text-muted-foreground font-medium">Entries</th>
+                          <th className="text-right py-2 text-muted-foreground font-medium">Escalated</th>
+                          <th className="text-right py-2 text-muted-foreground font-medium">Negative</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(analyticsData.groupBreakdown || []).map((g: any) => (
+                          <tr key={g.id} className="border-b border-border/50 hover:bg-muted/30 cursor-pointer" onClick={() => { setSelectedGroupId(g.id); setViewTab("groups"); }}>
+                            <td className="py-2 text-foreground font-medium">{g.name}</td>
+                            <td className="py-2 text-center"><Badge className={`text-[9px] ${STATUS_COLORS[g.status] || 'bg-muted text-foreground'}`}>{g.status}</Badge></td>
+                            <td className="py-2 text-center"><Badge className={`text-[9px] ${PRIORITY_COLORS[g.priority] || 'bg-muted text-foreground'}`}>{g.priority}</Badge></td>
+                            <td className="py-2 text-right text-foreground">{Number(g.entryCount)}</td>
+                            <td className="py-2 text-right text-red-400">{Number(g.escalatedCount)}</td>
+                            <td className="py-2 text-right text-orange-400">{Number(g.negativeCount)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : <p className="text-xs text-muted-foreground">No analytics data available.</p>}
+        </div>
+      ) : (
+        <>
 
       {/* Filters + Create */}
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -2906,6 +3144,8 @@ function MonitoringGroupsView() {
           ))}
         </div>
       )}
+
+      </>)}
 
       {/* Create Group Dialog */}
       <Dialog open={showCreate} onOpenChange={setShowCreate}>

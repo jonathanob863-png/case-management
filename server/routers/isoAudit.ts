@@ -26,15 +26,15 @@ export async function scanOverdueCorrectiveActions(): Promise<{ flagged: number 
     .where(
       and(
         lt(isoCorrectiveActions.targetDate, now),
-        ne(isoCorrectiveActions.status, "Closed"),
-        ne(isoCorrectiveActions.status, "Overdue")
+        ne(isoCorrectiveActions.status, "completed"),
+        ne(isoCorrectiveActions.status, "overdue")
       )
     );
   const flagged = overdueRows.length;
   if (flagged > 0) {
     // Bulk UPDATE — single query instead of N individual updates
     await db.update(isoCorrectiveActions)
-      .set({ status: "Overdue" })
+      .set({ status: "overdue" })
       .where(inArray(isoCorrectiveActions.id, overdueRows.map((r) => r.id)));
     for (const row of overdueRows) {
       evaluateNotificationRules("iso_action_overdue", {
@@ -264,15 +264,15 @@ export const isoAuditRouter = router({
       .where(
         and(
           lt(isoCorrectiveActions.targetDate, now),
-          ne(isoCorrectiveActions.status, "Closed"),
-          ne(isoCorrectiveActions.status, "Overdue")
+          ne(isoCorrectiveActions.status, "completed"),
+          ne(isoCorrectiveActions.status, "overdue")
         )
       );
     const marked = overdueRows.length;
     if (marked > 0) {
       // Bulk UPDATE — single query instead of N individual updates
       await db.update(isoCorrectiveActions)
-        .set({ status: "Overdue" })
+        .set({ status: "overdue" })
         .where(inArray(isoCorrectiveActions.id, overdueRows.map((r) => r.id)));
       for (const row of overdueRows) {
         evaluateNotificationRules("iso_action_overdue", {
@@ -372,17 +372,17 @@ export const isoAuditRouter = router({
     ]);
 
     const totalFindings = findings.length;
-    const compliantFindings = findings.filter((f: IsoFinding) => f.status === "Compliant").length;
-    const nonCompliantFindings = findings.filter((f: IsoFinding) => f.status === "Non-Compliant").length;
-    const partialFindings = findings.filter((f: IsoFinding) => f.status === "Partial").length;
+    const compliantFindings = findings.filter((f: IsoFinding) => f.status === "closed").length;
+    const nonCompliantFindings = findings.filter((f: IsoFinding) => f.status === "open").length;
+    const partialFindings = findings.filter((f: IsoFinding) => f.status === "in_progress").length;
     const complianceRate = totalFindings > 0 ? Math.round((compliantFindings / totalFindings) * 100) : 0;
 
-    const openCAs = cas.filter((c: IsoCorrectiveAction) => c.status === "Open" || c.status === "In Progress").length;
+    const openCAs = cas.filter((c: IsoCorrectiveAction) => c.status === "open" || c.status === "in_progress").length;
     const overdueCAs = cas.filter((c: IsoCorrectiveAction) => {
       if (!c.targetDate) return false;
-      return new Date(c.targetDate) < new Date() && c.status !== "Closed";
+      return new Date(c.targetDate) < new Date() && c.status !== "completed";
     }).length;
-    const criticalOpenCAs = cas.filter((c: IsoCorrectiveAction) => c.priority === "Critical" && c.status !== "Closed").length;
+    const criticalOpenCAs = cas.filter((c: IsoCorrectiveAction) => c.priority === "Critical" && c.status !== "completed").length;
 
     const doraCompliant = dora.filter((d: DoraControl) => d.status === "Compliant").length;
     const doraRate = dora.length > 0 ? Math.round((doraCompliant / dora.length) * 100) : 0;
@@ -392,8 +392,8 @@ export const isoAuditRouter = router({
 
     return {
       totalAudits: audits.length,
-      activeAudits: audits.filter((a: IsoAudit) => a.status === "In Progress").length,
-      completedAudits: audits.filter((a: IsoAudit) => a.status === "Complete").length,
+      activeAudits: audits.filter((a: IsoAudit) => a.status === "in_progress").length,
+      completedAudits: audits.filter((a: IsoAudit) => a.status === "completed").length,
       totalFindings,
       compliantFindings,
       nonCompliantFindings,
@@ -426,7 +426,7 @@ export const isoAuditRouter = router({
         .where(eq(isoCorrectiveActions.auditId, input.auditId));
 
       const findingSummary = findings.map((f: IsoFinding) =>
-        `${f.controlRef} (${f.controlTitle}): ${f.status} — ${f.findingNotes ?? "No notes"}`
+        `${f.controlRef} (${f.controlTitle}): ${f.status} — ${f.description ?? "No notes"}`
       ).join("\n");
 
       const caSummary = cas.map((c: IsoCorrectiveAction) =>
@@ -612,7 +612,7 @@ export const isoAuditRouter = router({
 
     // Pull evidence text from all 7 tables
     const [findings, corrective, dora, gdpr, nist, sox, itil] = await Promise.all([
-      db.select({ evidence: isoFindings.evidence }).from(isoFindings),
+      db.select({ evidence: isoFindings.description }).from(isoFindings),
       db.select({ evidence: isoCorrectiveActions.evidence }).from(isoCorrectiveActions),
       db.select({ evidence: doraControls.evidence }).from(doraControls),
       db.select({ evidence: gdprControls.evidence }).from(gdprControls),

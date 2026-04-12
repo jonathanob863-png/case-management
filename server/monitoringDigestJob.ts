@@ -28,7 +28,7 @@ async function runDigest() {
   try {
     // Get all active monitoring groups with a cadence set
     const groups = await rawQuery<any>(
-      `SELECT * FROM monitoring_groups WHERE mg_status = 'active' AND mg_cadence IN ('daily', 'weekly', 'monthly')`,
+      `SELECT * FROM monitoring_groups WHERE mg_status = 'active' AND (digestCadence IN ('daily', 'weekly', 'monthly') OR mg_cadence IN ('daily', 'weekly', 'monthly'))`,
       []
     );
 
@@ -43,8 +43,8 @@ async function runDigest() {
           ? (now.getTime() - lastDigest.getTime()) / (1000 * 60 * 60)
           : Infinity;
 
-        // Check if it's time to send based on cadence
-        const cadence = group.mg_cadence;
+        // Check if it's time to send based on cadence — prefer digestCadence, fall back to mg_cadence
+        const cadence = (group.digestCadence && group.digestCadence !== 'none') ? group.digestCadence : group.mg_cadence;
         if (cadence === "daily" && hoursSinceLast < 23) continue;
         if (cadence === "weekly" && hoursSinceLast < 167) continue;
         if (cadence === "monthly" && hoursSinceLast < 719) continue; // ~30 days
@@ -200,32 +200,25 @@ async function runDigest() {
             </div>
           </div>`;
 
-        // Send email to requester if email is available
-        if (group.requesterEmail) {
+        // Build recipient list: digestRecipients (comma-separated) + requester + analyst
+        const recipientSet = new Set<string>();
+        if (group.digestRecipients) {
+          group.digestRecipients.split(',').map((e: string) => e.trim()).filter(Boolean).forEach((e: string) => recipientSet.add(e));
+        }
+        if (group.requesterEmail) recipientSet.add(group.requesterEmail);
+        if (group.assignedAnalystEmail) recipientSet.add(group.assignedAnalystEmail);
+
+        for (const recipientEmail of recipientSet) {
           try {
             await sendEmailNotification({
-              to: group.requesterEmail,
-              toName: group.requesterName || undefined,
+              to: recipientEmail,
               subject,
               bodyText,
               bodyHtml,
             });
           } catch (emailErr) {
-            console.error(`[MonitoringDigest] Email failed for group ${group.id}:`, emailErr);
+            console.error(`[MonitoringDigest] Email failed for ${recipientEmail} on group ${group.id}:`, emailErr);
           }
-        }
-
-        // Also send to analyst if different from requester
-        if (group.assignedAnalystEmail && group.assignedAnalystEmail !== group.requesterEmail) {
-          try {
-            await sendEmailNotification({
-              to: group.assignedAnalystEmail,
-              toName: group.assignedAnalystName || undefined,
-              subject,
-              bodyText,
-              bodyHtml,
-            });
-          } catch { /* non-blocking */ }
         }
 
         // Always notify owner for visibility

@@ -105,6 +105,9 @@ export const monitoringGroupsRouter = router({
       priority: z.enum(["low", "medium", "high", "critical"]).optional(),
       keywords: z.string().max(5000).optional(),
       notes: z.string().max(5000).optional(),
+      digestCadence: z.enum(["none", "daily", "weekly", "monthly"]).optional(),
+      digestRecipients: z.string().max(2000).optional(),
+      assignedAnalystEmail: z.string().max(320).optional(),
     }))
     .mutation(async ({ input }) => {
       const { id, ...rest } = input;
@@ -117,6 +120,7 @@ export const monitoringGroupsRouter = router({
         linkedCaseRef: "linkedCaseRef", requesterName: "requesterName",
         requesterEmail: "requesterEmail", status: "mg_status", cadence: "mg_cadence",
         region: "mg_region", priority: "mg_priority", keywords: "keywords", notes: "notes",
+        digestCadence: "digestCadence", digestRecipients: "digestRecipients", assignedAnalystEmail: "assignedAnalystEmail",
       };
 
       for (const [key, col] of Object.entries(fieldMap)) {
@@ -335,6 +339,95 @@ export const monitoringGroupsRouter = router({
       }
 
       return { success: true, imported, skipped, total: osintEntries.length };
+    }),
+
+  // ── Update digest settings for a monitoring group ──────────────────────────
+  updateDigestSettings: protectedProcedure
+    .input(z.object({
+      id: z.number(),
+      digestCadence: z.enum(["none", "daily", "weekly", "monthly"]),
+      digestRecipients: z.string().max(2000).optional(), // comma-separated emails
+    }))
+    .mutation(async ({ input }) => {
+      await rawExecute(
+        `UPDATE monitoring_groups SET digestCadence = ?, digestRecipients = ? WHERE id = ?`,
+        [input.digestCadence, input.digestRecipients ?? null, input.id]
+      );
+      return { success: true };
+    }),
+
+  // ── Get analytics for monitoring groups ─────────────────────────────────────
+  getGroupAnalytics: protectedProcedure
+    .input(z.object({
+      groupId: z.number().optional(),
+      days: z.number().min(7).max(365).default(30),
+    }).optional())
+    .query(async ({ input }) => {
+      const days = input?.days ?? 30;
+      const groupFilter = input?.groupId ? "AND groupId = ?" : "";
+      const groupParams = input?.groupId ? [input.groupId] : [];
+
+      // Entry volume by day
+      const volumeRows = await rawQuery(
+        `SELECT DATE(mge_createdAt) as date, COUNT(*) as count 
+         FROM monitoring_group_entries 
+         WHERE mge_createdAt >= DATE_SUB(NOW(), INTERVAL ? DAY) ${groupFilter}
+         GROUP BY DATE(mge_createdAt) ORDER BY date ASC`,
+        [days, ...groupParams]
+      ) as any[];
+
+      // Escalation rate by day
+      const escalationRows = await rawQuery(
+        `SELECT DATE(mge_createdAt) as date, 
+           COUNT(*) as total, 
+           SUM(CASE WHEN mge_escalated = 1 THEN 1 ELSE 0 END) as escalated
+         FROM monitoring_group_entries 
+         WHERE mge_createdAt >= DATE_SUB(NOW(), INTERVAL ? DAY) ${groupFilter}
+         GROUP BY DATE(mge_createdAt) ORDER BY date ASC`,
+        [days, ...groupParams]
+      ) as any[];
+
+      // Sentiment distribution
+      const sentimentRows = await rawQuery(
+        `SELECT mge_sentiment as sentiment, COUNT(*) as count 
+         FROM monitoring_group_entries 
+         WHERE mge_createdAt >= DATE_SUB(NOW(), INTERVAL ? DAY) ${groupFilter}
+         GROUP BY mge_sentiment`,
+        [days, ...groupParams]
+      ) as any[];
+
+      // Severity distribution
+      const severityRows = await rawQuery(
+        `SELECT mge_severity as severity, COUNT(*) as count 
+         FROM monitoring_group_entries 
+         WHERE mge_createdAt >= DATE_SUB(NOW(), INTERVAL ? DAY) ${groupFilter}
+         GROUP BY mge_severity`,
+        [days, ...groupParams]
+      ) as any[];
+
+      // Per-group breakdown (if no specific group selected)
+      let groupBreakdown: any[] = [];
+      if (!input?.groupId) {
+        groupBreakdown = await rawQuery(
+          `SELECT mg.id, mg.name, mg.mg_status as status, mg.mg_priority as priority,
+             COUNT(mge.id) as entryCount,
+             SUM(CASE WHEN mge.mge_escalated = 1 THEN 1 ELSE 0 END) as escalatedCount,
+             SUM(CASE WHEN mge.mge_sentiment = 'negative' THEN 1 ELSE 0 END) as negativeCount
+           FROM monitoring_groups mg
+           LEFT JOIN monitoring_group_entries mge ON mge.groupId = mg.id 
+             AND mge.mge_createdAt >= DATE_SUB(NOW(), INTERVAL ? DAY)
+           GROUP BY mg.id ORDER BY entryCount DESC`,
+          [days]
+        ) as any[];
+      }
+
+      return {
+        volumeByDay: volumeRows,
+        escalationByDay: escalationRows,
+        sentimentDistribution: sentimentRows,
+        severityDistribution: severityRows,
+        groupBreakdown,
+      };
     }),
 
   // ── Stats for monitoring groups dashboard ───────────────────────────────────
