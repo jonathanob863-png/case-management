@@ -1,10 +1,11 @@
-import { useState, useRef } from "react";
+import { useState, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Upload, FileText, Trash2, Download, FolderOpen, Shield, Eye, Loader2 } from "lucide-react";
+import { FileText, Trash2, Download, FolderOpen, Shield, Eye, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { DropZone, createDropZoneFile, type DropZoneFile } from "@/components/DropZone";
 
 const CATEGORY_LABELS: Record<string, string> = {
   witness_statement: "Witness Statement",
@@ -45,41 +46,66 @@ export default function CaseEvidencePanel({ caseId, caseRef }: Props) {
   const { data: files = [], isLoading } = trpc.caseEvidence.list.useQuery({ caseId });
   const { data: stats } = trpc.caseEvidence.stats.useQuery({ caseId });
   const uploadMut = trpc.caseEvidence.upload.useMutation({
-    onSuccess: () => { utils.caseEvidence.list.invalidate({ caseId }); utils.caseEvidence.stats.invalidate({ caseId }); toast.success("Evidence uploaded"); },
+    onSuccess: () => {
+      utils.caseEvidence.list.invalidate({ caseId });
+      utils.caseEvidence.stats.invalidate({ caseId });
+    },
     onError: (e) => toast.error(e.message),
   });
   const deleteMut = trpc.caseEvidence.delete.useMutation({
     onSuccess: () => { utils.caseEvidence.list.invalidate({ caseId }); utils.caseEvidence.stats.invalidate({ caseId }); toast.success("Evidence removed"); },
   });
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [category, setCategory] = useState<string>("other");
   const [classification, setClassification] = useState<string>("RESTRICTED");
   const [description, setDescription] = useState("");
+  const [dropFiles, setDropFiles] = useState<DropZoneFile[]>([]);
 
-  async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 25 * 1024 * 1024) { toast.error("File exceeds 25 MB limit"); return; }
+  const handleFilesSelected = useCallback((incoming: File[]) => {
+    const newEntries = incoming.map(createDropZoneFile);
+    setDropFiles(prev => [...prev, ...newEntries]);
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const base64 = (reader.result as string).split(",")[1];
-      uploadMut.mutate({
-        caseId,
-        caseRef,
-        fileName: file.name,
-        fileData: base64,
-        mimeType: file.type || "application/octet-stream",
-        category: category as any,
-        classification: classification as any,
-        description: description || undefined,
-      });
-      setDescription("");
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    };
-    reader.readAsDataURL(file);
-  }
+    // Upload each file
+    for (const entry of newEntries) {
+      const reader = new FileReader();
+      // Mark as uploading
+      setDropFiles(prev => prev.map(f => f.id === entry.id ? { ...f, status: "uploading" as const, progress: 30 } : f));
+
+      reader.onload = () => {
+        const base64 = (reader.result as string).split(",")[1];
+        setDropFiles(prev => prev.map(f => f.id === entry.id ? { ...f, progress: 70 } : f));
+
+        uploadMut.mutate(
+          {
+            caseId,
+            caseRef,
+            fileName: entry.file.name,
+            fileData: base64,
+            mimeType: entry.file.type || "application/octet-stream",
+            category: category as any,
+            classification: classification as any,
+            description: description || undefined,
+          },
+          {
+            onSuccess: () => {
+              setDropFiles(prev => prev.map(f => f.id === entry.id ? { ...f, status: "done" as const, progress: 100 } : f));
+              toast.success(`Uploaded ${entry.file.name}`);
+              // Auto-remove from drop list after 2s
+              setTimeout(() => setDropFiles(prev => prev.filter(f => f.id !== entry.id)), 2000);
+            },
+            onError: (err) => {
+              setDropFiles(prev => prev.map(f => f.id === entry.id ? { ...f, status: "error" as const, error: err.message } : f));
+            },
+          }
+        );
+      };
+      reader.readAsDataURL(entry.file);
+    }
+  }, [caseId, caseRef, category, classification, description, uploadMut]);
+
+  const handleRemoveDropFile = useCallback((id: string) => {
+    setDropFiles(prev => prev.filter(f => f.id !== id));
+  }, []);
 
   return (
     <div className="space-y-3">
@@ -98,7 +124,7 @@ export default function CaseEvidencePanel({ caseId, caseRef }: Props) {
 
       {/* Upload controls */}
       <div className="rounded-lg p-3" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 mb-2">
           <Select value={category} onValueChange={setCategory}>
             <SelectTrigger className="h-7 text-xs w-36">
               <SelectValue placeholder="Category" />
@@ -126,19 +152,19 @@ export default function CaseEvidencePanel({ caseId, caseRef }: Props) {
             onChange={e => setDescription(e.target.value)}
             className="h-7 text-xs px-2 rounded border border-border bg-transparent flex-1 min-w-[120px] focus:outline-none focus:ring-1 focus:ring-primary"
           />
-          <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileSelect} />
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-7 text-xs gap-1"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploadMut.isPending}
-          >
-            {uploadMut.isPending ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
-            Upload
-          </Button>
         </div>
-        <p className="text-[10px] text-muted-foreground mt-1.5">Max 25 MB per file. S3-backed storage — no capacity limit.</p>
+        <DropZone
+          accept="*/*"
+          multiple
+          maxFiles={10}
+          maxSizeMb={25}
+          onFilesSelected={handleFilesSelected}
+          files={dropFiles}
+          onRemove={handleRemoveDropFile}
+          compact
+          label="Drop evidence files here or click to browse"
+          description="Max 25 MB per file · S3-backed storage"
+        />
       </div>
 
       {/* File list */}

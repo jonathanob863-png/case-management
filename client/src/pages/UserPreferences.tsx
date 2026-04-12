@@ -4,7 +4,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
 import {
   Settings, Bell, Globe, Palette, Star, RotateCcw, Save, Loader2,
-  Clock, Sun, Moon, Monitor, BellOff, BellRing, Command, Check, X
+  Clock, Sun, Moon, Monitor, BellOff, BellRing, Command, Check, X, Download
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -436,8 +436,25 @@ export default function UserPreferences() {
                       <p className="text-xs font-medium">Export My Data</p>
                       <p className="text-[10px] text-muted-foreground">Download all your preferences and activity data</p>
                     </div>
-                    <Button variant="outline" size="sm" onClick={() => toast.info("Data export is being configured", { description: "This feature will be available once your admin enables it." })}>
-                      Export
+                    <Button variant="outline" size="sm" onClick={async () => {
+                      toast.info("Preparing your data export...");
+                      try {
+                        const data = await utils.userPreferences.exportMyData.fetch();
+                        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement("a");
+                        a.href = url;
+                        a.download = `triveracore-my-data-${new Date().toISOString().slice(0, 10)}.json`;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                        toast.success("Data exported successfully", { description: `Includes profile, preferences, ${data.cases?.length ?? 0} cases, ${data.auditLog?.length ?? 0} audit entries, ${data.caseNotes?.length ?? 0} notes.` });
+                      } catch (e: any) {
+                        toast.error("Export failed", { description: e.message });
+                      }
+                    }}>
+                      <Download className="w-3 h-3 mr-1" /> Export
                     </Button>
                   </div>
                   <div className="flex items-center justify-between">

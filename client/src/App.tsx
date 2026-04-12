@@ -54,6 +54,7 @@ const FinancialCrimeReport = lazy(() => import("./pages/FinancialCrimeReport"));
 const CryptoReport = lazy(() => import("./pages/CryptoReport"));
 const Videos = lazy(() => import("./pages/Videos"));
 const IsoAuditTracker = lazy(() => import("./pages/IsoAuditTracker"));
+const FindingsRegister = lazy(() => import("./pages/FindingsRegister"));
 const ActivityLog = lazy(() => import("./pages/ActivityLog"));
 const CountryRiskRegister = lazy(() => import("./pages/CountryRiskRegister"));
 const EntityRegister = lazy(() => import("./pages/EntityRegister"));
@@ -279,6 +280,7 @@ function AuthenticatedApp() {
           <Route path={"/cms/schedule"} component={CmsSchedule} />
           <Route path={"/razor"} component={Razor} />
           <Route path={"/iso-audit"} component={IsoAuditTracker} />
+          <Route path={"/findings-register"} component={FindingsRegister} />
           <Route path={"/monitoring-searches"} component={MonitoringSearches} />
           <Route path={"/monitoring-escalation"} component={MonitoringEscalation} />
           <Route path={"/onboarding"} component={Onboarding} />

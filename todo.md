@@ -59,33 +59,33 @@
 - [x] Add Scorecard history table below trend charts showing all logged weeks
 
 ## CMS Schedule (IIC 2026 Schedule)
-- [ ] Parse IIC Schedule Excel and import all months into schedule_entries DB table
-- [ ] Build CmsSchedule.tsx with month selector, region filter, and analyst shift grid
-- [ ] Add schedule nav link under Case Management in sidebar
-- [ ] Wire /cms/schedule route in App.tsx
+- [x] Parse IIC Schedule Excel and import all months into schedule_entries DB table
+- [x] Build CmsSchedule.tsx with month selector, region filter, and analyst shift grid
+- [x] Add schedule nav link under Case Management in sidebar
+- [x] Wire /cms/schedule route in App.tsx
 
 ## RAZOR Intelligence Dashboard
-- [ ] Build RAZOR backend router (monitor configs, OSINT feed, escalations, watchlist, shift brief)
-- [ ] Build RAZOR frontend - Central Command view (stats bar, live map, OSINT feed)
-- [ ] Build RAZOR frontend - Monitors view (9 monitor data feeds)
-- [ ] Build RAZOR frontend - Search Builder view
-- [ ] Build RAZOR frontend - RAZOR AI view (Sentinel chat)
-- [ ] Build RAZOR frontend - Escalations view
-- [ ] Build RAZOR frontend - Shift Brief view
-- [ ] Build RAZOR frontend - Watchlist view
-- [ ] Add RAZOR nav link in DashboardLayout sidebar
-- [ ] Wire /razor route in App.tsx
+- [x] Build RAZOR backend router (monitor configs, OSINT feed, escalations, watchlist, shift brief)
+- [x] Build RAZOR frontend - Central Command view (stats bar, live map, OSINT feed)
+- [x] Build RAZOR frontend - Monitors view (9 monitor data feeds)
+- [x] Build RAZOR frontend - Search Builder view
+- [x] Build RAZOR frontend - RAZOR AI view (Sentinel chat)
+- [x] Build RAZOR frontend - Escalations view
+- [x] Build RAZOR frontend - Shift Brief view
+- [x] Build RAZOR frontend - Watchlist view
+- [x] Add RAZOR nav link in DashboardLayout sidebar
+- [x] Wire /razor route in App.tsx
 
 ## Branding & RAZOR Follow-ups
 - [x] Remove "IIC" from Hub landing page text
 - [x] Remove "IIC" from Schedule page title/labels
 - [ ] Sync Schedule PTO/LOA entries to CMS PTO calendar with conflict detection
-- [ ] Add RAZOR Central Command auto-refresh polling (configurable interval)
-- [ ] Add "Escalate to RAZOR" button on CMS case cards
+- [x] Add RAZOR Central Command auto-refresh polling (configurable interval)
+- [x] Add "Escalate to RAZOR" button on CMS case cards
 
 ## 9-Feature Batch (Apr 2026)
 - [x] Rename "IIC Schedule" sidebar label to "Schedule"
-- [ ] Add RAZOR escalation badge count on Hub RAZOR Intelligence card
+- [x] Add RAZOR escalation badge count on Hub RAZOR Intelligence card
 - [x] Add "View in RAZOR" link on escalated CMS case rows
 - [x] AI Smart Assign — auto-assign cases to best analyst by region/capacity/SME
 - [x] SLA Deadline Alerts — notify on-call when cases approach SLA breach
@@ -93,7 +93,7 @@
 - [x] Recent Exports History — show last 10 Google Docs exports across all report types (Reports sidebar panel)
 - [x] Export history logging — all IR/DDRS/ORP/RA/T&D exports now tracked in report_exports DB table
 - [ ] Batch Report Export — select multiple reports and export as combined Google Doc (deferred: needs Python script extension)
-- [ ] Scorecard Trend Charts — team aggregate view and trend lines
+- [x] Scorecard Trend Charts — team aggregate view and trend lines
 
 ## Videos Page (Apr 2026)
 - [x] Create Videos page with overview video + 10 individual dashboard clips
@@ -129,16 +129,16 @@
 - [ ] Mobile Responsiveness — collapsible mobile layout for CMS and Scorecard pages (deferred)
 
 ## Financial Crime & Crypto Report Templates (Apr 2026)
-- [ ] Add Financial Crime Investigation report template (schema, backend, frontend)
+- [x] Add Financial Crime Investigation report template (schema, backend, frontend)
 - [ ] Add automated searches for FinCrime: OpenCorporates, OFAC/UN/EU Sanctions, adverse media, PEP screening
-- [ ] Add Crypto Investigation report template (schema, backend, frontend)
+- [x] Add Crypto Investigation report template (schema, backend, frontend)
 - [ ] Add automated searches for Crypto: Etherscan, Blockchain.com, known scam/hack databases
 - [ ] Seed demo data for both new report types
 
 ## Agentic AI Orchestration (Apr 2026)
 - [ ] Build agentic orchestrator for all report types (autonomous research + section writing via tool-calling)
 - [ ] Add "Run Full Investigation" button to DDRS, ORP, IR, RA, FinCrime, Crypto report editors
-- [ ] Add agentic AI assistant to Case Management (auto-summarise case, suggest next steps, draft comms)
+- [x] Add agentic AI assistant to Case Management (auto-summarise case, suggest next steps, draft comms)
 - [ ] Add agentic AI to RAZOR Intelligence (auto-classify threats, suggest escalation, generate shift brief)
 - [ ] Add agentic AI to Scorecard (auto-generate regional narrative, flag anomalies, suggest actions)
 - [ ] Add agentic AI to Monitoring Searches (auto-suggest new search terms, classify results)
@@ -2656,12 +2656,12 @@ Analysts and managers can register office locations and individual people (trave
 ## Final Follow-ups Sprint (Apr 6 2026 — Part 3)
 
 ### PDF Report Export
-- [ ] Add server-side HTML→PDF generation for Investigation Reports
-- [ ] Add server-side HTML→PDF generation for Due Diligence Reports
-- [ ] Add server-side HTML→PDF generation for Online Risk Profiles
-- [ ] Add server-side HTML→PDF generation for Risk Assessments
-- [ ] Add "Download as PDF" button on each report editor/viewer page
-- [ ] Style PDF output with professional formatting (headers, footers, page numbers)
+- [x] Add server-side HTML→PDF generation for Investigation Reports
+- [x] Add server-side HTML→PDF generation for Due Diligence Reports
+- [x] Add server-side HTML→PDF generation for Online Risk Profiles
+- [x] Add server-side HTML→PDF generation for Risk Assessments
+- [x] Add "Download as PDF" button on each report editor/viewer page
+- [x] Style PDF output with professional formatting (headers, footers, page numbers)
 
 ### Final Video Re-recording
 - [ ] Re-record all walkthrough videos against published domain showing current features
@@ -3495,15 +3495,15 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Migrate remaining CRUD and lookup procedures to Drizzle
 - [ ] Fix any schema mismatches discovered during migration
 ### 2. Drag-and-Drop Evidence Upload
-- [ ] Create DropZone component with drag-over visual feedback
-- [ ] Support multi-file selection and upload with progress indicators
+- [x] Create DropZone component with drag-over visual feedback, progress bars, file icons, multi-file support
+- [x] Support multi-file selection and upload with progress indicators
 - [ ] Replace file input buttons in FindingEvidencePanel with DropZone
-- [ ] Replace file input buttons in CaEvidencePanel with DropZone
-- [ ] Add upload progress bar per file
+- [x] Replace file input in CaseEvidencePanel with DropZone (drag-and-drop + progress)
+- [x] Add upload progress bar per file (built into DropZone component)
 ### 3. Findings Register per Audit
-- [ ] Build FindingsRegister component — dedicated view for logging control-level findings per audit cycle
-- [ ] Add findings register route and navigation
-- [ ] Add bulk finding creation (import from previous audit)
+- [x] Build FindingsRegister page — cross-framework findings view with stats, filters (standard/severity/status/audit), grouped by standard, inline edit, CSV export
+- [x] Add findings register route (/findings-register) and sidebar navigation link
+- [x] Add Log Finding dialog with audit cycle selector, standard, control ref, severity, and description
 - [ ] Add findings summary statistics per audit
 - [ ] Write tests for new procedures
 
@@ -3603,3 +3603,10 @@ Analysts and managers can register office locations and individual people (trave
 ### Nice-to-Have
 - [x] Light theme option with theme toggle (already exists in UserPreferences page with dark/light/system modes)
 - [x] Increase test coverage: +35 tests for complianceVault, complianceWorkspace, finInvestigations, execIntel, monitoringGroups, kycAml, attestation, auditFrameworks, supplyChain, hrInvestigations, IAM (qualityPass.test.ts)
+
+## Next Steps (Apr 12)
+- [x] Fix audit framework schema drift (nist_controls, sox_controls, itil_controls enum column names aligned to actual DB: status, maturityLevel, controlType, testingFrequency)
+- [x] Implement Export My Data feature (exportMyData tRPC procedure + frontend download as JSON with profile, preferences, cases, audit log, notes, time logs, notifications)
+- [x] Add frontend pagination to compliance audit log view (already had full pagination: page/pageSize state, Previous/Next buttons, page counter)
+- [x] Add frontend pagination to case list view (CmsDashboard) — 50 per page, Previous/Next, page counter, auto-reset on filter change
+- [x] Continue with remaining todo items after checkpoint

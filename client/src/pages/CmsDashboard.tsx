@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Plus, Search, RefreshCw, Archive, Trash2, ChevronDown, ChevronUp, ExternalLink, Users, BarChart2, Calendar, FileText, Shield, Settings, Zap, Sparkles, Pencil, Bot, Copy, CheckCheck, Recycle, RotateCcw, Globe, AlertTriangle, Link2, Clock, Timer, History, UserCheck, CheckSquare, Square, ListChecks, BookOpen, Loader2, Printer } from "lucide-react";
+import { Plus, Search, RefreshCw, Archive, Trash2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, ExternalLink, Users, BarChart2, Calendar, FileText, Shield, Settings, Zap, Sparkles, Pencil, Bot, Copy, CheckCheck, Recycle, RotateCcw, Globe, AlertTriangle, Link2, Clock, Timer, History, UserCheck, CheckSquare, Square, ListChecks, BookOpen, Loader2, Printer } from "lucide-react";
 import { AgenticInvestigationPanel } from "@/components/AgenticInvestigationPanel";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { Link, useLocation } from "wouter";
@@ -50,6 +50,8 @@ export default function CmsDashboard() {
   const [regionFilter, setRegionFilter] = useState<string>("all");
   const [priorityFilter, setPriorityFilter] = useState<string>("all");
   const [dateFilter, setDateFilter] = useState<string>("all");
+  const [casePage, setCasePage] = useState(1);
+  const casePageSize = 50;
   const [caseDetailTab, setCaseDetailTab] = useState<"overview" | "investigation" | "activity" | "actions">("overview");
   const [expandedCase, setExpandedCase] = useState<number | null>(() => {
     const params = new URLSearchParams(window.location.search);
@@ -163,7 +165,13 @@ export default function CmsDashboard() {
     region: regionFilter !== "all" ? regionFilter as any : undefined,
     priority: priorityFilter !== "all" ? priorityFilter as any : undefined,
     search: search || undefined,
+    limit: casePageSize,
+    offset: (casePage - 1) * casePageSize,
   });
+  const caseTotal = casesQuery.data?.total ?? 0;
+  const caseTotalPages = Math.max(1, Math.ceil(caseTotal / casePageSize));
+  // Reset to page 1 when filters change
+  useEffect(() => { setCasePage(1); }, [statusFilter, regionFilter, priorityFilter, search, dateFilter]);
   const rawCases = casesQuery.data?.items ?? [];
   const isLoading = casesQuery.isLoading;
   const refetch = casesQuery.refetch;
@@ -1376,6 +1384,26 @@ export default function CmsDashboard() {
           </div>
         ))}
       </div>
+
+      {/* Pagination Controls */}
+      {!isLoading && cases.length > 0 && (
+        <div className="flex items-center justify-between mt-4 px-1">
+          <span className="text-xs text-muted-foreground">
+            Showing {((casePage - 1) * casePageSize) + 1}–{Math.min(casePage * casePageSize, caseTotal)} of {caseTotal} cases
+          </span>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" disabled={casePage <= 1} onClick={() => setCasePage(p => Math.max(1, p - 1))}>
+              <ChevronLeft size={14} className="mr-1" /> Previous
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              Page {casePage} of {caseTotalPages}
+            </span>
+            <Button variant="outline" size="sm" disabled={casePage >= caseTotalPages} onClick={() => setCasePage(p => p + 1)}>
+              Next <ChevronRight size={14} className="ml-1" />
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Recycle Bin Panel */}
       {showRecycleBin && (

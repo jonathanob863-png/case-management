@@ -128,6 +128,71 @@ export const userPreferencesRouter = router({
       return { success: true, defaults: DEFAULTS };
     }),
 
+  // ── Export My Data (GDPR / DSAR) ─────────────────────────────────────────
+  exportMyData: protectedProcedure
+    .query(async ({ ctx }) => {
+      await init();
+      const userId = ctx.user.id;
+
+      // 1. User profile
+      const [profileRows] = await Promise.all([
+        rawQuery("SELECT id, name, email, role, createdAt FROM users WHERE id = ?", [userId]) as Promise<any[]>,
+      ]);
+      const profile = profileRows[0] ?? {};
+
+      // 2. Preferences
+      const prefRows = await rawQuery(
+        "SELECT prefKey, prefValue, updatedAt FROM user_preferences WHERE userId = ?",
+        [userId]
+      ) as any[];
+      const preferences: Record<string, any> = {};
+      for (const r of prefRows) {
+        try { preferences[r.prefKey] = typeof r.prefValue === "string" ? JSON.parse(r.prefValue) : r.prefValue; }
+        catch { preferences[r.prefKey] = r.prefValue; }
+      }
+
+      // 3. Cases assigned to user (last 500)
+      const caseRows = await rawQuery(
+        "SELECT id, title, status, priority, createdAt, updatedAt FROM cases WHERE assigneeId = ? ORDER BY createdAt DESC LIMIT 500",
+        [userId]
+      ).catch(() => []) as any[];
+
+      // 4. Case audit log entries by user (last 500)
+      const auditRows = await rawQuery(
+        "SELECT id, caseId, action, detail, createdAt FROM case_audit_log WHERE userId = ? ORDER BY createdAt DESC LIMIT 500",
+        [userId]
+      ).catch(() => []) as any[];
+
+      // 5. Case notes by user (last 500)
+      const noteRows = await rawQuery(
+        "SELECT id, caseId, content, createdAt FROM case_notes WHERE authorId = ? ORDER BY createdAt DESC LIMIT 500",
+        [userId]
+      ).catch(() => []) as any[];
+
+      // 6. Time logs by user (last 500)
+      const timeRows = await rawQuery(
+        "SELECT id, caseId, hours, description, logDate, createdAt FROM case_time_logs WHERE userId = ? ORDER BY createdAt DESC LIMIT 500",
+        [userId]
+      ).catch(() => []) as any[];
+
+      // 7. Notifications (last 200)
+      const notifRows = await rawQuery(
+        "SELECT id, title, message, isRead, createdAt FROM in_app_notifications WHERE userId = ? ORDER BY createdAt DESC LIMIT 200",
+        [userId]
+      ).catch(() => []) as any[];
+
+      return {
+        exportedAt: new Date().toISOString(),
+        profile,
+        preferences,
+        cases: caseRows,
+        auditLog: auditRows,
+        caseNotes: noteRows,
+        timeLogs: timeRows,
+        notifications: notifRows,
+      };
+    }),
+
   // ── Get available timezones ───────────────────────────────────────────────
   getTimezones: protectedProcedure
     .query(async () => {
